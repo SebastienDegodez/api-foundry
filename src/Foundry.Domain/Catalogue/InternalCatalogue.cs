@@ -84,6 +84,16 @@ public sealed class InternalCatalogue
     }
 
     /// <summary>
+    /// What Foundry told of the change that brought the version in force of this API (<see cref="VersionHistory.LastChange"/>). A version
+    /// in force that Microcks holds beside an older one is not the first, even when no pass ever saw that one in force: nobody told its change.
+    /// </summary>
+    public LastChange LastChangeOf(ApiName api)
+    {
+        var told = HistoryOf(api)?.LastChange() ?? LastChange.None;
+        return told is LastChange.None && VersionInForceOf(api) is not null && !Entries.IsFirstVersion(api) ? LastChange.NotTold : told;
+    }
+
+    /// <summary>
     /// The version in force of this entry: its own, unless Microcks serves it for a pull request nobody merged; then the last one a pass saw
     /// in force, or without memory the one its most recent comparison started from.
     /// </summary>

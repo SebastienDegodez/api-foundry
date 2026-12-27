@@ -86,11 +86,12 @@ Rules:
   one a person reviewed and a merged pull request delivered; and, for the version, its last comparison with its traffic and whether the change from the
   version before was told.
 - **The last comparison with the traffic outlives the window**: a pass without traffic, or that could not read every count and every decision, keeps
-  the one before, with its date.
+  the one before, with its date. Without one before, there is no total: until traffic is read whole when some was seen, else until a pass reads
+  everything.
 - **A pass that cannot read leaves what the last one told**: Microcks does not answer, a journal of the deliveries does not open, or one of its lines
   cannot be read. The operations are kept by version: an API that leaves the catalogue and comes back in the same version finds them again.
 - **The owner and the SDK repositories are read when asked**: an assignment, a repository given or revoked counts at once. While nobody can tell one of
-  them, there is no total, even after a good pass.
+  them, there is no total, even after a good pass; a store out of reach answers an error, never 0.
 - **No total on a doubt** (204): before the first pass that could read everything, or while an operation added since was never read.
 
 ## Storage
@@ -111,9 +112,13 @@ criteria and numbers, never a text of the contract.
 - A line of the journal of the deliveries that cannot be read stays there: until someone repairs or removes it, the reviewed examples keep their last
   known points on every API. Foundry warns of it at each reading; the pages go on showing the examples of the other lines.
 - A line of the SDK repositories that cannot be read hides the total of every API without another one, until someone repairs it.
-- When a version gets its first traffic while its only counts cannot be read, nothing tells that it had any: it has 0 out of 10 until a pass reads them.
-- A version that left Microcks before the first pass of Foundry is not a previous version. A change merged while the next version was already compared,
-  before any pass, is not counted.
+- Counts of the traffic that cannot be read do not say which API they were about: until they are repaired, or replaced, every API without a former
+  comparison shows no total. An API only they knew then has 0 out of 10, as one never compared, when they are removed or empty.
+- A first traffic read in part, then gone from the window, leaves no total until the next traffic.
+- A version that left Microcks before the first pass of Foundry is not a previous version. The comparisons without a breaking change that a former
+  version of Foundry dropped are not found again: their change has 0 out of 5, or leaves the total while the next version is compared.
+- During a rolling upgrade, or after going back to a former version, a replica of that version forgets the last comparison with the traffic and the
+  changes told: the traffic of the window is compared again at the next pass; an older result is lost.
 - What Foundry and Microcks add has no history of its own, and is not on the card of the catalogue yet.
 
 ## Traceability

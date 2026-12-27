@@ -19,7 +19,7 @@ public sealed record CatalogueOperationDescription(IReadOnlyList<CatalogueOperat
 
     /// <summary>
     /// The last comparison of this version with its observed traffic that a pass read whole, whatever the window of the traffic holds
-    /// since; none when the document was kept before it was said. Never part of a page: only the points of an API count it.
+    /// since; without one, a comparison read in part; none when the document was kept before it was said, or while nobody can tell. Never part of a page: only the points of an API count it.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CatalogueTrafficComparison? Compared { get; init; }
@@ -47,10 +47,10 @@ public sealed record CatalogueOperationDescription(IReadOnlyList<CatalogueOperat
 }
 
 /// <summary>
-/// The last time the contract of this version was compared with observed traffic, and whether every divergence found was settled; no
-/// date when no pass ever saw traffic of it.
+/// The last time the contract of this version was compared with observed traffic, and whether every divergence found was accepted or
+/// corrected, none when nobody can tell; no date when no pass ever saw traffic of it.
 /// </summary>
-public sealed record CatalogueTrafficComparison(DateTimeOffset? At, bool Settled)
+public sealed record CatalogueTrafficComparison(DateTimeOffset? At, bool? Settled)
 {
     /// <summary>No traffic of it was ever compared.</summary>
     internal static CatalogueTrafficComparison Never { get; } = new(null, false);

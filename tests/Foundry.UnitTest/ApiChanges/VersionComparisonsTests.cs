@@ -102,7 +102,7 @@ public sealed class VersionComparisonsTests
     }
 
     [Fact]
-    public void A_merged_comparison_that_breaks_is_set_apart_once_replaced_and_no_other()
+    public void A_merged_comparison_is_set_apart_once_replaced_and_a_partner_is_told_of_one_that_breaks_alone()
     {
         var merged = Breaks(FirstPass).MergedOn(NextPass);
         var next = Comparison(Print, NextPass);
@@ -110,11 +110,14 @@ public sealed class VersionComparisonsTests
 
         var kept = VersionComparisons.KeptOf([merged, geo, Compared, next], VersionComparisons.None);
 
-        // One that breaks nothing, or was never merged, or is still the last of its API, is not one a partner is told of.
+        // One never merged, or still the last of its API, is not replaced.
         Assert.Equal([merged], kept.Replaced);
         Assert.Equal(3, kept.Count());
         Assert.DoesNotContain(merged, kept);
-        Assert.Empty(VersionComparisons.KeptOf([Compared.MergedOn(NextPass), next], VersionComparisons.None).Replaced);
+        var harmless = Compared.MergedOn(NextPass);
+        var both = VersionComparisons.KeptOf([harmless, next], kept);
+        Assert.Equal(2, both.Replaced.Count);
+        Assert.Equal([next, merged], both.ToldOf(AcmePayments, ServiceEndAnnouncements.None, DateOnly.FromDateTime(NextPass.UtcDateTime)));
         // The next pass keeps it set apart, and the comparison that replaced it in its turn, the most recent first.
         var later = Breaks(NextPass).MergedOn(NextPass);
         Assert.Equal([later, merged], VersionComparisons.KeptOf([later, Comparison(Print, NextPass.AddDays(1))], kept).Replaced);
@@ -123,15 +126,16 @@ public sealed class VersionComparisonsTests
     }
 
     [Fact]
-    public void The_ten_most_recent_replaced_comparisons_of_each_API_are_kept()
+    public void The_ten_most_recent_replaced_comparisons_of_each_API_are_kept_whatever_breaks_nothing()
     {
         var replaced = Enumerable.Range(0, 11).Select(day => Breaks(FirstPass.AddDays(day)).MergedOn(NextPass.AddDays(day))).ToList();
+        var harmless = Enumerable.Range(30, 11).Select(day => Comparison(Print, FirstPass.AddDays(day)).MergedOn(NextPass.AddDays(day))).ToList();
         var geo = Breaks(FirstPass, "geo-referential");
 
-        var kept = VersionComparisons.None.Replacing([.. replaced, geo]);
+        var kept = VersionComparisons.None.Replacing([.. replaced, .. harmless, geo]);
 
         Assert.Empty(kept);
-        Assert.Equal([.. replaced.Skip(1).Reverse(), geo], kept.Replaced);
+        Assert.Equal([.. harmless.Skip(1).Reverse(), .. replaced.Skip(1).Reverse(), geo], kept.Replaced);
     }
 
     [Fact]

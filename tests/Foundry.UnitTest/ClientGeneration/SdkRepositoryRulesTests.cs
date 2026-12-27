@@ -60,6 +60,15 @@ public sealed class SdkRepositoryRulesTests : IDisposable
             Assert.Throws<SdkRepositoryRightMissingException>(() => new ForgeRights(["metadata", "Workflows"]).RequireSdkRights()).Missing);
 
     [Fact]
+    public void Repositories_read_in_part_stay_so_without_those_of_some_APIs()
+    {
+        var read = new SdkRepositories([new SdkRepository(Payments, Dotnet)]);
+        var others = new HashSet<ApiName> { new("acme-orders") };
+
+        Assert.Equal((true, false), (read.Except(others).ReadWhole, read.ReadInPart().Except(others).ReadWhole));
+    }
+
+    [Fact]
     public void An_API_keeps_the_repository_it_was_given_first_in_a_language()
     {
         var kept = new SdkRepositories([new SdkRepository(Payments, Dotnet)]);

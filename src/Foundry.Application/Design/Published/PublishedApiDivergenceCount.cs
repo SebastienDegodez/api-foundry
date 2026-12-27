@@ -12,9 +12,6 @@ public sealed record PublishedApiDivergenceCount(ApiIdentity Api, int Breaking, 
     /// <summary>The same divergences, operation by operation: one count per operation with a divergence, in no order (EP-001-S24).</summary>
     public IReadOnlyList<PublishedOperationDivergenceCount> Operations { get; init; } = [];
 
-    /// <summary>Whether every count and every decision of the team spaces could be read: when not, these numbers may miss some.</summary>
-    public bool ReadWhole { get; init; } = true;
-
     /// <summary>
     /// Its distinct divergences no decision accepted, each with the start of the first hour of the window that counted it
     /// (EP-001-S21): names only, never a value.

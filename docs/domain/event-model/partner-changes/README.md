@@ -36,7 +36,7 @@ Context: Catalogue. Trigger: the pass that writes the view of each partner compa
 | Domain | Value object | `OpenPart` (new) | the changes a partner may read, and the text of their guides: `PublishedVersion` in, `PartnerChange` out |
 | Domain | Value object | `KnownNames` (new) | the names of the whole catalogue (APIs, owner teams, repositories, services calling a version), those of Team context (team spaces, services declared, repositories bound or named in the settings of a team), the identifier of each team space created or renamed in Foundry with every name it has or had, the services seen calling, and the partner companies, those withdrawn included, by each name and each address they have or had |
 | Domain | Value object | `InternalNames` (new) | of these names, those one company may not read: all but its own, the APIs open to it and what it reads of the API; or none can be told (`Unreadable`), and every text is withheld |
-| Domain | Value object | `VersionComparisons` | `Replaced` (new): the merged comparisons with a breaking change a more recent one replaced, ten at most for an API; `ToldOf`: those the partners read of |
+| Domain | Value object | `VersionComparisons` | `Replaced` (new): the merged comparisons a more recent one replaced, for an API ten at most with a breaking change and ten without; `ToldOf`: those the partners read of, never a replaced one without a breaking change |
 | State change | Read Model | `PartnerView` | `PartnerApiContent.Changes`: list of `PartnerVersionChanges` (`Release`: the versions compared, the date the version in force is served until and whether the other one is only proposed; `Changes`: the operation, the change and its `PartnerGuide`) |
 
 Rules:

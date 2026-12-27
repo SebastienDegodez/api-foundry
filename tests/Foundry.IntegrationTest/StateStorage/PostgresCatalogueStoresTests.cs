@@ -33,6 +33,8 @@ public sealed class PostgresCatalogueStoresTests(PostgresServer postgres) : Cata
 
     protected override Task WriteADecisionNobodyReadsAsync() => postgres.ExecuteAsync(database, DecisionNobodyReads);
 
+    protected override Task WriteCountsNobodyReadsAsync() => postgres.ExecuteAsync(database, CountsNobodyReads);
+
     protected override Dictionary<string, string?> Settings() => new()
     {
         ["foundry:storage:mode"] = "postgresql",

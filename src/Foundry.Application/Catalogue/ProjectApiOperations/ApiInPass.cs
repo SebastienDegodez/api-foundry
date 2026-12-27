@@ -16,13 +16,17 @@ internal sealed record ApiInPass(CatalogueEntry Entry, LastChange LastChange)
         return described with
         {
             Operations = [.. described.Operations.Select(Covered)],
-            Compared = Entry.Divergences.Check switch
+            Compared = Entry.Divergences.Reading switch
             {
-                null => before?.Compared ?? CatalogueTrafficComparison.Never,
-                { Reading.Whole: true } check => new CatalogueTrafficComparison(check.CheckedAt, check.AreSettled()),
+                { Whole: true, Check: { } check } => new CatalogueTrafficComparison(check.CheckedAt, check.AreSettled()),
+                { Whole: true } => before?.Compared ?? CatalogueTrafficComparison.Never,
+                _ when before?.Compared is { At: not null } last => last,
 
-                // It was compared, nobody can tell how it ended: never the state of an API without traffic.
-                _ => before?.Compared is { At: not null } last ? last : null,
+                // It was compared, nobody can tell how it ended: the traffic leaving the window does not make it an API without traffic.
+                { Check: { } check } => new CatalogueTrafficComparison(check.CheckedAt, null),
+
+                // Nobody can tell whether it had traffic: the next pass that reads everything does.
+                _ => null,
             },
             ChangesTold = LastChange switch
             {

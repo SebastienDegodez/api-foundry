@@ -15,6 +15,12 @@ public sealed class FileCatalogueStoresTests : CatalogueStoresContractTests
 
     protected override Task WriteADecisionNobodyReadsAsync() =>
         File.WriteAllTextAsync(Path.Combine(DecisionsDirectory, "payments-team", "divergence-decisions.jsonl"), "{ torn\n", TestContext.Current.CancellationToken);
+
+    protected override Task WriteCountsNobodyReadsAsync()
+    {
+        var counts = Directory.CreateDirectory(Path.Combine(DecisionsDirectory, "payments-team", "traffic-counts"));
+        return File.WriteAllTextAsync(Path.Combine(counts.FullName, "replica-1.json"), "{ torn", TestContext.Current.CancellationToken);
+    }
 }
 
 /// <summary>
@@ -45,6 +51,12 @@ public sealed class SqliteCatalogueStoresTests : CatalogueStoresContractTests
     protected override Task WriteADecisionNobodyReadsAsync()
     {
         SqliteSchema.Execute(database, DecisionNobodyReads);
+        return Task.CompletedTask;
+    }
+
+    protected override Task WriteCountsNobodyReadsAsync()
+    {
+        SqliteSchema.Execute(database, CountsNobodyReads);
         return Task.CompletedTask;
     }
 

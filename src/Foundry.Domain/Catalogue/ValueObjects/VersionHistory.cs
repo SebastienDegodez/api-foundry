@@ -13,10 +13,10 @@ public sealed record VersionHistory(KnownVersions Versions, VersionComparisons C
 
     /// <summary>
     /// What Foundry told of the change that brought the version in force, from the version before it: told when the comparisons kept lead
-    /// from one to the other. A comparison merged without a breaking change is kept until the next one only: once the version in force is
-    /// itself compared, nobody can tell any more.
+    /// from one to the other. The oldest ones replaced are not kept for ever, nor were those without a breaking change by a former version of
+    /// Foundry: once the version in force is itself compared, nobody can tell any more.
     /// </summary>
-    public LastChange LastChange()
+    internal LastChange LastChange()
     {
         if (Versions.BeforeInForce() is not { } before)
         {

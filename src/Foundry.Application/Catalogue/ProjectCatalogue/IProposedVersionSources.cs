@@ -29,5 +29,5 @@ public interface IProposedVersionSources
 
     ValueTask<CatalogueAuditSummary> AuditOfAsync(ApiIdentity api, ApiOwner owner, string? auditedPrint, CancellationToken cancellationToken);
 
-    ValueTask<IReadOnlyList<CountedApiDivergences>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken);
+    ValueTask<CountedDivergences> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken);
 }

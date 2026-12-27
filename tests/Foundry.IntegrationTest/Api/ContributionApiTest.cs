@@ -138,10 +138,10 @@ public sealed class ContributionApiTest : IDisposable
     /// <summary>What a pass of the catalogue writes of the traffic of its APIs.</summary>
     private static async Task ObserveAsync(AssignmentsReplica replica)
     {
-        var (store, counted) = (replica.Services.GetRequiredService<ICatalogueStoreGateway>(), await replica.Services.GetRequiredService<ITrafficDivergencesGateway>().CountedUntilAsync(DateTimeOffset.UtcNow, Token));
-        var seen = Assert.Single(counted);
+        var (store, counted) = (replica.Services.GetRequiredService<ICatalogueStoreGateway>(), await replica.Services.GetRequiredService<ITrafficDivergencesGateway>().ReadUntilAsync(DateTimeOffset.UtcNow, Token));
+        var seen = Assert.Single(counted.Apis);
         var traffic = TrafficDivergences.Of(new DivergenceCounts(seen.Breaking, seen.NonBreaking, seen.Accepted), seen.CheckedAt);
-        await store.WriteAsync((await store.ReadAsync(Token))!.WithEach(entry => entry.Api.Identity == seen.Api ? entry.ObservedAs(seen.ReadWhole ? traffic : traffic.ReadInPart()) : entry), Token);
+        await store.WriteAsync((await store.ReadAsync(Token))!.WithEach(entry => entry.Api.Identity == seen.Api ? entry.ObservedAs(counted.ReadWhole ? traffic : traffic.ReadInPart()) : entry), Token);
     }
 
     private static async Task PassAsync(AssignmentsReplica replica)

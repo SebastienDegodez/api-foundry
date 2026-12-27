@@ -16,12 +16,12 @@ internal static class RestApiIndicators
 {
     /// <summary>
     /// Each entry with the state of its audit at this pass, starting from the one <paramref name="last"/> kept, and the
-    /// divergences counted for it: a REST API none of whose traffic was counted has no traffic observed.
+    /// divergences counted for it: a REST API none of whose traffic was counted has no traffic observed, as far as the pass could read.
     /// </summary>
     public static async Task<IReadOnlyList<CatalogueEntry>> MeasuredAsync(
         IProposedVersionSources sources, CatalogueEntries entries, InternalCatalogue? last, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var observed = await ObservedUntilAsync(sources.CountedUntilAsync, now, cancellationToken);
+        var observed = await ObservedUntilAsync(sources, now, cancellationToken);
         var measured = new List<CatalogueEntry>();
         foreach (var entry in entries)
         {
@@ -70,20 +70,20 @@ internal static class RestApiIndicators
     /// The entry with the divergences counted for it; an Events or GraphQL API, whose traffic the counts never measure
     /// against an OpenAPI contract, keeps none (Q1).
     /// </summary>
-    private static CatalogueEntry Observed(CatalogueEntry entry, Dictionary<ApiIdentity, TrafficDivergences> observed) =>
-        entry.Api.HasOpenApiContract() ? entry.ObservedAs(observed.GetValueOrDefault(entry.Api.Identity, TrafficDivergences.NotObserved)) : entry;
+    private static CatalogueEntry Observed(CatalogueEntry entry, Func<ApiIdentity, TrafficDivergences> observed) =>
+        entry.Api.HasOpenApiContract() ? entry.ObservedAs(observed(entry.Api.Identity)) : entry;
 
-    /// <summary>The divergences of each API whose traffic was counted in the window that ends at the pass.</summary>
-    private static async Task<Dictionary<ApiIdentity, TrafficDivergences>> ObservedUntilAsync(Func<DateTimeOffset, CancellationToken, ValueTask<IReadOnlyList<CountedApiDivergences>>> countedUntil, DateTimeOffset now, CancellationToken cancellationToken) =>
-        (await countedUntil(now, cancellationToken)).ToDictionary(
-            counted => counted.Api,
-            DivergencesOf);
-
-    private static TrafficDivergences DivergencesOf(CountedApiDivergences counted)
+    /// <summary>The divergences of an API in the traffic counted in the window that ends at the pass; for each, an API without any included, whether the pass read it whole.</summary>
+    private static async Task<Func<ApiIdentity, TrafficDivergences>> ObservedUntilAsync(IProposedVersionSources sources, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var divergences = TrafficDivergences.Of(new DivergenceCounts(counted.Breaking, counted.NonBreaking, counted.Accepted), counted.CheckedAt, counted.Operations)
-            .Seeing(SeenDivergences.Of(counted.Unaccepted.Select(Seen)));
-        return counted.ReadWhole ? divergences : divergences.ReadInPart();
+        var read = await sources.CountedUntilAsync(now, cancellationToken);
+        var observed = read.Apis.ToDictionary(
+            counted => counted.Api,
+            counted => TrafficDivergences.Of(new DivergenceCounts(counted.Breaking, counted.NonBreaking, counted.Accepted), counted.CheckedAt, counted.Operations)
+                .Seeing(SeenDivergences.Of(counted.Unaccepted.Select(Seen))));
+        return api => read.ReadWhole ? DivergencesOf(api) : DivergencesOf(api).ReadInPart();
+
+        TrafficDivergences DivergencesOf(ApiIdentity api) => observed.GetValueOrDefault(api, TrafficDivergences.NotObserved);
     }
 
     /// <summary>A divergence no team accepted, as the catalogue keeps it (EP-001-S21).</summary>

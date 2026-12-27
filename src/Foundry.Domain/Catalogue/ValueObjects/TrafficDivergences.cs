@@ -9,17 +9,20 @@ namespace Foundry.Domain.Catalogue;
 /// </summary>
 public sealed record TrafficDivergences
 {
-    private TrafficDivergences(DivergenceCheck? check, DivergenceDetail detail)
+    private TrafficDivergences(DivergenceReading reading, DivergenceDetail detail)
     {
-        Check = check;
+        Reading = reading;
         Detail = detail;
     }
 
     /// <summary>No traffic of the API counted in the window read.</summary>
-    public static TrafficDivergences NotObserved { get; } = new(null, DivergenceDetail.None);
+    public static TrafficDivergences NotObserved { get; } = new(new DivergenceReading(null, Whole: true), DivergenceDetail.None);
+
+    /// <summary>The divergences counted, and whether everything they are counted from could be read.</summary>
+    public DivergenceReading Reading { get; }
 
     /// <summary>The divergences counted, checked at the start of the last hour of counts read.</summary>
-    public DivergenceCheck? Check { get; }
+    public DivergenceCheck? Check => Reading.Check;
 
     /// <summary>The divergences counted of each operation that has one, and those no team accepted; none when no traffic was observed.</summary>
     public DivergenceDetail Detail { get; }
@@ -35,13 +38,13 @@ public sealed record TrafficDivergences
 
     /// <summary>These divergences, checked at <paramref name="checkedAt"/>, and those of each operation (EP-001-S24).</summary>
     public static TrafficDivergences Of(DivergenceCounts counts, DateTimeOffset checkedAt, OperationDivergences operations) =>
-        new(new DivergenceCheck(counts, new DivergenceReading(checkedAt, Whole: true)), DivergenceDetail.None with { Operations = operations });
+        new(new DivergenceReading(new DivergenceCheck(counts, checkedAt), Whole: true), DivergenceDetail.None with { Operations = operations });
 
     /// <summary>The same divergences, with these divergences no team accepted, as the pass saw them (EP-001-S21).</summary>
-    public TrafficDivergences Seeing(SeenDivergences seen) => new(Check, Detail with { Seen = seen });
+    public TrafficDivergences Seeing(SeenDivergences seen) => new(Reading, Detail with { Seen = seen });
 
-    /// <summary>The same divergences, some count or some decision of a team left unread.</summary>
-    public TrafficDivergences ReadInPart() => new(Check is null ? null : Check with { Reading = Check.Reading with { Whole = false } }, Detail);
+    /// <summary>The same divergences, or the same absence of traffic, some count or some decision of a team left unread.</summary>
+    public TrafficDivergences ReadInPart() => new(Reading with { Whole = false }, Detail);
 
     /// <summary>Whether at least one divergence counted is not accepted.</summary>
     internal bool HasUnaccepted() => Check?.AnyUnaccepted() == true;

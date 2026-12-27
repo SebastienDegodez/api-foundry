@@ -36,6 +36,9 @@ public sealed partial class ContributionSteps
     [Given(@"^Foundry compare la version (\S+), encore proposée, à la (\S+)$")]
     public void ComparedStillProposed(string proposed, string current) => compared.Add(Comparison(current, proposed));
 
+    [Given(@"^une passe où Microcks sert aussi Claims API (\S+)$")]
+    public Task APassWithAnotherVersion(string version) => PassOverAsync(Entry(version, ApiProtocol.Rest, ApiOwner.Of([ClaimsTeam])), entry);
+
     [Given("^toutes les propositions sont closes, seules les comparaisons gardées restent$")]
     public void ProposalsClosed()
     {
@@ -44,7 +47,10 @@ public sealed partial class ContributionSteps
     }
 
     [Given(@"^le dépôt SDK (\S+) sur (GitHub|Azure DevOps) est donné à (.+)$")]
-    public Task GivenSdk(string repository, string forge, string api) => sdks.RecordAsync(new SdkRepositoryId(Guid.NewGuid()), Sdk(repository, forge, api), Stop);
+    public Task GivenSdk(string repository, string forge, string api) => sdks.RecordAsync(new SdkRepositoryId(Guid.NewGuid()), Sdk(repository, forge, api, MergedAt.AddDays(-1)), Stop);
+
+    [Given(@"^le dépôt SDK (\S+) sur (GitHub|Azure DevOps) est donné de nouveau à (.+)$")]
+    public Task GivenSdkAgain(string repository, string forge, string api) => sdks.GiveAgainAsync(new SdkRepositoryId(Guid.NewGuid()), Sdk(repository, forge, api, MergedAt.AddDays(1)), Stop);
 
     [Given(@"^la pipeline du dépôt SDK (\S+) est révoquée$")]
     public async Task RevokedSdk(string repository)
@@ -88,9 +94,9 @@ public sealed partial class ContributionSteps
         File.AppendAllText(Path.Combine(shared.FullName, folder, file), "{ torn\n");
     }
 
-    private static SdkRepository Sdk(string repository, string forge, string api) =>
+    private static SdkRepository Sdk(string repository, string forge, string api, DateTimeOffset at) =>
         new SdkRepository(new SdkTarget(new ApiName(api), ClientLanguage.CSharp), new RepositoryName(forge == "GitHub" ? Forge.GitHub : Forge.AzureDevOps, repository))
-            .GivenBy(new SdkGift("Thomas", MergedAt.AddDays(-1)));
+            .GivenBy(new SdkGift("Thomas", at));
 
     private VersionComparison Comparison(string current, string proposed)
     {

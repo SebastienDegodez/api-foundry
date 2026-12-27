@@ -49,7 +49,7 @@ test.describe('what Foundry and Microcks add', () => {
       /Need\s*Points/,
       /A mock answers for each operation\s*10 \/ 10/,
       /Examples reviewed by a person for each operation\s*3 \/ 10/,
-      /Contract compared with observed traffic, every divergence settled\s*0 \/ 10/,
+      /Contract compared with observed traffic, every divergence accepted or corrected\s*0 \/ 10/,
       /Changes since the previous version told\s*5 \/ 5/,
       /Owner team known\s*5 \/ 5/,
       /Typed client: an SDK repository is linked\s*0 \/ 5/

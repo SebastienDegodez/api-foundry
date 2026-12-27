@@ -15,7 +15,7 @@ public sealed class ApiCoverages(IKeptCatalogueGateway catalogue, IKeptApiOperat
         (await catalogue.ReadAsync(cancellationToken))?.Entries.Named(api) is { Proposal: null } entry
         && entry.Api.HasOpenApiContract()
         && !entry.Import.Owner.IsUnknown()
-        && (await operations.ReadAsync(entry.Api.Identity, cancellationToken)) is { Compared: { } compared, Operations: var described } kept
+        && (await operations.ReadAsync(entry.Api.Identity, cancellationToken)) is { Compared: { Settled: { } settled } compared, Operations: var described } kept
         && described.All(operation => operation is { Mocked: not null, Reviewed: not null })
             ? new(
                 described.Count,
@@ -24,7 +24,7 @@ public sealed class ApiCoverages(IKeptCatalogueGateway catalogue, IKeptApiOperat
                 entry.Import.Owner.Teams.Count > 0)
             {
                 ComparedAt = compared.At,
-                Settled = compared.Settled,
+                Settled = settled,
                 ChangesTold = kept.ChangesTold,
             }
             : null;

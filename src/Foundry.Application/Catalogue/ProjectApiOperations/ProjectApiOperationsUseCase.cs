@@ -37,7 +37,7 @@ public sealed class ProjectApiOperationsUseCase(
         var counted = (await traffic.CountedUntilAsync(kept.ProjectedAt, cancellationToken)).ToDictionary(observed => observed.Api);
         foreach (var entry in kept.Entries.Where(entry => entry.Api.HasOpenApiContract()))
         {
-            await DescribeAsync(new ApiInPass(entry, kept.HistoryOf(entry.Api.Identity.Name)?.LastChange() ?? LastChange.None), kept.ProjectedAt, counted.GetValueOrDefault(entry.Api.Identity), cancellationToken);
+            await DescribeAsync(new ApiInPass(entry, kept.LastChangeOf(entry.Api.Identity.Name)), kept.ProjectedAt, counted.GetValueOrDefault(entry.Api.Identity), cancellationToken);
         }
 
         foreach (var entry in kept.Entries.Where(entry => entry.Api.ServesEvents()))

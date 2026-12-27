@@ -66,7 +66,7 @@ a need, not a product. The code that holds it is `ContributionGrid`.
 | --- | --- | --- | --- | --- |
 | A mock answers for each operation (`mock`) | 10 | An API is learnt by calling it, without touching real data | [Learning by trial](https://arxiv.org/html/2403.04746v1): without the answer of the API, success falls from 73.3 to 50.5 %; those calls were real, not simulated | Measured on a close case |
 | Examples reviewed by a person for each operation (`reviewed-examples`) | 10 | The review discards the values that are valid but absurd for the business | [Added examples](https://arxiv.org/html/2503.14432v2): +1.9 to +4.9 points; the effect of the review is not measured | Measured for the example, practice for the review |
-| Contract compared with observed traffic, every divergence settled (`compared-traffic`) | 10 | What the contract says is what the API does; a divergence makes a caller fail on a contract that looks right | [Study at Microsoft](https://www.microsoft.com/en-us/research/?p=354776): the worst obstacles come from the documentation; the effect of this comparison is not measured | Practice |
+| Contract compared with observed traffic, every divergence accepted or corrected (`compared-traffic`) | 10 | What the contract says is what the API does; a divergence makes a caller fail on a contract that looks right | [Study at Microsoft](https://www.microsoft.com/en-us/research/?p=354776): the worst obstacles come from the documentation; the effect of this comparison is not measured | Practice |
 | Changes since the previous version told (`told-changes`) | 5 | One knows what to change in a client before moving to the version in force | No direct proof found | Practice |
 | Owner team known (`owner`) | 5 | One knows whom to ask | No direct proof found | Practice |
 | Typed client: an SDK repository is linked (`typed-client`) | 5 | The compiler finds a wrong field before the call | No direct proof found | Practice |
@@ -78,19 +78,26 @@ a need, not a product. The code that holds it is `ContributionGrid`.
 | `mock` | share of the operations of the contract for which Microcks holds at least one example, whoever wrote it and however it was accepted: without an example, the mock has nothing to answer |
 | `reviewed-examples` | share of the operations of the contract covered by at least one example that a person reviewed, that a merged pull request delivered, and that Microcks imported under the same name for the version shown: the three are needed |
 | `compared-traffic` | all or nothing: the traffic of the version shown was compared with its contract, and no divergence of the window is left that a team that counted it did not accept. One corrected counts until its last call leaves the window |
-| `told-changes` | all or nothing: the comparisons Foundry kept lead from the version known just before to the version in force, breaking or not. Without a previous version known, the need leaves the total |
+| `told-changes` | all or nothing: the comparisons Foundry kept lead from the version known just before to the version in force, breaking or not. Without a previous version known, nor an older one in Microcks, the need leaves the total |
 | `owner` | at least one team owns the API |
 | `typed-client` | all or nothing: an administrator gave Foundry an SDK repository of the API, on GitHub or on Azure DevOps, in any language, and its pipeline is not revoked |
 
 - **One accepted by the automatic rule of a team is not reviewed.** It gives a mock, not a reviewed example.
 - **The last delivery decides.** An example reviewed, then delivered again without a review, no longer counts; reviewed again, it counts once merged.
 - **A new version starts again.** The examples delivered for a former version are not those of the new one.
-- **Without traffic in the window, the last result stays**, with its date, settled or not. An API whose traffic was never compared has 0 out of 10.
-- **Judged is not settled.** A divergence judged « the contract is late » or « the implementation is wrong » is still to correct.
+- **Without traffic in the window, the last result stays**, with its date, whatever it was: a divergence accepted, or a decision taken back, once the
+  traffic left the window counts from the next call on. An API whose traffic was never compared has 0 out of 10.
+- **Judged is neither accepted nor corrected.** A divergence judged « the contract is late » or « the implementation is wrong » is still to correct.
+- **No setting of a team changes the grid.** A rule a team ignores in its settings still counts as a divergence, although the page of the divergences
+  shows it as ignored: only the decision to ignore the rule, taken on a divergence of the API, accepts it.
+- **A call outside the contract is not a divergence.** A call to an operation the contract does not declare takes no point away; an API with such calls
+  alone was never compared.
+- **The decision counts in the team space that counted the divergence.** When another team receives the traffic of an API, the owner team cannot accept
+  its divergences from its own space.
 - **What is not known is never zero.** Until Foundry read the operations of an API, its deliveries and what Microcks holds once, it shows no total.
   When a reading fails later, or reads a journal of the deliveries in part, what was last known of the examples stays. The counts of the
   traffic and the decisions of the teams follow the same rule. The owner and the SDK repositories are read when asked: while nobody can tell them,
-  there is no total. A comparison Foundry no longer keeps, and never counted, leaves the total.
+  there is no total. A comparison of two versions Foundry no longer keeps, and never counted, leaves the total.
 - **Not seen:** an example changed by hand in the repository after its review keeps its name, so it still counts; and an example delivered again
   counts before Microcks imports its new text, when it held the former one.
 

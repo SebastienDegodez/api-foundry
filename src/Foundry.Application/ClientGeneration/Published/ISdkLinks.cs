@@ -10,7 +10,7 @@ public interface ISdkLinks
 {
     /// <summary>
     /// Whether this API has an SDK repository whose pipeline Foundry serves: one revoked no longer follows the contract. Read at each
-    /// call; none while nobody can tell.
+    /// call; none while a line of the repositories, or the pipelines revoked, cannot be read. A store out of reach fails the call.
     /// </summary>
     Task<bool?> HasSdkAsync(ApiName api, CancellationToken cancellationToken);
 }

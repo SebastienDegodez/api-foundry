@@ -37,7 +37,7 @@ public sealed class SdkRepositories
     }
 
     /// <summary>The same repositories, but those of the APIs of these names.</summary>
-    public SdkRepositories Except(IReadOnlySet<ApiName> apis) => new(given.Where(repository => !apis.Contains(repository.Target.Api)));
+    public SdkRepositories Except(IReadOnlySet<ApiName> apis) => new(given.Where(repository => !apis.Contains(repository.Target.Api))) { ReadWhole = ReadWhole };
 
     /// <summary>The repositories of this API, one per language.</summary>
     public IReadOnlyList<SdkRepository> Of(ApiName api) => [.. given.Where(repository => repository.Target.Api == api)];

@@ -13,12 +13,12 @@ public sealed record CountedApiDivergences(ApiIdentity Api, int Breaking, int No
     /// <summary>The same divergences, operation by operation (EP-001-S24).</summary>
     public OperationDivergences Operations { get; init; } = OperationDivergences.None;
 
-    /// <summary>Whether everything they are counted from could be read: when not, some may be missing.</summary>
-    public bool ReadWhole { get; init; } = true;
-
     /// <summary>Its divergences no team accepted, names only (EP-001-S21).</summary>
     public IReadOnlyList<SeenApiDivergence> Unaccepted { get; init; } = [];
 }
+
+/// <summary>The divergences counted of each API, and whether everything they are counted from could be read: when not, some, or an API with traffic, may be missing.</summary>
+public sealed record CountedDivergences(IReadOnlyList<CountedApiDivergences> Apis, bool ReadWhole);
 
 /// <summary>
 /// A divergence of an API no team accepted (EP-001-S21): its operation, the rule that found it, the part of the call and

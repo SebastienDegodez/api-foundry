@@ -69,14 +69,28 @@ public sealed class DivergenceCountsToldWholeTest : IDisposable
         Assert.Equal((1, false), await PassAsync());
     }
 
+    // The damaged document does not say which API it was about: every API tells that its traffic was not read whole.
+    [Fact]
+    public async Task An_API_that_only_the_damaged_counts_knew_is_told_as_read_in_part()
+    {
+        await CountAsync();
+        var counts = Path.Combine(folder.FullName, Team.Value, "traffic-counts", "replica-0.json");
+        await File.WriteAllTextAsync(counts, "{ torn", Stop);
+
+        Assert.Equal((null, false), await PassAsync());
+
+        File.Delete(counts);
+        Assert.Equal((null, true), await PassAsync());
+    }
+
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
 
-    /// <summary>The divergences the pass keeps of acme-orders, and whether they were read whole.</summary>
-    private async Task<(int Found, bool Whole)> PassAsync()
+    /// <summary>The divergences the pass keeps of acme-orders, none without traffic, and whether they were read whole.</summary>
+    private async Task<(int? Found, bool Whole)> PassAsync()
     {
         await project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), Stop);
-        var check = (await sources.ReadAsync(Stop))!.Entries.Single().Divergences.Check!;
-        return (check.Counts.Breaking + check.Counts.NonBreaking, check.Reading.Whole);
+        var reading = (await sources.ReadAsync(Stop))!.Entries.Single().Divergences.Reading;
+        return (reading.Check?.Counts.Breaking + reading.Check?.Counts.NonBreaking, reading.Whole);
     }
 
     private async Task CountAsync()
