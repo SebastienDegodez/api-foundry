@@ -10,7 +10,7 @@
 #                                                tests/Foundry.UnitTest) and combines the reports. With MAIN_REPORT (the
 #                                                complete report of main) and CHANGED (the paths changed since <target>, one
 #                                                per line), Stryker gets only the tests this change needs
-#                                                (useful_tests.py); without them it captures the coverage of every test.
+#                                                and the mutants they may decide (useful_tests.py); without them it captures the coverage of every test.
 #   scripts/mutation/mutation.sh api <project> [output]   the weekly API run, from tests/Foundry.IntegrationTest (Docker needed
 #                                                for the few API tests that use Microcks): one project (Stryker captures
 #                                                the coverage of every test once per project it mutates) against the API
@@ -101,6 +101,7 @@ case "$mode" in
             --output "$out/again-$project" "${mutate[@]}"
           python3 "$useful" confirm "$report" "$out/again-$project/reports/mutation-report.json"
         fi
+        python3 "$useful" owned "${known[@]}" "$report"
       fi
       reports+=("$report")
     done

@@ -70,6 +70,7 @@ Vocabulary: Context Map (Evans, Vernon IDDD ch. 3).
 ## 7. Namespaces and visibility (modular monolith, same solution)
 
 - One namespace per context under Application: `Foundry.Application.Design`, `Foundry.Application.Proposal`, … plus `Shared`. Each context exposes its published API in `<Context>.Published` (queries, DTOs, published events and refusals).
+- One namespace per context under Domain too, whatever the subfolder. `Foundry.Domain.ContractScores` is the exception, decided for its size: the score and its history stay there; `.Contract` holds what a contract declares, `.Grid` the criteria, `.Contributions` what Foundry and Microcks add. An architecture test keeps them one way.
 - Visibility:
 
 | Element | Visibility |

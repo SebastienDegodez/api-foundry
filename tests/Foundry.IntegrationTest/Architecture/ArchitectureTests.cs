@@ -49,6 +49,20 @@ public sealed class ArchitectureTests
     public void Application_depends_only_on_the_domain_and_the_language_core() =>
         Assert.Empty(Rules.DependsOnlyOn(Layer.Application, Layer.Domain.Namespace, Rules.EventsProject));
 
+    /// <summary>
+    /// The points of a contract keep their parts apart, inside one context: what a contract declares knows nothing of the grid
+    /// that judges it, and what Foundry and Microcks add knows neither.
+    /// </summary>
+    [Theory]
+    [InlineData("Contract", "Grid", "Contributions")]
+    [InlineData("Grid", "Contributions")]
+    [InlineData("Contributions", "Contract", "Grid")]
+    public void The_parts_of_the_points_of_a_contract_depend_one_way(string part, params string[] others)
+    {
+        const string context = "Foundry.Domain.ContractScores.";
+        Assert.Empty(Rules.DependsOnNone(new Layer(Layer.Domain.Assembly, context + part), [.. others.Select(other => context + other)]));
+    }
+
     [Fact]
     public void Domain_uses_no_other_layer_no_framework_and_no_technical_namespace() =>
         Assert.Empty(Rules.DependsOnNone(Layer.Domain,

@@ -24,6 +24,8 @@ using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.ContractScores;
+using Foundry.Infrastructure.ContractScores.Contract;
+using Foundry.Infrastructure.ContractScores.Contributions;
 using Foundry.Infrastructure.Proposal;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;

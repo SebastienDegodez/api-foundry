@@ -1,7 +1,9 @@
 using Foundry.Application.ContractAudits;
 using Foundry.Domain.ContractScores;
+using Foundry.Domain.ContractScores.Contract;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractScores;
+using Foundry.Infrastructure.ContractScores.Contract;
 
 namespace Foundry.UnitTest.ContractScores;
 

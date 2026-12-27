@@ -4,8 +4,11 @@
 using System.Globalization;
 using Foundry.Application.ContractScores;
 using Foundry.Domain.ContractScores;
+using Foundry.Domain.ContractScores.Contributions;
+using Foundry.Domain.ContractScores.Grid;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractScores;
+using Foundry.Infrastructure.ContractScores.Contributions;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
 using Reqnroll;

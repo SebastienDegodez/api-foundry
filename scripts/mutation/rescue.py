@@ -58,8 +58,13 @@ def line_starts(text):
 
 
 def mutate(report, changed, root, project=None):
+    return spans(survivors(report, changed), root, project)
+
+
+def spans(mutants_by_file, root, project=None):
+    """The --mutate options that keep only these mutants: a span of characters around each."""
     patterns = []
-    for path, mutants in sorted(survivors(report, changed).items()):
+    for path, mutants in sorted(mutants_by_file.items()):
         if project and not path.startswith(f"src/{project}/"):
             continue
         try:
@@ -71,13 +76,13 @@ def mutate(report, changed, root, project=None):
         with open(source, encoding="utf-8-sig") as text:
             content = text.read()
         starts = line_starts(content)
-        spans = set()
+        around = set()
         for mutant in mutants:
             location = mutant.get("location", {})
             start = max(offset(starts, location.get("start", {})) - MARGIN, 0)
             end = min(offset(starts, location.get("end", {})) + MARGIN, len(content))
-            spans.add((start, end))
-        patterns += [f"**/{path}{{{start}..{end}}}" for start, end in sorted(spans)]
+            around.add((start, end))
+        patterns += [f"**/{path}{{{start}..{end}}}" for start, end in sorted(around)]
     return patterns
 
 

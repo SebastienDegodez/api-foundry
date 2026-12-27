@@ -89,7 +89,7 @@ internal sealed class KiotaMigration(KiotaCode before, KiotaCode after)
         var location = change.Place.Part.Location;
         return location switch
         {
-            [] or ["body"] => Call(address).Concat(Bodies(change).SelectMany(Gone)).Concat(location is [] ? Unreachable(address) : []),
+            _ when location is [] or ["body"] => Call(address).Concat(Bodies(change).SelectMany(Gone)).Concat(location is [] ? Unreachable(address) : []),
             ["query", var name, ..] => Query(address, name),
             ["body", ..] => new[] { before, after }.SelectMany(code => Field(code, change)),
             _ => [],

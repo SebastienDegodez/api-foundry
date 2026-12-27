@@ -1,3 +1,5 @@
+using Foundry.Domain.ContractScores.Contract;
+using Foundry.Domain.ContractScores.Grid;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.ContractScores;
