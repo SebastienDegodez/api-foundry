@@ -23,18 +23,21 @@ public sealed record ConstraintViolation(FieldPath Field, ViolatingValue Violati
 
     /// <summary>
     /// The name of the negative that leaves out a required parameter: <c>negative-required-&lt;parameter&gt;</c>, as a body
-    /// field left out (#626).
+    /// field left out (#626); <c>negative-required-query-&lt;parameter&gt;</c> when another negative already has it.
     /// </summary>
-    internal static ExampleName OmittingParameter(string parameter) => Omitting(FieldPath.Of(parameter)).ExampleName();
+    internal static ExampleName OmittingParameter(string parameter, IReadOnlyCollection<string> others) => Omitting("query-", parameter, others);
 
     /// <summary>
     /// The name of the negative that leaves out a required header, as a parameter's; <c>negative-required-header-&lt;header&gt;</c>
-    /// when another negative already has it, prefixed again until no other one has it (#965).
+    /// when another negative already has it (#965).
     /// </summary>
-    internal static ExampleName OmittingHeader(string header, IReadOnlyList<Example> others)
+    internal static ExampleName OmittingHeader(string header, IReadOnlyCollection<string> others) => Omitting("header-", header, others);
+
+    /// <summary>The name of the negative that leaves this out, prefixed by its place until no other negative has it.</summary>
+    private static ExampleName Omitting(string place, string name, IReadOnlyCollection<string> others)
     {
-        var name = OmittingParameter(header);
-        return others.Any(other => other.Name() == name.Value) ? OmittingHeader("header-" + header, others) : name;
+        var free = Omitting(FieldPath.Of(name)).ExampleName();
+        return others.Contains(free.Value) ? Omitting(place, place + name, others) : free;
     }
 
     /// <summary>The traces of a negative example: none for the field it violates.</summary>

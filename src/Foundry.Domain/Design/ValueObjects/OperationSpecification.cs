@@ -139,19 +139,31 @@ public sealed record OperationSpecification(RequestSpecification Request, Respon
     private List<Example> Negatives(ExampleContext context, IReadOnlySet<string> pathParameters, ResponseSpecification validation) =>
         Request.RequiredHeaders().Aggregate(
             ParameterAndBodyNegatives(context, pathParameters, validation).ToList(),
-            (named, header) => [.. named, .. new[] { HeaderOmission(context, header, ConstraintViolation.OmittingHeader(header, named), validation) }.OfType<Example>()]);
+            (named, header) => [.. named, .. new[] { HeaderOmission(context, header, ConstraintViolation.OmittingHeader(header, [.. named.Select(example => example.Name())]), validation) }.OfType<Example>()]);
 
     private IEnumerable<Example> ParameterAndBodyNegatives(ExampleContext context, IReadOnlySet<string> pathParameters, ResponseSpecification validation) =>
-        Request.Omissible(pathParameters).Select(parameter => Omission(context, parameter, validation)).OfType<Example>()
+        NamedOmissions(pathParameters).Select(omitted => Omission(context, omitted.Parameter, omitted.Name, validation)).OfType<Example>()
             .Concat(Request.Violations().Select(violation => Negative(context, violation, validation)).OfType<Example>());
+
+    /// <summary>
+    /// Each required parameter with the name of the negative that leaves it out: the negatives of the body keep theirs, a
+    /// parameter named as one of its fields takes another.
+    /// </summary>
+    private List<(string Parameter, ExampleName Name)> NamedOmissions(IReadOnlySet<string> pathParameters)
+    {
+        var body = Request.Violations().Select(violation => violation.ExampleName().Value).ToList();
+        return Request.Omissible(pathParameters).Aggregate(
+            new List<(string Parameter, ExampleName Name)>(),
+            (named, parameter) => [.. named, (parameter, ConstraintViolation.OmittingParameter(parameter, [.. body, .. named.Select(omitted => omitted.Name.Value)]))]);
+    }
 
     /// <summary>
     /// The negative leaving out a required parameter; none when the nominal request does not send it either (no value
     /// resolves for it), as nothing would tell the negative apart (#626).
     /// </summary>
-    private Example? Omission(ExampleContext context, string parameter, ResponseSpecification response) =>
+    private Example? Omission(ExampleContext context, string parameter, ExampleName name, ResponseSpecification response) =>
         context.Designed(values => Request.Omitting(parameter, values) is { } request
-            ? new Example(new ExampleKey(context.Operation, ConstraintViolation.OmittingParameter(parameter)),
+            ? new Example(new ExampleKey(context.Operation, name),
                 ExampleLabel.Of(Technique.ConstraintNegative), response.Exchange(request, values), values.Traces().Without(ValuePath.Parameter(parameter)))
             : null);
 
