@@ -102,7 +102,7 @@ public sealed class VersionComparisonsTests
     }
 
     [Fact]
-    public void A_merged_comparison_that_breaks_is_set_apart_once_replaced_and_no_other()
+    public void A_merged_comparison_is_set_apart_once_replaced_and_no_other()
     {
         var merged = Breaks(FirstPass).MergedOn(NextPass);
         var next = Comparison(Print, NextPass);
@@ -110,11 +110,10 @@ public sealed class VersionComparisonsTests
 
         var kept = VersionComparisons.KeptOf([merged, geo, Compared, next], VersionComparisons.None);
 
-        // One that breaks nothing, or was never merged, or is still the last of its API, is not one a partner is told of.
+        // One never merged, or still the last of its API, is not replaced.
         Assert.Equal([merged], kept.Replaced);
         Assert.Equal(3, kept.Count());
         Assert.DoesNotContain(merged, kept);
-        Assert.Empty(VersionComparisons.KeptOf([Compared.MergedOn(NextPass), next], VersionComparisons.None).Replaced);
         // The next pass keeps it set apart, and the comparison that replaced it in its turn, the most recent first.
         var later = Breaks(NextPass).MergedOn(NextPass);
         Assert.Equal([later, merged], VersionComparisons.KeptOf([later, Comparison(Print, NextPass.AddDays(1))], kept).Replaced);

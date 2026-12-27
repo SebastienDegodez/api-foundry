@@ -12,11 +12,43 @@ public sealed record VersionHistory(KnownVersions Versions, VersionComparisons C
     public ChangesSince Since(ApiVersion version) => new(version, this);
 
     /// <summary>
+    /// What Foundry told of the change that brought the version in force, from the version before it: told when the comparisons kept lead
+    /// from one to the other. The oldest ones replaced are not kept for ever, nor were those without a breaking change by a former version of
+    /// Foundry: once the version in force is itself compared, nobody can tell any more.
+    /// </summary>
+    internal LastChange LastChange()
+    {
+        if (Versions.BeforeInForce() is not { } before)
+        {
+            return Catalogue.LastChange.None;
+        }
+
+        var forgotten = Comparisons.Any(comparison => comparison.Versions().Current == Versions.InForce) ? Catalogue.LastChange.Forgotten : Catalogue.LastChange.NotTold;
+        return Since(before).IsWhole() ? Catalogue.LastChange.Told : forgotten;
+    }
+
+    /// <summary>
     /// The comparisons of a version that is not in force yet, proposed or already merged, the most recent first; never the fix of a
     /// version older than the one it was compared with, which nobody migrates to.
     /// </summary>
     internal IEnumerable<VersionComparison> Ahead() =>
         Comparisons.Where(comparison => !comparison.Versions().GoBack() && !(comparison.IsMerged() && Versions.Hold(comparison.Versions().Proposed)));
+}
+
+/// <summary>What Foundry told of the change that brought the version of an API in force.</summary>
+public enum LastChange
+{
+    /// <summary>Foundry knows no version before the one in force: there is no change to tell.</summary>
+    None,
+
+    /// <summary>Foundry compared the two versions.</summary>
+    Told,
+
+    /// <summary>Foundry never compared them.</summary>
+    NotTold,
+
+    /// <summary>A more recent comparison may have replaced theirs.</summary>
+    Forgotten,
 }
 
 /// <summary>

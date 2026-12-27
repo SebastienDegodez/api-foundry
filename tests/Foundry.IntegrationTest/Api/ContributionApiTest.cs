@@ -1,8 +1,11 @@
 using System.Net;
 using Foundry.Application.Access;
 using Foundry.Application.Catalogue;
+using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Access;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.IntegrationTest.Cli;
@@ -12,7 +15,7 @@ namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
 /// What Foundry and Microcks add to an API over HTTP, from the journal of the deliveries and Microcks to the answer: api-paiement,
-/// which its administrator gave to paiements, has an example a person reviewed for one of its two operations. Its owner team reads
+/// which its administrator gave to paiements with an SDK repository, has an example a person reviewed for one of its two operations. Its owner team reads
 /// the points of each need, another person the total, and nobody reads anything of an API deleted, or whose space is archived.
 /// </summary>
 public sealed class ContributionApiTest : IDisposable
@@ -42,9 +45,33 @@ public sealed class ContributionApiTest : IDisposable
         var (unknown, _) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-inconnue/contribution", "checkout");
 
         Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.NoContent), (before, owner, other, unknown));
-        Assert.Equal("""{"earned":15,"possible":25,"needs":[{"need":"mock","earned":5,"possible":10},{"need":"reviewed-examples","earned":5,"possible":10},{"need":"owner","earned":5,"possible":5}]}""",
+        Assert.Equal("""{"earned":20,"possible":40,"needs":[{"need":"mock","earned":5,"possible":10},{"need":"reviewed-examples","earned":5,"possible":10},{"need":"compared-traffic","earned":0,"possible":10},{"need":"owner","earned":5,"possible":5},{"need":"typed-client","earned":5,"possible":5}],"trafficComparedAt":null}""",
             detailed.GetRawText());
-        Assert.Equal("""{"earned":15,"possible":25,"needs":null}""", total.GetRawText());
+        Assert.Equal("""{"earned":20,"possible":40,"needs":null,"trafficComparedAt":null}""", total.GetRawText());
+    }
+
+    // The traffic is counted by the pass, over the stores of the instance: api-paiement had calls an hour ago, without any divergence.
+    [Fact]
+    public async Task The_traffic_compared_by_a_pass_counts_and_stays_with_its_date_when_a_decision_can_no_longer_be_read()
+    {
+        await using var replica = await SeededAsync();
+        var (space, hour) = (new TeamSpaceId("paiements"), CountedHour.Of(DateTimeOffset.UtcNow.AddHours(-1)));
+        await replica.Services.GetRequiredService<IReplicaTrafficCountsRepository>().SaveAsync(ReplicaTrafficCounts.Recall(space, new ReplicaId("replica-1"), new CountedReceptions(
+            new CountedPeriod(new CountingSince(DateTimeOffset.UtcNow.AddHours(-2)), DateTimeOffset.UtcNow),
+            HourlyCounts.Of([KeyValuePair.Create(new ApiHour(ApiIdentity.Of("api-paiement", "1.0.0"), hour), ApiTrafficCounts.Of(
+                [KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedOperation(new OperationKey("GET /soldes")), new CallCount(3))]))]))), Token);
+        await ObserveAsync(replica);
+        await PassAsync(replica);
+        var (_, compared) = await replica.SendAsync(HttpMethod.Get, Route, "checkout");
+
+        await File.WriteAllTextAsync(Path.Combine(folder.FullName, "paiements", "divergence-decisions.jsonl"), "{ torn\n", Token);
+        await ObserveAsync(replica);
+        await PassAsync(replica);
+        var (_, after) = await replica.SendAsync(HttpMethod.Get, Route, "checkout");
+
+        Assert.Equal(30, compared.GetProperty("earned").GetInt32());
+        Assert.NotNull(compared.GetProperty("trafficComparedAt").GetString());
+        Assert.Equal(compared.GetRawText(), after.GetRawText());
     }
 
     [Fact]
@@ -106,6 +133,15 @@ public sealed class ContributionApiTest : IDisposable
                 address, new PullRequestPin("7", new MergeCommit("c0ffee7"))), merged)), Token);
         await journal.SettleAsync(space, new PullRequestSettled(new PullRequestAddress(address.OriginalString), new PullRequestSettlement(Domain.Proposal.PullRequestState.Merged, merged)), Token);
         return replica;
+    }
+
+    /// <summary>What a pass of the catalogue writes of the traffic of its APIs.</summary>
+    private static async Task ObserveAsync(AssignmentsReplica replica)
+    {
+        var (store, counted) = (replica.Services.GetRequiredService<ICatalogueStoreGateway>(), await replica.Services.GetRequiredService<ITrafficDivergencesGateway>().ReadUntilAsync(DateTimeOffset.UtcNow, Token));
+        var seen = Assert.Single(counted.Apis);
+        var traffic = TrafficDivergences.Of(new DivergenceCounts(seen.Breaking, seen.NonBreaking, seen.Accepted), seen.CheckedAt);
+        await store.WriteAsync((await store.ReadAsync(Token))!.WithEach(entry => entry.Api.Identity == seen.Api ? entry.ObservedAs(counted.ReadWhole ? traffic : traffic.ReadInPart()) : entry), Token);
     }
 
     private static async Task PassAsync(AssignmentsReplica replica)

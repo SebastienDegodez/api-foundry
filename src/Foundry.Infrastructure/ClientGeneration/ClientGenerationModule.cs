@@ -115,6 +115,7 @@ public static class ClientGenerationModule
             new UnownedOrDeletedApis(provider.GetRequiredService<IUnownedApis>(), provider.GetRequiredService<IDeletedApis>())));
         services.AddRevokedSdkPipelines(configuration);
         services.TryAddSingleton<ISdkPipelineRevocations>(provider => new AccessSdkPipelineRevocations(provider.GetRequiredService<IRevokedSdkPipelines>()));
+        services.TryAddSingleton<ISdkLinks, SdkLinks>();
         services.AddDomainEventsModule();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IDomainEventHandler<SdkContractImported>, RequestSdkRegenerationHandler>());
         // One scope is one pass: what it reads of Microcks and the commits it looks for are counted there, what it found kept.

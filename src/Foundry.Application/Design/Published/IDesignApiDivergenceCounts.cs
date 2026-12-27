@@ -10,4 +10,14 @@ namespace Foundry.Application.Design.Published;
 public interface IDesignApiDivergenceCounts
 {
     ValueTask<IReadOnlyList<PublishedApiDivergenceCount>> CountSinceAsync(DateTimeOffset oldestKept, CancellationToken cancellationToken);
+
+    /// <summary>The same divergences, told whether everything they are counted from was read; whole where nothing tells what was skipped.</summary>
+    async ValueTask<PublishedDivergenceReading> ReadSinceAsync(DateTimeOffset oldestKept, CancellationToken cancellationToken) =>
+        new(await CountSinceAsync(oldestKept, cancellationToken), Whole: true);
 }
+
+/// <summary>
+/// The divergences counted of each API, and whether every count and every decision of the team spaces could be read: when not, these
+/// numbers may miss some, and an API with traffic may be missing.
+/// </summary>
+public sealed record PublishedDivergenceReading(IReadOnlyList<PublishedApiDivergenceCount> Apis, bool Whole);

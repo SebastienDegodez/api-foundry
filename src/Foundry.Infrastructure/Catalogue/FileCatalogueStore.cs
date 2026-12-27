@@ -232,6 +232,7 @@ internal sealed record StoredCatalogueApi(
         Repository = entry.Import.Repository is { } repository ? StoredRepository.Of(repository) : null,
         Importers = entry.Import.Origin.Importers is { } importers ? StoredImporters.Of(importers) : null,
         ExamplesReadInPart = entry.Examples.ReadWhole ? null : true,
+        TrafficReadInPart = entry.Divergences.Reading.Whole ? null : true,
     };
 
     /// <summary>
@@ -246,6 +247,9 @@ internal sealed record StoredCatalogueApi(
     /// <summary>Whether a delivery of an example could not be read; absent when every one was, and in a document written before it was told.</summary>
     public bool? ExamplesReadInPart { get; init; }
 
+    /// <summary>Whether a count or a decision of a team on the traffic could not be read; absent when every one was, and in a document written before it was told.</summary>
+    public bool? TrafficReadInPart { get; init; }
+
     internal CatalogueEntry Entry() => new(
         new ServedApi(ApiIdentity.Of(Name, Version), new ApiProtocol(Protocol)),
         new ApiFacts(
@@ -256,7 +260,9 @@ internal sealed record StoredCatalogueApi(
                     new ImportRepositories(Repository?.Named(), Importers?.Repositories()))),
             new ApiFindings(
                 new ContractStanding(Audit?.Audit() ?? CatalogueAudit.None, Proposal?.Proposal()),
-                new ApiEvidence(Divergences?.Divergences() ?? TrafficDivergences.NotObserved, Domain.Catalogue.ApiExamples.Of((Examples ?? []).Select(example => example.Delivered())) with { ReadWhole = ExamplesReadInPart is not true }))));
+                new ApiEvidence(TrafficReadInPart is true ? Observed().ReadInPart() : Observed(), Domain.Catalogue.ApiExamples.Of((Examples ?? []).Select(example => example.Delivered())) with { ReadWhole = ExamplesReadInPart is not true }))));
+
+    private TrafficDivergences Observed() => Divergences?.Divergences() ?? TrafficDivergences.NotObserved;
 }
 
 /// <summary>

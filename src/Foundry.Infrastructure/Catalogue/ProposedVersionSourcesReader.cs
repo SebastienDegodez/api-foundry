@@ -73,6 +73,6 @@ internal sealed class ProposedVersionSourcesReader(
     public ValueTask<CatalogueAuditSummary> AuditOfAsync(ApiIdentity api, ApiOwner owner, string? auditedPrint, CancellationToken cancellationToken) =>
         audits.AuditOfAsync(api, owner, auditedPrint, cancellationToken);
 
-    public ValueTask<IReadOnlyList<CountedApiDivergences>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
-        divergences.CountedUntilAsync(pass, cancellationToken);
+    public ValueTask<CountedDivergences> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
+        divergences.ReadUntilAsync(pass, cancellationToken);
 }

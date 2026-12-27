@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Contribution } from '../../../shared/kernel/foundry';
 import { labelOf, type Labels } from '../../../shared/kernel/labels';
+import { dayAndTime } from '../../../shared/kernel/written';
 import { readContribution } from '../../application/contribution';
 import type { ContributionGateway } from '../../application/ContributionGateway';
 
@@ -21,6 +22,10 @@ export type ContributionViewModel = {
   contribution: {
     // « Avec Foundry et Microcks : +5 ».
     title: string;
+    // « Sur 40 points possibles. ».
+    outOf: string;
+    // « Dernier trafic comparé au contrat : le 2026-12-26 à 09:00. »; none when it never was.
+    compared: string | null;
     // None for who only reads the total.
     needs: { need: string; name: string; points: string }[] | null;
   } | null;
@@ -43,10 +48,13 @@ export function useContributionViewModel({ api, name, labels }: ContributionView
     };
   }, [api, name]);
 
+  const compared = dayAndTime(read?.trafficComparedAt ?? null);
   return {
     label,
     contribution: read && {
       title: label('ui.contribution.title', read.earned),
+      outOf: label('ui.contribution.outOf', read.possible),
+      compared: compared && label('ui.contribution.compared', ...compared),
       needs: read.needs?.map(({ need, earned, possible }) =>
         ({ need, name: label(`ui.contribution.need.${need}`), points: label('ui.score.points', earned, possible) })) ?? null
     }

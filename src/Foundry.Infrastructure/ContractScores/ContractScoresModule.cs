@@ -5,6 +5,7 @@ using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.ContractScores;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Stores;
 using Microsoft.Extensions.Configuration;
@@ -14,7 +15,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Foundry.Infrastructure.ContractScores;
 
 /// <summary>
-/// Composition of the scores of the contracts: the contracts and the readers the catalogue publishes, the reading of an OpenAPI
+/// Composition of the scores of the contracts: the contracts and the readers the catalogue publishes, the SDKs the client generation knows, the reading of an OpenAPI
 /// document, and the last score of each API kept where the instance keeps its state, in files or in a database.
 /// </summary>
 public static class ContractScoresModule
@@ -26,6 +27,7 @@ public static class ContractScoresModule
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddCatalogueModule(configuration);
+        services.AddClientGenerationModule(configuration);
         services.TryAddSingleton<IScorableContracts, CatalogueScorableContracts>();
         services.TryAddSingleton<IScoreReaders, CatalogueScoreReaders>();
         services.TryAddSingleton<IApisInUse, CatalogueApisInUse>();

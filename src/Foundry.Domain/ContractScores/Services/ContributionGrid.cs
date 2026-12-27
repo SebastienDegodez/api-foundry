@@ -6,15 +6,21 @@ namespace Foundry.Domain.ContractScores;
 /// </summary>
 public static class ContributionGrid
 {
-    private static readonly GridNeed[] Needs =
+    private static GridNeed[] Needs =>
     [
-        new(new Need("mock", api => api.Operations.Mocked), 10),
-        new(new Need("reviewed-examples", api => api.Operations.Reviewed), 10),
-        new(new Need("owner", api => api.Owner()), 5),
+        new(new Need("mock", api => api.Contract.Operations.Mocked), 10),
+        new(new Need("reviewed-examples", api => api.Contract.Operations.Reviewed), 10),
+        new(new Need("compared-traffic", api => Once(api.Contract.Followed.Traffic.Settled)), 10),
+        new(new Need("told-changes", api => api.Contract.Followed.Changes), 5),
+        new(new Need("owner", api => Once(api.Ties.Owned)), 5),
+        new(new Need("typed-client", api => Once(api.Ties.HasSdk)), 5),
     ];
 
     /// <summary>What is added to this API.</summary>
     public static Contribution Count(ApiInUse api) => new([.. Needs.SelectMany(need => need.PointsOf(api))]);
+
+    /// <summary>One thing to have, there or not.</summary>
+    private static Share Once(bool there) => new(there ? 1 : 0, 1);
 
     /// <summary>A need: its code, which never changes once published, and what it finds in an API.</summary>
     private sealed record Need(string Code, Func<ApiInUse, Share> Judge);

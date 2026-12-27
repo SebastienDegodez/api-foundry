@@ -11,4 +11,8 @@ public interface ITrafficDivergencesGateway
 {
     /// <summary>The divergences counted of each API whose traffic was counted in the window that ends at <paramref name="pass"/>; an API with no call counted is not listed.</summary>
     ValueTask<IReadOnlyList<CountedApiDivergences>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken);
+
+    /// <summary>The same divergences, told whether everything they are counted from was read; whole where nothing tells what was skipped.</summary>
+    async ValueTask<CountedDivergences> ReadUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
+        new(await CountedUntilAsync(pass, cancellationToken), ReadWhole: true);
 }

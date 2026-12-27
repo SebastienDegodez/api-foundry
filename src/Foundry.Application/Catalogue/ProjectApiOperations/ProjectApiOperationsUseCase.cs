@@ -16,7 +16,8 @@ namespace Foundry.Application.Catalogue;
 /// before keeps their counts and their date as before, so that they grow stale. Beside its operations, each API keeps the
 /// request of each of its reviewed examples Microcks imported, read through <see cref="IExampleRequestsGateway"/>, which
 /// pre-fills the trial of the page of its operation (EP-001-S08), and each operation whether Microcks holds an example of it,
-/// whoever wrote it, so that its mock answers, and whether it holds a reviewed one; and the text of its contract, from which the mocks of the
+/// whoever wrote it, so that its mock answers, and whether it holds a reviewed one, with the last comparison
+/// of the contract with its traffic and with the version before it (<see cref="ApiInPass"/>); and the text of its contract, from which the mocks of the
 /// partners are written (FR-604).
 /// </summary>
 public sealed class ProjectApiOperationsUseCase(
@@ -36,7 +37,7 @@ public sealed class ProjectApiOperationsUseCase(
         var counted = (await traffic.CountedUntilAsync(kept.ProjectedAt, cancellationToken)).ToDictionary(observed => observed.Api);
         foreach (var entry in kept.Entries.Where(entry => entry.Api.HasOpenApiContract()))
         {
-            await DescribeAsync(entry, kept.ProjectedAt, counted.GetValueOrDefault(entry.Api.Identity), cancellationToken);
+            await DescribeAsync(new ApiInPass(entry, kept.LastChangeOf(entry.Api.Identity.Name)), kept.ProjectedAt, counted.GetValueOrDefault(entry.Api.Identity), cancellationToken);
         }
 
         foreach (var entry in kept.Entries.Where(entry => entry.Api.ServesEvents()))
@@ -71,9 +72,9 @@ public sealed class ProjectApiOperationsUseCase(
         }
     }
 
-    private async Task DescribeAsync(CatalogueEntry entry, DateTimeOffset pass, ObservedApiTraffic? observed, CancellationToken cancellationToken)
+    private async Task DescribeAsync(ApiInPass read, DateTimeOffset pass, ObservedApiTraffic? observed, CancellationToken cancellationToken)
     {
-        var api = entry.Api.Identity;
+        var (entry, api) = (read.Entry, read.Entry.Api.Identity);
         if (await TextOfAsync(api, cancellationToken) is { } text && await contracts.OperationsAsync(text.Content, cancellationToken) is { } described)
         {
             var imported = await ImportedRequestsAsync(api, cancellationToken);
@@ -81,32 +82,9 @@ public sealed class ProjectApiOperationsUseCase(
             var reviewed = imported?.Where(request => entry.Examples.HasReviewed(request.ExampleOf())).ToList()
                 ?? await operations.ExampleRequestsOfAsync(api, cancellationToken);
             // The write of the operations of an API is its one write: it takes the stop token, refuses a stop of the host before it writes, and ends the pass.
-            await operations.WriteAsync(api, (await CoveredAsync(entry, described, imported, cancellationToken)) with { Text = text.Content }, OperationsTraffic.Of(pass, described, observed), reviewed, cancellationToken);
+            await operations.WriteAsync(api, read.Told(described, imported, await operations.ReadAsync(api, cancellationToken)) with { Text = text.Content }, OperationsTraffic.Of(pass, described, observed), reviewed, cancellationToken);
         }
     }
-
-    /// <summary>
-    /// These operations, each told whether its mock answers and whether an example of it was reviewed, delivered and imported; as kept
-    /// before for this version when Microcks, or for the reviewed ones a journal of the deliveries, could not be read whole: not told
-    /// when nothing was kept.
-    /// </summary>
-    private async Task<CatalogueOperationDescription> CoveredAsync(
-        CatalogueEntry entry, CatalogueOperationDescription described, IReadOnlyList<ImportedExampleRequest>? imported, CancellationToken cancellationToken)
-    {
-        var reviewed = entry.Examples.ReadWhole ? imported?.Where(request => entry.Examples.HasReviewed(request.ExampleOf())).ToList() : null;
-        var before = reviewed is null ? (await operations.ReadAsync(entry.Api.Identity, cancellationToken))?.Operations ?? [] : [];
-        return described with { Operations = [.. described.Operations.Select(Covered)] };
-
-        CatalogueOperation Covered(CatalogueOperation operation)
-        {
-            var kept = before.FirstOrDefault(former => former.Key == operation.Key);
-            return operation with { Mocked = Holds(imported, operation) ?? kept?.Mocked, Reviewed = Holds(reviewed, operation) ?? kept?.Reviewed };
-        }
-    }
-
-    /// <summary>Whether one of these requests is of this operation; not told without them.</summary>
-    private static bool? Holds(IReadOnlyList<ImportedExampleRequest>? requests, CatalogueOperation operation) =>
-        requests?.Any(request => request.Operation == operation.Key);
 
     /// <summary>The requests of every example Microcks imported of the API; none when Microcks does not give them now.</summary>
     private async Task<IReadOnlyList<ImportedExampleRequest>?> ImportedRequestsAsync(ApiIdentity api, CancellationToken cancellationToken)

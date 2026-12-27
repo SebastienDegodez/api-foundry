@@ -3,7 +3,8 @@ import { expect, test } from './a11ylint';
 
 // What Foundry and Microcks add to an API, in the tab « Qualité » of its page under the points of its contract, against the mock
 // of e2e/foundry-api.yaml: acme-orders is read by another team, acme-payments by its owner team, orders-events is an API of
-// events. The scenarios are tests/Foundry.UnitTest/ContractScores/contribution.feature; Foundry counts, so this journey checks
+// events. The scenarios are tests/Foundry.UnitTest/ContractScores/contribution.feature and
+// contribution-followed.feature; Foundry counts, so this journey checks
 // that the page shows what it answers. The mock serves English labels only.
 //
 //   @AC-01 Scenario: S1_Nadia lit l'apport d'une API qui a une équipe et aucun exemple
@@ -29,6 +30,8 @@ test.describe('what Foundry and Microcks add', () => {
 
     await expect(page.getByRole('heading', { name: 'With Foundry and Microcks: +5', exact: true })).toBeVisible();
     await expect(added(page)).toContainText('it changes neither the points of the contract nor its status');
+    await expect(added(page)).toContainText('Out of 40 possible points.');
+    await expect(added(page)).not.toContainText('Traffic last compared');
     await expect(added(page)).toContainText('The points of each need stay with the owner team.');
     await expect(added(page).getByRole('table')).toHaveCount(0);
     await expect(points(page)).toContainText('Agents: 72 / 120');
@@ -42,13 +45,17 @@ test.describe('what Foundry and Microcks add', () => {
   test("Lina, de l'équipe propriétaire, lit les points de chaque besoin", async ({ page }) => {
     await openQualityOf(page, 'acme-payments');
 
-    await expect(page.getByRole('heading', { name: 'With Foundry and Microcks: +18', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'With Foundry and Microcks: +23', exact: true })).toBeVisible();
     await expect(added(page).getByRole('table', { name: 'Points of each need' }).getByRole('row')).toHaveText([
       /Need\s*Points/,
       /A mock answers for each operation\s*10 \/ 10/,
       /Examples reviewed by a person for each operation\s*3 \/ 10/,
-      /Owner team known\s*5 \/ 5/
+      /Contract compared with observed traffic, every divergence accepted or corrected\s*0 \/ 10/,
+      /Changes since the previous version told\s*5 \/ 5/,
+      /Owner team known\s*5 \/ 5/,
+      /Typed client: an SDK repository is linked\s*0 \/ 5/
     ]);
+    await expect(added(page)).toContainText('Out of 45 possible points. Traffic last compared with the contract on 2026-12-09 at 09:00.');
     await page.screenshot({ path: 'e2e-captures/contribution-needs-light.png', fullPage: true });
     await page.locator('#theme').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');

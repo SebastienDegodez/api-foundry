@@ -155,7 +155,7 @@ public static class CatalogueModule
         services.TryAddSingleton<IProposedVersionSources, ProposedVersionSourcesReader>();
         // EP-001-S10: the contract / traffic divergences of each API, counted by Test design from the counts of every
         // replica and the divergence decisions of each team space, as AddDesignModule keeps them.
-        services.TryAddSingleton<IDesignApiDivergenceCounts, ApiDivergenceCountsOfDesign>();
+        services.TryAddSingleton<IDesignApiDivergenceCounts, DivergenceCountsToldWhole>();
         services.TryAddSingleton<ITrafficDivergencesGateway, TestDesignTrafficDivergences>();
         // EP-001-S15: the APIs without contract, through the contracts Proposal and decision proposed from traffic.
         services.TryAddSingleton<IProposedApisGateway, ProposedApisOfTeamSpaces>();

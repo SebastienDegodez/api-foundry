@@ -181,20 +181,24 @@ Trigger: `GET /api/portal/apis/{name}/contribution`, « Avec Foundry et Microcks
 | --- | --- | --- | --- |
 | Trigger | Query | `ReadContribution` | `Api: ApiName` |
 | Reads | Port | `IScoreReaders` | what the person reads, the same as for the points of the contract |
-| Reads | Port | `IApisInUse` | `ApiInUse`: the operations the mock answers, those with a reviewed example, and whether a team owns the API now; from the published `IApiCoverages` of the catalogue |
+| Reads | Port | `IApisInUse` | `ApiInUse`: the operations the mock answers, those with a reviewed example, its last traffic compared, whether its last change was told, whether a team owns the API now, from the published `IApiCoverages` of the catalogue; whether it has an SDK, from the published `ISdkLinks` of the client generation |
 | Decides | Domain service | `ContributionGrid.Count` | `Contribution`: the `Points` of each [need](grid.md#what-foundry-and-microcks-add) that applies |
 | Refusal | Exception | `NotAnInternalUser` (403) | a partner |
-| Outcome | Read Model | `ContributionViewModel` | `Earned`, `Possible`, `Needs` for the owner team alone |
+| Outcome | Read Model | `ContributionViewModel` | `Earned`, `Possible`, `TrafficComparedAt`, `Needs` for the owner team alone |
 
 Rules:
 
 - **Apart from the score.** It is read by itself: neither changes nor hides the other.
 - **Counted when read**, from what the passes of the catalogue kept beside each operation: whether Microcks held an example of it, and whether it held
-  one a person reviewed and a merged pull request delivered.
+  one a person reviewed and a merged pull request delivered; and, for the version, its last comparison with its traffic and whether the change from the
+  version before was told.
+- **The last comparison with the traffic outlives the window**: a pass without traffic, or that could not read every count and every decision, keeps
+  the one before, with its date. Without one before, there is no total: until traffic is read whole when some was seen, else until a pass reads
+  everything.
 - **A pass that cannot read leaves what the last one told**: Microcks does not answer, a journal of the deliveries does not open, or one of its lines
   cannot be read. The operations are kept by version: an API that leaves the catalogue and comes back in the same version finds them again.
-- **The owner is read when asked**, as everywhere on the portal: an assignment counts at once. While nobody can tell the owner, there is no total,
-  even after a good pass.
+- **The owner and the SDK repositories are read when asked**: an assignment, a repository given or revoked counts at once. While nobody can tell one of
+  them, there is no total, even after a good pass; a store out of reach answers an error, never 0.
 - **No total on a doubt** (204): before the first pass that could read everything, or while an operation added since was never read.
 
 ## Storage
@@ -217,6 +221,14 @@ criteria, numbers, and the names of the first places to improve; never a descrip
   the pass that lists it.
 - A line of the journal of the deliveries that cannot be read stays there: until someone repairs or removes it, the reviewed examples keep their last
   known points on every API. Foundry warns of it at each reading; the pages go on showing the examples of the other lines.
+- A line of the SDK repositories that cannot be read hides the total of every API without another one, until someone repairs it.
+- Counts of the traffic that cannot be read do not say which API they were about: until they are repaired, or replaced, every API without a former
+  comparison shows no total. An API only they knew then has 0 out of 10, as one never compared, when they are removed or empty.
+- A first traffic read in part, then gone from the window, leaves no total until the next traffic.
+- A version that left Microcks before the first pass of Foundry is not a previous version. The comparisons without a breaking change that a former
+  version of Foundry dropped are not found again: their change has 0 out of 5, or leaves the total while the next version is compared.
+- During a rolling upgrade, or after going back to a former version, a replica of that version forgets the last comparison with the traffic and the
+  changes told: the traffic of the window is compared again at the next pass; an older result is lost.
 - What Foundry and Microcks add is read in the tab « Qualité » alone: the history of the moves, the card of the catalogue, an agent and a terminal
   tell the contract, without this total yet. It follows a contract just imported at the next pass, not when the points are opened.
 
@@ -279,3 +291,6 @@ never the conformity of an implementation (principle 7).
 | The company reads what Foundry and Microcks add, apart from the points of the contract | none | #980 AC-01 |
 | Reviewed, delivered and imported examples raise it, not the points of the contract | FR-104 | #980 AC-02 |
 | An example the rule of a team accepted is not a reviewed one | FR-104 | #980 AC-03 |
+| Observed traffic whose every gap is accepted or corrected gives ten points at the end of the pass | FR-102 | #981 AC-01 |
+| An API with one version only is counted out of 40 | FR-301 | #981 AC-02 |
+| A linked SDK repository gives five points | none | #981 AC-03 |

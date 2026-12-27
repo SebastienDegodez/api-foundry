@@ -35,6 +35,9 @@ public sealed class KnownVersions : IEnumerable<ApiVersion>
     public ApiVersion? Written(string text) =>
         ranked.Find(version => version.Value == text) ?? ranked.Find(version => Bare(version.Value) == Bare(text));
 
+    /// <summary>The version ranked just before the one in force; none when nothing is known before it.</summary>
+    internal ApiVersion? BeforeInForce() => ranked.TakeWhile(version => version != InForce).LastOrDefault();
+
     /// <summary>Whether this version was in force.</summary>
     internal bool Hold(ApiVersion version) => ranked.Contains(version);
 

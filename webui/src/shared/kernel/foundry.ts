@@ -717,9 +717,10 @@ export type ScoreMove = { at: string; version: string; cause: 'contract' | 'grid
 export type AudienceStatus = Pick<AudienceScore, 'percent' | 'status'> & { keptUntil?: string | null };
 export type ApiScore = { api: string; agents: AudienceStatus; humans: AudienceStatus };
 // GET /api/portal/apis/{name}/contribution: what Foundry and Microcks add to the API, apart from the points of its contract;
-// the points of each need for its owner team only (null for anyone else).
+// the points of each need for its owner team only (null for anyone else), and when its traffic was last compared with its
+// contract (null when it never was).
 export type NeedPoints = { need: string; earned: number; possible: number };
-export type Contribution = { earned: number; possible: number; needs: NeedPoints[] | null };
+export type Contribution = { earned: number; possible: number; needs: NeedPoints[] | null; trafficComparedAt: string | null };
 // GET and PUT /api/portal/apis/{name}/visibility (A5.2, principle 7): who may read the API, internal before any decision;
 // the owner team of the person (null for anyone else, who only reads), the only one that may change it; and the journal
 // of its decisions, the most recent first.

@@ -18,6 +18,20 @@ public sealed record CatalogueOperationDescription(IReadOnlyList<CatalogueOperat
     public CatalogueLicense? License { get; init; }
 
     /// <summary>
+    /// The last comparison of this version with its observed traffic that a pass read whole, whatever the window of the traffic holds
+    /// since; without one, a comparison read in part; none when the document was kept before it was said, or while nobody can tell. Never part of a page: only the points of an API count it.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CatalogueTrafficComparison? Compared { get; init; }
+
+    /// <summary>
+    /// Whether Foundry compared this version with the one before it, known since: it stays once its comparison is replaced; none while
+    /// there is nothing before it, or when nobody can tell. Never part of a page: only the points of an API count it.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? ChangesTold { get; init; }
+
+    /// <summary>
     /// The fields of the responses of these operations (FR-602), kept apart so that the owner team can mask one from the
     /// partners: no page shows them, and no reader of the operations is given them (<see cref="IKeptApiOperationsGateway.AnswersOfAsync"/>).
     /// </summary>
@@ -30,6 +44,16 @@ public sealed record CatalogueOperationDescription(IReadOnlyList<CatalogueOperat
     /// </summary>
     [JsonIgnore]
     public string? Text { get; init; }
+}
+
+/// <summary>
+/// The last time the contract of this version was compared with observed traffic, and whether every divergence found was accepted or
+/// corrected, none when nobody can tell; no date when no pass ever saw traffic of it.
+/// </summary>
+public sealed record CatalogueTrafficComparison(DateTimeOffset? At, bool? Settled)
+{
+    /// <summary>No traffic of it was ever compared.</summary>
+    internal static CatalogueTrafficComparison Never { get; } = new(null, false);
 }
 
 /// <summary>The licence of an API as <c>ApiLicense</c> reads it: its name, and the https address of its terms, none when the contract gives none that can be followed.</summary>

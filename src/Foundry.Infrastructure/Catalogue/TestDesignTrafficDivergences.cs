@@ -13,13 +13,20 @@ namespace Foundry.Infrastructure.Catalogue;
 internal sealed class TestDesignTrafficDivergences(IDesignApiDivergenceCounts counts, StalenessThreshold threshold) : ITrafficDivergencesGateway
 {
     public async ValueTask<IReadOnlyList<CountedApiDivergences>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
+        (await ReadUntilAsync(pass, cancellationToken)).Apis;
+
+    public async ValueTask<CountedDivergences> ReadUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken)
+    {
+        var read = await counts.ReadSinceAsync(threshold.StartOfWindowEndingAt(pass), cancellationToken);
+        return new(
         [
-            .. (await counts.CountSinceAsync(threshold.StartOfWindowEndingAt(pass), cancellationToken))
+            .. read.Apis
                 .Select(counted => new CountedApiDivergences(counted.Api, counted.Breaking, counted.NonBreaking, counted.Accepted, counted.LastHour)
                 {
                     Operations = OperationDivergences.Of(counted.Operations.Select(operation =>
                         new OperationDivergence(operation.Operation, new DivergenceCounts(operation.Breaking, operation.NonBreaking, operation.Accepted)))),
                     Unaccepted = [.. counted.Unaccepted.Select(seen => new SeenApiDivergence(seen.Operation, seen.Rule, seen.Part, seen.Field, seen.SeenAt))],
                 }),
-        ];
+        ], read.Whole);
+    }
 }

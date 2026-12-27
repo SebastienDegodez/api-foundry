@@ -6471,7 +6471,7 @@ paths:
   /api/portal/apis/{name}/contribution:
     get:
       operationId: "CatalogueResource_contribution"
-      description: "What Foundry and Microcks add to an API, apart from the points of its contract: the total, and the points of each need (mock, reviewed-examples, owner) for its owner team alone, null for anyone else. 204 without body when there is none to read: an API without an OpenAPI contract, without owner, or that the caller does not see, or a part of it no pass could read yet."
+      description: "What Foundry and Microcks add to an API, apart from the points of its contract: the total, and the points of each need (mock, reviewed-examples, compared-traffic, told-changes, owner, typed-client; told-changes is absent of an API whose previous version is not known) for its owner team alone, null for anyone else. 204 without body when there is none to read: an API without an OpenAPI contract, without owner, or that the caller does not see, or a part of it no pass could read yet."
       parameters:
         - name: "name"
           in: "path"
@@ -10276,9 +10276,13 @@ components:
                 nullable: true
     Contribution:
       type: "object"
-      description: "What Foundry and Microcks add to an API, and the points of each need for the owner team alone (null for anyone else)."
-      required: ["earned", "possible", "needs"]
+      description: "What Foundry and Microcks add to an API, and the points of each need for the owner team alone (null for anyone else), and when its traffic was last compared with its contract (null when it never was)."
+      required: ["earned", "possible", "needs", "trafficComparedAt"]
       properties:
+        trafficComparedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
         earned:
           type: "integer"
         possible:
