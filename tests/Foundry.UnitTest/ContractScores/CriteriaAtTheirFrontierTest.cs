@@ -109,6 +109,61 @@ public sealed class CriteriaAtTheirFrontierTest
         Assert.Equal(given, Gives("consistent-names", components: $"schemas: {{ Claim: {{ type: object, properties: {{ {properties} }} }} }}"));
     }
 
+    [Theory]
+    [InlineData("createdAt: { type: string, format: date-time }", 5)]
+    [InlineData("birth_date: { type: string, format: date }", 5)]
+    [InlineData("birth-date: { type: string, pattern: '^[0-9]{8}$' }", 5)]
+    [InlineData("validFrom: { type: string, format: date }", 5)]
+    [InlineData("validFrom: { type: string, format: date-time }", 5)]
+    [InlineData("createdAt: { type: string }", 0)]
+    [InlineData("createdAt: { type: string, maxLength: 20 }", 0)]
+    [InlineData("date: { type: string }", 0)]
+    [InlineData("DATE: { type: string }", 0)]
+    [InlineData("dateOfBirth: { type: string }", 0)]
+    [InlineData("dateDebut: { type: string }", 0)]
+    [InlineData("startDateTime: { type: string }", 0)]
+    [InlineData("start_datetime: { type: string }", 0)]
+    [InlineData("eventTimestamp: { type: string }", 0)]
+    [InlineData("createdAt: { type: string, format: date-time }, updatedAt: { type: string }", 2)]
+    [InlineData("createdAt: { type: integer }", null)]
+    [InlineData("createdAt: { type: integer, format: date }", null)]
+    [InlineData("at: { type: string }", null)]
+    [InlineData("time: { type: string }", null)]
+    [InlineData("update: { type: string }", null)]
+    [InlineData("candidate: { type: string }", null)]
+    [InlineData("seat: { type: string }", null)]
+    [InlineData("dateFormat: { type: string }", null)]
+    [InlineData("date_range: { type: string }", null)]
+    [InlineData("the_date_used: { type: string }", null)]
+    [InlineData("email: { type: string, format: email }", null)]
+    [InlineData("'1': { type: string }", null)]
+    public void The_dates_tell_how_they_are_written_or_not(string properties, int? earned) => Assert.Equal(
+        earned is { } points ? new Points(points, 5) : null,
+        PointsOf("written-dates", components: $"schemas: {{ Claim: {{ type: object, properties: {{ {properties} }} }} }}"));
+
+    [Theory]
+    [InlineData("cursor", "page_token", true)]
+    [InlineData("offset", "$skip", true)]
+    [InlineData("page", "pageNumber", true)]
+    [InlineData("cursor", "page", false)]
+    [InlineData("offset", "page", false)]
+    [InlineData("cursor", "offset", false)]
+    [InlineData("cursor", "limit", null)]
+    [InlineData("pageSize", "limit", null)]
+    [InlineData("page", "colour", null)]
+    public void The_lists_are_paged_the_same_way_or_not(string first, string second, bool? alike) => Assert.Equal(
+        alike is { } same ? new Points(same ? 2 : 0, 2) : null,
+        PointsOf("one-way-to-page", $"{Listing(first)} }}, /rates: {{ {Listing(second)}"));
+
+    // It may be read as the others are, whatever else it offers.
+    [Fact]
+    public void A_list_paged_in_two_ways_follows_the_others() =>
+        Assert.True(Gives("one-way-to-page", $"{Listing("page")} }}, /rates: {{ {Listing("cursor", "page")}"));
+
+    [Fact]
+    public void Only_what_reads_is_paged() =>
+        Assert.Null(PointsOf("one-way-to-page", $"{Listing("page")}, {Listing("cursor").Replace("get:", "post:", StringComparison.Ordinal)}"));
+
     // The names of the headers follow HTTP: they never spoil those of the contract.
     [Fact]
     public void The_name_of_a_header_does_not_count() => Assert.True(Gives(
@@ -207,6 +262,9 @@ public sealed class CriteriaAtTheirFrontierTest
             get: { responses: { '429': { headers: { Retry-After: {} } }, '503': { headers: { Retry-After: {} } } } },
             put: { responses: { '429': { headers: { Retry-After: {} } }, '503': {} } }, delete: { responses: { '503': {} } }, post: { responses: { '200': {} } }
             """.ReplaceLineEndings(" ")));
+
+    private static string Listing(params string[] parameters) =>
+        $"get: {{ parameters: [{string.Join(", ", parameters.Select(name => $"{{ name: {name}, in: query }}"))}], responses: {{ '200': {{}} }} }}";
 
     private static bool Gives(string criterion, string path = "get: { responses: { '204': {} } }", string document = "tags: []", string info = "description: Quotes", string components = "schemas: {}", string version = "3.1.0")
     {

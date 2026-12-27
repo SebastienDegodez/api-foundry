@@ -119,7 +119,7 @@ public sealed class ScoringGridTest
 
     private static FieldSchema Schema(string? type, string keyword) => new(Keywords(type, keyword), null);
 
-    private static SchemaKeywords Keywords(string? type, string keyword) => new(type, new HashSet<string>(keyword.Length == 0 ? [] : [keyword]));
+    private static SchemaKeywords Keywords(string? type, string keyword) => new(new SchemaType(type, null), new HashSet<string>(keyword.Length == 0 ? [] : [keyword]));
 
     private static ContractToScore Fields(params FieldSchema[] schemas) => Contract(new ContractFields([.. schemas.Select(schema => new ContractField(new(new("size", new("Quote", "size")), false), schema))], []), []);
 

@@ -220,7 +220,7 @@ Feature: Lina lit à coup sûr la note du dernier contrat de son API
     And les notes dues sont faites chaque minute le 2026-12-29, de 10:00 à 12:00
     When une passe du catalogue le 2027-01-27 à 10:00
     And Lina, de claims-team, lit la note de Claims API
-    Then il lit le statut « almost-ready » à 61 % pour les humains, sans plafond
+    Then il lit le statut « almost-ready » à 62 % pour les humains, sans plafond
     And Lina, de claims-team, lit que la note de Claims API 1.0 est en échec
 
   @AC-05 @edge-case

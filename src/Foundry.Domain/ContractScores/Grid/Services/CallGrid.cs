@@ -39,11 +39,13 @@ internal static class CallGrid
     private static readonly Criterion<DeclaredContract> StandardSchemas = Understand("standard-schemas", contract => contract.Wording.Presentation.Gives(ContractExtra.StandardSchemas));
     private static readonly Criterion<DeclaredContract> ExplainedOperations = Understand("explained-operations", contract => contract.Wording.Operations.Explained());
     private static readonly Criterion<DeclaredContract> ConsistentNames = Understand("consistent-names", contract => contract.Use.Exchanges.Fields.NamedAlike());
+    private static readonly Criterion<DeclaredContract> WrittenDates = Understand("written-dates", contract => contract.Use.Exchanges.Fields.Dated());
     private static readonly Criterion<DeclaredContract> GroupedOperations = Understand("grouped-operations", contract => contract.Wording.Operations.Grouped());
     private static readonly Criterion<DeclaredContract> Guide = Understand("guide", contract => contract.Wording.Presentation.Gives(ContractExtra.Guide));
 
     private static readonly Criterion<DeclaredContract> LinkedOperations = Call("linked-operations", operations => operations.LinkToOthers());
     private static readonly Criterion<DeclaredContract> PagedLists = Call("paged-lists", operations => operations.PageTheirLists());
+    private static readonly Criterion<DeclaredContract> OneWayToPage = Call("one-way-to-page", operations => operations.PageAlike());
     private static readonly Criterion<DeclaredContract> DescribedServers = new(new("described-servers", CriterionFamily.Call), contract => contract.Use.Calls.Entry.Servers.Described());
 
     private static readonly Criterion<DeclaredContract> DeclaredDuplicates = Recover("declared-duplicates", operations => operations.TellDuplicates());
@@ -94,6 +96,8 @@ internal static class CallGrid
         new(DryRun.Name, Usual),
         new(ReversibleActions.Name, Usual),
         new(Events.Name, Proven),
+        new(WrittenDates.Name, Proven),
+        new(OneWayToPage.Name, Usual),
     ],
     [GridLimit.BrokenReference, ClearHttp, UnlessWhole(IdempotentCreations), UnlessHalf(StableErrors)]);
 
@@ -118,10 +122,12 @@ internal static class CallGrid
         new(ExplainedAccess.Name, Usual),
         new(Contact.Name, Usual),
         new(Terms.Name, Usual),
+        new(WrittenDates.Name, Proven),
+        new(OneWayToPage.Name, Usual),
     ],
     [GridLimit.BrokenReference, ClearHttp, UnlessWhole(DescribedOperations), UnlessHalf(ConformingExamples)]);
 
-    /// <summary>What each of its versions added, the first one first.</summary>
+    /// <summary>What each of its versions added before the events had their grid, the first one first.</summary>
     internal static readonly IReadOnlyList<IReadOnlyList<string>> Added =
     [
         Codes(PermittedValues, DescribedFields, DescribedOperations, ConformingExamples, UniqueIdentifiers, Presentation),
@@ -137,13 +143,16 @@ internal static class CallGrid
         ],
     ];
 
+    /// <summary>What it added once the events had their grid.</summary>
+    internal static readonly IReadOnlyList<string> AddedAfterTheEvents = Codes(WrittenDates, OneWayToPage);
+
     internal static readonly Grid<DeclaredContract> Grid = new(
     [
         PermittedValues, DescribedFields, DescribedOperations, ConformingExamples, UniqueIdentifiers, Presentation, DescribedSuccess, CompleteAddress,
         MethodsAsDefined, PathsWithoutVerb, DeclaredErrors, StableErrors, IdempotentCreations, CallLimit, FollowedWork, DeclaredAccess, SafeAccess,
         PreciseRights, EncryptedCalls, AnnouncedEnd, StandardSchemas, ExplainedOperations, ConsistentNames, GroupedOperations, Guide, LinkedOperations,
         PagedLists, DescribedServers, DeclaredDuplicates, RetryDelay, CallPace, ActingForAPerson, ProtectedChanges, DryRun, ReversibleActions,
-        ExplainedAccess, Events, Contact, Terms,
+        ExplainedAccess, Events, Contact, Terms, WrittenDates, OneWayToPage,
     ],
     new(Agents, Humans));
 

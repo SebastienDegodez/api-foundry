@@ -132,7 +132,7 @@ internal sealed class DeclaredFields
 
     /// <summary>The schema of a field, that of the items of a list down to a depth no real contract reaches: a list of itself has no end.</summary>
     private static FieldSchema Read(IOpenApiSchema? schema, int depth) => new(
-        new SchemaKeywords(TypeOf(schema?.Type), Keywords(schema).ToHashSet()),
+        new SchemaKeywords(new SchemaType(TypeOf(schema?.Type), schema?.Format), Keywords(schema).ToHashSet()),
         schema?.Items is { } items && depth > 0 ? Read(items, depth - 1) : null);
 
     /// <summary>Whether a schema tells nothing of what it describes: none, an empty one, as the generators write it, or a reference to nothing.</summary>

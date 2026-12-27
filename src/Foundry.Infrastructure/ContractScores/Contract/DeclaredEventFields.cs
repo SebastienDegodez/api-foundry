@@ -14,7 +14,7 @@ internal sealed class DeclaredEventFields
     internal const int Depth = 32;
 
     /// <summary>Nothing is said of the permitted values: no criterion of this grid judges them.</summary>
-    private static readonly FieldSchema Unread = new(new SchemaKeywords(null, new HashSet<string>()), null);
+    private static readonly FieldSchema Unread = new(new SchemaKeywords(new SchemaType(null, null), new HashSet<string>()), null);
 
     /// <summary>The keywords of JSON Schema that hold schemas by name, then those that hold a list of them.</summary>
     private static readonly string[] Maps = ["properties", "patternProperties", "definitions", "$defs"];
