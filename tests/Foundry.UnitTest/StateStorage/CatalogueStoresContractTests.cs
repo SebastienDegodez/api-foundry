@@ -37,10 +37,7 @@ public abstract class CatalogueStoresContractTests : IDisposable
         [
             new CatalogueField("amount", "body", new CatalogueFieldType("integer", null, null, "centimes"), true,
                 new CatalogueFieldRules([], new CatalogueBound("1", false), new CatalogueBound("99999999", false), null, null, null, null, null)),
-        ]) { Mocked = true, Reviewed = false },
-
-        // As a document kept before it was told whether its mock answers and an example of it was reviewed.
-        new CatalogueOperation("GET /refunds", null, null, []),
+        ]),
     ]);
 
     private static readonly OperationsTraffic Counted = new(PassedAt, [new OperationTraffic("POST /refunds", 1284, [new FieldTraffic("amount", 1284)])]);
@@ -78,8 +75,7 @@ public abstract class CatalogueStoresContractTests : IDisposable
     [Fact]
     public async Task The_catalogue_a_pass_wrote_is_read_whole_by_a_new_start()
     {
-        var catalogue = Catalogue(PassedAt, "acme-payments", "geo-referential")
-            .WithEach(entry => entry.Api.Identity == AcmePayments ? entry.ExaminedAs(ApiExamples.None with { ReadWhole = false }) : entry);
+        var catalogue = Catalogue(PassedAt, "acme-payments", "geo-referential");
 
         await Start().Catalogue.WriteAsync(catalogue, TestContext.Current.CancellationToken);
         var read = await Start().Catalogue.ReadAsync(TestContext.Current.CancellationToken);

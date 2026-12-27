@@ -1,4 +1,6 @@
+using Foundry.Application.ContractAudits;
 using Foundry.Domain.ContractScores;
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractScores;
 
 namespace Foundry.UnitTest.ContractScores;
@@ -52,10 +54,10 @@ public sealed class OpenApiContractReadingsTest
     [Fact]
     public void A_shared_field_counts_once_and_a_schema_of_itself_ends()
     {
-        var fields = Read(Shared).Exchanges.Fields.All;
+        var fields = Read(Shared).Declared.Use.Exchanges.Fields.All;
 
         Assert.Equal(9, fields.Count);
-        Assert.Equal(2, fields.Count(field => field.Described));
+        Assert.Equal(2, fields.Count(field => field.Wording.Described));
         Assert.Equal(
             ["enum", "maxLength", "properties"],
             fields.Where(field => field.Schema.Items is null).SelectMany(field => field.Schema.Keywords.Names.Where(name => name != "additionalProperties")).Distinct().Order(StringComparer.Ordinal));
@@ -67,9 +69,9 @@ public sealed class OpenApiContractReadingsTest
     {
         var read = Read(Shared);
 
-        Assert.Equal(3, read.Exchanges.Contents.All.Count);
-        Assert.Equal(["Read an item", "Change an item"], read.Wording.Operations.All.Select(operation => operation.Text));
-        Assert.Null(read.Wording.Presentation);
+        Assert.Equal(3, read.Declared.Use.Exchanges.Contents.All.Count);
+        Assert.Equal(["Read an item", "Change an item"], read.Declared.Wording.Operations.All.Select(operation => operation.Words.Text));
+        Assert.Null(read.Declared.Wording.Presentation.Purpose);
     }
 
     [Theory]
@@ -108,7 +110,7 @@ public sealed class OpenApiContractReadingsTest
                     '200': { description: Items, content: { {{content}} } }
             """);
 
-        Assert.Equal([new ContractContent(example)], read.Exchanges.Contents.All);
+        Assert.Equal([example], read.Declared.Use.Exchanges.Contents.All.Select(content => content.HasConformingExample));
     }
 
     [Fact]
@@ -129,7 +131,7 @@ public sealed class OpenApiContractReadingsTest
                 Item: { type: object, required: [id, at, name], properties: { id: { $ref: '#/components/schemas/Id' }, at: { type: string, readOnly: true }, name: { type: string } } }
             """);
 
-        Assert.Equal([new ContractContent(true), new ContractContent(false)], read.Exchanges.Contents.All);
+        Assert.Equal([true, false], read.Declared.Use.Exchanges.Contents.All.Select(content => content.HasConformingExample));
     }
 
     // Each of these is a contract the catalogue keeps: none may stop the pass.
@@ -147,8 +149,8 @@ public sealed class OpenApiContractReadingsTest
             components: { parameters: { Empty: }, responses: { Empty: }, requestBodies: { Empty: }, schemas: { Empty: } }
             """);
 
-        Assert.Equal([new ContractContent(false)], read.Exchanges.Contents.All);
-        Assert.False(Assert.Single(read.Exchanges.Fields.All).Described);
+        Assert.Equal([false], read.Declared.Use.Exchanges.Contents.All.Select(content => content.HasConformingExample));
+        Assert.False(Assert.Single(read.Declared.Use.Exchanges.Fields.All).Wording.Described);
     }
 
     [Fact]
@@ -172,10 +174,10 @@ public sealed class OpenApiContractReadingsTest
                 Again: { $ref: '#/components/responses/Opaque' }
               schemas:
                 Size: { type: integer, description: How many }
-            """).Exchanges.Fields;
+            """).Declared.Use.Exchanges.Fields;
 
-        Assert.Equal([true, false], fields.All.Select(field => field.Described).OrderDescending());
-        Assert.Equal(1, fields.HiddenContents);
+        Assert.Equal([true, false], fields.All.Select(field => field.Wording.Described).OrderDescending());
+        Assert.Single(fields.HiddenContents);
     }
 
     [Theory]
@@ -216,7 +218,7 @@ public sealed class OpenApiContractReadingsTest
         var read = Read(contract);
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 
-        Assert.Equal(400, read.Exchanges.Contents.All.Count(content => content.HasConformingExample));
+        Assert.Equal(400, read.Declared.Use.Exchanges.Contents.All.Count(content => content.HasConformingExample));
         Assert.True(allocated < 1_000_000_000, $"{allocated:N0} bytes allocated");
     }
 
@@ -225,7 +227,7 @@ public sealed class OpenApiContractReadingsTest
     {
         using var stopped = new CancellationTokenSource();
         stopped.Cancel();
-        Assert.Throws<OperationCanceledException>(() => new OpenApiContractReadings().Read(Shared, stopped.Token));
+        Assert.Throws<OperationCanceledException>(() => new OpenApiContractReadings(new ContractExpectationsReads(ContractAuditsModule.Outlines())).Read(Shared, stopped.Token));
     }
 
     [Theory]
@@ -233,18 +235,18 @@ public sealed class OpenApiContractReadingsTest
     [InlineData("openapi: 3.0.3\npaths: [")]
     [InlineData("")]
     [InlineData("openapi: 3.0.3\ninfo: { title: A, version: '1' }\npaths: { /a: { get: { responses: { '200': { $ref: 'https://elsewhere.test/a.yaml' } } } } }")]
-    public void A_text_that_is_no_readable_OpenAPI_contract_is_not_read(string text) => Assert.Null(new OpenApiContractReadings().Read(text, TestContext.Current.CancellationToken));
+    public void A_text_that_is_no_readable_OpenAPI_contract_is_not_read(string text) => Assert.Null(new OpenApiContractReadings(new ContractExpectationsReads(ContractAuditsModule.Outlines())).Read(text, TestContext.Current.CancellationToken));
 
     [Fact]
     public void A_contract_without_anything_is_read() =>
-        Assert.Empty(Read("openapi: 3.1.0\ninfo: { title: A, version: '1' }").Wording.Operations.All);
+        Assert.Empty(Read("openapi: 3.1.0\ninfo: { title: A, version: '1' }").Declared.Wording.Operations.All);
 
     /// <summary>The field declared with this schema.</summary>
     private static ContractField FieldOf(string schema) => Assert.Single(Declaring(schema));
 
     /// <summary>The fields of a contract that declares one, with this schema.</summary>
     private static IReadOnlyList<ContractField> Declaring(string schema) =>
-        Read("openapi: 3.1.0\ninfo: { title: A, version: '1' }\npaths: {}\ncomponents: { schemas: { Item: { type: object, properties: { a: " + schema + " } } } }").Exchanges.Fields.All;
+        Read("openapi: 3.1.0\ninfo: { title: A, version: '1' }\npaths: {}\ncomponents: { schemas: { Item: { type: object, properties: { a: " + schema + " } } } }").Declared.Use.Exchanges.Fields.All;
 
-    private static ContractToScore Read(string text) => Assert.IsType<ContractToScore>(new OpenApiContractReadings().Read(text, TestContext.Current.CancellationToken));
+    private static ContractToScore Read(string text) => Assert.IsType<ContractToScore>(new OpenApiContractReadings(new ContractExpectationsReads(ContractAuditsModule.Outlines())).Read(text, TestContext.Current.CancellationToken));
 }

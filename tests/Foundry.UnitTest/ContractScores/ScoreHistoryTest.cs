@@ -1,0 +1,108 @@
+using Foundry.Domain.ContractScores;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.UnitTest.ContractScores;
+
+/// <summary>What the scenarios do not reach of the moves of a score: a grid that changed, a criterion that stops being judged, and how many moves stay.</summary>
+public sealed class ScoreHistoryTest
+{
+    private static readonly DateTimeOffset At = new(2026, 12, 27, 10, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void The_same_text_scored_by_another_grid_moves_because_of_the_grid()
+    {
+        var move = Assert.Single(ScoreHistory.StartedBy(Score("print", 1, ("presentation", 5, 10))).Then(Score("print", 2, ("presentation", 5, 10), ("followed-work", 0, 5))).Moves);
+
+        Assert.Equal((MoveCause.Grid, 2), (move.Trace.Cause, move.Trace.Origin.Scoring.GridVersion));
+        Assert.Equal([new CriterionMove("followed-work", new PointsChange(Points.None, new Points(0, 5)))], move.Moved.Agents.Criteria);
+    }
+
+    [Fact]
+    public void A_criterion_the_contract_gives_nothing_to_judge_for_any_more_leaves_after_those_that_moved()
+    {
+        var move = Assert.Single(ScoreHistory.StartedBy(Score("print", 1, ("call-limit", 5, 5), ("presentation", 5, 10))).Then(Score("other", 1, ("presentation", 10, 10))).Moves);
+
+        Assert.Equal(MoveCause.Contract, move.Trace.Cause);
+        Assert.Equal([new CriterionMove("presentation", new PointsChange(new Points(5, 10), new Points(10, 10))), new CriterionMove("call-limit", new PointsChange(new Points(5, 5), Points.None))], move.Moved.Agents.Criteria);
+        Assert.Equal(new Points(10, 15), move.Moved.Agents.Overall.From.Total);
+    }
+
+    [Fact]
+    public void A_status_that_changes_without_any_point_is_a_move()
+    {
+        var lower = Score("other", 1, ("presentation", 5, 10));
+        lower = lower with { Appraisal = lower.Appraisal with { Score = lower.Appraisal.Score with { Humans = new AudienceScore([], new Readiness(new ReachedLevel(ReadinessLevel.Basic, [new("broken-reference", ReadinessLevel.NotReady)]), null)) } } };
+
+        var move = Assert.Single(ScoreHistory.StartedBy(Score("print", 1, ("presentation", 5, 10))).Then(lower).Moves);
+
+        Assert.Equal((ReadinessLevel.Basic, ReadinessLevel.NotReady), (move.Moved.Humans.Overall.From.Level, move.Moved.Humans.Overall.To.Level));
+    }
+
+    [Fact]
+    public void The_thirty_most_recent_moves_stay_the_last_first()
+    {
+        var history = ScoreHistory.StartedBy(Score("0", 1, ("presentation", 0, 100)));
+        for (var points = 1; points <= 31; points++)
+        {
+            history = history.Then(Score($"{points}", 1, ("presentation", points, 100)));
+        }
+
+        Assert.Equal(Enumerable.Range(2, 30).Reverse(), history.Moves.Select(move => move.Moved.Agents.Overall.To.Total.Earned));
+        Assert.Equal("31", history.Last.Origin.Text.Print);
+    }
+
+    [Fact]
+    public void Another_change_of_the_grid_does_not_extend_a_status_already_kept()
+    {
+        var first = Audience(80, null).ByAnotherGrid(Audience(95, null), At);
+        var second = Audience(50, null).ByAnotherGrid(first, At.AddDays(10));
+
+        Assert.Equal(new Grace(ReadinessLevel.Best, At.AddDays(30)), second.Readiness.Grace);
+        Assert.Equal((ReadinessLevel.Best, 40), (second.Readiness.Level, second.Missing()));
+    }
+
+    [Fact]
+    public void A_status_kept_falls_with_the_first_point_the_contract_loses_even_within_the_same_level()
+    {
+        var kept = Audience(80, new Grace(ReadinessLevel.Best, At));
+
+        Assert.Equal(kept.Readiness.Grace, Audience(80, null).After(kept).Readiness.Grace);
+        Assert.Equal(kept.Readiness.Grace, Audience(81, null).After(kept).Readiness.Grace);
+        Assert.Null(Audience(79, null).After(kept).Readiness.Grace);
+        Assert.Null(Audience(90, null).After(kept).Readiness.Grace);
+    }
+
+    [Fact]
+    public void A_status_kept_falls_with_a_new_limit_of_the_contract_even_when_no_point_moves()
+    {
+        var kept = Audience(80, new Grace(ReadinessLevel.Best, At));
+
+        var score = Audience(80, null, new ReadinessLimit("broken-reference", ReadinessLevel.NotReady)).After(kept);
+
+        Assert.Equal((null, ReadinessLevel.NotReady), (score.Readiness.Grace, score.Readiness.Level));
+    }
+
+    [Fact]
+    public void A_limit_under_the_status_kept_is_told_with_the_points_that_lack_though_the_points_alone_do_not_reach_it()
+    {
+        var idempotency = new ReadinessLimit("idempotent-creations", ReadinessLevel.Ready);
+
+        var kept = Audience(80, null, idempotency).ByAnotherGrid(Audience(95, null), At);
+
+        Assert.Equal((ReadinessLevel.Best, 10), (kept.Readiness.Level, kept.Missing()));
+        Assert.Equal(["idempotent-creations"], kept.Readiness.Limits);
+        Assert.Empty(Audience(80, null, idempotency).Readiness.Limits);
+    }
+
+    private static AudienceScore Audience(int earned, Grace? grace, params ReadinessLimit[] limits)
+    {
+        var score = AudienceScore.Of([new CriterionPoints("presentation", new Points(earned, 100))], limits);
+        return score with { Readiness = score.Readiness with { Grace = grace } };
+    }
+
+    private static KeptScore Score(string print, int grid, params (string Criterion, int Earned, int Possible)[] agents) => new(
+        new ScoreOrigin(new ScoredText(ApiIdentity.Of("Claims", "1.0"), print), new Scoring(grid, At)),
+        new ContractAppraisal(new ContractScore(
+            new AudienceScore([.. agents.Select(points => new CriterionPoints(points.Criterion, new Points(points.Earned, points.Possible)))], new Readiness(new ReachedLevel(ReadinessLevel.Basic, []), null)),
+            new AudienceScore([], new Readiness(new ReachedLevel(ReadinessLevel.Basic, []), null))), []));
+}

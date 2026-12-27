@@ -290,6 +290,10 @@ public sealed class FoundryInstance : IDisposable
     public async Task<JsonTree> CatalogueAsync(string scope, CancellationToken cancellation) =>
         Json(await SendAsync(Get("/api/portal/catalogue?scope=" + Encoded(scope)), cancellation));
 
+    /// <summary>The status of the contract of every API whose points the person may read, for the agents and for the humans.</summary>
+    public async Task<JsonTree> ContractScoresAsync(CancellationToken cancellation) =>
+        Json(await SendAsync(Get("/api/portal/scores"), cancellation));
+
     /// <summary>The page of an API, in the version in force: its owner and its operations, by group, with the names of their fields (FR-103, FR-501).</summary>
     public async Task<JsonTree> ApiOperationsAsync(string api, CancellationToken cancellation) =>
         Json(await SendAsync(Get("/api/portal/apis/" + Encoded(api) + "/operations"), cancellation));

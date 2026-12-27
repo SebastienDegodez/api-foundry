@@ -14,4 +14,7 @@ internal sealed class CatalogueScoreReaders(IApiReaders readers) : IScoreReaders
             ApiReader.Company => ScoreAccess.Totals,
             _ => ScoreAccess.Nothing,
         };
+
+    public Task<IReadOnlyList<ApiName>> ReadableAsync(IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken) =>
+        readers.ReadableAsync(teams, cancellationToken);
 }

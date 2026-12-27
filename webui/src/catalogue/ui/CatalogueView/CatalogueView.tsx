@@ -1,12 +1,12 @@
 // The catalogue page of the portal (FR-101, FR-102, NFR-01, NFR-03), as the mock-up draws it
 // (docs/portal/maquettes/portal-catalogue.png): its header with the date of the last verification (« ancienne » once
 // stale) and the link to the index of the catalogue for an agent (EP-002-S02), the APIs and teams Foundry counted and the
-// order of the APIs, « Trier : dernière vérification » or by name (EP-001-S19), the filters as chips (« Toutes », « Mes API », « Sans propriétaire », the protocols, the states), then a card per REST,
+// order of the APIs, « Trier : dernière vérification » by name (EP-001-S19) or by points, the filters as chips (« Toutes », « Mes API », « Sans propriétaire », the protocols, the states), then a card per REST,
 // Events and GraphQL API (ApiCard); beside them, the « Changements récents » panel (FR-301, NFR-03) and under it the
 // « Fiabilité du catalogue » panel (EP-001-S20). Read only; every
 // expression is a row of the ViewModel.
 import type { ReactNode } from 'react';
-import type { CatalogueSort } from '../../../shared/kernel/foundry';
+import type { CatalogueOrder } from '../../application/catalogue';
 import { ApiCard } from '../ApiCard/ApiCard';
 import { CatalogueFilters } from '../CatalogueFilters/CatalogueFilters';
 import { RecentChangesPanel } from '../RecentChangesPanel/RecentChangesPanel';
@@ -25,7 +25,7 @@ export const CatalogueView = ({ viewModel: vm, aside }: CatalogueViewProps) => {
           <h2 id="catalogue-title">{label('ui.catalogue.title')}</h2>
           <label className="sort">
             {label('ui.catalogue.sort')}
-            <select id="catalogue-sort" value={vm.sort} onChange={event => vm.chooseSort(event.currentTarget.value as CatalogueSort)}>
+            <select id="catalogue-sort" value={vm.sort} onChange={event => vm.chooseSort(event.currentTarget.value as CatalogueOrder)}>
               {vm.sorts.map(sort => <option key={sort.value} value={sort.value}>{sort.label}</option>)}
             </select>
           </label>

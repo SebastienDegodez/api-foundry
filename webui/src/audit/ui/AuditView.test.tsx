@@ -13,6 +13,7 @@ const viewModel = (overrides: Partial<AuditViewModel> = {}): AuditViewModel => (
   run: { text: 'Run audit', disabled: false, run: noop },
   unreached: [{ key: 'microcks', text: 'Microcks did not answer' }],
   unreadable: 'Not audited: bad.yaml',
+  missing: 'Claims API 1.0 is not in this audit',
   contracts: [
     { key: 'a', selected: true, api: 'Payments API 1.0.0', source: { text: 'Microcks · primary', title: undefined },
       errors: { kind: 'error', text: '✕ 1' }, warnings: { kind: 'none', text: '✓ 0' }, when: 'today 14:02', action: { selected: true, text: 'Selected' } },
@@ -103,7 +104,7 @@ describe('AuditView', () => {
 
   it('shows the empty list, no disabled rules, no note and no findings before any audit, busy while it is read', () => {
     const { container } = render(<AuditView viewModel={viewModel({
-      status: 'loading', disabled: null, unreached: [], unreadable: null, contracts: [], findings: null, fix: null,
+      status: 'loading', disabled: null, unreached: [], unreadable: null, missing: null, contracts: [], findings: null, fix: null,
       run: { text: 'Run audit', disabled: true, run: noop }
     })} />);
     expect(container.querySelector('section#audit')?.getAttribute('aria-busy')).toBe('true');

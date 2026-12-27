@@ -11,6 +11,9 @@ public interface IKeptContracts
     /// <summary>The APIs with an OpenAPI contract, each in the version the catalogue shows: never one whose contract is only proposed; none before the first pass.</summary>
     Task<IReadOnlyList<ApiIdentity>> ApisAsync(CancellationToken cancellationToken);
 
-    /// <summary>The text of the contract of this version of the API; none while no pass kept it.</summary>
-    Task<string?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken);
+    /// <summary>The contract of this version of the API, as the last pass that read it kept it; none while no pass kept it.</summary>
+    Task<KeptContract?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken);
 }
+
+/// <summary>The text of a contract a pass kept, and the pass that read it in Microcks: the passes after it, when they could not read it, leave it as it is.</summary>
+public sealed record KeptContract(string Text, DateTimeOffset ReadAt);

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { saveText } from '../../shared/infrastructure/download';
 import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import type { Session } from '../../shared/infrastructure/session';
-import type { ImportedApi } from '../../shared/kernel/foundry';
 import { AdminScreen } from '../../admin/ui/AdminScreen';
 import { AgentsScreen } from '../../agents/ui/AgentsScreen/AgentsScreen';
 import { CliScreen } from '../../cli/ui/CliScreen/CliScreen';
@@ -123,8 +122,15 @@ export const Workspace = ({ api, host, language, session, administration, space 
       setScreen('onboarding');
     }
   }, [firstLaunch, linked, linkedApi]);
-  // An API the search of the top bar found: Generate opens with it chosen.
-  const [picked, setPicked] = useState<ImportedApi | null>(null);
+  // An API the search of the top bar found, or whose points ask for examples: Generate opens with it chosen.
+  const [picked, setPicked] = useState<{ name: string; version: string } | null>(null);
+  // The contract whose points lead to its audit finding: the Audit opens on it, until another screen is shown.
+  const [auditOf, setAuditOf] = useState<{ name: string; version: string } | null>(null);
+  useOnChange([screen], () => {
+    if (screen !== 'audit') {
+      setAuditOf(null);
+    }
+  });
   // A name of the catalogue the search of the top bar found (EP-001-S05): the catalogue opens on the page of its API or of
   // its operation, anew for each choice, and no longer once another screen is shown.
   // A notice to the consumers of the Overview opens the « Changements » page of its API the same way (FR-303).
@@ -351,7 +357,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
         {screen === 'divergences' ? (
           <DivergencesWithCorrection api={api} saveFile={saveText} labels={speech.labels} onRefusal={setRefusal} />
         ) : null}
-        {screen === 'audit' ? <AuditWithCorrection api={api} saveFile={saveText} labels={speech.labels} onAudited={audits.audited} onRefusal={setRefusal} /> : null}
+        {screen === 'audit' ? <AuditWithCorrection api={api} saveFile={saveText} labels={speech.labels} opening={auditOf} onAudited={audits.audited} onRefusal={setRefusal} /> : null}
         {screen === 'sources' ? (
           <SourcesScreen
             api={api}
@@ -392,7 +398,15 @@ export const Workspace = ({ api, host, language, session, administration, space 
         ) : null}
         {screen === 'catalogue' || screen === 'changes' ? (
           <CatalogueWithChanges key={`${screen} ${visit} ${found?.round ?? 0}`} api={api} labels={speech.labels} onRefusal={setRefusal}
-            opening={found} home={screen} teamSpace={space.chosen ? written(space.chosen) : undefined} onApiPage={setApiPage} />
+            opening={found} home={screen} teamSpace={space.chosen ? written(space.chosen) : undefined} onApiPage={setApiPage}
+            onGenerate={outside ? undefined : contract => {
+              setPicked(contract);
+              setScreen('generate');
+            }}
+            onAudit={outside ? undefined : contract => {
+              setAuditOf(contract);
+              setScreen('audit');
+            }} />
         ) : null}
         {screen === 'agents' ? <AgentsScreen api={api} labels={speech.labels} onRefusal={setRefusal} onCli={() => openPortalPage('cli')} /> : null}
         {screen === 'cli' ? <CliScreen api={api} labels={speech.labels} onRefusal={setRefusal} onAgents={() => openPortalPage('agents')} onTokens={() => setScreen('tokens')} /> : null}

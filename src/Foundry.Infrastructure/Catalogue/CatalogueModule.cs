@@ -45,6 +45,9 @@ public static class CatalogueModule
     /// <summary>How long the command line waits for the answer of a mock or of a recette, as it waits for the instance.</summary>
     private static readonly TimeSpan TargetPatience = TimeSpan.FromSeconds(30);
 
+    /// <summary>How long the list of the command line waits for the statuses of the contracts, which only complete it.</summary>
+    private static readonly TimeSpan ScoresPatience = TimeSpan.FromSeconds(5);
+
     public const string StaleAfter = "foundry.catalogue.stale-after";
 
     /// <summary>The setting of the interval between two passes of the projection (<c>PT10M</c> unless set; zero or less switches it off).</summary>
@@ -124,7 +127,7 @@ public static class CatalogueModule
         new(new PortalCallableOperations(foundry), new PortalDeclaredRecettes(foundry), new PortalDiscoverableApis(foundry), new JsonCallBodies(), new HttpRecettes(TargetPatience));
 
     /// <summary>The APIs of the catalogue of this instance a person may see, listed by the command line (FR-501).</summary>
-    public static DiscoverApisUseCase Discovering(FoundryInstance foundry) => new(new PortalDiscoverableApis(foundry));
+    public static DiscoverApisUseCase Discovering(FoundryInstance foundry) => new(new PortalDiscoverableApis(foundry), new PortalDiscoverableScores(foundry, ScoresPatience));
 
     /// <summary>The operations of an API of the catalogue of this instance, listed by the command line with their arguments (FR-501).</summary>
     public static ListCallableOperationsUseCase ListingOperations(FoundryInstance foundry) => new(new PortalOperationSignatures(foundry));
@@ -311,7 +314,8 @@ public static class CatalogueModule
         services.TryAddSingleton<IKeptSandboxRepositoryGateway>(provider => provider.GetRequiredService<ISandboxRepositoryJournalGateway>());
         services.TryAddSingleton(provider => (IKeptContractTextsGateway)provider.GetRequiredService<IApiOperationsStoreGateway>());
         // The contracts the passes kept, and what a person is to an API, published for the scores of the contracts.
-        services.TryAddSingleton<IKeptContracts>(provider => new KeptContracts(WholeCatalogueOf(provider), provider.GetRequiredService<IKeptContractTextsGateway>()));
+        services.TryAddSingleton<IKeptContracts>(provider => new KeptContracts(WholeCatalogueOf(provider), provider.GetRequiredService<IKeptContractTextsGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>()));
+        services.TryAddSingleton<IServedContracts, ServedContracts>();
         services.TryAddSingleton<IApiReaders, ApiReaders>();
         services.TryAddSingleton<IApiCoverages, ApiCoverages>();
         services.TryAddSingleton<IPartnerMockContracts, YamlPartnerMockContracts>();

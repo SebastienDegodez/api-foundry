@@ -31,7 +31,8 @@ test.describe('what Foundry and Microcks add', () => {
     await expect(added(page)).toContainText('it changes neither the points of the contract nor its status');
     await expect(added(page)).toContainText('The points of each need stay with the owner team.');
     await expect(added(page).getByRole('table')).toHaveCount(0);
-    await expect(points(page).getByRole('listitem')).toHaveText(['Agents: 36 / 55', 'Humans: 45 / 60']);
+    await expect(points(page)).toContainText('Agents: 72 / 120');
+    await expect(points(page)).toContainText('Humans: 76 / 105');
     await page.screenshot({ path: 'e2e-captures/contribution-total-light.png', fullPage: true });
     await page.locator('#theme').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');

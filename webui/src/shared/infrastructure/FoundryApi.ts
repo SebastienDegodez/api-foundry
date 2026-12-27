@@ -25,6 +25,7 @@ import type {
   CatalogueFilter,
   CatalogueSearch,
   Conformance,
+  ApiScore,
   ContractScore,
   Contribution,
   ContractAudit,
@@ -244,6 +245,8 @@ export interface FoundryApi {
   contractScore(name: string): Promise<ContractScore | null>;
   // What Foundry and Microcks add to an API; none when there is nothing to read.
   contribution(name: string): Promise<Contribution | null>;
+  // The status of every API whose points the person may read.
+  contractScores(): Promise<ApiScore[]>;
   // Who may read an API (A5.2): its visibility and the journal of its decisions; the choice of its owner team, answering
   // the visibility as it now is.
   apiVisibility(name: string): Promise<ApiVisibility>;
