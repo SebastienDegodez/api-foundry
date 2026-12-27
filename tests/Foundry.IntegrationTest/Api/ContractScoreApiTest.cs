@@ -1,0 +1,77 @@
+using System.Net;
+using Foundry.Application.Catalogue;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.ContractScores;
+using Foundry.IntegrationTest.Cli;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Foundry.IntegrationTest.Api;
+
+/// <summary>
+/// The points of the contract of an API over HTTP, from Microcks to the answer: api-paiement, which its administrator gave to
+/// paiements, is scored by the pass the host runs; its owner team reads the points of each criterion, another person the totals,
+/// and nobody reads anything of an API without contract. Microcks answers over HTTP, so that no port of the host is replaced.
+/// </summary>
+public sealed class ContractScoreApiTest : IDisposable
+{
+    private const string Contract = "openapi: 3.0.3\\ninfo: { title: api-paiement, version: 1.0.0 }\\npaths:\\n  /soldes: { get: { operationId: solde.lire, responses: { '200': { description: ok } } } }\\n";
+
+    private readonly DirectoryInfo folder = Directory.CreateTempSubdirectory("foundry-contract-score-");
+    private readonly LocalAnswers microcks = new(Answer);
+
+    public void Dispose()
+    {
+        microcks.Dispose();
+        folder.Delete(recursive: true);
+    }
+
+    [Fact]
+    public async Task A_pass_scores_the_contract_read_in_full_by_its_owner_team_and_in_total_by_the_others()
+    {
+        await using var replica = new AssignmentsReplica(folder.FullName, new Dictionary<string, string> { ["foundry.microcks.url"] = microcks.Address });
+        await replica.SeedDeletableAsync();
+        var (before, _) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "GRP-INES");
+        await PassAsync(replica);
+
+        var (owner, detailed) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "GRP-INES");
+        var (other, totals) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "checkout");
+        var (unknown, _) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-inconnue/score", "checkout");
+
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.NoContent), (before, owner, other, unknown));
+        Assert.Equal(("1.0.0", """{"earned":5,"possible":15,"criteria":[{"criterion":"described-operations","earned":0,"possible":10},{"criterion":"unique-identifiers","earned":5,"possible":5}]}"""),
+            (detailed.GetProperty("version").GetString(), detailed.GetProperty("agents").GetRawText()));
+        Assert.Equal(("""{"earned":5,"possible":15,"criteria":null}""", """{"earned":0,"possible":25,"criteria":null}"""),
+            (totals.GetProperty("agents").GetRawText(), totals.GetProperty("humans").GetRawText()));
+    }
+
+    [Fact]
+    public async Task A_deleted_API_shows_no_points_until_it_is_restored()
+    {
+        await using var replica = new AssignmentsReplica(folder.FullName, new Dictionary<string, string> { ["foundry.microcks.url"] = microcks.Address });
+        await replica.SeedDeletableAsync();
+        await PassAsync(replica);
+
+        await replica.DeleteAsync();
+        var (deleted, _) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "GRP-INES");
+        await replica.RestoreAsync();
+        var (restored, _) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "GRP-INES");
+
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.OK), (deleted, restored));
+    }
+
+    private static async Task PassAsync(AssignmentsReplica replica)
+    {
+        await replica.Services.GetRequiredService<ProjectApiOperationsUseCase>()
+            .HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
+        await ContractScoresModule.FollowingPassOf(replica.Services)(PassId.New(), TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>What a Microcks that holds api-paiement alone answers, without an importer nor an example.</summary>
+    private static (int Status, string Body) Answer(string target) => target switch
+    {
+        _ when target.StartsWith("/api/services?page=0", StringComparison.Ordinal) => (200, """[{"id":"s1","name":"api-paiement","version":"1.0.0","type":"REST"}]"""),
+        _ when target.StartsWith("/api/services/", StringComparison.Ordinal) => (200, """{"service":{"id":"s1","name":"api-paiement","version":"1.0.0","type":"REST"},"messagesMap":{}}"""),
+        "/api/resources/service/s1" => (200, $$"""[{"type":"OPEN_API_SPEC","name":"openapi.yaml","mainArtifact":true,"content":"{{Contract}}"}]"""),
+        _ => (200, "[]"),
+    };
+}

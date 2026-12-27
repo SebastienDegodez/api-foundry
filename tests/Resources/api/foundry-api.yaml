@@ -6427,6 +6427,29 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/apis/{name}/score:
+    get:
+      operationId: "CatalogueResource_score"
+      description: "The points of the contract of an API, counted by the same grid for every API: the version scored, when, and its points for the agents and for the humans. The points of each criterion are for its owner team alone, null for anyone else. 204 without body when there is none to read: an API without an OpenAPI contract, without owner, not scored yet, or that the caller does not see."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractScore"
+        "204":
+          description: "No points to read"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/portal/apis/{name}/visibility:
     get:
       operationId: "CatalogueResource_visibility"
@@ -10172,6 +10195,42 @@ components:
               to:
                 type: "string"
                 nullable: true
+    ContractScore:
+      type: "object"
+      description: "The last score of the contract of an API: the version scored, when, and its points for each audience."
+      required: ["version", "scoredAt", "agents", "humans"]
+      properties:
+        version:
+          type: "string"
+        scoredAt:
+          type: "string"
+          format: "date-time"
+        agents:
+          $ref: "#/components/schemas/AudienceScore"
+        humans:
+          $ref: "#/components/schemas/AudienceScore"
+    AudienceScore:
+      type: "object"
+      description: "The points for one audience, and those of each criterion for the owner team alone (null for anyone else)."
+      required: ["earned", "possible", "criteria"]
+      properties:
+        earned:
+          type: "integer"
+        possible:
+          type: "integer"
+        criteria:
+          type: "array"
+          nullable: true
+          items:
+            type: "object"
+            required: ["criterion", "earned", "possible"]
+            properties:
+              criterion:
+                type: "string"
+              earned:
+                type: "integer"
+              possible:
+                type: "integer"
     ApiVisibility:
       type: "object"
       description: "A5.2: who may read an API, the owner team the caller manages the API for (null for anyone else), and the decisions that chose it, the most recent first."

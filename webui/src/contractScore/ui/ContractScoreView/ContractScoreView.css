@@ -1,0 +1,38 @@
+/* The points of a contract, first in the tab « Qualité »: the two totals side by side, each over its bar, one under the
+   other on a narrow page. The heading, the table and the muted notes take the look of the other cards of the tab. */
+@scope (#contract-score) {
+  .totals {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
+    gap: 1em 2em;
+    margin: 0 0 0.8em;
+    padding: 0;
+    list-style: none;
+  }
+  .points {
+    display: block;
+    margin-bottom: 0.35em;
+    font-size: 1.15em;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .bar {
+    display: block;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--primary);
+  }
+  .scored,
+  .building {
+    margin: 0 0 0.5em;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+}

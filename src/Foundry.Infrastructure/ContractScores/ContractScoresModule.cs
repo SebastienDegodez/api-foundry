@@ -1,0 +1,44 @@
+using Foundry.Application.Catalogue;
+using Foundry.Application.Catalogue.Published;
+using Foundry.Application.ContractScores;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.Stores;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Foundry.Infrastructure.ContractScores;
+
+/// <summary>
+/// Composition of the scores of the contracts: the contracts and the readers the catalogue publishes, the reading of an OpenAPI
+/// document, and the last score of each API kept where the instance keeps its state, in files or in a database.
+/// </summary>
+public static class ContractScoresModule
+{
+    public static IServiceCollection AddContractScoresModule(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddCatalogueModule(configuration);
+        services.TryAddSingleton<IScorableContracts, CatalogueScorableContracts>();
+        services.TryAddSingleton<IScoreReaders, CatalogueScoreReaders>();
+        services.TryAddSingleton<IContractReadingsGateway, OpenApiContractReadings>();
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<IScoreStoreGateway>(provider => new DatabaseScoreStore(provider.GetRequiredService<IStateDatabase>()));
+        }
+
+        services.TryAddSingleton<IScoreStoreGateway>(_ => new FileScoreStore(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<IKeptScoresGateway>(provider => provider.GetRequiredService<IScoreStoreGateway>());
+        services.TryAddSingleton<ScoreContractsUseCase>();
+        services.TryAddSingleton<ReadContractScoreUseCase>();
+        return services;
+    }
+
+    /// <summary>What the pass of the catalogue does for the scores, once the catalogue and the texts of its contracts are kept.</summary>
+    public static Func<PassId, CancellationToken, Task> FollowingPassOf(IServiceProvider provider)
+    {
+        var score = provider.GetRequiredService<ScoreContractsUseCase>();
+        return (pass, stopping) => score.HandleAsync(new ScoreContractsCommand(pass), stopping);
+    }
+}

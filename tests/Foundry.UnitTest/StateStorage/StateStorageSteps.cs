@@ -74,6 +74,7 @@ public sealed partial class StateStorageSteps : IDisposable
         ["les revendications des API"] = "api_claims",
         ["la validation par une autre équipe"] = "other_team_validation_decisions",
         ["les suppressions des API"] = "api_deletion_decisions",
+        ["les notes des contrats"] = "contract_scores",
         ["les archivages des espaces"] = "space_archive_decisions",
         ["les décisions sur les espaces"] = "team_space_decisions",
         ["les jetons personnels"] = "personal_tokens",
@@ -235,7 +236,7 @@ public sealed partial class StateStorageSteps : IDisposable
     {
         string[] written = ["contract", "example", "rule", "generator", "page", "markdown", "dictionar", "setting"];
         Assert.DoesNotContain(tables, table => written.Any(word => table.Contains(word, StringComparison.OrdinalIgnoreCase)
-            && table is not ("proposed_contracts" or "contract_changes" or "delivered_examples" or "contract_audits" or "sdk_contracts")));
+            && table is not ("proposed_contracts" or "contract_changes" or "delivered_examples" or "contract_audits" or "contract_scores" or "sdk_contracts")));
     }
 
     [Given(@"^une instance en mode « (file) » dont le répertoire des décisions garde un contrat proposé de ([a-z-]+) de ([a-z-]+)$")]

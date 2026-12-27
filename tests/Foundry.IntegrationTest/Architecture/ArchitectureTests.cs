@@ -182,6 +182,7 @@ public sealed class ArchitectureTests
         ["ContractCorrection"] = "ContractAudits",
         ["ContractCompatibility"] = "ContractAudits",
         ["ClientGeneration"] = "ClientGeneration",
+        ["ContractScores"] = "ContractScores",
     };
 
     /// <summary>

@@ -69,8 +69,9 @@ def text_of(root, path):
 
 
 def declared(text):
-    """Names of the types a C# file declares."""
-    return set(re.findall(r"\b(?:class|record|struct|interface|enum)\s+(?!class\b|struct\b)(\w+)", text))
+    """Names of the types a C# file declares: its comments are left out, where « the interface of » declares nothing."""
+    code = re.sub(r"//.*|/\*[\s\S]*?\*/", "", text)
+    return set(re.findall(r"\b(?:class|record|struct|interface|enum)\s+(?!class\b|struct\b)(\w+)", code))
 
 
 def literals_of(attribute):

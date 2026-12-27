@@ -1,0 +1,10 @@
+# Event model — Contract scores
+
+Context: Contract scores (`contractscores`, Supporting). It holds no aggregate: the points of a contract are computed from its text by one grid,
+and computed again when either changes.
+
+The detailed behaviour lives in one folder per feature:
+
+| Feature | Commands and queries of this context | Read Models | PRD |
+| --- | --- | --- | --- |
+| [Points of a contract](contract-score/README.md) | `ScoreContracts` (Command, at the end of each pass of the catalogue), `ReadContractScore` (Query, the tab « Qualité » of the page of an API; refusal `NotAnInternalUser`) | `ContractScoreViewModel` | none |

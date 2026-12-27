@@ -1,0 +1,79 @@
+using Foundry.Application.ContractScores;
+using Foundry.Domain.ContractScores;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.ContractScores;
+using Foundry.UnitTest.ProposalAdapters;
+
+namespace Foundry.UnitTest.ContractScores;
+
+/// <summary>The last score of each API, in the files the replicas share and in the SQLite database of the state: both keep the same.</summary>
+public sealed class ScoreStoresTest : IDisposable
+{
+    private static readonly DateTimeOffset At = new(2026, 12, 27, 10, 0, 0, TimeSpan.Zero);
+
+    private readonly string folder = Directory.CreateTempSubdirectory("foundry-scores-").FullName;
+    private readonly List<string> told = [];
+    private string? database;
+
+    public static TheoryData<string> Modes => ["file", "sqlite"];
+
+    public void Dispose()
+    {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        Directory.Delete(folder, recursive: true);
+    }
+
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task The_last_score_of_an_API_replaces_the_one_before_and_no_other(string mode)
+    {
+        await Store(mode).WriteAsync(Score("../claims / v1", 26), Stop);
+        await Store(mode).WriteAsync(Score("Quotes", 55), Stop);
+        await Store(mode).WriteAsync(Score("../claims / v1", 36), Stop);
+
+        var kept = await Store(mode).OfAsync(new ApiName("../claims / v1"), Stop);
+
+        Assert.NotNull(kept);
+        Assert.Equal(Score("../claims / v1", 36).Origin, kept.Origin);
+        Assert.Equal([new CriterionPoints("described-fields", new Points(36, 55))], kept.Score.Agents.Criteria);
+        Assert.Equal([new CriterionPoints("presentation", new Points(10, 10))], kept.Score.Humans.Criteria);
+        Assert.Equal(55, (await Store(mode).OfAsync(new ApiName("Quotes"), Stop))?.Score.Agents.Total().Earned);
+        Assert.Null(await Store(mode).OfAsync(new ApiName("Unknown"), Stop));
+    }
+
+    [Fact]
+    public async Task A_document_nobody_can_read_is_told_and_counts_as_no_score()
+    {
+        await Store("file").WriteAsync(Score("Claims", 26), Stop);
+        var file = Assert.Single(Directory.GetFiles(folder, "*.json", SearchOption.AllDirectories));
+        await File.WriteAllTextAsync(file, """{ "api": "Claims" }""", Stop);
+
+        Assert.Null(await Store("file").OfAsync(new ApiName("Claims"), Stop));
+        Assert.StartsWith("Ignored the unreadable score of a contract", Assert.Single(told), StringComparison.Ordinal);
+    }
+
+    // The grid in force scores again a contract another grid scored; a text of another version or of another print too.
+    [Theory]
+    [InlineData("1.0", "print", 0, true)]
+    [InlineData("1.1", "print", 0, false)]
+    [InlineData("1.0", "other", 0, false)]
+    [InlineData("1.0", "print", 1, false)]
+    public void A_score_holds_for_the_same_text_by_the_grid_in_force(string version, string print, int older, bool holds)
+    {
+        var kept = Score("Claims", 26, ScoringGrid.Version - older);
+
+        Assert.Equal(holds, kept.Holds(new ScoredText(ApiIdentity.Of("Claims", version), print)));
+    }
+
+    private static CancellationToken Stop => TestContext.Current.CancellationToken;
+
+    private static KeptScore Score(string api, int points, int grid = ScoringGrid.Version) => new(
+        new ScoreOrigin(new ScoredText(ApiIdentity.Of(api, "1.0"), "print"), new Scoring(grid, At)),
+        new ContractScore(
+            new AudienceScore([new CriterionPoints("described-fields", new Points(points, 55))]),
+            new AudienceScore([new CriterionPoints("presentation", new Points(10, 10))])));
+
+    private IScoreStoreGateway Store(string mode) => mode == "file"
+        ? new FileScoreStore(folder, told.Add)
+        : new DatabaseScoreStore(new Foundry.Infrastructure.Stores.SqliteStateDatabase(database ??= SqliteSchema.AppliedIn(folder)), told.Add);
+}

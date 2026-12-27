@@ -33,13 +33,13 @@ import { UnownedApi } from '../UnownedApi/UnownedApi';
 // (EP-004-S02).
 export type OperationPageViewProps = {
   viewModel: OperationPageViewModel; trialPanel?: ReactNode; changesPanel?: ReactNode; sdkPanel?: ReactNode; partnersPanel?: ReactNode;
-  visibilityPanel?: ReactNode; recettePanel?: ReactNode;
+  visibilityPanel?: ReactNode; recettePanel?: ReactNode; scorePanel?: ReactNode;
   // The claim of the API by the team space of the person (A4.4), which app/ builds: the one drawn depends on whether a team owns the API.
   claimPanels?: { ownerless: ReactNode; owned: ReactNode } | null;
 };
 
 export const OperationPageView = ({
-  viewModel: vm, trialPanel = null, changesPanel = null, sdkPanel = null, partnersPanel = null, visibilityPanel = null, recettePanel = null, claimPanels = null,
+  viewModel: vm, trialPanel = null, changesPanel = null, sdkPanel = null, partnersPanel = null, visibilityPanel = null, recettePanel = null, scorePanel = null, claimPanels = null,
 }: OperationPageViewProps) => {
   return (
     <section id="operations" aria-labelledby="operations-title">
@@ -53,7 +53,7 @@ export const OperationPageView = ({
             {vm.tab === 'examples' ? <ApiExamplesTab vm={vm} /> : null}
             {vm.tab === 'sdk' ? sdkPanel : null}
             {vm.tab === 'changes' ? changesPanel : null}
-            {vm.tab === 'quality' ? <ApiQualityTab vm={vm} /> : null}
+            {vm.tab === 'quality' ? <ApiQualityTab vm={vm} scorePanel={scorePanel} /> : null}
             {vm.tab === 'partners' ? partnersPanel : null}
           </div>
         </>

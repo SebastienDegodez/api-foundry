@@ -85,7 +85,7 @@ test.describe('the page of an API by tabs', () => {
       /POST \/payments\/\{paymentId\}\/capture\s*0\s*2\s*1/,
       /POST \/refunds\s*1\s*0\s*0/
     ]);
-    await expect(panel).not.toContainText(/score|compliant/i);
+    await expect(panel).not.toContainText(/compliant/i);
     await capture(page, 'api-page-quality');
   });
 

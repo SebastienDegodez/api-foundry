@@ -310,6 +310,9 @@ public static class CatalogueModule
         services.TryAddSingleton<ISandboxRepositoryJournalGateway>(_ => new FileSandboxRepositoryJournal(StoresModule.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IKeptSandboxRepositoryGateway>(provider => provider.GetRequiredService<ISandboxRepositoryJournalGateway>());
         services.TryAddSingleton(provider => (IKeptContractTextsGateway)provider.GetRequiredService<IApiOperationsStoreGateway>());
+        // The contracts the passes kept, and what a person is to an API, published for the scores of the contracts.
+        services.TryAddSingleton<IKeptContracts>(provider => new KeptContracts(WholeCatalogueOf(provider), provider.GetRequiredService<IKeptContractTextsGateway>()));
+        services.TryAddSingleton<IApiReaders, ApiReaders>();
         services.TryAddSingleton<IPartnerMockContracts, YamlPartnerMockContracts>();
         services.TryAddSingleton(_ => new MicrocksPartnerMocks(MicrocksReadsOf(configuration)));
         services.TryAddSingleton<IPartnerMockProjectionSources, PartnerMockProjectionSources>();
