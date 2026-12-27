@@ -1,0 +1,50 @@
+/* Where to start: three numbered lines, the points each brings beside it, each a button that opens its criterion below. */
+@scope (.start) {
+  :scope {
+    display: grid;
+    gap: 0.5em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: start;
+  }
+  li {
+    counter-increment: start;
+  }
+  button {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 0.2em 0.8em;
+    align-items: baseline;
+    width: 100%;
+    padding: 0.7em 0.9em;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  button::before {
+    content: counter(start) '.';
+    color: var(--muted);
+    font-weight: 600;
+  }
+  button:hover {
+    border-color: var(--primary);
+  }
+  .what {
+    font-weight: 600;
+  }
+  .gain {
+    color: var(--primary);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 40em) {
+    .gain {
+      grid-column: 2;
+    }
+  }
+}

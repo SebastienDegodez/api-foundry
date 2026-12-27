@@ -1,6 +1,6 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ContractScoreViewModel } from '../useContractScoreViewModel/useContractScoreViewModel';
+import type { ContractScoreViewModel, CriterionDetail, FamilyDetail } from '../useContractScoreViewModel/useContractScoreViewModel';
 import { ContractScoreView } from './ContractScoreView';
 
 afterEach(cleanup);
@@ -9,10 +9,20 @@ const label = (key: string) => `[${key}]`;
 const totals: NonNullable<ContractScoreViewModel['score']> = {
   totals: [{ key: 'agents', text: 'Agents : 26 / 55', status: 'Base, à confirmer · 47 %', grace: 'Gardé jusqu’au 2027-01-26.', limits: ['Un serveur est en http.'], width: '47%' }, { key: 'humans', text: 'Humains : 25 / 60', status: 'Base · 41 %', grace: null, limits: [], width: '41%' }],
   scored: 'Version 1.0, notée le 2026-12-27',
-  improvements: null,
+  start: [],
   moves: null,
   families: []
 };
+
+const criterion = (overrides: Partial<CriterionDetail>): CriterionDetail => ({
+  criterion: 'conforming-examples', name: 'Exemples', state: 'todo', stateText: 'À faire', points: ['Agents 0 / 10', 'Humains 0 / 20'],
+  why: 'Un exemple montre la forme.', toDo: null, madeUp: null, open: false, toggle: () => undefined, ...overrides
+});
+const family = (overrides: Partial<FamilyDetail>): FamilyDetail => ({
+  family: 'understand', name: 'Comprendre', open: true, toggle: () => undefined, criteria: [criterion({})],
+  points: [{ key: 'agents', audience: 'Agents', points: '26 / 55', bar: { width: '47%', full: false } }, { key: 'humans', audience: 'Humains', points: '25 / 25', bar: { width: '100%', full: true } }],
+  ...overrides
+});
 
 describe('ContractScoreView', () => {
   it('shows both totals with their status, until when it is kept, what keeps it lower, and that the detail stays with the owner team', () => {
@@ -21,40 +31,67 @@ describe('ContractScoreView', () => {
     expect(card.getAllByRole('listitem').map(item => item.textContent)).toEqual(['Agents : 26 / 55Base, à confirmer · 47 %Gardé jusqu’au 2027-01-26.Un serveur est en http.', 'Humains : 25 / 60Base · 41 %']);
     expect(card.getByText('Version 1.0, notée le 2026-12-27')).toBeTruthy();
     expect(card.getByText('[ui.score.private]')).toBeTruthy();
-    expect(card.queryByRole('table')).toBeNull();
+    expect(card.queryByRole('group')).toBeNull();
   });
 
-  it('shows the points of each criterion to the owner team, by family', () => {
+  it('shows each family with its points, and its criteria with their state, to the owner team', () => {
     render(<ContractScoreView viewModel={{ label, score: { ...totals, families: [
-      { family: 'understand', name: 'Comprendre', criteria: [{ criterion: 'presentation', name: 'API présentée', agents: 'non compté', humans: '10 / 10' }] },
-      { family: 'recover', name: 'Se rattraper', criteria: [{ criterion: 'call-limit', name: 'Limite', agents: '0 / 5', humans: 'non compté' }] }] } }} />);
-    const table = within(screen.getByRole('table', { name: '[ui.score.criteria]' }));
-    expect(table.getAllByRole('rowgroup').slice(1).map(group => within(group).getAllByRole('rowheader').map(header => header.textContent)))
-      .toEqual([['Comprendre', 'API présentée'], ['Se rattraper', 'Limite']]);
-    expect(table.getAllByRole('cell').map(cell => cell.textContent)).toEqual(['non compté', '10 / 10', '0 / 5', 'non compté']);
+      family({}), family({ family: 'bonus', name: 'Bonus', open: false, points: [{ key: 'humans', audience: 'Humains', points: '+2', bar: null }], criteria: [] })] } }} />);
+    const criteria = screen.getByRole('list', { name: 'Comprendre' });
+    const opened = criteria.closest('details');
+    expect(opened?.open).toBe(true);
+    expect(opened?.querySelector('summary')?.textContent).toBe('ComprendreAgents 26 / 55Humains 25 / 25');
+    expect(within(criteria).getByRole('listitem').textContent).toContain('À faireExemplesAgents 0 / 10Humains 0 / 20');
+    expect(screen.getByRole('list', { name: 'Bonus', hidden: true }).closest('details')?.open).toBe(false);
     expect(screen.queryByText('[ui.score.private]')).toBeNull();
   });
 
-  it('shows how to earn points, the others folded under the first ones, each with the screen that helps', () => {
+  it('shows in an open criterion why it counts, what to do, where, and the screen that helps', () => {
     const open = vi.fn();
-    render(<ContractScoreView viewModel={{ label, score: { ...totals, improvements: {
-      first: [{ criterion: 'conforming-examples', text: 'Ajouter 8 exemples', gain: 'Agents +10 · Humains +20', where: 'POST /claims › 201', help: { note: 'Une aide de Foundry', text: 'Générer', open } }],
-      others: { text: 'Voir l’autre', lines: [{ criterion: 'contact', text: 'Ajouter un contact', gain: 'Humains +2', where: null, help: null }] } } } }} />);
-    const first = screen.getByRole('list', { name: '[ui.score.improve]' });
-    const others = screen.getByRole('list', { name: 'Voir l’autre', hidden: true });
-    expect(first.textContent).toBe('Ajouter 8 exemples Agents +10 · Humains +20POST /claims › 201GénérerUne aide de Foundry');
-    expect(others.textContent).toBe('Ajouter un contact Humains +2');
-    expect(others.closest('details')?.open).toBe(false);
+    render(<ContractScoreView viewModel={{ label, score: { ...totals, families: [family({ criteria: [criterion({ open: true, toDo: {
+      text: 'Ajouter 8 exemples', gain: 'Agents +10', places: ['POST /claims › 201'], more: 'et 7 de plus', help: { note: 'Une aide de Foundry', text: 'Générer', open } } })] })] } }} />);
+    expect(screen.getAllByRole('definition').map(one => one.textContent)).toEqual([
+      'Un exemple montre la forme.', 'Ajouter 8 exemples Agents +10GénérerUne aide de Foundry', 'POST /claims › 201et 7 de plus'
+    ]);
     screen.getByRole('button', { name: 'Générer' }).click();
     expect(open).toHaveBeenCalledOnce();
   });
 
+  it('shows only why an earned criterion counts', () => {
+    render(<ContractScoreView viewModel={{ label, score: { ...totals, families: [family({ criteria: [criterion({ open: true, state: 'earned', stateText: 'Acquis' })] })] } }} />);
+    expect(screen.getAllByRole('definition').map(one => one.textContent)).toEqual(['Un exemple montre la forme.']);
+  });
+
+  it('says in a criterion without anything to do that the bonuses make up for its points', () => {
+    render(<ContractScoreView viewModel={{ label, score: { ...totals, families: [family({ criteria: [criterion({ open: true, madeUp: 'Vos bonus compensent.' })] })] } }} />);
+    expect(screen.getAllByRole('definition').map(one => one.textContent)).toEqual(['Un exemple montre la forme.', 'Vos bonus compensent.']);
+  });
+
+  it('tells which family and which criterion the person opens or closes', async () => {
+    const ofFamily = vi.fn();
+    const ofCriterion = vi.fn();
+    render(<ContractScoreView viewModel={{ label, score: { ...totals, families: [family({ toggle: ofFamily, criteria: [criterion({ toggle: ofCriterion })] })] } }} />);
+    screen.getByText('Exemples').click();
+    await waitFor(() => expect(ofCriterion).toHaveBeenCalledWith(true));
+    screen.getByText('Comprendre').click();
+    await waitFor(() => expect(ofFamily).toHaveBeenLastCalledWith(false));
+  });
+
+  it('leads from where to start to the criterion, which takes the focus', async () => {
+    const show = vi.fn();
+    render(<ContractScoreView viewModel={{ label, score: { ...totals, families: [family({})],
+      start: [{ criterion: 'conforming-examples', text: 'Ajouter 8 exemples', gain: 'Agents +10', show }] } }} />);
+    within(screen.getByRole('list', { name: '[ui.score.improve]' })).getByRole('button', { name: 'Ajouter 8 exemples Agents +10' }).click();
+    expect(show).toHaveBeenCalledOnce();
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('À faireExemplesAgents 0 / 10Humains 0 / 20'));
+  });
+
   it('shows why the points moved to everyone, the older moves folded', () => {
-    const line = (day: number) => ({ key: `${day}`, title: `2026-12-${day} · Contrat modifié`, totals: ['Agents : 62 → 72'], criteria: day === 28 ? ['Exemples : +10'] : [] });
+    const line = (day: number) => ({ key: `${day}`, title: `2026-12-${day} · Contrat modifié`, short: 'Agents 51 → 60', totals: ['Agents : 62 → 72'], criteria: day === 28 ? ['Exemples : +10'] : [] });
     render(<ContractScoreView viewModel={{ label, score: { ...totals, moves: { first: [line(28)], others: { text: 'Voir l’autre', lines: [line(27)] } } } }} />);
-    expect(screen.getByRole('list', { name: '[ui.score.moves]' }).textContent).toBe('2026-12-28 · Contrat modifiéAgents : 62 → 72Exemples : +10');
+    expect(screen.getByRole('list', { name: '[ui.score.moves]' }).textContent).toBe('2026-12-28 · Contrat modifié Agents 51 → 60Agents : 62 → 72Exemples : +10');
     const others = screen.getByRole('list', { name: 'Voir l’autre', hidden: true });
-    expect([others.textContent, others.closest('details')?.open]).toEqual(['2026-12-27 · Contrat modifiéAgents : 62 → 72', false]);
+    expect([others.textContent, others.closest('details')?.open]).toEqual(['2026-12-27 · Contrat modifié Agents 51 → 60Agents : 62 → 72', false]);
     expect(screen.queryByRole('heading', { name: '[ui.score.criteria]' })).toBeNull();
   });
 

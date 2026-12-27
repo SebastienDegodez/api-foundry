@@ -39,7 +39,7 @@ internal sealed class AuditCommand(TextWriter output, CliEnvironment environment
 
         if (sarif is not null)
         {
-            await ContractAuditsModule.WriteReportAsync(workingDirectory, sarif, ContractAuditsModule.SarifOfCommandLine(Domain.SharedKernel.Language.English, audit), cancellation);
+            await ContractAuditsModule.WriteSarifAsync(workingDirectory, sarif, audit, cancellation);
             await output.WriteAsync(messages.Text("report.written", ContractAuditsModule.Displayed(sarif)) + "\n");
         }
         return audit.Report.Findings.Errors() > 0 ? ExitCode.ErrorFound : ExitCode.Valid;
