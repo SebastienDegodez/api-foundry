@@ -1,16 +1,28 @@
 import './MoveList.css';
-import type { MoveLine } from '../../application/scoreMoves';
+import { AudienceMark } from '../AudienceMark/AudienceMark';
+import { Chevron } from '../Chevron/Chevron';
+import type { NamedMove } from '../useContractScoreViewModel/useContractScoreViewModel';
 
-// Why the points moved, the most recent first, one line each: when, why and by how much; opened, the totals, then the
+// Why the points moved, the most recent first: when, why and by how much for each audience; opened, its total, then the
 // criteria for the owner team.
-export const MoveList = ({ labelledBy, lines }: { labelledBy: string; lines: MoveLine[] }) => (
+export const MoveList = ({ labelledBy, lines }: { labelledBy: string; lines: NamedMove[] }) => (
   <ul className="moves" aria-labelledby={labelledBy}>
-    {lines.map(line => (
-      <li key={line.key}>
+    {lines.map(({ key, title, sides }) => (
+      <li key={key}>
         <details>
-          <summary><strong>{line.title}</strong> <span className="short">{line.short}</span></summary>
-          {line.totals.map(total => <span key={total} className="total">{total}</span>)}
-          {line.criteria.map(criterion => <span key={criterion} className="moved">{criterion}</span>)}
+          <summary>
+            <span className="title">{title}</span>
+            <Chevron />
+            {sides.map(({ audience, name, short }) => (
+              <span key={audience} className="short" data-audience={audience}> <AudienceMark audience={audience} name={name} /> {short}</span>
+            ))}
+          </summary>
+          {sides.map(({ audience, name, total, criteria }) => (
+            <div key={audience} className="side">
+              <span className="total"><AudienceMark audience={audience} name={name} /> {total}</span>
+              {criteria.map(criterion => <span key={criterion} className="moved">{criterion}</span>)}
+            </div>
+          ))}
         </details>
       </li>
     ))}

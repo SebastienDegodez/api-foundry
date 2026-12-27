@@ -1,85 +1,52 @@
-/* A family of criteria in its frame: its name, then the points of the agents and of the humans, each over its bar, always in
-   the same column so that the bars of two families compare. */
-@scope (.family) to (.criterion) {
+/* A family of criteria between two rules: its name and what is left to correct, the bars of both audiences under them; its
+   criteria open below, without a frame of their own. */
+@scope (.family) to (.criterion, .bars > *) {
   :scope {
-    margin: 0 0 0.8em;
-    padding: 0 1em;
-    border: 1px solid var(--line);
-    border-radius: 10px;
+    border-top: 1px solid var(--line);
   }
-  summary {
+  .line {
     display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 1em;
-    gap: 0.6em 1.5em;
+    gap: 0.5em 0.75em;
     align-items: center;
-    padding: 0.9em 0;
+    padding: 0.8em 0;
+  }
+  summary.line {
+    grid-template-columns: 1fr auto 16px;
     cursor: pointer;
     list-style: none;
   }
-  summary::after {
-    content: '▸';
-    content: '▸' / '';
-    grid-column: 4;
-    grid-row: 1;
+  .name {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  .chevron {
     color: var(--muted);
   }
-  :scope[open] > summary::after {
-    content: '▾';
-    content: '▾' / '';
+  summary.line .bars {
+    grid-column: 1 / 3;
   }
-  .name {
-    font-size: 1.05em;
-    font-weight: 700;
+  details[open] > summary .chevron {
+    transform: rotate(90deg);
   }
-  .audience.agents {
-    grid-column: 2;
+  .more {
+    padding: 0 0 1.2em 1em;
   }
-  .audience.humans {
-    grid-column: 3;
-  }
-  .count {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 0.3em;
+  .note {
+    margin: 0.6em 0 0;
+    max-width: 70ch;
+    color: var(--muted);
     font-size: 0.9em;
-    font-variant-numeric: tabular-nums;
-  }
-  .bar {
-    display: block;
-    height: 8px;
-    border-radius: 999px;
-    background: var(--line);
-    overflow: hidden;
-  }
-  .fill {
-    display: block;
-    height: 100%;
-    border-radius: 999px;
-    background: var(--primary);
-  }
-  .fill.full {
-    background: var(--rest);
   }
   ul {
     margin: 0;
     padding: 0;
     list-style: none;
-  }
-  @media (max-width: 40em) {
-    summary {
-      grid-template-columns: 1fr 1fr 1em;
-    }
-    .name {
-      grid-column: 1 / 3;
-    }
-    summary::after {
-      grid-column: 3;
-    }
-    .audience.agents {
-      grid-column: 1;
-    }
-    .audience.humans {
-      grid-column: 2;
-    }
   }
 }

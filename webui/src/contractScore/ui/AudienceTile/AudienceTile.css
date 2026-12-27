@@ -1,0 +1,27 @@
+/* One tile for each audience, in its colour. */
+@scope (.tile) {
+  :scope {
+    display: grid;
+    align-content: start;
+    gap: 0.25em;
+    padding: 0.8em;
+    border-radius: 10px;
+    background: var(--audience-tint);
+  }
+  .who {
+    color: var(--audience-text);
+    font-size: 0.9em;
+    font-weight: 600;
+  }
+  .status {
+    font-size: 1.2em;
+    line-height: 1.25;
+  }
+  .share {
+    font-size: 0.9em;
+    font-variant-numeric: tabular-nums;
+  }
+  .track {
+    margin-top: 0.4em;
+  }
+}

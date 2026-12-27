@@ -1,8 +1,9 @@
 import './ContributionView.css';
+import { Chevron } from '../Chevron/Chevron';
 import type { ContributionViewModel } from '../useContributionViewModel/useContributionViewModel';
 
 // What Foundry and Microcks add to an API, apart from the points of its contract: the total, then the points of each need for
-// the owner team.
+// the owner team, and why the total moved, folded.
 export const ContributionView = ({ viewModel: { label, contribution } }: { viewModel: ContributionViewModel }) => {
   if (!contribution) {
     return null;
@@ -29,6 +30,19 @@ export const ContributionView = ({ viewModel: { label, contribution } }: { viewM
             ))}
           </tbody>
         </table>
+      )}
+      {contribution.moves.length === 0 ? null : (
+        <details className="history">
+          <summary><span id="quality-contribution-moves">{label('ui.contribution.moves')}</span><Chevron /></summary>
+          <ul aria-labelledby="quality-contribution-moves">
+            {contribution.moves.map(({ at, title, short, needs }) => (
+              <li key={at}>
+                {title} <strong>{short}</strong>
+                {needs.map(need => <span key={need} className="moved">{need}</span>)}
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </section>
   );

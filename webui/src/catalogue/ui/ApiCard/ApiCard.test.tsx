@@ -7,7 +7,7 @@ const payments: CatalogueRow = {
   key: 'acme-payments 2.3.0', name: 'acme-payments', protocol: 'REST', protocolKey: 'rest', owner: 'payments-team', kind: 'team', version: 'v2.3.0', description: null,
   imported: 'importée le 2026-12-09 à 10:12', audit: 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20', auditFailed: false,
   proposal: null, divergences: '1 écart cassant · 3 non cassants, dont 1 accepté · vérifié il y a 40 min', operations: true,
-  examples: '12 exemples relus et livrés au 2026-12-08', divergencesTone: 'warn', auditTone: 'warn', examplesTone: 'ok', breaking: null, scores: []
+  examples: '12 exemples relus et livrés au 2026-12-08', divergencesTone: 'warn', auditTone: 'warn', examplesTone: 'ok', breaking: null, scores: [], contribution: null
 };
 const events: CatalogueRow = {
   ...payments, key: 'orders-events 1.2.0', name: 'orders-events', protocol: 'Événements', protocolKey: 'event', owner: 'orders-team', kind: 'team',
@@ -57,12 +57,12 @@ describe('ApiCard', () => {
     expect(container.querySelector('a')).toBeNull();
   });
 
-  it('lists the status of its contract for the agents and for the humans, and nothing without points', () => {
+  it('lists the status of its contract for the agents and for the humans, then what Foundry and Microcks add, and nothing without points', () => {
     const scores: CatalogueRow['scores'] = [
       { audience: 'agents', name: 'Agents', status: 'Agentic native · 93 %' }, { audience: 'humans', name: 'Humains', status: 'Prête · 84 %' }];
-    const { unmount } = card({ ...payments, scores });
+    const { unmount } = card({ ...payments, scores, contribution: '+10 avec Foundry et Microcks' });
     expect(within(screen.getByRole('list', { name: '[ui.catalogue.scores.of]' })).getAllByRole('listitem').map(item => item.textContent))
-      .toEqual(['Agents Agentic native · 93 %', 'Humains Prête · 84 %']);
+      .toEqual(['Agents Agentic native · 93 %', 'Humains Prête · 84 %', '+10 avec Foundry et Microcks']);
     unmount();
     card(payments);
     expect(screen.queryByRole('list', { name: '[ui.catalogue.scores.of]' })).toBeNull();

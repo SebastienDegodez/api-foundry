@@ -99,6 +99,8 @@ export type CatalogueRow = {
   breaking: string | null;
   // The status of its contract for the agents, then for the humans; empty for an API without points.
   scores: ScoreLine[];
+  // « +10 avec Foundry et Microcks », apart from the points of the contract; none while no pass counted it.
+  contribution: string | null;
 };
 
 // « Agents », « Agentic native · 93 % », « Agentic native, à confirmer · 83 % » while the status is only kept for a while.
@@ -131,6 +133,10 @@ export function inOrder(apis: CatalogueApi[], scores: ApiScore[], order: Catalog
   const shares = new Map(scores.map(score => [score.api, score[audience].percent]));
   const share = (api: CatalogueApi) => shares.get(api.name) ?? -1;
   return [...apis].sort((one, other) => share(other) - share(one));
+}
+
+function contributionText(label: Label, score: ApiScore | undefined): string | null {
+  return score?.contribution ? label('ui.contribution.card', score.contribution.earned) : null;
 }
 
 function scoreLines(label: Label, score: ApiScore | undefined): ScoreLine[] {
@@ -170,7 +176,8 @@ export function catalogueRows(label: Label, apis: CatalogueApi[], scores: ApiSco
       auditTone: openApi ? auditTone(api.audit) : null,
       examplesTone: (api.examples?.verified ?? 0) > 0 ? 'ok' : 'none',
       breaking: api.breaking ? label('ui.catalogue.breaking') : null,
-      scores: owned ? scoreLines(label, scoreOf.get(api.name)) : []
+      scores: owned ? scoreLines(label, scoreOf.get(api.name)) : [],
+      contribution: owned ? contributionText(label, scoreOf.get(api.name)) : null
     };
   });
 }

@@ -34,15 +34,16 @@ test.describe('what Foundry and Microcks add', () => {
     await expect(added(page)).not.toContainText('Traffic last compared');
     await expect(added(page)).toContainText('The points of each need stay with the owner team.');
     await expect(added(page).getByRole('table')).toHaveCount(0);
-    await expect(points(page)).toContainText('Agents: 72 / 120');
-    await expect(points(page)).toContainText('Humans: 76 / 105');
+    await expect(points(page)).toContainText('60% · 72 / 120');
+    await expect(points(page)).toContainText('72% · 76 / 105');
+    await expect(added(page).getByRole('list')).toHaveCount(0);
     await page.screenshot({ path: 'e2e-captures/contribution-total-light.png', fullPage: true });
     await page.locator('#theme').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/contribution-total-dark.png', fullPage: true });
   });
 
-  test("Lina, de l'équipe propriétaire, lit les points de chaque besoin", async ({ page }) => {
+  test("Lina, de l'équipe propriétaire, lit les points de chaque besoin et pourquoi l'apport a bougé (#980 AC-02)", async ({ page }) => {
     await openQualityOf(page, 'acme-payments');
 
     await expect(page.getByRole('heading', { name: 'With Foundry and Microcks: +23', exact: true })).toBeVisible();
@@ -56,6 +57,9 @@ test.describe('what Foundry and Microcks add', () => {
       /Typed client: an SDK repository is linked\s*0 \/ 5/
     ]);
     await expect(added(page)).toContainText('Out of 45 possible points. Traffic last compared with the contract on 2026-12-09 at 09:00.');
+    await added(page).getByText('Why this total moved').click();
+    await expect(added(page).getByRole('list', { name: 'Why this total moved' }).getByRole('listitem'))
+      .toHaveText(['2026-12-09 at 10:20 · Foundry or Microcks +20 → +23Examples reviewed by a person for each operation: +3']);
     await page.screenshot({ path: 'e2e-captures/contribution-needs-light.png', fullPage: true });
     await page.locator('#theme').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');

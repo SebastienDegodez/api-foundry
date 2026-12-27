@@ -916,7 +916,10 @@ paths:
                       "ui.context.values": "Values",
                       "ui.contract": "Contract",
                       "ui.contribution.apart": "This total is apart: it changes neither the points of the contract nor its status.",
+                      "ui.contribution.card": "+{0} with Foundry and Microcks",
                       "ui.contribution.compared": "Traffic last compared with the contract on {0} at {1}.",
+                      "ui.contribution.moves": "Why this total moved",
+                      "ui.contribution.moves.cause": "Foundry or Microcks",
                       "ui.contribution.need": "Need",
                       "ui.contribution.need.compared-traffic": "Contract compared with observed traffic, every divergence accepted or corrected",
                       "ui.contribution.need.mock": "A mock answers for each operation",
@@ -2224,10 +2227,9 @@ paths:
                       "ui.rights.withdrawFrom": "Withdraw the role of {0}",
                       "ui.rights.withoutRole": "Counts if one of their groups has a role",
                       "ui.rights.yes": "Yes",
-                      "ui.score.absent": "A criterion with nothing to judge in this contract is not listed and does not count. A bonus adds its points up to the total; its absence costs nothing.",
-                      "ui.score.agents": "Agents: {0} / {1}",
+                      "ui.score.absent": "A bonus adds its points up to the total. Its absence costs nothing.",
                       "ui.score.bonus": "+{0}",
-                      "ui.score.criteria": "The detail, criterion by criterion",
+                      "ui.score.criteria": "Where the points are",
                       "ui.score.criterion.acting-for-a-person": "Acting for a person",
                       "ui.score.criterion.agents": "Agents",
                       "ui.score.criterion.announced-end": "End of life announced",
@@ -2257,7 +2259,6 @@ paths:
                       "ui.score.criterion.paged-lists": "Lists given in pages",
                       "ui.score.criterion.paths-without-verb": "Paths without a verb",
                       "ui.score.criterion.permitted-values": "Permitted values stated",
-                      "ui.score.criterion.points": "{0} {1}",
                       "ui.score.criterion.precise-rights": "A precise right for each operation",
                       "ui.score.criterion.presentation": "API presented",
                       "ui.score.criterion.protected-changes": "Protection against overwriting",
@@ -2266,23 +2267,24 @@ paths:
                       "ui.score.criterion.stable-errors": "Stable errors",
                       "ui.score.criterion.terms-of-use": "Licence or terms of use",
                       "ui.score.criterion.unique-identifiers": "Operations with a unique identifier",
-                      "ui.score.detail.fix": "What to do",
                       "ui.score.detail.madeUp": "Nothing to do for the points: your bonuses already make up for these.",
-                      "ui.score.detail.where": "Where",
-                      "ui.score.detail.why": "Why",
                       "ui.score.family.bonus": "Bonuses",
                       "ui.score.family.call": "Call without surprise",
+                      "ui.score.family.earned": "Earned",
+                      "ui.score.family.extra.many": "{0} possible",
+                      "ui.score.family.extra.one": "1 possible",
                       "ui.score.family.follow": "Follow the changes",
+                      "ui.score.family.nothing": "Nothing to correct",
                       "ui.score.family.recover": "Recover after an error",
                       "ui.score.family.secure": "Act safely",
+                      "ui.score.family.toDo.many": "{0} to correct",
+                      "ui.score.family.toDo.one": "1 to correct",
                       "ui.score.family.understand": "Understand",
                       "ui.score.grace.limits": "The grid changed: “{0}” is kept until {1}. To keep it after that, correct what limits the status:",
                       "ui.score.grace.many": "The grid changed: “{0}” is kept until {1}. {2} points are missing to keep it after that.",
                       "ui.score.grace.one": "The grid changed: “{0}” is kept until {1}. 1 point is missing to keep it after that.",
-                      "ui.score.humans": "Humans: {0} / {1}",
-                      "ui.score.improve": "How to earn points",
+                      "ui.score.improve": "Correct first",
                       "ui.score.improve.acting-for-a-person.one": "Let an agent act for a person (authorization code)",
-                      "ui.score.improve.agents": "Agents +{0}",
                       "ui.score.improve.announced-end.many": "Announce the end of {0} deprecated operations",
                       "ui.score.improve.announced-end.one": "Announce the end of 1 deprecated operation",
                       "ui.score.improve.audit": "See the audit finding",
@@ -2321,7 +2323,6 @@ paths:
                       "ui.score.improve.grouped-operations.many": "Put {0} operations in a group (tags)",
                       "ui.score.improve.grouped-operations.one": "Put 1 operation in a group (tags)",
                       "ui.score.improve.guide.one": "Add a link to a guide",
-                      "ui.score.improve.humans": "Humans +{0}",
                       "ui.score.improve.idempotent-creations.many": "Accept an idempotency key on {0} creations",
                       "ui.score.improve.idempotent-creations.one": "Accept an idempotency key on 1 creation",
                       "ui.score.improve.linked-operations.one": "Link the operations to one another (links)",
@@ -2354,27 +2355,24 @@ paths:
                       "ui.score.limit.idempotent-creations": "A creation cannot be tried again without risk: “Agentic native” asks for an idempotency key.",
                       "ui.score.limit.stable-errors": "The errors do not follow one format: “Agentic native” asks for stable errors.",
                       "ui.score.moves": "Why the points moved",
-                      "ui.score.moves.agents": "Agents: {0} → {1}",
                       "ui.score.moves.cause.contract": "Contract changed",
                       "ui.score.moves.cause.grid": "Grid changed",
                       "ui.score.moves.counted": "now counted, {0} / {1}",
                       "ui.score.moves.criterion": "{0}: {1}",
-                      "ui.score.moves.criterion.agents": "agents {0}",
-                      "ui.score.moves.criterion.humans": "humans {0}",
-                      "ui.score.moves.humans": "Humans: {0} → {1}",
                       "ui.score.moves.others.many": "See the {0} other changes",
                       "ui.score.moves.others.one": "See the other change",
                       "ui.score.moves.points": "{0} / {1} → {2} / {3}",
-                      "ui.score.moves.same": "The totals stayed the same.",
-                      "ui.score.moves.short": "{0} {1}% → {2}%",
-                      "ui.score.moves.short.standing": "{0} {1} → {2}",
+                      "ui.score.moves.same": "The total did not move.",
+                      "ui.score.moves.short": "{0}% → {1}%",
+                      "ui.score.moves.short.standing": "{0} → {1}",
                       "ui.score.moves.standing": "{0} / {1} ({2})",
                       "ui.score.moves.uncounted": "no longer counted",
                       "ui.score.moves.version": "version {0}",
                       "ui.score.moves.when": "{0} at {1}",
                       "ui.score.points": "{0} / {1}",
-                      "ui.score.private": "The points of each criterion stay with the owner team.",
+                      "ui.score.private": "The points of each criterion and what to correct stay with the owner team.",
                       "ui.score.scored": "Version {0}, scored on {1} at {2}",
+                      "ui.score.share": "{0}% · {1} / {2}",
                       "ui.score.state.earned": "Earned",
                       "ui.score.state.extra": "Extra",
                       "ui.score.state.partial": "Partial",
@@ -9040,11 +9038,11 @@ paths:
                 $ref: '#/components/schemas/Contribution'
               examples:
                 payments:
-                  value: {"earned": 23, "possible": 45, "needs": [{"need": "mock", "earned": 10, "possible": 10}, {"need": "reviewed-examples", "earned": 3, "possible": 10}, {"need": "compared-traffic", "earned": 0, "possible": 10}, {"need": "told-changes", "earned": 5, "possible": 5}, {"need": "owner", "earned": 5, "possible": 5}, {"need": "typed-client", "earned": 0, "possible": 5}], "trafficComparedAt": "2026-12-09T09:00:00Z"}
+                  value: {"earned": 23, "possible": 45, "needs": [{"need": "mock", "earned": 10, "possible": 10}, {"need": "reviewed-examples", "earned": 3, "possible": 10}, {"need": "compared-traffic", "earned": 0, "possible": 10}, {"need": "told-changes", "earned": 5, "possible": 5}, {"need": "owner", "earned": 5, "possible": 5}, {"need": "typed-client", "earned": 0, "possible": 5}], "trafficComparedAt": "2026-12-09T09:00:00Z", "moves": [{"at": "2026-12-09T10:20:00Z", "from": {"earned": 20, "possible": 45}, "to": {"earned": 23, "possible": 45}, "needs": [{"need": "reviewed-examples", "from": {"earned": 0, "possible": 10}, "to": {"earned": 3, "possible": 10}}]}]}
                 orders:
-                  value: {"earned": 5, "possible": 40, "needs": null, "trafficComparedAt": null}
+                  value: {"earned": 5, "possible": 40, "needs": null, "trafficComparedAt": null, "moves": []}
                 legacy:
-                  value: {"earned": 5, "possible": 40, "needs": null, "trafficComparedAt": null}
+                  value: {"earned": 5, "possible": 40, "needs": null, "trafficComparedAt": null, "moves": []}
         '204':
           description: Nothing to read
           x-microcks-refs: [events]
@@ -9071,11 +9069,11 @@ paths:
                 $ref: '#/components/schemas/ContractScore'
               examples:
                 payments:
-                  value: {"version": "2.3.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 62, "possible": 120, "percent": 51, "status": "basic", "limits": [], "criteria": [{"criterion": "permitted-values", "family": "understand", "earned": 11, "possible": 15}, {"criterion": "described-fields", "family": "understand", "earned": 0, "possible": 15}, {"criterion": "described-operations", "family": "understand", "earned": 10, "possible": 10}, {"criterion": "conforming-examples", "family": "understand", "earned": 0, "possible": 10}, {"criterion": "unique-identifiers", "family": "understand", "earned": 5, "possible": 5}, {"criterion": "described-success", "family": "call", "earned": 10, "possible": 10}, {"criterion": "complete-address", "family": "call", "earned": 5, "possible": 5}, {"criterion": "methods-as-defined", "family": "call", "earned": 5, "possible": 5}, {"criterion": "declared-errors", "family": "recover", "earned": 6, "possible": 10}, {"criterion": "stable-errors", "family": "recover", "earned": 5, "possible": 10}, {"criterion": "idempotent-creations", "family": "recover", "earned": 0, "possible": 5}, {"criterion": "call-limit", "family": "recover", "earned": 0, "possible": 5}, {"criterion": "declared-access", "family": "secure", "earned": 0, "possible": 10}, {"criterion": "encrypted-calls", "family": "secure", "earned": 5, "possible": 5}]}, "humans": {"earned": 60, "possible": 105, "percent": 57, "status": "basic", "limits": [], "criteria": [{"criterion": "conforming-examples", "family": "understand", "earned": 0, "possible": 20}, {"criterion": "described-operations", "family": "understand", "earned": 15, "possible": 15}, {"criterion": "described-fields", "family": "understand", "earned": 0, "possible": 15}, {"criterion": "presentation", "family": "understand", "earned": 10, "possible": 10}, {"criterion": "described-success", "family": "call", "earned": 10, "possible": 10}, {"criterion": "paths-without-verb", "family": "call", "earned": 10, "possible": 10}, {"criterion": "methods-as-defined", "family": "call", "earned": 5, "possible": 5}, {"criterion": "declared-errors", "family": "recover", "earned": 6, "possible": 10}, {"criterion": "declared-access", "family": "secure", "earned": 0, "possible": 10}, {"criterion": "contact", "family": "bonus", "earned": 2, "possible": 0}, {"criterion": "consistent-names", "family": "bonus", "earned": 2, "possible": 0}]}, "improvements": [{"criterion": "conforming-examples", "agents": 10, "humans": 20, "count": 8, "places": ["POST /payments › requestBody", "POST /payments › 201", "POST /payments › 400", "GET /payments/{paymentId} › 200", "GET /payments/{paymentId} › 404"]}, {"criterion": "described-fields", "agents": 15, "humans": 15, "count": 22, "places": ["paymentId", "Payment › id", "Payment › amount", "Payment › currency", "Payment › status"]}, {"criterion": "declared-access", "agents": 10, "humans": 10, "count": 3, "places": ["POST /payments", "GET /payments/{paymentId}", "POST /payments/{paymentId}/capture"]}, {"criterion": "declared-errors", "agents": 4, "humans": 4, "count": 1, "places": ["POST /payments/{paymentId}/capture"]}, {"criterion": "stable-errors", "agents": 5, "humans": 0, "count": 3, "places": ["POST /payments", "GET /payments/{paymentId}", "POST /payments/{paymentId}/capture"]}, {"criterion": "idempotent-creations", "agents": 5, "humans": 0, "count": 1, "places": ["POST /payments"]}, {"criterion": "call-limit", "agents": 5, "humans": 0, "count": 2, "places": ["POST /payments", "POST /payments/{paymentId}/capture"]}, {"criterion": "permitted-values", "agents": 4, "humans": 0, "count": 5, "places": ["paymentId", "Payment › id", "Payment › currency", "Payment › createdAt", "Payment › reference"]}, {"criterion": "guide", "agents": 0, "humans": 2, "count": 1, "places": []}], "moves": [{"at": "2026-12-09T10:20:00Z", "version": "2.3.0", "cause": "contract", "agents": {"from": {"earned": 56, "possible": 120, "percent": 46, "status": "basic"}, "to": {"earned": 62, "possible": 120, "percent": 51, "status": "basic"}, "criteria": [{"criterion": "declared-errors", "from": {"earned": 0, "possible": 10}, "to": {"earned": 6, "possible": 10}}]}, "humans": {"from": {"earned": 69, "possible": 105, "percent": 65, "status": "almost-ready"}, "to": {"earned": 60, "possible": 105, "percent": 57, "status": "basic"}, "criteria": [{"criterion": "described-fields", "from": {"earned": 15, "possible": 15}, "to": {"earned": 0, "possible": 15}}, {"criterion": "declared-errors", "from": {"earned": 0, "possible": 10}, "to": {"earned": 6, "possible": 10}}]}}]}
+                  value: {"version": "2.3.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 62, "possible": 120, "percent": 51, "status": "basic", "limits": [], "families": [{"family": "understand", "earned": 26, "possible": 55}, {"family": "call", "earned": 20, "possible": 20}, {"family": "recover", "earned": 11, "possible": 30}, {"family": "secure", "earned": 5, "possible": 15}], "criteria": [{"criterion": "permitted-values", "family": "understand", "earned": 11, "possible": 15}, {"criterion": "described-fields", "family": "understand", "earned": 0, "possible": 15}, {"criterion": "described-operations", "family": "understand", "earned": 10, "possible": 10}, {"criterion": "conforming-examples", "family": "understand", "earned": 0, "possible": 10}, {"criterion": "unique-identifiers", "family": "understand", "earned": 5, "possible": 5}, {"criterion": "described-success", "family": "call", "earned": 10, "possible": 10}, {"criterion": "complete-address", "family": "call", "earned": 5, "possible": 5}, {"criterion": "methods-as-defined", "family": "call", "earned": 5, "possible": 5}, {"criterion": "declared-errors", "family": "recover", "earned": 6, "possible": 10}, {"criterion": "stable-errors", "family": "recover", "earned": 5, "possible": 10}, {"criterion": "idempotent-creations", "family": "recover", "earned": 0, "possible": 5}, {"criterion": "call-limit", "family": "recover", "earned": 0, "possible": 5}, {"criterion": "declared-access", "family": "secure", "earned": 0, "possible": 10}, {"criterion": "encrypted-calls", "family": "secure", "earned": 5, "possible": 5}]}, "humans": {"earned": 60, "possible": 105, "percent": 57, "status": "basic", "limits": [], "families": [{"family": "understand", "earned": 25, "possible": 60}, {"family": "call", "earned": 25, "possible": 25}, {"family": "recover", "earned": 6, "possible": 10}, {"family": "secure", "earned": 0, "possible": 10}, {"family": "bonus", "earned": 4, "possible": 0}], "criteria": [{"criterion": "conforming-examples", "family": "understand", "earned": 0, "possible": 20}, {"criterion": "described-operations", "family": "understand", "earned": 15, "possible": 15}, {"criterion": "described-fields", "family": "understand", "earned": 0, "possible": 15}, {"criterion": "presentation", "family": "understand", "earned": 10, "possible": 10}, {"criterion": "described-success", "family": "call", "earned": 10, "possible": 10}, {"criterion": "paths-without-verb", "family": "call", "earned": 10, "possible": 10}, {"criterion": "methods-as-defined", "family": "call", "earned": 5, "possible": 5}, {"criterion": "declared-errors", "family": "recover", "earned": 6, "possible": 10}, {"criterion": "declared-access", "family": "secure", "earned": 0, "possible": 10}, {"criterion": "contact", "family": "bonus", "earned": 2, "possible": 0}, {"criterion": "consistent-names", "family": "bonus", "earned": 2, "possible": 0}]}, "improvements": [{"criterion": "conforming-examples", "agents": 10, "humans": 20, "count": 8, "places": ["POST /payments › requestBody", "POST /payments › 201", "POST /payments › 400", "GET /payments/{paymentId} › 200", "GET /payments/{paymentId} › 404"]}, {"criterion": "described-fields", "agents": 15, "humans": 15, "count": 22, "places": ["paymentId", "Payment › id", "Payment › amount", "Payment › currency", "Payment › status"]}, {"criterion": "declared-access", "agents": 10, "humans": 10, "count": 3, "places": ["POST /payments", "GET /payments/{paymentId}", "POST /payments/{paymentId}/capture"]}, {"criterion": "declared-errors", "agents": 4, "humans": 4, "count": 1, "places": ["POST /payments/{paymentId}/capture"]}, {"criterion": "stable-errors", "agents": 5, "humans": 0, "count": 3, "places": ["POST /payments", "GET /payments/{paymentId}", "POST /payments/{paymentId}/capture"]}, {"criterion": "idempotent-creations", "agents": 5, "humans": 0, "count": 1, "places": ["POST /payments"]}, {"criterion": "call-limit", "agents": 5, "humans": 0, "count": 2, "places": ["POST /payments", "POST /payments/{paymentId}/capture"]}, {"criterion": "permitted-values", "agents": 4, "humans": 0, "count": 5, "places": ["paymentId", "Payment › id", "Payment › currency", "Payment › createdAt", "Payment › reference"]}, {"criterion": "guide", "agents": 0, "humans": 2, "count": 1, "places": []}], "moves": [{"at": "2026-12-09T10:20:00Z", "version": "2.3.0", "cause": "contract", "agents": {"from": {"earned": 56, "possible": 120, "percent": 46, "status": "basic"}, "to": {"earned": 62, "possible": 120, "percent": 51, "status": "basic"}, "criteria": [{"criterion": "declared-errors", "from": {"earned": 0, "possible": 10}, "to": {"earned": 6, "possible": 10}}]}, "humans": {"from": {"earned": 69, "possible": 105, "percent": 65, "status": "almost-ready"}, "to": {"earned": 60, "possible": 105, "percent": 57, "status": "basic"}, "criteria": [{"criterion": "described-fields", "from": {"earned": 15, "possible": 15}, "to": {"earned": 0, "possible": 15}}, {"criterion": "declared-errors", "from": {"earned": 0, "possible": 10}, "to": {"earned": 6, "possible": 10}}]}}]}
                 orders:
-                  value: {"version": "1.4.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 72, "possible": 120, "percent": 60, "status": "basic", "limits": ["encrypted-calls"], "criteria": null}, "humans": {"earned": 76, "possible": 105, "percent": 72, "status": "basic", "limits": ["encrypted-calls"], "criteria": null}, "improvements": null, "moves": [{"at": "2026-12-09T10:20:00Z", "version": "1.4.0", "cause": "contract", "agents": {"from": {"earned": 62, "possible": 120, "percent": 51, "status": "basic"}, "to": {"earned": 72, "possible": 120, "percent": 60, "status": "basic"}, "criteria": null}, "humans": {"from": {"earned": 76, "possible": 105, "percent": 72, "status": "basic"}, "to": {"earned": 76, "possible": 105, "percent": 72, "status": "basic"}, "criteria": null}}]}
+                  value: {"version": "1.4.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 72, "possible": 120, "percent": 60, "status": "basic", "limits": ["encrypted-calls"], "families": [{"family": "understand", "earned": 30, "possible": 55}, {"family": "call", "earned": 20, "possible": 20}, {"family": "recover", "earned": 17, "possible": 30}, {"family": "secure", "earned": 5, "possible": 15}], "criteria": null}, "humans": {"earned": 76, "possible": 105, "percent": 72, "status": "basic", "limits": ["encrypted-calls"], "families": [{"family": "understand", "earned": 35, "possible": 60}, {"family": "call", "earned": 25, "possible": 25}, {"family": "recover", "earned": 6, "possible": 10}, {"family": "secure", "earned": 10, "possible": 10}], "criteria": null}, "improvements": null, "moves": [{"at": "2026-12-09T10:20:00Z", "version": "1.4.0", "cause": "contract", "agents": {"from": {"earned": 62, "possible": 120, "percent": 51, "status": "basic"}, "to": {"earned": 72, "possible": 120, "percent": 60, "status": "basic"}, "criteria": null}, "humans": {"from": {"earned": 76, "possible": 105, "percent": 72, "status": "basic"}, "to": {"earned": 76, "possible": 105, "percent": 72, "status": "basic"}, "criteria": null}}]}
                 legacy:
-                  value: {"version": "1.0.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 113, "possible": 130, "percent": 86, "status": "agentic-native", "limits": [], "criteria": null, "grace": {"until": "2027-01-08T10:20:00Z", "missingPoints": 4}}, "humans": {"earned": 89, "possible": 105, "percent": 84, "status": "ready", "limits": [], "criteria": null, "grace": null}, "improvements": null, "moves": [{"at": "2026-12-09T10:20:00Z", "version": "1.0.0", "cause": "grid", "agents": {"from": {"earned": 52, "possible": 55, "percent": 94, "status": "agentic-native"}, "to": {"earned": 113, "possible": 130, "percent": 86, "status": "agentic-native"}, "criteria": null}, "humans": {"from": {"earned": 52, "possible": 60, "percent": 86, "status": "ready"}, "to": {"earned": 89, "possible": 105, "percent": 84, "status": "ready"}, "criteria": null}}]}
+                  value: {"version": "1.0.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 113, "possible": 130, "percent": 86, "status": "agentic-native", "limits": [], "families": [{"family": "understand", "earned": 50, "possible": 55}, {"family": "call", "earned": 20, "possible": 20}, {"family": "recover", "earned": 25, "possible": 30}, {"family": "secure", "earned": 18, "possible": 25}], "criteria": null, "grace": {"until": "2027-01-08T10:20:00Z", "missingPoints": 4}}, "humans": {"earned": 89, "possible": 105, "percent": 84, "status": "ready", "limits": [], "families": [{"family": "understand", "earned": 50, "possible": 60}, {"family": "call", "earned": 25, "possible": 25}, {"family": "recover", "earned": 8, "possible": 10}, {"family": "secure", "earned": 6, "possible": 10}], "criteria": null, "grace": null}, "improvements": null, "moves": [{"at": "2026-12-09T10:20:00Z", "version": "1.0.0", "cause": "grid", "agents": {"from": {"earned": 52, "possible": 55, "percent": 94, "status": "agentic-native"}, "to": {"earned": 113, "possible": 130, "percent": 86, "status": "agentic-native"}, "criteria": null}, "humans": {"from": {"earned": 52, "possible": 60, "percent": 86, "status": "ready"}, "to": {"earned": 89, "possible": 105, "percent": 84, "status": "ready"}, "criteria": null}}]}
         '204':
           description: No points to read
           x-microcks-refs: [events]
@@ -9092,7 +9090,7 @@ paths:
                 $ref: '#/components/schemas/ContractScores'
               examples:
                 scores:
-                  value: {"scores": [{"api": "acme-legacy", "agents": {"percent": 86, "status": "agentic-native", "keptUntil": "2027-01-08T10:20:00Z"}, "humans": {"percent": 84, "status": "ready"}}, {"api": "acme-orders", "agents": {"percent": 60, "status": "basic"}, "humans": {"percent": 72, "status": "basic"}}, {"api": "acme-payments", "agents": {"percent": 51, "status": "basic"}, "humans": {"percent": 57, "status": "basic"}}]}
+                  value: {"scores": [{"api": "acme-legacy", "agents": {"percent": 86, "status": "agentic-native", "keptUntil": "2027-01-08T10:20:00Z"}, "humans": {"percent": 84, "status": "ready"}, "contribution": {"earned": 5, "possible": 40}}, {"api": "acme-orders", "agents": {"percent": 60, "status": "basic"}, "humans": {"percent": 72, "status": "basic"}, "contribution": null}, {"api": "acme-payments", "agents": {"percent": 51, "status": "basic"}, "humans": {"percent": 57, "status": "basic"}, "contribution": {"earned": 23, "possible": 45}}]}
   /api/portal/apis/{name}/visibility:
     get:
       operationId: apiVisibility
@@ -11776,10 +11774,34 @@ components:
               status: {type: [string, "null"]}
               technique: {type: string}
               reviewedAt: {type: [string, "null"], format: date-time}
+    Points:
+      type: object
+      required: [earned, possible]
+      properties:
+        earned: {type: integer}
+        possible: {type: integer}
     Contribution:
       type: object
-      required: [earned, possible, needs, trafficComparedAt]
+      required: [earned, possible, needs, trafficComparedAt, moves]
       properties:
+        moves:
+          type: array
+          items:
+            type: object
+            required: [at, from, to, needs]
+            properties:
+              at: {type: string, format: date-time}
+              from: {$ref: '#/components/schemas/Points'}
+              to: {$ref: '#/components/schemas/Points'}
+              needs:
+                type: [array, 'null']
+                items:
+                  type: object
+                  required: [need, from, to]
+                  properties:
+                    need: {type: string}
+                    from: {$ref: '#/components/schemas/Points'}
+                    to: {$ref: '#/components/schemas/Points'}
         trafficComparedAt: {type: [string, 'null'], format: date-time}
         earned: {type: integer}
         possible: {type: integer}
@@ -11819,11 +11841,12 @@ components:
           type: array
           items:
             type: object
-            required: [api, agents, humans]
+            required: [api, agents, humans, contribution]
             properties:
               api: {type: string}
               agents: {$ref: '#/components/schemas/AudienceStatus'}
               humans: {$ref: '#/components/schemas/AudienceStatus'}
+              contribution: {oneOf: [{$ref: '#/components/schemas/Points'}, {type: 'null'}]}
     AudienceStatus:
       type: object
       required: [percent, status]
@@ -11833,13 +11856,22 @@ components:
         keptUntil: {type: [string, 'null'], format: date-time}
     AudienceScore:
       type: object
-      required: [earned, possible, percent, status, limits, criteria]
+      required: [earned, possible, percent, status, limits, families, criteria]
       properties:
         earned: {type: integer}
         possible: {type: integer}
         percent: {type: integer}
         status: {type: string, enum: [not-ready, basic, almost-ready, ready, agentic-native, exemplary]}
         limits: {type: array, items: {type: string}}
+        families:
+          type: array
+          items:
+            type: object
+            required: [family, earned, possible]
+            properties:
+              family: {type: string, enum: [understand, call, recover, secure, follow, bonus]}
+              earned: {type: integer}
+              possible: {type: integer}
         criteria:
           type: [array, 'null']
           items:

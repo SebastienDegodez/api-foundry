@@ -10,4 +10,42 @@
     color: var(--muted);
     font-size: 0.9em;
   }
+
+  .history {
+    margin-top: 1em;
+    border-block: 1px solid var(--line);
+  }
+  .history > summary {
+    display: grid;
+    grid-template-columns: 1fr 16px;
+    align-items: center;
+    min-height: 48px;
+    cursor: pointer;
+    list-style: none;
+  }
+  .history[open] > summary .chevron {
+    transform: rotate(90deg);
+  }
+  .chevron,
+  .moved {
+    color: var(--muted);
+  }
+  td,
+  strong {
+    white-space: nowrap;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    padding: 0.8em 0;
+    border-top: 1px solid var(--line);
+    font-size: 0.9em;
+    font-variant-numeric: tabular-nums;
+  }
+  .moved {
+    display: block;
+  }
 }

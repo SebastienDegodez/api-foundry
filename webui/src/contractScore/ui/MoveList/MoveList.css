@@ -1,4 +1,4 @@
-/* Why the points moved: a line for each move, under the one after it; opened, its totals then its criteria one per line. */
+/* Why the points moved: when and why, then the change of each audience in its colour; opened, its totals and its criteria. */
 @scope (.moves) {
   :scope {
     margin: 0;
@@ -6,23 +6,41 @@
     list-style: none;
   }
   li {
-    border-bottom: 1px solid var(--line);
+    border-top: 1px solid var(--line);
+    font-size: 0.9em;
     font-variant-numeric: tabular-nums;
   }
   summary {
-    padding: 0.7em 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2em 1.2em;
+    align-items: center;
+    padding: 0.8em 0;
     cursor: pointer;
+    list-style: none;
+  }
+  .title {
+    flex: 1 1 calc(100% - 1.2em - 16px);
+  }
+  .chevron {
+    color: var(--muted);
+  }
+  details[open] > summary .chevron {
+    transform: rotate(90deg);
   }
   .short {
-    margin-inline-start: 0.6em;
+    color: var(--audience);
+    font-weight: 600;
+  }
+  .side {
+    padding-bottom: 0.8em;
   }
   .total,
   .moved {
     display: block;
-    margin: 0 0 0.3em 1.1em;
   }
   .moved {
+    margin-inline-start: 1.6em;
     color: var(--muted);
-    font-size: 0.9em;
   }
 }

@@ -1,19 +1,22 @@
 import './ContractScoreView.css';
 import { useRef } from 'react';
+import { AudienceChips } from '../AudienceChips/AudienceChips';
+import { AudienceMark } from '../AudienceMark/AudienceMark';
+import { AudienceTile } from '../AudienceTile/AudienceTile';
 import { FamilyItem } from '../FamilyItem/FamilyItem';
 import { MoveList } from '../MoveList/MoveList';
-import { StartList } from '../StartList/StartList';
+import { Chevron } from '../Chevron/Chevron';
 import type { ContractScoreViewModel } from '../useContractScoreViewModel/useContractScoreViewModel';
 
-// The points of the contract for the agents and for the humans, side by side, then, for the owner team, where to start and
-// the detail by family, whose criteria open, and why the points moved, for everyone. Each total gives its status, until when
-// it is kept while it is to confirm, and why it is not better when a limit of the grid keeps it lower.
+// The points of the contract, for the agents and for the humans side by side, each with its mark and its colour: where it
+// stands and what holds its status, what to correct first, the points of each family, and why they moved, folded. Everything
+// else opens on demand.
 export const ContractScoreView = ({ viewModel: { label, score } }: { viewModel: ContractScoreViewModel }) => {
   const section = useRef<HTMLElement>(null);
-  // Leads to a criterion of the detail, once it is open.
-  const leadTo = (criterion: string) => {
-    const shown = section.current?.querySelector<HTMLElement>(`[data-criterion="${criterion}"]`);
-    requestAnimationFrame(() => shown?.focus());
+  // Opens the correction in its family, then gives it the focus.
+  const leadTo = (first: { criterion: string; show: () => void } | null) => {
+    first?.show();
+    requestAnimationFrame(() => section.current?.querySelector<HTMLElement>(`[data-criterion="${first?.criterion}"]`)?.focus());
   };
   if (!score) {
     return null;
@@ -21,34 +24,34 @@ export const ContractScoreView = ({ viewModel: { label, score } }: { viewModel: 
   return (
     <section ref={section} id="contract-score" className="card" aria-labelledby="quality-score">
       <h3 id="quality-score">{label('ui.score.title')}</h3>
-      <ul className="totals">
-        {score.totals.map(total => (
-          <li key={total.key}>
-            <span className="points">{total.text}</span>
-            <strong className="status">{total.status}</strong>
-            <span className="bar" aria-hidden="true"><span className="fill" style={{ width: total.width }} /></span>
-            {total.grace ? <span className="grace">{total.grace}</span> : null}
-            {total.limits.map(reason => <span key={reason} className="limit">{reason}</span>)}
-          </li>
-        ))}
+      <ul className="standings" aria-labelledby="quality-score">
+        {score.standings.map(standing => <AudienceTile key={standing.audience} standing={standing} />)}
       </ul>
-      <p className="scored">{score.scored}</p>
-      {score.start.length > 0 ? (
+      {score.reasons.map(({ text, audiences }) => (
+        <p key={text} className="reason">{audiences.map(one => <AudienceMark key={one.audience} {...one} />)} {text}</p>
+      ))}
+      {score.first ? (
         <>
-          <h4 id="quality-start">{label('ui.score.improve')}</h4>
-          <StartList labelledBy="quality-start" lines={score.start} onShown={leadTo} />
+          <h4>{label('ui.score.improve')}</h4>
+          <button type="button" className="first" onClick={() => leadTo(score.first)}>
+            <span>{score.first.text}</span>
+            <Chevron />
+            <AudienceChips gains={score.first.gains} unlocks={score.first.unlocks} />
+          </button>
         </>
       ) : null}
-      {score.families.length === 0 ? <p className="private">{label('ui.score.private')}</p> : (
+      {score.families.length > 0 ? (
         <>
-          <h4>{label('ui.score.criteria')}</h4>
-          {score.families.map(family => <FamilyItem key={family.family} label={label} family={family} />)}
-          <p className="absent">{label('ui.score.absent')}</p>
+          <h4 id="quality-families">{label('ui.score.criteria')}</h4>
+          <ul className="families" aria-labelledby="quality-families">
+            {score.families.map(family => <FamilyItem key={family.family} family={family} />)}
+          </ul>
         </>
-      )}
+      ) : null}
+      {score.withheld ? <p className="private">{label('ui.score.private')}</p> : null}
       {score.moves ? (
-        <>
-          <h4 id="quality-moves">{label('ui.score.moves')}</h4>
+        <details className="history">
+          <summary><span id="quality-moves">{label('ui.score.moves')}</span><Chevron /></summary>
           <MoveList labelledBy="quality-moves" lines={score.moves.first} />
           {score.moves.others ? (
             <details className="older">
@@ -56,8 +59,9 @@ export const ContractScoreView = ({ viewModel: { label, score } }: { viewModel: 
               <MoveList labelledBy="quality-moves-others" lines={score.moves.others.lines} />
             </details>
           ) : null}
-        </>
+        </details>
       ) : null}
+      <p className="scored">{score.scored}</p>
     </section>
   );
 };
