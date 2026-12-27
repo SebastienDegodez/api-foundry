@@ -81,6 +81,7 @@ public sealed class EventCriteriaTest
     [InlineData("payload: { type: object, additionalProperties: { properties: { a: { description: Told } } }, patternProperties: { x: { properties: { b: {} } } } }", 1, 3)]
     [InlineData("payload: { $defs: { X: { properties: { a: { description: Told } } } }, definitions: { Y: { properties: { b: {} } } } }", 1, 3)]
     [InlineData("payload: { $ref: '#/components/schemas/Claim' }", 0, 1)]
+    [InlineData("headers: { $ref: '#/components/schemas/Claim' }, payload: { type: object, properties: { b: {} } }", 0, 2)]
     [InlineData("payload: { type: object, properties: { a: { $ref: '#/components/schemas/Told' } } }", 1, 2)]
     [InlineData("payload: { schemaFormat: 'application/vnd.apache.avro', schema: { type: record, fields: [{ name: a, doc: Told, type: string }, { name: b, type: { type: record, fields: [{ name: c, type: ['null', { type: array, items: { type: record, fields: [{ name: d, doc: Told }] } }] }] } }] } }", 2, 5)]
     [InlineData("payload: { schemaFormat: 'application/vnd.google.protobuf', schema: { properties: { a: {} } } }", 0, 1)]
@@ -115,7 +116,23 @@ public sealed class EventCriteriaTest
     [InlineData("payload: { schemaFormat: 'application/vnd.aai.asyncapi+yaml;version=3.0.0', schema: { type: integer } }, examples: [{ payload: three }]", false)]
     [InlineData("payload: { schemaFormat: 'application/vnd.oai.openapi+yaml;version=3.0.0', schema: { type: integer } }, examples: [{ payload: three }]", false)]
     [InlineData("payload: { schemaFormat: 'application/vnd.apache.avro', schema: { type: int } }, examples: [{ payload: three }]", true)]
-    public void The_examples_of_a_message_match_its_schema_or_not(string message, bool given) => Assert.Equal(given, Gives("conforming-messages", Third(message)));
+    [InlineData("payload: { $ref: '#/components/schemas/Avro' }, examples: [{ payload: three }]", true)]
+    [InlineData("payload: { $ref: '#/components/schemas/Written' }, examples: [{ payload: three }]", false)]
+    [InlineData("payload: { type: integer }, examples: [{ payload: 3 }], traits: [{ examples: [{ payload: three }] }]", true)]
+    [InlineData("payload: { type: integer }, traits: [{ examples: [{ payload: 3 }] }]", true)]
+    [InlineData("payload: { type: integer }, traits: [{ examples: [{ payload: three }] }]", false)]
+    [InlineData("payload: { type: object, properties: { a: { type: string, nullable: true } } }, examples: [{ payload: { a: null } }]", true)]
+    [InlineData("payload: { type: object, properties: { a: { type: string, nullable: false } } }, examples: [{ payload: { a: null } }]", false)]
+    [InlineData("payload: { type: array, items: [{ type: integer }, { type: string }], additionalItems: false }, examples: [{ payload: [1, a] }]", true)]
+    [InlineData("payload: { type: array, items: [{ type: integer }, { type: string }] }, examples: [{ payload: [a, 1] }]", false)]
+    [InlineData("payload: { type: array, items: [{ type: integer }], additionalItems: false }, examples: [{ payload: [1, 2] }]", false)]
+    [InlineData("payload: { type: integer, minimum: 1, exclusiveMinimum: true }, examples: [{ payload: 1 }]", false)]
+    [InlineData("payload: { type: integer, minimum: 1, exclusiveMinimum: false }, examples: [{ payload: 1 }]", true)]
+    [InlineData("payload: { type: integer, maximum: 9, exclusiveMaximum: true }, examples: [{ payload: 9 }]", false)]
+    [InlineData("payload: { type: integer, exclusiveMaximum: 9 }, examples: [{ payload: 9 }]", false)]
+    public void The_examples_of_a_message_match_its_schema_or_not(string message, bool given) => Assert.Equal(given, Gives(
+        "conforming-messages",
+        Third(message, "Avro: { schemaFormat: 'application/vnd.apache.avro', schema: { type: int } }\n    Written: { schemaFormat: 'application/schema+json;version=draft-07', schema: { type: integer } }")));
 
     [Theory]
     [InlineData("action: send, summary: Announce", true)]
@@ -145,9 +162,10 @@ public sealed class EventCriteriaTest
     [InlineData("3.0.0", "host: '{region}.broker', protocol: kafka", false)]
     [InlineData("3.0.0", "host: '{region}.broker', protocol: kafka, variables: { region: { default: eu } }", true)]
     [InlineData("3.0.0", "host: '{region}.broker', protocol: kafka, variables: { region: { enum: [eu] } }", false)]
+    [InlineData("3.0.0", "host: '{region}.broker', protocol: kafka, variables: { region: { $ref: '#/components/serverVariables/region' } }", true)]
     [InlineData("2.6.0", "url: 'broker:9092', protocol: kafka", true)]
     public void A_server_is_complete_or_not(string version, string server, bool given) =>
-        Assert.Equal(given, Gives("complete-broker", $"asyncapi: {version}\nservers: {{ production: {{ {server} }} }}"));
+        Assert.Equal(given, Gives("complete-broker", $"asyncapi: {version}\nservers: {{ production: {{ {server} }} }}\ncomponents: {{ serverVariables: {{ region: {{ default: eu }} }} }}"));
 
     [Fact]
     public void One_complete_server_is_enough_and_none_earns_nothing()
@@ -205,6 +223,9 @@ public sealed class EventCriteriaTest
     [InlineData("2.6.0", "security: [{ desk: [] }]", "", true)]
     [InlineData("2.6.0", "security: [{ nobody: [] }]", "", false)]
     [InlineData("2.6.0", "security: [{ desk: [], nobody: [] }]", "", false)]
+    [InlineData("2.6.0", "security: [desk]", "", false)]
+    [InlineData("2.6.0", "security: ['null']", "", false)]
+    [InlineData("3.0.0", "protocol: kafka", "operations: { a: { security: [{ type: plain }] }, b: { $ref: '#/nowhere' } }", false)]
     public void The_access_to_a_server_is_declared_or_not(string version, string server, string document, bool given) => Assert.Equal(
         given,
         Gives("broker-access", $"asyncapi: {version}\nservers: {{ production: {{ {server} }} }}\ncomponents: {{ securitySchemes: {{ desk: {{ type: plain }} }} }}\n{document}"));
@@ -245,6 +266,9 @@ public sealed class EventCriteriaTest
     [InlineData("payload: { type: object, properties: { $ref: { type: string } } }", false)]
     [InlineData("payload: { type: object }, examples: [{ payload: { $ref: '#/nowhere' } }]", false)]
     [InlineData("payload: { $ref: '#/components/schemas/Claim' }", false)]
+    [InlineData("payload: { type: object, properties: { default: { $ref: '#/components/schemas/Nowhere' } } }", true)]
+    [InlineData("payload: { type: object, definitions: { example: { $ref: '#/components/schemas/Nowhere' } } }", true)]
+    [InlineData("payload: { type: object, default: { $ref: '#/nowhere' } }", false)]
     public void A_reference_to_nothing_is_told_the_data_aside(string message, bool broken) => Assert.Equal(broken, Whole(Third(message)).HasBrokenReference);
 
     [Theory]
@@ -272,6 +296,33 @@ public sealed class EventCriteriaTest
 
         Assert.Equal((agents, humans), (score.Agents.Readiness.Level, score.Humans.Readiness.Level));
         Assert.Contains(reason, score.Agents.Readiness.Limits);
+    }
+
+    // What a part is named never hides it, be it the name of a keyword that holds data.
+    [Theory]
+    [InlineData("channels: { default: { $ref: '#/nowhere' } }")]
+    [InlineData("operations: { examples: { $ref: '#/nowhere' } }")]
+    [InlineData("components: { messages: { example: { $ref: '#/nowhere' } } }")]
+    [InlineData("components: { channelBindings: { default: { $ref: '#/nowhere' } } }")]
+    public void A_part_named_as_a_keyword_is_checked_too(string document) => Assert.True(Whole("asyncapi: 3.0.0\n" + document).HasBrokenReference);
+
+    [Fact]
+    public void A_message_that_refers_to_the_whole_document_keeps_the_name_of_its_place()
+    {
+        var read = Read("asyncapi: 3.0.0\nchannels: { claims: { messages: { declared: { $ref: '#' } } } }");
+
+        Assert.Equal([new ContractPlace("claims")], read.Messages.All.Select(message => message.Place));
+    }
+
+    // The older version says the same otherwise: it loses the points of its version alone.
+    [Fact]
+    public void The_same_contract_in_the_second_version_loses_the_points_of_the_version_alone()
+    {
+        var whole = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ContractScores", "reference", "quotes-events-asyncapi-2.yaml"));
+
+        var score = ScoringGrid.Score(Whole(whole));
+
+        Assert.Equal((new Points(92, 97), new Points(74, 79)), (score.Agents.Total(), score.Humans.Total()));
     }
 
     // A shared message counts once, whoever uses it; one written on the spot is found by its channel.

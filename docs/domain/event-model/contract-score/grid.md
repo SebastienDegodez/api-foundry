@@ -210,14 +210,14 @@ message or the operation that takes it.
 | `explained-messages` | share of the messages with a `name` or a `title`, and a `summary` or a `description` |
 | `defined-contents` | share of the messages whose `payload` says something: an empty schema, or a reference to nothing, does not |
 | `described-event-fields` | share of the fields of the contents and of the headers with a description, their own or that of their schema (`doc` in Avro); each counts once, where it is declared |
-| `conforming-messages` | share of the messages with an example, their own or else that of their schema, all accepted by it; the example of a schema that is not JSON Schema (Avro, Protobuf) is taken as given |
+| `conforming-messages` | share of the messages with an example, their own or else that of their schema, all accepted by it; those of the message come before those of its traits; the example of a schema that is not JSON Schema (Avro, Protobuf) is taken as given |
 | `explained-exchanges` | share of the operations with a `summary` or a `description` and, in AsyncAPI 3, an `action`, `send` or `receive`; in AsyncAPI 2 the place of the operation says it |
 | `complete-broker` | one server has a `host` (`url` in AsyncAPI 2) and a `protocol`; a variable without default value makes its address incomplete |
 | `content-format` | share of the messages with a `contentType`, or all of them when the document has a `defaultContentType` |
 | `protocol-settings` | a server, a channel, an operation or a message has `bindings` that set something: `bindingVersion` alone does not |
 | `followed-messages` | share of the messages with a `correlationId` that says its `location` |
 | `recognised-duplicates` | share of the messages whose headers have a field named, whatever its case and its separators, `id`, `ce_id`, `event-id`, `message-id`, `idempotency-key` or `deduplication-id`, with or without `x-`, or whose content has the `id`, the `source` and the `specversion` of CloudEvents |
-| `broker-access` | share of the servers whose `security` names declared schemes, or is an empty list, which says that the server is open; all of them when each operation has such a `security` |
+| `broker-access` | share of the servers whose `security` names declared schemes, or is an empty list, which says that the server is open; all of them when each operation has such a `security`; a contract without server has declared no access |
 | `encrypted-broker` | share of the servers whose protocol is always encrypted (`kafka-secure`, `amqps`, `mqtts`, `wss`, `https`, and those of the clouds), or on the machine of the caller; a protocol that does not say (`nats`, `solace`) is not judged |
 | `event-contact` | `info.contact` has an address or a link; a name alone leads to nobody |
 | `event-licence` | `info` has a licence with its name, or terms of use |

@@ -47,8 +47,13 @@ internal sealed class ContractSchema
     private ContractSchema(JsonObject tree)
     {
         this.tree = tree;
-        schema = SchemaErrors.Schema(tree.ToJsonString());
+        var text = tree.ToJsonString();
+        Length = text.Length;
+        schema = DeepStack.For(DeepStack.Levels(tree), () => SchemaErrors.Schema(text));
     }
+
+    /// <summary>The characters of the schema and of those it refers to, which building it costs.</summary>
+    internal int Length { get; }
 
     /// <summary>The root's schema, with the schemas of the contract (<paramref name="document"/>, as the library writes it) it may refer to.</summary>
     internal static ContractSchema Of(JsonObject document, IOpenApiSchema root) => Of(document, root, null);
@@ -57,10 +62,10 @@ internal sealed class ContractSchema
     /// The same schema for one direction of a call: a field <paramref name="withheld"/> there (<c>readOnly</c> in a request,
     /// <c>writeOnly</c> in a response) is no longer required, as OpenAPI says.
     /// </summary>
-    internal static ContractSchema Of(JsonObject document, IOpenApiSchema root, string? withheld) => new(new Bundle(document, withheld).Tree(Json(root)));
+    internal static ContractSchema Of(JsonObject document, IOpenApiSchema root, string? withheld) => new(new Bundle(document, withheld, false).Tree(Json(root)));
 
-    /// <summary>A schema the contract (<paramref name="document"/>) writes as JSON Schema itself, as AsyncAPI does, with those it may refer to.</summary>
-    internal static ContractSchema Of(JsonObject document, JsonNode root) => new(new Bundle(document, null).Tree(root.DeepClone()));
+    /// <summary>A schema the contract (<paramref name="document"/>) writes as JSON Schema itself, as AsyncAPI does, with those it may refer to; what an older dialect writes otherwise is read as it means.</summary>
+    internal static ContractSchema Of(JsonObject document, JsonNode root) => new(new Bundle(document, null, true).Tree(root.DeepClone()));
 
     /// <summary>The contract as the library writes it in OpenAPI 3.1: what a pointer of a schema points into.</summary>
     internal static JsonObject Document(OpenApiDocument api)
@@ -147,13 +152,15 @@ internal sealed class ContractSchema
     /// every other pointer inside the contract, each copied once under a name of its own (a target that contains itself
     /// stays a reference). Takes the annotations and extensions off every schema it holds.
     /// </summary>
-    private sealed class Bundle(JsonObject document, string? withheld)
+    private sealed class Bundle(JsonObject document, string? withheld, bool olderDialects)
     {
         private readonly JsonObject definitions = [];
-        private readonly Dictionary<string, string> named = new(StringComparer.Ordinal);
+        private readonly Dictionary<JsonNode, string> named = new(ReferenceEqualityComparer.Instance);
+        private readonly Queue<(string Name, JsonNode Target)> copied = new();
         private readonly JsonObject components = document["components"]?["schemas"] as JsonObject ?? [];
         private readonly HashSet<string> reached = new(StringComparer.Ordinal);
         private readonly Queue<string> awaited = new();
+        private long nodes;
 
         internal JsonObject Tree(JsonNode? root)
         {
@@ -166,14 +173,30 @@ internal sealed class ContractSchema
             }
 
             Cleaned(tree);
-            while (awaited.TryDequeue(out var name))
+            while (awaited.Count + copied.Count > 0)
             {
-                definitions[name] = Cleaned(components[name]?.DeepClone());
+                var (name, target) = copied.TryDequeue(out var local) ? local : (awaited.Peek(), components[awaited.Dequeue()]);
+                Copy(name, target);
             }
 
             tree[Definitions] = definitions;
             tree["$schema"] = Draft202012;
             return tree;
+        }
+
+        /// <summary>
+        /// Copies a schema among the definitions, in its turn and never inside another copy, however long the chain of references.
+        /// The pointers may name a part and each of those it holds: what they copy together is bounded, as the parts of a contract are.
+        /// </summary>
+        private void Copy(string name, JsonNode? target)
+        {
+            nodes += DeepStack.Nodes(target);
+            if (nodes > OpenApi.ReadingLimits.ExpandedNodes)
+            {
+                throw new JsonSchemaException("The references of this schema copy too much of the contract.");
+            }
+
+            definitions[name] = Cleaned(target?.DeepClone());
         }
 
         /// <summary>Takes the annotations and extensions off a schema and off every schema it holds; points its references at <c>$defs</c>.</summary>
@@ -185,6 +208,11 @@ internal sealed class ContractSchema
             }
 
             Withhold(members);
+            if (olderDialects)
+            {
+                OlderDialects.Translate(members);
+            }
+
             foreach (var name in members.Select(member => member.Key).Where(name => Annotations.Contains(name) || name.StartsWith("x-", StringComparison.Ordinal)).ToList())
             {
                 members.Remove(name);
@@ -227,16 +255,17 @@ internal sealed class ContractSchema
                 return null;
             }
 
-            if (!named.TryGetValue(target, out var name))
+            if (Target(target) is not { } found)
             {
-                if (Target(target) is not { } found)
-                {
-                    return null;
-                }
+                return null;
+            }
 
+            // Named by what it points to: a pointer may be spelt in many ways.
+            if (!named.TryGetValue(found, out var name))
+            {
                 name = LocalName + named.Count.ToString(CultureInfo.InvariantCulture);
-                named[target] = name;
-                definitions[name] = Cleaned(found.DeepClone());
+                named[found] = name;
+                copied.Enqueue((name, found));
             }
 
             return "#/" + Definitions + "/" + name;

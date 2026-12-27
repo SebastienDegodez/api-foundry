@@ -20,14 +20,16 @@ internal static partial class DeclaredExchange
 
     internal static EventExchange Of(EventDocument document, DeclaredRoutes routes)
     {
-        var covered = routes.Operations.Count > 0 && routes.Operations.All(operation => TellsAccess(document, operation.Node));
+        var access = new ToldOnce<JsonArray, bool>(required => NamesDeclared(document, required));
+        var explained = new ToldOnce<JsonNode, bool>(operation => IsExplained(document, operation));
+        var covered = routes.Operations.Count > 0 && DeclaredRoutes.Declared(routes.Operations).All(operation => TellsAccess(document, operation.Node, access));
         List<UsedPart> servers = [.. EventDocument.Members(document.Root["servers"]).Select(server => new UsedPart(new ContractPlace(server.Key), document.References.Target(server.Value)))];
         return new EventExchange(
             new EventRoutes(
                 [.. routes.Channels.Select(channel => new EventPart(channel.Place, EventDocument.Words(channel.Node, "description") is not null))],
-                [.. routes.Operations.Select(operation => new EventPart(operation.Place, IsExplained(document, operation.Node)))]),
+                [.. routes.Operations.Select(operation => new EventPart(operation.Place, operation.Node is { } declared && explained.Of(declared)))]),
             new EventBrokers(
-                [.. servers.Select(server => new EventServer(server.Place, Traits(document, server.Node, covered).ToHashSet()))],
+                [.. servers.Select(server => new EventServer(server.Place, Traits(document, server.Node, covered, access).ToHashSet()))],
                 Extras(document, routes, servers).ToHashSet()));
     }
 
@@ -36,16 +38,16 @@ internal static partial class DeclaredExchange
         (!document.IsThird || EventDocument.Words(operation, "action") is "send" or "receive")
         && document.WithTraits(operation).Any(part => EventDocument.Words(part, "summary") is not null || EventDocument.Words(part, "description") is not null);
 
-    private static IEnumerable<ServerTrait> Traits(EventDocument document, JsonNode? server, bool covered)
+    private static IEnumerable<ServerTrait> Traits(EventDocument document, JsonNode? server, bool covered, ToldOnce<JsonArray, bool> access)
     {
         var protocol = EventDocument.Words(server, "protocol");
-        var address = Address(server);
+        var address = Address(document, server);
         if (protocol is not null && address is not null && !address.Contains('{', StringComparison.Ordinal))
         {
             yield return ServerTrait.Complete;
         }
 
-        if (covered || TellsAccess(document, server))
+        if (covered || TellsAccess(document, server, access))
         {
             yield return ServerTrait.Access;
         }
@@ -57,8 +59,8 @@ internal static partial class DeclaredExchange
     }
 
     /// <summary>The address of a server, each variable replaced by its default value; one without default stays, in braces.</summary>
-    private static string? Address(JsonNode? server) => (EventDocument.Words(server, "host") ?? EventDocument.Words(server, "url")) is { } written
-        ? Variable().Replace(written, variable => EventDocument.Words(EventDocument.Member(EventDocument.Member(server, "variables"), variable.Groups[1].Value), "default") ?? variable.Value)
+    private static string? Address(EventDocument document, JsonNode? server) => (EventDocument.Words(server, "host") ?? EventDocument.Words(server, "url")) is { } written
+        ? Variable().Replace(written, variable => EventDocument.Words(document.References.Target(EventDocument.Member(EventDocument.Member(server, "variables"), variable.Groups[1].Value)), "default") ?? variable.Value)
         : null;
 
     /// <summary>What the protocol, else the scheme of the address, says of the encryption; a server on the machine of the caller crosses no network.</summary>
@@ -79,11 +81,13 @@ internal static partial class DeclaredExchange
     /// Whether a server or an operation says how to authenticate: each way it names is declared. An empty list says that nothing
     /// is asked; a part that writes nothing tells nothing. The second version names the schemes, the third writes or refers to them.
     /// </summary>
-    private static bool TellsAccess(EventDocument document, JsonNode? part) =>
-        document.WithTraits(part).Select(one => EventDocument.Member(one, "security")).OfType<JsonArray>().FirstOrDefault() is { } required
-        && required.All(way => document.IsThird
+    private static bool TellsAccess(EventDocument document, JsonNode? part, ToldOnce<JsonArray, bool> access) =>
+        document.WithTraits(part).Select(one => EventDocument.Member(one, "security")).OfType<JsonArray>().FirstOrDefault() is { } required && access.Of(required);
+
+    private static bool NamesDeclared(EventDocument document, JsonArray required) =>
+        required.All(way => document.IsThird
             ? EventDocument.Words(document.References.Target(way), "type") is not null
-            : EventDocument.Members(way).All(scheme => document.References.Target(EventDocument.Member(EventDocument.Member(document.Root["components"], "securitySchemes"), scheme.Key)) is not null));
+            : way is JsonObject && EventDocument.Members(way).All(scheme => document.References.Target(EventDocument.Member(EventDocument.Member(document.Root["components"], "securitySchemes"), scheme.Key)) is not null));
 
     private static IEnumerable<EventExtra> Extras(EventDocument document, DeclaredRoutes routes, IEnumerable<UsedPart> servers)
     {
@@ -92,7 +96,7 @@ internal static partial class DeclaredExchange
         (EventExtra Extra, bool Given)[] extras =
         [
             (EventExtra.ThirdVersion, document.IsThird),
-            (EventExtra.Settings, servers.Concat(routes.Channels).Concat(routes.Operations).Concat(routes.Messages).Any(part => HasSettings(document, part.Node))),
+            (EventExtra.Settings, DeclaredRoutes.Declared(servers.Concat(routes.Channels).Concat(routes.Operations).Concat(routes.Messages)).Any(part => HasSettings(document, part.Node))),
             (EventExtra.Contact, EventDocument.Words(contact, "email") is not null || EventDocument.Words(contact, "url") is not null),
             (EventExtra.Licence, EventDocument.Words(EventDocument.Member(info, "license"), "name") is not null || EventDocument.Words(info, "termsOfService") is not null),
         ];

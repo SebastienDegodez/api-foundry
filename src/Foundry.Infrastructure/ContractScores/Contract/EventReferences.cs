@@ -10,6 +10,12 @@ internal sealed class EventReferences(JsonObject root)
     /// <summary>The links of a chain of references followed: the guard refuses a longer one.</summary>
     private const int LongestChain = 10;
 
+    /// <summary>The members whose keys are names the author chose, which may be those of a keyword (<c>default</c>, <c>$ref</c>).</summary>
+    private static readonly HashSet<string> MapsOfNames = new(StringComparer.Ordinal)
+    {
+        "channels", "operations", "messages", "servers", "variables", "parameters", "properties", "patternProperties", "dependentSchemas", "definitions", "$defs",
+    };
+
     private readonly List<string> written = [.. Written(root, names: false)];
 
     /// <summary>The first reference to another document; none when the contract holds in one.</summary>
@@ -33,11 +39,11 @@ internal sealed class EventReferences(JsonObject root)
     internal static string? Of(JsonNode? node) => EventDocument.Words(node, "$ref");
 
     /// <summary>The name of the part a node refers to (<c>#/components/messages/ClaimDeclared</c>), else this one.</summary>
-    internal static string NameOf(JsonNode? node, string otherwise) => Of(node) is { } reference ? ValuePlace.Steps(Uri.UnescapeDataString(reference[1..]))[^1] : otherwise;
+    internal static string NameOf(JsonNode? node, string otherwise) => Of(node) is { } reference && ValuePlace.Steps(Uri.UnescapeDataString(reference[1..])) is [.., var last] ? last : otherwise;
 
     private JsonNode? At(string reference) => reference == "#" ? root : ValuePlace.Steps(Uri.UnescapeDataString(reference[1..])).Aggregate((JsonNode?)root, ContractSchema.Step);
 
-    /// <summary>Every reference the document writes, the data of the examples aside and the names of the fields of a schema, which may be <c>$ref</c>.</summary>
+    /// <summary>Every reference the document writes, the data of the examples aside and the names the author chose.</summary>
     private static IEnumerable<string> Written(JsonNode? node, bool names) => node switch
     {
         JsonArray list => list.SelectMany(element => Written(element, names: false)),
@@ -50,6 +56,7 @@ internal sealed class EventReferences(JsonObject root)
         "$ref" when value is JsonValue one && one.TryGetValue<string>(out var reference) => [reference],
         "examples" => [],
         _ when ContractGuard.ExampleData.Contains(name) => [],
-        _ => Written(value, name is "properties" or "patternProperties"),
+        "components" => EventDocument.Members(value).SelectMany(kind => Written(kind.Value, names: true)),
+        _ => Written(value, MapsOfNames.Contains(name)),
     };
 }

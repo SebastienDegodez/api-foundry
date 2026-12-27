@@ -8,10 +8,13 @@ namespace Foundry.Infrastructure.ContractScores.Contract;
 /// <summary>An AsyncAPI document as a tree, and the references it holds. A part that is not written as the specification says reads as an absent one.</summary>
 internal sealed class EventDocument
 {
+    private readonly ToldOnce<JsonNode, IReadOnlyList<JsonNode>> parts;
+
     private EventDocument(JsonObject root)
     {
         Root = root;
         References = new EventReferences(root);
+        parts = new ToldOnce<JsonNode, IReadOnlyList<JsonNode>>(own => [own, .. Elements(Member(own, "traits")).Select(References.Target).OfType<JsonNode>().Distinct(ReferenceEqualityComparer.Instance).OfType<JsonNode>()]);
     }
 
     internal JsonObject Root { get; }
@@ -47,5 +50,5 @@ internal sealed class EventDocument
 
     /// <summary>A part, then the traits it takes, which complete it: each where it is declared.</summary>
     internal IReadOnlyList<JsonNode> WithTraits(JsonNode? part) =>
-        References.Target(part) is { } own ? [own, .. Elements(Member(own, "traits")).Select(References.Target).OfType<JsonNode>()] : [];
+        References.Target(part) is { } own ? parts.Of(own) : [];
 }

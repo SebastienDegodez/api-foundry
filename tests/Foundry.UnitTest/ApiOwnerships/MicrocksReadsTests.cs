@@ -217,6 +217,30 @@ public sealed class MicrocksReadsTests
         Assert.Equal(importedAt is null ? null : DateTimeOffset.Parse(importedAt, System.Globalization.CultureInfo.InvariantCulture), Assert.Single(await Reader(microcks).ImportedApisAsync(TestContext.Current.CancellationToken)).ImportedAt);
     }
 
+    // The contract of an Events API (#1013): its AsyncAPI document, the main artifact first; none when Microcks holds none, or no such API.
+    [Theory]
+    [InlineData("EVENT", """[{"type":"ASYNC_API_SPEC","name":"extra","content":"b"},{"type":"ASYNC_API_SPEC","name":"main","content":"a","mainArtifact":true}]""", "main")]
+    [InlineData("EVENT", """[{"type":"API_EXAMPLES","name":"examples","content":"b","mainArtifact":true},{"type":"ASYNC_API_SPEC","name":"only","content":"a"}]""", "only")]
+    [InlineData("EVENT", """[{"type":"OPEN_API_SPEC","name":"calls","content":"a","mainArtifact":true}]""", null)]
+    [InlineData("EVENT", "[]", null)]
+    [InlineData("REST", """[{"type":"ASYNC_API_SPEC","name":"main","content":"a","mainArtifact":true}]""", null)]
+    [InlineData(null, "[]", null)]
+    public async Task The_contract_of_an_Events_API_is_its_AsyncAPI_document(string? type, string resources, string? expected)
+    {
+        using var microcks = new Answers((path, _) => path switch
+        {
+            "/api/resources/service/7" => Json(resources),
+            _ when type is null => new Answer(404, [], []),
+            _ => Json("{\"service\":{\"id\":\"7\",\"type\":\"" + type + "\"}}"),
+        });
+        var operations = new MicrocksRestEventOperations(new MicrocksReads(microcks.Uri, Timeout, MicrocksServiceAccount.Anonymous()));
+
+        var contract = await operations.EventContractOfAsync(ApiIdentity.Of("Claims Events", "1.0"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, contract?.Name);
+        Assert.Equal(expected is null ? null : "a", contract?.Content);
+    }
+
     [Fact]
     public async Task The_async_read_answers_the_object_and_none_on_404()
     {

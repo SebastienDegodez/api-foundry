@@ -19,14 +19,18 @@ internal sealed record DeclaredRoutes(IReadOnlyList<UsedPart> Channels, IReadOnl
     {
         List<UsedPart> channels = [.. Parts(document, document.Root["channels"])];
         List<UsedPart> operations = document.IsThird ? [.. Parts(document, document.Root["operations"])] : [.. channels.SelectMany(Directions)];
+        // Many channels may refer to one: its messages are read once.
         var messages = document.IsThird
-            ? channels.SelectMany(channel => EventDocument.Members(EventDocument.Member(channel.Node, "messages")).Select(message => (message.Value, Place: new ContractPlace(channel.Place.Owner, message.Key))))
-            : operations.SelectMany(operation => MessagesOf(EventDocument.Member(operation.Node, "message")).Select(message => (Value: message, Place: new ContractPlace(operation.Place.Owner, EventDocument.Words(message, "name")))));
+            ? Declared(channels).SelectMany(channel => EventDocument.Members(EventDocument.Member(channel.Node, "messages")).Select(message => (message.Value, Place: new ContractPlace(channel.Place.Owner, message.Key))))
+            : Declared(operations).SelectMany(operation => MessagesOf(EventDocument.Member(operation.Node, "message")).Select(message => (Value: message, Place: new ContractPlace(operation.Place.Owner, EventDocument.Words(message, "name")))));
         return new DeclaredRoutes(
             channels,
             operations,
-            [.. messages.Select(message => new UsedPart(PlaceOf(message.Value, message.Place), document.References.Target(message.Value))).DistinctBy(message => message.Node ?? new JsonObject(), ReferenceEqualityComparer.Instance)]);
+            [.. Declared(messages.Select(message => new UsedPart(PlaceOf(message.Value, message.Place), document.References.Target(message.Value))))]);
     }
+
+    /// <summary>These parts, one for each place that declares one; a reference to nothing stays, alone each time.</summary>
+    internal static IEnumerable<UsedPart> Declared(IEnumerable<UsedPart> parts) => parts.DistinctBy(part => part.Node ?? new JsonObject(), ReferenceEqualityComparer.Instance);
 
     private static IEnumerable<UsedPart> Parts(EventDocument document, JsonNode? map) =>
         EventDocument.Members(map).Select(part => new UsedPart(new ContractPlace(part.Key), document.References.Target(part.Value)));

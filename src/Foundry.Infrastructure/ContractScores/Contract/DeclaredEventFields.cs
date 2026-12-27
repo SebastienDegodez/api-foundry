@@ -30,22 +30,23 @@ internal sealed class DeclaredEventFields
         var fields = new DeclaredEventFields(document.References);
         foreach (var (name, schema) in document.Components("schemas"))
         {
-            fields.Schema(name, MessageSchema.Of(schema, null));
+            fields.Schema(name, schema, null);
         }
 
         var shared = document.Components("messages").Concat(document.Components("messageTraits")).Select(part => (part.Key, Node: part.Value));
         var used = routes.Messages.Select(message => (message.Place.Owner, message.Node));
         foreach (var (name, message) in shared.Concat(used).Where(part => part.Node is not null && EventReferences.Of(part.Node) is null).DistinctBy(part => part.Node, ReferenceEqualityComparer.Instance))
         {
-            fields.Schema(name, MessageSchema.OfContent(message!));
-            fields.Schema(name, MessageSchema.OfHeaders(message!));
+            fields.Schema(name, EventDocument.Member(message, "payload"), EventDocument.Words(message, "schemaFormat"));
+            fields.Schema(name, EventDocument.Member(message, "headers"), null);
         }
 
         return new ContractFields(fields.found, []);
     }
 
-    private void Schema(string owner, MessageSchema schema)
+    private void Schema(string owner, JsonNode? declared, string? format)
     {
+        var schema = MessageSchema.Of(declared, format);
         switch (schema.Language)
         {
             case SchemaLanguage.Json:
