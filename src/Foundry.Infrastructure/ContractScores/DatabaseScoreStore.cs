@@ -17,15 +17,15 @@ internal sealed class DatabaseScoreStore(IStateDatabase database, Action<string>
 
     private readonly Action<string> skipped = skipped ?? StoreFiles.Warn;
 
-    public async Task WriteAsync(KeptScore score, CancellationToken cancellationToken)
+    public async Task WriteAsync(ScoreHistory history, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(score);
+        ArgumentNullException.ThrowIfNull(history);
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await StateCommands.ExecuteAsync(connection, null, Upsert, cancellationToken,
-            ("@api", score.Origin.Text.Api.Name.Value), ("@document", KeptScoreDocument.TextOf(score))).ConfigureAwait(false);
+            ("@api", history.Last.Origin.Text.Api.Name.Value), ("@document", KeptScoreDocument.TextOf(history))).ConfigureAwait(false);
     }
 
-    public async Task<KeptScore?> OfAsync(ApiName api, CancellationToken cancellationToken)
+    public async Task<ScoreHistory?> OfAsync(ApiName api, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(api);
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
@@ -37,6 +37,6 @@ internal sealed class DatabaseScoreStore(IStateDatabase database, Action<string>
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         var documents = await StateCommands.TextsAsync(connection, null, SelectAll, cancellationToken).ConfigureAwait(false);
-        return [.. documents.Select(document => KeptScoreDocument.Read(document, skipped)).OfType<KeptScore>()];
+        return [.. documents.Select(document => KeptScoreDocument.Read(document, skipped)).OfType<ScoreHistory>().Select(history => history.Last)];
     }
 }

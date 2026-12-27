@@ -10,7 +10,7 @@ public sealed record ApiScoreViewModel(string Api, AudienceStatusViewModel Agent
 {
     internal static ApiScoreViewModel Of(KeptScore kept)
     {
-        var score = ContractScoreViewModel.Of(kept, detailed: false);
+        var score = ContractScoreViewModel.Of(kept, detailed: false, []);
         return new(kept.Origin.Text.Api.Name.Value, AudienceStatusViewModel.Of(score.Agents), AudienceStatusViewModel.Of(score.Humans));
     }
 }

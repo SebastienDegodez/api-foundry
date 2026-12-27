@@ -9,6 +9,7 @@ import { expect, test } from './a11ylint';
 //   @AC-01 Scenario: S1_Karim lit les points pour les agents et pour les humains, sans leur détail
 //   @AC-02 Scenario: S2_Lina, de l'équipe propriétaire, lit les points de chaque critère
 //   @AC-01 @AC-02 @AC-03 Scenario: S24_Lina lit quoi corriger pour gagner des points, le plus rentable d'abord
+//   @AC-01 @AC-04 Scenario: S31_, S34_ of the moves of the points
 //   @AC-04 Scenario: S6_Une API d'événements n'a pas de note
 
 const points = (page: Page) => page.getByRole('region', { name: 'Contract points' });
@@ -29,7 +30,7 @@ test.describe('the points of a contract', () => {
   test('S1_Karim lit les points pour les agents et pour les humains, sans leur détail (AC-01)', async ({ page }) => {
     await openQualityOf(page, 'acme-orders');
 
-    await expect(points(page).getByRole('listitem')).toHaveText([
+    await expect(points(page).getByRole('listitem').filter({ hasText: /^(Agents|Humans): / })).toHaveText([
       'Agents: 72 / 120Basic · 60%A server is in clear http: “Basic” at best.',
       'Humans: 76 / 105Basic · 72%A server is in clear http: “Basic” at best.'
     ]);
@@ -98,6 +99,23 @@ test.describe('the points of a contract', () => {
     await openQualityOf(page, 'acme-payments');
     await points(page).getByRole('button', { name: 'Generate the examples' }).click();
     await expect(page.getByRole('heading', { name: /Generate/ }).first()).toBeVisible();
+  });
+
+  test('S31_S34_Lina lit pourquoi la note a bougé, avec les critères ; Karim lit la cause et les totaux (AC-01, AC-04)', async ({ page }) => {
+    const moves = points(page).getByRole('list', { name: 'Why the points moved' }).getByRole('listitem');
+    await openQualityOf(page, 'acme-payments');
+
+    await expect(moves).toHaveText(['2026-12-09 at 10:20 · Contract changed · version 2.3.0'
+      + 'Agents: 56 / 120 (Basic · 46%) → 62 / 120 (Basic · 51%)Humans: 69 / 105 (Almost ready · 65%) → 60 / 105 (Basic · 57%)'
+      + 'Expected errors declared: agents +6 · humans +6Fields and parameters described: humans −15']);
+    await page.screenshot({ path: 'e2e-captures/contract-score-moves-light.png', fullPage: true });
+    await page.locator('#theme').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
+    await page.screenshot({ path: 'e2e-captures/contract-score-moves-dark.png', fullPage: true });
+
+    await page.goto('about:blank');
+    await openQualityOf(page, 'acme-orders');
+    await expect(moves).toHaveText(['2026-12-09 at 10:20 · Contract changed · version 1.4.0Agents: 62 / 120 (Basic · 51%) → 72 / 120 (Basic · 60%)']);
   });
 
   test("S6_Une API d'événements n'a pas de note (AC-04)", async ({ page }) => {

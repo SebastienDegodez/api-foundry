@@ -701,7 +701,13 @@ export type ScoreImprovement = { criterion: string; agents: number; humans: numb
 // the reasons are then given, by code.
 export type ReadinessStatus = 'not-ready' | 'basic' | 'almost-ready' | 'ready' | 'agentic-native' | 'exemplary';
 export type AudienceScore = { earned: number; possible: number; percent: number; status: ReadinessStatus; limits: string[]; criteria: CriterionPoints[] | null };
-export type ContractScore = { version: string; scoredAt: string; agents: AudienceScore; humans: AudienceScore; improvements: ScoreImprovement[] | null };
+export type ContractScore = { version: string; scoredAt: string; agents: AudienceScore; humans: AudienceScore; improvements: ScoreImprovement[] | null; moves: ScoreMove[] };
+// Why the points moved, the most recent first: when, the version scored then, the one cause, and for each audience its total
+// and its status before and after; the criteria that moved for the owner team alone, null for anyone else.
+export type ScoreStanding = Omit<AudienceScore, 'limits' | 'criteria'>;
+export type CriterionMove = { criterion: string; from: { earned: number; possible: number }; to: { earned: number; possible: number } };
+export type AudienceMove = { from: ScoreStanding; to: ScoreStanding; criteria: CriterionMove[] | null };
+export type ScoreMove = { at: string; version: string; cause: 'contract' | 'grid'; agents: AudienceMove; humans: AudienceMove };
 // GET /api/portal/scores: the status of every API whose points the person may read, by name, for the cards of the
 // catalogue; an API without points is not among them.
 export type AudienceStatus = Pick<AudienceScore, 'percent' | 'status'>;

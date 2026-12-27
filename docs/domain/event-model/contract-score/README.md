@@ -14,7 +14,7 @@ timeline
     ReadContractScore : the « Qualité » tab of the page of an API
     ReadContractScores : the cards of the catalogue
   section Read Model
-    ContractScoreViewModel : both totals for the company, the points of each criterion and how to earn more for the owner team
+    ContractScoreViewModel : both totals and why they moved for the company, the criteria and how to earn more for the owner team
     ContractScoresViewModel : both statuses of each API, for the company
 ```
 
@@ -37,7 +37,8 @@ Trigger: the end of each pass of the catalogue, before the SDK repositories foll
 | Reads | Gateway | `IContractReadingsGateway` | the text as `ContractToScore`: its words (`ContractWording`), its exchanges (`ContractExchanges`) and its calls (`ContractCalls`); none when it cannot be read |
 | Reads | Port | `IContractExpectations` | the errors each operation is expected to declare and the broken references, published by Contract governance |
 | Decides | Domain service | `ScoringGrid.Appraise` | `ContractAppraisal`: the `Improvement`s, and the `ContractScore`: for each audience, the `Points` of each criterion that applies, then the `Readiness`: the level, and the limits that keep it lower |
-| State change | Gateway | `IScoreStoreGateway.Write` | `KeptScore`: the version, the print of the text, the version of the grid, the date, the points, the status and the improvements |
+| Decides | Domain object | `ScoreHistory.Then` | the `ScoreMove` between the last score and the new one, with its one cause; none when no point nor status moved |
+| State change | Gateway | `IScoreStoreGateway.Write` | `ScoreHistory`: the last `KeptScore` (the version, the print of the text, the version of the grid, the date, the points, the status and the improvements), and the thirty last moves |
 
 Rules:
 
@@ -56,14 +57,14 @@ Trigger: `GET /api/portal/apis/{name}/score`, « Points du contrat », first in 
 | Trigger | Query | `ReadContractScore` | `Api: ApiName` |
 | Reads | Port | `IScoreReaders` | what the person reads (`ScoreAccess`), from the published `IApiReaders` of the catalogue |
 | Reads | Port | `IScorableContracts` | whether the API still has an OpenAPI contract |
-| Reads | Gateway | `IKeptScoresGateway` | the last `KeptScore` of the API |
+| Reads | Gateway | `IKeptScoresGateway` | the `ScoreHistory` of the API: its last `KeptScore` and its `ScoreMove`s |
 | Refusal | Exception | `NotAnInternalUser` (403) | a partner: the points never leave the company |
-| Outcome | Read Model | `ContractScoreViewModel` | `Version`, `ScoredAt`, `Agents` and `Humans` (`Earned`, `Possible`, `Percent`, `Status`, `Limits`, `Criteria`, each with its `Family`), `Improvements` (`Criterion`, `Agents`, `Humans`, `Count`, `Places`) |
+| Outcome | Read Model | `ContractScoreViewModel` | `Version`, `ScoredAt`, `Agents` and `Humans` (`Earned`, `Possible`, `Percent`, `Status`, `Limits`, `Criteria`, each with its `Family`), `Improvements` (`Criterion`, `Agents`, `Humans`, `Count`, `Places`), `Moves` (`At`, `Version`, `Cause`, and for each audience `From`, `To` and `Criteria`) |
 
 | Person | What they read |
 | --- | --- |
-| Member of an owner team | both totals with their status, the points of each criterion and how to earn more |
-| Anyone else in the company | both totals with their status; anyone too while the owner of the API is unknown |
+| Member of an owner team | both totals with their status, the points of each criterion, how to earn more, and why the points moved, with the criteria |
+| Anyone else in the company | both totals with their status, and why they moved, without the criteria; anyone too while the owner of the API is unknown |
 | Someone who does not see the API, an API without owner or a deleted one | nothing (204), as for an API without points |
 | Partner, reader signed out, personal token | refused |
 
@@ -75,6 +76,15 @@ Rules of the improvements (« Comment gagner des points »):
 - **Only what applies is asked**: a criterion or a bonus with nothing to judge (no list, no write) is not listed.
 - **Each one tells where**, by the names of the contract: five places, then how many more.
 - **Two of them lead to a screen**: Generate for the examples, and the Audit, on this contract, for the expected errors.
+
+Rules of the moves (« Pourquoi la note a bougé »):
+
+- **A rise or a fall is told at the pass that scores it**, never delayed: its date, its cause, the version of the contract, and each total with its status before
+  and after.
+- **One cause per line**: the contract changed, or the grid did.
+- **Nothing moved, nothing told**: neither a contract imported again as it is, nor a change that touches no point.
+- **The owner team reads the criteria that moved**, with the points won or lost, and those the contract gives something to judge for from now on, or no more.
+- **The thirty last moves are kept**, the last three shown first. A move holds the version and the print of the contract, never its text.
 
 ## Read the statuses on the catalogue
 
@@ -101,14 +111,15 @@ Trigger: `GET /api/portal/scores`, read by the page « Catalogue » beside the c
 | Files | `.catalogue/scores/<digest of the name>.json`, one per API, rewritten |
 | SQLite, PostgreSQL | table `contract_scores`, one row per API |
 
-A score is computed again from its contract: losing it, or finding it damaged, costs one pass and no decision. It holds the codes of the
+The points are computed again from the contract: losing them, or finding them damaged, costs one pass and no decision, but the moves before
+are lost, and start again from there. A document holds the codes of the
 criteria, numbers, and the names of the first places to improve; never a description nor an example of the contract.
 
 ## Limits
 
 - The points check that a description is there, not that it is clear.
 - They wait for the next pass of the catalogue: a contract just imported shows its former points until then.
-- Only the last points are kept: why they rose or fell is not told yet.
+- When the contract and the grid change before the same pass, the one line says that the contract did.
 
 ## Traceability
 
@@ -142,3 +153,7 @@ never the conformity of an implementation (principle 7).
 | Each card of the catalogue shows both statuses | none | #977 AC-01 |
 | The catalogue is sorted by the points, the APIs without points last | none | #977 AC-02 |
 | An API without owner shows no status | A4.2 | #977 AC-03 |
+| A rise tells its date, its cause and its criteria | none | #978 AC-01 |
+| A fall applies at once, and tells the criterion that lost points | none | #978 AC-02 |
+| Nothing moved, no line | none | #978 AC-03 |
+| Every team reads the cause and the totals, without the criteria | A4.2, A5.2 | #978 AC-04 |

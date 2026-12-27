@@ -3122,6 +3122,19 @@ operations:
               - {criterion: described-operations, family: understand, earned: 15, possible: 15}
           improvements:
             - {criterion: unique-identifiers, agents: 5, humans: 0, count: 1, places: [GET /api/messages]}
+          moves:
+            - at: "2026-12-27T10:00:00Z"
+              version: reference
+              cause: contract
+              agents:
+                from: {earned: 5, possible: 15, percent: 33, status: not-ready}
+                to: {earned: 10, possible: 15, percent: 66, status: almost-ready}
+                criteria:
+                  - {criterion: described-operations, from: {earned: 5, possible: 10}, to: {earned: 10, possible: 10}}
+              humans:
+                from: {earned: 15, possible: 15, percent: 100, status: exemplary}
+                to: {earned: 15, possible: 15, percent: 100, status: exemplary}
+                criteria: []
   # The status of every API of the catalogue the caller reads the points of.
   GET /api/portal/scores:
     statuses:

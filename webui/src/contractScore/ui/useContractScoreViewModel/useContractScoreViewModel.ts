@@ -1,5 +1,5 @@
 // The ViewModel of the points of a contract, first in the tab « Qualité » of the page of its API: its points for the agents
-// and for the humans, the version scored and when, and, for its owner team only, how to earn points and those
+// and for the humans, the version scored and when, why they moved, and, for its owner team only, how to earn points and those
 // of each criterion. Nothing is
 // shown until Foundry answers, nor for an API without points, nor when the reading fails: the rest of the tab stays shown.
 // An answer is dropped once the screen shows another API or is closed.
@@ -8,6 +8,7 @@ import type { AudienceScore, ContractScore, CriterionPoints, ScoreImprovement } 
 import { labelOf, type Labels } from '../../../shared/kernel/labels';
 import { dayAndTime } from '../../../shared/kernel/written';
 import { criterionFamilies, readContractScore } from '../../application/contractScore';
+import { moveLines, type MoveLine } from '../../application/scoreMoves';
 import type { ContractScoreGateway } from '../../application/ContractScoreGateway';
 
 export type ContractScoreViewModelInput = {
@@ -44,12 +45,14 @@ export type ContractScoreViewModel = {
     // How to earn points, what brings the most first; none for who only reads the totals. The first ones are shown, the others
     // under « Voir les 9 autres ».
     improvements: { first: ImprovementLine[]; others: { text: string; lines: ImprovementLine[] } | null } | null;
+    // Why the points moved, the most recent first; none while they never did. The first ones are shown, as above.
+    moves: { first: MoveLine[]; others: { text: string; lines: MoveLine[] } | null } | null;
     // The families of criteria (« Comprendre »), each with its lines; empty for who only reads the totals.
     families: { family: string; name: string; criteria: { criterion: string; name: string; agents: string; humans: string }[] }[];
   } | null;
 };
 
-// How many improvements are shown at first: enough to start.
+// How many improvements, and how many moves, are shown at first: enough to start.
 const SHOWN = 3;
 
 export function useContractScoreViewModel({ api, name, labels, onGenerate, onAudit }: ContractScoreViewModelInput): ContractScoreViewModel {
@@ -97,17 +100,17 @@ export function useContractScoreViewModel({ api, name, labels, onGenerate, onAud
       : [places.join(', '), ...(count > places.length ? [label('ui.score.improve.more', count - places.length)] : [])].join(' '),
     help: helpOn(criterion, version)
   });
-  const improvementsOf = ({ version, agents, humans, improvements }: ContractScore) => {
-    if (!improvements || improvements.length === 0) {
-      return null;
-    }
-    const lines = improvements.map(lineOf(version, [...agents.limits, ...humans.limits]));
+  // The first lines, and the others folded under how many they are; none without a line.
+  const shownFirst = <Line,>(lines: Line[], key: string) => {
     const others = lines.slice(SHOWN);
-    return {
+    return lines.length === 0 ? null : {
       first: lines.slice(0, SHOWN),
-      others: others.length === 0 ? null
-        : { text: label(`ui.score.improve.others.${others.length === 1 ? 'one' : 'many'}`, others.length), lines: others }
+      others: others.length === 0 ? null : { text: label(`${key}.${others.length === 1 ? 'one' : 'many'}`, others.length), lines: others }
     };
+  };
+  const improvementsOf = ({ version, agents, humans, improvements }: ContractScore) => {
+    const lines = (improvements ?? []).map(lineOf(version, [...agents.limits, ...humans.limits]));
+    return shownFirst(lines, 'ui.score.improve.others');
   };
   // « 11 / 15 »; « +2 » for a bonus.
   const points = (counted: CriterionPoints | null) => {
@@ -122,6 +125,7 @@ export function useContractScoreViewModel({ api, name, labels, onGenerate, onAud
       totals: (['agents', 'humans'] as const).map(key => totalOf(key, read[key])),
       scored: label('ui.score.scored', read.version, ...(dayAndTime(read.scoredAt) ?? [])),
       improvements: improvementsOf(read),
+      moves: shownFirst(moveLines(label, read.moves), 'ui.score.moves.others'),
       families: criterionFamilies(read).map(({ family, lines }) => ({
         family,
         name: label(`ui.score.family.${family}`),

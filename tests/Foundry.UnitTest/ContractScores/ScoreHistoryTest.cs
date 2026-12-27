@@ -1,0 +1,59 @@
+using Foundry.Domain.ContractScores;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.UnitTest.ContractScores;
+
+/// <summary>What the scenarios do not reach of the moves of a score: a grid that changed, a criterion that stops being judged, and how many moves stay.</summary>
+public sealed class ScoreHistoryTest
+{
+    private static readonly DateTimeOffset At = new(2026, 12, 27, 10, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void The_same_text_scored_by_another_grid_moves_because_of_the_grid()
+    {
+        var move = Assert.Single(ScoreHistory.StartedBy(Score("print", 1, ("presentation", 5, 10))).Then(Score("print", 2, ("presentation", 5, 10), ("followed-work", 0, 5))).Moves);
+
+        Assert.Equal((MoveCause.Grid, 2), (move.Trace.Cause, move.Trace.Origin.Scoring.GridVersion));
+        Assert.Equal([new CriterionMove("followed-work", new PointsChange(Points.None, new Points(0, 5)))], move.Moved.Agents.Criteria);
+    }
+
+    [Fact]
+    public void A_criterion_the_contract_gives_nothing_to_judge_for_any_more_leaves_after_those_that_moved()
+    {
+        var move = Assert.Single(ScoreHistory.StartedBy(Score("print", 1, ("call-limit", 5, 5), ("presentation", 5, 10))).Then(Score("other", 1, ("presentation", 10, 10))).Moves);
+
+        Assert.Equal(MoveCause.Contract, move.Trace.Cause);
+        Assert.Equal([new CriterionMove("presentation", new PointsChange(new Points(5, 10), new Points(10, 10))), new CriterionMove("call-limit", new PointsChange(new Points(5, 5), Points.None))], move.Moved.Agents.Criteria);
+        Assert.Equal(new Points(10, 15), move.Moved.Agents.Overall.From.Total);
+    }
+
+    [Fact]
+    public void A_status_that_changes_without_any_point_is_a_move()
+    {
+        var lower = Score("other", 1, ("presentation", 5, 10));
+        lower = lower with { Appraisal = lower.Appraisal with { Score = lower.Appraisal.Score with { Humans = new AudienceScore([], new Readiness(ReadinessLevel.NotReady, ["broken-reference"])) } } };
+
+        var move = Assert.Single(ScoreHistory.StartedBy(Score("print", 1, ("presentation", 5, 10))).Then(lower).Moves);
+
+        Assert.Equal((ReadinessLevel.Basic, ReadinessLevel.NotReady), (move.Moved.Humans.Overall.From.Level, move.Moved.Humans.Overall.To.Level));
+    }
+
+    [Fact]
+    public void The_thirty_most_recent_moves_stay_the_last_first()
+    {
+        var history = ScoreHistory.StartedBy(Score("0", 1, ("presentation", 0, 100)));
+        for (var points = 1; points <= 31; points++)
+        {
+            history = history.Then(Score($"{points}", 1, ("presentation", points, 100)));
+        }
+
+        Assert.Equal(Enumerable.Range(2, 30).Reverse(), history.Moves.Select(move => move.Moved.Agents.Overall.To.Total.Earned));
+        Assert.Equal("31", history.Last.Origin.Text.Print);
+    }
+
+    private static KeptScore Score(string print, int grid, params (string Criterion, int Earned, int Possible)[] agents) => new(
+        new ScoreOrigin(new ScoredText(ApiIdentity.Of("Claims", "1.0"), print), new Scoring(grid, At)),
+        new ContractAppraisal(new ContractScore(
+            new AudienceScore([.. agents.Select(points => new CriterionPoints(points.Criterion, new Points(points.Earned, points.Possible)))], new Readiness(ReadinessLevel.Basic, [])),
+            new AudienceScore([], new Readiness(ReadinessLevel.Basic, []))), []));
+}

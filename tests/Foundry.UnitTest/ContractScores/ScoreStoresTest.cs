@@ -27,24 +27,41 @@ public sealed class ScoreStoresTest : IDisposable
     [MemberData(nameof(Modes))]
     public async Task The_last_score_of_an_API_replaces_the_one_before_and_no_other(string mode)
     {
-        await Store(mode).WriteAsync(Score("../claims / v1", 26), Stop);
-        await Store(mode).WriteAsync(Score("Quotes", 55), Stop);
-        await Store(mode).WriteAsync(Score("../claims / v1", 36), Stop);
+        await Store(mode).WriteAsync(ScoreHistory.StartedBy(Score("../claims / v1", 26)), Stop);
+        await Store(mode).WriteAsync(ScoreHistory.StartedBy(Score("Quotes", 55)), Stop);
+        await Store(mode).WriteAsync(ScoreHistory.StartedBy(Score("../claims / v1", 36)), Stop);
 
         var kept = await Store(mode).OfAsync(new ApiName("../claims / v1"), Stop);
 
         Assert.NotNull(kept);
-        Assert.Equal(Score("../claims / v1", 36).Origin, kept.Origin);
-        Assert.Equal([new CriterionPoints("described-fields", new Points(36, 55))], kept.Appraisal.Score.Agents.Criteria);
-        Assert.Equal((ReadinessLevel.Basic, ReadinessLevel.Best), (kept.Appraisal.Score.Agents.Readiness.Level, kept.Appraisal.Score.Humans.Readiness.Level));
-        Assert.Equal(["encrypted-calls"], kept.Appraisal.Score.Agents.Readiness.Limits);
-        Assert.Empty(kept.Appraisal.Score.Humans.Readiness.Limits);
-        Assert.Equal([new CriterionPoints("presentation", new Points(10, 10))], kept.Appraisal.Score.Humans.Criteria);
-        var improvement = Assert.Single(kept.Appraisal.Improvements);
+        Assert.Empty(kept.Moves);
+        Assert.Equal(Score("../claims / v1", 36).Origin, kept.Last.Origin);
+        Assert.Equal([new CriterionPoints("described-fields", new Points(36, 55))], kept.Last.Appraisal.Score.Agents.Criteria);
+        Assert.Equal((ReadinessLevel.Basic, ReadinessLevel.Best), (kept.Last.Appraisal.Score.Agents.Readiness.Level, kept.Last.Appraisal.Score.Humans.Readiness.Level));
+        Assert.Equal(["encrypted-calls"], kept.Last.Appraisal.Score.Agents.Readiness.Limits);
+        Assert.Empty(kept.Last.Appraisal.Score.Humans.Readiness.Limits);
+        Assert.Equal([new CriterionPoints("presentation", new Points(10, 10))], kept.Last.Appraisal.Score.Humans.Criteria);
+        var improvement = Assert.Single(kept.Last.Appraisal.Improvements);
         Assert.Equal(("described-fields", 8, new PointsToGain(4, 3)), (improvement.Lack.Criterion, improvement.Lack.Where.Count, improvement.Gain));
         Assert.Equal(["Claim › policyId"], improvement.Lack.Where.First);
-        Assert.Equal(55, (await Store(mode).OfAsync(new ApiName("Quotes"), Stop))?.Appraisal.Score.Agents.Total().Earned);
+        Assert.Equal(55, (await Store(mode).OfAsync(new ApiName("Quotes"), Stop))?.Last.Appraisal.Score.Agents.Total().Earned);
         Assert.Null(await Store(mode).OfAsync(new ApiName("Unknown"), Stop));
+    }
+
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task What_moved_is_kept_with_its_cause(string mode)
+    {
+        var history = ScoreHistory.StartedBy(Score("Claims", 26, ScoringGrid.Version - 1)).Then(Score("Claims", 36));
+        await Store(mode).WriteAsync(history, Stop);
+
+        var move = Assert.Single((await Store(mode).OfAsync(new ApiName("Claims"), Stop))!.Moves);
+
+        var written = Assert.Single(history.Moves);
+        Assert.Equal((written.Trace, written.Moved.Agents.Overall, written.Moved.Humans.Overall), (move.Trace, move.Moved.Agents.Overall, move.Moved.Humans.Overall));
+        Assert.Equal((MoveCause.Grid, 26, 36), (move.Trace.Cause, move.Moved.Agents.Overall.From.Total.Earned, move.Moved.Agents.Overall.To.Total.Earned));
+        Assert.Equal([new CriterionMove("described-fields", new PointsChange(new Points(26, 55), new Points(36, 55)))], move.Moved.Agents.Criteria);
+        Assert.Empty(move.Moved.Humans.Criteria);
     }
 
     [Theory]
@@ -53,9 +70,9 @@ public sealed class ScoreStoresTest : IDisposable
     {
         Assert.Empty(await Store(mode).AllAsync(Stop));
 
-        await Store(mode).WriteAsync(Score("Claims", 26), Stop);
-        await Store(mode).WriteAsync(Score("Quotes", 55), Stop);
-        await Store(mode).WriteAsync(Score("Claims", 36), Stop);
+        await Store(mode).WriteAsync(ScoreHistory.StartedBy(Score("Claims", 26)), Stop);
+        await Store(mode).WriteAsync(ScoreHistory.StartedBy(Score("Quotes", 55)), Stop);
+        await Store(mode).WriteAsync(ScoreHistory.StartedBy(Score("Claims", 36)), Stop);
         await DamageAsync(mode, "Damaged");
 
         Assert.Equal([("Claims", 36), ("Quotes", 55)],
@@ -66,7 +83,7 @@ public sealed class ScoreStoresTest : IDisposable
     [Fact]
     public async Task A_document_nobody_can_read_is_told_and_counts_as_no_score()
     {
-        await Store("file").WriteAsync(Score("Claims", 26), Stop);
+        await Store("file").WriteAsync(ScoreHistory.StartedBy(Score("Claims", 26)), Stop);
         var file = Assert.Single(Directory.GetFiles(folder, "*.json", SearchOption.AllDirectories));
         await File.WriteAllTextAsync(file, """{ "api": "Claims" }""", Stop);
 
@@ -97,9 +114,21 @@ public sealed class ScoreStoresTest : IDisposable
             [new Improvement(new Lack("described-fields", new LackingPlaces(8, ["Claim › policyId"])), new PointsToGain(4, 3))]));
 
     [Fact]
+    public async Task A_document_written_before_the_moves_were_kept_is_read_without_any()
+    {
+        await Store("file").WriteAsync(ScoreHistory.StartedBy(Score("Claims", 26)), Stop);
+        var file = Assert.Single(Directory.GetFiles(folder, "*.json", SearchOption.AllDirectories));
+        var written = await File.ReadAllTextAsync(file, Stop);
+        await File.WriteAllTextAsync(file, written.Replace(",\"moves\":[]", "", StringComparison.Ordinal), Stop);
+
+        Assert.Empty((await Store("file").OfAsync(new ApiName("Claims"), Stop))!.Moves);
+        Assert.NotEqual(written, await File.ReadAllTextAsync(file, Stop));
+    }
+
+    [Fact]
     public async Task A_link_in_the_folder_of_the_scores_is_told_and_hides_no_other()
     {
-        await Store("file").WriteAsync(Score("Claims", 26), Stop);
+        await Store("file").WriteAsync(ScoreHistory.StartedBy(Score("Claims", 26)), Stop);
         var kept = Assert.Single(Directory.GetFiles(folder, "*.json", SearchOption.AllDirectories));
         File.CreateSymbolicLink(Path.Combine(Path.GetDirectoryName(kept)!, "link.json"), kept);
 

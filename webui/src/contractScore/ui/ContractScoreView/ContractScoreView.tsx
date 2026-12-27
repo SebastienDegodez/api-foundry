@@ -1,9 +1,10 @@
 import './ContractScoreView.css';
 import { ImprovementList } from '../ImprovementList/ImprovementList';
+import { MoveList } from '../MoveList/MoveList';
 import type { ContractScoreViewModel } from '../useContractScoreViewModel/useContractScoreViewModel';
 
 // The points of the contract for the agents and for the humans, side by side, then, for the owner team, how to earn
-// more and the points of each criterion, by family. Each total gives its status, and why it is not better when a limit of the grid keeps it lower.
+// more, why the points moved, for everyone, and the points of each criterion, by family. Each total gives its status, and why it is not better when a limit of the grid keeps it lower.
 export const ContractScoreView = ({ viewModel: { label, score } }: { viewModel: ContractScoreViewModel }) => {
   if (!score) {
     return null;
@@ -32,9 +33,21 @@ export const ContractScoreView = ({ viewModel: { label, score } }: { viewModel: 
               <ImprovementList labelledBy="quality-improve-others" lines={score.improvements.others.lines} />
             </details>
           ) : null}
-          <h4>{label('ui.score.criteria')}</h4>
         </>
       ) : null}
+      {score.moves ? (
+        <>
+          <h4 id="quality-moves">{label('ui.score.moves')}</h4>
+          <MoveList labelledBy="quality-moves" lines={score.moves.first} />
+          {score.moves.others ? (
+            <details>
+              <summary id="quality-moves-others">{score.moves.others.text}</summary>
+              <MoveList labelledBy="quality-moves-others" lines={score.moves.others.lines} />
+            </details>
+          ) : null}
+        </>
+      ) : null}
+      {score.families.length > 0 && (score.improvements || score.moves) ? <h4>{label('ui.score.criteria')}</h4> : null}
       {score.families.length === 0 ? <p className="private">{label('ui.score.private')}</p> : (
         <>
           <table aria-label={label('ui.score.criteria')}>

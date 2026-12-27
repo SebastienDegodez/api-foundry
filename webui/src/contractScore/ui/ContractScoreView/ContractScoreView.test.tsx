@@ -10,6 +10,7 @@ const totals: NonNullable<ContractScoreViewModel['score']> = {
   totals: [{ key: 'agents', text: 'Agents : 26 / 55', status: 'Base · 47 %', limits: ['Un serveur est en http.'], width: '47%' }, { key: 'humans', text: 'Humains : 25 / 60', status: 'Base · 41 %', limits: [], width: '41%' }],
   scored: 'Version 1.0, notée le 2026-12-27',
   improvements: null,
+  moves: null,
   families: []
 };
 
@@ -46,6 +47,15 @@ describe('ContractScoreView', () => {
     expect(others.closest('details')?.open).toBe(false);
     screen.getByRole('button', { name: 'Générer' }).click();
     expect(open).toHaveBeenCalledOnce();
+  });
+
+  it('shows why the points moved to everyone, the older moves folded', () => {
+    const line = (day: number) => ({ key: `${day}`, title: `2026-12-${day} · Contrat modifié`, totals: ['Agents : 62 → 72'], criteria: day === 28 ? ['Exemples : +10'] : [] });
+    render(<ContractScoreView viewModel={{ label, score: { ...totals, moves: { first: [line(28)], others: { text: 'Voir l’autre', lines: [line(27)] } } } }} />);
+    expect(screen.getByRole('list', { name: '[ui.score.moves]' }).textContent).toBe('2026-12-28 · Contrat modifiéAgents : 62 → 72Exemples : +10');
+    const others = screen.getByRole('list', { name: 'Voir l’autre', hidden: true });
+    expect([others.textContent, others.closest('details')?.open]).toEqual(['2026-12-27 · Contrat modifiéAgents : 62 → 72', false]);
+    expect(screen.queryByRole('heading', { name: '[ui.score.criteria]' })).toBeNull();
   });
 
   it('shows nothing without points', () => {

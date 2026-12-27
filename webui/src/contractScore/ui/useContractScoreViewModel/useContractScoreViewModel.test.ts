@@ -17,6 +17,8 @@ const labels = {
   'ui.score.scored': 'Version {0}, notée le {1}',
   'ui.score.points': '{0} / {1}',
   'ui.score.bonus': '+{0}',
+  'ui.score.moves.others.one': 'Voir l’autre changement',
+  'ui.score.moves.others.many': 'Voir les {0} autres changements',
   'ui.score.improve.agents': 'Agents +{0}',
   'ui.score.improve.humans': 'Humains +{0}',
   'ui.score.improve.more': 'et {0} de plus',
@@ -46,7 +48,8 @@ const totals: ContractScore = {
   version: '1.0', scoredAt: '2026-12-27T12:00:00Z',
   agents: { earned: 11, possible: 55, percent: 20, status: 'not-ready', limits: ['broken-reference', 'encrypted-calls'], criteria: null },
   humans: { earned: 25, possible: 60, percent: 41, status: 'basic', limits: [], criteria: null },
-  improvements: null
+  improvements: null,
+  moves: []
 };
 
 const detailed: ContractScore = {
@@ -60,6 +63,17 @@ const setup = (contractScore: ContractScoreViewModelInput['api']['contractScore'
     { initialProps: { api: fakeFoundryApi({ contractScore }), name: 'claims-api', labels } });
 
 describe('useContractScoreViewModel', () => {
+  it.each([[3, null], [4, 'Voir l’autre changement'], [5, 'Voir les 2 autres changements']])('shows the three last moves first, of %i, the others folded', async (count, others) => {
+    const { criteria: _, limits: __, ...standing } = totals.agents;
+    const audience = { from: standing, to: { ...standing, earned: 12 }, criteria: null };
+    const moves = Array.from({ length: count }, (_, day) => ({ at: `2026-12-1${9 - day}T12:00:00Z`, version: '1.0', cause: 'contract' as const, agents: audience, humans: audience }));
+    const hook = setup(async () => ({ ...totals, moves }));
+    await waitFor(() => expect(hook.result.current.score).not.toBeNull());
+    expect(hook.result.current.score?.moves?.first.map(move => move.key.slice(0, 10))).toEqual(['2026-12-19', '2026-12-18', '2026-12-17']);
+    expect(hook.result.current.score?.moves?.others?.text ?? null).toBe(others);
+    hook.unmount();
+  });
+
   it('writes the points for the agents and for the humans, their status and its limits, the version scored and its day (AC-01)', async () => {
     const hook = setup(async () => totals);
     expect(hook.result.current.score).toBeNull();
@@ -71,6 +85,7 @@ describe('useContractScoreViewModel', () => {
       ],
       scored: 'Version 1.0, notée le 2026-12-27',
       improvements: null,
+      moves: null,
       families: []
     });
     hook.unmount();

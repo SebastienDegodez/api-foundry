@@ -19,16 +19,16 @@ internal sealed class FileScoreStore(string directory, Action<string>? skipped =
     private readonly string folder = Path.Combine(Path.GetFullPath(directory), ".catalogue", "scores");
     private readonly Action<string> skipped = skipped ?? StoreFiles.Warn;
 
-    public async Task WriteAsync(KeptScore score, CancellationToken cancellationToken)
+    public async Task WriteAsync(ScoreHistory history, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(score);
-        var file = FileOf(score.Origin.Text.Api.Name);
+        ArgumentNullException.ThrowIfNull(history);
+        var file = FileOf(history.Last.Origin.Text.Api.Name);
         Directory.CreateDirectory(folder);
         StoreFiles.RefuseLinks(file);
-        await StoreFiles.ReplaceAsync(file, Encoding.UTF8.GetBytes(KeptScoreDocument.TextOf(score)), cancellationToken);
+        await StoreFiles.ReplaceAsync(file, Encoding.UTF8.GetBytes(KeptScoreDocument.TextOf(history)), cancellationToken);
     }
 
-    public async Task<KeptScore?> OfAsync(ApiName api, CancellationToken cancellationToken)
+    public async Task<ScoreHistory?> OfAsync(ApiName api, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(api);
         var file = FileOf(api);
@@ -47,9 +47,9 @@ internal sealed class FileScoreStore(string directory, Action<string>? skipped =
         {
             try
             {
-                if (await ReadAsync(file, cancellationToken) is { } score)
+                if (await ReadAsync(file, cancellationToken) is { } history)
                 {
-                    kept.Add(score);
+                    kept.Add(history.Last);
                 }
             }
             catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
@@ -62,7 +62,7 @@ internal sealed class FileScoreStore(string directory, Action<string>? skipped =
         return kept;
     }
 
-    private async Task<KeptScore?> ReadAsync(string file, CancellationToken cancellationToken)
+    private async Task<ScoreHistory?> ReadAsync(string file, CancellationToken cancellationToken)
     {
         StoreFiles.RefuseLinks(file);
         return KeptScoreDocument.Read(await File.ReadAllTextAsync(file, cancellationToken), skipped);

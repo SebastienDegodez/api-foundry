@@ -10213,7 +10213,7 @@ components:
     ContractScore:
       type: "object"
       description: "The last score of the contract of an API: the version scored, when, its points for each audience, and how to earn more for the owner team alone (null for anyone else)."
-      required: ["version", "scoredAt", "agents", "humans", "improvements"]
+      required: ["version", "scoredAt", "agents", "humans", "improvements", "moves"]
       properties:
         version:
           type: "string"
@@ -10229,6 +10229,10 @@ components:
           nullable: true
           items:
             $ref: "#/components/schemas/ScoreImprovement"
+        moves:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/ScoreMove"
     AudienceScore:
       type: "object"
       description: "The points for one audience, their share out of 100, the status that share gives, the limits that keep it lower, and the points of each criterion for the owner team alone (null for anyone else)."
@@ -10290,6 +10294,64 @@ components:
     ReadinessStatus:
       type: "string"
       enum: ["not-ready", "basic", "almost-ready", "ready", "agentic-native", "exemplary"]
+    ScoreMove:
+      type: "object"
+      description: "Why the points moved: when, the version scored then, the one cause, and what moved for each audience. The criteria are for the owner team alone (null for anyone else)."
+      required: ["at", "version", "cause", "agents", "humans"]
+      properties:
+        at:
+          type: "string"
+          format: "date-time"
+        version:
+          type: "string"
+        cause:
+          type: "string"
+          enum: ["contract", "grid"]
+        agents:
+          $ref: "#/components/schemas/AudienceMove"
+        humans:
+          $ref: "#/components/schemas/AudienceMove"
+    AudienceMove:
+      type: "object"
+      required: ["from", "to", "criteria"]
+      properties:
+        from:
+          $ref: "#/components/schemas/ScoreStanding"
+        to:
+          $ref: "#/components/schemas/ScoreStanding"
+        criteria:
+          type: "array"
+          nullable: true
+          items:
+            type: "object"
+            required: ["criterion", "from", "to"]
+            properties:
+              criterion:
+                type: "string"
+              from:
+                $ref: "#/components/schemas/ScorePoints"
+              to:
+                $ref: "#/components/schemas/ScorePoints"
+    ScoreStanding:
+      type: "object"
+      required: ["earned", "possible", "percent", "status"]
+      properties:
+        earned:
+          type: "integer"
+        possible:
+          type: "integer"
+        percent:
+          type: "integer"
+        status:
+          $ref: "#/components/schemas/ReadinessStatus"
+    ScorePoints:
+      type: "object"
+      required: ["earned", "possible"]
+      properties:
+        earned:
+          type: "integer"
+        possible:
+          type: "integer"
     ScoreImprovement:
       type: "object"
       description: "What to do on a criterion to earn points: those it brings for each audience, at how many places something lacks, and the first of them."

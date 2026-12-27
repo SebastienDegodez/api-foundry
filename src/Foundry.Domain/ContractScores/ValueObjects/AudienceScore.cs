@@ -10,9 +10,12 @@ public sealed record AudienceScore(IReadOnlyList<CriterionPoints> Criteria, Read
     internal static AudienceScore Of(IReadOnlyList<CriterionPoints> criteria, IEnumerable<ReadinessLimit> limits) =>
         new(criteria, Readiness.Of(TotalOf(criteria), limits));
 
+    /// <summary>The points on this criterion; none on one it does not hold.</summary>
+    internal Points On(string criterion) => Criteria.FirstOrDefault(points => points.Criterion == criterion)?.Points ?? Points.None;
+
     /// <summary>The points left to earn on this criterion; none on one it does not hold.</summary>
     internal int LeftOn(string criterion) =>
-        Criteria.Where(points => points.Criterion == criterion).Sum(points => points.Points.Possible - points.Points.Earned);
+        On(criterion).Possible - On(criterion).Earned;
 
     /// <summary>Whether the status waits for this criterion, whatever the points.</summary>
     internal bool WaitsFor(string criterion) => Readiness.Limits.Contains(criterion);

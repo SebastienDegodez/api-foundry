@@ -3,15 +3,18 @@ using Foundry.Domain.ContractScores;
 namespace Foundry.Application.ContractScores;
 
 /// <summary>The last score of the contract of an API: the version scored, when, and its points for the agents and for the humans, and, for its
-/// owner team alone, how to earn more, what brings the most first; none for anyone else.</summary>
-public sealed record ContractScoreViewModel(string Version, DateTimeOffset ScoredAt, AudienceScoreViewModel Agents, AudienceScoreViewModel Humans, IReadOnlyList<ImprovementViewModel>? Improvements)
+/// owner team alone, how to earn more, what brings the most first; none for anyone else; and why it moved, the most recent first.</summary>
+public sealed record ContractScoreViewModel(string Version, DateTimeOffset ScoredAt, AudienceScoreViewModel Agents, AudienceScoreViewModel Humans, IReadOnlyList<ImprovementViewModel>? Improvements, IReadOnlyList<ScoreMoveViewModel> Moves)
 {
-    internal static ContractScoreViewModel Of(KeptScore kept, bool detailed) => new(
+    internal static ContractScoreViewModel Of(ScoreHistory history, bool detailed) => Of(history.Last, detailed, [.. history.Moves.Select(move => ScoreMoveViewModel.Of(move, detailed))]);
+
+    internal static ContractScoreViewModel Of(KeptScore kept, bool detailed, IReadOnlyList<ScoreMoveViewModel> moves) => new(
         kept.Origin.Text.Api.Version.Value,
         kept.Origin.Scoring.At,
         AudienceScoreViewModel.Of(kept.Appraisal.Score.Agents, "agentic-native", detailed),
         AudienceScoreViewModel.Of(kept.Appraisal.Score.Humans, "exemplary", detailed),
-        detailed ? [.. kept.Appraisal.Improvements.Select(ImprovementViewModel.Of)] : null);
+        detailed ? [.. kept.Appraisal.Improvements.Select(ImprovementViewModel.Of)] : null,
+        moves);
 }
 
 /// <summary>
@@ -38,7 +41,7 @@ public sealed record AudienceScoreViewModel(int Earned, int Possible, int Percen
             detailed ? [.. score.Criteria.SelectMany(CriterionPointsViewModel.Of)] : null);
     }
 
-    private static string Name(ReadinessLevel level, string best) => level switch
+    internal static string Name(ReadinessLevel level, string best) => level switch
     {
         ReadinessLevel.NotReady => "not-ready",
         ReadinessLevel.Basic => "basic",

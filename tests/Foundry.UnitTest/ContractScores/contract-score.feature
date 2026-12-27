@@ -279,3 +279,58 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
   Scenario: S30_Un partenaire n'a pas accès aux statuts du catalogue
     When un partenaire lit les statuts du catalogue
     Then la lecture de la note lui est refusée
+
+  @AC-01 @happy-path
+  Scenario: S31_Des exemples ajoutés dans une nouvelle version expliquent la hausse
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And Claims API passée de 1.0 à 1.1 avec le contrat « claims-api-1.0-with-examples.yaml »
+    And une passe du catalogue le 2026-12-28 à 10:00
+    When Lina, de claims-team, lit la note de Claims API
+    Then elle lit pourquoi la note a bougé :
+      | quand            | version | cause    | agents                                 | humains                                       |
+      | 2026-12-28 10:00 | 1.1     | contract | 62 / 120 basic → 72 / 120 almost-ready | 58 / 105 basic → 78 / 105 almost-ready |
+    And elle lit les critères qui ont bougé :
+      | critère             | agents            | humains           |
+      | conforming-examples | 0 / 10 → 10 / 10 | 0 / 20 → 20 / 20 |
+
+  @AC-02 @happy-path
+  Scenario: S32_Un contrat qui perd des points perd son statut dès la passe, et l'historique dit pourquoi
+    Given Quotes API 1.0, de sales-team, importée dans Microcks avec le contrat « quotes-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And Quotes API 1.0 réimportée avec le contrat « quotes-api-1.0.yaml », sans clé d'idempotence
+    And une passe du catalogue le 2026-12-27 à 10:10
+    When Nora, de sales-team, lit la note de Quotes API
+    Then il lit le statut « ready » à 96 % pour les agents, plafonné par « idempotent-creations »
+    And elle lit pourquoi la note a bougé :
+      | quand            | version | cause    | agents                                    | humains                                       |
+      | 2026-12-27 10:10 | 1.0     | contract | 130 / 130 agentic-native → 125 / 130 ready | 105 / 105 exemplary → 105 / 105 exemplary |
+    And elle lit les critères qui ont bougé :
+      | critère              | agents        | humains |
+      | idempotent-creations | 5 / 5 → 0 / 5 |         |
+
+  @AC-03 @edge-case
+  Scenario: S33_Un contrat réimporté sans changement, ou dont le changement ne touche aucun point, n'ajoute aucune ligne
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And une passe du catalogue le 2026-12-27 à 10:10
+    And Claims API 1.0 réimportée avec le contrat « claims-api-1.0.yaml », avec un commentaire
+    And une passe du catalogue le 2026-12-27 à 10:20
+    When Lina, de claims-team, lit la note de Claims API
+    Then la note n'a jamais bougé
+    And la note est celle de la version 1.0, calculée le 2026-12-27 à 10:20
+
+  @AC-04 @happy-path
+  Scenario: S34_Karim, d'une autre équipe, lit la cause et les totaux, sans les critères
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And Claims API 1.0 réimportée avec le contrat « claims-api-1.0-with-examples.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:10
+    And Claims API 1.0 réimportée avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:20
+    When Karim, de checkout-team, lit la note de Claims API
+    Then il lit pourquoi la note a bougé :
+      | quand            | version | cause    | agents                                 | humains                                       |
+      | 2026-12-27 10:20 | 1.0     | contract | 72 / 120 almost-ready → 62 / 120 basic | 78 / 105 almost-ready → 58 / 105 basic |
+      | 2026-12-27 10:10 | 1.0     | contract | 62 / 120 basic → 72 / 120 almost-ready | 58 / 105 basic → 78 / 105 almost-ready |
+    And il ne lit pas quels critères ont bougé

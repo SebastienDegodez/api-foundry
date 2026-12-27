@@ -52,15 +52,7 @@ public sealed class ContractScoreSteps : IDisposable
     public void AnApiWithAChange(string name, string version, string team, string contract, string change)
     {
         AnApiOfATeam(name, version, team, contract);
-        var (before, after) = change switch
-        {
-            "sans clé d'idempotence" => ("Idempotency-Key", "X-Trace"),
-            "avec une référence cassée" => ("  schemas:\n", "  schemas:\n    Unused: { allOf: [{ $ref: '#/components/schemas/Nowhere' }] }\n"),
-            "avec un contact" => ("info:\n", "info:\n  contact: { email: api@example.test }\n"),
-            _ => ("url: https:", "url: http:"),
-        };
-        Assert.Contains(before, held[ApiIdentity.Of(name, version)], StringComparison.Ordinal);
-        held[ApiIdentity.Of(name, version)] = held[ApiIdentity.Of(name, version)].Replace(before, after, StringComparison.Ordinal);
+        Change(ApiIdentity.Of(name, version), change);
     }
 
     [Given(@"^(.+ API) (\S+), sans équipe, importée dans Microcks avec le contrat « (\S+) »$")]
@@ -115,6 +107,22 @@ public sealed class ContractScoreSteps : IDisposable
 
     [Given(@"^(.+ API) (\S+) réimportée avec le contrat « (\S+) »$")]
     public void ImportedAgain(string name, string version, string contract) => held[ApiIdentity.Of(name, version)] = TextOf(contract);
+
+    [Given("^(.+ API) (\\S+) réimportée avec le contrat « (\\S+) », (sans clé d'idempotence|avec un commentaire)$")]
+    public void ImportedAgainWithAChange(string name, string version, string contract, string change)
+    {
+        ImportedAgain(name, version, contract);
+        Change(ApiIdentity.Of(name, version), change);
+    }
+
+    [Given(@"^(.+ API) passée de (\S+) à (\S+) avec le contrat « (\S+) »$")]
+    public void ImportedInAnotherVersion(string name, string former, string version, string contract)
+    {
+        var index = entries.FindIndex(entry => entry.Api.Identity == ApiIdentity.Of(name, former));
+        entries[index] = new CatalogueEntry(new ServedApi(ApiIdentity.Of(name, version), ApiProtocol.Rest), entries[index].Import);
+        held.Remove(ApiIdentity.Of(name, former));
+        ImportedAgain(name, version, contract);
+    }
 
     [Given(@"^(.+ API) (\S+) réimportée avec un contrat illisible$")]
     public void ImportedUnreadable(string name, string version) => held[ApiIdentity.Of(name, version)] = "openapi: 3.0.3\npaths: [";
@@ -208,6 +216,25 @@ public sealed class ContractScoreSteps : IDisposable
     [Then("^il ne lit pas quoi corriger$")]
     public void NoImprovement() => Assert.Null(Read.Improvements);
 
+    [Then("^(?:il|elle) lit pourquoi la note a bougé :$")]
+    public void TheMoves(Table expected) => Assert.Equal(
+        expected.Rows.Select(row => string.Join(" | ", row.Values)),
+        Read.Moves.Select(move => $"{move.At:yyyy-MM-dd HH:mm} | {move.Version} | {move.Cause} | {Written(move.Agents)} | {Written(move.Humans)}"));
+
+    [Then("^elle lit les critères qui ont bougé :$")]
+    public void TheMovedCriteria(Table expected)
+    {
+        var move = Assert.Single(Read.Moves);
+        Assert.Equal(ColumnOf(expected, "agents"), Written(move.Agents.Criteria));
+        Assert.Equal(ColumnOf(expected, "humains"), Written(move.Humans.Criteria));
+    }
+
+    [Then("^il ne lit pas quels critères ont bougé$")]
+    public void NoMovedCriterion() => Assert.All(Read.Moves, move => Assert.Equal((null, null), (move.Agents.Criteria, move.Humans.Criteria)));
+
+    [Then("^la note n'a jamais bougé$")]
+    public void NoMove() => Assert.Empty(Read.Moves);
+
     [Then("^(?:il|elle) ne lit aucune note$")]
     public void NoScore() => Assert.Null(read);
 
@@ -226,6 +253,14 @@ public sealed class ContractScoreSteps : IDisposable
 
     private CatalogueScoreReaders Readers() => new(new ApiReaders(new VisibleKeptCatalogue(sources, new FileVisibilityJournal(shared.FullName))));
 
+    private static string Written(AudienceMoveViewModel move) => $"{Written(move.From)} → {Written(move.To)}";
+
+    private static string Written(StandingViewModel standing) => $"{standing.Earned} / {standing.Possible} {standing.Status}";
+
+    private static IEnumerable<string> Written(IReadOnlyList<CriterionMoveViewModel>? criteria) =>
+        Assert.IsAssignableFrom<IReadOnlyList<CriterionMoveViewModel>>(criteria)
+            .Select(move => $"{move.Criterion} {move.From.Earned} / {move.From.Possible} → {move.To.Earned} / {move.To.Possible}");
+
     private static string Written(AudienceStatusViewModel status) => $"{status.Status} {status.Percent} %";
 
     private CatalogueScorableContracts Published() => new(new KeptContracts(sources, texts));
@@ -238,6 +273,20 @@ public sealed class ContractScoreSteps : IDisposable
 
     private void List(ApiIdentity api, ApiProtocol protocol, ApiOwner owner) =>
         entries.Add(new CatalogueEntry(new ServedApi(api, protocol), new ApiImport(owner, new ImportDate(null))));
+
+    private void Change(ApiIdentity api, string change)
+    {
+        var (before, after) = change switch
+        {
+            "sans clé d'idempotence" => ("Idempotency-Key", "X-Trace"),
+            "avec une référence cassée" => ("  schemas:\n", "  schemas:\n    Unused: { allOf: [{ $ref: '#/components/schemas/Nowhere' }] }\n"),
+            "avec un contact" => ("info:\n", "info:\n  contact: { email: api@example.test }\n"),
+            "avec un commentaire" => ("openapi:", "# reviewed\nopenapi:"),
+            _ => ("url: https:", "url: http:"),
+        };
+        Assert.Contains(before, held[api], StringComparison.Ordinal);
+        held[api] = held[api].Replace(before, after, StringComparison.Ordinal);
+    }
 
     private static string TextOf(string contract) => File.ReadAllText(Path.Combine(Contracts, contract));
 

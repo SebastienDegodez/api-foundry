@@ -1,0 +1,50 @@
+// Why the points of a contract moved, as pure functions: Foundry says what moved and its cause, the page only writes it.
+import type { AudienceMove, CriterionMove, ScoreMove, ScoreStanding } from '../../shared/kernel/foundry';
+import type { Label } from '../../shared/kernel/labels';
+import { dayAndTime } from '../../shared/kernel/written';
+
+// « 2026-12-28 à 10:00 · Contrat modifié · version 1.1 », the total and the status of each audience that moved, and, for the
+// owner team alone, each criterion that moved: « Exemples conformes au contrat : agents +10 · humains +20 ».
+export type MoveLine = { key: string; title: string; totals: string[]; criteria: string[] };
+
+export function moveLines(label: Label, moves: ScoreMove[]): MoveLine[] {
+  return moves.map(move => ({
+    key: `${move.at} ${move.cause}`,
+    title: [
+      label('ui.score.moves.when', ...(dayAndTime(move.at) ?? [])),
+      label(`ui.score.moves.cause.${move.cause}`),
+      label('ui.score.moves.version', move.version)
+    ].join(' · '),
+    totals: totalsOf(label, move),
+    criteria: criteriaOf(label, move)
+  }));
+}
+
+// Two criteria may move by as many points, one up and one down: the totals then say that they stayed.
+function totalsOf(label: Label, { agents, humans }: ScoreMove): string[] {
+  const standing = ({ earned, possible, percent, status }: ScoreStanding) =>
+    label('ui.score.moves.standing', earned, possible, label('ui.score.status', label(`ui.score.status.${status}`), percent));
+  const line = (key: 'agents' | 'humans', { from, to }: AudienceMove) =>
+    standing(from) === standing(to) ? [] : [label(`ui.score.moves.${key}`, standing(from), standing(to))];
+  const moved = [...line('agents', agents), ...line('humans', humans)];
+  return moved.length > 0 ? moved : [label('ui.score.moves.same')];
+}
+
+function criteriaOf(label: Label, { agents, humans }: ScoreMove): string[] {
+  const forAgents = agents.criteria ?? [];
+  const forHumans = humans.criteria ?? [];
+  const written = (key: 'agents' | 'humans', criterion: string, moves: CriterionMove[]) =>
+    moves.filter(move => move.criterion === criterion).map(move => label(`ui.score.moves.criterion.${key}`, changeOf(label, move)));
+  return [...new Set([...forAgents, ...forHumans].map(move => move.criterion))].map(criterion =>
+    label('ui.score.moves.criterion', label(`ui.score.criterion.${criterion}`),
+      [...written('agents', criterion, forAgents), ...written('humans', criterion, forHumans)].join(' · ')));
+}
+
+// « +10 », « −5 »; « compté, 5 / 10 » once the contract gives something to judge, « plus compté » once it does not any more.
+function changeOf(label: Label, { from, to }: CriterionMove): string {
+  if (from.possible !== to.possible) {
+    return to.possible === 0 ? label('ui.score.moves.uncounted') : label('ui.score.moves.counted', to.earned, to.possible);
+  }
+  const change = to.earned - from.earned;
+  return change > 0 ? `+${change}` : `−${-change}`;
+}
