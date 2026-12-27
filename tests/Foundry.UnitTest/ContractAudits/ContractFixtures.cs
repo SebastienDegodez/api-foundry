@@ -12,12 +12,13 @@ internal static class ContractFixtures
         IEnumerable<OperationOutline> operations,
         IEnumerable<ContractMark> marks,
         IEnumerable<Reference> references,
-        IEnumerable<PropertyName> names) =>
+        IEnumerable<PropertyName> names,
+        params PropertyName[] taken) =>
         new(
             ApiIdentity.Of("Claims API", "0.9"),
             new OutlineBody(
                 new OperationOutlines([.. operations]),
-                new OutlineFacts(new ContractTerms(new ContractReferences(references, []), new PropertyNames([.. names])), new ContractMarks([.. marks]))));
+                new OutlineFacts(new ContractTerms(new ContractReferences(references, []), new PropertyNames([.. names], [.. taken])), new ContractMarks([.. marks]))));
 
     public static ContractOutline Empty(string name, string version) =>
         new(ApiIdentity.Of(name, version), new OutlineBody(new OperationOutlines([]), new ContractTerms(new ContractReferences([], []), new PropertyNames([]))));

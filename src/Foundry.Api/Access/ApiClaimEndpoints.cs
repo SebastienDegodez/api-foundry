@@ -62,7 +62,7 @@ internal static class ApiClaimEndpoints
     private static ApiName Named(string? api) => new(api ?? string.Empty);
 
     /// <summary>What is no identifier waits for no answer either, whoever asks: the use case refuses it once it has checked who they are.</summary>
-    private static ApiClaimId ClaimOf(string id) => new(Guid.TryParse(id, out var read) ? read : Guid.Empty);
+    internal static ApiClaimId ClaimOf(string id) => new(Guid.TryParse(id, out var read) ? read : Guid.Empty);
 }
 
 /// <summary>The body of a claim: the name of the API.</summary>

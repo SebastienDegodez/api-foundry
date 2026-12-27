@@ -36,13 +36,13 @@ public static class SecurityRules
     public static IReadOnlyList<IAuditRule> All =>
         [ObjectIdentifiers, Authentication, OpenSchemas, UnboundedInputs, ForbiddenResponses, RateLimits, UrlInputs, Transport, ServerInventory, RemoteReferences];
 
-    private sealed class ObjectIdentifiersRule() : SecurityRule("object-identifiers", OwaspCategory.Api1, RuleLevel.Warning)
+    private sealed class ObjectIdentifiersRule() : SecurityRule("object-identifiers", 1, OwaspCategory.Api1, RuleLevel.Warning)
     {
         public override IReadOnlyList<Observation> Observe(ContractOutline contract) =>
             Each(Having(contract, OperationTrait.NumericIdentifier));
     }
 
-    private sealed class AuthenticationRule() : SecurityRule("authentication", OwaspCategory.Api2, RuleLevel.Error)
+    private sealed class AuthenticationRule() : SecurityRule("authentication", 1, OwaspCategory.Api2, RuleLevel.Error)
     {
         public override IReadOnlyList<Observation> Observe(ContractOutline contract) =>
             Each(contract.Operations().Values
@@ -50,17 +50,17 @@ public static class SecurityRules
                 .Select(operation => operation.Location));
     }
 
-    private sealed class OpenSchemasRule() : SecurityRule("open-schemas", OwaspCategory.Api3, RuleLevel.Warning)
+    private sealed class OpenSchemasRule() : SecurityRule("open-schemas", 1, OwaspCategory.Api3, RuleLevel.Warning)
     {
         public override IReadOnlyList<Observation> Observe(ContractOutline contract) => Each(contract.Marked(MarkKind.OpenSchema));
     }
 
-    private sealed class UnboundedInputsRule() : SecurityRule("unbounded-inputs", OwaspCategory.Api4, RuleLevel.Warning)
+    private sealed class UnboundedInputsRule() : SecurityRule("unbounded-inputs", 3, OwaspCategory.Api4, RuleLevel.Warning)
     {
         public override IReadOnlyList<Observation> Observe(ContractOutline contract) => Together(contract.Marked(MarkKind.UnboundedSchema));
     }
 
-    private sealed class ForbiddenResponsesRule() : SecurityRule("forbidden-responses", OwaspCategory.Api5, RuleLevel.Warning)
+    private sealed class ForbiddenResponsesRule() : SecurityRule("forbidden-responses", 1, OwaspCategory.Api5, RuleLevel.Warning)
     {
         public override IReadOnlyList<Observation> Observe(ContractOutline contract) =>
             Each(contract.Operations().Values
@@ -68,7 +68,7 @@ public static class SecurityRules
                 .Select(operation => operation.Location));
     }
 
-    private sealed class RateLimitsRule() : SecurityRule("rate-limits", OwaspCategory.Api6, RuleLevel.Warning)
+    private sealed class RateLimitsRule() : SecurityRule("rate-limits", 1, OwaspCategory.Api6, RuleLevel.Warning)
     {
         public override IReadOnlyList<Observation> Observe(ContractOutline contract) =>
             Each(contract.Operations().Values
@@ -76,32 +76,28 @@ public static class SecurityRules
                 .Select(operation => operation.Location));
     }
 
-    private sealed class UrlInputsRule() : SecurityRule("url-inputs", OwaspCategory.Api7, RuleLevel.Warning)
+    private sealed class UrlInputsRule() : SecurityRule("url-inputs", 3, OwaspCategory.Api7, RuleLevel.Warning)
     {
         private static string[] UrlWords => ["url", "uri", "callback", "webhook", "redirect"];
 
-        public override IReadOnlyList<Observation> Observe(ContractOutline contract)
-        {
-            var inputs = contract.Marked(MarkKind.InputName).ToHashSet();
-            var names = new PropertyNames(new([.. contract.Names().Values.Where(name => inputs.Contains(name.Location))]));
-            return [.. names.FirstUses().Where(TakesUrl).Select(name => Observed([name.Spelling], [name.Location]))];
-        }
+        public override IReadOnlyList<Observation> Observe(ContractOutline contract) =>
+            [.. contract.Names().Inputs().FirstUses().Where(TakesUrl).Select(name => Observed([name.Spelling], [name.Location]))];
 
         /// <summary><c>callbackUrl</c>, <c>redirect_uri</c>: its last word names a URL.</summary>
         private static bool TakesUrl(PropertyName name) => UrlWords.Contains(name.Words().Split(' ')[^1]);
     }
 
-    private sealed class TransportRule() : SecurityRule("transport", OwaspCategory.Api8, RuleLevel.Error)
+    private sealed class TransportRule() : SecurityRule("transport", 1, OwaspCategory.Api8, RuleLevel.Error)
     {
         public override IReadOnlyList<Observation> Observe(ContractOutline contract) => Each(contract.Marked(MarkKind.PlainHttpServer));
     }
 
-    private sealed class ServerInventoryRule() : SecurityRule("server-inventory", OwaspCategory.Api9, RuleLevel.Warning)
+    private sealed class ServerInventoryRule() : SecurityRule("server-inventory", 1, OwaspCategory.Api9, RuleLevel.Warning)
     {
         public override IReadOnlyList<Observation> Observe(ContractOutline contract) => Each(contract.Marked(MarkKind.UndescribedServer));
     }
 
-    private sealed class RemoteReferencesRule() : SecurityRule("remote-references", OwaspCategory.Api10, RuleLevel.Warning)
+    private sealed class RemoteReferencesRule() : SecurityRule("remote-references", 1, OwaspCategory.Api10, RuleLevel.Warning)
     {
         private const string PlainHttp = "http://";
 

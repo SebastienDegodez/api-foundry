@@ -1,4 +1,5 @@
 using System.Reflection;
+using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -12,11 +13,12 @@ public sealed class CommandLineMessageFilesTests
     private static readonly string[] AuditRefusals =
     [
         "ContractNotSupported", "ContractNotReadable.NOT_OPENAPI", "ContractNotReadable.TOO_LARGE", "ContractNotReadable.ALIASES",
-        "ContractNotReadable.DUPLICATE_KEY", "MicrocksUnavailable", "ImportedApiNotFound", "FileError", "GenerationImpossible",
+        "ContractNotReadable.DUPLICATE_KEY", "ContractNotReadable.LONG_KEYS", "MicrocksUnavailable", "ImportedApiNotFound", "FileError", "GenerationImpossible",
         "usage.source-not-supported", "usage.microcks-api", "usage.address", "usage.description", "report.written",
         "audit.heading", "audit.finding", "audit.summary", "audit.level.error", "audit.level.warning", "option.contract",
         "option.sarif", "option.language", "option.microcks-url", "option.microcks-client-id", "option.microcks-client-secret-file",
-        "option.microcks-token-url",
+        "option.microcks-token-url", "option.audit-team-space", "usage.team-space", "usage.team-space-missing", "AuditRulesInvalid",
+        "AuditRulesNotReadable",
     ];
 
     [Fact]
@@ -35,6 +37,19 @@ public sealed class CommandLineMessageFilesTests
         var bundle = MessageBundle.ForCommandLine(tag == "fr" ? Language.French : Language.English);
 
         Assert.Empty(AuditRefusals.Except(bundle.Keys));
+    }
+
+    /// <summary>A team may turn on any rule: each has its title, message and explanation, or the audit would stop half-way.</summary>
+    [Theory]
+    [InlineData("en")]
+    [InlineData("fr")]
+    public void Every_audit_rule_has_its_words(string tag)
+    {
+        var bundle = MessageBundle.ForCommandLine(tag == "fr" ? Language.French : Language.English);
+        var rules = Ruleset.Of(new RuleIdentity("payments-team", 1), RuleChoices.Of(["security"], new Dictionary<string, string>())).Rules.Values
+            .Select(settled => settled.Rule.Descriptor.Identity.Id);
+
+        Assert.Empty(rules.SelectMany(rule => new[] { "audit.title." + rule, "audit.rule." + rule, "audit.why." + rule }).Except(bundle.Keys));
     }
 
     /// <summary>Every check, finding reason and outcome the core publishes has its message in both languages: a missing one would stop the report half-way.</summary>

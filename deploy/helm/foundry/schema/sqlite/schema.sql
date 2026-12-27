@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 34
+  version INTEGER NOT NULL DEFAULT 35
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -453,6 +453,15 @@ CREATE TABLE trusted_pipeline_decisions (
 -- A claim validated is a row of api_assignment_decisions.
 CREATE TABLE api_claims (
   position INTEGER NOT NULL PRIMARY KEY,
+  line TEXT NOT NULL
+);
+
+-- The decisions of the administrators on whether a person of another team may validate a claim on an API (A4.7): one per row, in the order
+-- they were recorded, the JSON line the file mode appends (the identifier of the decision, whether it is active, who decided it and when),
+-- never rewritten. The last one holds; active until one is taken.
+CREATE TABLE other_team_validation_decisions (
+  position INTEGER NOT NULL PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE,
   line TEXT NOT NULL
 );
 

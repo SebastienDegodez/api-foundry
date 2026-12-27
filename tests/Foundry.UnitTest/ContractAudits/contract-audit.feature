@@ -213,6 +213,16 @@ Feature: Auditer son contrat
       | avertissement |
       | erreur        |
 
+  @E1.18 @team-rules
+  Scenario: S22_Un corps de requête décrit par un $ref est jugé comme s'il était écrit sur place
+    Given Refunds API 1.0 importée dans Microcks, dont POST /refunds reçoit « #/components/schemas/Refund » et répond « #/components/schemas/Receipt »
+    And payments-team active le jeu « security » dans .foundry/rules/audit.yaml, version 1
+    When Inès lance l'audit des contrats de payments-team
+    Then l'audit de Refunds API 1.0 donne ces constats de sécurité :
+      | règle                        | cite                   | où                                                       |
+      | security.unbounded-inputs v3 | API4:2023              | #/components/schemas/Refund, #/components/schemas/Line   |
+      | security.url-inputs v3       | API7:2023, callbackUrl | #/components/schemas/Refund                              |
+
   @A2.2 @error-case
   Scenario: Un Lecteur lit les audits mais n'en lance pas
     Given Order API 1.3 importée dans Microcks, dont POST /orders référence « #/components/schemas/Adress », un schéma inexistant

@@ -22,7 +22,7 @@ public sealed partial class DeletedApisApiTest : IDisposable
     private static readonly string[] Lists =
     [
         "/api/portal/catalogue?scope=all", "/api/portal/catalogue?scope=mine", "/api/portal/search?q=paiement", "/llms.txt", "/api/partner-decisions", "/api/consumer-notices",
-        "/api/admin/api-assignments", "/api/admin/api-claims", "/api/admin/team-spaces/paiements/api-rights", "/api/admin/sdk-repositories", "/api/audits", "/api/contracts/sources",
+        "/api/admin/api-assignments", "/api/admin/api-claims", "/api/api-claims", "/api/admin/team-spaces/paiements/api-rights", "/api/admin/sdk-repositories", "/api/audits", "/api/contracts/sources",
         "/api/portal/agents/team-context?team=paiements",
     ];
 

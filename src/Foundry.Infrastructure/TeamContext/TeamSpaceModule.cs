@@ -56,6 +56,9 @@ public static class TeamSpaceModule
         return new TeamSpaceSettings(folder, folder);
     }
 
+    /// <summary>The audit rules the team spaces under <paramref name="directory"/> wrote, for a host that composes by hand (the command line).</summary>
+    public static ITeamSpaceAuditRules AuditRulesOf(string directory) => new TeamSpaceAuditRules(new FileSystemTeamAuditRules(directory));
+
     private static void AddAdapters(IServiceCollection services, IConfiguration configuration)
     {
         services.AddTeamFolder(configuration);
@@ -187,6 +190,25 @@ public static class TeamSpaceModule
             provider.GetRequiredService<IUserAuthorization>(), provider.GetRequiredService<IDomainEventPublisher>()));
         services.TryAddSingleton<ListApiClaimsUseCase>();
         services.TryAddSingleton<RetrieveApiClaimUseCase>();
+        AddOtherTeamValidation(services);
+    }
+
+    /// <summary>The claims a person of another team validates, and the option of the administrators that lets them (A4.6, A4.7).</summary>
+    private static void AddOtherTeamValidation(IServiceCollection services)
+    {
+        services.TryAddSingleton<IOtherTeamValidationJournalGateway>(provider => new OtherTeamValidationJournal(provider.GetRequiredService<IOtherTeamValidationLines>()));
+        services.TryAddSingleton<IKeptOtherTeamValidationGateway>(provider => provider.GetRequiredService<IOtherTeamValidationJournalGateway>());
+        services.TryAddSingleton<IOtherTeamClaimSources>(provider => new OtherTeamClaimSources(
+            provider.GetRequiredService<IApiClaimSources>(), provider.GetRequiredService<IKeptOtherTeamValidationGateway>(), provider.GetRequiredService<IRecognisedSpaces>(),
+            provider.GetRequiredService<IInstanceBindings>(), provider.GetRequiredService<IRightsReadAgain>(), provider.GetRequiredService<IReadersOnceOwned>()));
+        services.TryAddSingleton<ListOtherTeamClaimsUseCase>();
+        services.TryAddScoped(provider => new ValidateOtherTeamClaimUseCase(
+            provider.GetRequiredService<IApiClaimJournalGateway>(), provider.GetRequiredService<IOtherTeamClaimSources>(), provider.GetService<TimeProvider>() ?? TimeProvider.System,
+            provider.GetRequiredService<IUserAuthorization>(), provider.GetRequiredService<IDomainEventPublisher>()));
+        services.TryAddSingleton<ReadOtherTeamValidationUseCase>();
+        services.TryAddSingleton(provider => new DecideOtherTeamValidationUseCase(
+            provider.GetRequiredService<IOtherTeamValidationJournalGateway>(), provider.GetRequiredService<IPersonAtTheWebPage>(), provider.GetService<TimeProvider>() ?? TimeProvider.System,
+            provider.GetRequiredService<IUserAuthorization>()));
     }
 
     /// <summary>
@@ -203,10 +225,12 @@ public static class TeamSpaceModule
         {
             services.TryAddSingleton<IRepositoryLines>(provider => new DatabaseRepositoryLines(provider.GetRequiredService<IStateDatabase>()));
             services.TryAddSingleton<IApiClaimLines>(provider => new DatabaseApiClaimLines(provider.GetRequiredService<IStateDatabase>()));
+            services.TryAddSingleton<IOtherTeamValidationLines>(provider => new DatabaseOtherTeamValidationLines(provider.GetRequiredService<IStateDatabase>()));
         }
 
         services.TryAddSingleton<IRepositoryLines>(_ => new FileRepositoryLines(StoresModule.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IApiClaimLines>(provider => new FileApiClaimLines(StoresModule.DecisionsDirectoryOf(configuration), provider.GetRequiredService<IRepositoryLines>().Assignments));
+        services.TryAddSingleton<IOtherTeamValidationLines>(_ => new FileOtherTeamValidationLines(StoresModule.DecisionsDirectoryOf(configuration)));
         services.AddApiDeletions(configuration);
         services.TryAddSingleton<IApiClaimJournalGateway>(provider => new ClaimsWithoutDeletedApis(
             new ApiClaimJournal(provider.GetRequiredService<IApiClaimLines>(), provider.GetRequiredService<IKeptRepositoriesGateway>()), provider.GetRequiredService<IDeletedApis>()));

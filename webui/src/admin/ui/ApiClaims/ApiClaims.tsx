@@ -1,12 +1,14 @@
 // The claims on the APIs without owner in the Administration (A4.5): which space wants which API, who asked and when, each to validate or to
-// refuse, with the partners to read before an API open to them is given. Its look is that of the assignments, under it.
+// refuse, with the partners to read before an API open to them is given; then whether another team may validate (A4.7), its children. Its look is
+// that of the assignments, under it.
+import type { ReactNode } from 'react';
 import { AssignmentConfirmation } from '../ApiAssignments/AssignmentConfirmation/AssignmentConfirmation';
 import type { ApiClaimsPanel } from '../useApiClaimsViewModel/useApiClaimsViewModel';
 import '../ApiAssignments/ApiAssignments.css';
 
-export type ApiClaimsProps = { panel: ApiClaimsPanel };
+export type ApiClaimsProps = { panel: ApiClaimsPanel; children?: ReactNode };
 
-export const ApiClaims = ({ panel }: ApiClaimsProps) => {
+export const ApiClaims = ({ panel, children }: ApiClaimsProps) => {
   const { label, nodeOf, rows, deciding } = panel;
   return (
     <section className="card api-claims" aria-labelledby="api-claims-title">
@@ -28,6 +30,7 @@ export const ApiClaims = ({ panel }: ApiClaimsProps) => {
         </ul>
       ) : null}
       {panel.confirmation ? <AssignmentConfirmation id="api-claim-validation" confirmation={panel.confirmation} label={label} nodeOf={nodeOf} /> : null}
+      {children}
     </section>
   );
 };

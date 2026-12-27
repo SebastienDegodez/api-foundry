@@ -527,6 +527,17 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await asked(api => api.refuseApiClaim('c/1'))).toMatchObject({ url: `${waiting}/c%2F1/refusal`, method: 'POST' });
   });
 
+  it('reads the claims of the other teams with a GET, validates one with a POST, and changes who validates with a PATCH (A4.6, A4.7)', async () => {
+    const others = 'http://foundry/api/api-claims';
+    const option = 'http://foundry/api/admin/api-claim-validation';
+    expect(await asked(api => api.otherTeamClaims())).toMatchObject({ url: others, method: undefined });
+    expect(await asked(api => api.validateOtherTeamClaim('c/1'))).toMatchObject({ url: `${others}/c%2F1/validation`, method: 'POST' });
+    expect(await asked(api => api.otherTeamValidation())).toMatchObject({ url: option, method: undefined });
+    const decided = await asked(api => api.decideOtherTeamValidation(false));
+    expect(decided).toMatchObject({ url: option, method: 'PATCH' });
+    expect(decided.json).toEqual({ active: false });
+  });
+
   it('reads the deleted APIs with a GET, deletes one with a POST, restores it with a DELETE (A2.9)', async () => {
     const deleted = 'http://foundry/api/admin/deleted-apis';
     expect(await asked(api => api.apiDeletions())).toMatchObject({ url: deleted, method: undefined });

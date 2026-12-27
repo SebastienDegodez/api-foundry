@@ -10,9 +10,9 @@ public abstract class SecurityRule : IAuditRule
     private readonly RuleDescriptor descriptor;
     private readonly Stance stance;
 
-    protected SecurityRule(string name, OwaspCategory category, RuleLevel level)
+    protected SecurityRule(string name, int version, OwaspCategory category, RuleLevel level)
     {
-        descriptor = new RuleDescriptor(new RuleIdentity("security." + name, 1), RuleFamily.Security);
+        descriptor = new RuleDescriptor(new RuleIdentity("security." + name, version), RuleFamily.Security);
         stance = new Stance(category, level);
     }
 

@@ -11,14 +11,27 @@ internal sealed class OutlineWalk(int allowance)
     private static readonly HashSet<string> Methods = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
     private static readonly HashSet<string> ChangesState = ["post", "put", "patch", "delete"];
     private static readonly HashSet<string> Loopback = ["localhost", "127.0.0.1", "[::1]"];
-    private static readonly HashSet<string> RequestParts = ["parameters", "requestBody"];
-    private static readonly HashSet<string> RequestComponents = ["parameters", "requestBodies"];
     private static readonly string[] Bounds = ["maxLength", "enum", "const", "format", "pattern"];
     private const string PlainHttp = "http://";
 
+    /// <summary>
+    /// Characters the pointers of a document may take together: every node keeps its own, so one long key costs its length at
+    /// each node under it. The public contract of GitHub, larger than the text limit of the audit, takes less than half of it.
+    /// </summary>
+    private const long PointerAllowance = 100_000_000;
+
     private readonly HashSet<YamlNode> ancestry = new(ReferenceEqualityComparer.Instance);
+    private readonly RequestReach requests = new();
+    private readonly List<(ContractMark Mark, InputPath? Path)> marks = [];
+    private readonly List<(PropertyName Name, InputPath? Path)> inputs = [];
+    private readonly Dictionary<string, string?> firstMethods = new(StringComparer.Ordinal);
+    private readonly Dictionary<YamlNode, (bool Unsecured, bool Scoped)> requirements = new(ReferenceEqualityComparer.Instance);
     private YamlMapping root = new(1);
+    private RequestBodyConstraints bodies = new(new LocalReferences(new YamlMapping(1)));
+    private ReadOnlySchemas readOnly = new(new LocalReferences(new YamlMapping(1)));
     private int budget = allowance;
+    private long pointers = PointerAllowance;
+    private int readOnlyDepth;
 
     public List<OperationOutline> Operations { get; } = [];
 
@@ -28,13 +41,25 @@ internal sealed class OutlineWalk(int allowance)
 
     public List<PropertyName> Names { get; } = [];
 
-    public List<ContractMark> Marks { get; } = [];
+    /// <summary>The marks in document order; one that holds only for an input is kept when a request takes its node.</summary>
+    public IReadOnlyList<ContractMark> Marks() => [.. marks.Where(found => Taken(found.Path)).Select(found => found.Mark)];
+
+    /// <summary>The names a request takes, in document order.</summary>
+    public IReadOnlyList<PropertyName> Inputs() => [.. inputs.Where(found => Taken(found.Path)).Select(found => found.Name)];
 
     public void Visit(YamlMapping document)
     {
+        var references = new LocalReferences(document);
         root = document;
+        bodies = new RequestBodyConstraints(references);
+        readOnly = new ReadOnlySchemas(references);
         VisitMapping(document, []);
+        requests.Follow();
     }
+
+    private bool Taken(InputPath? path) => path is null || requests.Take(path);
+
+    public static bool IsMethod(string key) => Methods.Contains(key);
 
     private void VisitNode(YamlNode node, List<string> path)
     {
@@ -53,16 +78,22 @@ internal sealed class OutlineWalk(int allowance)
     private void VisitMapping(YamlMapping mapping, List<string> path)
     {
         Enter(mapping);
+        Spell(path.Sum(key => key.Length));
         RequireUniqueKeys(mapping);
         Parameter(mapping, path);
         Operation(mapping, path);
         Schema(mapping, path);
+        var holder = JsonPointer.Of(path);
         foreach (var entry in mapping.Entries)
         {
             var key = Nodes.Text(entry.Key);
             var inner = Append(path, key);
-            Declared.Add(Pointer(inner));
+            Spell(holder.Length + key.Length);
+            Declared.Add(JsonPointer.Then(holder, key));
+            var outer = readOnlyDepth;
+            readOnlyDepth = IsReadOnlyProperty(entry.Value, path) ? inner.Count : outer;
             Entry(entry, key, path, inner);
+            readOnlyDepth = outer;
         }
         ancestry.Remove(mapping);
     }
@@ -77,6 +108,16 @@ internal sealed class OutlineWalk(int allowance)
         if (budget < 0 || !ancestry.Add(collection))
         {
             throw new ContractNotReadableException(ContractNotReadableReason.Aliases);
+        }
+    }
+
+    /// <summary>Counts a pointer before it is written: keys too long for the nesting they hold are refused, never spelt out.</summary>
+    private void Spell(int length)
+    {
+        pointers -= length;
+        if (pointers < 0)
+        {
+            throw new ContractNotReadableException(ContractNotReadableReason.LongKeys);
         }
     }
 
@@ -108,13 +149,16 @@ internal sealed class OutlineWalk(int allowance)
         }
         if (Nodes.Scalar(Nodes.Value(mapping, "additionalProperties")) == "true")
         {
-            Marks.Add(new ContractMark(MarkKind.OpenSchema, Location.Of(site, mapping.Line)));
+            Mark(MarkKind.OpenSchema, Location.Of(site, mapping.Line));
         }
-        if (IsRequest(path) && Unbounded(mapping))
+        if (Unbounded(mapping))
         {
-            Marks.Add(new ContractMark(MarkKind.UnboundedSchema, Location.Of(site, mapping.Line)));
+            MarkInput(MarkKind.UnboundedSchema, Location.Of(site, mapping.Line), new InputPath(path, readOnlyDepth));
         }
     }
+
+    /// <summary>A property only the API writes: a request that takes its owner sends neither it nor what it holds. Of a parameter or a body, <c>readOnly</c> says nothing.</summary>
+    private bool IsReadOnlyProperty(YamlNode value, List<string> path) => path.Count > 0 && path[^1] == "properties" && readOnly.Hold(value);
 
     private static bool Unbounded(YamlMapping mapping)
     {
@@ -143,12 +187,12 @@ internal sealed class OutlineWalk(int allowance)
         var url = server is null ? null : Nodes.Scalar(Nodes.Value(server, "url"))?.ToLowerInvariant();
         if (url is not null && url.StartsWith(PlainHttp, StringComparison.Ordinal) && !Loopback.Contains(Host(url)))
         {
-            Marks.Add(new ContractMark(MarkKind.PlainHttpServer, location));
+            Mark(MarkKind.PlainHttpServer, location);
         }
         var description = server is null ? null : Nodes.Scalar(Nodes.Value(server, "description"));
         if (string.IsNullOrWhiteSpace(description))
         {
-            Marks.Add(new ContractMark(MarkKind.UndescribedServer, location));
+            Mark(MarkKind.UndescribedServer, location);
         }
     }
 
@@ -158,15 +202,6 @@ internal sealed class OutlineWalk(int allowance)
         var authority = url[PlainHttp.Length..].Split(['/', '?', '#'], 2)[0];
         var host = authority[(authority.LastIndexOf('@') + 1)..];
         return host.StartsWith('[') ? host[..(host.IndexOf(']') + 1)] : host.Split(':', 2)[0];
-    }
-
-    /// <summary>A node a request takes: a parameter or a request body, of an operation, of a path, or among the components.</summary>
-    private static bool IsRequest(List<string> path)
-    {
-        var operationPart = path.Count >= 4 && path[0] == "paths" && Methods.Contains(path[2]) && RequestParts.Contains(path[3]);
-        var pathParameter = path.Count >= 3 && path[0] == "paths" && path[2] == "parameters";
-        var component = path.Count >= 2 && path[0] == "components" && RequestComponents.Contains(path[1]);
-        return operationPart || pathParameter || component;
     }
 
     private void Entry(KeyValuePair<YamlNode, YamlNode> entry, string key, List<string> path, List<string> inner)
@@ -191,7 +226,9 @@ internal sealed class OutlineWalk(int allowance)
     {
         if (SiteOf(path) is { } site)
         {
-            References.Add(new Reference(Nodes.Text(entry.Value), Location.Of(site, entry.Key.Line)));
+            var target = Nodes.Text(entry.Value);
+            References.Add(new Reference(target, Location.Of(site, entry.Key.Line)));
+            requests.Refer(new InputPath(path, readOnlyDepth), target);
         }
     }
 
@@ -199,7 +236,15 @@ internal sealed class OutlineWalk(int allowance)
     {
         if (SiteOf(path) is { } site && Nodes.Mapping(node) is { } properties)
         {
-            properties.Entries.ForEach(property => Name(Nodes.Text(property.Key), site, property.Key, IsRequest(path)));
+            properties.Entries.ForEach(property => Property(property, site, path));
+        }
+    }
+
+    private void Property(KeyValuePair<YamlNode, YamlNode> property, Site site, List<string> path)
+    {
+        if (Name(Nodes.Text(property.Key), site, property.Key) is { } name && !readOnly.Hold(property.Value))
+        {
+            inputs.Add((name, new InputPath(path, readOnlyDepth)));
         }
     }
 
@@ -211,26 +256,28 @@ internal sealed class OutlineWalk(int allowance)
         {
             return;
         }
-        if (SiteOf(path) is { } site)
+        if (SiteOf(path) is { } site && Name(Nodes.Text(name!), site, name!) is { } taken)
         {
-            Name(Nodes.Text(name!), site, name!, true);
+            inputs.Add((taken, null));
         }
     }
 
-    /// <summary>A name, and where a request takes it as an input (E1.18).</summary>
-    private void Name(string spelling, Site site, YamlNode node, bool input)
+    /// <summary>Keeps a name and answers it; none for a blank one.</summary>
+    private PropertyName? Name(string spelling, Site site, YamlNode node)
     {
         if (string.IsNullOrWhiteSpace(spelling))
         {
-            return;
+            return null;
         }
-        var location = Location.Of(site, node.Line);
-        Names.Add(new PropertyName(spelling, location));
-        if (input)
-        {
-            Marks.Add(new ContractMark(MarkKind.InputName, location));
-        }
+        var name = new PropertyName(spelling, Location.Of(site, node.Line));
+        Names.Add(name);
+        return name;
     }
+
+    private void Mark(MarkKind kind, Location location) => MarkInput(kind, location, null);
+
+    /// <summary>Only the end of the walk tells whether a request reaches this path: the reference to it may come later.</summary>
+    private void MarkInput(MarkKind kind, Location location, InputPath? path) => marks.Add((new ContractMark(kind, location), path));
 
     private void Operation(YamlMapping mapping, List<string> path)
     {
@@ -256,7 +303,7 @@ internal sealed class OutlineWalk(int allowance)
         var own = Nodes.Value(operation, "security");
         var security = own ?? Nodes.Value(root, "security");
         var traits = Expecting(operation, path, security);
-        if (Unsecured(security))
+        if (Secured(security).Unsecured)
         {
             traits.Add(OperationTrait.Unsecured);
         }
@@ -287,29 +334,45 @@ internal sealed class OutlineWalk(int allowance)
         {
             traits.Add(OperationTrait.IdentifiedResource);
         }
-        if (new RequestBodyConstraints(root).Constrain(operation))
+        if (bodies.Constrain(operation))
         {
             traits.Add(OperationTrait.ConstrainedBody);
         }
-        if (!Unsecured(security))
+        var (unsecured, scoped) = Secured(security);
+        if (!unsecured)
         {
             traits.Add(OperationTrait.Authenticated);
         }
-        if (!Unsecured(security) && Scoped(security))
+        if (!unsecured && scoped)
         {
             traits.Add(OperationTrait.ScopedAuthorization);
         }
         return traits;
     }
 
+    /// <summary>What a list of requirements asks, read once: every operation without its own asks the document's.</summary>
+    private (bool Unsecured, bool Scoped) Secured(YamlNode? security)
+    {
+        if (security is null)
+        {
+            return (true, false);
+        }
+        if (!requirements.TryGetValue(security, out var asked))
+        {
+            asked = (Unsecured(security), Scoped(security));
+            requirements.Add(security, asked);
+        }
+        return asked;
+    }
+
     /// <summary>A requirement names scopes: <c>- oauth2: [read:claims]</c>.</summary>
-    private static bool Scoped(YamlNode? security) =>
+    private static bool Scoped(YamlNode security) =>
         Nodes.Items(security).Select(Nodes.Mapping).OfType<YamlMapping>().Any(requirement => requirement.Entries.Any(scheme => Nodes.Items(scheme.Value).Count > 0));
 
-    private static bool Unsecured(YamlNode? security)
+    private static bool Unsecured(YamlNode security)
     {
-        var requirements = Nodes.Items(security);
-        return requirements.Count == 0 || requirements.Any(requirement => Nodes.Mapping(requirement) is not { } mapping || mapping.Entries.Count == 0);
+        var items = Nodes.Items(security);
+        return items.Count == 0 || items.Any(requirement => Nodes.Mapping(requirement) is not { } mapping || mapping.Entries.Count == 0);
     }
 
     private YamlMapping PathItem(string pathTemplate) =>
@@ -357,13 +420,20 @@ internal sealed class OutlineWalk(int allowance)
         {
             return FirstMethod(path[1]) is { } method ? OperationSite(path[1], method) : null;
         }
-        return path.Count >= 3 && path[0] == "components" ? Site.Component(Pointer(path.Take(3))) : null;
+        return path.Count >= 3 && path[0] == "components" ? Site.Component(JsonPointer.Of(path.Take(3))) : null;
     }
 
-    private string? FirstMethod(string pathTemplate) =>
-        Nodes.Mapping(Nodes.Value(Nodes.Mapping(Nodes.Value(root, "paths"))!, pathTemplate)) is { } item
-            ? item.Entries.Select(entry => Nodes.Text(entry.Key)).FirstOrDefault(Methods.Contains)
-            : null;
+    /// <summary>Looked for once per path: everything the path writes beside its operations asks for it.</summary>
+    private string? FirstMethod(string pathTemplate)
+    {
+        if (!firstMethods.TryGetValue(pathTemplate, out var method))
+        {
+            var item = Nodes.Mapping(Nodes.Value(Nodes.Mapping(Nodes.Value(root, "paths"))!, pathTemplate));
+            method = item?.Entries.Select(entry => Nodes.Text(entry.Key)).FirstOrDefault(Methods.Contains);
+            firstMethods.Add(pathTemplate, method);
+        }
+        return method;
+    }
 
     private static Site OperationSite(string pathTemplate, string method) =>
         Site.Operation(new OperationKey(method.ToUpperInvariant() + " " + pathTemplate));
@@ -385,7 +455,4 @@ internal sealed class OutlineWalk(int allowance)
     }
 
     private static List<string> Append(List<string> path, string key) => [.. path, key];
-
-    private static string Pointer(IEnumerable<string> path) =>
-        path.Aggregate("#", (pointer, key) => pointer + "/" + key.Replace("~", "~0", StringComparison.Ordinal).Replace("/", "~1", StringComparison.Ordinal));
 }

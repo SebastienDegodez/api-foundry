@@ -53,6 +53,7 @@ public sealed class AuditViewsTests
     [InlineData(ContractNotReadableReason.TooLarge, "TOO_LARGE")]
     [InlineData(ContractNotReadableReason.Aliases, "ALIASES")]
     [InlineData(ContractNotReadableReason.DuplicateKey, "DUPLICATE_KEY")]
+    [InlineData(ContractNotReadableReason.LongKeys, "LONG_KEYS")]
     public void AContractLeftOutIsLoggedWithTheCodeOfItsReason(ContractNotReadableReason reason, string code) => Assert.Equal(code, reason.Code());
 
     [Fact]
