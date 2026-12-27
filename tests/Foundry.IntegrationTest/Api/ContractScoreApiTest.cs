@@ -103,9 +103,9 @@ public sealed class ContractScoreApiTest : IDisposable
     [Fact]
     public async Task An_agent_reads_in_words_what_keeps_the_status_lower_and_for_a_person_of_the_owner_team_why_each_criterion_counts_and_what_to_do()
     {
-        // Every point for a person, and a server in clear http that keeps the status lower.
+        // Every point for a person, and two servers in clear http that keep the status lower.
         contract = JsonEncodedText.Encode((await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "ContractScore", "quotes-api-1.0.yaml"), TestContext.Current.CancellationToken))
-            .Replace("https://quotes.example.test", "http://quotes.example.test", StringComparison.Ordinal)).ToString();
+            .Replace("  - url: https://quotes.example.test", "  - url: http://quotes.example.test\n  - url: http://quotes.example.org", StringComparison.Ordinal)).ToString();
         await using var replica = new AssignmentsReplica(folder.FullName, new Dictionary<string, string> { ["foundry.microcks.url"] = microcks.Address });
         await replica.SeedDeletableAsync();
         await PassAsync(replica);
@@ -117,13 +117,18 @@ public sealed class ContractScoreApiTest : IDisposable
             .Single(line => line.GetProperty("criterion").GetString() == criterion).GetProperty(word).GetString();
         Assert.Equal(("Operations with a unique identifier", "The identifier often becomes the name of the agent's tool.", null),
             (Told("unique-identifiers", "name"), Told("unique-identifiers", "why"), Told("unique-identifiers", "toDo")));
-        Assert.Equal(("Encrypted connection", "The token travels with every call: without encryption, it can be read.", "Move 1 server to https"),
+        Assert.Equal(("Encrypted connection", "The token travels with every call: without encryption, it can be read.", "Move 2 servers to https"),
             (Told("encrypted-calls", "name"), Told("encrypted-calls", "why"), Told("encrypted-calls", "toDo")));
         Assert.Equal(owner.GetProperty("score").GetProperty("improvements")[0].GetProperty("criterion").GetString(),
             owner.GetProperty("explained").GetProperty("criteria")[0].GetProperty("criterion").GetString());
         const string Limits = """[{"limit":"encrypted-calls","text":"A server is in clear http: “Basic” at best."}]""";
         Assert.Equal(Limits, owner.GetProperty("explained").GetProperty("limits").GetRawText());
         Assert.Equal($$"""{"limits":{{Limits}},"criteria":null}""", other.GetProperty("explained").GetRawText());
+        using var client = replica.CreateClient();
+        using var inFrench = Proposals.Request(HttpMethod.Get, Tool + "?api=api-paiement", "checkout", null);
+        inFrench.Headers.AcceptLanguage.Clear();
+        inFrench.Headers.AcceptLanguage.ParseAdd("fr");
+        Assert.Contains("Un serveur est en http non chiffré", (await Proposals.SendAsync(client, inFrench)).Body.GetProperty("explained").GetProperty("limits")[0].GetProperty("text").GetString(), StringComparison.Ordinal);
         Assert.Equal("understand", other.GetProperty("score").GetProperty("agents").GetProperty("families")[0].GetProperty("family").GetString());
     }
 

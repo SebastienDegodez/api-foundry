@@ -21,12 +21,16 @@ internal sealed record ExplainedScoreView(IReadOnlyList<ExplainedLimitView> Limi
         [.. score.Agents.Limits.Union(score.Humans.Limits).Select(limit => new ExplainedLimitView(limit, words.Text("ui.score.limit." + limit)))],
         score.Improvements is { } improvements ? CriteriaOf(score, improvements, words) : null);
 
-    /// <summary>The criteria to correct first, what brings the most at the top, then the others counted.</summary>
+    /// <summary>
+    /// The criteria to correct first, what brings the most at the top, then the others counted, then those that only moved. One the
+    /// words do not know, kept by a more recent Foundry, is left out.
+    /// </summary>
     private static IReadOnlyList<ExplainedCriterionView> CriteriaOf(ContractScoreViewModel score, IReadOnlyList<ImprovementViewModel> improvements, MessageBundle words)
     {
         var toDo = improvements.ToDictionary(improvement => improvement.Criterion, improvement => improvement.Count, StringComparer.Ordinal);
         var counted = (score.Agents.Criteria ?? []).Concat(score.Humans.Criteria ?? []).Select(points => points.Criterion);
-        return [.. toDo.Keys.Union(counted, StringComparer.Ordinal).Select(criterion => new ExplainedCriterionView(
+        var moved = score.Moves.SelectMany(move => (move.Agents.Criteria ?? []).Concat(move.Humans.Criteria ?? [])).Select(move => move.Criterion);
+        return [.. toDo.Keys.Union(counted, StringComparer.Ordinal).Union(moved, StringComparer.Ordinal).Where(criterion => words.Has("ui.score.criterion." + criterion)).Select(criterion => new ExplainedCriterionView(
             criterion, words.Text("ui.score.criterion." + criterion), words.Text("ui.score.why." + criterion),
             toDo.TryGetValue(criterion, out var count) ? words.Text($"ui.score.improve.{criterion}.{(count == 1 ? "one" : "many")}", count) : null))];
     }

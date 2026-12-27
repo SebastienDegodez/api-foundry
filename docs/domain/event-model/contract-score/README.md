@@ -164,7 +164,7 @@ No query of its own: the two above, at other addresses, with the rights of the p
 | Who asks | What it calls | What it receives |
 | --- | --- | --- |
 | Agent, tool `search_apis` | `GET /api/portal/search`: the entry point asks `SearchCatalogue`, then `ReadContractScores` | `score` on each result: `agents` and `humans`, each its `percent`, its `status` and `keptUntil`; `null` for an API without points |
-| Agent, tool `get_contract_score` | `GET /api/portal/agents/contract-score?api=…` (`ReadContractScore`) | `score`: what the tab « Qualité » reads, how to earn points for the agent of a person of the owner team alone; `explained`: its codes in the words of the page, what keeps the status lower and, for the owner team alone, each criterion with its name, why it counts and what to do; both `null` without points |
+| Agent, tool `get_contract_score` | `GET /api/portal/agents/contract-score?api=…` (`ReadContractScore`) | `score`: what the tab « Qualité » reads, how to earn points for the agent of a person of the owner team alone; `explained`: its limits and its criteria in the words of the page, in English unless the call accepts French first, what keeps the status lower and, for the owner team alone, each criterion with its name, why it counts and what to do; both `null` without points |
 | Terminal, [`foundry apis`](../api-discovery/README.md) | `GET /api/portal/scores` (`ReadContractScores`), beside the catalogue | the status for the agents on the line, for both in the JSON document |
 
 - **An agent always receives a document**: `{"score":null,"explained":null}` for an API without points, unknown or that the person does not see, alike.

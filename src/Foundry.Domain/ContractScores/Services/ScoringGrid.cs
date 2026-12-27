@@ -111,7 +111,8 @@ public static class ScoringGrid
 
     private static readonly IReadOnlyList<Criterion> All = [.. Agents.Criteria.All().Concat(Humans.Criteria.All()).Distinct()];
 
-    private static readonly Dictionary<string, CriterionFamily> Families = All.ToDictionary(criterion => criterion.Name.Code, criterion => criterion.Name.Family);
+    /// <summary>The criteria of the grid in force, by their code.</summary>
+    internal static readonly IReadOnlyDictionary<string, CriterionFamily> Families = All.ToDictionary(criterion => criterion.Name.Code, criterion => criterion.Name.Family);
 
     /// <summary>The score of this contract, for the agents and for the humans.</summary>
     public static ContractScore Score(ContractToScore contract) => Appraise(contract).Score;
