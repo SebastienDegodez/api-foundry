@@ -23,6 +23,7 @@ public sealed class PersonalTokensApiTest : IDisposable
 {
     private const string Route = PersonalTokenHost.Route;
     private const string Catalogue = "/api/portal/catalogue?scope=mine";
+    private static readonly TimeSpan WriteWait = TimeSpan.FromSeconds(10);
 
     private readonly DirectoryInfo folder = Directory.CreateTempSubdirectory("foundry-personal-tokens-api-");
     private readonly FakeTimeProvider clock = new(new DateTimeOffset(2027, 1, 12, 9, 0, 0, TimeSpan.Zero));
@@ -381,11 +382,31 @@ public sealed class PersonalTokensApiTest : IDisposable
         return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
     }
 
+    /// <summary>
+    /// The whole file. A replica may still write the last use of the token, in a file it shares with nobody then: the reading
+    /// waits for that write, <see cref="WriteWait"/> at most.
+    /// </summary>
     private static string ReadShared(string file)
     {
-        using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var stream = OpenedOnceWritten(file);
         using var text = new StreamReader(stream, System.Text.Encoding.Latin1);
         return text.ReadToEnd();
+    }
+
+    private static FileStream OpenedOnceWritten(string file)
+    {
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (true)
+        {
+            try
+            {
+                return new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            }
+            catch (IOException held) when (held is not (FileNotFoundException or DirectoryNotFoundException) && waited.Elapsed < WriteWait)
+            {
+                Thread.Sleep(20);
+            }
+        }
     }
 
     private async Task<PersonalTokenHost> StartedAsync(string mode, bool served = false)
