@@ -57,7 +57,7 @@ public sealed class GenerateCommandTests : IDisposable
         Assert.Single(lines, line => line.Contains("non déclarée", StringComparison.Ordinal));
         // #626: the declared 400 is not generated either: its path parameter is a plain text, no request tells it apart.
         Assert.Contains(
-            "GET /customers/by-siren/{siren} : réponse 400 non générée, inatteignable dans un mock : aucun négatif ne la distingue : son corps n'a aucune contrainte à violer, et sa requête nominale n'envoie aucun paramètre de requête obligatoire à omettre (déduit, à relire)",
+            "GET /customers/by-siren/{siren} : réponse 400 non générée, inatteignable dans un mock : aucun négatif ne la distingue : son corps n'a aucune contrainte à violer, et sa requête nominale n'envoie ni paramètre de requête ni en-tête obligatoire à omettre (déduit, à relire)",
             lines);
         var examples = File.ReadAllText(Path.Combine(Output, "examples", "customer-accounts-1.0.examples.yaml"));
         Assert.DoesNotContain("404", examples, StringComparison.Ordinal);

@@ -44,6 +44,7 @@ Rules:
 
 - `Techniques` absent or empty means the standard techniques, `nominal` then `declared-error` ([nominal examples](../nominal-examples/README.md), [declared errors](../declared-errors/README.md)). `declared-error` and `constraint-negative` select the same technique. Each selected technique runs once, in selection order, for each operation in contract order.
 - With `boundary-values`, each bounded field of a request gives its bounds and the values just outside them, each an example labelled `boundary.values v1`: a valid value takes the nominal response, an invalid value the declared validation error response.
+- The fields of a request are its path and query parameters and its body. A header gets no example of its own here, whatever its constraints, and no gap: the other examples send it with its nominal value.
 - A field without bound gives no example and a `CoverageGap` `no-constraint`.
 - A field is reported not covered only when its technique gives no example for it: an invalid value without declared validation error response gives no example, and the field gets a `CoverageGap` `no-error-response` only when none of its values gave one.
 - Each `CoverageGap` is reported once: a path parameter and a body field of the same name (`name` of `PATCH /pastry/{name}`) make one line.

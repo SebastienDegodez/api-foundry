@@ -31,6 +31,13 @@ internal sealed class ExampleValues
     }
 
     /// <summary>
+    /// The text a request sends in a header, resolved as a query parameter is, its origin kept; none for an optional header of
+    /// a required-only example, nor when no value resolves, which is noted for a <paramref name="required"/> one (#965).
+    /// </summary>
+    internal string? Header(string name, SchemaSpecification schema, bool required) =>
+        composer.HeaderText(new ValueField(operation, ValuePath.Header(name), name, schema, null), required);
+
+    /// <summary>
     /// The value a technique sets on the field it varies, traced to that technique in place of the value resolved there
     /// (E1.2, E1.8).
     /// </summary>

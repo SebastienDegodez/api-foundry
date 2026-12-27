@@ -4,19 +4,19 @@ using Foundry.Infrastructure.ExampleCorrection;
 namespace Foundry.Infrastructure.Checks;
 
 /// <summary>
-/// Where an edited value sits in an example (E5.5): its root, the request or response body (<c>request.body</c>) or one
-/// parameter (<c>request.parameters.name</c>), and the names and indexes inside that root (<c>customer.email</c>,
+/// Where an edited value sits in an example (E5.5): its root, the request or response body (<c>request.body</c>), one
+/// parameter (<c>request.parameters.name</c>) or one header (<c>request.headers.name</c>), and the names and indexes inside that root (<c>customer.email</c>,
 /// <c>tags[0]</c>).
 /// </summary>
 internal sealed record ValuePlace(IReadOnlyList<string> Root, IReadOnlyList<ExampleSegment> Inside)
 {
-    private const string Parameters = "parameters";
+    private static readonly string[] Named = ["parameters", "headers"];
 
-    /// <summary>The place a path names; <see langword="null"/> when it names no body nor parameter.</summary>
+    /// <summary>The place a path names; <see langword="null"/> when it names no body, parameter nor header.</summary>
     internal static ValuePlace? Of(string path)
     {
         var segments = ExampleSegment.Of(path);
-        var rootSize = segments.Count > 1 && segments[1].Name == Parameters ? 3 : 2;
+        var rootSize = segments.Count > 1 && Named.Contains(segments[1].Name) ? 3 : 2;
         if (segments.Count < rootSize || segments.Take(rootSize).Any(segment => segment.IsIndex))
         {
             return null;
@@ -25,10 +25,10 @@ internal sealed record ValuePlace(IReadOnlyList<string> Root, IReadOnlyList<Exam
         return new ValuePlace([.. segments.Take(rootSize).Select(segment => segment.Name!)], [.. segments.Skip(rootSize)]);
     }
 
-    /// <summary><c>request.body</c>, <c>response.body</c> or <c>request.parameters</c>.</summary>
+    /// <summary><c>request.body</c>, <c>response.body</c>, <c>request.parameters</c> or <c>request.headers</c>.</summary>
     internal string Kind => Root[0] + "." + Root[1];
 
-    /// <summary>The parameter's name, for a parameter root.</summary>
+    /// <summary>The parameter's or the header's name, for such a root.</summary>
     internal string Parameter => Root[^1];
 
     /// <summary>Whether the edited value is the root itself: a parameter, or a whole body.</summary>

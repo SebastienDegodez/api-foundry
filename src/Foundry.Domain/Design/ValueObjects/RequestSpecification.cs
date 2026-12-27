@@ -28,6 +28,18 @@ public sealed record RequestSpecification(ParameterSpecifications Parameters, Sc
             ? new ExampleRequest(nominal.Without(parameter), NominalBody(values))
             : null;
 
+    /// <summary>
+    /// The nominal request without that header, for the negative that leaves it out; none when the nominal request does not
+    /// send it (#965).
+    /// </summary>
+    internal ExampleRequest? OmittingHeader(string header, ExampleValues values) =>
+        Parameters.NominalValues(values) is var nominal && nominal.Header(header) is not null
+            ? new ExampleRequest(nominal.WithoutHeader(header), NominalBody(values))
+            : null;
+
+    /// <summary>The headers a request must send, in contract order (#965).</summary>
+    internal IEnumerable<string> RequiredHeaders() => Parameters.Headers().Required();
+
     /// <summary>The required parameters a request may leave out without naming another path, in contract order (#626).</summary>
     internal IEnumerable<string> Omissible(IReadOnlySet<string> pathParameters) => Parameters.Omissible(pathParameters);
 
@@ -74,12 +86,13 @@ public sealed record RequestSpecification(ParameterSpecifications Parameters, Sc
         (Body?.RequiredBodyFields(FieldPath.Root()) ?? []).ToValueList();
 
     /// <summary>
-    /// A note <c>OutsideContract</c> for each scalar parameter, then each scalar field of the body, whose schema rejects the
+    /// A note <c>OutsideContract</c> for each scalar parameter, each scalar field of the body, then each scalar header, whose schema rejects the
     /// scenario value naming it, matched by normalized name as the Gherkin source gives it its value (E1.3).
     /// </summary>
     internal ValueList<ValueNote> Rejected(OrderedDictionary<string, string> cells) => Fields()
         .Where(field => field.Rejects(cells))
-        .Select(field => new ValueNote(field.ValuePath(), ValueNote.OutsideContract)).ToValueList();
+        .Select(field => new ValueNote(field.ValuePath(), ValueNote.OutsideContract))
+        .Concat(Parameters.Headers().Rejected(cells)).ToValueList();
 
     private ExampleValue? NominalBody(ExampleValues values) => Body is null ? null : values.RequestBody(Body);
 }

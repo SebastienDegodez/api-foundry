@@ -29,7 +29,7 @@ public enum UnreachableReason
 
     /// <summary>
     /// The validation response when no negative tells it apart: the body has no constraint to violate, and the nominal
-    /// request sends no required query parameter to leave out.
+    /// request sends no required query parameter nor header to leave out.
     /// </summary>
     NoViolatedConstraint,
 
