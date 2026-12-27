@@ -106,7 +106,10 @@ public sealed class ApiClaims
         _ => null,
     };
 
-    /// <summary>How a claim closed: by the assignment in force that answers it, by the archiving of its space, told while it lasts, or by an owner the API has now; none once it has none.</summary>
+    /// <summary>
+    /// How a claim closed: by the assignment in force that answers it, by the archiving of its space, told while it lasts and as long as nothing
+    /// was decided of the API since the claim, which could have closed it before; or by an owner the API has now; none once it has none.
+    /// </summary>
     private ApiClaimStanding? ClosingOf(ApiClaimEntry claimed, ApiProvenances apis)
     {
         var (id, (api, space)) = claimed.Change.Claim;
@@ -115,7 +118,7 @@ public sealed class ApiClaims
             return new ApiClaimStanding(ApiClaimOutcome.Validated, decision.Trace);
         }
 
-        if (owners.Assignments.Archived.Contain(space) && owners.ArchivedSince(space, claimed.Moment.Until))
+        if (owners.Assignments.Archived.Contain(space) && owners.ArchivedSince(space, claimed.Moment.Until) && !IsDecided(claimed, apis))
         {
             return new ApiClaimStanding(ApiClaimOutcome.ClosedByArchiving, claimed.Moment.Trace);
         }
@@ -129,8 +132,14 @@ public sealed class ApiClaims
     private bool IsClosed(ApiClaimEntry last, ApiProvenances apis)
     {
         var (api, space) = last.Change.Claim.Wanted;
-        var held = apis.Of(api);
-        return owners.ArchivedSince(space, last.Moment.Until) || held?.Owner.Teams.Count > 0 || owners.Decided(api, held?.Repositories ?? [], last.Moment.Until.Owner);
+        return owners.ArchivedSince(space, last.Moment.Until) || apis.Of(api)?.Owner.Teams.Count > 0 || IsDecided(last, apis);
+    }
+
+    /// <summary>Whether something was decided since this entry of its API, or of a repository it was imported from then or is now.</summary>
+    private bool IsDecided(ApiClaimEntry last, ApiProvenances apis)
+    {
+        var api = last.Change.Claim.Wanted.Api;
+        return owners.Decided(api, apis.Of(api)?.Repositories ?? [], last.Moment.Until.Owner);
     }
 
     private ApiClaimEntry EntryOf(ApiClaimStep step, ApiClaim claim, ApiProvenances apis, ApiAssignmentTrace trace) =>

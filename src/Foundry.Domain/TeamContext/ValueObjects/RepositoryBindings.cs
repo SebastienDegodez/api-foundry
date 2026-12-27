@@ -23,6 +23,12 @@ internal sealed class RepositoryBindings
     /// <summary>The same bindings, with these spaces archived.</summary>
     internal RepositoryBindings Archiving(ArchivedSpaces archived) => new(bindings, archived);
 
+    /// <summary>The bindings of the spaces archived alone, as they will cover once these are restored.</summary>
+    internal RepositoryBindings OnceRestored() => new(bindings.Where(binding => open.Archived.Contain(binding.TeamSpace)), ArchivedSpaces.None);
+
+    /// <summary>The spaces archived.</summary>
+    internal ArchivedSpaces Archived => open.Archived;
+
     /// <summary>Every binding, in the order they were bound, those of the spaces archived included.</summary>
     internal IReadOnlyList<TeamBinding> All => bindings;
 

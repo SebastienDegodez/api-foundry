@@ -50,6 +50,12 @@ public sealed class RepositoryOwners
     /// <summary>The same bindings, those of these spaces telling no owner until they are restored (A2.2): a broader one, or that of another space, then applies.</summary>
     internal RepositoryOwners Archiving(ArchivedSpaces archived) => new(bindings.Archiving(archived), Assigned);
 
+    /// <summary>What the bindings of the spaces archived alone will tell once these are restored.</summary>
+    internal RepositoryOwners OnceRestored() => new(bindings.OnceRestored(), Assigned);
+
+    /// <summary>The spaces archived.</summary>
+    internal ArchivedSpaces Archived => bindings.Archived;
+
     /// <summary>What is bound to this team space, in the order it was bound; nothing while it is archived.</summary>
     public IReadOnlyList<RepositoryScope> ScopesOf(TeamSpaceId space) => bindings.ScopesOf(space);
 

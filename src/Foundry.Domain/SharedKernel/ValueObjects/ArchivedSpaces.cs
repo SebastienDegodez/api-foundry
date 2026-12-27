@@ -30,6 +30,15 @@ public sealed class ArchivedSpaces
     /// <summary>Whether this space is archived now.</summary>
     public bool Contain(TeamSpaceId space) => now.Contains(space);
 
+    /// <summary>Refuses, with <see cref="SpaceArchivedException"/>, to change anything of a space archived now.</summary>
+    public void RequireOpen(TeamSpaceId space)
+    {
+        if (Contain(space))
+        {
+            throw new SpaceArchivedException(space);
+        }
+    }
+
     /// <summary>How many times this space was archived; it only grows.</summary>
     public int TimesArchived(TeamSpaceId space) => times.GetValueOrDefault(space);
 }

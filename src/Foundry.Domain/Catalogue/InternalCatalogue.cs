@@ -236,12 +236,16 @@ public sealed class InternalCatalogue
 
     /// <summary>
     /// The APIs with a contract to transfer to another space before this one is archived (A2.2): those it owns, alone or not, and those of an
-    /// unknown owner that a repository of this space may still import, since nobody can tell that they are not its own. Those of these names
-    /// are counted alone.
+    /// unknown owner that a repository of this space may still import, since nobody can tell that they are not its own; and those of
+    /// <paramref name="assigned"/> to it that this catalogue holds no more, since it owns them all the same. Those of these names are counted alone.
     /// </summary>
-    public ApisToTransfer ToTransferFrom(TeamSpaceId space, Func<RepositoryName, ApiOwner> ownerOf, IReadOnlySet<ApiName> untold)
+    public ApisToTransfer ToTransferFrom(TeamSpaceId space, IReadOnlyCollection<ApiName> assigned, Func<RepositoryName, ApiOwner> ownerOf, IReadOnlySet<ApiName> untold)
     {
-        var held = Entries.Where(entry => entry.MayBelongTo(space, ownerOf)).Select(entry => entry.Name()).ToList();
+        List<ApiName> held =
+        [
+            .. Entries.Where(entry => entry.MayBelongTo(space, ownerOf)).Select(entry => entry.Name()),
+            .. assigned.Where(api => Entries.Named(api) is null),
+        ];
         return new ApisToTransfer(held.Except(untold), held.Count(untold.Contains));
     }
 

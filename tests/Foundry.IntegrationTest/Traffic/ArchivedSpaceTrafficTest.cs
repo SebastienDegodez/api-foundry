@@ -19,13 +19,13 @@ public sealed class ArchivedSpaceTrafficTest
         await using var host = new OtlpHost();
         var journal = host.Service<ISpaceArchiveJournalGateway>();
         var by = new RoleTrace("Nadia", DateTimeOffset.UnixEpoch);
-        await journal.RecordAsync(new RoleDecisionId(Guid.NewGuid()), (held, _) => held.Archive(Payments, new ApisToTransfer([], 0), by), TestContext.Current.CancellationToken);
+        await journal.ArchiveAsync(new RoleDecisionId(Guid.NewGuid()), (held, _) => held.Archive(Payments, new ApisToTransfer([], 0), by), TestContext.Current.CancellationToken);
 
         var http = await ExportAsync(host, PaymentsToken, Session());
         var grpc = await GrpcExports.ExportAsync(host.Receiver.GrpcPort, PaymentsToken, GrpcExports.Framed(Session()));
         var other = await ExportAsync(host, ClaimsToken, Session());
         var kept = ReceivedTraffic.Exchanges(host);
-        await journal.RecordAsync(new RoleDecisionId(Guid.NewGuid()), (held, _) => held.Restore(Payments, by), TestContext.Current.CancellationToken);
+        await journal.RestoreAsync(new RoleDecisionId(Guid.NewGuid()), held => held.Restore(Payments, by), TestContext.Current.CancellationToken);
         var restored = await ExportAsync(host, PaymentsToken, Session());
 
         Assert.Equal((401, 16, 200, 200), ((int)http.StatusCode, grpc.GrpcStatus, (int)other.StatusCode, (int)restored.StatusCode));

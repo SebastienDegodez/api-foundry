@@ -41,6 +41,19 @@ public sealed class SpaceRepositories
             .Select(attached => new HeldRepository(attached.Binding().Scope, Configured: false)),
     ];
 
+    /// <summary>The repositories this team space holds by name and owns with other spaces, by name.</summary>
+    public IReadOnlyList<SharedRepository> SharedBy(TeamSpaceId space)
+    {
+        var owners = Owners();
+        return
+        [
+            .. HeldBy(space).Select(held => held.Scope.Repository()).OfType<RepositoryName>()
+                .Select(repository => new SharedRepository(repository, [.. owners.OwnerOf(repository).Teams.Where(team => team != space)]))
+                .Where(shared => shared.With.Count > 0)
+                .OrderBy(shared => shared.Repository.Compared, StringComparer.Ordinal),
+        ];
+    }
+
     /// <summary>The decisions about this team space, the most recent first.</summary>
     public IReadOnlyList<RepositoryDecision> JournalOf(TeamSpaceId space) => decisions.Of(space);
 
@@ -57,29 +70,33 @@ public sealed class SpaceRepositories
     public IReadOnlyList<RepositoryName> RepositoriesEverHeld() => [.. configured.Repositories.Union(decisions.EverAttached.Select(attached => attached.Repository))];
 
     /// <summary>
-    /// The decision that attaches this repository. Refused with <see cref="RepositoryAlreadyAttachedException"/> when the space holds
+    /// The decision that attaches this repository. Refused with <see cref="SpaceArchivedException"/> when the space is archived, with <see cref="RepositoryAlreadyAttachedException"/> when the space holds
     /// it by name, and, unless the person read their names and confirmed, with <see cref="RepositoryAttachedElsewhereException"/>
-    /// when other spaces own it as narrowly, or <see cref="RepositoryCoveredElsewhereException"/> when they would lose its APIs.
+    /// when other spaces own it as narrowly, or <see cref="RepositoryCoveredElsewhereException"/> when they would lose its APIs, then with
+    /// <see cref="RepositoryNotedByArchivedException"/> when archived spaces still note it, since one of them may be restored (A2.2).
     /// </summary>
     public RepositoryDecision Attach(SpaceRepository asked, ConfirmedSpaces confirmed, RepositoryTrace trace)
     {
         var owners = Owners();
+        owners.Archived.RequireOpen(asked.Space);
         if (owners.Name(asked))
         {
             throw new RepositoryAlreadyAttachedException(asked);
         }
 
         RequireConfirmed(asked, confirmed.Missing(owners.OwnerOf(asked.Repository).Teams, asked.Space), owners);
+        RequireReturnsRead(asked, confirmed, owners.OnceRestored());
         return new RepositoryDecision(new RepositoryChange(RepositoryStep.Attachment, asked), trace);
     }
 
     /// <summary>
-    /// The decision that detaches this repository. Refused with <see cref="RepositoryBoundByConfigurationException"/> when the
+    /// The decision that detaches this repository. Refused with <see cref="SpaceArchivedException"/> when the space is archived, with <see cref="RepositoryBoundByConfigurationException"/> when the
     /// settings bind it by name, since they alone take it off, and with <see cref="RepositoryNotAttachedException"/> when nothing
     /// attaches it.
     /// </summary>
     public RepositoryDecision Detach(SpaceRepository asked, RepositoryTrace trace)
     {
+        configured.Archived.RequireOpen(asked.Space);
         if (configured.Name(asked))
         {
             throw new RepositoryBoundByConfigurationException(asked);
@@ -88,6 +105,15 @@ public sealed class SpaceRepositories
         return decisions.InForce.Any(asked.IsThatOf)
             ? new RepositoryDecision(new RepositoryChange(RepositoryStep.Detachment, asked), trace)
             : throw new RepositoryNotAttachedException(asked);
+    }
+
+    private static void RequireReturnsRead(SpaceRepository asked, ConfirmedSpaces confirmed, RepositoryOwners archived)
+    {
+        var unread = confirmed.Missing(archived.OwnerOf(asked.Repository).Teams, asked.Space);
+        if (unread.Count > 0)
+        {
+            throw new RepositoryNotedByArchivedException(unread, archived.Name(asked.Repository));
+        }
     }
 
     private static void RequireConfirmed(SpaceRepository asked, IReadOnlyList<TeamSpaceId> unread, RepositoryOwners owners)

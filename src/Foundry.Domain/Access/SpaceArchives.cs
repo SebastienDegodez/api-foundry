@@ -42,7 +42,7 @@ public sealed class SpaceArchives
             throw new SpaceAlreadyArchivedException(space);
         }
 
-        return owned.Count == 0 ? new SpaceArchiveDecision(new SpaceArchiveChange(SpaceArchiveStep.Archiving, space), trace) : throw new SpaceOwnsApisException(space, owned);
+        return owned.Count == 0 ? new SpaceArchiveDecision(new SpaceArchiveChange(SpaceArchiveStep.Archiving, space), trace) : throw new SpaceOwnsApisException(owned);
     }
 
     /// <summary>The decision that restores this space; refused with <see cref="SpaceNotArchivedException"/> when it is not archived.</summary>

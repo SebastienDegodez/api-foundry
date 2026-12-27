@@ -12,11 +12,7 @@ internal sealed class RolesOfOpenSpaces(IRoleJournalGateway roles, IArchivedSpac
 
     public async Task RecordAsync(TeamSpaceId space, RoleDecisionId id, RoleDecision decision, CancellationToken cancellationToken)
     {
-        if ((await archives.ReadAsync(cancellationToken).ConfigureAwait(false)).Contain(space))
-        {
-            throw new SpaceUnknownException(space);
-        }
-
+        (await archives.ReadAsync(cancellationToken).ConfigureAwait(false)).RequireOpen(space);
         await roles.RecordAsync(space, id, decision, cancellationToken).ConfigureAwait(false);
     }
 }

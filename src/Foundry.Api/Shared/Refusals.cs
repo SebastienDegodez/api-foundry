@@ -245,6 +245,7 @@ internal static class Refusals
         SpaceUnknownException refusal => (404, SpaceUnknownException.Reason, [refusal.Space.Value]),
         SpaceOwnsApisException { Apis: var apis } refusal => (409, refusal.Message, [apis.Told.Count, string.Join(", ", apis.Told.Select(api => api.Value)), apis.Untold]),
         SpaceAlreadyArchivedException refusal => (409, SpaceAlreadyArchivedException.Reason, [refusal.Space.Value]),
+        SpaceArchivedException refusal => (409, SpaceArchivedException.Reason, [refusal.Space.Value]),
         SpaceNotArchivedException refusal => (404, SpaceNotArchivedException.Reason, [refusal.Space.Value]),
         ArchivedSpacesUnreadableException => (503, ArchivedSpacesUnreadableException.Reason, []),
         // The repositories an administrator attaches to a team space (A2.8).
@@ -253,6 +254,7 @@ internal static class Refusals
         RepositoryAlreadyAttachedException => (409, RepositoryAlreadyAttachedException.Reason, []),
         RepositoryAttachedElsewhereException refusal => (409, RepositoryAttachedElsewhereException.Reason, [Names(refusal.Owners)]),
         RepositoryCoveredElsewhereException refusal => (409, RepositoryCoveredElsewhereException.Reason, [Names(refusal.Owners)]),
+        RepositoryNotedByArchivedException refusal => (409, refusal.Message, [Names(refusal.Spaces)]),
         RepositoryBoundByConfigurationException => (409, RepositoryBoundByConfigurationException.Reason, []),
         RepositoryNotAttachedException => (404, RepositoryNotAttachedException.Reason, []),
         TeamRepositoriesUnreadableException => (503, TeamRepositoriesUnreadableException.Reason, []),

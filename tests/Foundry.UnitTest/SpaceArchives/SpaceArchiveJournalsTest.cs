@@ -1,5 +1,6 @@
 using Foundry.Application.Shared;
 using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Access;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -70,7 +71,7 @@ public sealed class SpaceArchiveJournalsTest : IDisposable
                 (held, _) => Task.FromResult(held.Assign(new ApiAssignment(api, space), [], PartnersRead.None, new ApiAssignmentTrace("Nadia", ByNadia.At))), Stop)));
 
             var refused = Assert.Single(refusals, refusal => refusal is not null);
-            Assert.True(refused is SpaceOwnsApisException or AttachedSpaceUnknownException, refused.ToString());
+            Assert.True(refused is SpaceOwnsApisException or SpaceArchivedException, refused.ToString());
             Assert.Equal((await archives.ReadAsync(Stop)).Now().Contain(space), (await assignments.ReadAsync(Stop)).InForce().SpaceOf(api) is null);
         }
 
@@ -132,6 +133,50 @@ public sealed class SpaceArchiveJournalsTest : IDisposable
         Assert.StartsWith("No team space is opened, archived or restored", Assert.Single(told), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task A_journal_of_the_assignments_nobody_can_read_stops_the_archivings_alone_and_is_the_one_named(string mode)
+    {
+        var journal = Replica(mode);
+        await ArchiveAsync(journal, Delivery);
+        await Assignments(mode).AppendAsync("7", (_, _) => Task.FromResult<string?>("{\"id\":\"7\"}"), Stop);
+
+        await Assert.ThrowsAsync<ApiAssignmentsUnreadableException>(() => ArchiveAsync(journal, new TeamSpaceId("stock")));
+        await RestoreAsync(journal, Delivery);
+
+        Assert.Empty((await journal.ReadAsync(Stop)).Now().Spaces);
+        Assert.StartsWith("No team space is archived while the journal of the assignments of the APIs cannot be read", Assert.Single(told), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_file_of_the_assignments_nobody_can_open_stops_the_archivings_alone_and_is_the_one_named()
+    {
+        var journal = Replica("file");
+        await ArchiveAsync(journal, Delivery);
+        File.Delete(Path.Combine(folder, ".access", "api-assignments.jsonl"));
+        File.CreateSymbolicLink(Path.Combine(folder, ".access", "api-assignments.jsonl"), Kept);
+
+        await Assert.ThrowsAsync<ApiAssignmentsUnreadableException>(() => ArchiveAsync(journal, new TeamSpaceId("stock")));
+        await RestoreAsync(journal, Delivery);
+
+        Assert.Empty((await journal.ReadAsync(Stop)).Now().Spaces);
+    }
+
+    // FR-607: a name nobody can tell is withheld from the partners by withholding every text.
+    [Fact]
+    public async Task The_names_given_to_the_spaces_are_unknown_while_nobody_can_tell_which_are_archived()
+    {
+        var journal = Replica("file");
+        await ArchiveAsync(journal, Delivery);
+        var names = new GivenSpaceNames(new SpacesNotArchived(new FileSpaceJournal(folder), journal), told.Add);
+        Assert.Equal([], await names.EverGivenAsync(Stop));
+
+        await File.AppendAllTextAsync(Kept, "{ torn\n", Stop);
+
+        Assert.Null(await names.EverGivenAsync(Stop));
+        Assert.Contains(told, line => line.Contains("the journal of the team spaces cannot be read", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task A_decision_reads_back_as_recorded_and_the_operator_is_told_again_once_the_journal_was_repaired()
     {
@@ -157,11 +202,11 @@ public sealed class SpaceArchiveJournalsTest : IDisposable
 
     private string Kept => Path.Combine(folder, ".access", "space-archives.jsonl");
 
-    private static Task ArchiveAsync(SpaceArchiveJournal journal, TeamSpaceId space, RoleDecisionId? id = null) => journal.RecordAsync(id ?? new RoleDecisionId(Guid.NewGuid()),
+    private static Task ArchiveAsync(SpaceArchiveJournal journal, TeamSpaceId space, RoleDecisionId? id = null) => journal.ArchiveAsync(id ?? new RoleDecisionId(Guid.NewGuid()),
         (held, assigned) => held.Archive(space, new ApisToTransfer(assigned.Names().Where(api => assigned.SpaceOf(api) == space), 0), ByNadia), Stop);
 
     private static Task RestoreAsync(SpaceArchiveJournal journal, TeamSpaceId space) =>
-        journal.RecordAsync(new RoleDecisionId(Guid.NewGuid()), (held, _) => held.Restore(space, ByNadia), Stop);
+        journal.RestoreAsync(new RoleDecisionId(Guid.NewGuid()), held => held.Restore(space, ByNadia), Stop);
 
     private static Task<Exception?> AtOnce(Func<Task> decision) => Task.Run(async () => await Record.ExceptionAsync(decision), Stop);
 

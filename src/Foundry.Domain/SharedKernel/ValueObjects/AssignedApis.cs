@@ -31,6 +31,9 @@ public sealed class AssignedApis
     /// <summary>The APIs assigned to a space that is not archived, by name.</summary>
     public IReadOnlyList<ApiName> Names() => [.. spaces.Keys.Where(api => HolderOf(api) is not null).OrderBy(api => api.Value, StringComparer.Ordinal)];
 
+    /// <summary>The APIs assigned to this space, archived or not, by name.</summary>
+    public IReadOnlyList<ApiName> To(TeamSpaceId space) => [.. spaces.Where(one => one.Value == space).Select(one => one.Key).OrderBy(api => api.Value, StringComparer.Ordinal)];
+
     /// <summary>Whether something here tells an owner other than the repositories do: an assignment, or a space archived.</summary>
     public bool TellOwners => spaces.Count > 0 || archived.Spaces.Count > 0;
 

@@ -17,6 +17,6 @@ public sealed class RestoreTeamSpaceUseCase(ISpaceArchiveJournalGateway journal,
         var space = TeamSpaceId.IsTeamSpace(command.Space) ? new TeamSpaceId(command.Space!) : throw new SpaceIdentifierUnreadableException();
         var trace = new RoleTrace(command.Person, clock.GetUtcNow());
         using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
-        await journal.RecordAsync(command.Id, (archives, _) => archives.Restore(space, trace), budget.Token);
+        await journal.RestoreAsync(command.Id, archives => archives.Restore(space, trace), budget.Token);
     }
 }

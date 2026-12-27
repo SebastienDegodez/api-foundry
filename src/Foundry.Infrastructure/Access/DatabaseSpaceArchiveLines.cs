@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Foundry.Infrastructure.Stores;
 using Foundry.Infrastructure.TeamContext;
 
@@ -6,7 +7,7 @@ namespace Foundry.Infrastructure.Access;
 /// <summary>
 /// The lines of the journal in the database of the instance's state, SQLite or PostgreSQL (A2.2): one row of <c>space_archive_decisions</c> per
 /// decision, holding the very JSON line the file mode appends (<see cref="FileSpaceArchiveLines"/>). One decision at a time for the instance: a
-/// transaction holds the journal of the assignments, then this one, reads both, then appends to it.
+/// transaction holds the journal of the assignments, unless the decision needs none of it, then this one, reads them, then appends to it.
 /// </summary>
 internal sealed class DatabaseSpaceArchiveLines(IStateDatabase database) : ISpaceArchiveLines
 {
@@ -25,14 +26,38 @@ internal sealed class DatabaseSpaceArchiveLines(IStateDatabase database) : ISpac
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         await database.HoldAsync(transaction, PostgresLockKinds.ApiAssignments, string.Empty, cancellationToken).ConfigureAwait(false);
         await database.HoldAsync(transaction, PostgresLockKinds.SpaceArchives, string.Empty, cancellationToken).ConfigureAwait(false);
-        var kept = new KeptArchiveLines(await StateCommands.TextsAsync(connection, transaction, Select, cancellationToken).ConfigureAwait(false),
-            await DatabaseAssignmentLines.LinesAsync(connection, transaction, cancellationToken).ConfigureAwait(false));
-        if (next(kept) is not { } line)
+        var archives = await StateCommands.TextsAsync(connection, transaction, Select, cancellationToken).ConfigureAwait(false);
+        await InsertAsync(transaction, id, next(new KeptArchiveLines(archives, await AssignmentsAsync(transaction, cancellationToken).ConfigureAwait(false))), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task AppendAloneAsync(string id, Func<IReadOnlyList<string>, string?> next, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await database.HoldAsync(transaction, PostgresLockKinds.SpaceArchives, string.Empty, cancellationToken).ConfigureAwait(false);
+        await InsertAsync(transaction, id, next(await StateCommands.TextsAsync(connection, transaction, Select, cancellationToken).ConfigureAwait(false)), cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<IReadOnlyList<string>> AssignmentsAsync(DbTransaction transaction, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await DatabaseAssignmentLines.LinesAsync(transaction.Connection!, transaction, cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbException error)
+        {
+            throw new UnreadAssignmentsException(error);
+        }
+    }
+
+    private static async Task InsertAsync(DbTransaction transaction, string id, string? line, CancellationToken cancellationToken)
+    {
+        if (line is null)
         {
             return;
         }
 
-        await StateCommands.ExecuteAsync(connection, transaction, Insert, cancellationToken, ("@id", id), ("@line", line)).ConfigureAwait(false);
+        await StateCommands.ExecuteAsync(transaction.Connection!, transaction, Insert, cancellationToken, ("@id", id), ("@line", line)).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 }

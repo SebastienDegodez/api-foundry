@@ -59,11 +59,12 @@ public sealed class ApiAssignments
     }
 
     /// <summary>
-    /// The decision that assigns this API to this space alone. Refused with <see cref="ApiAlreadyAssignedException"/> when it is
+    /// The decision that assigns this API to this space alone. Refused with <see cref="SpaceArchivedException"/> when it is archived, with <see cref="ApiAlreadyAssignedException"/> when it is
     /// already, and with <see cref="ApiOpenToPartnersException"/> unless the person read every partner it is open to.
     /// </summary>
     public ApiAssignmentDecision Assign(ApiAssignment asked, IReadOnlyList<NamedPartner> partners, PartnersRead read, ApiAssignmentTrace trace)
     {
+        Archived.RequireOpen(asked.Space);
         if (InForce().SpaceOf(asked.Api) == asked.Space)
         {
             throw new ApiAlreadyAssignedException(asked);
@@ -75,12 +76,13 @@ public sealed class ApiAssignments
 
     /// <summary>
     /// The decision that withdraws this API from the space it is assigned to. Refused with <see cref="ApiNotAssignedException"/> when it
-    /// is assigned to none, and as <see cref="PartnersOnceWithdrawn.RequireRead"/> says unless the person read what becomes of every
+    /// is assigned to none, with <see cref="SpaceArchivedException"/> when that space is archived, and as <see cref="PartnersOnceWithdrawn.RequireRead"/> says unless the person read what becomes of every
     /// partner it is open to.
     /// </summary>
     public ApiAssignmentDecision Withdraw(ApiName api, PartnersOnceWithdrawn partners, PartnersRead read, ApiAssignmentTrace trace)
     {
         var space = InForce().SpaceOf(api) ?? throw new ApiNotAssignedException(api);
+        Archived.RequireOpen(space);
         partners.RequireRead(api, read);
         return new ApiAssignmentDecision(new ApiAssignmentChange(ApiAssignmentStep.Withdrawal, new ApiAssignment(api, space)), trace);
     }

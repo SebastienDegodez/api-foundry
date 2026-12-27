@@ -12,6 +12,7 @@ internal static class ArchivesReplica
     internal const string Route = "/api/admin/archived-team-spaces";
     internal const string Archived = "paiements";
 
+    private const string Repository = "acme/partage-api";
     private const string Joining = "/api/my-join-requests";
 
     internal static Task<(HttpStatusCode Status, JsonElement Body)> ArchiveAsync(this AssignmentsReplica replica, string person = "nadia", string? space = Archived) =>
@@ -37,6 +38,7 @@ internal static class ArchivesReplica
         await replica.SeedClaimsAsync();
         await replica.ClaimedAsync("claire");
         await replica.AsAsync("paul", HttpMethod.Post, Joining, new { space = Archived });
+        await replica.AttachAsync(Archived);
         var before = await replica.SpacesOfAsync("claire");
 
         var (owning, owned) = await replica.ArchiveAsync(space: "checkout");
@@ -57,22 +59,33 @@ internal static class ArchivesReplica
             await replica.SendAsync(HttpMethod.Put, $"/api/admin/team-spaces/{Archived}/roles", AssignmentsReplica.Administrator, new { kind = "person", name = "karim@acme.example", role = "reader" }),
             await replica.SendAsync(HttpMethod.Post, "/api/admin/team-spaces", AssignmentsReplica.Administrator, new { space = Archived, name = "Un autre" }),
             await replica.SendAsync(HttpMethod.Put, $"/api/admin/team-spaces/{Archived}", AssignmentsReplica.Administrator, new { name = "Un autre" }),
+            await replica.AttachAsync(Archived),
+            await replica.SendAsync(HttpMethod.Delete, $"/api/admin/team-spaces/{Archived}/repositories?forge=github&repository={Repository}", AssignmentsReplica.Administrator),
             await replica.ArchiveAsync(),
         };
-        Assert.Equal(["SpaceUnknown", "SpaceUnknown", "SpaceIdentifierTaken", "SpaceUnknown", "SpaceAlreadyArchived"], refusals.Select(refused => Proposals.Refusal(refused.Body)));
+        Assert.Equal(["SpaceArchived", "SpaceArchived", "SpaceIdentifierTaken", "SpaceArchived", "SpaceArchived", "SpaceArchived", "SpaceAlreadyArchived"], refusals.Select(refused => Proposals.Refusal(refused.Body)));
 
         var (_, open) = await replica.SendAsync(HttpMethod.Get, "/api/admin/team-spaces", AssignmentsReplica.Administrator);
         Assert.DoesNotContain(open.GetProperty("spaces").EnumerateArray(), space => space.GetString() == Archived);
         Assert.DoesNotContain(open.GetProperty("names").EnumerateArray(), named => named.GetProperty("space").GetString() == Archived);
+
+        var (noted, asked) = await replica.AttachAsync("checkout");
+        var (attached, _) = await replica.AttachAsync("checkout", Archived);
+        Assert.Equal((HttpStatusCode.Conflict, "RepositoryNotedByArchived", """["paiements"]""", HttpStatusCode.OK),
+            (noted, Proposals.Refusal(asked), asked.GetProperty("parameters").GetRawText(), attached));
 
         var (restored, left) = await replica.ReopenAsync();
         var (twice, late) = await replica.ReopenAsync();
 
         Assert.Equal((HttpStatusCode.OK, "[]", HttpStatusCode.NotFound, "SpaceNotArchived"), (restored, left.GetProperty("spaces").GetRawText(), twice, Proposals.Refusal(late)));
         Assert.Equal((Archived, false, "nadia"), Told(left));
+        Assert.Equal($$"""[{"forge":"github","repository":"{{Repository}}","spaces":["checkout"]}]""", left.GetProperty("shared").GetRawText());
         Assert.Equal(before, await replica.SpacesOfAsync("claire"));
         await replica.ReadsClosedAsync(0, null);
     }
+
+    private static Task<(HttpStatusCode Status, JsonElement Body)> AttachAsync(this AssignmentsReplica replica, string space, params string[] confirmed) =>
+        replica.SendAsync(HttpMethod.Put, $"/api/admin/team-spaces/{space}/repositories", AssignmentsReplica.Administrator, new { forge = "github", repository = Repository, confirmed });
 
     private static (string?, bool, string?) Told(JsonElement list)
     {

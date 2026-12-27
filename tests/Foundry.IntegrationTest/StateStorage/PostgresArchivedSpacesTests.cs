@@ -38,7 +38,7 @@ public sealed class PostgresArchivedSpacesTests(PostgresServer postgres) : IClas
             var refusals = await Task.WhenAll(AtOnce(() => ArchiveAsync(first, contested)), AtOnce(() => second.Services.GetRequiredService<IAssignmentJournalGateway>().RecordAsync(
                 new ApiAssignmentDecisionId(Guid.NewGuid()), (held, _) => Task.FromResult(held.Assign(new ApiAssignment(api, contested), [], PartnersRead.None, new ApiAssignmentTrace("Nadia", By.At))), Stop)));
             var refused = Assert.Single(refusals, refusal => refusal is not null);
-            Assert.True(refused is SpaceOwnsApisException or AttachedSpaceUnknownException, refused.ToString());
+            Assert.True(refused is SpaceOwnsApisException or SpaceArchivedException, refused.ToString());
             var archived = (await second.Services.GetRequiredService<IKeptSpaceArchivesGateway>().ReadAsync(Stop)).Now().Contain(contested);
             Assert.Equal(archived, (await first.Services.GetRequiredService<IKeptAssignmentsGateway>().ReadAsync(Stop)).InForce().SpaceOf(api) is null);
         }
@@ -56,7 +56,7 @@ public sealed class PostgresArchivedSpacesTests(PostgresServer postgres) : IClas
 
     private static RoleTrace By => new("Nadia", new DateTimeOffset(2027, 1, 20, 9, 0, 0, TimeSpan.Zero));
 
-    private static Task ArchiveAsync(AssignmentsReplica replica, TeamSpaceId space) => replica.Services.GetRequiredService<ISpaceArchiveJournalGateway>().RecordAsync(new RoleDecisionId(Guid.NewGuid()),
+    private static Task ArchiveAsync(AssignmentsReplica replica, TeamSpaceId space) => replica.Services.GetRequiredService<ISpaceArchiveJournalGateway>().ArchiveAsync(new RoleDecisionId(Guid.NewGuid()),
         (held, assigned) => held.Archive(space, new ApisToTransfer(assigned.Names().Where(api => assigned.SpaceOf(api) == space), 0), By), Stop);
 
     private static Task<Exception?> AtOnce(Func<Task> decision) => Task.Run(async () => await Record.ExceptionAsync(decision), Stop);

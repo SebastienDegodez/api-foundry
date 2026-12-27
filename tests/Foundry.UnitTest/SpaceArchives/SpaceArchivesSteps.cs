@@ -21,8 +21,12 @@ using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Security;
 using Foundry.Infrastructure.TeamContext;
+using Foundry.SharedKernel.Events;
 using Foundry.UnitTest.ApiDeletions;
+using Foundry.UnitTest.AutomaticMerge;
+using Microsoft.Extensions.DependencyInjection;
 using Reqnroll;
+using Merging = Foundry.Domain.Proposal.AutomaticMerge;
 
 // Bindings of space-archives.feature (A2.2, principle 7), over the ports the modules of the host compose on real files (CatalogueOfTheModules);
 // each person is read from the claims of their identity, with the roles in force when they ask, as a request does.
@@ -41,7 +45,10 @@ public sealed class SpaceArchivesSteps : IDisposable
     private static readonly MessageBundle French = MessageBundle.For(Language.French);
     private static readonly MessageBundle English = MessageBundle.For(Language.English);
 
+    private static readonly ProposalId Awaited = new("7f3a9c2e-api-colis");
+
     private readonly CatalogueOfTheModules host;
+    private readonly ScriptedForge forge = new();
     private ClaimsPrincipal caller = IdentityOf("Nadia");
     private InstanceRights whole = InstanceRights.Undecided;
     private InstanceRights inForce = InstanceRights.Undecided;
@@ -81,6 +88,19 @@ public sealed class SpaceArchivesSteps : IDisposable
         await GiveAsync("Inès", Payments, SpaceRole.Administrator);
     }
 
+    [Given(@"^(?:que )?le catalogue a été lu$")]
+    public Task CatalogueRead() => host.ReadsMicrocksAsync(1);
+
+    [Given(@"^(?:que )?le catalogue n'a pas encore été lu$")]
+    public void CatalogueNeverRead() => File.Delete(Path.Combine(Folder, ".catalogue", "internal.json"));
+
+    [Given(@"^(?:que )?Microcks n'a plus (\S+)$")]
+    public async Task Lost(string api)
+    {
+        host.Loses(api);
+        await host.ReadsMicrocksAsync(1);
+    }
+
     [Given(@"^(\S+), importée de (\S+?)( et privée| et ouverte à Lumen Bank|)$")]
     [When(@"^Microcks importe (\S+) de (\S+?)()$")]
     public async Task Imported(string api, string repository, string then)
@@ -101,7 +121,17 @@ public sealed class SpaceArchivesSteps : IDisposable
     }
 
     [Given(@"^(?:que )?Nadia affecte (\S+) à (\S+)$")]
+    [When(@"^Nadia affecte (\S+) à (\S+)$")]
     public Task Assigned(string api, string space) => AsAsync("Nadia", () => AssignAsync(api, space));
+
+    [Given(@"^(?:que )?Nadia rattache (\S+) à (\S+)$")]
+    public Task Attached(string repository, string space) => AsAsync("Nadia", () => AttachAsync(repository, space));
+
+    [When(@"^Nadia rattache (\S+) à (\S+) après avoir lu (\S+)$")]
+    public Task AttachedOnceRead(string repository, string space, string read) => AsAsync("Nadia", () => AttachAsync(repository, space, read));
+
+    [Given(@"^(?:que )?Karim peut modifier (\S+) dans livraison$")]
+    public Task GivenARight(string api) => AsAsync("Nadia", () => DecideRightAsync(api, ApiRight.Modify));
 
     [Given(@"^(\S+) (archivé|rétabli) par Nadia$")]
     public async Task Decided(string space, string step)
@@ -117,6 +147,7 @@ public sealed class SpaceArchivesSteps : IDisposable
     public Task Deleted(string api) => AsAsync("Nadia", () => new DeleteApiUseCase(Port<IApiDeletionJournalGateway>(), Port<IDeletableApisGateway>(), host.Clock, Port<IUserAuthorization>())
         .HandleAsync(new DeleteApiCommand(new ApiDeletionDecisionId(Guid.NewGuid()), api, Slugs, "Nadia"), Token));
 
+    [Given(@"^(?:que )?Nadia restaure (\S+)$")]
     [When(@"^Nadia restaure (\S+)$")]
     public Task RestoresApi(string api) => AsAsync("Nadia", () => new RestoreApiUseCase(Port<IApiDeletionJournalGateway>(), Port<IDeletableApisGateway>(), host.Clock, Port<IUserAuthorization>())
         .HandleAsync(new RestoreApiCommand(new ApiDeletionDecisionId(Guid.NewGuid()), api, Slugs, "Nadia"), Token));
@@ -131,6 +162,14 @@ public sealed class SpaceArchivesSteps : IDisposable
     [Given(@"^(?:que )?Karim a revendiqué (\S+) pour livraison$")]
     public Task Claimed(string api) => AsAsync("Karim", () => new ClaimApiUseCase(Port<IApiClaimJournalGateway>(), Sources, host.Clock, Port<IUserAuthorization>())
         .HandleAsync(new ClaimApiCommand(new ApiClaimId(Guid.NewGuid()), new TeamSpaceId(Delivery), new ApiName(api)), Token));
+
+    [Given(@"^(?:que )?Nadia valide la revendication de (\S+)$")]
+    public Task Validated(string api) => AsAsync("Nadia", async () =>
+    {
+        var claim = Assert.Single((await WaitingClaimsAsync()).Claims, waiting => waiting.Api == api);
+        await new ValidateApiClaimUseCase(Port<IApiClaimJournalGateway>(), Sources, host.Clock, Port<IUserAuthorization>(), new Published(host.Provider))
+            .HandleAsync(new ValidateApiClaimCommand(new ApiAssignmentDecisionId(Guid.NewGuid()), new ApiClaimId(claim.Id), PartnersRead.None), Token);
+    });
 
     [Given(@"^(?:que )?pendant l'archivage, Nadia (affecte|rattache) (\S+) à livraison$")]
     public void Meanwhile(string what, string subject) => meanwhile = () => what == "affecte" ? AssignAsync(subject, Delivery) : AttachAsync(subject, Delivery);
@@ -149,14 +188,42 @@ public sealed class SpaceArchivesSteps : IDisposable
         await Told(api);
     }
 
+    [Given(@"^(?:que )?livraison déclare le service (\S+)$")]
+    public async Task Declares(string service)
+    {
+        await WriteAsync("services.yaml", $"services: [{service}]");
+        await ToldOfTheService(service);
+    }
+
+    [Given(@"^une pull request de livraison dont la fusion automatique attend GitHub$")]
+    public async Task AwaitsItsMerge()
+    {
+        await WriteAsync("config.yaml", "confidenceThreshold: 0.90\nautoAccept: true\nautoMerge: true\nrepositories: { github: [acme/livraison-api] }");
+        await Port<IProposalRepository>().SaveAsync(Foundry.Domain.Proposal.Proposal.Submit(Awaited, new TeamSpaceId(Delivery), new ProposedContent(
+            new ProposalSubject(ApiIdentity.Of("api-colis", "1.4.0"), new FileStem("api-colis-1.4.0")), new ProposedFiles([new ProposedFile("examples/api-colis.examples.yaml", "kind: APIExamples")]), new CoverageReport([])),
+            [ReviewItem.Pending(new ReviewItemKey(new OperationKey("GET /colis"), new ItemName("colis")), new Provenance("nominal"))]), Token);
+        var merge = Merging.Awaiting(Awaited, new TeamSpaceId(Delivery), PullRequest, host.Clock.Now);
+        merge.RequestMerge();
+        await Port<IAutomaticMergeRepository>().SaveAsync(merge, Token);
+        forge.Reports("7", MergeReadiness.Waiting, "c0ffee7", "");
+        await RetriesAsync();
+        Assert.Equal((1, MergeState.Merging), (forge.StatusReads, (await MergeAsync()).State));
+    }
+
+    [When(@"^Foundry relance les fusions en attente, GitHub disant la pull request prête$")]
+    public Task Retries()
+    {
+        forge.Reports("7", MergeReadiness.Ready, "c0ffee7", "");
+        return RetriesAsync();
+    }
+
     [Given(@"^une pull request ouverte par livraison$")]
     public async Task Opened()
     {
         await Port<IDeliveredExamplesJournalGateway>().RecordAsync(new TeamSpaceId(Delivery), new ExamplePullRequestOpened(
             new DeliveredExample(new ExampleSubject(ApiIdentity.Of("api-colis", "1.4.0"), new ReviewItemKey(new OperationKey("GET /soldes"), new ItemName("solde"))),
                 new ExampleReview(new ExampleProduction("nominal", new ValueOrigins([OriginKind.Contract])), new Reviewer("Karim"))),
-            new PullRequestOpening(new PullRequestLocation(new PullRequestBranches(RepositoryBranch.Of(Forge.GitHub, "acme/livraison-api", "main"), new BranchName("foundry/7")),
-                new Uri("https://github.example/acme/livraison-api/pull/7"), new PullRequestPin("7", new MergeCommit("c0ffee7"))), host.Clock.Now)), Token);
+            new PullRequestOpening(PullRequest, host.Clock.Now)), Token);
         await Followed();
     }
 
@@ -192,6 +259,19 @@ public sealed class SpaceArchivesSteps : IDisposable
     [When(@"^Nadia tente de rattacher (\S+) à (\S+)$")]
     public Task TriesToAttach(string repository, string space) => TryAsync("Nadia", () => AttachAsync(repository, space));
 
+    [When(@"^Nadia tente de détacher (\S+) de (\S+)$")]
+    public Task TriesToDetach(string repository, string space) => TryAsync("Nadia", () => new DetachRepositoryUseCase(
+        Port<IRepositoryJournalGateway>(), Port<IPartnerAccess>(), host.Clock, Port<IUserAuthorization>())
+        .HandleAsync(new DetachRepositoryCommand(new RepositoryDecisionId(Guid.NewGuid()), new TypedRepository(space, "github", repository), LossesRead.None, "Nadia"), Token));
+
+    [When(@"^Nadia tente de retirer le droit de Karim sur (\S+) dans livraison$")]
+    public Task TriesToWithdrawTheRight(string api) => TryAsync("Nadia", () => DecideRightAsync(api, null));
+
+    [When(@"^Nadia tente de retirer (\S+) à l'espace auquel elle est affectée$")]
+    public Task TriesToWithdraw(string api) => TryAsync("Nadia", () => new WithdrawApiAssignmentUseCase(
+        Port<IAssignmentJournalGateway>(), Port<IAssignmentSources>(), host.Clock, Port<IUserAuthorization>(), new Published(host.Provider))
+        .HandleAsync(new WithdrawApiAssignmentCommand(new ApiAssignmentDecisionId(Guid.NewGuid()), api, PartnersRead.None, "Nadia"), Token));
+
     [When(@"^Nadia tente d'affecter (\S+) à (\S+)$")]
     public Task TriesToAssign(string api, string space) => TryAsync("Nadia", () => AssignAsync(api, space));
 
@@ -199,10 +279,10 @@ public sealed class SpaceArchivesSteps : IDisposable
     public Task TriesToJoin() => TryAsync("Claire", () => new AskToJoinUseCase(Port<IJoinRequestJournalGateway>(), Port<IJoinableSpaces>(), SignedIn, host.Clock, Port<IUserAuthorization>())
         .HandleAsync(new AskToJoinCommand(new JoinRequestId(Guid.NewGuid()), new TeamSpaceId(Delivery)), Token));
 
-    [When(@"^le journal des archivages devient illisible$")]
-    public Task Damaged()
+    [When(@"^le journal des (archivages|affectations) devient illisible$")]
+    public Task Damaged(string which)
     {
-        var journal = Path.Combine(Folder, ".access", "space-archives.jsonl");
+        var journal = Path.Combine(Folder, ".access", which == "archivages" ? "space-archives.jsonl" : "api-assignments.jsonl");
         Directory.CreateDirectory(Path.GetDirectoryName(journal)!);
         return File.AppendAllTextAsync(journal, """{"id":"7","step":"frozen"}""" + "\n", Token);
     }
@@ -247,14 +327,33 @@ public sealed class SpaceArchivesSteps : IDisposable
     [Then(@"^elle est refusée, faute d'administrer l'instance$")]
     public void NotAnAdministrator() => Assert.IsType<NotAnAdministratorException>(refusal);
 
-    [Then(@"^elle est refusée, l'espace étant inconnu$")]
-    public void UnknownSpace() => Assert.IsType<AttachedSpaceUnknownException>(refusal);
-
     [Then(@"^(\S+) est sans propriétaire$")]
     public async Task NoOwner(string api) => Assert.True((await OwnerAsync(api)).IsCommon());
 
     [Then(@"^(\S+) appartient à (\S+)$")]
     public async Task Belongs(string api, string space) => Assert.Equal(ApiOwner.Of([new TeamSpaceId(space)]), await OwnerAsync(api));
+
+    [Then(@"^(\S+) appartient à livraison et à paiements$")]
+    public async Task BelongsToBoth(string api) => Assert.Equal(ApiOwner.Of([new TeamSpaceId(Delivery), new TeamSpaceId(Payments)]), await OwnerAsync(api));
+
+    [Then(@"^Nadia lit que livraison partage (\S+) avec (\S+)$")]
+    public async Task Shares(string repository, string with)
+    {
+        var shared = Assert.Single((await SharedAsync()).Repositories!);
+        Assert.Equal(("github", repository, with), (shared.Forge, shared.Repository, Assert.Single(shared.Spaces)));
+    }
+
+    [Then(@"^Nadia lit que livraison ne partage aucun dépôt$")]
+    public async Task SharesNone() => Assert.Equal([], (await SharedAsync()).Repositories);
+
+    [Then(@"^livraison a pour dépôt (\S+)$")]
+    public async Task Holds(string repository) => Assert.Equal([repository], (await Port<IRepositoryJournalGateway>().ReadAsync(Token)).HeldBy(new TeamSpaceId(Delivery)).Select(held => held.Scope.Pattern));
+
+    [Then(@"^Karim peut encore modifier (\S+) dans livraison$")]
+    public async Task StillModifies(string api) => Assert.Equal([(new ApiName(api), ApiRight.Modify)], (await RightsInForceAsync()).Select(right => (right.Change.On.Api, right.Change.Right.To!.Value)));
+
+    [Then(@"^livraison ne donne plus aucun droit sur (\S+)$")]
+    public async Task GivesNoRight(string api) => Assert.DoesNotContain(await RightsInForceAsync(), right => right.Change.On.Api == new ApiName(api));
 
     [Then(@"^livraison ne reçoit aucune pull request$")]
     public async Task BoundToNothing() =>
@@ -286,8 +385,7 @@ public sealed class SpaceArchivesSteps : IDisposable
     public async Task NoLongerClosed() => Assert.Empty(await ClosedClaimsAsync("Karim", "api-stock"));
 
     [Then(@"^Nadia n'a aucune revendication à valider$")]
-    public async Task NoClaim() => Assert.Empty((await AsAsync("Nadia", () =>
-        new ListApiClaimsUseCase(Port<IKeptApiClaimsGateway>(), Sources, Port<IUserAuthorization>()).HandleAsync(new ListApiClaimsQuery(), Token))).Claims);
+    public async Task NoClaim() => Assert.Empty((await AsAsync("Nadia", WaitingClaimsAsync)).Claims);
 
     [Then(@"^Karim peut revendiquer (\S+) pour livraison$")]
     public async Task MayClaim(string api) => Assert.Equal(new ApiClaimViewModel(true, false, null), await AsAsync("Karim", () =>
@@ -335,6 +433,22 @@ public sealed class SpaceArchivesSteps : IDisposable
     [Then(@"^la pull request de livraison est toujours notée$")]
     public async Task StillNoted() => Assert.Equal([new TeamSpaceId(Delivery)], await Port<IDeliveredExamplesJournalGateway>().TeamSpacesAsync(Token));
 
+    [Then(@"^personne n'est averti pour le service (\S+)$")]
+    public async Task NobodyToldOfTheService(string service) => Assert.Empty(await TeamsOfAsync(service));
+
+    [Then(@"^livraison est averti pour le service (\S+)$")]
+    public async Task ToldOfTheService(string service) => Assert.Equal([new TeamSpaceId(Delivery)], await TeamsOfAsync(service));
+
+    [Then(@"^la fusion automatique est arrêtée, le dépôt n'étant plus à livraison$")]
+    public async Task MergeStopped() => Assert.Equal((MergeState.Stopped, MergeStopCause.NotTeamRepository), ((await MergeAsync()).State, (await MergeAsync()).Outcome.Cause));
+
+    [Then(@"^GitHub n'a fusionné aucune pull request$")]
+    public async Task NothingMerged()
+    {
+        Assert.Empty(forge.MergedHeads);
+        Assert.Equal((1, MergeState.Stopped), (forge.StatusReads, (await MergeAsync()).State));
+    }
+
     [Then(@"^personne ne lit son espace$")]
     public Task NobodyReads() => Assert.ThrowsAsync<ArchivedSpacesUnreadableException>(() => SpacesOfAsync("Karim"));
 
@@ -342,6 +456,10 @@ public sealed class SpaceArchivesSteps : IDisposable
     public async Task OwnerUnread(string api) => Assert.True((await OwnerAsync(api)).IsUnknown());
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private static PullRequestLocation PullRequest => new(
+        new PullRequestBranches(RepositoryBranch.Of(Forge.GitHub, "acme/livraison-api", "main"), new BranchName("foundry/7")),
+        new Uri("https://github.example/acme/livraison-api/pull/7"), new PullRequestPin("7", new MergeCommit("c0ffee7")));
 
     private static RoleDecisionId NewId() => new(Guid.NewGuid());
 
@@ -356,6 +474,8 @@ public sealed class SpaceArchivesSteps : IDisposable
         SpaceOwnsApisException { Apis: var apis } => language.Text("ui.refusal." + refused.Message, apis.Told.Count, string.Join(", ", apis.Told.Select(api => api.Value)), apis.Untold),
         SpaceAlreadyArchivedException already => language.Text("ui.refusal." + refused.Message, already.Space.Value),
         SpaceNotArchivedException not => language.Text("ui.refusal." + refused.Message, not.Space.Value),
+        SpaceArchivedException archived => language.Text("ui.refusal." + refused.Message, archived.Space.Value),
+        RepositoryNotedByArchivedException noted => language.Text("ui.refusal." + refused.Message, string.Join(", ", noted.Spaces.Select(space => space.Value))),
         SpaceUnknownException unknown => language.Text("ui.refusal." + refused.Message, unknown.Space.Value),
         null => "(aucun refus)",
         _ => language.Text("ui.refusal." + refused.Message),
@@ -409,11 +529,36 @@ public sealed class SpaceArchivesSteps : IDisposable
     private Task GiveAsync(string person, string space, SpaceRole role) =>
         Port<DecideSpaceRoleUseCase>().HandleAsync(new DecideSpaceRoleCommand(NewId(), new TeamSpaceId(space), new RoleChoice(PersonEmail.Named(AddressOf(person))!, role), "Nadia"), Token);
 
-    private Task AttachAsync(string repository, string space) => new AttachRepositoryUseCase(Port<IRepositoryJournalGateway>(), Port<IKnownTeamSpaces>(), host.Clock, Port<IUserAuthorization>())
-        .HandleAsync(new AttachRepositoryCommand(new RepositoryDecisionId(Guid.NewGuid()), new TypedRepository(space, "github", repository), new ConfirmedSpaces([]), "Nadia"), Token);
+    private Task DecideRightAsync(string api, ApiRight? right) => Port<DecideApiRightUseCase>().HandleAsync(new DecideApiRightCommand(
+        NewId(), new TeamSpaceId(Delivery), new ApiRightChoice(new HeldApi(PersonEmail.Named(AddressOf("Karim"))!, new ApiName(api)), right), "Nadia"), Token);
+
+    private async Task<IReadOnlyList<ApiRightDecision>> RightsInForceAsync() => (await Port<IApiRightJournalGateway>().ReadAsync(new TeamSpaceId(Delivery), Token)).InForce();
+
+    private async Task WriteAsync(string file, string text)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(Folder, "teams", Delivery, ".foundry")).FullName;
+        await File.WriteAllTextAsync(Path.Combine(folder, file), text + "\n", Token);
+    }
+
+    private async Task<IReadOnlyList<TeamSpaceId>> TeamsOfAsync(string service) => (await Port<IConsumerTeamsGateway>().DeclaredAsync(Token)).TeamsDeclaring(new ServiceName(service));
+
+    private Task RetriesAsync() => new MergeAutomaticallyUseCase(
+        Port<IProposalRepository>(), new MergesOnForge(Port<IAutomaticMergeRepository>(), forge), Port<IMergeSources>(), Port<IDecisionJournals>(), Port<ProposalLocks>())
+        .HandleAsync(new RetryAutomaticMergesCommand(PassId.New()), Token);
+
+    private async Task<MergeStatus> MergeAsync() => (await Port<IAutomaticMergeRepository>().FindAsync(Awaited, new TeamSpaceId(Delivery), Token))!.Status();
+
+    private Task<ApiClaimsViewModel> WaitingClaimsAsync() =>
+        new ListApiClaimsUseCase(Port<IKeptApiClaimsGateway>(), Sources, Port<IUserAuthorization>()).HandleAsync(new ListApiClaimsQuery(), Token);
+
+    private Task<SharedRepositoriesViewModel> SharedAsync() =>
+        AsAsync("Nadia", () => Port<ListSharedRepositoriesUseCase>().HandleAsync(new ListSharedRepositoriesQuery(new TeamSpaceId(Delivery)), Token));
+
+    private Task AttachAsync(string repository, string space, params string[] read) => new AttachRepositoryUseCase(Port<IRepositoryJournalGateway>(), Port<IKnownTeamSpaces>(), host.Clock, Port<IUserAuthorization>())
+        .HandleAsync(new AttachRepositoryCommand(new RepositoryDecisionId(Guid.NewGuid()), new TypedRepository(space, "github", repository), new ConfirmedSpaces([.. read.Select(one => new TeamSpaceId(one))]), "Nadia"), Token);
 
     private Task AssignAsync(string api, string space) => new AssignApiUseCase(
-        Port<IAssignmentJournalGateway>(), Port<IAssignmentSources>(), host.Clock, Port<IUserAuthorization>(), new Silent())
+        Port<IAssignmentJournalGateway>(), Port<IAssignmentSources>(), host.Clock, Port<IUserAuthorization>(), new Published(host.Provider))
         .HandleAsync(new AssignApiCommand(new ApiAssignmentDecisionId(Guid.NewGuid()), api, space, new PartnersRead([]), "Nadia"), Token);
 
     private async Task<ApiOwner> OwnerAsync(string api) => (await Port<IKeptCatalogueGateway>().ReadAsync(Token))!.Entries.Named(new ApiName(api))!.Import.Owner;
@@ -456,8 +601,16 @@ public sealed class SpaceArchivesSteps : IDisposable
         }
     }
 
-    private sealed class Silent : Foundry.SharedKernel.Events.IDomainEventPublisher
+    /// <summary>What a decision publishes, handled as the modules wire it.</summary>
+    private sealed class Published(IServiceProvider modules) : IDomainEventPublisher
     {
-        public Task PublishAsync<TEvent>(TEvent domainEvent, CancellationToken cancellationToken) where TEvent : Foundry.SharedKernel.Events.IDomainEvent => Task.CompletedTask;
+        public async Task PublishAsync<TEvent>(TEvent domainEvent, CancellationToken cancellationToken) where TEvent : IDomainEvent
+        {
+            await using var scope = modules.CreateAsyncScope();
+            foreach (var handler in scope.ServiceProvider.GetServices<IDomainEventHandler<TEvent>>())
+            {
+                await handler.HandleAsync(domainEvent, cancellationToken);
+            }
+        }
     }
 }

@@ -22,6 +22,13 @@ public sealed class SpaceRegister
     public IReadOnlyList<TeamSpaceId> Spaces =>
         [.. entries.Spaces.Concat(others.BornElsewhere).Distinct().Where(space => !others.Archived.Contain(space)).OrderBy(space => space.Value, StringComparer.Ordinal)];
 
+    /// <summary>Whether a space bears this identifier; refused with <see cref="SpaceArchivedException"/> when it is archived, since nothing is decided in it.</summary>
+    public bool Know(TeamSpaceId space)
+    {
+        others.Archived.RequireOpen(space);
+        return Spaces.Contains(space);
+    }
+
     /// <summary>The entries of the journal this Foundry does not apply.</summary>
     public IReadOnlyList<UnappliedSpaceEntry> Unapplied => entries.Unapplied;
 
@@ -59,11 +66,11 @@ public sealed class SpaceRegister
 
     /// <summary>
     /// The decision that gives this space its name, no decision when it has it already; refused with
-    /// <see cref="SpaceUnknownException"/> when no space has its identifier, or when it is archived.
+    /// <see cref="SpaceUnknownException"/> when no space has its identifier, and as <see cref="Know"/> says.
     /// </summary>
     public SpaceDecision? Rename(NamedSpace space, RoleTrace trace)
     {
-        if (!Spaces.Contains(space.Space))
+        if (!Know(space.Space))
         {
             throw new SpaceUnknownException(space.Space);
         }

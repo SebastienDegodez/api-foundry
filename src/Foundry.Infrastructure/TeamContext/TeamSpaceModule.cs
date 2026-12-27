@@ -116,6 +116,7 @@ public static class TeamSpaceModule
             provider.GetRequiredService<IRepositoryJournalGateway>(), provider.GetRequiredService<IPartnerAccess>(), provider.GetService<TimeProvider>() ?? TimeProvider.System,
             provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton<ListSpaceRepositoriesUseCase>();
+        services.TryAddSingleton<ListSharedRepositoriesUseCase>();
 
         // The APIs an administrator assigns to a team space (A4.1). Scoped: they publish their decision through the scoped publisher.
         services.TryAddSingleton<IAssignmentSources>(provider => new AssignmentSources(

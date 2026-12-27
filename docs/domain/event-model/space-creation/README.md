@@ -69,6 +69,7 @@ Context: Access. Trigger: `PUT /api/admin/team-spaces/{space}`, body `{ "name": 
 | State change | Journal | `ISpaceJournalGateway.Record` | `SpaceDecision`, as above |
 | Refusal | Exception | `NotAnAdministrator` (403) | anyone else, whatever the space |
 | Refusal | Exception | `SpaceUnknown` (404, new) | Foundry knows no such space |
+| Refusal | Exception | `SpaceArchived` (409) | the space is [archived](../space-archives/README.md) |
 | Refusal | Exception | `SpaceIdentifierUnreadable`, `SpaceNameUnreadable` (422) | as above |
 
 Rules:

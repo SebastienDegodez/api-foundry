@@ -40,8 +40,6 @@ public static class AccessModule
         services.TryAddSingleton(provider => new DecideApiRightUseCase(
             provider.GetRequiredService<IApiRightJournalGateway>(), provider.GetRequiredService<ISpaceApis>(), provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<IUserAuthorization>()));
-        // An API assigned to another space, or withdrawn from it, takes with it the rights given on it alone (A4.1).
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IDomainEventHandler<ApiAssignmentDecided>, WithdrawReassignedApiRightsHandler>());
         services.TryAddSingleton(provider => new ListApiRightsUseCase(
             provider.GetRequiredService<IKeptApiRightsGateway>(), provider.GetRequiredService<ISpaceApis>(), provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton(provider => new ExplainApiRightsUseCase(
@@ -245,8 +243,7 @@ public static class AccessModule
             services.TryAddSingleton<IRoleJournalGateway>(provider => new RolesOfOpenSpaces(provider.GetRequiredService<DatabaseRoleJournal>(), provider.GetRequiredService<IArchivedSpaces>()));
             services.TryAddSingleton<IKeptRolesGateway>(provider => provider.GetRequiredService<DatabaseRoleJournal>());
             services.TryAddSingleton(provider => new DatabaseApiRightJournal(provider.GetRequiredService<IStateDatabase>()));
-            services.TryAddSingleton<IApiRightJournalGateway>(provider => provider.GetRequiredService<DatabaseApiRightJournal>());
-            services.TryAddSingleton<IKeptApiRightsGateway>(provider => provider.GetRequiredService<DatabaseApiRightJournal>());
+            AddApiRights<DatabaseApiRightJournal>(services);
             services.TryAddSingleton<IJoinRequestLines>(provider => new DatabaseJoinRequestLines(provider.GetRequiredService<IStateDatabase>()));
             services.TryAddSingleton<IForgeTrustLines>(provider => new DatabaseForgeTrustLines(provider.GetRequiredService<IStateDatabase>()));
             services.TryAddSingleton<IStateSpaces>(provider => new DatabaseStateSpaces(provider.GetRequiredService<IStateDatabase>()));
@@ -257,10 +254,21 @@ public static class AccessModule
         services.TryAddSingleton<IRoleJournalGateway>(provider => new RolesOfOpenSpaces(provider.GetRequiredService<FileRoleJournal>(), provider.GetRequiredService<IArchivedSpaces>()));
         services.TryAddSingleton<IKeptRolesGateway>(provider => provider.GetRequiredService<FileRoleJournal>());
         services.TryAddSingleton(_ => new FileApiRightJournal(StoresModule.DecisionsDirectoryOf(configuration)));
-        services.TryAddSingleton<IApiRightJournalGateway>(provider => provider.GetRequiredService<FileApiRightJournal>());
-        services.TryAddSingleton<IKeptApiRightsGateway>(provider => provider.GetRequiredService<FileApiRightJournal>());
+        AddApiRights<FileApiRightJournal>(services);
         services.TryAddSingleton<IJoinRequestLines>(provider => new FileJoinRequestLines(StoresModule.DecisionsDirectoryOf(configuration), provider.GetRequiredService<FileRoleJournal>()));
         services.TryAddSingleton<IForgeTrustLines>(_ => new FileForgeTrustLines(StoresModule.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IStateSpaces>(_ => new FileStateSpaces(StoresModule.DecisionsDirectoryOf(configuration)));
+    }
+
+    /// <summary>
+    /// The rights on single APIs kept in this journal: a person decides none in a space archived (A2.2), while an API assigned to another space,
+    /// or withdrawn from it, takes with it those given on it alone, wherever they are (A4.1).
+    /// </summary>
+    private static void AddApiRights<TJournal>(IServiceCollection services) where TJournal : class, IApiRightJournalGateway, IKeptApiRightsGateway
+    {
+        services.TryAddSingleton<IApiRightJournalGateway>(provider => new ApiRightsOfOpenSpaces(provider.GetRequiredService<TJournal>(), provider.GetRequiredService<IArchivedSpaces>()));
+        services.TryAddSingleton<IKeptApiRightsGateway>(provider => provider.GetRequiredService<TJournal>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IDomainEventHandler<ApiAssignmentDecided>, WithdrawReassignedApiRightsHandler>(provider =>
+            new WithdrawReassignedApiRightsHandler(provider.GetRequiredService<IKeptApiRightsGateway>(), provider.GetRequiredService<TJournal>(), provider.GetRequiredService<ISpaceApis>())));
     }
 }

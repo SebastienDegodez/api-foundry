@@ -9,8 +9,9 @@ namespace Foundry.Application.Shared;
 public interface IApisToTransfer
 {
     /// <summary>
-    /// What the catalogue holds now, which tells the APIs of any space to an administrator of these teams; none before the first pass, and
-    /// never one deleted. Fails when the repositories of the spaces cannot be read: a space is not archived on a doubt.
+    /// What the catalogue holds now, which tells the APIs of any space to an administrator of these teams, those assigned to it that the last
+    /// pass did not find included, never one deleted. A space is not archived on a doubt: it fails with the refusal of the Catalogue
+    /// <c>CatalogueNotReadYet</c> before the first pass, and when the repositories of the spaces cannot be read.
     /// </summary>
     Task<SpaceHoldings> ReadAsync(IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken);
 }

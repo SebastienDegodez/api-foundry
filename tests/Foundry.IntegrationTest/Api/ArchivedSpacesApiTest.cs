@@ -126,10 +126,10 @@ public sealed class ArchivedSpacesApiTest : IDisposable
         var by = new RoleTrace("Nadia", clock.GetUtcNow());
 
         var before = await host.WithAsync(token, HttpMethod.Get, "/api/portal/catalogue");
-        await journal.RecordAsync(new RoleDecisionId(Guid.NewGuid()), (held, _) => held.Archive(new TeamSpaceId(space), new ApisToTransfer([], 0), by), Token);
+        await journal.ArchiveAsync(new RoleDecisionId(Guid.NewGuid()), (held, _) => held.Archive(new TeamSpaceId(space), new ApisToTransfer([], 0), by), Token);
         var read = await host.WithAsync(token, HttpMethod.Get, "/api/portal/catalogue");
         var proposed = await host.WithAsync(token, HttpMethod.Post, "/api/proposals/p-1/pull-request");
-        await journal.RecordAsync(new RoleDecisionId(Guid.NewGuid()), (held, _) => held.Restore(new TeamSpaceId(space), by), Token);
+        await journal.RestoreAsync(new RoleDecisionId(Guid.NewGuid()), held => held.Restore(new TeamSpaceId(space), by), Token);
         var after = await host.WithAsync(token, HttpMethod.Get, "/api/portal/catalogue");
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (before.Status, after.Status));
@@ -145,11 +145,11 @@ public sealed class ArchivedSpacesApiTest : IDisposable
         var journal = host.Services.GetRequiredService<ISpaceArchiveJournalGateway>();
         var (space, by) = (new TeamSpaceId("livraison"), new RoleTrace("Nadia", DateTimeOffset.UnixEpoch));
         await deliveries.RecordAsync(space, OpenedExample, Token);
-        await journal.RecordAsync(new RoleDecisionId(Guid.NewGuid()), (held, _) => held.Archive(space, new ApisToTransfer([], 0), by), Token);
+        await journal.ArchiveAsync(new RoleDecisionId(Guid.NewGuid()), (held, _) => held.Archive(space, new ApisToTransfer([], 0), by), Token);
 
         await host.FollowAsync();
         var whileArchived = host.Asked;
-        await journal.RecordAsync(new RoleDecisionId(Guid.NewGuid()), (held, _) => held.Restore(space, by), Token);
+        await journal.RestoreAsync(new RoleDecisionId(Guid.NewGuid()), held => held.Restore(space, by), Token);
         await host.FollowAsync();
 
         Assert.Equal((0, 1), (whileArchived, host.Asked));

@@ -184,7 +184,8 @@ public static class CatalogueModule
         services.TryAddSingleton<IApiProvenances>(provider => new CatalogueApiProvenances(provider.GetRequiredService<IKeptCatalogueGateway>()));
         services.TryAddSingleton<IPartnerAccess>(provider => new CataloguePartnerAccess(provider.GetRequiredService<IKeptCatalogueGateway>(),
             provider.GetRequiredService<IKeptPartnerDecisionsGateway>(), provider.GetRequiredService<IPartnerCompaniesGateway>()));
-        services.TryAddSingleton<IApisToTransfer>(provider => new CatalogueApisToTransfer(provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<ITeamSpaceRepositoryOwners>()));
+        services.TryAddSingleton<IApisToTransfer>(provider => new CatalogueApisToTransfer(
+            provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IDeletedApis>(), provider.GetRequiredService<ITeamSpaceRepositoryOwners>()));
         // The APIs of a team space, among which a right on a single API is given (Access, A2.2).
         services.TryAddSingleton<ITeamSpaceApis>(provider => new TeamSpaceApisWithoutDeleted(new TeamSpaceApis(provider.GetRequiredService<IKeptCatalogueGateway>()), provider.GetRequiredService<IDeletedApis>()));
         services.TryAddSingleton(provider => new CatalogueFreshness(provider.GetRequiredService<StalenessThreshold>(), provider.GetRequiredService<TimeProvider>()));

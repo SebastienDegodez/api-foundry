@@ -25,6 +25,6 @@ public sealed class ArchiveTeamSpaceUseCase(
         var trace = new RoleTrace(command.Person, clock.GetUtcNow());
         var owned = await apis.ReadAsync(authorization.TeamSpaces(), cancellationToken);
         using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
-        await journal.RecordAsync(command.Id, (archives, assigned) => archives.Archive(space, owned(space, assigned), trace), budget.Token);
+        await journal.ArchiveAsync(command.Id, (archives, assigned) => archives.Archive(space, owned(space, assigned), trace), budget.Token);
     }
 }
