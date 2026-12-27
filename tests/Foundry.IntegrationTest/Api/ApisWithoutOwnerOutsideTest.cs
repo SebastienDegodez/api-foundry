@@ -15,7 +15,7 @@ namespace Foundry.IntegrationTest.Api;
 /// <summary>
 /// An API that no team owns, from outside the company (A4.2, NFR-P07), through every route a partner or someone signed out has: from the
 /// request after the decision, with no pass of the catalogue in between, each answers as for an API that exists nowhere; and as before
-/// once a space owns it again. In the files of a folder, and in SQLite.
+/// once a space owns it again. So does an API deleted from the catalogue (A2.9), until it is restored. In the files of a folder, and in SQLite.
 /// </summary>
 public sealed class ApisWithoutOwnerOutsideTest : IAsyncLifetime
 {
@@ -23,6 +23,7 @@ public sealed class ApisWithoutOwnerOutsideTest : IAsyncLifetime
     private const string Weather = "api-meteo";
     private const string Nowhere = "api-nulle-part";
     private const string Assignments = "/api/admin/api-assignments";
+    private const string Deletions = "/api/admin/deleted-apis";
 
     private static readonly RSA Key = RSA.Create(2048);
 
@@ -86,12 +87,7 @@ public sealed class ApisWithoutOwnerOutsideTest : IAsyncLifetime
         var (unpublished, _) = await WithdrawAsync(nadia, Weather);
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (withdrawn, unpublished));
-        var closed = await AnswersAsync(marc, PartnerRoutes, Invoices);
-        Assert.Equal(await AnswersAsync(marc, PartnerRoutes, Nowhere), closed);
-        Assert.DoesNotContain(closed, answer => answer.Contains(Invoices, StringComparison.Ordinal));
-        var unseen = await AnswersAsync(nobody, PublicRoutes, Weather);
-        Assert.Equal(await AnswersAsync(nobody, PublicRoutes, Nowhere), unseen);
-        Assert.DoesNotContain(unseen, answer => answer.Contains(Weather, StringComparison.Ordinal));
+        await AnswersAsNowhereAsync(marc, nobody);
 
         await AssignAsync(nadia, Invoices);
         await AssignAsync(nadia, Weather);
@@ -100,8 +96,44 @@ public sealed class ApisWithoutOwnerOutsideTest : IAsyncLifetime
         Assert.Equal(published, await AnswersAsync(nobody, PublicRoutes, Weather));
     }
 
-    [Fact]
-    public async Task While_the_journal_of_the_assignments_cannot_be_read_nothing_is_shown_outside()
+    [Theory]
+    [InlineData("file")]
+    [InlineData("sqlite")]
+    public async Task An_API_deleted_answers_outside_as_one_that_exists_nowhere_until_it_is_restored(string storage)
+    {
+        await StartAsync(storage);
+        using var nadia = Person("Nadia", "foundry-admins");
+        await OpenBothAsync(nadia);
+        using var marc = Bearer(host!, lumen.Bearer());
+        using var nobody = host!.CreateClient();
+        var open = await AnswersAsync(marc, PartnerRoutes, Invoices);
+        var published = await AnswersAsync(nobody, PublicRoutes, Weather);
+
+        using var asked = await nadia.PostAsJsonAsync(Deletions, new { api = Invoices }, Token);
+        var refusal = await asked.Content.ReadFromJsonAsync<JsonElement>(Token);
+        Assert.Equal((HttpStatusCode.Conflict, "DeletedApiReadByPartners", """["Lumen Bank"]"""),
+            (asked.StatusCode, refusal.GetProperty("reason").GetString(), refusal.GetProperty("parameters").GetRawText()));
+        Assert.Equal(open, await AnswersAsync(marc, PartnerRoutes, Invoices));
+
+        using var deleted = await nadia.PostAsJsonAsync(Deletions, new { api = Invoices, confirmed = Lumen }, Token);
+        using var unpublished = await nadia.PostAsJsonAsync(Deletions, new { api = Weather }, Token);
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (deleted.StatusCode, unpublished.StatusCode));
+        await AnswersAsNowhereAsync(marc, nobody);
+        await CatalogueModule.PartnerProjectionPassOf(host!.Services)(PassId.New(), Token);
+        await AnswersAsNowhereAsync(marc, nobody);
+
+        using var unread = await DeleteAsync(nadia, $"{Deletions}?api={Invoices}");
+        using var restored = await DeleteAsync(nadia, $"{Deletions}?api={Invoices}", Lumen);
+        using var back = await DeleteAsync(nadia, $"{Deletions}?api={Weather}");
+        Assert.Equal((HttpStatusCode.Conflict, HttpStatusCode.OK, HttpStatusCode.OK), (unread.StatusCode, restored.StatusCode, back.StatusCode));
+        Assert.Equal(open, await AnswersAsync(marc, PartnerRoutes, Invoices));
+        Assert.Equal(published, await AnswersAsync(nobody, PublicRoutes, Weather));
+    }
+
+    [Theory]
+    [InlineData(".access", "api-assignments.jsonl")]
+    [InlineData(".catalogue", "api-deletions.jsonl")]
+    public async Task While_the_journal_of_the_assignments_or_of_the_deletions_cannot_be_read_nothing_is_shown_outside(string context, string journal)
     {
         await StartAsync("file");
         using var nadia = Person("Nadia", "foundry-admins");
@@ -109,12 +141,9 @@ public sealed class ApisWithoutOwnerOutsideTest : IAsyncLifetime
         using var marc = Bearer(host!, lumen.Bearer());
         using var nobody = host!.CreateClient();
 
-        await File.AppendAllTextAsync(Path.Combine(folder, "decisions", ".access", "api-assignments.jsonl"), "{ torn\n", Token);
+        await File.AppendAllTextAsync(Path.Combine(folder, "decisions", context, journal), "{ torn\n", Token);
 
-        Assert.Equal(await AnswersAsync(marc, PartnerRoutes, Nowhere), await AnswersAsync(marc, PartnerRoutes, Invoices));
-        Assert.Equal(await AnswersAsync(nobody, PublicRoutes, Nowhere), await AnswersAsync(nobody, PublicRoutes, Weather));
-        Assert.DoesNotContain(await AnswersAsync(nobody, PublicRoutes, Nowhere), answer => answer.Contains(Weather, StringComparison.Ordinal));
-        Assert.DoesNotContain(await AnswersAsync(marc, PartnerRoutes, Nowhere), answer => answer.Contains(Invoices, StringComparison.Ordinal));
+        await AnswersAsNowhereAsync(marc, nobody);
     }
 
     [Fact]
@@ -207,6 +236,17 @@ public sealed class ApisWithoutOwnerOutsideTest : IAsyncLifetime
     {
         using var request = new HttpRequestMessage(HttpMethod.Delete, route) { Content = JsonContent.Create(new { confirmed }) };
         return await nadia.SendAsync(request, Token);
+    }
+
+    /// <summary>Neither API is told outside, and what is asked about one is answered as about an API that exists nowhere.</summary>
+    private static async Task AnswersAsNowhereAsync(HttpClient marc, HttpClient nobody)
+    {
+        var closed = await AnswersAsync(marc, PartnerRoutes, Invoices);
+        Assert.Equal(await AnswersAsync(marc, PartnerRoutes, Nowhere), closed);
+        Assert.DoesNotContain(closed, answer => answer.Contains(Invoices, StringComparison.Ordinal));
+        var unseen = await AnswersAsync(nobody, PublicRoutes, Weather);
+        Assert.Equal(await AnswersAsync(nobody, PublicRoutes, Nowhere), unseen);
+        Assert.DoesNotContain(unseen, answer => answer.Contains(Weather, StringComparison.Ordinal));
     }
 
     /// <summary>What each route answers about this API: its status, its headers but the date, and its body, the name asked for left out.</summary>

@@ -1179,7 +1179,7 @@ paths:
   /api/admin/trusted-pipelines:
     get:
       operationId: "TrustedPipelineResource_all"
-      description: "EP-007 (principle 7): the pipelines trusted to read the contract of every API, by API then by repository, the SDK repositories given to Foundry included, and the journal, the most recent decision first. Those of a private API the administrator is not told of are left out. 403 NotAnAdministrator for anyone who does not administer the instance, 403 WebSignInRequired for a personal token, an agent or an identity that does not come from the web page; 503 TrustedPipelinesUnreadable while the journal cannot be read: Foundry then trusts none."
+      description: "EP-007 (principle 7): the pipelines trusted to read the contract of every API, by API then by repository, the SDK repositories given to Foundry included, and the journal, the most recent decision first. Those of a private API the administrator is not told of, and of an API deleted from the catalogue (A2.9), are left out. 403 NotAnAdministrator for anyone who does not administer the instance, 403 WebSignInRequired for a personal token, an agent or an identity that does not come from the web page; 503 TrustedPipelinesUnreadable while the journal cannot be read: Foundry then trusts none."
       responses:
         "200":
           description: "OK"
@@ -1213,6 +1213,194 @@ paths:
           description: "Error answered by the host"
       tags:
         - "access"
+  /api/admin/deleted-apis:
+    get:
+      operationId: "ApiDeletionResource_list"
+      description: "A2.9: the APIs of the catalogue that may be deleted, each with the partner companies that read it; those deleted, the most recent first, each with the version Microcks holds now (null once it holds none), its team spaces (those that owned it when it was deleted, once Microcks holds it no more), and the partner companies that will see it again; and the journal of the decisions, the most recent first. An API private to a team the caller is not in is named nowhere. 403 NotAnAdministrator for anyone who does not administer the instance; 503 while the journal cannot be read."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeletedApis"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "503":
+          description: "DeletedApisUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["DeletedApisUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+    post:
+      operationId: "ApiDeletionResource_delete"
+      description: "A2.9 (principle 7): an administrator of the instance deletes an API from the catalogue, by its name and so in every version, those imported later included, by a decision traced with their name and when. From the next request on it answers everywhere as an API that does not exist. Nothing is written in Microcks. Answers the list as it now is. 409 DeletedApiReadByPartners while confirmed does not give the slug of every partner company that reads it: its parameter names them, separated by a comma and a space; 409 ApiAlreadyDeleted; 404 ApiNotInCatalogue for an API without contract as for one that does not exist; 503 while the journal cannot be read or written."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["api"]
+              properties:
+                api:
+                  type: "string"
+                  example: "api-legacy"
+                confirmed:
+                  type: "array"
+                  description: "The slugs of the partner companies the person read that lose the API."
+                  items:
+                    type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeletedApis"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "404":
+          description: "ApiNotInCatalogue"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotInCatalogue"]
+        "409":
+          description: "ApiAlreadyDeleted, DeletedApiReadByPartners"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiAlreadyDeleted", "DeletedApiReadByPartners"]
+        "503":
+          description: "DeletedApisUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["DeletedApisUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+    delete:
+      operationId: "ApiDeletionResource_restore"
+      description: "A2.9 (principle 7): an administrator of the instance restores an API deleted: from the next request on it is back with its team, its partners, its masks and its visibility. Answers the list as it now is. 409 RestoredApiReadByPartners while confirmed does not give the slug of every partner company that will see it again, named as for a deletion; 404 ApiNotDeleted; 503 while the journal cannot be read or written."
+      parameters:
+        - name: "api"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            example: "api-legacy"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                confirmed:
+                  type: "array"
+                  description: "The slugs of the partner companies the person read that see the API again."
+                  items:
+                    type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeletedApis"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "404":
+          description: "ApiNotDeleted"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotDeleted"]
+        "409":
+          description: "RestoredApiReadByPartners"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["RestoredApiReadByPartners"]
+        "503":
+          description: "DeletedApisUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["DeletedApisUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/my-api-claims:
     get:
       operationId: "ApiClaimResource_mine"
@@ -10346,6 +10534,76 @@ components:
               repository:
                 type: "string"
               authorised:
+                type: "boolean"
+    DeletedApis:
+      type: "object"
+      description: "A2.9: the APIs an administrator may delete, those deleted, and the journal of the deletions and the restorations."
+      required: ["apis", "deleted", "decisions"]
+      properties:
+        apis:
+          type: "array"
+          items:
+            type: "object"
+            required: ["api", "version", "partners"]
+            properties:
+              api:
+                type: "string"
+              version:
+                type: "string"
+              partners:
+                type: "array"
+                items:
+                  type: "object"
+                  required: ["company", "name"]
+                  properties:
+                    company:
+                      type: "string"
+                    name:
+                      type: "string"
+        deleted:
+          type: "array"
+          items:
+            type: "object"
+            required: ["api", "version", "teams", "person", "at", "partners"]
+            properties:
+              api:
+                type: "string"
+              version:
+                type: "string"
+                nullable: true
+              teams:
+                type: "array"
+                items:
+                  type: "string"
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              partners:
+                type: "array"
+                items:
+                  type: "object"
+                  required: ["company", "name"]
+                  properties:
+                    company:
+                      type: "string"
+                    name:
+                      type: "string"
+        decisions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["person", "at", "api", "deleted"]
+            properties:
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              api:
+                type: "string"
+              deleted:
                 type: "boolean"
     ApiClaimStanding:
       type: "object"

@@ -81,7 +81,8 @@ public static class ClientGenerationModule
         services.TryAddSingleton<InitialiseSdkRepositoryUseCase>();
         services.AddSdkRegeneration(configuration);
         services.TryAddSingleton<GiveSdkRepositoryUseCase>();
-        services.TryAddSingleton<ListSdkRepositoriesUseCase>();
+        services.TryAddSingleton(provider => new ListSdkRepositoriesUseCase(provider.GetRequiredService<IUserAuthorization>(),
+            new SdkRepositoriesWithoutDeleted(provider.GetRequiredService<ISdkRepositoriesGateway>(), provider.GetRequiredService<IDeletedApis>())));
         // The tab alone reads the states kept for a few minutes; the commands and the regeneration ask the forge.
         services.TryAddSingleton(provider => new ReadApiSdkRepositoriesUseCase(
             provider.GetRequiredService<ISdkRepositoriesGateway>(), provider.GetRequiredService<ISdkApiSightingsGateway>(), provider.GetRequiredService<IUserAuthorization>(),
@@ -110,7 +111,8 @@ public static class ClientGenerationModule
         services.TryAddSingleton<ISdkRegenerationsGateway>(provider => new ForgeSdkRegenerations(ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>())));
         services.TryAddSingleton<ISdkRepositoryIdentitiesGateway>(provider => new SdkRepositoriesOfOwnedApis(new SdkRepositoriesNotRevoked(new ForgeSdkRepositoryIdentities(
             provider.GetRequiredService<ISdkRepositoriesGateway>(), ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>())),
-            provider.GetRequiredService<ISdkRepositoriesGateway>(), provider.GetRequiredService<ISdkPipelineRevocations>()), provider.GetRequiredService<IUnownedApis>()));
+            provider.GetRequiredService<ISdkRepositoriesGateway>(), provider.GetRequiredService<ISdkPipelineRevocations>()),
+            new UnownedOrDeletedApis(provider.GetRequiredService<IUnownedApis>(), provider.GetRequiredService<IDeletedApis>())));
         services.AddRevokedSdkPipelines(configuration);
         services.TryAddSingleton<ISdkPipelineRevocations>(provider => new AccessSdkPipelineRevocations(provider.GetRequiredService<IRevokedSdkPipelines>()));
         services.AddDomainEventsModule();

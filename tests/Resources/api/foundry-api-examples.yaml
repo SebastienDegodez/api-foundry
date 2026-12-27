@@ -1553,6 +1553,59 @@ operations:
           reason: PipelineNotTrusted
           parameters:
             - unknown-api
+  # A2.9: the APIs deleted from the catalogue, for an administrator: none, and none to restore.
+  GET /api/admin/deleted-apis:
+    none:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          apis:
+            - api: Foundry HTTP API
+              version: reference
+              partners: []
+          deleted: []
+          decisions: []
+  POST /api/admin/deleted-apis:
+    unknown:
+      request:
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+          Test-Groups: foundry-admins
+        body:
+          api: api-inconnue
+          confirmed: []
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: no API of this name in the catalogue
+          reason: ApiNotInCatalogue
+          parameters: [api-inconnue]
+  DELETE /api/admin/deleted-apis:
+    unknown:
+      request:
+        parameters:
+          api: Foundry HTTP API
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: no deleted API of this name
+          reason: ApiNotDeleted
+          parameters: []
   # A4.4: what payments-team claims; the API of this contract is already its own.
   GET /api/my-api-claims:
     none:

@@ -11,10 +11,10 @@ namespace Foundry.Application.Catalogue;
 /// operations and fields of the catalogue the last pass of the projection kept (<see cref="IKeptCatalogueGateway"/>,
 /// <see cref="IKeptApiOperationsGateway"/>), never Microcks nor a team space, found in the inverted index of the internal
 /// view (<see cref="CatalogueIndex"/>), each with the contract / traffic divergences of its API as the pass dated them. The index is
-/// kept in memory with the pass it was built from, and built again, without a restart, at the first search after a new
-/// pass of the projector, which reads every import into Microcks (Q3); or once an API whose operations the pass had not
-/// described yet when the index was built has them (a search between the write of the catalogue and that of its
-/// operations). An API without contract is found by its name alone: no operation is described for it; so is one no team owns, whose
+/// kept in memory with the pass it was built from, and built again, without a restart, at the first search after one of
+/// these: a new pass of the projector, which reads every import into Microcks (Q3); the restoration of an API that was
+/// deleted when the index was built (A2.9); the description of the operations of an API that had none then (a search
+/// between the write of the catalogue and that of its operations). An API without contract is found by its name alone: no operation is described for it; so is one no team owns, whose
 /// operations and fields nobody reads (A4.2). Two searches at the
 /// very moment a pass changes may both build the index of that pass: they build the same, and the last one is kept. The
 /// internal catalogue is searched by an internal person alone: an identity of a partner company is refused
@@ -43,7 +43,7 @@ public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, IKep
     private async Task<CatalogueIndex> IndexOfAsync(InternalCatalogue last, CancellationToken cancellationToken)
     {
         var known = Volatile.Read(ref kept);
-        if (known is not null && known.Pass == last.ProjectedAt && !await AnyDescribedAsync(known.Undescribed, cancellationToken))
+        if (known is not null && known.Pass == last.ProjectedAt && known.Holds(last) && !await AnyDescribedAsync(known.Undescribed, cancellationToken))
         {
             return known.Index;
         }
@@ -64,7 +64,8 @@ public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, IKep
         return new KeptIndex(
             last.ProjectedAt,
             CatalogueIndex.Of(apis.Select(api => new SearchableApi(api.Entry, [.. (api.Described?.Operations ?? []).Select(CatalogueSearchResults.Searchable)]))),
-            [.. apis.Where(api => api.Entry.Proposal is null && api.Described is null).Select(api => api.Entry.Api.Identity)]);
+            [.. apis.Where(api => api.Entry.Proposal is null && api.Described is null).Select(api => api.Entry.Api.Identity)],
+            [.. apis.Select(api => api.Entry.Api.Identity.Name)]);
     }
 
     /// <summary>Whether one of these APIs has its operations described by now, that is, a pass described them after the index was built.</summary>
@@ -84,6 +85,10 @@ public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, IKep
                 : null,
         };
 
-    /// <summary>The index of a pass, and the APIs with a contract whose operations it did not find described.</summary>
-    private sealed record KeptIndex(DateTimeOffset Pass, CatalogueIndex Index, IReadOnlyList<ApiIdentity> Undescribed);
+    /// <summary>The index of a pass, the APIs with a contract whose operations it did not find described, and the names of all it holds.</summary>
+    private sealed record KeptIndex(DateTimeOffset Pass, CatalogueIndex Index, IReadOnlyList<ApiIdentity> Undescribed, HashSet<ApiName> Names)
+    {
+        /// <summary>Whether it holds every API of this catalogue: one restored since comes back without waiting for a pass (A2.9), one deleted is left out of what is found.</summary>
+        public bool Holds(InternalCatalogue catalogue) => catalogue.Entries.All(entry => Names.Contains(entry.Api.Identity.Name));
+    }
 }

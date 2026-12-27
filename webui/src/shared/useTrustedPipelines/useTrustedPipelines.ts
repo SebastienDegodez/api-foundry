@@ -127,7 +127,8 @@ export function useTrustedPipelines({ label, labels, read: readAll, authorise, r
       }
     });
   };
-  const api = chosen || apis[0] || '';
+  // One no longer offered, as an API deleted since, is chosen no more.
+  const api = apis.includes(chosen) ? chosen : apis[0] ?? '';
   const ready = api !== '' && typed.trim() !== '';
   const add = (event: FormEvent) => {
     event.preventDefault();

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
 
@@ -12,6 +13,9 @@ namespace Foundry.Application.Catalogue;
 internal sealed record MockInputs(
     InternalCatalogue Kept, string Contracts, MockDecisions Decided, PartnerCompanies Companies, IReadOnlyList<PartnerOpening> Opened, IReadOnlyList<string> Teams)
 {
+    /// <summary>The APIs deleted from the catalogue (A2.9), whose mocks stay as they are: a restoration alone, without a new pass, writes them again.</summary>
+    internal IReadOnlySet<ApiName> Deleted { get; init; } = new HashSet<ApiName>();
+
     /// <summary>What is kept beside the mocks: the print of one line per input, each under what it is.</summary>
     internal PartnerMockPrint Print() => PartnerMockPrint.Of(string.Join('\n',
     [
@@ -23,6 +27,7 @@ internal sealed record MockInputs(
         .. Companies.Journal.Select(decision => "company decided " + decision.By.Id.Text),
         .. Opened.Select(opening => $"open {opening.Company.Text} {opening.Api.Value}"),
         .. Opened.Select(opening => opening.Api).Distinct().SelectMany(api => PartnerExamples.VerifiedIn(Kept.Entries.Named(api)!.Examples).All.Select(example => $"verified {api.Value} {example.Example}")),
+        .. Deleted.Select(api => api.Value).Order(StringComparer.Ordinal).Select(api => "deleted " + api),
         .. Teams.Select(team => "team " + team),
     ]));
 

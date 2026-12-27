@@ -7,7 +7,7 @@
 -- The version of this schema, one per dialect: the default of its only column, so that the schema alone carries it, no
 -- row needed. Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version bigint NOT NULL DEFAULT 33
+  version bigint NOT NULL DEFAULT 34
 );
 
 -- One proposal per row (EP-008-S06): the JSON document the file mode writes, as text (jsonb would rewrite it), and the
@@ -464,6 +464,15 @@ CREATE TABLE trusted_pipeline_decisions (
 -- A claim validated is a row of api_assignment_decisions.
 CREATE TABLE api_claims (
   position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  line text NOT NULL
+);
+
+-- The deletions of the APIs from the catalogue of Foundry (A2.9): one row per decision, deleted or restored, in the order they were
+-- recorded, the JSON line the file mode appends (the identifier, the step, the API, who decided it and when), never rewritten. Nothing
+-- else of the API is deleted: its team, its partners, its masks and its visibility stay in their own tables.
+CREATE TABLE api_deletion_decisions (
+  position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  id text NOT NULL UNIQUE,
   line text NOT NULL
 );
 

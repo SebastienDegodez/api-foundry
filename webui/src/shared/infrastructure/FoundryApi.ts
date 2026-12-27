@@ -116,6 +116,7 @@ import type {
   ApiAssignments,
   ApiClaims,
   ApiClaimStanding,
+  ApiDeletions,
   SpaceRepositories,
   SpaceRole,
   ApiRight,
@@ -330,6 +331,11 @@ export interface FoundryApi {
   apiClaims(): Promise<ApiClaims>;
   validateApiClaim(id: string, confirmed: string[]): Promise<ApiClaims>;
   refuseApiClaim(id: string): Promise<ApiClaims>;
+  // The APIs deleted from the catalogue (A2.9), one deleted and one restored, by an administrator of the instance: each answers them as they
+  // now are. An API partner companies read, or will read again, is refused with their names until « confirmed » gives the slug of each.
+  apiDeletions(): Promise<ApiDeletions>;
+  deleteApi(api: string, confirmed: string[]): Promise<ApiDeletions>;
+  restoreApi(api: string, confirmed: string[]): Promise<ApiDeletions>;
   // The last claim of the team space of the person on an API (A4.4), one made and one taken back, each answered with where it now stands.
   apiClaim(api: string): Promise<ApiClaimStanding>;
   claimApi(api: string): Promise<ApiClaimStanding>;
