@@ -18,6 +18,7 @@ internal static class JsonPointer
         }
     }
 
-    private static string Then(string pointer, string key) =>
+    /// <summary>The pointer of this key under the node at this pointer.</summary>
+    public static string Then(string pointer, string key) =>
         pointer + "/" + key.Replace("~", "~0", StringComparison.Ordinal).Replace("/", "~1", StringComparison.Ordinal);
 }

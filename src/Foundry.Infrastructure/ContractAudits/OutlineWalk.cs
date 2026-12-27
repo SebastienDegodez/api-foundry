@@ -14,11 +14,18 @@ internal sealed class OutlineWalk(int allowance)
     private static readonly string[] Bounds = ["maxLength", "enum", "const", "format", "pattern"];
     private const string PlainHttp = "http://";
 
+    /// <summary>
+    /// Characters the pointers of a document may take together: every node keeps its own, so one long key costs its length at
+    /// each node under it. The public contract of GitHub, larger than the text limit of the audit, takes less than half of it.
+    /// </summary>
+    private const long PointerAllowance = 100_000_000;
+
     private readonly HashSet<YamlNode> ancestry = new(ReferenceEqualityComparer.Instance);
     private readonly RequestReach requests = new();
     private readonly List<(ContractMark Mark, List<string>? InputPath)> marks = [];
     private YamlMapping root = new(1);
     private int budget = allowance;
+    private long pointers = PointerAllowance;
 
     public List<OperationOutline> Operations { get; } = [];
 
@@ -60,15 +67,18 @@ internal sealed class OutlineWalk(int allowance)
     private void VisitMapping(YamlMapping mapping, List<string> path)
     {
         Enter(mapping);
+        Spell(path.Sum(key => key.Length));
         RequireUniqueKeys(mapping);
         Parameter(mapping, path);
         Operation(mapping, path);
         Schema(mapping, path);
+        var holder = JsonPointer.Of(path);
         foreach (var entry in mapping.Entries)
         {
             var key = Nodes.Text(entry.Key);
             var inner = Append(path, key);
-            Declared.Add(JsonPointer.Of(inner));
+            Spell(holder.Length + key.Length);
+            Declared.Add(JsonPointer.Then(holder, key));
             Entry(entry, key, path, inner);
         }
         ancestry.Remove(mapping);
@@ -84,6 +94,16 @@ internal sealed class OutlineWalk(int allowance)
         if (budget < 0 || !ancestry.Add(collection))
         {
             throw new ContractNotReadableException(ContractNotReadableReason.Aliases);
+        }
+    }
+
+    /// <summary>Counts a pointer before it is written: keys too long for the nesting they hold are refused, never spelt out.</summary>
+    private void Spell(int length)
+    {
+        pointers -= length;
+        if (pointers < 0)
+        {
+            throw new ContractNotReadableException(ContractNotReadableReason.LongKeys);
         }
     }
 
