@@ -48,6 +48,9 @@ export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges
   // The page of the portal the screen opens on, and comes back to from the page of an API (EP-001-S17): the catalogue, or
   // « Changements », the recent changes alone.
   home?: 'catalogue' | 'changes';
+  // Opens Generate, or the Audit, on the version of an API its points tell to improve.
+  onGenerate?: ContractScoreViewModelInput['onGenerate'];
+  onAudit?: ContractScoreViewModelInput['onAudit'];
   // Told whether the page of an API is open in place of the catalogue (the tutorial tours that page), and no longer once
   // the screen is gone.
   onApiPage?: (open: boolean) => void;
@@ -61,7 +64,7 @@ type Opened = { page: 'changes' | 'operations' | 'proposed'; name: string; opera
 
 // The catalogue of the portal, or its recent changes, and the page of an API that replaces it while it is open, a new
 // screen for each API.
-export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, home = 'catalogue', teamSpace, onApiPage }: CatalogueWithChangesProps) => {
+export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, home = 'catalogue', teamSpace, onApiPage, onGenerate, onAudit }: CatalogueWithChangesProps) => {
   const [opened, setOpened] = useState<Opened | null>(() => opening && { ...opening, page: opening.page ?? 'operations' });
   // The APIs that received an owner from here: the catalogue is read again after each.
   const [validated, setValidated] = useState(0);
@@ -115,7 +118,7 @@ export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, h
       recettePanel={<ApiRecetteScreen key={`recette-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}
       scorePanel={(
         <>
-          <ContractScoreScreen key={`score-${opened.name}`} api={api} name={opened.name} labels={labels} />
+          <ContractScoreScreen key={`score-${opened.name}`} api={api} name={opened.name} labels={labels} onGenerate={onGenerate} onAudit={onAudit} />
           <ContributionScreen key={`contribution-${opened.name}`} api={api} name={opened.name} labels={labels} />
         </>
       )}

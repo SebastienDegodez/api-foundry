@@ -7,6 +7,9 @@ public interface IScoreReaders
 {
     /// <summary>What a person of these teams reads of the score of this API.</summary>
     Task<ScoreAccess> AccessAsync(ApiName api, IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken);
+
+    /// <summary>The APIs whose score a person of these teams reads, at least its totals.</summary>
+    Task<IReadOnlyList<ApiName>> ReadableAsync(IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken);
 }
 
 /// <summary>

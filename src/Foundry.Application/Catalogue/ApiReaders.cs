@@ -15,6 +15,11 @@ public sealed class ApiReaders(IKeptCatalogueGateway catalogue) : IApiReaders
             ? ReaderOf(entry, teams)
             : ApiReader.Nobody;
 
+    public async Task<IReadOnlyList<ApiName>> ReadableAsync(IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken) =>
+        await SeenCatalogue.ReadAsync(catalogue, teams, cancellationToken) is { } seen
+            ? [.. seen.Entries.Where(entry => !entry.Import.Owner.IsCommon()).Select(entry => entry.Api.Identity.Name)]
+            : [];
+
     private static ApiReader ReaderOf(CatalogueEntry entry, IReadOnlyCollection<TeamSpaceId> teams) =>
         entry.OwnerTeamAmong(teams) is null ? ApiReader.Company : ApiReader.OwnerTeam;
 }

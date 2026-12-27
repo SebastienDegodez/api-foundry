@@ -3,11 +3,20 @@ info:
   title: Quotes API
   version: "1.0"
   description: The price of an insurance before it is bought.
+servers:
+  - url: https://quotes.example.test
+security:
+  - oauth: [quotes]
 paths:
   /quotes:
     post:
       operationId: requestQuote
       summary: Ask for a price
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          description: The same key gives the same quote.
+          schema: { type: string, format: uuid }
       requestBody:
         content:
           application/json:
@@ -22,6 +31,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/Quote'
               example: { quoteId: Q-1, price: 320 }
+        '400': { $ref: '#/components/responses/Refused' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '403': { $ref: '#/components/responses/Refused' }
+        '429': { $ref: '#/components/responses/Refused' }
   /quotes/{quoteId}:
     get:
       operationId: getQuote
@@ -40,7 +53,27 @@ paths:
               schema:
                 $ref: '#/components/schemas/Quote'
               example: { quoteId: Q-1, price: 320 }
+        '401': { $ref: '#/components/responses/Refused' }
+        '403': { $ref: '#/components/responses/Refused' }
+        '404': { $ref: '#/components/responses/Refused' }
 components:
+  securitySchemes:
+    oauth:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://login.example.test/token
+          scopes: { quotes: Ask for quotes and read them }
+  responses:
+    Refused:
+      description: Why the call was refused
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title: { type: string, maxLength: 80, description: What went wrong. }
+          example: { title: This product is not insured }
   schemas:
     QuoteRequest:
       type: object

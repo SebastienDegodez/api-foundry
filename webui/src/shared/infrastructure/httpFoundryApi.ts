@@ -11,6 +11,7 @@ import {
   type ApiPage,
   type ApiRecette,
   type ApiVisibility,
+  type ApiScore,
   type ContractScore,
   type Contribution,
   type ProposedApiContract,
@@ -326,6 +327,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
       const answer = await ask<Partial<Contribution>>(`/api/portal/apis/${encodeURIComponent(name)}/contribution`);
       return answer.earned === undefined ? null : answer as Contribution;
     },
+    contractScores: async () => (await ask<{ scores: ApiScore[] }>('/api/portal/scores')).scores,
     apiVisibility: name => ask<ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`),
     chooseVisibility: (name, visibility) =>
       ask<ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`, { json: { visibility }, method: 'PUT' }),

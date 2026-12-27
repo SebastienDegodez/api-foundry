@@ -21,6 +21,7 @@ using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.Access;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ClientGeneration;
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.ContractScores;
 using Foundry.Infrastructure.Proposal;
@@ -171,7 +172,8 @@ public sealed partial class ContributionSteps : IDisposable
         await sources.WriteAsync(InternalCatalogue.Of(CatalogueEntries.MostRecentOf(served.Select(one => one.ObservedAs(traffic))), new CataloguePass(at, comparisons)).WithExamplesOf(last).RememberingInForce(last), Stop);
         // The host logs what stops a pass and goes on: here, nothing may but the journal the scenario put out of reach.
         Assert.Equal(journalOutOfReach, await Record.ExceptionAsync(ReadTheExamplesThenTheOperations) is { } stopped && Assert.IsType<IOException>(stopped) is not null);
-        await new ScoreContractsUseCase(new CatalogueScorableContracts(new KeptContracts(sources, operations)), new OpenApiContractReadings(), scores, new InstanceClock { Now = at })
+        await new ScoreContractsUseCase(new CatalogueScorableContracts(new KeptContracts(sources, operations, operations)),
+                new OpenApiContractReadings(new ContractExpectationsReads(ContractAuditsModule.Outlines())), scores, new InstanceClock { Now = at })
             .HandleAsync(new ScoreContractsCommand(PassId.New()), Stop);
     }
 
@@ -198,7 +200,7 @@ public sealed partial class ContributionSteps : IDisposable
     [Then(@"^la note du contrat est « Agents : (\d+) / (\d+) » et « Humains : (\d+) / (\d+) »$")]
     public async Task TheScore(int agents, int agentsPossible, int humans, int humansPossible)
     {
-        var score = (await scores.OfAsync(entry.Api.Identity.Name, Stop))!.Score;
+        var score = (await scores.OfAsync(entry.Api.Identity.Name, Stop))!.Last.Appraisal.Score;
         Assert.Equal((agents, agentsPossible, humans, humansPossible),
             (score.Agents.Total().Earned, score.Agents.Total().Possible, score.Humans.Total().Earned, score.Humans.Total().Possible));
     }

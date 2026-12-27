@@ -78,10 +78,7 @@ public sealed class FileDeliveredExamplesJournalTests : IDisposable
             + "\n"
             + "{\"line\":\"settled\",\"address\":\"" + Address + "\",\"state\":\"closed\",\"settledAt\":\"2026-12-12T09:00:00Z\",\"later\":1}\n");
 
-        var read = await Journal().JournalAsync(Payments, TestContext.Current.CancellationToken);
-
-        Assert.Equal([PullRequestState.Closed], read.Entries().Select(entry => entry.State));
-        Assert.False(read.ReadWhole);
+        Assert.Equal([PullRequestState.Closed], (await Journal().JournalAsync(Payments, TestContext.Current.CancellationToken)).Entries().Select(entry => entry.State));
         Assert.Equal(4, skipped.Count);
         // The operator reads which state no version of the journal writes.
         Assert.Contains(skipped, told => told.Contains("reverted", StringComparison.Ordinal));

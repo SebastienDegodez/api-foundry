@@ -30,6 +30,18 @@ describe('useStepTarget', () => {
     expect(button.scrollIntoView).toHaveBeenCalledOnce();
   });
 
+  it.each([[2000, false, 2], [-2000, false, 2], [300, false, 1], [2000, true, 1]])('brings it back when what loads above pushes it to %i px (the person moved: %s)', async (top, moves, times) => {
+    const button = element('button', 'generate');
+    render(<Probe target="generate" action={null} onAct={vi.fn()} />);
+    button.getBoundingClientRect = () => new DOMRect(0, top, 100, 40);
+    if (moves) window.dispatchEvent(new Event('wheel'));
+    await act(async () => {
+      element('section', 'loaded');
+      await Promise.resolve();
+    });
+    expect(button.scrollIntoView).toHaveBeenCalledTimes(times);
+  });
+
   it('goes on when the element of a click step is clicked', () => {
     const button = element('button', 'generate');
     const onAct = vi.fn();

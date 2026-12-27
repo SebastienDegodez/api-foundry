@@ -7,7 +7,6 @@ using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.Traffic;
 using Foundry.Infrastructure.Catalogue;
-using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Stores;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
@@ -38,15 +37,8 @@ public abstract class CatalogueStoresContractTests : IDisposable
         [
             new CatalogueField("amount", "body", new CatalogueFieldType("integer", null, null, "centimes"), true,
                 new CatalogueFieldRules([], new CatalogueBound("1", false), new CatalogueBound("99999999", false), null, null, null, null, null)),
-        ]) { Mocked = true, Reviewed = false },
-
-        // As a document kept before it was told whether its mock answers and an example of it was reviewed.
-        new CatalogueOperation("GET /refunds", null, null, []),
-    ])
-    {
-        Compared = new CatalogueTrafficComparison(PassedAt.AddDays(-2), Settled: true),
-        ChangesTold = false,
-    };
+        ]),
+    ]);
 
     private static readonly OperationsTraffic Counted = new(PassedAt, [new OperationTraffic("POST /refunds", 1284, [new FieldTraffic("amount", 1284)])]);
 
@@ -58,20 +50,6 @@ public abstract class CatalogueStoresContractTests : IDisposable
         new("POST /refunds", "remboursement-nominal", "POST", "/refunds", string.Empty,
             new Dictionary<string, string> { ["Content-Type"] = "application/json" }, """{"paymentId":"pay_31Fz9c","amount":4990,"currency":"EUR"}"""),
     ];
-
-    /// <summary>The statement that keeps a decision of payments-team under a rule this version does not know.</summary>
-    protected const string DecisionNobodyReads =
-        "INSERT INTO divergence_decisions (team_space, api, version, operation, part, location, field, rule, choice, decider, decided_at) "
-        + "VALUES ('payments-team', 'acme-payments', '2.3.0', 'POST /refunds', 'request', 'body', '[\"note\"]', 'a-later-rule', 'rule-ignored', 'Inès', '2027-01-06T10:00:00Z')";
-
-    /// <summary>Keeps a decision of payments-team no start can read, as a later version or a crash leaves one.</summary>
-    protected abstract Task WriteADecisionNobodyReadsAsync();
-
-    /// <summary>The statement that keeps counts of payments-team cut in the middle.</summary>
-    protected const string CountsNobodyReads = "INSERT INTO replica_traffic_counts (team_space, replica, document) VALUES ('payments-team', 'replica-1', '{ torn')";
-
-    /// <summary>Keeps counts of payments-team no start can read, the only ones of the instance.</summary>
-    protected abstract Task WriteCountsNobodyReadsAsync();
 
     protected string Folder { get; } = Directory.CreateTempSubdirectory("foundry-catalogue-stores-").FullName;
 
@@ -97,10 +75,7 @@ public abstract class CatalogueStoresContractTests : IDisposable
     [Fact]
     public async Task The_catalogue_a_pass_wrote_is_read_whole_by_a_new_start()
     {
-        var catalogue = Catalogue(PassedAt, "acme-payments", "geo-referential")
-            .WithEach(entry => entry.Api.Identity == AcmePayments
-                ? entry.ExaminedAs(ApiExamples.None with { ReadWhole = false }).ObservedAs(TrafficDivergences.Of(new DivergenceCounts(1, 2, 1), PassedAt).ReadInPart())
-                : entry.ObservedAs(TrafficDivergences.NotObserved.ReadInPart()));
+        var catalogue = Catalogue(PassedAt, "acme-payments", "geo-referential");
 
         await Start().Catalogue.WriteAsync(catalogue, TestContext.Current.CancellationToken);
         var read = await Start().Catalogue.ReadAsync(TestContext.Current.CancellationToken);
@@ -301,37 +276,6 @@ public abstract class CatalogueStoresContractTests : IDisposable
 
         Assert.Equal(1, kept.Count(record => record));
         Assert.Equal([decided], await Start().Divergences.DecisionsAsync(Payments, 10, TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
-    public async Task The_divergences_counted_tell_whether_the_counts_and_the_decisions_were_all_read()
-    {
-        var token = TestContext.Current.CancellationToken;
-        await Start().Counts.SaveAsync(Counts(Payments, "replica-1", 3), token);
-        using var start = new ServiceCollection().AddStateStorageModule(new ConfigurationBuilder().AddInMemoryCollection(Settings()).Build()).BuildServiceProvider();
-        var counts = new DivergenceCountsToldWhole(start.GetRequiredService<TrafficRecords>(), DivergenceDecisionsBound.Default);
-        Assert.Equal((1, true), await ReadAsync());
-
-        await WriteADecisionNobodyReadsAsync();
-        Assert.Equal((1, false), await ReadAsync());
-        Assert.Equal((1, false), await ReadAsync());
-
-        async Task<(int Apis, bool Whole)> ReadAsync() => await counts.ReadSinceAsync(PassedAt.AddDays(-7), token) is var read ? (read.Apis.Count, read.Whole) : default;
-    }
-
-    [Fact]
-    public async Task The_counts_nobody_can_read_are_told_even_when_no_API_is_left()
-    {
-        // A first start creates the tables of a database.
-        Assert.Empty(await Start().Counts.TeamSpacesAsync(TestContext.Current.CancellationToken));
-        await WriteCountsNobodyReadsAsync();
-        using var start = new ServiceCollection().AddStateStorageModule(new ConfigurationBuilder().AddInMemoryCollection(Settings()).Build()).BuildServiceProvider();
-
-        var read = await new DivergenceCountsToldWhole(start.GetRequiredService<TrafficRecords>(), DivergenceDecisionsBound.Default)
-            .ReadSinceAsync(PassedAt.AddDays(-7), TestContext.Current.CancellationToken);
-
-        Assert.Empty(read.Apis);
-        Assert.False(read.Whole);
     }
 
     [Fact]

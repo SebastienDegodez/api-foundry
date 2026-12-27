@@ -45,11 +45,11 @@ internal sealed record ApiListReport(string Outcome, string? Scope)
     };
 }
 
-/// <summary>An API of the list: its import date is none when Microcks gives none, its divergences when no traffic was observed or no team owns it.</summary>
-internal sealed record ListedApiReport(string Name, string Version, string Protocol, ApiOwnerReport Owner, DateTimeOffset? ImportedAt, DiscoveredDivergencesViewModel? Divergences)
+/// <summary>An API of the list: its import date is none when Microcks gives none, its divergences when no traffic was observed or no team owns it, the status of its contract when it has no points.</summary>
+internal sealed record ListedApiReport(string Name, string Version, string Protocol, ApiOwnerReport Owner, DateTimeOffset? ImportedAt, DiscoveredDivergencesViewModel? Divergences, DiscoveredScoreViewModel? Score)
 {
     public static ListedApiReport Of(DiscoveredApiViewModel api) =>
-        new(api.Api.Name.Value, api.Api.Version.Value, api.Facts.Protocol.Name, ApiOwnerReport.Of(api.Facts.Owner), api.ImportedAt, api.Divergences);
+        new(api.Api.Name.Value, api.Api.Version.Value, api.Facts.Protocol.Name, ApiOwnerReport.Of(api.Facts.Owner), api.ImportedAt, api.Divergences, api.Score);
 }
 
 /// <summary>The owner of an API of the list: its teams (<c>team</c>), no team (<c>unowned</c>), or one Foundry cannot tell (<c>unknown</c>).</summary>

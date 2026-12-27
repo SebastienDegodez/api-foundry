@@ -10,11 +10,14 @@ timeline
   title Points of a contract
   section Command
     ScoreContracts : each pass of the catalogue scores the contracts whose text or whose grid changed
+    ScoreContract : its owner team opens the points, the contract imported last is scored
   section Query
     ReadContractScore : the « Qualité » tab of the page of an API
+    ReadContractScores : the cards of the catalogue
     ReadContribution : what Foundry and Microcks add, under these points
   section Read Model
-    ContractScoreViewModel : both totals for the company, the points of each criterion for the owner team
+    ContractScoreViewModel : both totals and why they moved for the company, the criteria and how to earn more for the owner team
+    ContractScoresViewModel : both statuses of each API, for the company
     ContributionViewModel : the total for the company, the points of each need for the owner team
 ```
 
@@ -23,8 +26,9 @@ timeline
 - **One grid, no exception.** No team, no setting changes it. A contract has the same points in every team and on every pass: each criterion is
   a check of the document, without AI and without calling the API.
 - **Apart from the audit.** The [audit](../contract-audit/README.md) lists the problems by the rules a team chose; the points follow the grid.
-  Neither reads the other.
-- **No status while the grid is incomplete.** The page says so: only the family « Understand » is counted.
+  Neither reads the result of the other; both ask an operation for the same errors.
+- **The status follows the share of the points**, under the [limits](grid.md#status) of the grid; the page says which one keeps it lower.
+  A stricter grid takes it only after [thirty days](#when-the-grid-changes).
 
 ## Score the contracts
 
@@ -34,17 +38,60 @@ Trigger: the end of each pass of the catalogue, before the SDK repositories foll
 | --- | --- | --- | --- |
 | Trigger | Command | `ScoreContracts` | `PassId` |
 | Reads | Port | `IScorableContracts` | the APIs with an OpenAPI contract the last pass kept, and the text of each, from the published `IKeptContracts` of the catalogue |
-| Reads | Gateway | `IContractReadingsGateway` | the text as `ContractToScore`: its words (`ContractWording`) and its exchanges (`ContractExchanges`); none when it cannot be read |
-| Decides | Domain service | `ScoringGrid.Score` | `ContractScore`: for each audience, the `Points` of each criterion that applies |
-| State change | Gateway | `IScoreStoreGateway.Write` | `KeptScore`: the version, the print of the text, the version of the grid, the date and the points |
+| Reads | Gateway | `IContractReadingsGateway` | the text as `ContractToScore`: its words (`ContractWording`), its exchanges (`ContractExchanges`) and its calls (`ContractCalls`); none when it cannot be read |
+| Reads | Port | `IContractExpectations` | the errors each operation is expected to declare and the broken references, published by Contract governance |
+| Decides | Domain service | `ScoringGrid.Appraise` | `ContractAppraisal`: the `Improvement`s, and the `ContractScore`: for each audience, the `Points` of each criterion that applies, then the `Readiness`: the level, and the limits that keep it lower |
+| Decides | Domain object | `ScoreHistory.After` | the end of a `Grace`, then the `ScoreMove`s between the last score and the new one, each with its one cause; none when no point nor status moved |
+| State change | Gateway | `IScoreStoreGateway.Write` | `ScoreHistory`: the last `KeptScore` (the version, the print of the text, the version of the grid, the date, the points, the status, its `Grace` and the improvements), and the thirty last moves |
 
 Rules:
 
-- **Only what changed is scored.** A text already scored by the grid in force keeps its points and their date.
-- **An unreadable contract keeps the last points**, with their date.
+- **Only what changed is scored.** A text already scored by the grid in force keeps its points and their date, unless the thirty days of a status
+  end: it falls, and the date is that of the pass.
+- **An unreadable contract keeps the last points**, with their date, but for the same end.
+- **Never back in time.** A pass that could not read a contract in Microcks still holds the one before: when its owner team had the new one
+  scored since, the points stay.
+- **Never by a former grid.** While the replicas of an instance are updated, one that knows an older grid leaves the points of the newer one.
 - **One API never stops the others.** What fails for one is told in the log with its name (`ContractNotScored`), once the others are scored.
 - **No points** for an API of events, for GraphQL or gRPC, and for a contract only [proposed](../proposed-contracts/README.md) from the traffic,
   even when the API had some before.
+
+### When the grid changes
+
+```mermaid
+flowchart LR
+  changed[The grid changes] --> asks{Same status<br/>by the new grid?}
+  asks -->|yes, or better| confirmed[New status at once]
+  asks -->|no| kept[Status kept, to confirm]
+  kept -->|the contract is corrected| confirmed
+  kept -->|the contract loses points| falls[Status of the points at once]
+  kept -->|30 days| falls
+```
+
+- **The points move at once, the status waits thirty days** (`Grace`). The page and the card say « à confirmer »; the page adds the last day
+  and what it takes to keep it: the points that lack, the limits to lift, or both.
+- **What the contract loses is lost at once**, a point being enough: the delay covers the change of the grid alone.
+- **Another change of the grid does not extend the delay** of a status already kept.
+- **The contract and the grid changed before the same pass** give two moves: the new contract is scored by the former grid, then by the new one.
+  The grid holds what each of its versions added, so that a former one still scores.
+
+## Score a contract just imported
+
+Trigger: a person of the owner team opens « Points du contrat », or their agent asks `get_contract_score`: the entry point sends `ScoreContract`,
+then reads the points.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ScoreContract` | `Id: ScoringId`, `Api: ApiName` |
+| Reads | Port | `IScoreReaders` | whether the person belongs to an owner team, by the last pass |
+| Reads | Port | `IImportedContract` | the contract Microcks serves now, for five seconds at most, from the published `IServedContracts` of the catalogue: the version the next pass would show, when a team of the person owns it |
+| Decides, State change | Domain object, Gateway | `ScoreHistory.After`, `IScoreStoreGateway.Write` | as [the pass](#score-the-contracts) |
+
+- **They correct while they are at it**: import, open the points, read what moved. A fall is as immediate as a rise.
+- **The next pass adds nothing**: the contract is scored already.
+- **The owner team alone** has a contract scored; anyone else reads the last points, the new ones as soon as they are there.
+- **Without an answer of Microcks**, the last points stay, and the next pass scores.
+- **The page tells the version scored**: until the next pass, it may be ahead of the version in the header of the page.
 
 ## Read the points
 
@@ -55,16 +102,66 @@ Trigger: `GET /api/portal/apis/{name}/score`, « Points du contrat », first in 
 | Trigger | Query | `ReadContractScore` | `Api: ApiName` |
 | Reads | Port | `IScoreReaders` | what the person reads (`ScoreAccess`), from the published `IApiReaders` of the catalogue |
 | Reads | Port | `IScorableContracts` | whether the API still has an OpenAPI contract |
-| Reads | Gateway | `IKeptScoresGateway` | the last `KeptScore` of the API |
+| Reads | Gateway | `IKeptScoresGateway` | the `ScoreHistory` of the API: its last `KeptScore` and its `ScoreMove`s |
 | Refusal | Exception | `NotAnInternalUser` (403) | a partner: the points never leave the company |
-| Outcome | Read Model | `ContractScoreViewModel` | `Version`, `ScoredAt`, `Agents` and `Humans` (`Earned`, `Possible`, `Criteria`) |
+| Outcome | Read Model | `ContractScoreViewModel` | `Version`, `ScoredAt`, `Agents` and `Humans` (`Earned`, `Possible`, `Percent`, `Status`, `Limits`, `Criteria`, each with its `Family`, `Grace`: `Until`, `MissingPoints`), `Improvements` (`Criterion`, `Agents`, `Humans`, `Count`, `Places`), `Moves` (`At`, `Version`, `Cause`, and for each audience `From`, `To` and `Criteria`) |
 
 | Person | What they read |
 | --- | --- |
-| Member of an owner team | both totals and the points of each criterion |
-| Anyone else in the company | both totals; anyone too while the owner of the API is unknown |
+| Member of an owner team | both totals with their status, the points of each criterion, how to earn more, and why the points moved, with the criteria |
+| Anyone else in the company | both totals with their status, and why they moved, without the criteria; anyone too while the owner of the API is unknown |
 | Someone who does not see the API, an API without owner or a deleted one | nothing (204), as for an API without points |
-| Partner, reader signed out, personal token | refused |
+| Partner, reader signed out | refused |
+| Personal token | refused; it reads the statuses of the catalogue alone (`GET /api/portal/scores`), for `foundry apis` |
+
+Rules of the improvements (« Comment gagner des points »):
+
+- **Each gain is counted alone**, the rest of the contract unchanged, and never goes beyond the points left to earn.
+- **What brings the most comes first**, for both audiences together; for as many points, what has the fewest places to correct.
+- **What the status waits for stays listed**, even when the bonuses leave it no point to bring.
+- **Only what applies is asked**: a criterion or a bonus with nothing to judge (no list, no write) is not listed.
+- **Each one tells where**, by the names of the contract: five places, then how many more.
+- **Two of them lead to a screen**: Generate for the examples, and the Audit, on this contract, for the expected errors.
+
+Rules of the moves (« Pourquoi la note a bougé »):
+
+- **A rise or a fall is told at the pass that scores it**, never delayed: its date, its cause, the version of the contract, and each total with its status before
+  and after.
+- **One cause per line**: the contract changed, or the grid did, the end of the thirty days included.
+- **Nothing moved, nothing told**: neither a contract imported again as it is, nor a change that touches no point.
+- **The owner team reads the criteria that moved**, with the points won or lost, and those the contract gives something to judge for from now on, or no more.
+- **The thirty last moves are kept**, the last three shown first. A move holds the version and the print of the contract, never its text.
+
+## Read the statuses on the catalogue
+
+Trigger: `GET /api/portal/scores`, read by the page « Catalogue » beside the catalogue itself.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ReadContractScores` | none |
+| Reads | Port | `IScoreReaders` | the APIs whose points the person reads, from the published `IApiReaders` of the catalogue |
+| Reads | Port | `IScorableContracts` | the APIs that have an OpenAPI contract now |
+| Reads | Gateway | `IKeptScoresGateway` | the last `KeptScore` of every API |
+| Refusal | Exception | `NotAnInternalUser` (403) | a partner |
+| Outcome | Read Model | `ContractScoresViewModel` | per API: `Agents` and `Humans`, each its `Status`, its `Percent` and `KeptUntil`; never the points |
+
+- **A card shows « Agentic native · 93 % » for the agents and « Prête · 84 % » for the humans**, and nothing for an API without points.
+- **The order by points follows the share**, as the points possible differ from a contract to another: the best first, by name for the same
+  share, the APIs without points last. The page sorts: the catalogue does not know the points, so that neither context asks the other in return.
+- **The catalogue never waits for them**: without an answer, the cards show no status and the order by points is not offered.
+
+## Read the points from an agent or a terminal
+
+No query of its own: the two above, at other addresses, with the rights of the person each time.
+
+| Who asks | What it calls | What it receives |
+| --- | --- | --- |
+| Agent, tool `search_apis` | `GET /api/portal/search`: the entry point asks `SearchCatalogue`, then `ReadContractScores` | `score` on each result: `agents` and `humans`, each its `percent`, its `status` and `keptUntil`; `null` for an API without points |
+| Agent, tool `get_contract_score` | `GET /api/portal/agents/contract-score?api=…` (`ReadContractScore`) | `score`: what the tab « Qualité » reads, how to earn points for the agent of a person of the owner team alone; `null` without points |
+| Terminal, [`foundry apis`](../api-discovery/README.md) | `GET /api/portal/scores` (`ReadContractScores`), beside the catalogue | the status for the agents on the line, for both in the JSON document |
+
+- **An agent always receives a document**: `{"score":null}` for an API without points, unknown or that the person does not see, alike.
+- **The points never stop a list**: `foundry apis` lists the APIs of an instance that does not give them.
 
 ## Read what Foundry and Microcks add
 
@@ -101,14 +198,17 @@ Rules:
 | Files | `.catalogue/scores/<digest of the name>.json`, one per API, rewritten |
 | SQLite, PostgreSQL | table `contract_scores`, one row per API |
 
-A score is computed again from its contract: losing it, or finding it damaged, costs one pass and no decision. It holds the codes of the
-criteria and numbers, never a text of the contract.
+The points are computed again from the contract: losing them, or finding them damaged, costs one pass and no decision, but the moves before
+are lost, and start again from there. A document holds the codes of the
+criteria, numbers, and the names of the first places to improve; never a description nor an example of the contract.
 
 ## Limits
 
 - The points check that a description is there, not that it is clear.
-- They wait for the next pass of the catalogue: a contract just imported shows its former points until then.
-- Only the last points are kept: why they rose or fell is not told yet.
+- Each opening by the owner team lists the APIs of Microcks, as « Générer » does; a Microcks that takes more than five seconds is told in the log,
+  and its contracts wait for the pass. A pass and an opening that score two contracts of an API in the same instant may lose one line of the history.
+- Nothing tells Foundry that a contract was imported: its points change when its owner team opens them, or at the next pass. A new API waits for
+  the pass that lists it.
 - A line of the journal of the deliveries that cannot be read stays there: until someone repairs or removes it, the reviewed examples keep their last
   known points on every API. Foundry warns of it at each reading; the pages go on showing the examples of the other lines.
 - A line of the SDK repositories that cannot be read hides the total of every API without another one, until someone repairs it.
@@ -119,7 +219,8 @@ criteria and numbers, never a text of the contract.
   version of Foundry dropped are not found again: their change has 0 out of 5, or leaves the total while the next version is compared.
 - During a rolling upgrade, or after going back to a former version, a replica of that version forgets the last comparison with the traffic and the
   changes told: the traffic of the window is compared again at the next pass; an older result is lost.
-- What Foundry and Microcks add has no history of its own, and is not on the card of the catalogue yet.
+- What Foundry and Microcks add is read in the tab « Qualité » alone: the history of the moves, the card of the catalogue, an agent and a terminal
+  tell the contract, without this total yet. It follows a contract just imported at the next pass, not when the points are opened.
 
 ## Traceability
 
@@ -128,11 +229,45 @@ never the conformity of an implementation (principle 7).
 
 | Criterion | PRD | Story |
 | --- | --- | --- |
-| The company reads the points for the agents and for the humans, and that the grid is under construction | none | #971 AC-01 |
+| The company reads the points for the agents and for the humans | none | #971 AC-01 |
 | The owner team alone reads the points of each criterion | A4.2, A5.2 | #971 AC-02 |
 | Examples added to the contract give their points at the next pass | none | #971 AC-03 |
 | An API of events has no points | none | #971 AC-04 |
 | An unreadable contract keeps the last points and their date | none | #971 AC-05 |
+| Errors of one shared schema earn half of the points of the stable errors | none | #972 AC-01 |
+| A creation without idempotency key earns nothing on it | none | #972 AC-02 |
+| A read-only API is not judged on its creations, its writes nor its long work | none | #972 AC-03 |
+| A contract without any security earns nothing on the access, and its safety leaves the total | none | #973 AC-01 |
+| A key in the address earns nothing on the safe authentication | none | #973 AC-02 |
+| A deprecated operation that announces no end earns nothing on it | none | #973 AC-03 |
+| The status follows the share of the points | none | #974 AC-01 |
+| « Agentic native » asks for idempotency and stable errors | none | #974 AC-02 |
+| A broken reference gives « Not ready », and the page says why | none | #974 AC-03 |
+| A server in clear http gives « Basic » at best, and the page says why | none | #974 AC-04 |
+| A bonus given adds its points | none | #975 AC-01 |
+| The absence of a bonus costs nothing | none | #975 AC-02 |
+| The bonuses never go beyond the points possible | none | #975 AC-03 |
+| What brings the most points comes first, each with its points and its places | none | #976 AC-01 |
+| The examples lead to Generate, and count in what Foundry brings | none | #976 AC-02 |
+| An expected error not declared leads to the audit | none | #976 AC-03 |
+| Another team does not read how to earn points | A4.2, A5.2 | #976 AC-04 |
+| Each card of the catalogue shows both statuses | none | #977 AC-01 |
+| The catalogue is sorted by the points, the APIs without points last | none | #977 AC-02 |
+| An API without owner shows no status | A4.2 | #977 AC-03 |
+| A rise tells its date, its cause and its criteria | none | #978 AC-01 |
+| A fall applies at once, and tells the criterion that lost points | none | #978 AC-02 |
+| Nothing moved, no line | none | #978 AC-03 |
+| Every team reads the cause and the totals, without the criteria | A4.2, A5.2 | #978 AC-04 |
+| A stricter grid leaves the status thirty days, with the last day and the points that lack | none | #979 AC-01 |
+| After thirty days the status falls, and the history says that the grid changed | none | #979 AC-02 |
+| The contract and the grid changed together give two lines, one per cause | none | #979 AC-03 |
+| A contract that loses points in the meantime loses its status at once | none | #979 AC-04 |
+| An agent reads the status and the percent of each API it finds | none | #982 AC-01 |
+| The agent of the owner team reads what earns points, the agent of another person does not | A4.2, A5.2 | #982 AC-02 |
+| `foundry apis --json` gives the status of each API for the agents and for the humans | none | #982 AC-03 |
+| The points of a contract just imported are read without waiting for the pass | none | #983 AC-01 |
+| A lesser version loses its status at once, with its cause | none | #983 AC-02 |
+| The next pass adds no second line | none | #983 AC-03 |
 | The company reads what Foundry and Microcks add, apart from the points of the contract | none | #980 AC-01 |
 | Reviewed, delivered and imported examples raise it, not the points of the contract | FR-104 | #980 AC-02 |
 | An example the rule of a team accepted is not a reviewed one | FR-104 | #980 AC-03 |

@@ -1,0 +1,17 @@
+openapi: 3.0.3
+info:
+  title: Rates API
+  version: "1.0"
+servers:
+  - url: https://rates.example.test
+paths:
+  /rates:
+    get:
+      operationId: listRates
+      summary: Read the rates of the day
+      responses:
+        '200':
+          description: The rates
+          content:
+            application/json:
+              schema: { type: array, items: { type: number } }

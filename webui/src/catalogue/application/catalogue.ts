@@ -1,4 +1,4 @@
-import type { ApiChange, Catalogue, CatalogueApi, CatalogueAudit, CatalogueCounts, CatalogueDivergences, CatalogueExamples, CatalogueOwner, CatalogueProposal, CatalogueReliability, CatalogueScope, RecentChange, RecentDivergence } from '../../shared/kernel/foundry';
+import type { ApiChange, ApiScore, AudienceStatus, Catalogue, CatalogueApi, CatalogueAudit, CatalogueCounts, CatalogueDivergences, CatalogueExamples, CatalogueOwner, CatalogueProposal, CatalogueReliability, CatalogueScope, CatalogueSort, RecentChange, RecentDivergence } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import type { CatalogueGateway } from './CatalogueGateway';
 import { ageText, dayAndTime, groupedText, versionText } from '../../shared/kernel/written';
@@ -97,13 +97,56 @@ export type CatalogueRow = {
   examplesTone: FactTone;
   // « changement cassant » while a version proposed of it breaks a consumer (EP-001-S21); none otherwise.
   breaking: string | null;
+  // The status of its contract for the agents, then for the humans; empty for an API without points.
+  scores: ScoreLine[];
 };
+
+// « Agents », « Agentic native · 93 % », « Agentic native, à confirmer · 83 % » while the status is only kept for a while.
+export type ScoreLine = { audience: ScoreAudience; name: string; status: string };
+
+export type ScoreAudience = 'agents' | 'humans';
+
+// The orders the person chooses among: Foundry's, or by the points of the contract for an audience, which the page sorts
+// as it reads them apart from the catalogue.
+export type CatalogueOrder = CatalogueSort | ScoreAudience;
+
+const AUDIENCES: ScoreAudience[] = ['agents', 'humans'];
+
+function audienceOf(order: CatalogueOrder): ScoreAudience | null {
+  return AUDIENCES.find(audience => audience === order) ?? null;
+}
+
+// The order to ask Foundry for: by name under the points, so that two APIs of the same share stay by name.
+export function foundrySort(order: CatalogueOrder): CatalogueSort {
+  return order === 'verified' ? 'verified' : 'name';
+}
+
+// The APIs by the share of their points, the best first, those without points last, in Foundry's order between equals; the
+// share compares them, as the points possible differ from a contract to another.
+export function inOrder(apis: CatalogueApi[], scores: ApiScore[], order: CatalogueOrder): CatalogueApi[] {
+  const audience = audienceOf(order);
+  if (!audience) {
+    return apis;
+  }
+  const shares = new Map(scores.map(score => [score.api, score[audience].percent]));
+  const share = (api: CatalogueApi) => shares.get(api.name) ?? -1;
+  return [...apis].sort((one, other) => share(other) - share(one));
+}
+
+function scoreLines(label: Label, score: ApiScore | undefined): ScoreLine[] {
+  const written = ({ status, percent, keptUntil }: AudienceStatus) => {
+    const name = label(`ui.score.status.${status}`);
+    return label('ui.score.status', keptUntil ? label('ui.score.status.toConfirm', name) : name, percent);
+  };
+  return score ? AUDIENCES.map(audience => ({ audience, name: label(`ui.score.criterion.${audience}`), status: written(score[audience]) })) : [];
+}
 
 // One row per API, in the order Foundry listed them, labelled with its protocol, with the dated summary of its audit; an
 // API without contract with the dated review of its proposed contract instead of an import date; and its contract /
 // traffic divergences and its examples reviewed and delivered. An Events or GraphQL API has neither audit nor divergences,
-// and one no team owns none of these: only when Microcks imported it (A4.2).
-export function catalogueRows(label: Label, apis: CatalogueApi[]): CatalogueRow[] {
+// each API with the status of its contract once Foundry gave them; and one no team owns none of these: only when Microcks imported it (A4.2).
+export function catalogueRows(label: Label, apis: CatalogueApi[], scores: ApiScore[] = []): CatalogueRow[] {
+  const scoreOf = new Map(scores.map(score => [score.api, score]));
   return apis.map(api => {
     const owned = api.owner.kind !== 'common';
     const openApi = owned && api.protocol === OPENAPI_PROTOCOL;
@@ -126,7 +169,8 @@ export function catalogueRows(label: Label, apis: CatalogueApi[]): CatalogueRow[
       divergencesTone: openApi ? divergencesTone(api.divergences) : null,
       auditTone: openApi ? auditTone(api.audit) : null,
       examplesTone: (api.examples?.verified ?? 0) > 0 ? 'ok' : 'none',
-      breaking: api.breaking ? label('ui.catalogue.breaking') : null
+      breaking: api.breaking ? label('ui.catalogue.breaking') : null,
+      scores: owned ? scoreLines(label, scoreOf.get(api.name)) : []
     };
   });
 }

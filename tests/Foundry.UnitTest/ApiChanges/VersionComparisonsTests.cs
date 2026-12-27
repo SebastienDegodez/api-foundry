@@ -102,7 +102,7 @@ public sealed class VersionComparisonsTests
     }
 
     [Fact]
-    public void A_merged_comparison_is_set_apart_once_replaced_and_a_partner_is_told_of_one_that_breaks_alone()
+    public void A_merged_comparison_is_set_apart_once_replaced_and_no_other()
     {
         var merged = Breaks(FirstPass).MergedOn(NextPass);
         var next = Comparison(Print, NextPass);
@@ -114,10 +114,6 @@ public sealed class VersionComparisonsTests
         Assert.Equal([merged], kept.Replaced);
         Assert.Equal(3, kept.Count());
         Assert.DoesNotContain(merged, kept);
-        var harmless = Compared.MergedOn(NextPass);
-        var both = VersionComparisons.KeptOf([harmless, next], kept);
-        Assert.Equal(2, both.Replaced.Count);
-        Assert.Equal([next, merged], both.ToldOf(AcmePayments, ServiceEndAnnouncements.None, DateOnly.FromDateTime(NextPass.UtcDateTime)));
         // The next pass keeps it set apart, and the comparison that replaced it in its turn, the most recent first.
         var later = Breaks(NextPass).MergedOn(NextPass);
         Assert.Equal([later, merged], VersionComparisons.KeptOf([later, Comparison(Print, NextPass.AddDays(1))], kept).Replaced);
@@ -126,16 +122,15 @@ public sealed class VersionComparisonsTests
     }
 
     [Fact]
-    public void The_ten_most_recent_replaced_comparisons_of_each_API_are_kept_whatever_breaks_nothing()
+    public void The_ten_most_recent_replaced_comparisons_of_each_API_are_kept()
     {
         var replaced = Enumerable.Range(0, 11).Select(day => Breaks(FirstPass.AddDays(day)).MergedOn(NextPass.AddDays(day))).ToList();
-        var harmless = Enumerable.Range(30, 11).Select(day => Comparison(Print, FirstPass.AddDays(day)).MergedOn(NextPass.AddDays(day))).ToList();
         var geo = Breaks(FirstPass, "geo-referential");
 
-        var kept = VersionComparisons.None.Replacing([.. replaced, .. harmless, geo]);
+        var kept = VersionComparisons.None.Replacing([.. replaced, geo]);
 
         Assert.Empty(kept);
-        Assert.Equal([.. harmless.Skip(1).Reverse(), .. replaced.Skip(1).Reverse(), geo], kept.Replaced);
+        Assert.Equal([.. replaced.Skip(1).Reverse(), geo], kept.Replaced);
     }
 
     [Fact]

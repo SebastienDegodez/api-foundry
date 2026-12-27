@@ -690,9 +690,32 @@ export type TeamMigrations = {
 };
 // GET /api/portal/apis/{name}/score: the last score of the contract of the API, its version, when it was scored, and its points
 // for the agents and for the humans; the points of each criterion for its owner team only (null for anyone else).
-export type CriterionPoints = { criterion: string; earned: number; possible: number };
-export type AudienceScore = { earned: number; possible: number; criteria: CriterionPoints[] | null };
-export type ContractScore = { version: string; scoredAt: string; agents: AudienceScore; humans: AudienceScore };
+// Each criterion with the family of the grid it belongs to: what it tells of the contract.
+// A bonus has points earned and none possible: its absence costs nothing.
+export type CriterionFamily = 'understand' | 'call' | 'recover' | 'secure' | 'follow' | 'bonus';
+export type CriterionPoints = { criterion: string; family: CriterionFamily; earned: number; possible: number };
+// What to do on a criterion to earn points: those it brings for each audience, at how many places something lacks, and the
+// first of them (« Claim › policyId »), none when it is the contract itself.
+export type ScoreImprovement = { criterion: string; agents: number; humans: number; count: number; places: string[] };
+// The status for an audience follows the share of the points, in percent, unless a limit of the contract keeps it lower:
+// the reasons are then given, by code.
+export type ReadinessStatus = 'not-ready' | 'basic' | 'almost-ready' | 'ready' | 'agentic-native' | 'exemplary';
+// The status kept since the grid changed: until when, and the points that lack to keep it after, none when only a limit is in
+// the way; absent when the contract reaches its status.
+export type ScoreGrace = { until: string; missingPoints: number };
+export type AudienceScore = { earned: number; possible: number; percent: number; status: ReadinessStatus; limits: string[]; criteria: CriterionPoints[] | null; grace?: ScoreGrace | null };
+export type ContractScore = { version: string; scoredAt: string; agents: AudienceScore; humans: AudienceScore; improvements: ScoreImprovement[] | null; moves?: ScoreMove[] };
+// Why the points moved, the most recent first: when, the version scored then, the one cause, and for each audience its total
+// and its status before and after; the criteria that moved for the owner team alone, null for anyone else.
+export type ScoreStanding = Omit<AudienceScore, 'limits' | 'criteria' | 'grace'>;
+export type CriterionMove = { criterion: string; from: { earned: number; possible: number }; to: { earned: number; possible: number } };
+export type AudienceMove = { from: ScoreStanding; to: ScoreStanding; criteria: CriterionMove[] | null };
+export type ScoreMove = { at: string; version: string; cause: 'contract' | 'grid'; agents: AudienceMove; humans: AudienceMove };
+// GET /api/portal/scores: the status of every API whose points the person may read, by name, for the cards of the
+// catalogue; an API without points is not among them.
+// The status is to confirm while it is only kept until a date, since the grid changed.
+export type AudienceStatus = Pick<AudienceScore, 'percent' | 'status'> & { keptUntil?: string | null };
+export type ApiScore = { api: string; agents: AudienceStatus; humans: AudienceStatus };
 // GET /api/portal/apis/{name}/contribution: what Foundry and Microcks add to the API, apart from the points of its contract;
 // the points of each need for its owner team only (null for anyone else), and when its traffic was last compared with its
 // contract (null when it never was).
