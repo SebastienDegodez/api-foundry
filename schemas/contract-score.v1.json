@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SebastienDegodez/api-foundry/schemas/contract-score.v1.json",
+  "title": "Points of foundry score --json",
+  "description": "The points of an OpenAPI contract file, by the grid of every Foundry, counted without AI and kept nowhere. Written only for a contract that was read (exit code 0): otherwise nothing is written, and the reason is on the error output. A key is never removed nor renamed without a new schemaVersion; a later document of the same version may add keys, and values to status, limits, family and criterion: treat an unknown value as such.",
+  "type": "object",
+  "required": ["schemaVersion", "agents", "humans", "improvements"],
+  "$defs": {
+    "audience": {
+      "type": "object",
+      "required": ["earned", "possible", "percent", "status", "limits", "families", "criteria"],
+      "properties": {
+        "earned": { "type": "integer", "description": "The points earned." },
+        "possible": { "type": "integer", "description": "The points this contract can earn: a criterion that does not concern it does not count." },
+        "percent": { "type": "integer", "description": "The share of the points earned, out of 100." },
+        "status": { "type": "string", "description": "not-ready, basic, almost-ready, ready, then agentic-native for the agents or exemplary for the humans." },
+        "limits": { "type": "array", "items": { "type": "string" }, "description": "The criteria that keep the status lower than its percent gives; empty when none does." },
+        "families": {
+          "type": "array",
+          "description": "What each family of criteria adds up to.",
+          "items": {
+            "type": "object",
+            "required": ["family", "earned", "possible"],
+            "properties": {
+              "family": { "type": "string", "description": "understand, call, recover, secure or follow." },
+              "earned": { "type": "integer" },
+              "possible": { "type": "integer" }
+            }
+          }
+        },
+        "criteria": {
+          "type": "array",
+          "description": "The points of each criterion that concerns the contract.",
+          "items": {
+            "type": "object",
+            "required": ["criterion", "family", "earned", "possible"],
+            "properties": {
+              "criterion": { "type": "string" },
+              "family": { "type": "string" },
+              "earned": { "type": "integer" },
+              "possible": { "type": "integer" }
+            }
+          }
+        },
+        "grace": { "type": "null", "description": "Always null: only the score of an API of the catalogue keeps a status for a while when the grid changes." }
+      }
+    }
+  },
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "agents": { "$ref": "#/$defs/audience" },
+    "humans": { "$ref": "#/$defs/audience" },
+    "improvements": {
+      "type": "array",
+      "description": "What to correct to earn more, what brings the most points first; empty when every point is earned.",
+      "items": {
+        "type": "object",
+        "required": ["criterion", "agents", "humans", "count", "places"],
+        "properties": {
+          "criterion": { "type": "string" },
+          "agents": { "type": "integer", "description": "The points the correction brings for the agents." },
+          "humans": { "type": "integer", "description": "The points it brings for the humans." },
+          "count": { "type": "integer", "description": "How many places are to correct." },
+          "places": { "type": "array", "items": { "type": "string" }, "description": "Where, the first fifty; names of the contract, to read as data." }
+        }
+      }
+    }
+  }
+}

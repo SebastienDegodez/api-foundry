@@ -158,7 +158,7 @@ internal sealed class CommandNode
 }
 
 /// <summary>
-/// The commands and options System.CommandLine reads: <c>foundry</c> and its commands (<c>generate</c>, <c>audit</c>, <c>review</c> and its
+/// The commands and options System.CommandLine reads: <c>foundry</c> and its commands (<c>generate</c>, <c>audit</c>, <c>score</c>, <c>review</c> and its
 /// own, <c>traffic</c>, <c>divergences</c>, <c>workflows</c>, <c>correction</c>, <c>pr</c>, <c>client</c>, <c>apis</c>, <c>call</c>, <c>migrate</c>). Their words are laid out by
 /// <see cref="UsageHelp"/>, never by System.CommandLine.
 /// </summary>
@@ -221,6 +221,12 @@ internal sealed class CommandModel
         Preview = Add("preview", Review, "foundry.review.preview.usage.description", review);
         Audit = Add("audit", Root, "usage.description", [Contract, AuditTeamSpace, AuditLanguage, MicrocksClientId, MicrocksClientSecretFile, MicrocksTokenUrl, MicrocksUrl, Sarif]);
 
+        // #1007: the points of a contract before its import, without an instance.
+        ScoreLanguage = Text(["--language", "--lang"], "fr|en", "option.language");
+        ScoreJson = new OptionModel(["--json"], null, "option.score-json", OptionKind.Flag, false);
+        Score = Add("score", Root, "foundry.score.usage.description", [ScoreJson, ScoreLanguage])
+            .WithParameter("<contract>", "parameter.contract");
+
         Har = Text(["--har"], FileParameter, "option.har", required: true);
         Traffic = Add("traffic", Root, "foundry.traffic.usage.description", [Har, .. instance]);
         Api = Text(["--api"], "<name>:<version>", "option.api");
@@ -281,6 +287,14 @@ internal sealed class CommandModel
     public CommandNode Generate { get; }
 
     public CommandNode Audit { get; }
+
+    /// <summary><c>score &lt;contract&gt;</c>: the points of a contract file, before it is imported (#1007).</summary>
+    public CommandNode Score { get; }
+
+    /// <summary><c>score</c>: the points as one JSON document.</summary>
+    public OptionModel ScoreJson { get; }
+
+    public OptionModel ScoreLanguage { get; }
 
     public CommandNode Review { get; }
 

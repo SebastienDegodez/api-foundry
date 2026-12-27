@@ -6,7 +6,9 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.ContractScores;
+using Foundry.Application.Design.Published;
 using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.ContractScores;
@@ -40,6 +42,7 @@ public sealed partial class ContractScoreSteps : IDisposable
     private readonly FailingReadings readings = new();
     private ContractScoreViewModel? read;
     private ContractScoresViewModel? list;
+    private ContractAppraisalViewModel? appraised;
     private Exception? refusal;
 
     public ContractScoreSteps()
@@ -226,6 +229,58 @@ public sealed partial class ContractScoreSteps : IDisposable
         var imported = new CatalogueImportedContract(new ServedContracts(microcks, microcks), new InstanceClock { Now = at }, TimeSpan.FromMinutes(1));
         return new ScoreContractUseCase(Readers(), imported, readings, scores, person).HandleAsync(new ScoreContractCommand(ScoringId.New(), new ApiName(api)), Stop);
     }
+
+    [When("^\\S+, de (\\S+), fait noter le contrat « (\\S+) » qu'(?:il|elle) n'a pas importé$")]
+    public void SomeoneAppraises(string team, string contract) => appraised = Appraise(TextOf(contract), SignedInUser.MemberOf(team));
+
+    [When("^\\S+, de (\\S+), fait noter un contrat (.+)$")]
+    public void SomeoneAppraisesWhatCannotBeRead(string team, string flaw) =>
+        refusal = Record.Exception(() => Appraise(Unreadable(flaw), SignedInUser.MemberOf(team)));
+
+    [When("^un partenaire fait noter le contrat « (\\S+) »$")]
+    public void APartnerAppraises(string contract) => refusal = Record.Exception(() => Appraise(TextOf(contract), PartnerUser.Of("acme-retail")));
+
+    [Then("^ce contrat vaut (\\d+) / (\\d+) pour les agents et (\\d+) / (\\d+) pour les humains$")]
+    public void TheAppraisal(int agents, int agentsPossible, int humans, int humansPossible) =>
+        Assert.Equal((agents, agentsPossible, humans, humansPossible), (Appraised.Agents.Earned, Appraised.Agents.Possible, Appraised.Humans.Earned, Appraised.Humans.Possible));
+
+    [Then("^« (\\S+) » y rapporte (\\d+) / (\\d+) aux agents, « (\\S+) » (\\d+) / (\\d+) aux humains$")]
+    public void TheCriteria(string forAgents, int agents, int agentsPossible, string forHumans, int humans, int humansPossible)
+    {
+        Assert.Contains((forAgents, agents, agentsPossible), PointsOf(Appraised.Agents));
+        Assert.Contains((forHumans, humans, humansPossible), PointsOf(Appraised.Humans));
+    }
+
+    private static IEnumerable<(string, int, int)> PointsOf(AudienceScoreViewModel score) =>
+        Assert.IsAssignableFrom<IReadOnlyList<CriterionPointsViewModel>>(score.Criteria).Select(points => (points.Criterion, points.Earned, points.Possible));
+
+    [Then("^il reste à y corriger, d'abord, « (\\S+) » : (\\d+) points? pour les agents, (\\d+) pour les humains$")]
+    public void LeftToCorrect(string criterion, int agents, int humans) =>
+        Assert.Equal((criterion, agents, humans), (Appraised.Improvements[0].Criterion, Appraised.Improvements[0].Agents, Appraised.Improvements[0].Humans));
+
+    [Then("^la note est refusée : (.+)$")]
+    public void NotAppraised(string reason) => Assert.Equal(reason, refusal switch
+    {
+        ContractNotReadableException unreadable => unreadable.Reason.Code(),
+        ContractNotSelfContainedException leaving => ContractNotSelfContainedException.Reason + " " + leaving.Reference,
+        ContractNotSupportedException => ContractNotSupportedException.Reason,
+        _ => refusal?.ToString(),
+    });
+
+    private ContractAppraisalViewModel Appraised => Assert.IsType<ContractAppraisalViewModel>(appraised);
+
+    private ContractAppraisalViewModel Appraise(string content, IUserAuthorization person) =>
+        new AppraiseContractUseCase(readings, person).Handle(new AppraiseContractQuery(content), Stop);
+
+    private static string Unreadable(string flaw) => flaw switch
+    {
+        "qui n'est pas de l'OpenAPI" => "asyncapi: 3.0.0\n",
+        "qui écrit deux fois la même clé" => "openapi: 3.0.3\ninfo: { title: a, version: '1' }\ninfo: { title: b, version: '1' }\npaths: {}\n",
+        "plus grand que ce que Foundry lit" => "openapi: 3.0.3\ninfo: { title: a, version: '1', description: " + new string('a', 3 * 1024 * 1024) + " }\npaths: {}\n",
+        "que le lecteur ne comprend pas" => FailingReadings.Unforeseeable,
+        "qui renvoie à un autre document" => "openapi: 3.0.3\ninfo: { title: a, version: '1' }\npaths: { /a: { $ref: 'https://elsewhere.example.test/a.yaml' } }\n",
+        _ => throw new ArgumentOutOfRangeException(nameof(flaw), flaw, null),
+    };
 
     [When(@"^un partenaire lit la note de (.+)$")]
     public async Task APartnerReads(string api) => refusal = await Record.ExceptionAsync(() => ReadAsync(api, PartnerUser.Of("acme-retail")));
@@ -452,7 +507,11 @@ public sealed partial class ContractScoreSteps : IDisposable
     {
         internal const string Text = "a contract nobody foresaw";
 
+        internal const string Unforeseeable = "a contract the reader alone refuses";
+
         public ContractToScore? Read(string content, CancellationToken cancellationToken) =>
-            content == Text ? throw new InvalidOperationException("unforeseen") : new OpenApiContractReadings(new ContractExpectationsReads(ContractAuditsModule.Outlines())).Read(content, cancellationToken);
+            content == Text ? throw new InvalidOperationException("unforeseen") : ContractScoresModule.Readings().Read(content, cancellationToken);
+
+        public ContractFlaw Flaw(string content) => content == Unforeseeable ? new ContractFlaw(null, null) : ContractScoresModule.Readings().Flaw(content);
     }
 }

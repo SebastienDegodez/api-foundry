@@ -1,0 +1,106 @@
+using Foundry.Cli;
+
+namespace Foundry.IntegrationTest.Cli;
+
+/// <summary><c>foundry score</c> (#1007): the points of a contract file, in lines or as one document, without an instance.</summary>
+public sealed class ScoreCommandTests
+{
+    private static readonly string Contract = Path.Combine("..", "ContractScore", "claims-api-1.0.yaml");
+
+    [Fact]
+    public async Task It_prints_the_points_then_what_to_correct_with_its_places()
+    {
+        var run = await CliRun.Of("score", Contract);
+
+        Assert.Equal((ExitCode.Valid, string.Empty), (run.ExitCode, run.Errors));
+        Assert.StartsWith("""
+            Agents: 62 / 144, 43%, Basic
+            Humans: 58 / 127, 45%, Basic
+            To correct, what brings the most points first:
+              Add 8 examples that match the contract (+10 agents, +20 humans)
+                POST /claims › requestBody
+                POST /claims/{claimId}/close › requestBody
+                POST /claims › 201
+                GET /claims/{claimId} › 200
+                POST /claims/{claimId}/close › 200
+                and 3 more
+
+            """.ReplaceLineEndings("\n"), run.Output, StringComparison.Ordinal);
+        Assert.Contains("\n  Accept an idempotency key on 1 creation (+5 agents)\n    POST /claims\n", run.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task It_speaks_the_language_of_the_person()
+    {
+        var run = await CliRun.In(CliRun.French, "score", Contract);
+
+        Assert.StartsWith("Agents : 62 / 144, 43 %, Base\nHumains : 58 / 127, 45 %, Base\nÀ corriger, ce qui rapporte le plus de points d'abord :\n", run.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_contract_that_earns_everything_for_the_agents_says_what_keeps_its_status_lower()
+    {
+        var folder = Directory.CreateTempSubdirectory("foundry-score-");
+        try
+        {
+            var text = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "ContractScore", "quotes-api-1.0.yaml"), TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(folder.FullName, "whole.yaml"), text, TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(folder.FullName, "clear.yaml"), text.Replace("url: https://", "url: http://", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+
+            var whole = await CliRun.In(folder.FullName, CliRun.English, "score", "whole.yaml");
+            var clear = await CliRun.In(folder.FullName, CliRun.English, "score", "clear.yaml");
+
+            Assert.Equal(2, whole.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length);
+            Assert.Contains("\nA server is in clear http: “Basic” at best.\nTo correct", clear.Output, StringComparison.Ordinal);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task The_document_is_the_published_one()
+    {
+        var run = await CliRun.Of("score", Contract, "--json");
+        var document = await PublishedDocument.ReadAsync("contract-score", run.Output);
+
+        Assert.Equal((ExitCode.Valid, string.Empty), (run.ExitCode, run.Errors));
+        Assert.Equal(("basic", 62, 58), (document.GetProperty("agents").GetProperty("status").GetString(), document.GetProperty("agents").GetProperty("earned").GetInt32(), document.GetProperty("humans").GetProperty("earned").GetInt32()));
+        Assert.Equal(("conforming-examples", 8, 8), (document.GetProperty("improvements")[0].GetProperty("criterion").GetString(), document.GetProperty("improvements")[0].GetProperty("count").GetInt32(), document.GetProperty("improvements")[0].GetProperty("places").GetArrayLength()));
+    }
+
+    [Theory]
+    [InlineData("asyncapi: 3.0.0", "the contract is not an OpenAPI 3.x document in YAML or JSON\n")]
+    [InlineData("openapi: 3.0.3\ninfo: {}\ninfo: {}", "the contract is refused before being read: it writes the same key twice in one mapping (outside an example)\n")]
+    [InlineData("openapi: 3.0.3\ninfo: { title: a, version: '1' }\npaths: { /a: { $ref: './a.yaml' } }", "the contract refers to ./a.yaml, another document, which Foundry never reads: bundle the contract into one file\n")]
+    public async Task A_contract_that_cannot_be_read_has_no_points_and_the_reason_is_told(string text, string reason)
+    {
+        var folder = Directory.CreateTempSubdirectory("foundry-score-");
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(folder.FullName, "contract.yaml"), text, TestContext.Current.CancellationToken);
+
+            var run = await CliRun.In(folder.FullName, CliRun.English, "score", "contract.yaml", "--json");
+
+            Assert.Equal(new CliRun(ExitCode.Impossible, string.Empty, reason), run);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task A_command_without_contract_is_a_usage_error() => Assert.Equal(ExitCode.Usage, (await CliRun.Of("score")).ExitCode);
+
+    [Fact]
+    public async Task The_help_fits_a_terminal()
+    {
+        var run = await CliRun.Of("score", "--help");
+
+        Assert.Equal(ExitCode.Valid, run.ExitCode);
+        Assert.All(["<contract>", "--json", "--lang"], option => Assert.Contains(option, run.Output, StringComparison.Ordinal));
+        Assert.All(run.Output.Split('\n'), line => Assert.True(line.Length <= 80, line));
+    }
+}

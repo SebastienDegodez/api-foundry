@@ -8,6 +8,9 @@ public interface IContractExpectations
 {
     /// <summary>None when the text is not an OpenAPI 3.x document the audit can read.</summary>
     ContractExpectations? Read(string content);
+
+    /// <summary>Why the audit cannot read this text; none when it can.</summary>
+    ContractNotReadableReason? Flaw(string content);
 }
 
 /// <summary>

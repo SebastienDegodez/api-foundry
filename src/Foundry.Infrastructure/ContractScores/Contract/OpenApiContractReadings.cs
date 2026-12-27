@@ -36,6 +36,10 @@ internal sealed class OpenApiContractReadings(IContractExpectations expectations
         }
     }
 
+    public ContractFlaw Flaw(string content) => new(
+        expectations.Flaw(content) ?? (ContractGuard.IsWithinLimits(content) ? null : ContractNotReadableReason.TooLarge),
+        ContractGuard.ReferenceLeaving(content));
+
     private static DeclaredContract Read(OpenApiDocument api, OpenApiSpecVersion version, IReadOnlyDictionary<string, IReadOnlyList<string>> expectedErrors, CancellationToken cancellationToken)
     {
         var found = DeclaredCalls.OperationsOf(api).ToList();

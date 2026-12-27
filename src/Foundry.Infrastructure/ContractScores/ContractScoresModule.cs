@@ -33,7 +33,7 @@ public static class ContractScoresModule
         services.TryAddSingleton<IScorableContracts, CatalogueScorableContracts>();
         services.TryAddSingleton<IScoreReaders, CatalogueScoreReaders>();
         services.TryAddSingleton<IApisInUse, CatalogueApisInUse>();
-        services.TryAddSingleton<IContractExpectations>(_ => new ContractExpectationsReads(ContractAuditsModule.Outlines()));
+        services.TryAddSingleton<IContractExpectations>(_ => Expectations());
         services.TryAddSingleton<IContractReadingsGateway, OpenApiContractReadings>();
         if (services.TryAddDatabaseOfState(configuration))
         {
@@ -50,10 +50,16 @@ public static class ContractScoresModule
         services.TryAddSingleton<KeepContributionsUseCase>();
         services.TryAddSingleton<ScoreContractUseCase>();
         services.TryAddSingleton<ReadContractScoreUseCase>();
+        services.TryAddSingleton<AppraiseContractUseCase>();
         services.TryAddSingleton<ReadContractScoresUseCase>();
         services.TryAddSingleton<ReadContributionUseCase>();
         return services;
     }
+
+    /// <summary>The reading of a contract alone, for an entry point without an instance.</summary>
+    public static IContractReadingsGateway Readings() => new OpenApiContractReadings(Expectations());
+
+    private static ContractExpectationsReads Expectations() => new(ContractAuditsModule.Outlines());
 
     /// <summary>What the pass of the catalogue does for the scores, once the catalogue and the texts of its contracts are kept.</summary>
     public static Func<PassId, CancellationToken, Task> FollowingPassOf(IServiceProvider provider)

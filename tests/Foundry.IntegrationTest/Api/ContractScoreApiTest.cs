@@ -136,6 +136,33 @@ public sealed class ContractScoreApiTest : IDisposable
         Assert.Equal("understand", other.GetProperty("score").GetProperty("agents").GetProperty("families")[0].GetProperty("family").GetString());
     }
 
+    // #1007: the document an agent reads of a contract nobody imported, in the shape of the one of the catalogue
+    [Fact]
+    public async Task An_agent_scores_a_contract_it_corrected_and_nothing_of_it_is_kept()
+    {
+        await using var replica = new AssignmentsReplica(folder.FullName, new Dictionary<string, string> { ["foundry.microcks.url"] = microcks.Address });
+        await replica.SeedDeletableAsync();
+        await PassAsync(replica);
+        var (_, before) = await replica.SendAsync(HttpMethod.Get, Tool + "?api=api-paiement", "GRP-INES");
+        var text = Contract.Replace("\\n", "\n", StringComparison.Ordinal);
+
+        var (same, unchanged) = await replica.SendAsync(HttpMethod.Post, Tool, "checkout", new { contract = text });
+        var (_, corrected) = await replica.SendAsync(HttpMethod.Post, Tool, "checkout", new { contract = text.Replace("responses:", "summary: Lire le solde, responses:", StringComparison.Ordinal) });
+        var (unreadable, refusal) = await replica.SendAsync(HttpMethod.Post, Tool, "checkout", new { contract = "info: {}" });
+        var (empty, _) = await replica.SendAsync(HttpMethod.Post, Tool, "checkout", new { });
+        var (leaving, elsewhere) = await replica.SendAsync(HttpMethod.Post, Tool, "checkout", new { contract = text + "  /a: { $ref: './a.yaml' }\n" });
+        var (_, after) = await replica.SendAsync(HttpMethod.Get, Tool + "?api=api-paiement", "GRP-INES");
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.UnprocessableEntity, HttpStatusCode.UnprocessableEntity), (same, unreadable, empty));
+        Assert.All(["agents", "humans", "improvements"], part =>
+            Assert.Equal(before.GetProperty("score").GetProperty(part).GetRawText(), unchanged.GetProperty("score").GetProperty(part).GetRawText()));
+        Assert.Equal(before.GetProperty("explained").GetRawText(), unchanged.GetProperty("explained").GetRawText());
+        Assert.True(corrected.GetProperty("score").GetProperty("agents").GetProperty("earned").GetInt32() > unchanged.GetProperty("score").GetProperty("agents").GetProperty("earned").GetInt32());
+        Assert.Equal(("ContractNotReadable", """["NOT_OPENAPI"]"""), (Proposals.Refusal(refusal), refusal.GetProperty("parameters").GetRawText()));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ContractNotSelfContained", """["./a.yaml"]"""), (leaving, Proposals.Refusal(elsewhere), elsewhere.GetProperty("parameters").GetRawText()));
+        Assert.Equal(before.GetRawText(), after.GetRawText());
+    }
+
     [Fact]
     public async Task A_deleted_API_shows_no_points_until_it_is_restored()
     {

@@ -141,7 +141,7 @@ Context: Catalogue, entry point only. Trigger: a signed-in person opens « Pour 
 | --- | --- | --- | --- |
 | Reads | Setting | `foundry.mcp.address` | the public address of API Foundry MCP, an absolute http or https address; anything else, or none, publishes none |
 | Reads | Identity | the team space the caller works in | the `Foundry-Team-Space` header, or the caller's only team space, never the administrators' group ([team context for an agent](../agent-team-context/README.md)) |
-| Outcome | Read Model | `AgentConnectionView` | `address` (null while none is published), `teamContext` (the team space the caller works in, the `Foundry-Team-Space` header or their only team space, null otherwise), `permissions` (`catalogue.read`), `tools` (each tool API Foundry MCP exposes with its use, `read` or `review`: `search_apis`, `get_operation`, `get_changes`, `get_contract_score` and `get_team_context`, `read`), `alsoAvailable` (`llms.txt`, `context.md`) |
+| Outcome | Read Model | `AgentConnectionView` | `address` (null while none is published), `teamContext` (the team space the caller works in, the `Foundry-Team-Space` header or their only team space, null otherwise), `permissions` (`catalogue.read`), `tools` (each tool API Foundry MCP exposes with its use, `read` or `review`: `search_apis`, `get_operation`, `get_changes`, `get_contract_score`, `score_contract` and `get_team_context`, `read`), `alsoAvailable` (`llms.txt`, `context.md`) |
 
 Rules:
 

@@ -70,6 +70,12 @@ internal sealed class ContractSchema
     /// <summary>What the schema refuses in that value.</summary>
     internal IReadOnlyList<SchemaError> Violations(JsonNode? value) => SchemaErrors.Explained(schema, value, true);
 
+    /// <summary>Whether the schema accepts that value, without what it refuses in it.</summary>
+    internal bool Accepts(JsonNode? value) => SchemaErrors.Accepts(schema, value);
+
+    /// <summary>The evaluations <see cref="Accepts"/> asks for that value, counted up to <paramref name="most"/> (<see cref="EvaluationWork"/>).</summary>
+    internal long WorkOn(JsonNode? value, long most) => new EvaluationWork(tree, most).Of(value);
+
     /// <summary>
     /// What the schema allows where an error points (<c>S, M, L</c> for an <c>enum</c>, <c>number</c> for a <c>type</c>,
     /// <c>0.01</c> for a <c>minimum</c>): the keyword's value, its list joined.
@@ -110,7 +116,7 @@ internal sealed class ContractSchema
         return path.AsEnumerable().Reverse().OfType<JsonObject>().FirstOrDefault(schema => schema.ContainsKey(error.Keyword))?[error.Keyword];
     }
 
-    private static JsonNode? Step(JsonNode? node, string step) => node switch
+    internal static JsonNode? Step(JsonNode? node, string step) => node switch
     {
         JsonObject members => members[step],
         JsonArray items when int.TryParse(step, NumberStyles.None, CultureInfo.InvariantCulture, out var index) && index < items.Count => items[index],

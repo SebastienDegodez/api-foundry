@@ -45,19 +45,21 @@ contract, path, verbs = open("/foundry-api.yaml").read(), None, set()
 for line in contract.splitlines():
     if m := re.match(r"  (/\S+):$", line): path = m[1]
     elif m := re.match(r"    (get|post|put|patch|delete):$", line): verbs.add(m[1].upper() + " " + str(path))
+# The one tool that is not a GET: the text of a contract does not fit in an address, and nothing of it is kept.
+kept_nothing = {"score_contract": "POST /api/portal/agents/contract-score"}
 names = []
 for file in files:
     for name, tool in json.load(open("/configuration/" + file))["customTools"].items():
         names.append(name)
         inputs, sent = tool["input"], re.findall(r"\$\{(\w+)\}", " ".join(tool["arguments"].values()))
-        if not tool["tool"].startswith("GET "): wrong.append(name + " is not a reading")
+        if not tool["tool"].startswith("GET ") and kept_nothing.get(name) != tool["tool"]: wrong.append(name + " is not a reading")
         if tool["tool"] not in included or tool["tool"] not in verbs: wrong.append(name + " calls " + tool["tool"] + ", which the plan or the contract does not hold")
         if not tool["description"].endswith("Read only."): wrong.append(name + " does not say it is read only")
         if sorted(sent) != sorted(inputs["properties"]) or not set(inputs.get("required", [])) <= set(sent): wrong.append(name + " does not send what it asks")
 print("; ".join(wrong) or " ".join(sorted(names)))
 sys.exit(bool(wrong))' 2>&1)"; then pass "each tool is a reading the contract holds: $tools"
 else fail "the tools of the configuration: $tools"; fi
-for tool in get_operation get_changes get_contract_score; do
+for tool in get_operation get_changes get_contract_score score_contract; do
   [[ " $tools " == *" $tool "* ]] && pass "$tool is configured" || fail "$tool is not configured"
 done
 

@@ -555,3 +555,35 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     And une passe du catalogue lue le 2027-02-01 à 10:00 et notée à 10:01
     When Lina, de claims-team, lit la note de Claims API
     Then la note est celle de la version 1.1, calculée le 2027-02-01 à 10:01
+
+  # Un contrat noté avant son import : rien n'est gardé.
+
+  @AC-01 @AC-02 @happy-path
+  Scenario: S53_L'agent de Lina note le contrat qu'elle vient de corriger, la note de l'API ne bouge pas
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Lina, de claims-team, fait noter le contrat « claims-api-1.0-with-examples.yaml » qu'elle n'a pas importé
+    Then ce contrat vaut 72 / 144 pour les agents et 78 / 127 pour les humains
+    And « permitted-values » y rapporte 11 / 15 aux agents, « described-operations » 15 / 15 aux humains
+    And il reste à y corriger, d'abord, « described-fields » : 15 points pour les agents, 15 pour les humains
+    When Lina, de claims-team, lit la note de Claims API
+    Then il lit « Agents : 62 / 144 » et « Humains : 58 / 127 »
+    And la note n'a jamais bougé
+
+  @AC-03 @error-path
+  Scenario Outline: S54_Un contrat illisible n'a pas de note, et la raison est dite
+    When Lina, de claims-team, fait noter un contrat <défaut>
+    Then la note est refusée : <raison>
+
+    Examples:
+      | défaut                            | raison                                                         |
+      | qui n'est pas de l'OpenAPI        | NOT_OPENAPI                                                    |
+      | qui écrit deux fois la même clé   | DUPLICATE_KEY                                                  |
+      | plus grand que ce que Foundry lit | TOO_LARGE                                                      |
+      | qui renvoie à un autre document   | ContractNotSelfContained https://elsewhere.example.test/a.yaml |
+      | que le lecteur ne comprend pas    | ContractNotSupported                                           |
+
+  @AC-01 @error-path
+  Scenario: S55_Un partenaire ne fait pas noter de contrat
+    When un partenaire fait noter le contrat « claims-api-1.0.yaml »
+    Then la lecture de la note lui est refusée

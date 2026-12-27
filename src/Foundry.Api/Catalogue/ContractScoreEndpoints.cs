@@ -14,9 +14,14 @@ namespace Foundry.Api.Catalogue;
 /// <c>GET /api/portal/agents/contract-score?api=</c>: the same score, for the tool get_contract_score of API Foundry MCP, which calls it
 /// on behalf of the person who connected the agent: always a document, whose <c>score</c> is <c>null</c> when there is none to read,
 /// with its codes put in words and, apart, what Foundry and Microcks add (<see cref="AgentContractScoreView"/>).
+/// <c>POST /api/portal/agents/contract-score</c>: the points of the contract in the body, not imported, for the tool score_contract
+/// (<see cref="AgentContractAppraisalView"/>); a POST for the size of the text alone, nothing of it is kept.
 /// </summary>
 internal static class ContractScoreEndpoints
 {
+    /// <summary>The largest contract scored before its import, a 10 MB request body as an uploaded contract: past it the request is 413.</summary>
+    private const long LargestContract = 10 * 1024 * 1024;
+
     public static RouteGroupBuilder MapContractScore(this RouteGroupBuilder api)
     {
         api.MapGet("/portal/apis/{name}/score", async (string name, LatestContractScore latest, CancellationToken cancellationToken) =>
@@ -29,6 +34,9 @@ internal static class ContractScoreEndpoints
                     await latest.OfAsync(new ApiName(asked), cancellationToken),
                     await added.OfAsync(new ApiName(asked), cancellationToken),
                     RequestLanguage.Of(request)));
+        api.MapPost("/portal/agents/contract-score", async (AgentContractBody? given, HttpRequest request, AppraiseContractUseCase appraise, ContractAppraisals appraisals, CancellationToken cancellationToken) =>
+                AgentContractAppraisalView.Of(await appraisals.OfAsync(appraise, new AppraiseContractQuery(given?.Contract ?? string.Empty), cancellationToken), RequestLanguage.Of(request)))
+            .WithMetadata(new RequestSizeLimitAttribute(LargestContract));
         return api;
     }
 }

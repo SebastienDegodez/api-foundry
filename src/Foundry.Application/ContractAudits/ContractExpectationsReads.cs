@@ -26,5 +26,18 @@ public sealed class ContractExpectationsReads(IContractOutlines outlines) : ICon
         }
     }
 
+    public ContractNotReadableReason? Flaw(string content)
+    {
+        try
+        {
+            outlines.Outline(content);
+            return null;
+        }
+        catch (ContractNotReadableException unreadable)
+        {
+            return unreadable.Reason;
+        }
+    }
+
     private static IReadOnlyList<string> Expected(OperationOutline operation) => [.. operation.Declaration.Traits.ExpectedErrors()];
 }

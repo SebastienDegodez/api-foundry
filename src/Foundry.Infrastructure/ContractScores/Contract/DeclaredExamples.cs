@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 using Foundry.Domain.ContractScores;
 using Foundry.Domain.ContractScores.Contract;
 using Foundry.Infrastructure.Checks;
@@ -12,7 +11,7 @@ namespace Foundry.Infrastructure.ContractScores.Contract;
 /// <summary>
 /// The contents of the requests and of the responses of the operations of a contract, each with whether its schema accepts all
 /// its examples. An example of a JSON content is judged as the bodies of a delivery are (<see cref="ContractSchema"/>), a
-/// schema the validator cannot evaluate, or not in its time, proving none; an example of any other media type is taken as
+/// schema the validator cannot evaluate, or not within the <see cref="JudgementBudget"/> of the contract, proving none; an example of any other media type is taken as
 /// given, no schema being able to judge it. The contents of one schema are judged together, and the schema is then
 /// forgotten: a large contract never holds more than one.
 /// </summary>
@@ -21,10 +20,11 @@ internal static class DeclaredExamples
     internal static IReadOnlyList<ContractContent> Of(OpenApiDocument api, IReadOnlyList<PathOperation> operations, CancellationToken cancellationToken)
     {
         var document = new Lazy<JsonObject>(() => ContractSchema.Document(api));
+        var budget = new JudgementBudget();
         return
         [
-            .. operations.SelectMany(found => Placed(found, MediaTypes.RequestBody, MediaTypes.Of(found.Operation.RequestBody))).GroupBy(Judge).SelectMany(contents => Judged(contents, document, "readOnly", cancellationToken)),
-            .. operations.SelectMany(found => MediaTypes.ResponsesOf(found.Operation).SelectMany(response => Placed(found, response.Key, MediaTypes.Of(response.Value)))).GroupBy(Judge).SelectMany(contents => Judged(contents, document, "writeOnly", cancellationToken)),
+            .. operations.SelectMany(found => Placed(found, MediaTypes.RequestBody, MediaTypes.Of(found.Operation.RequestBody))).GroupBy(Judge).SelectMany(contents => Judged(contents, document, "readOnly", budget, cancellationToken)),
+            .. operations.SelectMany(found => MediaTypes.ResponsesOf(found.Operation).SelectMany(response => Placed(found, response.Key, MediaTypes.Of(response.Value)))).GroupBy(Judge).SelectMany(contents => Judged(contents, document, "writeOnly", budget, cancellationToken)),
         ];
     }
 
@@ -40,14 +40,14 @@ internal static class DeclaredExamples
         new MediaType(content.Type).IsJson() ? (content.Media.Schema as OpenApiSchemaReference)?.Target ?? content.Media.Schema : null;
 
     private static IEnumerable<ContractContent> Judged(
-        IGrouping<object?, PlacedContent> contents, Lazy<JsonObject> document, string withheld, CancellationToken cancellationToken)
+        IGrouping<object?, PlacedContent> contents, Lazy<JsonObject> document, string withheld, JudgementBudget budget, CancellationToken cancellationToken)
     {
         ContractSchema? built = null;
         foreach (var (place, _, content) in contents)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var examples = Examples(content);
-            yield return new ContractContent(place, examples.Count > 0 && (contents.Key is null || Conform(examples, () => built ??= ContractSchema.Of(document.Value, content.Schema!, withheld))));
+            yield return new ContractContent(place, examples.Count > 0 && (contents.Key is null || Conform(examples, () => built ??= ContractSchema.Of(document.Value, content.Schema!, withheld), budget, cancellationToken)));
         }
     }
 
@@ -61,13 +61,17 @@ internal static class DeclaredExamples
         return own.OfType<JsonNode>().ToList() is { Count: > 0 } given ? given : [.. shared.OfType<JsonNode>()];
     }
 
-    private static bool Conform(List<JsonNode> examples, Func<ContractSchema> schema)
+    private static bool Conform(List<JsonNode> examples, Func<ContractSchema> schema, JudgementBudget budget, CancellationToken cancellationToken)
     {
         try
         {
-            return examples.TrueForAll(example => schema().Violations(AsWritten(example)).Count == 0);
+            return examples.TrueForAll(example =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return budget.Accepts(schema(), AsWritten(example));
+            });
         }
-        catch (Exception unevaluable) when (unevaluable is RefResolutionException or JsonSchemaException or ArgumentException or JsonException or RegexMatchTimeoutException)
+        catch (Exception unevaluable) when (unevaluable is RefResolutionException or JsonSchemaException or ArgumentException or JsonException)
         {
             return false;
         }

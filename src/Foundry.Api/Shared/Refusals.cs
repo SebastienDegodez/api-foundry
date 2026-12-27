@@ -1,6 +1,7 @@
 using Foundry.Application.Access;
 using Foundry.Application.Access.Published;
 using Foundry.Application.ContractAudits.Published;
+using Foundry.Application.ContractScores;
 using Foundry.Application.Design.Published;
 using Foundry.Api.ContractAudits;
 using Foundry.Api.Proposals;
@@ -371,7 +372,8 @@ internal static class Refusals
 
         // Contracts.
         ContractNoLongerFoundException refusal => (404, ContractNoLongerFoundException.Reason, [refusal.Contract]),
-        ContractNotReadableException => (422, ContractNotReadableException.Code, []),
+        ContractNotReadableException refusal => (422, ContractNotReadableException.Code, [refusal.Reason.Code()]),
+        ContractNotSelfContainedException refusal => (422, ContractNotSelfContainedException.Reason, [refusal.Reference]),
         ContractNotSupportedException => (422, ContractNotSupportedException.Reason, []),
         ContractWithoutOperationException => (422, ContractWithoutOperationException.Reason, []),
         DuplicateOperationException refusal => (422, DuplicateOperationException.Reason, [refusal.Operation.Value]),
