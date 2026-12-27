@@ -73,6 +73,11 @@ class SelectionTest(unittest.TestCase):
 
         self.assertEqual({"a", "b"}, self.select(report({}), "src/Foundry.Domain/Design/Basket.cs"))
 
+    def test_reads_no_type_in_the_comments_of_a_new_source_file(self):
+        self.file("src/Foundry.Domain/Design/Rate.cs", "/// The interface Prices reads.\n/* a class Prices */\npublic sealed record Rate;")
+
+        self.assertEqual(set(), self.select(report({}), "src/Foundry.Domain/Design/Rate.cs"))
+
     def test_keeps_the_scenarios_whose_steps_name_a_type_of_a_new_source_file(self):
         self.file("src/Foundry.Domain/Design/Invoice.cs", "public readonly record struct Invoice;")
 
