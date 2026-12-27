@@ -11,7 +11,4 @@ public sealed record ContractScore(AudienceScore Agents, AudienceScore Humans)
 
     /// <summary>This score at this date, without a grace that is over.</summary>
     internal ContractScore At(DateTimeOffset now) => new(Agents.At(now), Humans.At(now));
-
-    /// <summary>Whether the status for one of them waits for this criterion.</summary>
-    internal bool WaitsFor(string criterion) => Agents.WaitsFor(criterion) || Humans.WaitsFor(criterion);
 }

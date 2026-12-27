@@ -21,7 +21,9 @@ public sealed record ScoreMove(MoveTrace Trace, MovedScore Moved)
         return moved.IsNothing() ? null : new ScoreMove(new MoveTrace(after.Origin, CauseOf(before.Origin, after.Origin)), moved);
     }
 
-    private static MoveCause CauseOf(ScoreOrigin before, ScoreOrigin after) => before.Text == after.Text ? MoveCause.Grid : MoveCause.Contract;
+    /// <summary>The grid once it changed, whatever the text: a contract is only compared with itself by one grid.</summary>
+    private static MoveCause CauseOf(ScoreOrigin before, ScoreOrigin after) =>
+        before.Text != after.Text && before.Scoring.GridVersion == after.Scoring.GridVersion ? MoveCause.Contract : MoveCause.Grid;
 }
 
 /// <summary>Where a move comes from: the contract and the grid of the score it led to, and its cause.</summary>

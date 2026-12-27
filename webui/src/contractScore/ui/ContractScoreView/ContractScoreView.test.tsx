@@ -24,11 +24,11 @@ const correction = (overrides: Partial<CorrectionDetail> = {}): CorrectionDetail
 });
 const criterion = (overrides: Partial<CriterionDetail> = {}): CriterionDetail => ({
   criterion: 'conforming-examples', name: 'Exemples', earned: false, stateText: 'À faire', points: [{ ...AGENTS, points: '0 / 10' }], why: 'Un exemple montre la forme.',
-  correction: correction(), madeUp: null, open: false, toggle: () => undefined, ...overrides
+  correction: correction(), open: false, toggle: () => undefined, ...overrides
 });
 const family = (overrides: Partial<NonNullable<FamilyLine['detail']>> = {}): FamilyLine => ({
   family: 'understand', name: 'Comprendre', points: bars,
-  detail: { summary: '1 à corriger', earned: false, criteria: [criterion()], note: null, open: true, toggle: () => undefined, ...overrides }
+  detail: { summary: '1 à corriger', earned: false, criteria: [criterion()], open: true, toggle: () => undefined, ...overrides }
 });
 const shown = (...families: FamilyLine[]): ContractScoreViewModel => ({ label, score: { ...totals, withheld: false, families } });
 
@@ -47,13 +47,13 @@ describe('ContractScoreView', () => {
   });
 
   it('shows to the owner team what is left in each family, opened each criterion with how it stands', () => {
-    render(<ContractScoreView viewModel={shown(family(), { ...family({ open: false, earned: true, summary: 'Acquis', note: 'Un bonus ajoute.' }), family: 'bonus', name: 'Bonus', points: [{ ...HUMANS, points: '+2', width: null }] })} />);
+    render(<ContractScoreView viewModel={shown(family(), { ...family({ open: false, earned: true, summary: 'Acquis' }), family: 'follow', name: 'Suivre' })} />);
     const criteria = screen.getByRole('list', { name: 'Comprendre' });
     const opened = criteria.closest('details');
     expect(opened?.open).toBe(true);
     expect(opened?.querySelector('summary')?.textContent).toBe('Comprendre 1 à corriger🤖 26 / 55👤 30 / 60');
     expect(criteria.querySelector('summary')?.textContent).toBe('Exemples À faire 🤖 0 / 10');
-    expect(screen.getByText('Un bonus ajoute.').closest('details')?.open).toBe(false);
+    expect(screen.getByText('Suivre').closest('details')?.open).toBe(false);
     expect(screen.queryByText('[ui.score.private]')).toBeNull();
   });
 
@@ -68,14 +68,14 @@ describe('ContractScoreView', () => {
     expect(open).toHaveBeenCalledOnce();
   });
 
-  it('shows neither place nor screen without any, and that the bonuses make up for a criterion without anything to do', () => {
+  it('shows neither place nor screen without any, and nothing to do on an earned criterion', () => {
     render(<ContractScoreView viewModel={shown(family({ criteria: [
       criterion({ open: true, correction: correction({ places: [], more: null, unlocks: null }) }),
-      criterion({ criterion: 'paths-without-verb', correction: null, madeUp: 'Vos bonus compensent.' })
+      criterion({ criterion: 'paths-without-verb', why: 'Le chemin nomme la ressource.', earned: true, stateText: 'Acquis', correction: null })
     ] }))} />);
     expect(within(screen.getByRole('list', { name: 'Comprendre' })).queryByRole('list')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.getByText('Vos bonus compensent.')).toBeTruthy();
+    expect(screen.getByText('Le chemin nomme la ressource.').parentElement?.childElementCount).toBe(1);
   });
 
   it('tells which family and which criterion the person opens or closes', async () => {

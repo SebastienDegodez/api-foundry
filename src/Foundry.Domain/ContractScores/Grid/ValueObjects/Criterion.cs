@@ -4,7 +4,7 @@ namespace Foundry.Domain.ContractScores.Grid;
 
 /// <summary>
 /// What the criteria of a family tell: whether a contract is understood, called without surprise, what to do after an error,
-/// how one acts safely, when to leave it, and what a contract gives beyond the minimum.
+/// how one acts safely, and what one learns as the API lives.
 /// </summary>
 public enum CriterionFamily
 {
@@ -13,7 +13,6 @@ public enum CriterionFamily
     Recover,
     Secure,
     Follow,
-    Bonus,
 }
 
 /// <summary>The name of a criterion: its code (<c>described-fields</c>), which never changes once published, and its family.</summary>

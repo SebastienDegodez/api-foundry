@@ -17,15 +17,22 @@ public sealed record ContractPresentation(string? Purpose, IReadOnlySet<Contract
 
     /// <summary>Whether it gives this too.</summary>
     internal Judgement Gives(ContractExtra extra) => Judgement.Once(Extras.Contains(extra));
+
+    /// <summary>Whether the API tells what happens by itself: judged when a work goes on after the answer, or when it does.</summary>
+    internal Judgement SendsEvents(bool worksOn) => worksOn || Extras.Contains(ContractExtra.Events) ? Gives(ContractExtra.Events) : Judgement.Nothing;
 }
 
-/// <summary>What a contract may give beside its operations: someone to ask, a guide, the terms of use, and the events the API sends by itself.</summary>
+/// <summary>
+/// What a contract may give beside its operations: someone to ask, a guide, the terms of use, the events the API sends by
+/// itself, and a version of OpenAPI whose schemas are those of JSON Schema (3.1 and later).
+/// </summary>
 public enum ContractExtra
 {
     Contact,
     Guide,
     Terms,
     Events,
+    StandardSchemas,
 }
 
 /// <summary>How a contract is used: what its calls exchange, and how they are made and answered.</summary>

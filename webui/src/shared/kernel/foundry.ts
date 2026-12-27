@@ -692,8 +692,7 @@ export type TeamMigrations = {
 // for the agents and for the humans, in total and by family of criteria; the points of each criterion for its owner team only
 // (null for anyone else).
 // Each criterion with the family of the grid it belongs to: what it tells of the contract.
-// A bonus has points earned and none possible: its absence costs nothing.
-export type CriterionFamily = 'understand' | 'call' | 'recover' | 'secure' | 'follow' | 'bonus';
+export type CriterionFamily = 'understand' | 'call' | 'recover' | 'secure' | 'follow';
 export type FamilyPoints = { family: CriterionFamily; earned: number; possible: number };
 export type CriterionPoints = { criterion: string; family: CriterionFamily; earned: number; possible: number };
 // What to do on a criterion to earn points: those it brings for each audience, at how many places something lacks, and the

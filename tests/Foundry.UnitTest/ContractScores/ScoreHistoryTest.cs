@@ -1,6 +1,11 @@
+using Foundry.Application.ContractAudits;
 using Foundry.Domain.ContractScores;
+using Foundry.Domain.ContractScores.Contract;
 using Foundry.Domain.ContractScores.Grid;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.ContractScores;
+using Foundry.Infrastructure.ContractScores.Contract;
 
 namespace Foundry.UnitTest.ContractScores;
 
@@ -16,6 +21,22 @@ public sealed class ScoreHistoryTest
 
         Assert.Equal((MoveCause.Grid, 2), (move.Trace.Cause, move.Trace.Origin.Scoring.GridVersion));
         Assert.Equal([new CriterionMove("followed-work", new PointsChange(Points.None, new Points(0, 5)))], move.Moved.Agents.Criteria);
+    }
+
+    // Its bonuses can no longer be counted: the contract is not blamed for them, and its status waits.
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void A_contract_that_changed_since_a_grid_with_bonuses_moves_once_because_of_the_grid(int grid)
+    {
+        var kept = Score("print", grid, ("described-operations", 10, 10));
+        var best = kept with { Appraisal = kept.Appraisal with { Score = kept.Appraisal.Score with { Humans = Audience(95, null) } } };
+
+        var history = ScoreHistory.StartedBy(best).Next(best.Origin.Text with { Print = "other" }, Poor(), At);
+
+        var move = Assert.Single(history.Moves);
+        Assert.Equal((MoveCause.Grid, ReadinessLevel.Best), (move.Trace.Cause, history.Last.Appraisal.Score.Humans.Readiness.Level));
+        Assert.Equal(At.AddDays(30), history.Last.Appraisal.Score.Humans.Readiness.Grace?.Until);
     }
 
     [Fact]
@@ -94,6 +115,13 @@ public sealed class ScoreHistoryTest
         Assert.Equal(["idempotent-creations"], kept.Readiness.Limits);
         Assert.Empty(Audience(80, null, idempotency).Readiness.Limits);
     }
+
+    private static ContractToScore Poor() => Assert.IsType<ContractToScore>(
+        new OpenApiContractReadings(new ContractExpectationsReads(ContractAuditsModule.Outlines())).Read("""
+            openapi: 3.1.0
+            info: { title: Claims, version: "1.0" }
+            paths: { /claims: { get: { responses: { '200': {} } } } }
+            """, TestContext.Current.CancellationToken));
 
     private static AudienceScore Audience(int earned, Grace? grace, params ReadinessLimit[] limits)
     {

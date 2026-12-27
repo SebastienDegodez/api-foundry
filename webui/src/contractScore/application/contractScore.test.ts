@@ -44,31 +44,13 @@ describe('the points of a contract', () => {
       .toEqual([['conforming-examples', 10, 20, false], ['guide', 0, 2, false], ['encrypted-calls', 0, 0, true]]);
   });
 
-  it('lists in a family what to do first, then what the bonuses make up for, then what is earned, with the points of each audience', () => {
+  it('lists in a family what to do first, then what is earned, with the points of each audience', () => {
     const fields: ScoreImprovement = { criterion: 'described-fields', agents: 0, humans: 5, count: 1, places: ['id'] };
     const operations: CriterionPoints = { criterion: 'described-operations', family: 'understand', earned: 15, possible: 15 };
-    const detailed: ContractScore = { ...score, improvements: [fields], humans: { ...score.humans, criteria: [operations, presentation, fieldsForHumans] } };
+    const detailed: ContractScore = { ...score, improvements: [fields], humans: { ...score.humans, criteria: [operations, fieldsForHumans] } };
     expect(criterionFamilies(detailed)[0]?.criteria).toEqual([
       { criterion: 'described-fields', state: 'partial', points: { agents: { earned: 15, possible: 15 }, humans: { earned: 10, possible: 15 } }, correction: { ...fields, unlocks: false } },
-      { criterion: 'presentation', state: 'todo', points: { agents: null, humans: { earned: 0, possible: 10 } }, correction: null },
       { criterion: 'described-operations', state: 'earned', points: { agents: null, humans: { earned: 15, possible: 15 } }, correction: null }
     ]);
-  });
-
-  it('keeps to do a criterion the status waits for, even full', () => {
-    const encrypted: CriterionPoints = { criterion: 'encrypted-calls', family: 'secure', earned: 5, possible: 5 };
-    const waiting: ContractScore = { ...score, improvements: [{ criterion: 'encrypted-calls', agents: 0, humans: 0, count: 1, places: [] }],
-      agents: { ...score.agents, limits: ['encrypted-calls'], criteria: [encrypted] } };
-    expect(criterionFamilies(waiting).find(({ family }) => family === 'secure')?.criteria?.[0]).toMatchObject({ state: 'partial', points: { agents: { earned: 5, possible: 5 }, humans: null } });
-  });
-
-  it('lists the bonuses left to earn, which only what to do names, then those earned', () => {
-    const contact: CriterionPoints = { criterion: 'contact', family: 'bonus', earned: 2, possible: 0 };
-    const guide: ScoreImprovement = { criterion: 'guide', agents: 0, humans: 2, count: 1, places: [] };
-    const extra: ContractScore = { ...score, humans: { ...score.humans, criteria: [contact] }, improvements: [guide] };
-    const bonus = criterionFamilies(extra).at(-1);
-    expect([bonus?.family, bonus?.points]).toEqual(['bonus', { agents: null, humans: null }]);
-    expect(bonus?.criteria?.map(({ criterion, state, points }) => [criterion, state, points.agents, points.humans]))
-      .toEqual([['guide', 'extra', null, null], ['contact', 'earned', null, { earned: 2, possible: 0 }]]);
   });
 });

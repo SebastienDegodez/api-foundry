@@ -16,7 +16,10 @@ public sealed record CallableOperation(OperationTerms Terms, OperationAnswers An
         Declared().TellSuccess() && !(Call().Route.Method == "GET" && Declared().To("200").Any(answer => answer.Body().IsEmpty()));
 
     /// <summary>Whether calling it twice makes two things: a POST that creates (<c>201</c>) or starts a work (<c>202</c>).</summary>
-    internal bool Creates() => Call().Route.Method == "POST" && (Declared().To("201").Any() || Declared().To("202").Any());
+    internal bool RepeatsItself() => Creates() || (Call().Route.Method == "POST" && Declared().To("202").Any());
+
+    /// <summary>Whether it makes a resource that exists once it answered: a POST that answers <c>201</c>.</summary>
+    internal bool Creates() => Call().Route.Method == "POST" && Declared().To("201").Any();
 
     /// <summary>Whether it reads a list: a GET whose success is one, or that gives a part of what it finds.</summary>
     internal bool Lists() => Call().Route.Method == "GET" && (Call().TakesAPage() || Declared().To("200").Any(answer => answer.Body().IsList()));
@@ -72,8 +75,8 @@ public sealed record CallableOperations(IReadOnlyList<CallableOperation> All)
             [.. stability.Where(judged => judged.Worth < StableErrors.Standard).Select(judged => judged.Operation.Place)]);
     }
 
-    /// <summary>Those that create, and may be tried again without creating twice.</summary>
-    internal Judgement AllowRetries() => Judgement.Of([.. All.Where(operation => operation.Creates())], operation => operation.Call().TakesAnIdempotencyKey());
+    /// <summary>Those that do twice what is called twice, and may be tried again without harm.</summary>
+    internal Judgement AllowRetries() => Judgement.Of([.. All.Where(operation => operation.RepeatsItself())], operation => operation.Call().TakesAnIdempotencyKey());
 
     /// <summary>Those that change something, and tell that the calls are limited.</summary>
     internal Judgement TellTheirLimit() => Judgement.Of([.. All.Where(operation => operation.Call().Route.Changes())], operation => operation.Declared().Answer("429"));
@@ -99,23 +102,40 @@ public sealed record CallableOperations(IReadOnlyList<CallableOperation> All)
     /// <summary>Those that read a list, and give it part by part.</summary>
     internal Judgement PageTheirLists() => Judgement.Of([.. All.Where(operation => operation.Lists())], operation => operation.Call().TakesAPage());
 
-    /// <summary>Whether one of them tries a change without making it.</summary>
-    internal Judgement AllowADryRun() => OnceSomethingChanges(All.Any(operation => operation.Call().TakesADryRun()));
+    /// <summary>Whether one of them tries a change without making it; nothing to judge in an API that only reads.</summary>
+    internal Judgement AllowADryRun() => OnceOne(operation => operation.Call().Route.Changes(), All.Any(operation => operation.Call().TakesADryRun()));
 
-    /// <summary>Whether a caller reads the version of a resource, and gives it back with a change.</summary>
-    internal Judgement ProtectFromOverwriting() => OnceSomethingChanges(OneAnswers(signs => signs.TellTheVersion()) && All.Any(operation => operation.Call().ProtectsFromOverwriting()));
+    /// <summary>Whether a caller reads the version of a resource, and gives it back with a change; nothing to judge in an API that modifies nothing.</summary>
+    internal Judgement ProtectFromOverwriting() => OnceOne(
+        operation => operation.Call().Route.Modifies(),
+        OneAnswers(signs => signs.TellTheVersion()) && All.Any(operation => operation.Call().ProtectsFromOverwriting()));
 
-    /// <summary>Whether one of them tells when to try again.</summary>
-    internal Judgement TellWhenToRetry() => Judgement.Once(OneAnswers(signs => signs.TellWhenToRetry()));
+    /// <summary>Those that tell the calls to wait (<c>429</c>, <c>503</c>), and how long.</summary>
+    internal Judgement TellWhenToRetry() => Judgement.Of(
+        [.. All.Where(operation => operation.Declared().Waits().Any())],
+        operation => operation.Declared().Waits().All(answer => answer.Content.Signs.TellWhenToRetry()));
 
-    /// <summary>Whether one of them links to the next one.</summary>
-    internal Judgement LinkToOthers() => Judgement.Once(OneAnswers(signs => signs.HasLinks));
+    /// <summary>Whether one of them links to the next one; nothing to judge in an API that creates nothing to go on with.</summary>
+    internal Judgement LinkToOthers() => OnceOne(operation => operation.Creates(), OneAnswers(signs => signs.HasLinks));
 
-    /// <summary>Whether one of them tells how many calls are left.</summary>
-    internal Judgement TellThePace() => Judgement.Once(OneAnswers(signs => signs.TellThePace()));
+    /// <summary>Whether one of them tells how many calls are left; nothing to judge in an API that tells no limit.</summary>
+    internal Judgement TellThePace() => OnceOne(operation => operation.Declared().To("429").Any(), OneAnswers(signs => signs.TellThePace()));
 
-    /// <summary>Whether the contract does this, when one of its operations changes something; nothing to judge in an API that only reads.</summary>
-    private Judgement OnceSomethingChanges(bool met) => All.Any(operation => operation.Call().Route.Changes()) ? Judgement.Once(met) : Judgement.Nothing;
+    /// <summary>Those that create, and tell what they answer to what exists already.</summary>
+    internal Judgement TellDuplicates() => Judgement.Of([.. Creations()], operation => operation.Declared().Answer("409"));
+
+    /// <summary>Those that create, and that another one takes back; what takes back, a refund, is not to be taken back in turn.</summary>
+    internal Judgement CanBeUndone() => Judgement.Of(
+        [.. Creations().Where(creation => !All.Any(operation => creation.Call().Route.Undoes(operation.Call().Route)))],
+        creation => All.Any(operation => operation.Call().Route.Undoes(creation.Call().Route)));
+
+    /// <summary>Whether a work goes on after the answer of one of them.</summary>
+    internal bool WorkOn() => All.Any(operation => operation.Declared().To("202").Any());
+
+    private IEnumerable<CallableOperation> Creations() => All.Where(operation => operation.Creates());
+
+    /// <summary>Whether the contract does this, when one of its operations is concerned; nothing to judge otherwise.</summary>
+    private Judgement OnceOne(Func<CallableOperation, bool> concerned, bool met) => All.Any(concerned) ? Judgement.Once(met) : Judgement.Nothing;
 
     private bool OneAnswers(Func<AnswerSigns, bool> tell) => Answers().Any(answer => tell(answer.Content.Signs));
 

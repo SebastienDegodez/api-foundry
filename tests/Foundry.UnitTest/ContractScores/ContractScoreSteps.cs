@@ -3,6 +3,7 @@
 // (ScoreContractsUseCase, the real parser and the real store); a person reads the score (ReadContractScoreUseCase) through
 // what the catalogue publishes. The clock is the date of the pass, in UTC.
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractScores;
@@ -25,7 +26,7 @@ namespace Foundry.UnitTest.ContractScores;
 
 [Binding]
 [Scope(Tag = "contract-score")]
-public sealed class ContractScoreSteps : IDisposable
+public sealed partial class ContractScoreSteps : IDisposable
 {
     private static readonly string Contracts = Path.Combine(AppContext.BaseDirectory, "ContractScores", "reference");
 
@@ -113,7 +114,7 @@ public sealed class ContractScoreSteps : IDisposable
     [Given(@"^(.+ API) (\S+) réimportée avec le contrat « (\S+) »$")]
     public void ImportedAgain(string name, string version, string contract) => held[ApiIdentity.Of(name, version)] = TextOf(contract);
 
-    [Given("^(.+ API) (\\S+) réimportée avec le contrat « (\\S+) », (sans clé d'idempotence|avec un commentaire|avec un contact)$")]
+    [Given("^(.+ API) (\\S+) réimportée avec le contrat « (\\S+) », (sans clé d'idempotence|avec un commentaire|avec un contact|avec ses champs décrits, un contact et une licence)$")]
     public void ImportedAgainWithAChange(string name, string version, string contract, string change)
     {
         ImportedAgain(name, version, contract);
@@ -250,7 +251,7 @@ public sealed class ContractScoreSteps : IDisposable
     [Then(@"^il lit le statut « (\S+) » à (\d+) % pour les (agents|humains), (sans plafond|plafonné par « \S+ »)$")]
     public void TheStatus(string status, int percent, string audience, string limit)
     {
-        var score = audience == "agents" ? Read.Agents : Read.Humans;
+        var score = Of(audience);
 
         Assert.Equal((status, percent), (score.Status, score.Percent));
         Assert.Equal(limit, score.Limits is [var reason] ? $"plafonné par « {reason} »" : "sans plafond");
@@ -258,16 +259,16 @@ public sealed class ContractScoreSteps : IDisposable
 
     [Then(@"^ce statut est gardé jusqu'au (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2}) pour les (agents|humains), il manque (\d+) points?$")]
     public void TheGrace(string day, string time, string audience, int missing) =>
-        Assert.Equal(new GraceViewModel(At(day, time), missing), (audience == "agents" ? Read.Agents : Read.Humans).Grace);
+        Assert.Equal(new GraceViewModel(At(day, time), missing), Of(audience).Grace);
 
     [Then("^aucun statut n'est à confirmer$")]
     public void NoGrace() => Assert.Equal((null, null), (Read.Agents.Grace, Read.Humans.Grace));
 
-    [Then(@"^le statut de (.+ API) pour les humains est à confirmer jusqu'au (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2}), celui pour les agents non$")]
-    public void OneToConfirm(string api, string day, string time)
+    [Then(@"^le statut de (.+ API) pour les humains est à confirmer jusqu'au (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2}), celui pour les agents aussi$")]
+    public void BothToConfirm(string api, string day, string time)
     {
         var score = Assert.Single(Assert.IsType<ContractScoresViewModel>(list).Scores, score => score.Api == api);
-        Assert.Equal((null, At(day, time)), (score.Agents.KeptUntil, score.Humans.KeptUntil));
+        Assert.Equal((At(day, time), At(day, time)), (score.Agents.KeptUntil, score.Humans.KeptUntil));
     }
 
     [Then(@"^la note est celle de la version (\S+), calculée le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
@@ -291,13 +292,13 @@ public sealed class ContractScoreSteps : IDisposable
     [Then(@"^elle lit les points de (\d+) critères pour les agents et de (\d+) pour les humains$")]
     public void AsManyCriteria(int agents, int humans) => Assert.Equal((agents, humans), (Read.Agents.Criteria?.Count, Read.Humans.Criteria?.Count));
 
-    [Then(@"^elle lit « (\S+) : \+2 » pour les humains$")]
-    public void ABonus(string criterion) =>
-        Assert.Equal(("bonus", 2, 0), (Read.Humans.Criteria ?? []).Where(line => line.Criterion == criterion).Select(line => (line.Family, line.Earned, line.Possible)).Single());
+    [Then(@"^elle lit « (\S+) : (\d+) / (\d+) » pour les (agents|humains)$")]
+    public void OneCriterion(string criterion, int earned, int possible, string audience) => Assert.Equal(
+        (earned, possible),
+        (Of(audience).Criteria ?? []).Where(line => line.Criterion == criterion).Select(line => (line.Earned, line.Possible)).Single());
 
-    [Then("^elle ne lit aucun bonus$")]
-    public void NoBonus() =>
-        Assert.DoesNotContain([.. Read.Agents.Criteria ?? [], .. Read.Humans.Criteria ?? []], line => line.Family == "bonus");
+    [Then(@"^elle ne lit pas « (\S+) » pour les (agents|humains)$")]
+    public void NotJudged(string criterion, string audience) => Assert.DoesNotContain(Of(audience).Criteria ?? [], line => line.Criterion == criterion);
 
     [Then("^elle lit d'abord quoi corriger :$")]
     public void TheFirstImprovements(Table expected) => Assert.Equal(Expected(expected), Improvements().Take(expected.RowCount));
@@ -346,6 +347,8 @@ public sealed class ContractScoreSteps : IDisposable
 
     private ContractScoreViewModel Read => read ?? throw new InvalidOperationException("No score was read.");
 
+    private AudienceScoreViewModel Of(string audience) => audience == "agents" ? Read.Agents : Read.Humans;
+
     private Task<ContractScoreViewModel?> ReadAsync(string api, IUserAuthorization person) =>
         new ReadContractScoreUseCase(scores, Readers(), Published(), person).HandleAsync(new ReadContractScoreQuery(new ApiName(api)), Stop);
 
@@ -379,6 +382,12 @@ public sealed class ContractScoreSteps : IDisposable
 
     private void Change(ApiIdentity api, string change)
     {
+        if (change.StartsWith("avec ses champs décrits", StringComparison.Ordinal))
+        {
+            held[api] = Told().Replace(held[api], "$1type: $2\n$1description: Told in words.").Replace("info:\n", "info:\n  contact: { email: api@example.test }\n  license: { name: MIT }\n", StringComparison.Ordinal);
+            return;
+        }
+
         var (before, after) = change switch
         {
             "sans clé d'idempotence" => ("Idempotency-Key", "X-Trace"),
@@ -390,6 +399,10 @@ public sealed class ContractScoreSteps : IDisposable
         Assert.Contains(before, held[api], StringComparison.Ordinal);
         held[api] = held[api].Replace(before, after, StringComparison.Ordinal);
     }
+
+    /// <summary>The type of each field, after which it is described.</summary>
+    [GeneratedRegex("^( +)type: (string|number|integer)$", RegexOptions.Multiline)]
+    private static partial Regex Told();
 
     private static string TextOf(string contract) => File.ReadAllText(Path.Combine(Contracts, contract));
 
@@ -408,12 +421,12 @@ public sealed class ContractScoreSteps : IDisposable
         Sorted(table.Rows.Where(row => row[audience].Length > 0).Select(row => row["famille"] + " " + row[audience]));
 
     private static string Families(AudienceScoreViewModel score) =>
-        Sorted(score.Families.Select(line => line.Possible == 0 ? $"{line.Family} +{line.Earned}" : $"{line.Family} {line.Earned} / {line.Possible}"));
+        Sorted(score.Families.Select(line => $"{line.Family} {line.Earned} / {line.Possible}"));
 
     private static string Sorted(IEnumerable<string> lines) => string.Join(", ", lines.Order(StringComparer.Ordinal));
 
     private static IEnumerable<string> Lines(AudienceScoreViewModel score) =>
-        (score.Criteria ?? []).Select(line => line.Possible == 0 ? $"{line.Criterion} +{line.Earned}" : $"{line.Criterion} {line.Earned} / {line.Possible}");
+        (score.Criteria ?? []).Select(line => $"{line.Criterion} {line.Earned} / {line.Possible}");
 
     private static DateTimeOffset At(string day, string time) =>
         DateTimeOffset.ParseExact(day + " " + time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);

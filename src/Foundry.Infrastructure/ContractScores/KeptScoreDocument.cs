@@ -45,8 +45,9 @@ internal sealed record StoredAudience(ReadinessLevel Level, List<StoredLimit> Li
         [.. score.Criteria.Select(points => new StoredCriterion(points.Criterion, points.Points.Earned, points.Points.Possible))],
         score.Readiness.Grace is { } grace ? new StoredGrace(grace.Level, StoreFiles.InstantText(grace.Until)) : null);
 
+    /// <summary>The score it holds, without what an older grid gave out of the points to earn: that total could no longer be told.</summary>
     internal AudienceScore Score() => new(
-        [.. Criteria.Select(criterion => new CriterionPoints(criterion.Criterion, new Points(criterion.Earned, criterion.Possible)))],
+        [.. Criteria.Where(criterion => criterion.Possible > 0).Select(criterion => new CriterionPoints(criterion.Criterion, new Points(criterion.Earned, criterion.Possible)))],
         new Readiness(new ReachedLevel(Level, [.. Limits.Select(limit => new ReadinessLimit(limit.Reason, limit.Highest))]), Grace is null ? null : new Grace(Grace.Level, StoreFiles.Instant(Grace.Until))));
 }
 

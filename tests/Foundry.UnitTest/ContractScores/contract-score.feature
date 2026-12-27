@@ -10,15 +10,15 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
     And une passe du catalogue le 2026-12-27 à 10:00
     When Karim, de checkout-team, lit la note de Claims API
-    Then il lit « Agents : 62 / 120 » et « Humains : 58 / 105 »
+    Then il lit « Agents : 62 / 144 » et « Humains : 58 / 127 »
     And la note est celle de la version 1.0, calculée le 2026-12-27 à 10:00
     And il lit les points de chaque famille :
       | famille    | agents  | humains |
-      | understand | 26 / 55 | 25 / 60 |
-      | call       | 20 / 20 | 25 / 25 |
-      | recover    | 11 / 30 | 6 / 10  |
-      | secure     | 5 / 15  | 0 / 10  |
-      | bonus      |         | +2      |
+      | understand | 26 / 65 | 27 / 71 |
+      | call       | 20 / 25 | 25 / 27 |
+      | recover    | 11 / 35 | 6 / 15  |
+      | secure     | 5 / 19  | 0 / 10  |
+      | follow     |         | 0 / 4   |
     And il ne lit les points d'aucun critère
 
   @AC-02 @happy-path
@@ -44,7 +44,18 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
       | call-limit             | 0 / 5   |         |
       | declared-access        | 0 / 10  | 0 / 10  |
       | encrypted-calls        | 5 / 5   |         |
-      | consistent-names       |         | +2      |
+      | standard-schemas       | 0 / 5   |         |
+      | explained-operations   | 0 / 5   | 0 / 5   |
+      | consistent-names       |         | 2 / 2   |
+      | grouped-operations     |         | 0 / 2   |
+      | guide                  |         | 0 / 2   |
+      | linked-operations      | 0 / 5   |         |
+      | described-servers      |         | 0 / 2   |
+      | declared-duplicates    | 0 / 5   | 0 / 5   |
+      | dry-run                | 0 / 2   |         |
+      | reversible-actions     | 0 / 2   |         |
+      | contact                |         | 0 / 2   |
+      | terms-of-use           |         | 0 / 2   |
 
   @AC-03 @happy-path
   Scenario: S3_Des exemples conformes ajoutés au contrat rapportent leurs points à la passe suivante
@@ -53,7 +64,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     And Claims API 1.0 réimportée avec le contrat « claims-api-1.0-with-examples.yaml »
     And une passe du catalogue le 2026-12-27 à 10:10
     When Karim, de checkout-team, lit la note de Claims API
-    Then il lit « Agents : 72 / 120 » et « Humains : 78 / 105 »
+    Then il lit « Agents : 72 / 144 » et « Humains : 78 / 127 »
     And la note est celle de la version 1.0, calculée le 2026-12-27 à 10:10
 
   @AC-01 @happy-path
@@ -61,7 +72,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     Given Quotes API 1.0, de sales-team, importée dans Microcks avec le contrat « quotes-api-1.0.yaml »
     And une passe du catalogue le 2026-12-27 à 10:00
     When Karim, de checkout-team, lit la note de Quotes API
-    Then il lit « Agents : 130 / 130 » et « Humains : 105 / 105 »
+    Then il lit « Agents : 166 / 166 » et « Humains : 129 / 129 »
 
   @AC-03 @edge-case
   Scenario: S5_Un contrat inchangé garde la date de sa note
@@ -85,7 +96,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     And Claims API 1.0 réimportée avec un contrat illisible
     And une passe du catalogue le 2026-12-27 à 10:10
     When Karim, de checkout-team, lit la note de Claims API
-    Then il lit « Agents : 62 / 120 » et « Humains : 58 / 105 »
+    Then il lit « Agents : 62 / 144 » et « Humains : 58 / 127 »
     And la note est celle de la version 1.0, calculée le 2026-12-27 à 10:00
 
   @AC-02 @error-path
@@ -110,7 +121,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     When Karim, de checkout-team, lit la note de Claims API
     Then il ne lit aucune note
     When Lina, de claims-team, lit la note de Claims API
-    Then elle lit « Agents : 62 / 120 » et « Humains : 58 / 105 »
+    Then elle lit « Agents : 62 / 144 » et « Humains : 58 / 127 »
 
   @AC-04 @edge-case
   Scenario: S11_Un contrat seulement proposé, déduit du trafic, n'a pas de note
@@ -125,7 +136,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     And Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
     When une passe du catalogue le 2026-12-27 à 10:00 signale que Broken API n'a pas pu être notée
     And Karim, de checkout-team, lit la note de Claims API
-    Then il lit « Agents : 62 / 120 » et « Humains : 58 / 105 »
+    Then il lit « Agents : 62 / 144 » et « Humains : 58 / 127 »
 
   @AC-04 @edge-case
   Scenario: S13_Une API réimportée comme API d'événements ne montre plus son ancienne note
@@ -141,7 +152,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     Given Claims API 1.0, de claims-team et de sales-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
     And une passe du catalogue le 2026-12-27 à 10:00
     When Nora, de sales-team, lit la note de Claims API
-    Then elle lit les points de 14 critères pour les agents et de 10 pour les humains
+    Then elle lit les points de 20 critères pour les agents et de 17 pour les humains
 
   @AC-03 @edge-case
   Scenario: S15_Une API en lecture seule n'est pas jugée sur ses créations, ses écritures ni ses traitements longs
@@ -161,14 +172,22 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
       | stable-errors          | 0 / 10  |         |
       | declared-access        | 0 / 10  | 0 / 10  |
       | encrypted-calls        | 5 / 5   |         |
+      | standard-schemas       | 0 / 5   |         |
+      | explained-operations   | 0 / 5   | 0 / 5   |
+      | grouped-operations     |         | 0 / 2   |
+      | guide                  |         | 0 / 2   |
+      | paged-lists            | 0 / 2   |         |
+      | described-servers      |         | 0 / 2   |
+      | contact                |         | 0 / 2   |
+      | terms-of-use           |         | 0 / 2   |
 
   @AC-01 @happy-path
   Scenario: S16_Le statut suit la part des points gagnés
     Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
     And une passe du catalogue le 2026-12-27 à 10:00
     When Karim, de checkout-team, lit la note de Claims API
-    Then il lit le statut « basic » à 51 % pour les agents, sans plafond
-    And il lit le statut « basic » à 55 % pour les humains, sans plafond
+    Then il lit le statut « basic » à 43 % pour les agents, sans plafond
+    And il lit le statut « basic » à 45 % pour les humains, sans plafond
 
   @AC-01 @happy-path
   Scenario: S17_Un contrat qui dit tout a les meilleurs statuts
@@ -203,28 +222,31 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     And il lit le statut « basic » à 100 % pour les humains, plafonné par « encrypted-calls »
 
   @AC-01 @happy-path
-  Scenario: S21_Un contact ajouté rapporte 2 points aux humains
+  Scenario: S21_Un contact ajouté rapporte ses 2 points aux humains
     Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml », avec un contact
     And une passe du catalogue le 2026-12-27 à 10:00
     When Lina, de claims-team, lit la note de Claims API
-    Then elle lit « Agents : 62 / 120 » et « Humains : 60 / 105 »
-    And elle lit « contact : +2 » pour les humains
+    Then elle lit « Agents : 62 / 144 » et « Humains : 60 / 127 »
+    And elle lit « contact : 2 / 2 » pour les humains
 
-  @AC-02 @edge-case
-  Scenario: S22_L'absence d'un bonus ne coûte rien
-    Given Rates API 1.0, de sales-team, importée dans Microcks avec le contrat « rates-api-1.0.yaml »
+  @AC-01 @edge-case
+  Scenario: S22_Un contact absent coûte ses 2 points
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
     And une passe du catalogue le 2026-12-27 à 10:00
-    When Nora, de sales-team, lit la note de Rates API
-    Then elle lit « Agents : 40 / 70 » et « Humains : 40 / 80 »
-    And elle ne lit aucun bonus
+    When Lina, de claims-team, lit la note de Claims API
+    Then elle lit « contact : 0 / 2 » pour les humains
 
-  @AC-03 @edge-case
-  Scenario: S23_Les bonus ne dépassent pas les points possibles
-    Given Quotes API 1.0, de sales-team, importée dans Microcks avec le contrat « quotes-api-1.0.yaml », avec un contact
+  @AC-02 @happy-path
+  Scenario: S23_Une création dit quoi faire d'un doublon, et comment revenir en arrière
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And Quotes API 1.0, de sales-team, importée dans Microcks avec le contrat « quotes-api-1.0.yaml »
     And une passe du catalogue le 2026-12-27 à 10:00
+    When Lina, de claims-team, lit la note de Claims API
+    Then elle lit « declared-duplicates : 0 / 5 » pour les agents
+    And elle lit « reversible-actions : 0 / 2 » pour les agents
     When Nora, de sales-team, lit la note de Quotes API
-    Then elle lit « Agents : 130 / 130 » et « Humains : 105 / 105 »
-    And elle lit « contact : +2 » pour les humains
+    Then elle lit « declared-duplicates : 5 / 5 » pour les agents
+    And elle lit « reversible-actions : 2 / 2 » pour les agents
 
   @AC-01 @AC-02 @AC-03 @happy-path
   Scenario: S24_Lina lit quoi corriger pour gagner des points, le plus rentable d'abord
@@ -261,7 +283,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     When Karim, de checkout-team, lit les statuts du catalogue
     Then il lit les statuts :
       | API        | agents               | humains         |
-      | Claims API | basic 51 %           | basic 55 %      |
+      | Claims API | basic 43 %           | basic 45 %      |
       | Quotes API | agentic-native 100 % | exemplary 100 % |
 
   @AC-03 @edge-case
@@ -296,7 +318,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     When Lina, de claims-team, lit la note de Claims API
     Then elle lit pourquoi la note a bougé :
       | quand            | version | cause    | agents                                 | humains                                       |
-      | 2026-12-28 10:00 | 1.1     | contract | 62 / 120 basic → 72 / 120 almost-ready | 58 / 105 basic → 78 / 105 almost-ready |
+      | 2026-12-28 10:00 | 1.1     | contract | 62 / 144 basic → 72 / 144 basic        | 58 / 127 basic → 78 / 127 almost-ready |
     And elle lit les critères qui ont bougé :
       | critère             | agents            | humains           |
       | conforming-examples | 0 / 10 → 10 / 10 | 0 / 20 → 20 / 20 |
@@ -311,7 +333,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     Then il lit le statut « ready » à 96 % pour les agents, plafonné par « idempotent-creations »
     And elle lit pourquoi la note a bougé :
       | quand            | version | cause    | agents                                    | humains                                       |
-      | 2026-12-27 10:10 | 1.0     | contract | 130 / 130 agentic-native → 125 / 130 ready | 105 / 105 exemplary → 105 / 105 exemplary |
+      | 2026-12-27 10:10 | 1.0     | contract | 166 / 166 agentic-native → 161 / 166 ready | 129 / 129 exemplary → 129 / 129 exemplary |
     And elle lit les critères qui ont bougé :
       | critère              | agents        | humains |
       | idempotent-creations | 5 / 5 → 0 / 5 |         |
@@ -338,8 +360,8 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     When Karim, de checkout-team, lit la note de Claims API
     Then il lit pourquoi la note a bougé :
       | quand            | version | cause    | agents                                 | humains                                       |
-      | 2026-12-27 10:20 | 1.0     | contract | 72 / 120 almost-ready → 62 / 120 basic | 78 / 105 almost-ready → 58 / 105 basic |
-      | 2026-12-27 10:10 | 1.0     | contract | 62 / 120 basic → 72 / 120 almost-ready | 58 / 105 basic → 78 / 105 almost-ready |
+      | 2026-12-27 10:20 | 1.0     | contract | 72 / 144 basic → 62 / 144 basic        | 78 / 127 almost-ready → 58 / 127 basic |
+      | 2026-12-27 10:10 | 1.0     | contract | 62 / 144 basic → 72 / 144 basic        | 58 / 127 basic → 78 / 127 almost-ready |
     And il ne lit pas quels critères ont bougé
 
   @AC-01 @happy-path
@@ -348,12 +370,13 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     And Claims API 1.0 notée par la première grille le 2026-12-27 à 10:00
     And une passe du catalogue le 2026-12-28 à 10:00
     When Lina, de claims-team, lit la note de Claims API
-    Then il lit le statut « ready » à 74 % pour les humains, sans plafond
-    And ce statut est gardé jusqu'au 2027-01-27 à 10:00 pour les humains, il manque 1 point
-    And il lit le statut « almost-ready » à 60 % pour les agents, sans plafond
+    Then il lit le statut « ready » à 61 % pour les humains, sans plafond
+    And ce statut est gardé jusqu'au 2027-01-27 à 10:00 pour les humains, il manque 18 points
+    And il lit le statut « almost-ready » à 50 % pour les agents, sans plafond
+    And ce statut est gardé jusqu'au 2027-01-27 à 10:00 pour les agents, il manque 15 points
     And elle lit pourquoi la note a bougé :
       | quand            | version | cause    | agents | humains |
-      | 2026-12-28 10:00 | 1.0     | grid     | 36 / 55 almost-ready → 72 / 120 almost-ready | 45 / 60 ready → 78 / 105 ready |
+      | 2026-12-28 10:00 | 1.0     | grid     | 36 / 55 almost-ready → 72 / 144 almost-ready | 45 / 60 ready → 78 / 127 ready |
 
   @AC-02 @happy-path
   Scenario: S36_Sans changement utile au bout de 30 jours, le statut tombe, et l'historique dit que la grille a changé
@@ -365,13 +388,13 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     And une passe du catalogue le 2027-01-27 à 10:00
     And une passe du catalogue le 2027-01-27 à 10:10
     When Lina, de claims-team, lit la note de Claims API
-    Then il lit le statut « almost-ready » à 74 % pour les humains, sans plafond
+    Then il lit le statut « almost-ready » à 61 % pour les humains, sans plafond
     And aucun statut n'est à confirmer
     And la note est celle de la version 1.0, calculée le 2027-01-27 à 10:00
     And elle lit pourquoi la note a bougé :
       | quand            | version | cause    | agents | humains |
-      | 2027-01-27 10:00 | 1.0     | grid     | 72 / 120 almost-ready → 72 / 120 almost-ready | 78 / 105 ready → 78 / 105 almost-ready |
-      | 2026-12-28 10:00 | 1.0     | grid     | 36 / 55 almost-ready → 72 / 120 almost-ready | 45 / 60 ready → 78 / 105 ready |
+      | 2027-01-27 10:00 | 1.0     | grid     | 72 / 144 almost-ready → 72 / 144 basic | 78 / 127 ready → 78 / 127 almost-ready |
+      | 2026-12-28 10:00 | 1.0     | grid     | 36 / 55 almost-ready → 72 / 144 almost-ready | 45 / 60 ready → 78 / 127 ready |
 
   @AC-03 @happy-path
   Scenario: S37_Le contrat et la grille changés avant la même passe donnent deux lignes, une par cause
@@ -382,9 +405,9 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     When Lina, de claims-team, lit la note de Claims API
     Then elle lit pourquoi la note a bougé :
       | quand            | version | cause    | agents | humains |
-      | 2026-12-28 10:00 | 1.0     | grid     | 36 / 55 almost-ready → 72 / 120 almost-ready | 45 / 60 ready → 78 / 105 ready |
+      | 2026-12-28 10:00 | 1.0     | grid     | 36 / 55 almost-ready → 72 / 144 almost-ready | 45 / 60 ready → 78 / 127 ready |
       | 2026-12-28 10:00 | 1.0     | contract | 26 / 55 basic → 36 / 55 almost-ready | 25 / 60 basic → 45 / 60 ready |
-    And ce statut est gardé jusqu'au 2027-01-27 à 10:00 pour les humains, il manque 1 point
+    And ce statut est gardé jusqu'au 2027-01-27 à 10:00 pour les humains, il manque 18 points
 
   @AC-04 @edge-case
   Scenario: S38_Un contrat qui perd des points pendant le délai perd son statut tout de suite
@@ -394,7 +417,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     And Claims API 1.0 réimportée avec le contrat « claims-api-1.0.yaml »
     And une passe du catalogue le 2026-12-29 à 10:00
     When Lina, de claims-team, lit la note de Claims API
-    Then il lit le statut « basic » à 55 % pour les humains, sans plafond
+    Then il lit le statut « basic » à 45 % pour les humains, sans plafond
     And aucun statut n'est à confirmer
 
   @AC-01 @edge-case
@@ -402,7 +425,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0-with-examples.yaml »
     And Claims API 1.0 notée par la première grille le 2026-12-27 à 10:00
     And une passe du catalogue le 2026-12-28 à 10:00
-    And Claims API 1.0 réimportée avec le contrat « claims-api-1.0-with-examples.yaml », avec un contact
+    And Claims API 1.0 réimportée avec le contrat « claims-api-1.0-with-examples.yaml », avec ses champs décrits, un contact et une licence
     And une passe du catalogue le 2026-12-29 à 10:00
     When Lina, de claims-team, lit la note de Claims API
     Then il lit le statut « ready » à 76 % pour les humains, sans plafond
@@ -423,7 +446,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     And Claims API 1.0 notée par la première grille le 2026-12-27 à 10:00
     And une passe du catalogue le 2026-12-28 à 10:00
     When Karim, de checkout-team, lit les statuts du catalogue
-    Then le statut de Claims API pour les humains est à confirmer jusqu'au 2027-01-27 à 10:00, celui pour les agents non
+    Then le statut de Claims API pour les humains est à confirmer jusqu'au 2027-01-27 à 10:00, celui pour les agents aussi
 
   @AC-01 @walking-skeleton @happy-path
   Scenario: S42_Lina lit la note de la version qu'elle vient d'importer, sans attendre la passe
@@ -434,7 +457,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     Then la note est celle de la version 1.1, calculée le 2026-12-27 à 10:02
     And elle lit pourquoi la note a bougé :
       | quand            | version | cause    | agents                                 | humains                                |
-      | 2026-12-27 10:02 | 1.1     | contract | 62 / 120 basic → 72 / 120 almost-ready | 58 / 105 basic → 78 / 105 almost-ready |
+      | 2026-12-27 10:02 | 1.1     | contract | 62 / 144 basic → 72 / 144 basic        | 58 / 127 basic → 78 / 127 almost-ready |
 
   @AC-02 @AC-03 @happy-path
   Scenario: S43_Une version moins bonne perd son statut aussitôt, et la passe suivante n'ajoute aucune ligne
@@ -449,7 +472,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     When Nora, de sales-team, lit la note de Quotes API
     Then elle lit pourquoi la note a bougé :
       | quand            | version | cause    | agents                                    | humains                                   |
-      | 2026-12-27 10:02 | 1.0     | contract | 130 / 130 agentic-native → 125 / 130 ready | 105 / 105 exemplary → 105 / 105 exemplary |
+      | 2026-12-27 10:02 | 1.0     | contract | 166 / 166 agentic-native → 161 / 166 ready | 129 / 129 exemplary → 129 / 129 exemplary |
 
   @AC-03 @edge-case
   Scenario: S44_Une passe à laquelle Microcks ne répond pas ne ramène pas l'ancien contrat
@@ -467,7 +490,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     When une passe du catalogue le 2026-12-27 à 10:00 signale que Claims API n'a pas pu être notée
     Given Claims API 1.0 réimportée avec le contrat « claims-api-1.0.yaml »
     When Lina, de claims-team, ouvre la note de Claims API le 2026-12-27 à 10:02
-    Then elle lit « Agents : 62 / 120 » et « Humains : 58 / 105 »
+    Then elle lit « Agents : 62 / 144 » et « Humains : 58 / 127 »
 
   @AC-01 @edge-case
   Scenario: S46_Une autre équipe ne fait pas noter le contrat, elle lit la dernière note

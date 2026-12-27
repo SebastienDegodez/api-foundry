@@ -27,19 +27,18 @@ export function correctionsOf(score: ContractScore): Correction[] | null {
     ({ ...improvement, unlocks: AUDIENCES.some(audience => score[audience].limits.includes(improvement.criterion)) }));
 }
 
-// How a criterion stands for both audiences: earned in full, in part, not at all, or a bonus not earned yet, whose absence costs nothing.
-export type CriterionState = 'earned' | 'partial' | 'todo' | 'extra';
+// How a criterion stands for both audiences: earned in full, in part or not at all.
+export type CriterionState = 'earned' | 'partial' | 'todo';
 
-// A criterion: its points for each audience, none while the grid does not count it for that one or while it is a bonus to earn;
-// and what to do on it, none when nothing is left to gain there.
+// A criterion: its points for each audience, none while the grid does not count it for that one; and what to do on it,
+// none when nothing is left to gain there.
 export type CriterionLine = { criterion: string; state: CriterionState; points: ByAudience<Points | null>; correction: Correction | null };
 
 // A family of criteria: what it adds up to for each audience, none without anything to judge for that one; and, for the owner
-// team alone, its criteria: what brings the most first, then those whose missing points the bonuses already make up for, then
-// those earned.
+// team alone, its criteria: what brings the most first, then those earned.
 export type FamilyLines = { family: CriterionFamily; points: ByAudience<Points | null>; criteria: CriterionLine[] | null };
 
-const FAMILIES: CriterionFamily[] = ['understand', 'call', 'recover', 'secure', 'follow', 'bonus'];
+const FAMILIES: CriterionFamily[] = ['understand', 'call', 'recover', 'secure', 'follow'];
 
 // The families in the order of the grid; none without anything to judge nor to do.
 export function criterionFamilies(score: ContractScore): FamilyLines[] {
@@ -62,32 +61,23 @@ function linesOf(score: ContractScore, family: CriterionFamily): CriterionLine[]
     return null;
   }
   const counted = AUDIENCES.flatMap(audience => score[audience].criteria ?? []);
-  // A bonus has no points until it is earned: only what to do names it.
-  const familyOf = (criterion: string) => counted.find(points => points.criterion === criterion)?.family ?? 'bonus';
+  const familyOf = (criterion: string) => counted.find(points => points.criterion === criterion)?.family;
   const lines = [...new Set([...corrections, ...counted].map(({ criterion }) => criterion))]
     .filter(criterion => familyOf(criterion) === family)
-    .map(criterion => lineOf(score, family, criterion, corrections.find(correction => correction.criterion === criterion) ?? null));
-  const left = lines.filter(({ correction }) => correction === null);
-  return [
-    ...lines.filter(({ correction }) => correction !== null),
-    ...left.filter(({ state }) => state !== 'earned'),
-    ...left.filter(({ state }) => state === 'earned')
-  ];
+    .map(criterion => lineOf(score, criterion, corrections.find(correction => correction.criterion === criterion) ?? null));
+  return [...lines.filter(({ correction }) => correction !== null), ...lines.filter(({ correction }) => correction === null)];
 }
 
-function lineOf(score: ContractScore, family: CriterionFamily, criterion: string, correction: Correction | null): CriterionLine {
+function lineOf(score: ContractScore, criterion: string, correction: Correction | null): CriterionLine {
   const points = byAudience(audience => {
     const found = score[audience].criteria?.find(one => one.criterion === criterion);
     return found ? only(found) : null;
   });
-  return { criterion, state: stateOf(family, points, correction), points, correction };
+  return { criterion, state: stateOf(points, correction), points, correction };
 }
 
-function stateOf(family: CriterionFamily, points: ByAudience<Points | null>, correction: Correction | null): CriterionState {
+function stateOf(points: ByAudience<Points | null>, correction: Correction | null): CriterionState {
   const counted = AUDIENCES.map(audience => points[audience]).filter(one => one !== null);
-  if (family === 'bonus') {
-    return counted.length > 0 ? 'earned' : 'extra';
-  }
   if (!correction && counted.every(({ earned, possible }) => earned >= possible)) {
     return 'earned';
   }

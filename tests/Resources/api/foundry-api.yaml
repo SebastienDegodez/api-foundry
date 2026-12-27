@@ -10417,14 +10417,13 @@ components:
             type: "string"
         families:
           type: "array"
-          description: "A bonus has points earned and none possible."
           items:
             type: "object"
             required: ["family", "earned", "possible"]
             properties:
               family:
                 type: "string"
-                enum: ["understand", "call", "recover", "secure", "follow", "bonus"]
+                enum: ["understand", "call", "recover", "secure", "follow"]
               earned:
                 type: "integer"
               possible:
@@ -10440,7 +10439,7 @@ components:
                 type: "string"
               family:
                 type: "string"
-                enum: ["understand", "call", "recover", "secure", "follow", "bonus"]
+                enum: ["understand", "call", "recover", "secure", "follow"]
               earned:
                 type: "integer"
               possible:

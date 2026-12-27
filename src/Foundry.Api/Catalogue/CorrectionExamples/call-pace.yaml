@@ -2,7 +2,7 @@ paths:
   /claims:
     get:
       responses:
-        '200':
-          description: The claims
+        '429':
+          description: Too many calls
           headers:
             RateLimit: { description: Calls left and when they come back, schema: { type: string } }

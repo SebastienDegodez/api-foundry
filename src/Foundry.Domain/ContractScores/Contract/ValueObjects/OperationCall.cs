@@ -43,9 +43,34 @@ public sealed partial record OperationRoute(string Method, string Path)
 {
     private static readonly string[] Writes = ["POST", "PUT", "PATCH", "DELETE"];
 
+    /// <summary>The usual names of what takes an action back, in English then in French: the whole segment, never a part of a word.</summary>
+    private static readonly string[] Reversals =
+    [
+        "cancel", "cancellation", "cancellations", "refund", "refunds", "reversal", "reversals", "reverse", "restore", "revoke", "rollback", "undo", "void", "withdraw", "withdrawal",
+        "annulation", "annulations", "annuler", "remboursement", "remboursements", "restaurer", "retirer",
+    ];
+
     internal ContractPlace Place() => new(Method + " " + Path);
 
     internal bool Changes() => Writes.Contains(Method);
+
+    /// <summary>Whether it replaces or modifies a resource that exists already.</summary>
+    internal bool Modifies() => Method is "PUT" or "PATCH";
+
+    /// <summary>
+    /// Whether it takes back what a creation on this route made: it deletes the resource of the creation, or does on it what
+    /// undoes it (<c>/orders/{orderId}/cancel</c>).
+    /// </summary>
+    internal bool Undoes(OperationRoute creation)
+    {
+        if (!Path.StartsWith(creation.Path.TrimEnd('/') + "/{", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var below = Path[(creation.Path.TrimEnd('/').Length + 1)..].TrimEnd('/').Split('/');
+        return below.Length == 1 ? Method == "DELETE" : below.Length == 2 && Changes() && Reversals.Contains(below[1].ToLowerInvariant());
+    }
 
     /// <summary>Whether no segment of its path starts with a verb its method already says: <c>/getClaim</c>, <c>/create-claim</c>, never <c>/updates</c>.</summary>
     internal bool NamesResources() => !Path.Split('/').Any(segment => Verb().IsMatch(segment));

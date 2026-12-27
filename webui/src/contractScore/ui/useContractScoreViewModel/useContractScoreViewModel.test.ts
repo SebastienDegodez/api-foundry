@@ -15,7 +15,7 @@ const labels = {
   'ui.score.scored': 'Version {0}, notée le {1}',
   'ui.score.points': '{0} / {1}',
   'ui.score.share': '{0} % · {1} / {2}',
-  'ui.score.bonus': '+{0}',
+  'ui.score.gain': '+{0}',
   'ui.score.status.toConfirm': '{0}, à confirmer',
   'ui.score.grace.one': '« {0} » jusqu’au {1}, il manque 1 point.',
   'ui.score.grace.many': '« {0} » jusqu’au {1}, il manque {2} points.',
@@ -36,19 +36,13 @@ const labels = {
   'ui.score.state.earned': 'Acquis',
   'ui.score.state.partial': 'Partiel',
   'ui.score.state.todo': 'À faire',
-  'ui.score.state.extra': 'En plus',
-  'ui.score.detail.madeUp': 'Vos bonus compensent.',
   'ui.score.criterion.declared-errors': 'Erreurs attendues déclarées',
-  'ui.score.absent': 'Un bonus ajoute ses points.',
   'ui.score.family.toDo.one': '1 à corriger',
   'ui.score.family.toDo.many': '{0} à corriger',
-  'ui.score.family.extra.one': '1 possible',
-  'ui.score.family.extra.many': '{0} possibles',
   'ui.score.family.earned': 'Acquis',
-  'ui.score.family.nothing': 'Rien à corriger',
   'ui.score.family.recover': 'Se rattraper après une erreur',
   'ui.score.criterion.contact': 'Contact',
-  'ui.score.family.bonus': 'Bonus',
+  'ui.score.family.follow': 'Suivre l’évolution',
   'ui.score.criterion.agents': 'Agents',
   'ui.score.criterion.humans': 'Humains',
   'ui.score.criterion.conforming-examples': 'Exemples conformes',
@@ -68,7 +62,7 @@ const HUMANS = { audience: 'humans' as const, name: 'Humains' };
 const totals: ContractScore = {
   version: '1.0', scoredAt: '2026-12-27T12:00:00Z',
   agents: { earned: 11, possible: 55, percent: 20, status: 'not-ready', limits: ['broken-reference', 'encrypted-calls'], families: [{ family: 'understand', earned: 11, possible: 55 }], criteria: null },
-  humans: { earned: 25, possible: 60, percent: 41, status: 'basic', limits: [], families: [{ family: 'understand', earned: 23, possible: 60 }, { family: 'bonus', earned: 2, possible: 0 }], criteria: null },
+  humans: { earned: 25, possible: 60, percent: 41, status: 'basic', limits: [], families: [{ family: 'understand', earned: 23, possible: 56 }, { family: 'follow', earned: 2, possible: 4 }], criteria: null },
   improvements: null,
   moves: []
 };
@@ -78,15 +72,15 @@ const examples = toDo('conforming-examples', 10, 20, 8, ['POST /claims › 201',
 const errors = toDo('declared-errors', 4, 4, 1, ['POST /claims/{claimId}/close']);
 const guide = toDo('guide', 0, 2);
 
-// What the owner team reads: the examples and the errors to correct, a guide to add, and paths a bonus makes up for.
+// What the owner team reads: the examples and the errors to correct, and a guide to add.
 const detailed: ContractScore = {
   ...totals,
   humans: { ...totals.humans,
-    families: [{ family: 'understand', earned: 10, possible: 30 }, { family: 'call', earned: 5, possible: 10 }, { family: 'recover', earned: 6, possible: 10 }, { family: 'bonus', earned: 2, possible: 0 }],
+    families: [{ family: 'understand', earned: 10, possible: 32 }, { family: 'call', earned: 10, possible: 10 }, { family: 'recover', earned: 6, possible: 10 }, { family: 'follow', earned: 2, possible: 2 }],
     criteria: [
-      { criterion: 'conforming-examples', family: 'understand', earned: 0, possible: 20 }, { criterion: 'presentation', family: 'understand', earned: 10, possible: 10 },
-      { criterion: 'paths-without-verb', family: 'call', earned: 5, possible: 10 }, { criterion: 'declared-errors', family: 'recover', earned: 6, possible: 10 },
-      { criterion: 'contact', family: 'bonus', earned: 2, possible: 0 }
+      { criterion: 'conforming-examples', family: 'understand', earned: 0, possible: 20 }, { criterion: 'presentation', family: 'understand', earned: 10, possible: 10 }, { criterion: 'guide', family: 'understand', earned: 0, possible: 2 },
+      { criterion: 'paths-without-verb', family: 'call', earned: 10, possible: 10 }, { criterion: 'declared-errors', family: 'recover', earned: 6, possible: 10 },
+      { criterion: 'contact', family: 'follow', earned: 2, possible: 2 }
     ] },
   improvements: [examples, errors, guide]
 };
@@ -121,8 +115,8 @@ describe('useContractScoreViewModel', () => {
       first: null,
       moves: null,
       families: [
-        { family: 'understand', name: 'Comprendre', points: [{ ...AGENTS, points: '11 / 55', width: '20%' }, { ...HUMANS, points: '23 / 60', width: '38%' }], detail: null },
-        { family: 'bonus', name: 'Bonus', points: [{ ...HUMANS, points: '+2', width: null }], detail: null }
+        { family: 'understand', name: 'Comprendre', points: [{ ...AGENTS, points: '11 / 55', width: '20%' }, { ...HUMANS, points: '23 / 56', width: '41%' }], detail: null },
+        { family: 'follow', name: 'Suivre l’évolution', points: [{ ...HUMANS, points: '2 / 4', width: '50%' }], detail: null }
       ],
       withheld: true
     });
@@ -185,19 +179,19 @@ describe('useContractScoreViewModel', () => {
     it('says on each family what is left to correct, and on each criterion how it stands, all closed at first', async () => {
       const { score, open } = await read();
       expect(score()?.withheld).toBe(false);
-      expect(score()?.families.map(({ name, points, detail }) => [name, points.at(-1)?.points, points.at(-1)?.width, detail?.summary, detail?.earned, detail?.note])).toEqual([
-        ['Comprendre', '10 / 30', '33%', '1 à corriger', false, null],
-        ['Appeler sans surprise', '5 / 10', '50%', 'Rien à corriger', false, null],
-        ['Se rattraper après une erreur', '6 / 10', '60%', '1 à corriger', false, null],
-        ['Bonus', '+2', null, '1 possible', false, 'Un bonus ajoute ses points.']
+      expect(score()?.families.map(({ name, points, detail }) => [name, points.at(-1)?.points, points.at(-1)?.width, detail?.summary, detail?.earned])).toEqual([
+        ['Comprendre', '10 / 32', '31%', '2 à corriger', false],
+        ['Appeler sans surprise', '10 / 10', '100%', 'Acquis', true],
+        ['Se rattraper après une erreur', '6 / 10', '60%', '1 à corriger', false],
+        ['Suivre l’évolution', '2 / 2', '100%', 'Acquis', true]
       ]);
-      expect(score()?.families.flatMap(({ detail }) => detail?.criteria ?? []).map(({ name, stateText, points, madeUp }) => [name, stateText, points[0]?.points ?? null, madeUp])).toEqual([
-        ['Exemples conformes', 'À faire', '0 / 20', null],
-        ['API présentée', 'Acquis', '10 / 10', null],
-        ['Chemins sans verbe', 'Partiel', '5 / 10', 'Vos bonus compensent.'],
-        ['Erreurs attendues déclarées', 'Partiel', '6 / 10', null],
-        ['Guide', 'En plus', null, null],
-        ['Contact', 'Acquis', '+2', null]
+      expect(score()?.families.flatMap(({ detail }) => detail?.criteria ?? []).map(({ name, stateText, points }) => [name, stateText, points[0]?.points])).toEqual([
+        ['Exemples conformes', 'À faire', '0 / 20'],
+        ['Guide', 'À faire', '0 / 2'],
+        ['API présentée', 'Acquis', '10 / 10'],
+        ['Chemins sans verbe', 'Acquis', '10 / 10'],
+        ['Erreurs attendues déclarées', 'Partiel', '6 / 10'],
+        ['Contact', 'Acquis', '2 / 2']
       ]);
       expect(open()).toEqual([]);
     });
@@ -212,11 +206,6 @@ describe('useContractScoreViewModel', () => {
     it('says « Acquis » of a family only once every point of it is', async () => {
       const full = await read({ ...detailed, improvements: [], humans: { ...detailed.humans, criteria: [{ criterion: 'presentation', family: 'understand', earned: 10, possible: 10 }] } });
       expect(full.family('understand')).toMatchObject({ summary: 'Acquis', earned: true });
-    });
-
-    it('counts the bonuses left to earn', async () => {
-      const more = await read({ ...detailed, improvements: [guide, toDo('terms-of-use', 0, 2)] });
-      expect(more.family('bonus')?.summary).toBe('2 possibles');
     });
 
     it('opens one family and one criterion at a time, and closes what the person closes', async () => {
@@ -266,10 +255,12 @@ describe('useContractScoreViewModel', () => {
       expect(onAudit).toHaveBeenCalledWith({ name: 'claims-api', version: '1.0' });
     });
 
-    it.each([[0, []], [1, [{ ...AGENTS, points: '+1' }]]])('says what a status waits for, with %i point to gain', async (points, gains) => {
-      const { score } = await read({ ...detailed, improvements: [toDo('encrypted-calls', points, 0)] });
-      expect(score()?.first).toMatchObject({ text: 'Passer 1 serveur en https', gains, unlocks: 'Débloque le statut' });
-      expect(score()?.families.at(-1)?.detail?.criteria[0]?.correction).toMatchObject({ gains, unlocks: 'Débloque le statut' });
+    it('says what a status waits for', async () => {
+      const agents = { ...detailed.agents, criteria: [{ criterion: 'encrypted-calls', family: 'secure' as const, earned: 0, possible: 5 }] };
+      const { score, criterion } = await read({ ...detailed, agents, improvements: [toDo('encrypted-calls', 5, 0)] });
+      const expected = { text: 'Passer 1 serveur en https', gains: [{ ...AGENTS, points: '+5' }], unlocks: 'Débloque le statut' };
+      expect(score()?.first).toMatchObject(expected);
+      expect(criterion('encrypted-calls')?.correction).toMatchObject(expected);
     });
 
     it('names nothing first when nothing is left to earn (AC-04)', async () => {

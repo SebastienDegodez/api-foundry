@@ -72,7 +72,7 @@ public sealed class OpenApiContractReadingsTest
         var read = Read(Shared);
 
         Assert.Equal(3, read.Declared.Use.Exchanges.Contents.All.Count);
-        Assert.Equal(["Read an item", "Change an item"], read.Declared.Wording.Operations.All.Select(operation => operation.Words.Text));
+        Assert.Equal(["Read an item", "Change an item"], read.Declared.Wording.Operations.All.Select(operation => operation.Words.Text.Shown()));
         Assert.Null(read.Declared.Wording.Presentation.Purpose);
     }
 

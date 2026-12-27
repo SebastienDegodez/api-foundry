@@ -33,7 +33,7 @@ public sealed record StandingViewModel(int Earned, int Possible, int Percent, st
         new(standing.Total.Earned, standing.Total.Possible, standing.Total.Percent(), AudienceScoreViewModel.Name(standing.Level, best));
 }
 
-/// <summary>The points of a criterion before and after, none possible on the side where the contract had nothing to judge; a bonus has none possible on both.</summary>
+/// <summary>The points of a criterion before and after, none possible on the side where the contract had nothing to judge.</summary>
 public sealed record CriterionMoveViewModel(string Criterion, PointsViewModel From, PointsViewModel To)
 {
     internal static CriterionMoveViewModel Of(CriterionMove move) => new(move.Criterion, PointsViewModel.Of(move.Points.From), PointsViewModel.Of(move.Points.To));

@@ -1,0 +1,10 @@
+paths:
+  /claims:
+    post:
+      responses: { '201': { description: Claim declared } }
+  /claims/{claimId}/cancel:
+    parameters:
+      - { name: claimId, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Take a claim back, within 14 days
+      responses: { '200': { description: Claim cancelled } }
