@@ -119,6 +119,7 @@ import type {
   ClosedApiClaims,
   ApiDeletions,
   SpaceArchives,
+  SpaceRestored,
   SpaceRepositories,
   SpaceRole,
   ApiRight,
@@ -326,7 +327,7 @@ export interface FoundryApi {
   // A space that owns APIs is refused with their names.
   spaceArchives(): Promise<SpaceArchives>;
   archiveSpace(space: string): Promise<SpaceArchives>;
-  restoreSpace(space: string): Promise<SpaceArchives>;
+  restoreSpace(space: string): Promise<SpaceRestored>;
   // The assignments of the APIs to the team spaces (A4.1), one made, or moved to another space, and one withdrawn, by an administrator
   // of the instance: each answers them as they now are. An API open to partner companies is refused with their names until
   // « confirmed » gives the slug of each.

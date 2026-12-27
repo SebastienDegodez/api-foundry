@@ -78,6 +78,38 @@ test('AC-03: Nadia restores livraison, which comes back among the spaces', async
   await expect(zone(page).getByText('No space is archived')).toBeVisible();
 });
 
+test('livraison restored says which repository it now shares with paiements', async ({ page }) => {
+  await foundry(page, true);
+  await page.route('**/api/admin/archived-team-spaces**', route => route.fulfill({
+    json: route.request().method() === 'GET' ? { spaces: [{ space: 'livraison', name: 'Livraison', ...TRACE }], decisions: [] }
+      : { spaces: [], decisions: [], shared: [{ forge: 'github', repository: 'acme/livraison-api', spaces: ['paiements'] }] }
+  }));
+  await page.goto('/#admin');
+  await zone(page).getByRole('button', { name: `Restore ${LIVRAISON}` }).click();
+  await expect(zone(page).getByRole('status').filter({ hasText: 'restored' })).toContainText('Repository acme/livraison-api is now shared with paiements');
+});
+
+test('paiements takes a repository livraison, archived, still notes, once Nadia read what its restoration will do', async ({ page }) => {
+  await foundry(page, true);
+  await page.route('**/api/admin/team-spaces/paiements/repositories', route => {
+    const method = route.request().method();
+    const confirmed: string[] = method === 'PUT' ? route.request().postDataJSON().confirmed : [];
+    const attached = confirmed.includes('livraison');
+    return method === 'PUT' && !attached
+      ? route.fulfill({ status: 409, contentType: 'application/problem+json', json: { title: 'Conflict', status: 409, detail: 'x', reason: 'RepositoryNotedByArchived', parameters: ['livraison'] } })
+      : route.fulfill({ json: { space: 'paiements', repositories: attached ? [{ forge: 'github', repository: 'acme/livraison-api', configured: false }] : [], decisions: [] } });
+  });
+  await page.goto('/#admin');
+  await spaces(page).getByRole('button', { name: 'Repositories' }).click();
+  await zone(page).getByRole('textbox', { name: 'Repository' }).fill('acme/livraison-api');
+  await zone(page).getByRole('button', { name: 'Attach', exact: true }).click();
+  const asked = zone(page).getByRole('group', { name: 'Also noted for livraison, archived, which will share it once restored' });
+  await expect(asked).toBeFocused();
+  await expect(asked).toContainText('If livraison is restored, they will belong to it too');
+  await asked.getByRole('button', { name: 'Attach anyway' }).click();
+  await expect(zone(page).getByRole('list', { name: 'Repositories of paiements' }).getByRole('listitem')).toHaveText([/^acme\/livraison-api/]);
+});
+
 test('Karim, whose request and claim closed with livraison, reads it where he made them', async ({ page }) => {
   await page.route('**/api/my-join-requests', route => route.fulfill({
     json: { address: 'karim@acme.example', spaces: [{ space: 'livraison', displayName: 'Livraison', request: { id: 'r1', standing: 'closed' } }] }

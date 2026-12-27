@@ -1401,9 +1401,12 @@ export type ApiReader = { company: string; name: string };
 export type DeletableApi = { api: string; version: string; partners: ApiReader[] };
 export type DeletedApi = { api: string; version: string | null; teams: string[]; person: string; at: string; partners: ApiReader[] };
 export type ApiDeletionDecision = { person: string; at: string; api: string; deleted: boolean };
-// The team spaces archived (A2.2), the most recent first, each with the name it was given, and the journal of the archivings and the
+// The team spaces archived (A2.2), by identifier, each with the name it was given, and the journal of the archivings and the
 // restorations, the most recent first.
 export type SpaceArchives = { spaces: ArchivedSpace[]; decisions: SpaceArchiveDecision[] };
+// The same once a space is restored, with the repositories it now shares with others (A2.8), null when Foundry cannot tell.
+export type SpaceRestored = SpaceArchives & { shared: SharedRepository[] | null };
+export type SharedRepository = { forge: string; repository: string; spaces: string[] };
 export type ArchivedSpace = { space: string; name: string | null; person: string; at: string };
 export type SpaceArchiveDecision = { person: string; at: string; space: string; archived: boolean };
 // The claims on an API that closed when their team space was archived (A2.2), for whoever had a role in it: none once it is restored.

@@ -1,4 +1,4 @@
-import type { AiProviders, AiUsage, ApiAssignments, ApiClaims, ApiDeletions, BuiltFile, Catalogue, CatalogueFilter, IssuedTokens, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceArchives, SpaceRepositories, TeamSpaces, TokenPolicyChange, TokenPolicyJournal, TrustedForges, TrustedPipelines } from '../../shared/kernel/foundry';
+import type { AiProviders, AiUsage, ApiAssignments, ApiClaims, ApiDeletions, BuiltFile, Catalogue, CatalogueFilter, IssuedTokens, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceArchives, SpaceRestored, SpaceRepositories, TeamSpaces, TokenPolicyChange, TokenPolicyJournal, TrustedForges, TrustedPipelines } from '../../shared/kernel/foundry';
 
 // What the Administration screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface AdminGateway {
@@ -35,7 +35,7 @@ export interface AdminGateway {
   // A space that owns APIs is refused with their names.
   spaceArchives(): Promise<SpaceArchives>;
   archiveSpace(space: string): Promise<SpaceArchives>;
-  restoreSpace(space: string): Promise<SpaceArchives>;
+  restoreSpace(space: string): Promise<SpaceRestored>;
   // The assignments of the APIs to the team spaces (A4.1), one made, or moved to another space, and one withdrawn, by an administrator
   // of the instance: each answers them as they now are. An API open to partner companies is refused with their names until
   // « confirmed » gives the slug of each.

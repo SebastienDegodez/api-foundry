@@ -2,7 +2,7 @@
 // the spaces archived, each restored at once, and the journal. Foundry refuses to archive a space that owns APIs, with their names: the
 // confirmation stays open under them, so that it is tried again once they are transferred.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { SpaceArchives } from '../../../shared/kernel/foundry';
+import type { SpaceArchives, SpaceRestored } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import { spaceText, type SpaceChoice } from '../../../shared/kernel/spaces';
 import { dayAndTime } from '../../../shared/kernel/written';
@@ -36,7 +36,13 @@ export type SpaceArchivesViewModel = {
   refusal: string | null;
 };
 
+// What the last answer did, one sentence each: a key and its parameters.
+type Said = [key: string, ...parameters: string[]];
 type Refused = { from: 'confirmation' | 'list'; refusal: Refusal };
+
+// The repositories the space restored now shares, one attached to another space while it was archived included.
+const sharing = ({ shared }: SpaceRestored): Said[] => shared?.map(({ repository, spaces }): Said => ['ui.admin.spaces.archives.said.shared', repository, spaces.join(', ')])
+  ?? [['ui.admin.spaces.archives.said.shared.unknown']];
 
 export function useSpaceArchivesViewModel({ api, labels, spaces, onDecided }: SpaceArchivesViewModelInput): SpaceArchivesViewModel {
   const label: Label = (key, ...parameters) => labelOf(labels, key, ...parameters);
@@ -44,7 +50,7 @@ export function useSpaceArchivesViewModel({ api, labels, spaces, onDecided }: Sp
   const [read, setRead] = useState<SpaceArchives | null>(null);
   const [asked, setAsked] = useState<string | null>(null);
   const [deciding, setDeciding] = useState(false);
-  const [said, setSaid] = useState<{ key: string; text: string } | null>(null);
+  const [said, setSaid] = useState<Said[]>([]);
   const [refused, setRefused] = useState<Refused | null>(null);
   const { nodeOf, focusOn } = useFocus();
   // The last reading or decision asked for: the answer of an older one is not shown.
@@ -76,10 +82,10 @@ export function useSpaceArchivesViewModel({ api, labels, spaces, onDecided }: Sp
 
   const clear = () => {
     setRefused(null);
-    setSaid(null);
+    setSaid([]);
   };
   // One decision at a time, whose button stays in use meanwhile, so that it keeps the focus; its answer replaces what is shown.
-  const decide = (from: Refused['from'], space: string, done: { key: string; text: string }, decision: () => Promise<SpaceArchives>) => {
+  const decide = <Answer extends SpaceArchives>(from: Refused['from'], space: string, done: (answer: Answer) => Said[], decision: () => Promise<Answer>) => {
     if (deciding) {
       return;
     }
@@ -90,8 +96,8 @@ export function useSpaceArchivesViewModel({ api, labels, spaces, onDecided }: Sp
       onDecided(space);
       if (mine === scope.current) {
         setRead(answer);
-        setAsked(null);
-        setSaid(done);
+        setAsked(waiting => (waiting === space ? null : waiting));
+        setSaid(done(answer));
         setDeciding(false);
         focusOn('title');
       }
@@ -120,7 +126,7 @@ export function useSpaceArchivesViewModel({ api, labels, spaces, onDecided }: Sp
       asked: label('ui.admin.spaces.archives.asked', picked.text),
       consequences: [label('ui.admin.spaces.archives.consequence'), label('ui.admin.spaces.archives.kept')],
       go: label('ui.admin.spaces.archives.archiveFor', picked.text),
-      confirm: () => decide('confirmation', picked.id, { key: 'ui.admin.spaces.archives.said.archived', text: picked.text }, () => api.archiveSpace(picked.id)),
+      confirm: () => decide('confirmation', picked.id, () => [['ui.admin.spaces.archives.said.archived', picked.text]], () => api.archiveSpace(picked.id)),
       cancel: () => {
         clear();
         setAsked(null);
@@ -135,7 +141,7 @@ export function useSpaceArchivesViewModel({ api, labels, spaces, onDecided }: Sp
         text,
         trace: label('ui.admin.spaces.archives.trace', person, day(at)),
         restoreLabel: label('ui.admin.spaces.archives.restoreFor', text),
-        restore: () => decide('list', space, { key: 'ui.admin.spaces.archives.said.restored', text }, () => api.restoreSpace(space))
+        restore: () => decide('list', space, answer => [['ui.admin.spaces.archives.said.restored', text], ...sharing(answer)], () => api.restoreSpace(space))
       };
     }),
     empty: read?.spaces.length === 0 ? label('ui.admin.spaces.archives.none') : null,
@@ -145,7 +151,7 @@ export function useSpaceArchivesViewModel({ api, labels, spaces, onDecided }: Sp
       trace: label('ui.admin.spaces.journal.trace', decision.person, day(decision.at))
     })),
     deciding,
-    said: said ? label(said.key, said.text) : '',
+    said: said.map(([key, ...parameters]) => label(key, ...parameters)).join(' '),
     refusal: refusalFrom('list')
   };
 }

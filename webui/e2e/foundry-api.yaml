@@ -257,6 +257,8 @@ paths:
                       "ui.admin.spaces.archives.restoreFor": "Restore {0}",
                       "ui.admin.spaces.archives.said.archived": "{0} is archived.",
                       "ui.admin.spaces.archives.said.restored": "{0} is restored: its members work in it again.",
+                      "ui.admin.spaces.archives.said.shared": "Repository {0} is now shared with {1}: its APIs belong to each of them, except those assigned to a single space.",
+                      "ui.admin.spaces.archives.said.shared.unknown": "Foundry cannot tell whether it shares repositories with other spaces: their journal cannot be read.",
                       "ui.admin.spaces.archives.trace": "archived by {0} on {1}",
                       "ui.admin.spaces.cancel": "Cancel",
                       "ui.admin.spaces.create": "Create the space",
@@ -296,7 +298,9 @@ paths:
                       "ui.admin.spaces.repositories.orphans": "An API that no space owns any more has no owner: the company reads its name, protocol, version and import date alone, and nobody changes it. If it is private, nobody sees it any more; if it is public or open to partners, neither they nor the people who are not signed in see it any more. Attaching its repository again gives it back to the space, and to them.",
                       "ui.admin.spaces.repositories.repository": "Repository",
                       "ui.admin.spaces.repositories.shared": "Once confirmed, the APIs of {0} belong to {1} and to {2}, except those assigned to one space.",
+                      "ui.admin.spaces.repositories.shared.archived": "Once confirmed, the APIs of {0} belong to {2}. If {1} is restored, they will belong to it too, except those assigned to a single space.",
                       "ui.admin.spaces.repositories.taken": "Once confirmed, the APIs of {0} belong to {2} alone, except those assigned to another space: {1} holds it by a wider setting.",
+                      "ui.admin.spaces.repositories.taken.archived": "Once confirmed, the APIs of {0} belong to {2}, and {1} will not get them back if it is restored, except those assigned to it.",
                       "ui.admin.spaces.repositories.title": "Repositories of {0}",
                       "ui.admin.spaces.save": "Save",
                       "ui.admin.spaces.title": "Spaces",
@@ -1904,7 +1908,7 @@ paths:
                       "ui.refusal.ApiNotInCatalogue": "No API of this name in the catalogue",
                       "ui.refusal.ApiNotOwnedBySpace": "{0} is not an API of {1}, or Foundry does not know it: a right on a single API is given in the team space that owns it",
                       "ui.refusal.ApiOpenToPartners": "Open to {0}: this access follows the API",
-                      "ui.refusal.ArchivedSpacesUnreadable": "Foundry no longer knows which spaces are archived: the journal of the archivings cannot be read, so nobody works in any. An operator must repair it",
+                      "ui.refusal.ArchivedSpacesUnreadable": "Foundry no longer knows which spaces are archived: the journal of the archivings cannot be read, so nobody works in any. Try again; if it lasts, an operator must repair it",
                       "ui.refusal.AssignedApiUnknown": "The catalogue has no API {0} to assign",
                       "ui.refusal.CatalogueNotReadYet": "The catalogue has not been read yet: try again in a few minutes",
                       "ui.refusal.ClaimedApiOwned": "{0} already belongs to a team",
@@ -1974,9 +1978,11 @@ paths:
                       "ui.refusal.RepositoryAlreadyAttached": "This space already has this repository",
                       "ui.refusal.RepositoryAttachedElsewhere": "Already attached to {0}",
                       "ui.refusal.RepositoryBoundByConfiguration": "The settings of the instance attach this repository: take it out of them to detach it",
+                      "ui.refusal.RepositoryCoveredByArchived": "Also covered by a setting of {0}, archived, which will not get its APIs back once restored",
                       "ui.refusal.RepositoryCoveredElsewhere": "Already attached to {0}",
                       "ui.refusal.RepositoryNameUnreadable": "The repository is written owner/repository on GitHub, organization/project/repository on Azure DevOps. Foundry attaches one repository at a time, with no * and no address, and reads only unaccented letters, digits, « . », « _ » and « - »",
                       "ui.refusal.RepositoryNotAttached": "This space does not have this repository",
+                      "ui.refusal.RepositoryNotedByArchived": "Also noted for {0}, archived, which will share it once restored",
                       "ui.refusal.RepositoryOwnedByAnotherTeam": "The repository {0} belongs to the team {1}: only its team proposes examples of its contracts and opens pull requests onto it",
                       "ui.refusal.RestoredApiReadByPartners": "Open to {0}, who will see it again",
                       "ui.refusal.SdkContractNotInForce": "{0} has no contract in force to initialise its SDK from: its contract is only proposed",
@@ -1999,6 +2005,7 @@ paths:
                       "ui.refusal.ServiceEndReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} fixes the date until which its old version is served",
                       "ui.refusal.ServiceEndVersionUnknown": "{0} has no version {1} that a proposed version replaces: no end of service to announce for it",
                       "ui.refusal.SpaceAlreadyArchived": "The space {0} is already archived",
+                      "ui.refusal.SpaceArchived": "Space {0} is archived: nothing changes in it until it is restored",
                       "ui.refusal.SpaceIdentifierReserved": "{0} is reserved: it is the group of the administrators of the instance",
                       "ui.refusal.SpaceIdentifierTaken": "This identifier is already taken",
                       "ui.refusal.SpaceIdentifierUnreadable": "The identifier is written in lower-case letters, digits and hyphens, starts with a letter or a digit and has 63 characters at most",
@@ -2007,8 +2014,8 @@ paths:
                       "ui.refusal.SpaceNotArchived": "The space {0} is not archived",
                       "ui.refusal.SpaceOwnsApis": "{0} APIs to transfer first: {1}",
                       "ui.refusal.SpaceOwnsOneApi": "1 API to transfer first: {1}",
-                      "ui.refusal.SpaceOwnsPrivateApis": "Private APIs of the space to transfer first: {2}. Only its members read their names",
-                      "ui.refusal.SpaceOwnsPrivateApisToo": "APIs to transfer first: {1}, and private APIs of the space: {2}. Only its members read the names of these",
+                      "ui.refusal.SpaceOwnsPrivateApis": "Private APIs of the space to transfer first: {2}. Only its members read their names: give yourself a role in the space to read them",
+                      "ui.refusal.SpaceOwnsPrivateApisToo": "APIs to transfer first: {1}, and private APIs of the space: {2}. Only its members read the names of these: give yourself a role in the space to read them",
                       "ui.refusal.SpaceUnknown": "Foundry knows no space {0}",
                       "ui.refusal.TeamRepositoriesUnreadable": "Foundry no longer knows which space each repository belongs to: its journal cannot be read. An operator must repair it",
                       "ui.refusal.TokenDurationRefused": "A token lasts {1} days at most and {0} at least: it always expires",
@@ -7063,10 +7070,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ArchivedSpaces'
+                $ref: '#/components/schemas/RestoredSpace'
               examples:
                 restored:
-                  value: {"spaces": [], "decisions": [{"person": "Nadia", "at": "2027-02-05T09:00:00Z", "space": "livraison", "archived": false}, {"person": "Nadia", "at": "2027-02-03T09:00:00Z", "space": "livraison", "archived": true}]}
+                  value: {"spaces": [], "shared": [], "decisions": [{"person": "Nadia", "at": "2027-02-05T09:00:00Z", "space": "livraison", "archived": false}, {"person": "Nadia", "at": "2027-02-03T09:00:00Z", "space": "livraison", "archived": true}]}
   /api/admin/team-spaces:
     get:
       operationId: teamSpaces
@@ -10862,6 +10869,29 @@ components:
                 type: "string"
               archived:
                 type: "boolean"
+    RestoredSpace:
+      allOf:
+        - $ref: "#/components/schemas/ArchivedSpaces"
+        - type: "object"
+          description: "A2.2, A2.8: the repositories the team space just restored shares with others, by name; null when their journal cannot be read."
+          required: ["shared"]
+          properties:
+            shared:
+              type: "array"
+              nullable: true
+              items:
+                type: "object"
+                required: ["forge", "repository", "spaces"]
+                properties:
+                  forge:
+                    type: "string"
+                    enum: ["github", "azure-devops"]
+                  repository:
+                    type: "string"
+                  spaces:
+                    type: "array"
+                    items:
+                      type: "string"
     ClosedApiClaims:
       type: "object"
       description: "A2.2: the claims that closed with an archived team space."

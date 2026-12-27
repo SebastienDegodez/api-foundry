@@ -93,6 +93,7 @@ import {
   type ApiRights,
   type ExplainedApiRights,
   type SpaceArchives,
+  type SpaceRestored,
   type SpaceRepositories,
   type SpaceRoles,
   type SpaceSettings,
@@ -383,7 +384,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
         { json: { confirmed }, method: 'DELETE' }),
     spaceArchives: () => ask<SpaceArchives>('/api/admin/archived-team-spaces'),
     archiveSpace: space => ask<SpaceArchives>('/api/admin/archived-team-spaces', { json: { space } }),
-    restoreSpace: space => ask<SpaceArchives>(`/api/admin/archived-team-spaces?space=${encodeURIComponent(space)}`, 'delete'),
+    restoreSpace: space => ask<SpaceRestored>(`/api/admin/archived-team-spaces?space=${encodeURIComponent(space)}`, 'delete'),
     apiAssignments: () => ask<ApiAssignments>('/api/admin/api-assignments'),
     assignApi: (api, space, confirmed) => ask<ApiAssignments>('/api/admin/api-assignments', { json: { api, space, confirmed }, method: 'PUT' }),
     withdrawApiAssignment: (api, confirmed) =>

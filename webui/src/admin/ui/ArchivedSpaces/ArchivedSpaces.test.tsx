@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type SpaceArchives } from '../../../shared/kernel/foundry';
+import { FoundryRefusal, type SpaceArchives, type SpaceRestored } from '../../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../../testing/fakeFoundryApi';
 import { AdminScreen } from '../AdminScreen';
 
@@ -13,6 +13,7 @@ const labels = {
   'ui.admin.spaces.archives.archive': 'Archiver', 'ui.admin.spaces.archives.archiveFor': 'Archiver {0}', 'ui.admin.spaces.archives.asked': 'Une fois {0} archivé, plus personne n\'y travaille.',
   'ui.admin.spaces.archives.consequence': 'Son trafic est refusé.', 'ui.admin.spaces.archives.kept': 'Rien n\'est effacé.', 'ui.admin.spaces.archives.restore': 'Rétablir', 'ui.admin.spaces.archives.restoreFor': 'Rétablir {0}',
   'ui.admin.spaces.archives.said.archived': '{0} est archivé.', 'ui.admin.spaces.archives.said.restored': '{0} est rétabli.', 'ui.admin.spaces.archives.journal': 'Journal des archivages',
+  'ui.admin.spaces.archives.said.shared': '{0} est partagé avec {1}.', 'ui.admin.spaces.archives.said.shared.unknown': 'Partages inconnus.',
   'ui.admin.spaces.archives.journal.archived': '{0} archivé', 'ui.admin.spaces.archives.journal.restored': '{0} rétabli',
   'ui.refusal.SpaceOwnsApis': '{0} API à transférer d\'abord : {1}', 'ui.refusal.SpaceNotArchived': '{0} n\'est pas archivé', 'ui.refusal.ArchivedSpacesUnreadable': 'Le journal ne se lit plus'
 };
@@ -35,9 +36,9 @@ function foundry(archived = false) {
       gone = true;
       return archivings();
     }),
-    restoreSpace: vi.fn(async (_space: string): Promise<SpaceArchives> => {
+    restoreSpace: vi.fn(async (_space: string): Promise<SpaceRestored> => {
       gone = false;
-      return archivings();
+      return { ...archivings(), shared: [] };
     })
   };
 }
@@ -113,6 +114,26 @@ describe('the archived team spaces in the Administration (A2.2)', () => {
     expect(lines('Espaces')).toHaveLength(2);
     expect(zone().getByText('Aucun espace archivé')).toBeTruthy();
     expect(lines('Journal des archivages')).toEqual(['livraison rétabli · Nadia, 2027-02-03']);
+  });
+
+  it.each([
+    [[{ forge: 'github', repository: 'acme/colis-api', spaces: ['paiements', 'stock'] }, { forge: 'github', repository: 'acme/livraison-api', spaces: ['paiements'] }],
+      'acme/colis-api est partagé avec paiements, stock. acme/livraison-api est partagé avec paiements.'],
+    [null, 'Partages inconnus.']
+  ])('says, once livraison is restored, which repositories it now shares: %j', async (shared, text) => {
+    const api = foundry(true);
+    api.restoreSpace.mockImplementationOnce(async () => ({ spaces: [], decisions: [], shared }));
+    await mount(api);
+    await press(`Rétablir ${LIVRAISON}`);
+    expect(said()).toBe(`${LIVRAISON} est rétabli. ${text}`);
+  });
+
+  it('restores a space without closing what is asked about another', async () => {
+    await mount(foundry(true));
+    await press('Archiver paiements');
+    await press(`Rétablir ${LIVRAISON}`);
+    expect(said()).toBe(`${LIVRAISON} est rétabli.`);
+    expect(asked()).toBe(zone().getByRole('group', { name: 'Une fois paiements archivé, plus personne n\'y travaille.' }));
   });
 
   it('reads the list again when another administrator restored the space meanwhile', async () => {
