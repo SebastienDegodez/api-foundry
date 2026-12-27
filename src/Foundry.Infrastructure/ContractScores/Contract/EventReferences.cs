@@ -5,7 +5,7 @@ using Foundry.Infrastructure.OpenApi;
 namespace Foundry.Infrastructure.ContractScores.Contract;
 
 /// <summary>The references of an AsyncAPI document, followed inside it only.</summary>
-internal sealed class EventReferences(JsonObject root)
+internal sealed class EventReferences
 {
     /// <summary>The links of a chain of references followed: the guard refuses a longer one.</summary>
     private const int LongestChain = 10;
@@ -16,7 +16,16 @@ internal sealed class EventReferences(JsonObject root)
         "channels", "operations", "messages", "servers", "variables", "parameters", "properties", "patternProperties", "dependentSchemas", "definitions", "$defs",
     };
 
-    private readonly List<string> written = [.. Written(root, names: false)];
+    private readonly JsonObject root;
+    private readonly List<string> written;
+    private readonly ToldOnce<JsonNode, JsonNode?> next;
+
+    internal EventReferences(JsonObject root)
+    {
+        this.root = root;
+        written = [.. Written(root, names: false)];
+        next = new ToldOnce<JsonNode, JsonNode?>(node => At(Of(node)!));
+    }
 
     /// <summary>The first reference to another document; none when the contract holds in one.</summary>
     internal string? Leaving() => written.Find(reference => !reference.StartsWith('#'));
@@ -27,9 +36,9 @@ internal sealed class EventReferences(JsonObject root)
     /// <summary>What this node is once its references are followed; none for a reference to nothing.</summary>
     internal JsonNode? Target(JsonNode? node)
     {
-        for (var links = 0; links < LongestChain && Of(node) is { } reference; links++)
+        for (var links = 0; links < LongestChain && Of(node) is not null; links++)
         {
-            node = At(reference);
+            node = next.Of(node!);
         }
 
         return Of(node) is null ? node : null;
@@ -47,13 +56,16 @@ internal sealed class EventReferences(JsonObject root)
     private static IEnumerable<string> Written(JsonNode? node, bool names) => node switch
     {
         JsonArray list => list.SelectMany(element => Written(element, names: false)),
-        JsonObject map => map.SelectMany(member => names ? Written(member.Value, names: false) : Keyword(member.Key, member.Value)),
+        JsonObject map => map.SelectMany(member => names && !IsReference(member.Key, member.Value) ? Written(member.Value, names: false) : Keyword(member.Key, member.Value)),
         _ => [],
     };
 
+    /// <summary>Whether a member refers to another part, a whole map of names too: a part named <c>$ref</c> would be no text.</summary>
+    private static bool IsReference(string name, JsonNode? value) => name is "$ref" && value is JsonValue one && one.TryGetValue<string>(out _);
+
     private static IEnumerable<string> Keyword(string name, JsonNode? value) => name switch
     {
-        "$ref" when value is JsonValue one && one.TryGetValue<string>(out var reference) => [reference],
+        _ when IsReference(name, value) => [value!.GetValue<string>()],
         "examples" => [],
         _ when ContractGuard.ExampleData.Contains(name) => [],
         "components" => EventDocument.Members(value).SelectMany(kind => Written(kind.Value, names: true)),

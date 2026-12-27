@@ -16,6 +16,9 @@ internal static partial class DeclaredExchange
     /// <summary>Those that have an encrypted twin, and are not it. Any other protocol does not say.</summary>
     private static readonly HashSet<string> Clear = new(StringComparer.OrdinalIgnoreCase) { "kafka", "amqp", "amqp1", "mqtt", "mqtt5", "ws", "http", "stomp" };
 
+    /// <summary>The characters of an address, and of the value of a variable of it, that are read: a longer one leads nowhere.</summary>
+    private const int LongestAddress = 2048;
+
     private static readonly string[] Local = ["localhost", "127.0.0.1", "[::1]"];
 
     internal static EventExchange Of(EventDocument document, DeclaredRoutes routes)
@@ -23,13 +26,14 @@ internal static partial class DeclaredExchange
         var access = new ToldOnce<JsonArray, bool>(required => NamesDeclared(document, required));
         var explained = new ToldOnce<JsonNode, bool>(operation => IsExplained(document, operation));
         var covered = routes.Operations.Count > 0 && DeclaredRoutes.Declared(routes.Operations).All(operation => TellsAccess(document, operation.Node, access));
+        var traits = new ToldOnce<JsonNode, IReadOnlySet<ServerTrait>>(server => Traits(document, server, covered, access).ToHashSet());
         List<UsedPart> servers = [.. EventDocument.Members(document.Root["servers"]).Select(server => new UsedPart(new ContractPlace(server.Key), document.References.Target(server.Value)))];
         return new EventExchange(
             new EventRoutes(
                 [.. routes.Channels.Select(channel => new EventPart(channel.Place, EventDocument.Words(channel.Node, "description") is not null))],
                 [.. routes.Operations.Select(operation => new EventPart(operation.Place, operation.Node is { } declared && explained.Of(declared)))]),
             new EventBrokers(
-                [.. servers.Select(server => new EventServer(server.Place, Traits(document, server.Node, covered, access).ToHashSet()))],
+                [.. servers.Select(server => new EventServer(server.Place, traits.Of(server.Node ?? new JsonObject())))],
                 Extras(document, routes, servers).ToHashSet()));
     }
 
@@ -59,8 +63,8 @@ internal static partial class DeclaredExchange
     }
 
     /// <summary>The address of a server, each variable replaced by its default value; one without default stays, in braces.</summary>
-    private static string? Address(EventDocument document, JsonNode? server) => (EventDocument.Words(server, "host") ?? EventDocument.Words(server, "url")) is { } written
-        ? Variable().Replace(written, variable => EventDocument.Words(document.References.Target(EventDocument.Member(EventDocument.Member(server, "variables"), variable.Groups[1].Value)), "default") ?? variable.Value)
+    private static string? Address(EventDocument document, JsonNode? server) => (EventDocument.Words(server, "host") ?? EventDocument.Words(server, "url")) is { Length: <= LongestAddress } written
+        ? Variable().Replace(written, variable => EventDocument.Words(document.References.Target(EventDocument.Member(EventDocument.Member(server, "variables"), variable.Groups[1].Value)), "default") is { Length: <= LongestAddress } value ? value : variable.Value)
         : null;
 
     /// <summary>What the protocol, else the scheme of the address, says of the encryption; a server on the machine of the caller crosses no network.</summary>
@@ -92,11 +96,12 @@ internal static partial class DeclaredExchange
     private static IEnumerable<EventExtra> Extras(EventDocument document, DeclaredRoutes routes, IEnumerable<UsedPart> servers)
     {
         var info = document.Root["info"];
+        var settings = new ToldOnce<JsonNode, bool>(SetSomething);
         var contact = EventDocument.Member(info, "contact");
         (EventExtra Extra, bool Given)[] extras =
         [
             (EventExtra.ThirdVersion, document.IsThird),
-            (EventExtra.Settings, DeclaredRoutes.Declared(servers.Concat(routes.Channels).Concat(routes.Operations).Concat(routes.Messages)).Any(part => HasSettings(document, part.Node))),
+            (EventExtra.Settings, DeclaredRoutes.Declared(servers.Concat(routes.Channels).Concat(routes.Operations).Concat(routes.Messages)).Any(part => HasSettings(document, part.Node, settings))),
             (EventExtra.Contact, EventDocument.Words(contact, "email") is not null || EventDocument.Words(contact, "url") is not null),
             (EventExtra.Licence, EventDocument.Words(EventDocument.Member(info, "license"), "name") is not null || EventDocument.Words(info, "termsOfService") is not null),
         ];
@@ -104,9 +109,11 @@ internal static partial class DeclaredExchange
     }
 
     /// <summary>Whether a part, or one of its traits, sets something for its protocol (<c>bindings.kafka.key</c>).</summary>
-    private static bool HasSettings(EventDocument document, JsonNode? part) =>
-        document.WithTraits(part).SelectMany(one => EventDocument.Members(document.References.Target(EventDocument.Member(one, "bindings"))))
-            .Any(protocol => EventDocument.Members(protocol.Value).Any(setting => setting.Key != "bindingVersion"));
+    private static bool HasSettings(EventDocument document, JsonNode? part, ToldOnce<JsonNode, bool> settings) =>
+        document.WithTraits(part).Select(one => document.References.Target(EventDocument.Member(one, "bindings"))).OfType<JsonNode>().Any(settings.Of);
+
+    private static bool SetSomething(JsonNode bindings) =>
+        EventDocument.Members(bindings).Any(protocol => EventDocument.Members(protocol.Value).Any(setting => setting.Key != "bindingVersion"));
 
     [GeneratedRegex(@"\{([^{}]+)\}", RegexOptions.CultureInvariant)]
     private static partial Regex Variable();

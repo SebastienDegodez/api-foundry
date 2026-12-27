@@ -20,6 +20,9 @@ internal sealed record MessageSchema(JsonNode? Node, SchemaLanguage Language)
     internal static MessageSchema OfContent(JsonNode message, EventReferences references) =>
         Of(references.Target(EventDocument.Member(message, "payload")), EventDocument.Words(message, "schemaFormat"));
 
+    /// <summary>The schema of the headers of a message, found where it is declared.</summary>
+    internal static MessageSchema OfHeaders(JsonNode message, EventReferences references) => Of(references.Target(EventDocument.Member(message, "headers")), null);
+
     /// <summary>The schema this node writes, or holds beside the name of its language.</summary>
     internal static MessageSchema Of(JsonNode? node, string? format) =>
         EventDocument.Words(node, "schemaFormat") is { } own ? new(EventDocument.Member(node, "schema"), LanguageOf(own)) : new(node, LanguageOf(format));

@@ -130,9 +130,11 @@ public sealed class EventCriteriaTest
     [InlineData("payload: { type: integer, minimum: 1, exclusiveMinimum: false }, examples: [{ payload: 1 }]", true)]
     [InlineData("payload: { type: integer, maximum: 9, exclusiveMaximum: true }, examples: [{ payload: 9 }]", false)]
     [InlineData("payload: { type: integer, exclusiveMaximum: 9 }, examples: [{ payload: 9 }]", false)]
+    [InlineData("payload: { $ref: '#/components/schemas/Pair/items/0' }, examples: [{ payload: 3 }]", true)]
+    [InlineData("payload: { allOf: [{ $ref: '#/components/schemas/local-1' }, { $ref: '#/components/schemas/Pair/items/0' }] }, examples: [{ payload: 3 }]", false)]
     public void The_examples_of_a_message_match_its_schema_or_not(string message, bool given) => Assert.Equal(given, Gives(
         "conforming-messages",
-        Third(message, "Avro: { schemaFormat: 'application/vnd.apache.avro', schema: { type: int } }\n    Written: { schemaFormat: 'application/schema+json;version=draft-07', schema: { type: integer } }")));
+        Third(message, "Avro: { schemaFormat: 'application/vnd.apache.avro', schema: { type: int } }\n    Written: { schemaFormat: 'application/schema+json;version=draft-07', schema: { type: integer } }\n    Pair: { items: [{ type: integer }, {}] }\n    local-1: { type: string }")));
 
     [Theory]
     [InlineData("action: send, summary: Announce", true)]
@@ -205,6 +207,8 @@ public sealed class EventCriteriaTest
     [InlineData("headers: { properties: { Idempotency-Key: {} } }", true)]
     [InlineData("headers: { allOf: [{ $ref: '#/components/schemas/Identified' }] }", true)]
     [InlineData("headers: { $ref: '#/components/schemas/Identified' }", true)]
+    [InlineData("headers: { schemaFormat: 'application/schema+json;version=draft-07', schema: { $ref: '#/components/schemas/Identified' } }", true)]
+    [InlineData("payload: { allOf: [{ properties: { id: {} } }, { allOf: [{ properties: { source: {} } }, { properties: { specversion: {} } }] }] }", true)]
     [InlineData("headers: { properties: { claimId: {} } }", false)]
     [InlineData("payload: { properties: { id: {} } }", false)]
     [InlineData("payload: { properties: { id: {}, source: {}, specversion: {} } }", true)]
@@ -273,6 +277,7 @@ public sealed class EventCriteriaTest
 
     [Theory]
     [InlineData("payload: { $ref: './claim.yaml' }", "./claim.yaml")]
+    [InlineData("payload: { properties: { $ref: './claim.yaml' } }", "./claim.yaml")]
     [InlineData("payload: { $ref: 'https://a.example.test/claim.yaml#/Claim' }", "https://a.example.test/claim.yaml#/Claim")]
     public void A_contract_that_refers_to_another_document_is_not_read_and_says_which(string message, string reference)
     {
@@ -304,6 +309,8 @@ public sealed class EventCriteriaTest
     [InlineData("operations: { examples: { $ref: '#/nowhere' } }")]
     [InlineData("components: { messages: { example: { $ref: '#/nowhere' } } }")]
     [InlineData("components: { channelBindings: { default: { $ref: '#/nowhere' } } }")]
+    [InlineData("channels: { $ref: '#/nowhere' }")]
+    [InlineData("components: { schemas: { $ref: '#/nowhere' } }")]
     public void A_part_named_as_a_keyword_is_checked_too(string document) => Assert.True(Whole("asyncapi: 3.0.0\n" + document).HasBrokenReference);
 
     [Fact]
@@ -313,6 +320,21 @@ public sealed class EventCriteriaTest
 
         Assert.Equal([new ContractPlace("claims")], read.Messages.All.Select(message => message.Place));
     }
+
+    // Two schemas made of one another carry the same fields, whichever is read first.
+    [Fact]
+    public void Two_schemas_made_of_one_another_identify_their_messages_both() => Assert.Equal(new Points(5, 5), PointsOf("recognised-duplicates", """
+        asyncapi: 3.0.0
+        channels:
+          claims:
+            messages:
+              a: { headers: { $ref: '#/components/schemas/A' } }
+              b: { headers: { $ref: '#/components/schemas/B' } }
+        components:
+          schemas:
+            A: { allOf: [{ $ref: '#/components/schemas/B' }], properties: { event-id: {} } }
+            B: { allOf: [{ $ref: '#/components/schemas/A' }] }
+        """));
 
     // The older version says the same otherwise: it loses the points of its version alone.
     [Fact]

@@ -29,28 +29,48 @@ internal sealed class DeclaredIdentity(EventReferences references)
     }
 
     internal bool IsIn(JsonNode message) =>
-        Of(EventDocument.Member(message, "headers"), 0).HasFlag(Identity.Header)
-        || Of(MessageSchema.OfContent(message, references).Node, 0).HasFlag(Identity.CloudEvent);
+        Of(MessageSchema.OfHeaders(message, references)).HasFlag(Identity.Header) || Of(MessageSchema.OfContent(message, references)).HasFlag(Identity.CloudEvent);
 
     /// <summary>
-    /// Each schema is read once, whoever refers to it: one that contains itself adds nothing to itself, and one deeper than any
-    /// real contract goes gives nothing.
+    /// Each schema is read once, whoever refers to it: the schemas this one is made of are found first, itself among them or not,
+    /// then each gives what it has to those it is part of, until none learns anything more.
     /// </summary>
-    private Identity Of(JsonNode? schema, int depth)
+    private Identity Of(MessageSchema schema)
     {
-        if (depth == DeclaredEventFields.Depth || references.Target(schema) is not JsonObject target)
+        if (references.Target(schema.Node) is not JsonObject target)
         {
             return Identity.None;
         }
 
-        if (known.TryGetValue(target, out var read))
+        var wholes = new Dictionary<JsonNode, List<JsonNode>>(ReferenceEqualityComparer.Instance);
+        var found = new Queue<JsonObject>([target]);
+        var told = new Queue<JsonNode>();
+        while (found.TryDequeue(out var whole))
         {
-            return read;
+            if (!known.TryAdd(whole, EventDocument.Members(whole["properties"]).Aggregate(Identity.None, (own, field) => own | Named(field.Key))))
+            {
+                continue;
+            }
+
+            told.Enqueue(whole);
+            foreach (var part in EventDocument.Elements(whole["allOf"]).Select(references.Target).OfType<JsonObject>())
+            {
+                (wholes.TryGetValue(part, out var others) ? others : wholes[part] = []).Add(whole);
+                found.Enqueue(part);
+                told.Enqueue(part);
+            }
         }
 
-        known[target] = Identity.None;
-        var own = EventDocument.Members(target["properties"]).Aggregate(Identity.None, (found, field) => found | Named(field.Key));
-        return known[target] = EventDocument.Elements(target["allOf"]).Aggregate(own, (found, part) => found | Of(part, depth + 1));
+        while (told.TryDequeue(out var part))
+        {
+            foreach (var whole in wholes.GetValueOrDefault(part, []).Where(whole => (known[whole] | known[part]) != known[whole]))
+            {
+                known[whole] |= known[part];
+                told.Enqueue(whole);
+            }
+        }
+
+        return known[target];
     }
 
     private static Identity Named(string field) =>

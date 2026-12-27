@@ -42,18 +42,17 @@ internal sealed class ContractSchema
     private const string LocalName = "local-";
 
     private readonly JsonObject tree;
+    private readonly int levels;
     private readonly JsonSchema schema;
 
-    private ContractSchema(JsonObject tree)
+    private ContractSchema(JsonObject tree, Action<long>? charge = null)
     {
         this.tree = tree;
         var text = tree.ToJsonString();
-        Length = text.Length;
-        schema = DeepStack.For(DeepStack.Levels(tree), () => SchemaErrors.Schema(text));
+        charge?.Invoke(text.Length);
+        levels = DeepStack.Levels(tree);
+        schema = DeepStack.For(levels, () => SchemaErrors.Schema(text));
     }
-
-    /// <summary>The characters of the schema and of those it refers to, which building it costs.</summary>
-    internal int Length { get; }
 
     /// <summary>The root's schema, with the schemas of the contract (<paramref name="document"/>, as the library writes it) it may refer to.</summary>
     internal static ContractSchema Of(JsonObject document, IOpenApiSchema root) => Of(document, root, null);
@@ -65,7 +64,8 @@ internal sealed class ContractSchema
     internal static ContractSchema Of(JsonObject document, IOpenApiSchema root, string? withheld) => new(new Bundle(document, withheld, false).Tree(Json(root)));
 
     /// <summary>A schema the contract (<paramref name="document"/>) writes as JSON Schema itself, as AsyncAPI does, with those it may refer to; what an older dialect writes otherwise is read as it means.</summary>
-    internal static ContractSchema Of(JsonObject document, JsonNode root) => new(new Bundle(document, null, true).Tree(root.DeepClone()));
+    /// <remarks><paramref name="charge"/> is told the characters to build, those it refers to included, before they are.</remarks>
+    internal static ContractSchema Of(JsonObject document, JsonNode root, Action<long> charge) => new(new Bundle(document, null, true, charge).Tree(root.DeepClone()), charge);
 
     /// <summary>The contract as the library writes it in OpenAPI 3.1: what a pointer of a schema points into.</summary>
     internal static JsonObject Document(OpenApiDocument api)
@@ -76,7 +76,7 @@ internal sealed class ContractSchema
     }
 
     /// <summary>What the schema refuses in that value.</summary>
-    internal IReadOnlyList<SchemaError> Violations(JsonNode? value) => SchemaErrors.Explained(schema, value, true);
+    internal IReadOnlyList<SchemaError> Violations(JsonNode? value) => DeepStack.For(levels, () => SchemaErrors.Explained(schema, value, true));
 
     /// <summary>Whether the schema accepts that value, without what it refuses in it.</summary>
     internal bool Accepts(JsonNode? value) => SchemaErrors.Accepts(schema, value);
@@ -152,7 +152,7 @@ internal sealed class ContractSchema
     /// every other pointer inside the contract, each copied once under a name of its own (a target that contains itself
     /// stays a reference). Takes the annotations and extensions off every schema it holds.
     /// </summary>
-    private sealed class Bundle(JsonObject document, string? withheld, bool olderDialects)
+    private sealed class Bundle(JsonObject document, string? withheld, bool olderDialects, Action<long>? charge = null)
     {
         private readonly JsonObject definitions = [];
         private readonly Dictionary<JsonNode, string> named = new(ReferenceEqualityComparer.Instance);
@@ -161,6 +161,7 @@ internal sealed class ContractSchema
         private readonly HashSet<string> reached = new(StringComparer.Ordinal);
         private readonly Queue<string> awaited = new();
         private long nodes;
+        private int names;
 
         internal JsonObject Tree(JsonNode? root)
         {
@@ -193,6 +194,7 @@ internal sealed class ContractSchema
             nodes += DeepStack.Nodes(target);
             if (nodes > OpenApi.ReadingLimits.ExpandedNodes)
             {
+                charge?.Invoke(nodes);
                 throw new JsonSchemaException("The references of this schema copy too much of the contract.");
             }
 
@@ -238,7 +240,8 @@ internal sealed class ContractSchema
         /// </summary>
         private string? Pointed(string target)
         {
-            if (target.StartsWith(Components, StringComparison.Ordinal))
+            // A pointer inside a component may go through what an older dialect writes otherwise: its target is copied as any other.
+            if (target.StartsWith(Components, StringComparison.Ordinal) && !(olderDialects && target.IndexOf('/', Components.Length) >= 0))
             {
                 Reach(target);
                 return "#/" + Definitions + "/" + target[Components.Length..];
@@ -263,12 +266,24 @@ internal sealed class ContractSchema
             // Named by what it points to: a pointer may be spelt in many ways.
             if (!named.TryGetValue(found, out var name))
             {
-                name = LocalName + named.Count.ToString(CultureInfo.InvariantCulture);
+                name = FreeName();
                 named[found] = name;
                 copied.Enqueue((name, found));
             }
 
             return "#/" + Definitions + "/" + name;
+        }
+
+        /// <summary>A name no component has.</summary>
+        private string FreeName()
+        {
+            string name;
+            do
+            {
+                name = LocalName + (++names).ToString(CultureInfo.InvariantCulture);
+            }
+            while (components.ContainsKey(name));
+            return name;
         }
 
         /// <summary>The component a pointer names, or goes through, is copied in its turn, once: never inside this copy, however long the chain of references.</summary>

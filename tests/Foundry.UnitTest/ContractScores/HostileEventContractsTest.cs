@@ -97,6 +97,58 @@ public sealed class HostileEventContractsTest
         Assert.Equal(10, EarnedInTime("broker-access", contract));
     }
 
+    // Every reference goes through one whose pointer is as long as the rest of the contract.
+    [Fact]
+    public void A_long_pointer_many_parts_go_through_is_followed_once()
+    {
+        const int Many = 10_000;
+        var contract = "asyncapi: 3.0.0\nchannels:\n" + Repeat(Many, i => $"  c{i}: {{ $ref: '#/components/channels/shared' }}\n")
+            + $"components: {{ channels: {{ shared: {{ $ref: '#{Repeat(5 * Many, _ => "/a")}' }} }} }}\n";
+
+        Assert.Equal(0, EarnedInTime("described-channels", contract));
+    }
+
+    [Fact]
+    public void A_schema_that_cannot_be_built_costs_as_much_as_one_that_can()
+    {
+        const int Many = 400;
+        var contract = "asyncapi: 3.0.0\nchannels:\n  claims:\n    messages:\n"
+            + Repeat(Many, i => $"      m{i}: {{ payload: {{ allOf: [{{ $ref: '#/components/schemas/Long' }}] }}, examples: [{{ payload: {{}} }}] }}\n")
+            + "components:\n  schemas:\n    Long:\n      pattern: '['\n      properties:\n" + Repeat(20_000, i => $"        p{i}: {{ type: string }}\n");
+
+        Assert.Equal(0, EarnedInTime("conforming-messages", contract));
+    }
+
+    // Each message has a schema of its own around a long one: one is held at a time.
+    [Fact]
+    public void Many_schemas_around_a_long_one_are_not_held_together()
+    {
+        const int Many = 40;
+        var contract = "asyncapi: 3.0.0\nchannels:\n  claims:\n    messages:\n"
+            + Repeat(Many, i => $"      m{i}: {{ payload: {{ allOf: [{{ $ref: '#/components/schemas/Long' }}] }}, examples: [{{ payload: {{}} }}] }}\n")
+            + "components:\n  schemas:\n    Long:\n      properties:\n" + Repeat(5_000, i => $"        p{i}: {{ type: string }}\n");
+
+        Assert.Equal(5, EarnedInTime("conforming-messages", contract));
+    }
+
+    [Theory]
+    [InlineData("host: '{a}{a}{a}', protocol: kafka, variables: { a: { default: LONG } }")]
+    [InlineData("host: 'LONG', protocol: kafka")]
+    public void An_address_longer_than_any_is_no_address(string server) => Assert.Equal(0, EarnedInTime(
+        "complete-broker", $"asyncapi: 3.0.0\nservers: {{ production: {{ {server} }} }}\n".Replace("LONG", new string('b', 2_049), StringComparison.Ordinal)));
+
+    [Fact]
+    public void Settings_shared_by_many_messages_are_read_once()
+    {
+        const int Many = 5_000;
+        var contract = "asyncapi: 3.0.0\nchannels:\n  claims:\n    messages:\n"
+            + Repeat(Many, i => $"      m{i}: {{ bindings: {{ $ref: '#/components/messageBindings/none' }}, traits: [{{ $ref: '#/components/messageTraits/bare' }}] }}\n")
+            + "components:\n  messageBindings:\n    none:\n" + Repeat(Many, i => $"      p{i}: {{ bindingVersion: '1' }}\n")
+            + "  messageTraits:\n    bare:\n      examples:\n" + Repeat(Many, _ => "        - { name: a }\n");
+
+        Assert.Equal(0, EarnedInTime("protocol-settings", contract));
+    }
+
     private static string Contract(string message, string schemas) =>
         $"asyncapi: 3.0.0\nchannels: {{ claims: {{ messages: {{ declared: {{ $ref: '#/components/messages/Shared' }} }} }} }}\ncomponents:\n  messages: {{ {message} }}\n  schemas:\n{schemas}";
 
