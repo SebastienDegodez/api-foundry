@@ -18,7 +18,7 @@ describe('pageTour', () => {
   });
 
   it('walks each page of the portal in the order of its mock-up', () => {
-    expect(pageTour('catalogue')?.steps.map(step => step.key)).toEqual(['about', 'search', 'sort', 'agentsIndex', 'filters', 'apis', 'changes', 'reliability']);
+    expect(pageTour('catalogue')?.steps.map(step => step.key)).toEqual(['about', 'search', 'sort', 'agentsIndex', 'filters', 'apis', 'toValidate', 'changes', 'reliability']);
     expect(pageTour('changes')?.steps.map(step => step.key)).toEqual(['about', 'list']);
     expect(pageTour('agents')?.steps.map(step => step.key)).toEqual(['about', 'server', 'connect', 'access', 'also', 'tools', 'cli']);
     expect(pageTour('cli')?.steps.map(step => step.key)).toEqual(['about', 'choices', 'terminal', 'brings', 'output', 'exit', 'origin', 'token']);

@@ -181,6 +181,8 @@ public static class CatalogueModule
         // The APIs an administrator assigns to a team space, and the partners they are open to (Team context, A4.1).
         services.TryAddSingleton<IAssignableApis>(provider => new AssignableApisWithoutDeleted(new CatalogueAssignableApis(provider.GetRequiredService<IKeptCatalogueGateway>(),
             provider.GetRequiredService<IKeptPartnerDecisionsGateway>(), provider.GetRequiredService<IPartnerCompaniesGateway>()), provider.GetRequiredService<IDeletedApis>()));
+        services.TryAddSingleton<IReadersOnceOwned>(provider => new CatalogueReadersOnceOwned(provider.GetRequiredService<IKeptPartnerDecisionsGateway>(),
+            provider.GetRequiredService<IPartnerCompaniesGateway>(), provider.GetRequiredService<IKeptVisibilitiesGateway>()));
         services.TryAddSingleton<IApiProvenances>(provider => new CatalogueApiProvenances(provider.GetRequiredService<IKeptCatalogueGateway>()));
         services.TryAddSingleton<IPartnerAccess>(provider => new CataloguePartnerAccess(provider.GetRequiredService<IKeptCatalogueGateway>(),
             provider.GetRequiredService<IKeptPartnerDecisionsGateway>(), provider.GetRequiredService<IPartnerCompaniesGateway>()));

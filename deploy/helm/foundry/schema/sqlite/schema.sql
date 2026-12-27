@@ -456,6 +456,15 @@ CREATE TABLE api_claims (
   line TEXT NOT NULL
 );
 
+-- The decisions of the administrators on whether a person of another team may validate a claim on an API (A4.7): one per row, in the order
+-- they were recorded, the JSON line the file mode appends (the identifier of the decision, whether it is active, who decided it and when),
+-- never rewritten. The last one holds; active until one is taken.
+CREATE TABLE other_team_validation_decisions (
+  position INTEGER NOT NULL PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE,
+  line TEXT NOT NULL
+);
+
 -- The deletions of the APIs from the catalogue of Foundry (A2.9): one row per decision, deleted or restored, in the order they were
 -- recorded, the JSON line the file mode appends (the identifier, the step, the API, who decided it and when), never rewritten. Nothing
 -- else of the API is deleted: its team, its partners, its masks and its visibility stay in their own tables.

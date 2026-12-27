@@ -39,8 +39,10 @@ function foundry(...claims: WaitingApiClaim[]) {
   };
 }
 
+// Who may validate has its own tests, OtherTeamValidation.test.tsx: here it is still being read, and the zone holds the claims alone.
+const neverRead = () => new Promise<never>(() => undefined);
 const mount = async (overrides: Parameters<typeof fakeFoundryApi>[0]) => {
-  const view = render(<AdminScreen api={fakeFoundryApi(overrides)} saveFile={vi.fn()} labels={labels} onBack={vi.fn()} onNamed={vi.fn()} onMembers={vi.fn()} onRefusal={vi.fn()} />);
+  const view = render(<AdminScreen api={fakeFoundryApi({ otherTeamValidation: neverRead, ...overrides })} saveFile={vi.fn()} labels={labels} onBack={vi.fn()} onNamed={vi.fn()} onMembers={vi.fn()} onRefusal={vi.fn()} />);
   await screen.findByRole('region', { name: 'Revendications' });
   await act(async () => undefined);
   return view;

@@ -76,6 +76,16 @@ paths:
                       "ui.admin.claims.confirm.consequence": "Once confirmed, {0} belongs to {1} alone, and the partners it is open to see it again.",
                       "ui.admin.claims.intro": "A team space asks to own an API without owner. Validating assigns the API to it and closes the other claims on this API; the space reads the name of who answers. If the API was open to people who are not signed in, they see it again too.",
                       "ui.admin.claims.none": "No claim is waiting.",
+                      "ui.admin.claims.others.active": "Active: a Contributor or an Administrator of another team space validates the claim. Refusing a claim, choosing between several teams, and validating when partners or people who are not signed in would see the API again stay with the administrators of the instance.",
+                      "ui.admin.claims.others.disable": "Disable validation by another team",
+                      "ui.admin.claims.others.disabled": "Disabled: only an administrator of the instance validates the claims.",
+                      "ui.admin.claims.others.enable": "Enable validation by another team",
+                      "ui.admin.claims.others.journal": "Decisions",
+                      "ui.admin.claims.others.journal.disabled": "Disabled",
+                      "ui.admin.claims.others.journal.enabled": "Enabled",
+                      "ui.admin.claims.others.said.disabled": "Validation by another team disabled",
+                      "ui.admin.claims.others.said.enabled": "Validation by another team enabled",
+                      "ui.admin.claims.others.title": "Validation by another team",
                       "ui.admin.claims.refuse": "Refuse",
                       "ui.admin.claims.refuseFor": "Refuse the claim on {0} by {1}",
                       "ui.admin.claims.said.refused": "Claim on {0} by {1} refused.",
@@ -654,7 +664,7 @@ paths:
                       "ui.claim.action": "Claim",
                       "ui.claim.closed.elsewhere": "Closed, {0} belongs to another team",
                       "ui.claim.closed.yours": "Closed, {0} belongs to you",
-                      "ui.claim.intro": "{0} asks to own this API; an administrator of the instance decides.",
+                      "ui.claim.intro": "{0} asks to own this API; an administrator of the instance decides, or another team validates when the instance allows it.",
                       "ui.claim.notYou": "A Contributor or an Administrator of {0} claims it, signed in to the web page of Foundry with a verified address.",
                       "ui.claim.refused": "Refused by {0}",
                       "ui.claim.said.withdrawn": "Claim withdrawn",
@@ -1890,6 +1900,8 @@ paths:
                       "ui.refusal.CatalogueNotReadYet": "The catalogue has not been read yet: try again in a few minutes",
                       "ui.refusal.ClaimedApiOwned": "{0} already belongs to a team",
                       "ui.refusal.ClaimedApiUnknown": "The catalogue has no API {0}",
+                      "ui.refusal.ClaimKeptForAdministrator": "An administrator of the instance decides: validating would show the API outside the company again",
+                      "ui.refusal.ClaimMadeByThemselves": "You made this claim: somebody else validates it",
                       "ui.refusal.ClaimNeedsAPerson": "A claim is made, taken back and answered by a person signed in to the web page of Foundry, whose address the provider verified: not with a token, nor by an agent or a pipeline",
                       "ui.refusal.ClientFolderLinked": "{0} is a link: Kiota would write the client where it leads; nothing was written",
                       "ui.refusal.ClientGenerationFailed": "Kiota stopped with the exit code {0}: nothing was written",
@@ -1910,6 +1922,7 @@ paths:
                       "ui.refusal.JoinRequestAlreadyWaiting": "A request of yours already waits for this space: take it back to make another one",
                       "ui.refusal.JoinRequestNotWaiting": "This request no longer waits for an answer: it was answered or taken back",
                       "ui.refusal.JoinRequestsUnreadable": "Foundry cannot read the requests to join a space: none is made nor answered. Try again; if it lasts, an operator must restore their storage",
+                      "ui.refusal.MemberOfClaimingTeam": "You are a member of the team that claims",
                       "ui.refusal.MembersManagementMissing": "You do not manage the members of {0}: the right « Members: Manage » is missing, an administrator of the space or of the instance can give it to you",
                       "ui.refusal.MigrationGuideAlreadyReviewed": "The migration guide {1} of {0} was already reviewed",
                       "ui.refusal.MigrationGuideNotFound": "No migration guide {1} to review for {0}",
@@ -1918,6 +1931,9 @@ paths:
                       "ui.refusal.NotAnInternalUser": "Reserved to the people of the company: an identity of a partner company is never a member of an internal team",
                       "ui.refusal.NotAPartner": "Reserved to the people of a partner company",
                       "ui.refusal.OperationNotFound": "Operation not found in the version in force",
+                      "ui.refusal.OtherTeamNeeded": "You must be a Contributor or an Administrator of another team",
+                      "ui.refusal.OtherTeamValidationDisabled": "Only an administrator of the instance validates the claims",
+                      "ui.refusal.OtherTeamValidationUnreadable": "Foundry cannot read who validates the claims: only an administrator of the instance validates them meanwhile. Try again; if it lasts, an operator must restore the storage",
                       "ui.refusal.PageNotFound": "Page not found",
                       "ui.refusal.PartnerAdministratorUnreadable": "The administrator is named by their e-mail address",
                       "ui.refusal.PartnerCompaniesUnavailable": "The partner companies cannot be read for now: try again in a moment",
@@ -1979,6 +1995,7 @@ paths:
                       "ui.refusal.ServiceEndPassed": "v{0} is no longer served since {1}: its end of service is not moved any more",
                       "ui.refusal.ServiceEndReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} fixes the date until which its old version is served",
                       "ui.refusal.ServiceEndVersionUnknown": "{0} has no version {1} that a proposed version replaces: no end of service to announce for it",
+                      "ui.refusal.SeveralTeamsClaim": "Several teams claim it, an administrator decides",
                       "ui.refusal.SpaceIdentifierReserved": "{0} is reserved: it is the group of the administrators of the instance",
                       "ui.refusal.SpaceIdentifierTaken": "This identifier is already taken",
                       "ui.refusal.SpaceIdentifierUnreadable": "The identifier is written in lower-case letters, digits and hyphens, starts with a letter or a digit and has 63 characters at most",
@@ -2571,6 +2588,9 @@ paths:
                       "ui.tokens.space": "Space",
                       "ui.tokens.submit": "Create the token",
                       "ui.tokens.title": "My tokens",
+                      "ui.toValidate.asked": "{0} · asked on {1}",
+                      "ui.toValidate.intro": "These teams claim an API without owner. Once a claim is validated, the API belongs to the team at once.",
+                      "ui.toValidate.title": "To validate",
                       "ui.trafficContract.algorithms": "Algorithms: {0}",
                       "ui.trafficContract.body": "(body)",
                       "ui.trafficContract.calls.many": "{0} calls",
@@ -2668,7 +2688,7 @@ paths:
                       "ui.tutorial.step.admin.about.title": "Administration",
                       "ui.tutorial.step.admin.apis.text": "An API belongs to the space of the repository it is imported from. When no space has that repository, the API has no owner, and it comes first here: give it one.\n\nChoose the API, then the space. For example, assign api-paiement to payments: its members may change it at once. When the API is open to partners, their names are shown before you confirm, because their access follows it.\n\nWithdraw the assignment to give the API back to the space of its repository. When no space has that repository, the API has no owner and its partners no longer see it: their names are shown before you confirm.",
                       "ui.tutorial.step.admin.apis.title": "API assignments",
-                      "ui.tutorial.step.admin.claims.text": "A team that finds an API without owner in the catalogue asks for it from its page. The claims that wait for you are listed here, the oldest first.\n\nValidate one and the API belongs to that space at once; the other claims on it close by themselves. Refuse it and the API stays without owner. For example, api-stock is asked by both payments and checkout: validate the one that maintains it.\n\nWhen partners were given the API before it lost its owner, their names are shown before you confirm, because they see it again.",
+                      "ui.tutorial.step.admin.claims.text": "A team that finds an API without owner in the catalogue asks for it from its page. The claims that wait for you are listed here, the oldest first.\n\nValidate one and the API belongs to that space at once; the other claims on it close by themselves. Refuse it and the API stays without owner. For example, api-stock is asked by both payments and checkout: validate the one that maintains it.\n\nWhen partners were given the API before it lost its owner, their names are shown before you confirm, because they see it again.\n\nUnless you disable it here, a person of another team validates a claim too, never one of their own team; refusing stays with you.",
                       "ui.tutorial.step.admin.claims.title": "API claims",
                       "ui.tutorial.step.admin.deletions.text": "When an API must no longer be found, delete it here: choose it, read which partners lose it, then confirm. Nothing changes in Microcks, which goes on serving its mock.\n\nThe deletion holds whatever is imported afterwards. For example, once api-legacy is deleted, importing its version 2.1.0 succeeds: this list then shows api-legacy · 2.1.0, and the catalogue still shows nothing.\n\nRestore an API from the list: it comes back at once with its team, its partners, its masks, its visibility and its trusted pipelines. Each line names the partners who will see it again.",
                       "ui.tutorial.step.admin.deletions.title": "Deleted APIs",
@@ -2708,7 +2728,7 @@ paths:
                       "ui.tutorial.step.api.card.title": "API card",
                       "ui.tutorial.step.api.changesTab.text": "This tab says what the next version of the API changes, who it affects and until when the current one is served. It is the tab to read before each new version.\n\nClick the tab to open it.",
                       "ui.tutorial.step.api.changesTab.title": "The Changes tab",
-                      "ui.tutorial.step.api.claim.text": "An API without owner is changed by nobody. When it is yours, claim it here for your team space: an administrator of the instance decides, and you read the answer in this same place.\n\nA Contributor or an Administrator of the space claims it, and either of them can withdraw the claim while it waits. For example, Claire claims api-stock for payments, and Paul reads that a claim is already waiting.",
+                      "ui.tutorial.step.api.claim.text": "An API without owner is changed by nobody. When it is yours, claim it here for your team space: an administrator of the instance decides, or another team validates when the instance allows it, and you read the answer in this same place.\n\nA Contributor or an Administrator of the space claims it, and either of them can withdraw the claim while it waits. For example, Claire claims api-stock for payments, and Paul reads that a claim is already waiting.",
                       "ui.tutorial.step.api.claim.title": "Claim",
                       "ui.tutorial.step.api.comparison.text": "Each new version proposed is compared with the version in force: its pull request, the day of the comparison and, per operation, what changes and whether it breaks. Each verdict comes from the same deterministic rules for every API.\n\nUnder a breaking change, its migration guide shows the call before and after.",
                       "ui.tutorial.step.api.comparison.title": "Version compared",
@@ -2798,6 +2818,8 @@ paths:
                       "ui.tutorial.step.catalogue.search.title": "Search",
                       "ui.tutorial.step.catalogue.sort.text": "The APIs come by their last verification or by name. A page verified long ago may say something that is no longer true, so it pays to see the dates.\n\nSwitch to name when you know what you are looking for and want to find it at a glance in a long list.",
                       "ui.tutorial.step.catalogue.sort.title": "Order of the APIs",
+                      "ui.tutorial.step.catalogue.toValidate.text": "This panel appears when another team claims an API without owner. Validating is how a colleague gets their API without waiting for an administrator.\n\nYou read the name of the API, the team and the date, nothing else. Nobody validates for a team of their own, nor a claim they made, and an administrator decides when several teams claim the same API or when validating would show it outside the company again. For example, Léa of checkout validates the claim of payments on api-stock.",
+                      "ui.tutorial.step.catalogue.toValidate.title": "To validate",
                       "ui.tutorial.step.changes.about.text": "This page gathers the new versions of every API you may read, while they are compared with the version in force. It is the place to check, once a week, that nothing you call is about to break.\n\nEach line names the API, the two versions, the number of breaking changes and the day of the comparison.",
                       "ui.tutorial.step.changes.about.title": "Changes",
                       "ui.tutorial.step.changes.list.text": "Click a line to open the changes of that API: each operation, what changes in it, whether it breaks, who calls it and what the replay found. Reading it before the merge leaves time to talk with the owner team.\n\nFor example, the line of acme-payments opens on its old and new versions, and on the breaking change of refunds.create.",
@@ -6642,6 +6664,82 @@ paths:
               examples:
                 claire:
                   value: {"claims": [{"id": "6c1f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11", "api": "api-paiement", "space": "checkout-team", "person": "Paul", "at": "2027-01-13T09:00:00Z", "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}]}
+  /api/api-claims:
+    get:
+      operationId: otherTeamClaims
+      summary: The claims of the other teams the person may validate (A4.6). One example, none; the tests give their own.
+      responses:
+        '200':
+          description: The claims, the oldest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtherTeamClaims'
+              examples:
+                none:
+                  value: {"claims": []}
+  /api/api-claims/{id}/validation:
+    post:
+      operationId: validateOtherTeamClaim
+      summary: Validates the claim of another team (A4.6). One example, that of Claire, the only one that waited.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            claire: {value: 5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11}
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object}
+            examples:
+              claire:
+                value: {}
+      responses:
+        '200':
+          description: The claims left
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtherTeamClaims'
+              examples:
+                claire:
+                  value: {"claims": []}
+  /api/admin/api-claim-validation:
+    get:
+      operationId: otherTeamValidation
+      summary: Whether another team validates a claim (A4.7). One example, active, which nobody decided on.
+      responses:
+        '200':
+          description: The option and its journal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtherTeamValidation'
+              examples:
+                active:
+                  value: {"active": true, "decisions": []}
+    patch:
+      operationId: decideOtherTeamValidation
+      summary: Decides whether another team validates a claim (A4.7). One example, disabled by Nadia.
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object}
+            examples:
+              disabled:
+                value: {"active": false}
+      responses:
+        '200':
+          description: The option as it now is
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtherTeamValidation'
+              examples:
+                disabled:
+                  value: {"active": false, "decisions": [{"person": "Nadia", "at": "2027-01-14T09:00:00Z", "active": false}]}
   /api/admin/trusted-forges:
     get:
       operationId: trustedForges
@@ -10836,6 +10934,50 @@ components:
                       type: "string"
                     name:
                       type: "string"
+    OtherTeamClaims:
+      type: "object"
+      description: "A4.6: the claims of the other teams, the oldest first, with what keeps the person who reads them from validating each."
+      required: ["claims"]
+      properties:
+        claims:
+          type: "array"
+          items:
+            type: "object"
+            required: ["id", "api", "space", "at", "obstacle"]
+            properties:
+              id:
+                type: "string"
+              api:
+                type: "string"
+              space:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              obstacle:
+                type: "string"
+                nullable: true
+                enum: ["ClaimKeptForAdministrator", "ClaimMadeByThemselves", "MemberOfClaimingTeam", "SeveralTeamsClaim", null]
+    OtherTeamValidation:
+      type: "object"
+      description: "A4.7: whether a person of another team may validate a claim, and the decisions that led there, the most recent first."
+      required: ["active", "decisions"]
+      properties:
+        active:
+          type: "boolean"
+        decisions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["person", "at", "active"]
+            properties:
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              active:
+                type: "boolean"
     ApiAssignments:
       type: object
       required: [apis, decisions]

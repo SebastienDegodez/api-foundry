@@ -262,6 +262,84 @@ public sealed class YamlContractOutlinesTests
             outlines.Outline(contract).Marked(MarkKind.UnboundedSchema).Select(location => location.Site.Name));
     }
 
+    /// <summary>A request never sends a readOnly property, nor what it holds; the same schema reached by another property is still an input (#969).</summary>
+    [Theory]
+    [InlineData("link: {type: string, readOnly: true}", "", "")]
+    [InlineData("link: {type: string, readOnly: false}", "#/components/schemas/Order", "link")]
+    [InlineData("audit: {readOnly: true, type: object, properties: {link: {type: string}}}", "", "")]
+    [InlineData("audit: {readOnly: true, allOf: [{$ref: '#/components/schemas/Trace'}]}", "", "")]
+    [InlineData("audit: {readOnly: true, allOf: [{$ref: '#/components/schemas/Trace'}]},\n      sent: {$ref: '#/components/schemas/Trace'}", "#/components/schemas/Trace", "sent, trace")]
+    [InlineData("audit: {readOnly: true, type: object},\n      link: {type: string}", "#/components/schemas/Order", "link")]
+    [InlineData("link: {type: string, readOnly: true}, note: {type: string}", "#/components/schemas/Order", "note")]
+    [InlineData("link: {$ref: '#/components/schemas/Link'}, note: {type: integer}", "", "note")]
+    [InlineData("link: {allOf: [{$ref: '#/components/schemas/Trace'}, {readOnly: true}]}", "", "")]
+    [InlineData("link: {allOf: [{$ref: '#/components/schemas/Alias'}]}", "", "")]
+    [InlineData("link: {$ref: '#/components/schemas/Loop'}", "", "link")]
+    [InlineData("link: {type: array, maxItems: 2, items: {type: string, readOnly: true}}", "#/components/schemas/Order", "link")]
+    public void WhatIsReadOnlyIsNotAnInput(string properties, string unbounded, string inputs)
+    {
+        var outline = outlines.Outline(Head + "paths:\n  /orders:\n    post:\n      requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Order'}}}}\n"
+            + "components:\n  schemas:\n    Trace: {properties: {trace: {type: string}}}\n    Link: {type: string, readOnly: true}\n    Alias: {$ref: '#/components/schemas/Link'}\n"
+            + "    Loop: {allOf: [{$ref: '#/components/schemas/Loop'}]}\n    Order: {properties: {" + properties + "}}\n");
+
+        Assert.Equal(unbounded, string.Join(", ", outline.Marked(MarkKind.UnboundedSchema).Select(location => location.Site.Name)));
+        Assert.Equal(
+            inputs.Split(", ", StringSplitOptions.RemoveEmptyEntries).Order(),
+            outline.Names().Taken.Select(name => name.Spelling).Order());
+    }
+
+    /// <summary>A body that names a readOnly property, or something it holds, sends it; an inner readOnly property stays out.</summary>
+    [Theory]
+    [InlineData("audit", "Order, Trace", "link, trace")]
+    [InlineData("audit/properties/sub", "Trace", "trace")]
+    [InlineData("audit/properties/seen", "Order", "by")]
+    public void ABodyThatNamesAReadOnlyPropertySendsIt(string named, string unbounded, string inputs)
+    {
+        var outline = outlines.Outline(Head + "paths:\n  /orders:\n    post:\n"
+            + "      requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Order/properties/" + named + "'}}}}\n"
+            + "components:\n  schemas:\n    Trace: {properties: {trace: {type: string}}}\n    Order:\n      properties:\n        audit:\n"
+            + "          readOnly: true\n          properties:\n            link: {type: string}\n"
+            + "            seen: {readOnly: true, properties: {by: {type: string}}}\n            sub: {$ref: '#/components/schemas/Trace'}\n");
+
+        Assert.Equal(unbounded.Split(", "), outline.Marked(MarkKind.UnboundedSchema).Select(location => location.Site.Name["#/components/schemas/".Length..]).Order());
+        Assert.Equal(inputs, string.Join(", ", outline.Names().Taken.Select(name => name.Spelling).Where(name => name != "sub").Order()));
+    }
+
+    /// <summary>Only a property is readOnly: a request sends a parameter and its whole body whatever their schema says.</summary>
+    [Theory]
+    [InlineData("parameters: [{name: callbackUrl, in: query, schema: {type: string, readOnly: true}}]")]
+    [InlineData("requestBody: {content: {application/json: {schema: {type: object, readOnly: true, properties: {callbackUrl: {type: string}}}}}}")]
+    public void AReadOnlyParameterOrBodyIsStillAnInput(string request)
+    {
+        var outline = outlines.Outline(Head + "paths:\n  /orders:\n    post:\n      " + request + "\n");
+
+        Assert.Single(outline.Marked(MarkKind.UnboundedSchema));
+        Assert.Equal(["callbackUrl"], outline.Names().Taken.Select(name => name.Spelling));
+    }
+
+    /// <summary>A shared schema, a loop and a constraint read by an earlier operation give each operation its own answer.</summary>
+    [Theory]
+    [InlineData("Plain", false)]
+    [InlineData("Loop", true)]
+    [InlineData("Ring", true)]
+    [InlineData("Late", true)]
+    [InlineData("Alone", false)]
+    public void EachOperationKnowsWhetherItsBodyIsConstrained(string schema, bool constrained)
+    {
+        const string Schemas = "components:\n  schemas:\n    Plain: {properties: {a: {type: string}}}\n"
+            + "    Loop: {properties: {next: {$ref: '#/components/schemas/Ring'}, plain: {$ref: '#/components/schemas/Plain'}, end: {maxLength: 3}}}\n"
+            + "    Ring: {properties: {next: {$ref: '#/components/schemas/Loop'}}}\n"
+            + "    Late: {allOf: [{$ref: '#/components/schemas/Plain'}, {$ref: '#/components/schemas/Ring'}]}\n"
+            + "    Alone: {items: {$ref: '#/components/schemas/Alone'}}\n";
+        var paths = "Ring Plain Alone Late Loop".Split(' ').Select(name =>
+            "  /" + name + ":\n    post:\n      requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/" + name + "'}}}}\n");
+
+        var operation = outlines.Outline(Head + "paths:\n" + string.Concat(paths) + Schemas)
+            .Operations().Values.Single(outlined => outlined.Location.Site.Name == "POST /" + schema);
+
+        Assert.Equal(constrained, operation.Has(OperationTrait.ConstrainedBody));
+    }
+
     [Fact]
     public void AKeyRepeatedInAnExamplePayloadIsNotAContractDefect()
     {

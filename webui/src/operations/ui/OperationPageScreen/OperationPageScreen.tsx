@@ -12,7 +12,7 @@ export type OperationPageScreenProps = Omit<OperationPageViewModelInput, 'change
   changesPanel?: ReactNode; sdkPanel?: ReactNode; partnersPanel?: ReactNode; visibilityPanel?: ReactNode; recettePanel?: ReactNode;
   // The points of the contract, first in the tab « Qualité ».
   scorePanel?: ReactNode;
-  claimPanels?: OperationPageViewProps['claimPanels'];
+  claimPanels?: NonNullable<OperationPageViewProps['claimPanels']> | null;
 };
 
 export const OperationPageScreen = ({ changesPanel = null, sdkPanel = null, partnersPanel = null, visibilityPanel = null, recettePanel = null, scorePanel = null, claimPanels = null, ...input }: OperationPageScreenProps) => {

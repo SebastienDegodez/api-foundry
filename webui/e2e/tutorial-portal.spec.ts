@@ -39,7 +39,7 @@ test.describe('the tutorial on the pages of the portal', () => {
     await expect(heading(page)).toHaveText('Search');
     await zones(page).getByRole('button', { name: /Filters$/ }).click();
     await expect(heading(page)).toHaveText('Filters');
-    await expect(card(page)).toContainText('Step 5 of 8');
+    await expect(card(page)).toContainText('Step 5 of 9');
     await zones(page).getByRole('button', { name: /Catalogue reliability$/ }).click();
     await expect(heading(page)).toHaveText('Catalogue reliability');
     await page.keyboard.press('Escape');

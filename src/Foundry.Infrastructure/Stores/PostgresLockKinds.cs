@@ -62,7 +62,7 @@ internal static class PostgresLockKinds
     /// <summary>The journal of the trusted pipelines of the instance, read before a decision is appended to it (<c>trusted_pipeline_decisions</c>).</summary>
     internal const int TrustedPipelines = 18;
 
-    /// <summary>The journal of the claims on the APIs of the instance, read before one is made or answered (<c>api_claims</c>); a validation then holds <see cref="ApiAssignments"/> too, always second.</summary>
+    /// <summary>The journal of the claims on the APIs of the instance, read before one is made or answered (<c>api_claims</c>); a validation then holds <see cref="ApiAssignments"/> too, always second. Held too while an administrator decides whether another team may validate (<c>other_team_validation_decisions</c>).</summary>
     internal const int ApiClaims = 19;
 
     /// <summary>The journal of the deletions of the APIs of the instance, read before a decision is appended to it (<c>api_deletion_decisions</c>).</summary>

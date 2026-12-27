@@ -3,8 +3,7 @@ namespace Foundry.Infrastructure.ContractAudits;
 /// <summary>Reads of the YAML tree: a missing or mistyped node is none, never an error.</summary>
 internal static class Nodes
 {
-    public static YamlNode? Value(YamlMapping mapping, string key) =>
-        mapping.Entries.FirstOrDefault(entry => Text(entry.Key) == key && entry.Key is YamlScalar).Value;
+    public static YamlNode? Value(YamlMapping mapping, string key) => mapping.Value(key);
 
     public static YamlMapping? Mapping(YamlNode? node) => node as YamlMapping;
 

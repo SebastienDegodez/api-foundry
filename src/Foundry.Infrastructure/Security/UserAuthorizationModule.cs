@@ -1,9 +1,11 @@
 using System.Security.Claims;
+using Foundry.Application.Access;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Shared;
 using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Access;
 using Foundry.Infrastructure.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,6 +40,8 @@ public static class UserAuthorizationModule
         _ = AllowsTestNetwork(configuration);
         var group = AdministratorsGroupOf(configuration);
         services.TryAddSingleton<IUserAuthorization>(provider => new ClaimsUserAuthorization(() => currentUser(provider), group, () => partners(provider), () => rights(provider)));
+        services.TryAddSingleton<IRightsReadAgain>(provider => new RightsReadAgain(provider.GetRequiredService<IKeptRolesGateway>(), provider.GetRequiredService<IKeptApiRightsGateway>(),
+            now => new ClaimsUserAuthorization(() => currentUser(provider), group, () => partners(provider), () => now)));
         services.TryAddSingleton<IPartnerIssuerSettings>(provider => new InstancePartnerIssuers(configuration, () => currentUser(provider)));
         return services;
     }

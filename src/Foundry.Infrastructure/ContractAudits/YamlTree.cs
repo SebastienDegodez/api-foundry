@@ -22,7 +22,30 @@ internal sealed class YamlScalar(string value, int line, bool plain = false) : Y
 /// <summary>A mapping keeps its entries in document order, a key written twice included: a dictionary would hide it.</summary>
 internal sealed class YamlMapping(int line) : YamlNode(line)
 {
+    private const int SmallEnoughToScan = 16;
+
+    private Dictionary<string, YamlNode>? values;
+
     public List<KeyValuePair<YamlNode, YamlNode>> Entries { get; } = [];
+
+    /// <summary>The value of the first entry with this scalar key; none without one. Read once the mapping is composed.</summary>
+    public YamlNode? Value(string key) => Entries.Count > SmallEnoughToScan
+        ? (values ??= Indexed()).GetValueOrDefault(key)
+        : Entries.FirstOrDefault(entry => entry.Key is YamlScalar scalar && scalar.Value == key).Value;
+
+    /// <summary>A large mapping (the paths, the schemas) is asked for one key per operation or reference: scanning it each time never ends.</summary>
+    private Dictionary<string, YamlNode> Indexed()
+    {
+        var index = new Dictionary<string, YamlNode>(Entries.Count, StringComparer.Ordinal);
+        foreach (var entry in Entries)
+        {
+            if (entry.Key is YamlScalar scalar)
+            {
+                index.TryAdd(scalar.Value, entry.Value);
+            }
+        }
+        return index;
+    }
 }
 
 internal sealed class YamlSequence(int line) : YamlNode(line)
