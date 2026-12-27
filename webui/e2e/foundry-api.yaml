@@ -581,7 +581,10 @@ paths:
                       "ui.catalogue.scope.common": "No owner",
                       "ui.catalogue.scope.counted": "{0} · {1}",
                       "ui.catalogue.scope.mine": "My APIs",
+                      "ui.catalogue.scores.of": "Contract points of {0}",
                       "ui.catalogue.sort": "Sort",
+                      "ui.catalogue.sort.agents": "points for the agents",
+                      "ui.catalogue.sort.humans": "points for the humans",
                       "ui.catalogue.sort.name": "name",
                       "ui.catalogue.sort.verified": "last verification",
                       "ui.catalogue.stale": "stale · {0}",
@@ -8961,6 +8964,20 @@ paths:
         '204':
           description: No points to read
           x-microcks-refs: [events]
+  /api/portal/scores:
+    get:
+      operationId: contractScores
+      summary: 'The status of the contract of every API whose points the person may read, for the cards of the catalogue: acme-geo has no owner, and the APIs of events and of GraphQL have no points.'
+      responses:
+        '200':
+          description: The status of each API, by name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractScores'
+              examples:
+                scores:
+                  value: {"scores": [{"api": "acme-legacy", "agents": {"percent": 93, "status": "agentic-native"}, "humans": {"percent": 84, "status": "ready"}}, {"api": "acme-orders", "agents": {"percent": 60, "status": "basic"}, "humans": {"percent": 72, "status": "basic"}}, {"api": "acme-payments", "agents": {"percent": 51, "status": "basic"}, "humans": {"percent": 57, "status": "basic"}}]}
   /api/portal/apis/{name}/visibility:
     get:
       operationId: apiVisibility
@@ -11652,6 +11669,25 @@ components:
               humans: {type: integer}
               count: {type: integer}
               places: {type: array, items: {type: string}}
+    ContractScores:
+      type: object
+      required: [scores]
+      properties:
+        scores:
+          type: array
+          items:
+            type: object
+            required: [api, agents, humans]
+            properties:
+              api: {type: string}
+              agents: {$ref: '#/components/schemas/AudienceStatus'}
+              humans: {$ref: '#/components/schemas/AudienceStatus'}
+    AudienceStatus:
+      type: object
+      required: [percent, status]
+      properties:
+        percent: {type: integer}
+        status: {type: string}
     AudienceScore:
       type: object
       required: [earned, possible, percent, status, limits, criteria]

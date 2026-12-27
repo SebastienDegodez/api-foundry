@@ -10,11 +10,11 @@
 // écarts » those with a divergence their team did not accept (EP-001-S10). A refusal is shown by the shell; an answer is
 // dropped when it is no longer the one asked for (a new API, other filters, or the end of the screen). Foundry counts the
 // APIs listed and their teams, and those of each scope under the other filters, and sorts them by last verification or by
-// name (EP-001-S19); the counts stay shown while other filters are read.
+// name (EP-001-S19); the page sorts them by the points of their contract, which it reads apart; the counts stay shown while other filters are read.
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { Catalogue, CatalogueCounts, CatalogueScope, CatalogueSort, CatalogueState } from '../../../shared/kernel/foundry';
+import type { ApiScore, Catalogue, CatalogueCounts, CatalogueScope, CatalogueState } from '../../../shared/kernel/foundry';
 import type { CatalogueGateway } from '../../application/CatalogueGateway';
-import { catalogueIndexUrl, catalogueRows, countsText, protocolText, recentChangeLines, recentDivergenceLines, reliabilityLines, scopeText, verificationText, verifiedOnText, type CatalogueRow, type RecentChangeLine, type RecentDivergenceLine, type ReliabilityLine } from '../../application/catalogue';
+import { catalogueIndexUrl, catalogueRows, countsText, foundrySort, inOrder, protocolText, recentChangeLines, recentDivergenceLines, reliabilityLines, scopeText, verificationText, verifiedOnText, type CatalogueOrder, type CatalogueRow, type RecentChangeLine, type RecentDivergenceLine, type ReliabilityLine } from '../../application/catalogue';
 import { changeText } from '../../../shared/kernel/changes';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 
@@ -36,7 +36,7 @@ export type ScopeChoice = { value: CatalogueScope; label: string; chosen: boolea
 export type StateChoice = { value: CatalogueState; label: string; chosen: boolean };
 // A protocol the filter offers, by its name in Foundry's answer, under its label on the page.
 export type ProtocolChoice = { value: string; label: string; chosen: boolean };
-export type SortChoice = { value: CatalogueSort; label: string };
+export type SortChoice = { value: CatalogueOrder; label: string };
 
 export type CatalogueViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
@@ -64,10 +64,11 @@ export type CatalogueViewModel = {
   state: CatalogueState | '';
   states: StateChoice[];
   chooseState: (state: CatalogueState | '') => void;
-  // The order chosen, by last verification first as the mock-up shows it, and the orders offered (EP-001-S19); Foundry sorts.
-  sort: CatalogueSort;
+  // The order chosen, by last verification first as the mock-up shows it, and the orders offered (EP-001-S19), then by the
+  // points for the agents or for the humans, the APIs without points last.
+  sort: CatalogueOrder;
   sorts: SortChoice[];
-  chooseSort: (sort: CatalogueSort) => void;
+  chooseSort: (sort: CatalogueOrder) => void;
   // The « Changements récents » panel once the catalogue is read, and what it says when Foundry kept no comparison.
   recentChanges: RecentChangeLine[] | null;
   recentEmpty: string | null;
@@ -84,7 +85,7 @@ export type CatalogueViewModel = {
 
 const SCOPES: CatalogueScope[] = ['all', 'mine', 'common'];
 const STATES: CatalogueState[] = ['without-contract', 'proposed', 'divergences'];
-const SORTS: CatalogueSort[] = ['verified', 'name'];
+const SORTS: CatalogueOrder[] = ['verified', 'name', 'agents', 'humans'];
 
 export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onOperations, onProposed, round = 0 }: CatalogueViewModelInput): CatalogueViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
@@ -93,7 +94,9 @@ export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onOpe
   const [scope, setScope] = useState<CatalogueScope>('all');
   const [protocol, setProtocol] = useState('');
   const [state, setState] = useState<CatalogueState | ''>('');
-  const [sort, setSort] = useState<CatalogueSort>('verified');
+  const [sort, setSort] = useState<CatalogueOrder>('verified');
+  const [scores, setScores] = useState<ApiScore[]>([]);
+  const askedSort = foundrySort(sort);
   // The protocols offered and the counts stay while other filters are read.
   const [protocols, setProtocols] = useState<string[]>([]);
   const [counts, setCounts] = useState<CatalogueCounts | null>(null);
@@ -103,7 +106,7 @@ export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onOpe
   useEffect(() => {
     const thisReading = ++reading.current;
     setCatalogue(null);
-    api.catalogue({ scope, protocol: protocol || null, state: state || null, sort }).then(read => {
+    api.catalogue({ scope, protocol: protocol || null, state: state || null, sort: askedSort }).then(read => {
       if (thisReading === reading.current) {
         setCatalogue(read);
         setProtocols(read.protocols);
@@ -113,12 +116,25 @@ export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onOpe
     return () => {
       reading.current++;
     };
-  }, [api, scope, protocol, state, sort, round]);
+  }, [api, scope, protocol, state, askedSort, round]);
+
+  // Beside the catalogue, never before it: the cards are shown without their status until Foundry gives them, or fails to.
+  useEffect(() => {
+    let open = true;
+    api.contractScores().then(read => {
+      if (open) {
+        setScores(read);
+      }
+    }, () => undefined);
+    return () => {
+      open = false;
+    };
+  }, [api, round]);
 
   const filtered = scope !== 'all' || protocol !== '' || state !== '';
   return {
     label,
-    rows: catalogue && catalogueRows(label, catalogue.apis),
+    rows: catalogue && catalogueRows(label, inOrder(catalogue.apis, scores, sort), scores),
     empty: catalogue && catalogue.apis.length === 0 ? label(filtered ? 'ui.catalogue.emptyFiltered' : 'ui.catalogue.empty') : null,
     verification: catalogue && verificationText(label, catalogue),
     verifiedAt: catalogue?.verifiedAt ?? null,

@@ -12,8 +12,10 @@ timeline
     ScoreContracts : each pass of the catalogue scores the contracts whose text or whose grid changed
   section Query
     ReadContractScore : the « Qualité » tab of the page of an API
+    ReadContractScores : the cards of the catalogue
   section Read Model
     ContractScoreViewModel : both totals for the company, the points of each criterion and how to earn more for the owner team
+    ContractScoresViewModel : both statuses of each API, for the company
 ```
 
 ## Three rules
@@ -74,6 +76,24 @@ Rules of the improvements (« Comment gagner des points »):
 - **Each one tells where**, by the names of the contract: five places, then how many more.
 - **Two of them lead to a screen**: Generate for the examples, and the Audit, on this contract, for the expected errors.
 
+## Read the statuses on the catalogue
+
+Trigger: `GET /api/portal/scores`, read by the page « Catalogue » beside the catalogue itself.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ReadContractScores` | none |
+| Reads | Port | `IScoreReaders` | the APIs whose points the person reads, from the published `IApiReaders` of the catalogue |
+| Reads | Port | `IScorableContracts` | the APIs that have an OpenAPI contract now |
+| Reads | Gateway | `IKeptScoresGateway` | the last `KeptScore` of every API |
+| Refusal | Exception | `NotAnInternalUser` (403) | a partner |
+| Outcome | Read Model | `ContractScoresViewModel` | per API: `Agents` and `Humans`, each its `Status` and its `Percent`; never the points |
+
+- **A card shows « Agentic native · 93 % » for the agents and « Prête · 84 % » for the humans**, and nothing for an API without points.
+- **The order by points follows the share**, as the points possible differ from a contract to another: the best first, by name for the same
+  share, the APIs without points last. The page sorts: the catalogue does not know the points, so that neither context asks the other in return.
+- **The catalogue never waits for them**: without an answer, the cards show no status.
+
 ## Storage
 
 | Storage | Points |
@@ -119,3 +139,6 @@ never the conformity of an implementation (principle 7).
 | The examples lead to Generate, and count in what Foundry brings | none | #976 AC-02 |
 | An expected error not declared leads to the audit | none | #976 AC-03 |
 | Another team does not read how to earn points | A4.2, A5.2 | #976 AC-04 |
+| Each card of the catalogue shows both statuses | none | #977 AC-01 |
+| The catalogue is sorted by the points, the APIs without points last | none | #977 AC-02 |
+| An API without owner shows no status | A4.2 | #977 AC-03 |

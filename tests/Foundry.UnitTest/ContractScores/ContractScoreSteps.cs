@@ -33,6 +33,7 @@ public sealed class ContractScoreSteps : IDisposable
     private readonly FileScoreStore scores;
     private readonly FailingReadings readings = new();
     private ContractScoreViewModel? read;
+    private ContractScoresViewModel? list;
     private Exception? refusal;
 
     public ContractScoreSteps()
@@ -138,6 +139,20 @@ public sealed class ContractScoreSteps : IDisposable
     [When(@"^un partenaire lit la note de (.+)$")]
     public async Task APartnerReads(string api) => refusal = await Record.ExceptionAsync(() => ReadAsync(api, PartnerUser.Of("acme-retail")));
 
+    [When(@"^\S+, de (\S+), lit les statuts du catalogue$")]
+    public async Task SomeoneReadsTheStatuses(string team) => list = await ListAsync(SignedInUser.MemberOf(team));
+
+    [When("^un partenaire lit les statuts du catalogue$")]
+    public async Task APartnerReadsTheStatuses() => refusal = await Record.ExceptionAsync(() => ListAsync(PartnerUser.Of("acme-retail")));
+
+    [Then("^il lit les statuts :$")]
+    public void TheStatuses(Table expected) =>
+        Assert.Equal(expected.Rows.Select(row => (row["API"], row["agents"], row["humains"])),
+            Assert.IsType<ContractScoresViewModel>(list).Scores.Select(score => (score.Api, Written(score.Agents), Written(score.Humans))));
+
+    [Then("^il ne lit aucun statut$")]
+    public void NoStatus() => Assert.Empty(Assert.IsType<ContractScoresViewModel>(list).Scores);
+
     [Then(@"^(?:il|elle) lit « Agents : (\d+) / (\d+) » et « Humains : (\d+) / (\d+) »$")]
     public void TheTotals(int agents, int agentsPossible, int humans, int humansPossible) =>
         Assert.Equal((agents, agentsPossible, humans, humansPossible), (Read.Agents.Earned, Read.Agents.Possible, Read.Humans.Earned, Read.Humans.Possible));
@@ -204,7 +219,14 @@ public sealed class ContractScoreSteps : IDisposable
     private ContractScoreViewModel Read => read ?? throw new InvalidOperationException("No score was read.");
 
     private Task<ContractScoreViewModel?> ReadAsync(string api, IUserAuthorization person) =>
-        new ReadContractScoreUseCase(scores, new CatalogueScoreReaders(new ApiReaders(new VisibleKeptCatalogue(sources, new FileVisibilityJournal(shared.FullName)))), Published(), person).HandleAsync(new ReadContractScoreQuery(new ApiName(api)), Stop);
+        new ReadContractScoreUseCase(scores, Readers(), Published(), person).HandleAsync(new ReadContractScoreQuery(new ApiName(api)), Stop);
+
+    private Task<ContractScoresViewModel> ListAsync(IUserAuthorization person) =>
+        new ReadContractScoresUseCase(scores, Readers(), Published(), person).HandleAsync(new ReadContractScoresQuery(), Stop);
+
+    private CatalogueScoreReaders Readers() => new(new ApiReaders(new VisibleKeptCatalogue(sources, new FileVisibilityJournal(shared.FullName))));
+
+    private static string Written(AudienceStatusViewModel status) => $"{status.Status} {status.Percent} %";
 
     private CatalogueScorableContracts Published() => new(new KeptContracts(sources, texts));
 

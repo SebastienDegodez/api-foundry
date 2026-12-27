@@ -36,6 +36,7 @@ public static class ContractScoresModule
         services.TryAddSingleton<IKeptScoresGateway>(provider => provider.GetRequiredService<IScoreStoreGateway>());
         services.TryAddSingleton<ScoreContractsUseCase>();
         services.TryAddSingleton<ReadContractScoreUseCase>();
+        services.TryAddSingleton<ReadContractScoresUseCase>();
         return services;
     }
 

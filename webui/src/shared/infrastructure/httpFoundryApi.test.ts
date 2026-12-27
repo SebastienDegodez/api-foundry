@@ -633,6 +633,12 @@ describe('the Review resources of the HTTP adapter', () => {
       .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments%2Fv2/score', method: undefined, body: undefined });
   });
 
+  it('reads the status of every API with a GET', async () => {
+    const scores = [{ api: 'acme-orders', agents: { percent: 93, status: 'agentic-native' }, humans: { percent: 84, status: 'ready' } }];
+    expect(await asked(api => api.contractScores())).toMatchObject({ url: 'http://foundry/api/portal/scores', method: undefined, body: undefined });
+    expect(await httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: async () => Response.json({ scores }) }).contractScores()).toEqual(scores);
+  });
+
   it('reads no points from an answer without content', async () => {
     const score = { version: '1.0', scoredAt: '2026-12-27T09:00:00Z', agents: { earned: 26, possible: 55, criteria: null }, humans: { earned: 25, possible: 60, criteria: null } };
     const reading = (answer: Response) => httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: async () => answer }).contractScore('claims-api');

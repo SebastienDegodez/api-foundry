@@ -1,0 +1,22 @@
+using Foundry.Domain.ContractScores;
+
+namespace Foundry.Application.ContractScores;
+
+/// <summary>The status of the contract of each API that has one, by name; an API without points is not among them.</summary>
+public sealed record ContractScoresViewModel(IReadOnlyList<ApiScoreViewModel> Scores);
+
+/// <summary>What a card of the catalogue shows of the score of an API: its status for the agents and for the humans, never its points.</summary>
+public sealed record ApiScoreViewModel(string Api, AudienceStatusViewModel Agents, AudienceStatusViewModel Humans)
+{
+    internal static ApiScoreViewModel Of(KeptScore kept)
+    {
+        var score = ContractScoreViewModel.Of(kept, detailed: false);
+        return new(kept.Origin.Text.Api.Name.Value, AudienceStatusViewModel.Of(score.Agents), AudienceStatusViewModel.Of(score.Humans));
+    }
+}
+
+/// <summary>The status for one audience (<c>almost-ready</c>) and the share of the points, out of 100, which compares two contracts whose totals differ.</summary>
+public sealed record AudienceStatusViewModel(int Percent, string Status)
+{
+    internal static AudienceStatusViewModel Of(AudienceScoreViewModel score) => new(score.Percent, score.Status);
+}

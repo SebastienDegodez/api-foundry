@@ -47,6 +47,22 @@ public sealed class ScoreStoresTest : IDisposable
         Assert.Null(await Store(mode).OfAsync(new ApiName("Unknown"), Stop));
     }
 
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task Every_last_score_is_read_at_once_without_the_unreadable_ones(string mode)
+    {
+        Assert.Empty(await Store(mode).AllAsync(Stop));
+
+        await Store(mode).WriteAsync(Score("Claims", 26), Stop);
+        await Store(mode).WriteAsync(Score("Quotes", 55), Stop);
+        await Store(mode).WriteAsync(Score("Claims", 36), Stop);
+        await DamageAsync(mode, "Damaged");
+
+        Assert.Equal([("Claims", 36), ("Quotes", 55)],
+            (await Store(mode).AllAsync(Stop)).Select(kept => (kept.Origin.Text.Api.Name.Value, kept.Appraisal.Score.Agents.Total().Earned)).Order());
+        Assert.Single(told);
+    }
+
     [Fact]
     public async Task A_document_nobody_can_read_is_told_and_counts_as_no_score()
     {
@@ -79,6 +95,22 @@ public sealed class ScoreStoresTest : IDisposable
             new AudienceScore([new CriterionPoints("described-fields", new Points(points, 55))], new Readiness(ReadinessLevel.Basic, ["encrypted-calls"])),
             new AudienceScore([new CriterionPoints("presentation", new Points(10, 10))], new Readiness(ReadinessLevel.Best, []))),
             [new Improvement(new Lack("described-fields", new LackingPlaces(8, ["Claim › policyId"])), new PointsToGain(4, 3))]));
+
+    /// <summary>Keeps a document nobody can read as the score of an API.</summary>
+    private async Task DamageAsync(string mode, string api)
+    {
+        const string Unreadable = """{ "api": "Damaged" }""";
+        if (mode == "file")
+        {
+            await File.WriteAllTextAsync(Path.Combine(folder, ".catalogue", "scores", api + ".json"), Unreadable, Stop);
+            return;
+        }
+
+        await using var connection = await ((Foundry.Infrastructure.Stores.IStateDatabase)new Foundry.Infrastructure.Stores.SqliteStateDatabase(database!)).OpenConnectionAsync(Stop);
+        await using var command = connection.CreateCommand();
+        command.CommandText = $"INSERT INTO contract_scores (api, document) VALUES ('{api}', '{Unreadable}')";
+        await command.ExecuteNonQueryAsync(Stop);
+    }
 
     private IScoreStoreGateway Store(string mode) => mode == "file"
         ? new FileScoreStore(folder, told.Add)

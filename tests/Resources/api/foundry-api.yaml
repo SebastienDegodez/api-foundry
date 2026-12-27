@@ -6450,6 +6450,21 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/scores:
+    get:
+      operationId: "CatalogueResource_scores"
+      description: "The status of the contract of every API whose points the caller may read, for the agents and for the humans, with the share of the points out of 100, by name. An API without an OpenAPI contract, without owner, not scored yet, or that the caller does not see is not among them."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractScores"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/portal/apis/{name}/visibility:
     get:
       operationId: "CatalogueResource_visibility"
@@ -10247,6 +10262,31 @@ components:
                 type: "integer"
               possible:
                 type: "integer"
+    ContractScores:
+      type: "object"
+      required: ["scores"]
+      properties:
+        scores:
+          type: "array"
+          items:
+            type: "object"
+            required: ["api", "agents", "humans"]
+            properties:
+              api:
+                type: "string"
+              agents:
+                $ref: "#/components/schemas/AudienceStatus"
+              humans:
+                $ref: "#/components/schemas/AudienceStatus"
+    AudienceStatus:
+      type: "object"
+      description: "The status for one audience, and the share of the points out of 100."
+      required: ["percent", "status"]
+      properties:
+        percent:
+          type: "integer"
+        status:
+          $ref: "#/components/schemas/ReadinessStatus"
     ReadinessStatus:
       type: "string"
       enum: ["not-ready", "basic", "almost-ready", "ready", "agentic-native", "exemplary"]

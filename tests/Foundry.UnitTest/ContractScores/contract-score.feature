@@ -245,3 +245,37 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     And une passe du catalogue le 2026-12-27 à 10:00
     When Nora, de sales-team, lit la note de Quotes API
     Then elle ne lit rien à corriger
+
+  @AC-01 @happy-path
+  Scenario: S27_Karim lit les deux statuts de chaque API du catalogue
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And Quotes API 1.0, de sales-team, importée dans Microcks avec le contrat « quotes-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Karim, de checkout-team, lit les statuts du catalogue
+    Then il lit les statuts :
+      | API        | agents               | humains         |
+      | Claims API | basic 51 %           | basic 55 %      |
+      | Quotes API | agentic-native 100 % | exemplary 100 % |
+
+  @AC-03 @edge-case
+  Scenario: S28_Une API sans équipe, privée, sans contrat ou réimportée comme API d'événements n'a pas de statut
+    Given Orphan API 1.0, sans équipe, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And Quotes API 1.0, de sales-team, importée dans Microcks avec le contrat « quotes-api-1.0.yaml »
+    And Draft API 1.0, de sales-team, sans contrat dans Microcks, dont le contrat « claims-api-1.0.yaml » est proposé
+    And Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And sales-team rend Quotes API privée
+    And Claims API 1.0 réimportée comme API d'événements
+    And une passe du catalogue le 2026-12-27 à 10:10
+    When Karim, de checkout-team, lit les statuts du catalogue
+    Then il ne lit aucun statut
+
+  @AC-01 @edge-case
+  Scenario: S29_Avant la première passe, le catalogue n'a aucun statut
+    When Karim, de checkout-team, lit les statuts du catalogue
+    Then il ne lit aucun statut
+
+  @AC-01 @error-path
+  Scenario: S30_Un partenaire n'a pas accès aux statuts du catalogue
+    When un partenaire lit les statuts du catalogue
+    Then la lecture de la note lui est refusée

@@ -14,6 +14,9 @@ public interface IApiReaders
     /// which they are none, or one without owner, of which the company reads four facts alone.
     /// </summary>
     Task<ApiReader> OfAsync(ApiName api, IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken);
+
+    /// <summary>The APIs to which a person of these teams is somebody: those they see and whose owner is a team, or unknown; none before the first pass.</summary>
+    Task<IReadOnlyList<ApiName>> ReadableAsync(IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken);
 }
 
 /// <summary>What a person is to an API: nobody, a reader of the company, or a member of a team that owns it.</summary>

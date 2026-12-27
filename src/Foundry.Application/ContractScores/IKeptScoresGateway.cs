@@ -8,4 +8,7 @@ public interface IKeptScoresGateway
 {
     /// <summary>The last score kept of this API, whatever its version; none while it was never scored.</summary>
     Task<KeptScore?> OfAsync(ApiName api, CancellationToken cancellationToken);
+
+    /// <summary>The last score kept of every API, in no order; without those that cannot be read, which the next pass writes again.</summary>
+    Task<IReadOnlyList<KeptScore>> AllAsync(CancellationToken cancellationToken);
 }

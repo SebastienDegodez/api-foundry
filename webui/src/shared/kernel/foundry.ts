@@ -702,6 +702,10 @@ export type ScoreImprovement = { criterion: string; agents: number; humans: numb
 export type ReadinessStatus = 'not-ready' | 'basic' | 'almost-ready' | 'ready' | 'agentic-native' | 'exemplary';
 export type AudienceScore = { earned: number; possible: number; percent: number; status: ReadinessStatus; limits: string[]; criteria: CriterionPoints[] | null };
 export type ContractScore = { version: string; scoredAt: string; agents: AudienceScore; humans: AudienceScore; improvements: ScoreImprovement[] | null };
+// GET /api/portal/scores: the status of every API whose points the person may read, by name, for the cards of the
+// catalogue; an API without points is not among them.
+export type AudienceStatus = Pick<AudienceScore, 'percent' | 'status'>;
+export type ApiScore = { api: string; agents: AudienceStatus; humans: AudienceStatus };
 // GET and PUT /api/portal/apis/{name}/visibility (A5.2, principle 7): who may read the API, internal before any decision;
 // the owner team of the person (null for anyone else, who only reads), the only one that may change it; and the journal
 // of its decisions, the most recent first.

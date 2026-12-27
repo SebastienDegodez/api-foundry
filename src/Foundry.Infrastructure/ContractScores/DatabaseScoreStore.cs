@@ -13,6 +13,7 @@ internal sealed class DatabaseScoreStore(IStateDatabase database, Action<string>
 {
     private const string Upsert = "INSERT INTO contract_scores (api, document) VALUES (@api, @document) ON CONFLICT (api) DO UPDATE SET document = excluded.document";
     private const string Select = "SELECT document FROM contract_scores WHERE api = @api";
+    private const string SelectAll = "SELECT document FROM contract_scores";
 
     private readonly Action<string> skipped = skipped ?? StoreFiles.Warn;
 
@@ -30,5 +31,12 @@ internal sealed class DatabaseScoreStore(IStateDatabase database, Action<string>
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         var documents = await StateCommands.TextsAsync(connection, null, Select, cancellationToken, ("@api", api.Value)).ConfigureAwait(false);
         return documents.Count == 0 ? null : KeptScoreDocument.Read(documents[0], skipped);
+    }
+
+    public async Task<IReadOnlyList<KeptScore>> AllAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        var documents = await StateCommands.TextsAsync(connection, null, SelectAll, cancellationToken).ConfigureAwait(false);
+        return [.. documents.Select(document => KeptScoreDocument.Read(document, skipped)).OfType<KeptScore>()];
     }
 }

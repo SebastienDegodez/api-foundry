@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type Catalogue } from '../../../shared/kernel/foundry';
+import { FoundryRefusal, type ApiScore, type Catalogue } from '../../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../../testing/fakeFoundryApi';
 import { useCatalogueViewModel, type CatalogueViewModelInput } from './useCatalogueViewModel';
 
@@ -49,6 +49,14 @@ const labels = {
   'ui.catalogue.count.teams.one': '{0} équipe',
   'ui.catalogue.sort.verified': 'dernière vérification',
   'ui.catalogue.sort.name': 'nom',
+  'ui.catalogue.sort.agents': 'note pour les agents',
+  'ui.catalogue.sort.humans': 'note pour les humains',
+  'ui.score.criterion.agents': 'Agents',
+  'ui.score.criterion.humans': 'Humains',
+  'ui.score.status': '{0} · {1} %',
+  'ui.score.status.agentic-native': 'Agentic native',
+  'ui.score.status.ready': 'Prête',
+  'ui.score.status.basic': 'Base',
   'ui.catalogue.reliability.trafficConfronted': 'Contrats confrontés au trafic',
   'ui.catalogue.reliability.replayedExamples': 'Exemples rejoués dans Microcks',
   'ui.catalogue.reliability.owned': 'API avec propriétaire',
@@ -226,11 +234,50 @@ describe('useCatalogueViewModel', () => {
     const hook = setup({ catalogue: catalogueOf });
     await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
     expect([hook.result.current.sort, hook.result.current.sorts]).toEqual(['verified', [
-      { value: 'verified', label: 'dernière vérification' }, { value: 'name', label: 'nom' }]]);
+      { value: 'verified', label: 'dernière vérification' }, { value: 'name', label: 'nom' },
+      { value: 'agents', label: 'note pour les agents' }, { value: 'humans', label: 'note pour les humains' }]]);
     act(() => hook.result.current.chooseScope('mine'));
     act(() => hook.result.current.chooseSort('name'));
     await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'mine', protocol: null, state: null, sort: 'name' }));
     expect(hook.result.current.sort).toBe('name');
+    hook.unmount();
+  });
+
+  const team = (name: string): Catalogue['apis'][number] => ({ name, version: '1.0.0', protocol: 'REST', owner: { kind: 'team', teams: ['a-team'] }, importedAt: null });
+  const scored = none({ apis: ['acme-geo', 'acme-loyalty', 'acme-orders', 'acme-stock'].map(team) });
+  const scores: ApiScore[] = [
+    { api: 'acme-loyalty', agents: { percent: 51, status: 'basic' }, humans: { percent: 90, status: 'ready' } },
+    { api: 'acme-orders', agents: { percent: 93, status: 'agentic-native' }, humans: { percent: 84, status: 'ready' } }
+  ];
+  const names = (hook: ReturnType<typeof setup>) => hook.result.current.rows?.map(row => row.name);
+
+  it('writes both statuses of each API that has points, and none for the others', async () => {
+    const hook = setup({ catalogue: async () => scored, contractScores: async () => scores });
+    await waitFor(() => expect(hook.result.current.rows?.[2]?.scores).toEqual([
+      { audience: 'agents', name: 'Agents', status: 'Agentic native · 93 %' }, { audience: 'humans', name: 'Humains', status: 'Prête · 84 %' }]));
+    expect(hook.result.current.rows?.[0]?.scores).toEqual([]);
+    hook.unmount();
+  });
+
+  it('puts the best points first for the audience chosen, the APIs without points last by name, and reads the catalogue once for both', async () => {
+    const catalogueOf = vi.fn(async () => scored);
+    const hook = setup({ catalogue: catalogueOf, contractScores: async () => scores });
+    await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
+    act(() => hook.result.current.chooseSort('agents'));
+    await waitFor(() => expect(names(hook)).toEqual(['acme-orders', 'acme-loyalty', 'acme-geo', 'acme-stock']));
+    expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: null, state: null, sort: 'name' });
+    const readings = catalogueOf.mock.calls.length;
+    act(() => hook.result.current.chooseSort('humans'));
+    expect(names(hook)).toEqual(['acme-loyalty', 'acme-orders', 'acme-geo', 'acme-stock']);
+    expect(catalogueOf).toHaveBeenCalledTimes(readings);
+    hook.unmount();
+  });
+
+  it('shows the catalogue without any status when their reading fails', async () => {
+    const hook = setup({ catalogue: async () => scored, contractScores: () => Promise.reject(new Error('down')) });
+    await waitFor(() => expect(names(hook)).toHaveLength(4));
+    expect(hook.result.current.rows?.flatMap(row => row.scores)).toEqual([]);
+    expect(hook.onRefusal).not.toHaveBeenCalled();
     hook.unmount();
   });
 

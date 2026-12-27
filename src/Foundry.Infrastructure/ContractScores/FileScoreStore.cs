@@ -14,6 +14,8 @@ namespace Foundry.Infrastructure.ContractScores;
 /// </summary>
 internal sealed class FileScoreStore(string directory, Action<string>? skipped = null) : IScoreStoreGateway
 {
+    private const string Extension = ".json";
+
     private readonly string folder = Path.Combine(Path.GetFullPath(directory), ".catalogue", "scores");
     private readonly Action<string> skipped = skipped ?? StoreFiles.Warn;
 
@@ -35,9 +37,28 @@ internal sealed class FileScoreStore(string directory, Action<string>? skipped =
             return null;
         }
 
+        return await ReadAsync(file, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<KeptScore>> AllAsync(CancellationToken cancellationToken)
+    {
+        List<KeptScore> kept = [];
+        foreach (var file in Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "*" + Extension) : [])
+        {
+            if (await ReadAsync(file, cancellationToken) is { } score)
+            {
+                kept.Add(score);
+            }
+        }
+
+        return kept;
+    }
+
+    private async Task<KeptScore?> ReadAsync(string file, CancellationToken cancellationToken)
+    {
         StoreFiles.RefuseLinks(file);
         return KeptScoreDocument.Read(await File.ReadAllTextAsync(file, cancellationToken), skipped);
     }
 
-    private string FileOf(ApiName api) => Path.Combine(folder, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(api.Value))) + ".json");
+    private string FileOf(ApiName api) => Path.Combine(folder, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(api.Value))) + Extension);
 }
