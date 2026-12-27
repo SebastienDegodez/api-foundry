@@ -39,6 +39,7 @@ Context: Team context. Trigger: `PUT /api/admin/api-assignments`, body
 | Outcome | Domain Event | `ApiAssignmentDecided` (new) | the API, the space, assigned or withdrawn, who, when |
 | Refusal | Exception | `NotAnAdministrator` (403) | anyone else, the administrator of a space included: the same answer whatever they typed |
 | Refusal | Exception | `SpaceUnknown` (404) | Foundry knows no such space |
+| Refusal | Exception | `SpaceArchived` (409) | the space is [archived](../space-archives/README.md): nothing is assigned to it nor withdrawn from it |
 | Refusal | Exception | `AssignedApiUnknown` (404, new) | the catalogue has no such API with a contract, or it is private to a team the person is not in |
 | Refusal | Exception | `ApiAlreadyAssigned` (409, new) | the API is already assigned to this space |
 | Refusal | Exception | `ApiOpenToPartners` (409, new) | the API is open to a company that was not confirmed; its parameter names every company it is open to |

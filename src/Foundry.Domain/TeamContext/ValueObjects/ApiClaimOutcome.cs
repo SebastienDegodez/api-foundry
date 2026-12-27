@@ -17,4 +17,7 @@ public enum ApiClaimOutcome
 
     /// <summary>It closed by itself: the API belongs to another team.</summary>
     ClosedElsewhere = 5,
+
+    /// <summary>It closed for good when the space was archived (A2.2).</summary>
+    ClosedByArchiving = 6,
 }

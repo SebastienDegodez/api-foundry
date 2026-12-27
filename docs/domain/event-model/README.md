@@ -86,6 +86,7 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Roles in a team space](space-roles/README.md) | Access, entry point |
 | [Rights on a single API](api-rights/README.md) | Access, Catalogue, entry point |
 | [Creation and name of a team space](space-creation/README.md) | Access, Team context, Proposal and decision, entry point |
+| [Archive a team space](space-archives/README.md) | Access, Team context, Catalogue, Traffic, Proposal and decision, entry point |
 | [Repositories of a team space](space-repositories/README.md) | Team context, Access, Catalogue, entry point |
 | [Assignment of an API to a team space](api-assignments/README.md) | Team context, Access, Catalogue, entry point |
 | [Claim an API without owner](api-claims/README.md) | Team context, Access, Catalogue, entry point |

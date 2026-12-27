@@ -282,6 +282,28 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
         Assert.Contains(expected, tab.GetRawText(), StringComparison.Ordinal);
     }
 
+    // The same three answers on Azure Repos, whose pipeline regenerates the client too: up to date, in review with its link, expected before.
+    [Theory]
+    [InlineData("acme-payments-sdk-filled", "2.3.0", "upToDate", null, null)]
+    [InlineData("acme-payments-sdk-filled", "2.4.0", "regenerationInReview", "/pullrequest/8", "2.4.0")]
+    [InlineData("acme-payments-sdk-behind", "2.4.0", "regenerationExpected", null, "2.4.0")]
+    public async Task The_tab_tells_whether_the_SDK_of_Azure_Repos_is_up_to_date(string repository, string inForce, string state, string? pullRequest, string? regeneration)
+    {
+        using var host = new SdkHost(infrastructure);
+        await host.SeedAsync(TestContext.Current.CancellationToken, inForce);
+        await host.GiveAsync("contoso/Payments/" + repository, TestContext.Current.CancellationToken, Forge.AzureDevOps);
+        using var client = host.CreateClient();
+
+        var (status, tab) = await Get(client, "/api/portal/apis/acme-payments/sdk-repositories", Proposals.TeamSpace);
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        var told = tab.GetProperty("repositories")[0];
+        var address = "https://dev.azure.com/contoso/Payments/_git/" + repository;
+        Assert.Equal((state, address, pullRequest is null ? null : address + pullRequest, "2.3.0", regeneration),
+            (told.GetProperty("state").GetString(), told.GetProperty("address").GetString(), told.GetProperty("pullRequest").GetString(),
+                told.GetProperty("contract").GetString(), told.GetProperty("regeneration").GetString()));
+    }
+
     [Fact]
     public async Task An_API_without_an_SDK_repository_in_the_language_is_refused_naming_it()
     {
@@ -323,9 +345,9 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
         private readonly DirectoryInfo decisions = Directory.CreateTempSubdirectory("foundry-sdk-repositories-");
 
         /// <summary>An SDK repository given and initialised already, which no request gives.</summary>
-        public Task GiveAsync(string repository, CancellationToken cancellationToken) =>
+        public Task GiveAsync(string repository, CancellationToken cancellationToken, Forge? forge = null) =>
             new FileSdkRepositories(decisions.FullName).RecordAsync(new SdkRepositoryId(Guid.NewGuid()),
-                new SdkRepository(new SdkTarget(new ApiName("acme-payments"), ClientLanguage.CSharp), new RepositoryName(Forge.GitHub, repository)), cancellationToken);
+                new SdkRepository(new SdkTarget(new ApiName("acme-payments"), ClientLanguage.CSharp), new RepositoryName(forge ?? Forge.GitHub, repository)), cancellationToken);
 
         public Task SeedAsync(CancellationToken cancellationToken, string version = "2.3.0") =>
             new FileCatalogueStore(decisions.FullName).WriteAsync(InternalCatalogue.Of(

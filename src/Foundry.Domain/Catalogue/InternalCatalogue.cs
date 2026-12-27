@@ -230,9 +230,24 @@ public sealed class InternalCatalogue
     public IReadOnlyCollection<RepositoryName> ImportingRepositories() =>
         [.. Entries.Select(entry => entry.Import.Origin.Importers).OfType<ImportingRepositories>().SelectMany(importers => importers.All).Distinct()];
 
-    /// <summary>The same catalogue, each API owned by the space it is assigned to now, else by the teams its repositories belong to (A2.8, A4.1, API ownership rule); itself when it knows no importer and none is assigned.</summary>
+    /// <summary>The same catalogue, each API owned by the space it is assigned to now, else by the teams its repositories belong to (A2.8, A4.1, API ownership rule); itself when it knows no importer, none is assigned and no space is archived (A2.2).</summary>
     public InternalCatalogue OwnedAs(Func<RepositoryName, ApiOwner> ownerOf, AssignedApis assigned) =>
-        assigned.Names().Count > 0 || Entries.Any(entry => entry.Import.Origin.Importers is not null) ? WithEach(entry => entry.OwnedAs(ownerOf, assigned)) : this;
+        assigned.TellOwners || Entries.Any(entry => entry.Import.Origin.Importers is not null) ? WithEach(entry => entry.OwnedAs(ownerOf, assigned)) : this;
+
+    /// <summary>
+    /// The APIs with a contract to transfer to another space before this one is archived (A2.2): those it owns, alone or not, and those of an
+    /// unknown owner that a repository of this space may still import, since nobody can tell that they are not its own; and those of
+    /// <paramref name="assigned"/> to it that this catalogue holds no more, since it owns them all the same. Those of these names are counted alone.
+    /// </summary>
+    public ApisToTransfer ToTransferFrom(TeamSpaceId space, IReadOnlyCollection<ApiName> assigned, Func<RepositoryName, ApiOwner> ownerOf, IReadOnlySet<ApiName> untold)
+    {
+        List<ApiName> held =
+        [
+            .. Entries.Where(entry => entry.MayBelongTo(space, ownerOf)).Select(entry => entry.Name()),
+            .. assigned.Where(api => Entries.Named(api) is null),
+        ];
+        return new ApisToTransfer(held.Except(untold), held.Count(untold.Contains));
+    }
 
     /// <summary>The names of the APIs that would have no owner any more if their owners were told so (A4.2), in alphabetical order; never one that has none already.</summary>
     public IReadOnlyList<ApiName> LeftUnownedUnder(Func<RepositoryName, ApiOwner> ownerOf, AssignedApis assigned) =>

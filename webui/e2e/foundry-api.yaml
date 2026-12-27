@@ -136,7 +136,7 @@ paths:
                       "ui.admin.forges.journal.withdrawn": "{0} ({1}) withdrawn",
                       "ui.admin.forges.line": "{0} · {1} · {2} · declared by {3}",
                       "ui.admin.forges.none": "No organisation is declared.",
-                      "ui.admin.forges.notYet": "For now, declaring an organisation opens nothing: Foundry does not accept the tokens of Azure DevOps pipelines yet.",
+                      "ui.admin.forges.opens": "Declaring an organisation opens no contract by itself. It lets one pipeline be recognised: that of an SDK repository given to Foundry, on its default branch, which then reads the contract of its API and nothing else. Withdrawn, it is refused at its next call.",
                       "ui.admin.forges.said.declared": "{0} is declared.",
                       "ui.admin.forges.said.withdrawn": "{0} is withdrawn.",
                       "ui.admin.forges.title": "Trusted forges",
@@ -247,12 +247,29 @@ paths:
                       "ui.admin.sdk.api": "API",
                       "ui.admin.sdk.field.csharp": ".NET SDK repository",
                       "ui.admin.sdk.give": "Give to Foundry",
-                      "ui.admin.sdk.intro": "Create the repository on your forge: Foundry never creates one. It may only hold a README, a LICENSE and a .gitignore. On GitHub, install Foundry's application on it with contents, pull_requests and workflows in writing. On Azure DevOps, give Foundry's identity the rights to read and write code, contribute to pull requests, create a pipeline and run a build.",
+                      "ui.admin.sdk.intro": "Create the repository on your forge: Foundry never creates one. It may only hold a README, a LICENSE and a .gitignore. On GitHub, install Foundry's application on it with contents, pull_requests and workflows in writing. On Azure DevOps, give Foundry's identity the rights to read and write code, contribute to pull requests, create a pipeline and run a build. Then declare its organisation under « Trusted forges », so that its pipeline reads the contract and regenerates the client.",
                       "ui.admin.sdk.language": "Language",
                       "ui.admin.sdk.none": "No SDK repository given to Foundry yet",
                       "ui.admin.sdk.repository": "Repository",
                       "ui.admin.sdk.state": "State",
                       "ui.admin.sdk.title": "SDK repositories",
+                      "ui.admin.spaces.archives": "Archived spaces",
+                      "ui.admin.spaces.archives.archive": "Archive",
+                      "ui.admin.spaces.archives.archiveFor": "Archive {0}",
+                      "ui.admin.spaces.archives.asked": "Once {0} is archived, its members no longer see it nor work in it.",
+                      "ui.admin.spaces.archives.consequence": "Its traffic is refused, its tokens and its repositories have no effect, and Foundry opens no pull request for it any more. The requests to join it and its claims that wait are closed for good.",
+                      "ui.admin.spaces.archives.journal": "Journal of the archivings",
+                      "ui.admin.spaces.archives.journal.archived": "{0} archived",
+                      "ui.admin.spaces.archives.journal.restored": "{0} restored",
+                      "ui.admin.spaces.archives.kept": "Nothing is erased: a restoration gives it back its members, its roles and its repositories. Its identifier will never serve another space.",
+                      "ui.admin.spaces.archives.none": "No space is archived",
+                      "ui.admin.spaces.archives.restore": "Restore",
+                      "ui.admin.spaces.archives.restoreFor": "Restore {0}",
+                      "ui.admin.spaces.archives.said.archived": "{0} is archived.",
+                      "ui.admin.spaces.archives.said.restored": "{0} is restored: its members work in it again.",
+                      "ui.admin.spaces.archives.said.shared": "Repository {0} is now shared with {1}: its APIs belong to each of them, except those assigned to a single space.",
+                      "ui.admin.spaces.archives.said.shared.unknown": "Foundry cannot tell whether it shares repositories with other spaces: their journal cannot be read.",
+                      "ui.admin.spaces.archives.trace": "archived by {0} on {1}",
                       "ui.admin.spaces.cancel": "Cancel",
                       "ui.admin.spaces.create": "Create the space",
                       "ui.admin.spaces.create.hint": "Identifier: lower-case letters, digits and hyphens, for example payments. A group of the identity provider that has this very name is Contributor of the space from the start.",
@@ -291,7 +308,9 @@ paths:
                       "ui.admin.spaces.repositories.orphans": "An API that no space owns any more has no owner: the company reads its name, protocol, version and import date alone, and nobody changes it. If it is private, nobody sees it any more; if it is public or open to partners, neither they nor the people who are not signed in see it any more. Attaching its repository again gives it back to the space, and to them.",
                       "ui.admin.spaces.repositories.repository": "Repository",
                       "ui.admin.spaces.repositories.shared": "Once confirmed, the APIs of {0} belong to {1} and to {2}, except those assigned to one space.",
+                      "ui.admin.spaces.repositories.shared.archived": "Once confirmed, the APIs of {0} belong to {2}. If {1} is restored, they will belong to it too, except those assigned to a single space.",
                       "ui.admin.spaces.repositories.taken": "Once confirmed, the APIs of {0} belong to {2} alone, except those assigned to another space: {1} holds it by a wider setting.",
+                      "ui.admin.spaces.repositories.taken.archived": "Once confirmed, the APIs of {0} belong to {2}, and {1} will not get them back if it is restored, except those assigned to it.",
                       "ui.admin.spaces.repositories.title": "Repositories of {0}",
                       "ui.admin.spaces.save": "Save",
                       "ui.admin.spaces.title": "Spaces",
@@ -662,6 +681,8 @@ paths:
                       "ui.changes.verified": "verified on {0} at {1}",
                       "ui.changes.versions": "{0} → {1}",
                       "ui.claim.action": "Claim",
+                      "ui.claim.closed.archived": "Request closed: space archived",
+                      "ui.claim.closed.archived.for": "{0}, asked by {1} on {2}",
                       "ui.claim.closed.elsewhere": "Closed, {0} belongs to another team",
                       "ui.claim.closed.yours": "Closed, {0} belongs to you",
                       "ui.claim.intro": "{0} asks to own this API; an administrator of the instance decides, or another team validates when the instance allows it.",
@@ -1354,6 +1375,7 @@ paths:
                       "ui.join.asked": "Request sent for {0}",
                       "ui.join.askFor": "Ask to join {0}",
                       "ui.join.check": "See whether I was answered",
+                      "ui.join.closed": "Request closed: space archived",
                       "ui.join.elsewhere": "Open the page of Foundry in your browser to ask to join one.",
                       "ui.join.empty": "There is no other space to join",
                       "ui.join.intro": "Ask to join another space. Its administrator accepts or refuses.",
@@ -1772,8 +1794,8 @@ paths:
                       "ui.pipelines.field.repository": "GitHub repository of the pipeline",
                       "ui.pipelines.field.repository.hint": "For example payments-team/acme-payments-docs. It must be attached to the space of the team that owns the API, and the GitHub App of Foundry must be installed on it.",
                       "ui.pipelines.form.title": "Add a pipeline",
-                      "ui.pipelines.intro.api": "The GitHub pipelines that may read the contract of this API, and of no other. The workflow presents the token GitHub signs for it: no secret is created. It must run on the default branch of its repository, on a push, a schedule or a start by hand, never on a pull request.",
-                      "ui.pipelines.intro.instance": "The GitHub pipelines that may read the contract of an API, for every API. Each reads only the contract of the API it was added for. Those of an API private to other teams are not shown here: the people who manage it look after them on its page. Those of an API deleted from the catalogue read nothing and are not shown: they come back once it is restored.",
+                      "ui.pipelines.intro.api": "The pipelines that may read the contract of this API, and of no other: those of GitHub added here, and that of its SDK repository, on GitHub or Azure DevOps. Each presents the token its forge signs for it: no secret is created. It must run on the default branch of its repository, never on a pull request.",
+                      "ui.pipelines.intro.instance": "The pipelines that may read the contract of an API, for every API: those of GitHub added here, and those of the SDK repositories, on GitHub or Azure DevOps. Each reads only the contract of the API it was added for. Those of an API private to other teams are not shown here: the people who manage it look after them on its page. Those of an API deleted from the catalogue read nothing and are not shown: they come back once it is restored.",
                       "ui.pipelines.journal": "Journal of the trusted pipelines",
                       "ui.pipelines.journal.authorised": "{0} authorised for {1}",
                       "ui.pipelines.journal.revoked": "{0} revoked for {1}",
@@ -1784,7 +1806,7 @@ paths:
                       "ui.pipelines.none": "No pipeline may read a contract here.",
                       "ui.pipelines.revoke": "Revoke",
                       "ui.pipelines.revoke.consequence": "To trust it again, add the repository again. The journal keeps this revocation.",
-                      "ui.pipelines.revoke.consequence.sdk": "To trust it again, add the repository again if it is attached to the space of the team that owns the API, or have an administrator of the instance give it to Foundry again. The journal keeps this revocation.",
+                      "ui.pipelines.revoke.consequence.sdk": "To trust it again, have an administrator of the instance give the repository to Foundry again. On GitHub, you may also add it again if it is attached to the space of the team that owns the API. The journal keeps this revocation.",
                       "ui.pipelines.revoke.loss": "The pipeline of {0} no longer reads the contract of {1}, from its next call on.",
                       "ui.pipelines.revoke.loss.sdk": "The pipeline of {0} no longer reads the contract of {1}, from its next call on: this SDK is no longer generated again when a new contract is in force.",
                       "ui.pipelines.revoke.of": "Revoke {0} for {1}",
@@ -1896,6 +1918,7 @@ paths:
                       "ui.refusal.ApiNotInCatalogue": "No API of this name in the catalogue",
                       "ui.refusal.ApiNotOwnedBySpace": "{0} is not an API of {1}, or Foundry does not know it: a right on a single API is given in the team space that owns it",
                       "ui.refusal.ApiOpenToPartners": "Open to {0}: this access follows the API",
+                      "ui.refusal.ArchivedSpacesUnreadable": "Foundry no longer knows which spaces are archived: the journal of the archivings cannot be read, so nobody works in any. Try again; if it lasts, an operator must repair it",
                       "ui.refusal.AssignedApiUnknown": "The catalogue has no API {0} to assign",
                       "ui.refusal.CatalogueNotReadYet": "The catalogue has not been read yet: try again in a few minutes",
                       "ui.refusal.ClaimedApiOwned": "{0} already belongs to a team",
@@ -1971,9 +1994,11 @@ paths:
                       "ui.refusal.RepositoryAlreadyAttached": "This space already has this repository",
                       "ui.refusal.RepositoryAttachedElsewhere": "Already attached to {0}",
                       "ui.refusal.RepositoryBoundByConfiguration": "The settings of the instance attach this repository: take it out of them to detach it",
+                      "ui.refusal.RepositoryCoveredByArchived": "Also covered by a setting of {0}, archived, which will not get its APIs back once restored",
                       "ui.refusal.RepositoryCoveredElsewhere": "Already attached to {0}",
                       "ui.refusal.RepositoryNameUnreadable": "The repository is written owner/repository on GitHub, organization/project/repository on Azure DevOps. Foundry attaches one repository at a time, with no * and no address, and reads only unaccented letters, digits, « . », « _ » and « - »",
                       "ui.refusal.RepositoryNotAttached": "This space does not have this repository",
+                      "ui.refusal.RepositoryNotedByArchived": "Also noted for {0}, archived, which will share it once restored",
                       "ui.refusal.RepositoryOwnedByAnotherTeam": "The repository {0} belongs to the team {1}: only its team proposes examples of its contracts and opens pull requests onto it",
                       "ui.refusal.RestoredApiReadByPartners": "Open to {0}, who will see it again",
                       "ui.refusal.SdkContractNotInForce": "{0} has no contract in force to initialise its SDK from: its contract is only proposed",
@@ -1981,7 +2006,7 @@ paths:
                       "ui.refusal.SdkForgeTokenRefused": "{0} refuses Foundry's token: it has expired, was revoked, or lacks the scope that reads code. Replace the token of the instance, then try again",
                       "ui.refusal.SdkInitialisationOvertaken": "The branch of the initialisation of {0} changed while Foundry was writing it, most likely by another click: this one opened no pull request. Open the « SDK » tab again in a moment; if none is open, initialise again",
                       "ui.refusal.SdkInitialisationReservedToOwnerTeam": "Reserved to the owner team: only a member of the team that owns {0} initialises its SDK repository",
-                      "ui.refusal.SdkPipelineRefused": "Azure DevOps did not take the pipeline of {0}, or its run: no pull request was opened. Check that no other pipeline of the project has the name of the repository and that its own is neither disabled nor paused, then initialise again",
+                      "ui.refusal.SdkPipelineRefused": "Azure DevOps did not take the pipeline of {0}, or its run: no pull request was opened. Check that no other pipeline of the project has the name of the repository, alone or followed by -regenerate, and that its own are neither disabled nor paused, then initialise again",
                       "ui.refusal.SdkRepositoryAlreadyGiven": "The repository {0} is already the {2} SDK repository of {1}: a repository serves one API in one language",
                       "ui.refusal.SdkRepositoryAlreadyInitialised": "The repository {0} is already initialised on the contract {1}: it is the team's",
                       "ui.refusal.SdkRepositoryForgeNotServed": "Foundry does not read SDK repositories on {0}",
@@ -1996,11 +2021,18 @@ paths:
                       "ui.refusal.ServiceEndReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} fixes the date until which its old version is served",
                       "ui.refusal.ServiceEndVersionUnknown": "{0} has no version {1} that a proposed version replaces: no end of service to announce for it",
                       "ui.refusal.SeveralTeamsClaim": "Several teams claim it, an administrator decides",
+                      "ui.refusal.SpaceAlreadyArchived": "The space {0} is already archived",
+                      "ui.refusal.SpaceArchived": "Space {0} is archived: nothing changes in it until it is restored",
                       "ui.refusal.SpaceIdentifierReserved": "{0} is reserved: it is the group of the administrators of the instance",
                       "ui.refusal.SpaceIdentifierTaken": "This identifier is already taken",
                       "ui.refusal.SpaceIdentifierUnreadable": "The identifier is written in lower-case letters, digits and hyphens, starts with a letter or a digit and has 63 characters at most",
                       "ui.refusal.SpaceJournalDamaged": "Foundry creates no space any more: a line of the journal of the spaces cannot be read and may hold this identifier. An operator must repair it",
                       "ui.refusal.SpaceNameUnreadable": "The name holds at least one letter or digit, 100 characters at most and no invisible one",
+                      "ui.refusal.SpaceNotArchived": "The space {0} is not archived",
+                      "ui.refusal.SpaceOwnsApis": "{0} APIs to transfer first: {1}",
+                      "ui.refusal.SpaceOwnsOneApi": "1 API to transfer first: {1}",
+                      "ui.refusal.SpaceOwnsPrivateApis": "Private APIs of the space to transfer first: {2}. Only its members read their names: give yourself a role in the space to read them",
+                      "ui.refusal.SpaceOwnsPrivateApisToo": "APIs to transfer first: {1}, and private APIs of the space: {2}. Only its members read the names of these: give yourself a role in the space to read them",
                       "ui.refusal.SpaceUnknown": "Foundry knows no space {0}",
                       "ui.refusal.TeamRepositoriesUnreadable": "Foundry no longer knows which space each repository belongs to: its journal cannot be read. An operator must repair it",
                       "ui.refusal.TokenDurationRefused": "A token lasts {1} days at most and {0} at least: it always expires",
@@ -2692,11 +2724,11 @@ paths:
                       "ui.tutorial.step.admin.claims.title": "API claims",
                       "ui.tutorial.step.admin.deletions.text": "When an API must no longer be found, delete it here: choose it, read which partners lose it, then confirm. Nothing changes in Microcks, which goes on serving its mock.\n\nThe deletion holds whatever is imported afterwards. For example, once api-legacy is deleted, importing its version 2.1.0 succeeds: this list then shows api-legacy · 2.1.0, and the catalogue still shows nothing.\n\nRestore an API from the list: it comes back at once with its team, its partners, its masks, its visibility and its trusted pipelines. Each line names the partners who will see it again.",
                       "ui.tutorial.step.admin.deletions.title": "Deleted APIs",
-                      "ui.tutorial.step.admin.forges.text": "Foundry only trusts the pipelines of the Azure DevOps organisations declared here. You type the identifier, never an address: Foundry works out the address of the issuer and asks it for its keys. « Organisation not found » means that Azure DevOps publishes nothing for this identifier.\n\nFor example, declare contoso with 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913, and withdraw it when your company leaves it. The journal keeps who did it and when.\n\nFor now this opens nothing: Foundry does not accept the tokens of these pipelines yet.",
+                      "ui.tutorial.step.admin.forges.text": "Foundry only trusts the pipelines of the Azure DevOps organisations declared here. You type the identifier, never an address: Foundry works out the address of the issuer and asks it for its keys. « Organisation not found » means that Azure DevOps publishes nothing for this identifier.\n\nFor example, declare contoso with 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913, and withdraw it when your company leaves it. The journal keeps who did it and when.\n\nDeclaring opens no contract by itself: only the pipeline of an SDK repository given to Foundry, on its default branch, reads the contract of its API.",
                       "ui.tutorial.step.admin.forges.title": "Trusted forges",
-                      "ui.tutorial.step.admin.pipelines.text": "Every GitHub pipeline that may read the contract of an API, for all the APIs, the SDK repositories included. Each reads the contract of its own API only.\n\nAdd one by choosing the API, then the repository, which must be attached to the space that owns this API. For example, payments-team/acme-payments-docs for acme-payments.\n\nRevoke one that nobody knows: it reads nothing from its next call on. The journal keeps who did it and when.",
+                      "ui.tutorial.step.admin.pipelines.text": "Every pipeline that may read the contract of an API, for all the APIs, the SDK repositories included, on GitHub or Azure DevOps. Each reads the contract of its own API only.\n\nAdd one of GitHub by choosing the API, then the repository, which must be attached to the space that owns this API. For example, payments-team/acme-payments-docs for acme-payments.\n\nRevoke one that nobody knows: it reads nothing from its next call on. The journal keeps who did it and when.",
                       "ui.tutorial.step.admin.pipelines.title": "Trusted pipelines",
-                      "ui.tutorial.step.admin.spaces.text": "Each team works in its own space, whatever its groups are called at the identity provider. The identifier is chosen once, because the APIs and the addresses rely on it; the name can change at any time.\n\nCreate the space, then open Members to name a group or a person. For example, payments, shown as Payments Team, open to GRP-SEC-PAY-0042.\n\nOpen Repositories to attach the repositories of the team: the APIs imported from them belong to its space at once. Before a detachment takes an API away from partners, their names are shown. Those the settings of the instance attach are only detached there.",
+                      "ui.tutorial.step.admin.spaces.text": "Each team works in its own space, whatever its groups are called at the identity provider. The identifier is chosen once, because the APIs and the addresses rely on it; the name can change at any time.\n\nCreate the space, then open Members to name a group or a person. For example, payments, shown as Payments Team, open to GRP-SEC-PAY-0042.\n\nOpen Repositories to attach the repositories of the team: the APIs imported from them belong to its space at once. Before a detachment takes an API away from partners, their names are shown. Those the settings of the instance attach are only detached there.\n\nWhen a team stops, Archive closes its space once its APIs are transferred: nothing is erased, and Restore brings it back with its members. For example, « 2 APIs to transfer first: api-facture, api-paiement » says what is left to assign elsewhere.",
                       "ui.tutorial.step.admin.spaces.title": "Spaces",
                       "ui.tutorial.step.admin.tokens.text": "You read here every personal token, whose it is, its space and its last use, never the token itself.\n\nRevoke one that leaked, or that nobody uses any more: every call it makes afterwards is refused, and its person reads your name beside it. For example, revoke the token of a laptop that was lost.\n\nYou also limit what tokens allow and how long new ones last, or disable them all, for example while a leak is being looked into.",
                       "ui.tutorial.step.admin.tokens.title": "Personal tokens",
@@ -2728,7 +2760,7 @@ paths:
                       "ui.tutorial.step.api.card.title": "API card",
                       "ui.tutorial.step.api.changesTab.text": "This tab says what the next version of the API changes, who it affects and until when the current one is served. It is the tab to read before each new version.\n\nClick the tab to open it.",
                       "ui.tutorial.step.api.changesTab.title": "The Changes tab",
-                      "ui.tutorial.step.api.claim.text": "An API without owner is changed by nobody. When it is yours, claim it here for your team space: an administrator of the instance decides, or another team validates when the instance allows it, and you read the answer in this same place.\n\nA Contributor or an Administrator of the space claims it, and either of them can withdraw the claim while it waits. For example, Claire claims api-stock for payments, and Paul reads that a claim is already waiting.",
+                      "ui.tutorial.step.api.claim.text": "An API without owner is changed by nobody. When it is yours, claim it here for your team space: an administrator of the instance decides, or another team validates when the instance allows it, and you read the answer in this same place.\n\nA Contributor or an Administrator of the space claims it, and either of them can withdraw the claim while it waits. For example, Claire claims api-stock for payments, and Paul reads that a claim is already waiting.\n\nIf the space is archived while the claim waits, you read here « Request closed: space archived ».",
                       "ui.tutorial.step.api.claim.title": "Claim",
                       "ui.tutorial.step.api.comparison.text": "Each new version proposed is compared with the version in force: its pull request, the day of the comparison and, per operation, what changes and whether it breaks. Each verdict comes from the same deterministic rules for every API.\n\nUnder a breaking change, its migration guide shows the call before and after.",
                       "ui.tutorial.step.api.comparison.title": "Version compared",
@@ -2766,7 +2798,7 @@ paths:
                       "ui.tutorial.step.api.partners.title": "Partner openings",
                       "ui.tutorial.step.api.partnersTab.text": "For its owner team, this tab says to which partner companies the API is open, outside the company.\n\nClick the tab to open it.",
                       "ui.tutorial.step.api.partnersTab.title": "The Partners tab",
-                      "ui.tutorial.step.api.pipelines.text": "Which GitHub pipelines may read the contract of this API, who added each one, and the journal. The workflow presents the token GitHub signs for it, so there is no secret to create nor to renew.\n\nIf you manage the API, add the repository of the pipeline here. For example, payments-team/acme-payments-docs may then build its pages from the contract.\n\nRevoke it when it is no longer needed: it reads nothing from its next call on.",
+                      "ui.tutorial.step.api.pipelines.text": "Which pipelines may read the contract of this API, who added each one, and the journal. The SDK repository is among them, on GitHub or Azure DevOps. Each presents the token its forge signs for it, so there is no secret to create nor to renew.\n\nIf you manage the API, add the GitHub repository of the pipeline here. For example, payments-team/acme-payments-docs may then build its pages from the contract.\n\nRevoke it when it is no longer needed: it reads nothing from its next call on.",
                       "ui.tutorial.step.api.pipelines.title": "Trusted pipelines",
                       "ui.tutorial.step.api.qualityTab.text": "This tab says how far you can trust the contract: its points for the agents and for the humans, the dated summary of its audit and its divergences with the real traffic.\n\nClick the tab to open it.",
                       "ui.tutorial.step.api.qualityTab.title": "The Quality tab",
@@ -2912,7 +2944,7 @@ paths:
                       "ui.tutorial.step.generate.trafficPreview.title": "Preview the contract",
                       "ui.tutorial.step.join.about.text": "A space holds the work of one team: its examples, its traffic, its settings. You work in it once you have a role there.\n\nWhen you belong to no space yet, Foundry opens here. You can also come from the bar at the top, to join a second team.",
                       "ui.tutorial.step.join.about.title": "Join a space",
-                      "ui.tutorial.step.join.spaces.text": "Choose the space of your team and ask to join it. Only its name is shown until you are in.\n\nFor example, Claire asks for Paiements: she reads Request pending, and may withdraw it. If it is refused, she may ask again. You have one request at a time for each space.",
+                      "ui.tutorial.step.join.spaces.text": "Choose the space of your team and ask to join it. Only its name is shown until you are in.\n\nFor example, Claire asks for Paiements: she reads Request pending, and may withdraw it. If it is refused, she may ask again. You have one request at a time for each space. Request closed: space archived means that this space no longer works: ask to join another one.",
                       "ui.tutorial.step.join.spaces.title": "Ask, then wait for the answer",
                       "ui.tutorial.step.overview.about.text": "Welcome! This is where the team starts its day. Foundry prepares the work, but people decide: this screen gathers what is waiting for your decision, what your examples cover and what has already been delivered.\n\nGet into the habit of coming back here after each task. If three proposals are waiting and coverage sits at 62 %, open the oldest proposal first: it is often the one holding a teammate up.",
                       "ui.tutorial.step.overview.about.title": "Overview",
@@ -6556,6 +6588,20 @@ paths:
               examples:
                 claire:
                   value: {"claimable": false, "withdrawable": true, "claim": {"id": "5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11", "outcome": "waiting", "person": "Claire", "at": "2027-01-12T09:00:00Z"}}
+  /api/my-api-claims/closed:
+    get:
+      operationId: closedApiClaims
+      summary: 'The claims on an API that closed with an archived team space (A2.2). One example: none did.'
+      responses:
+        '200':
+          description: The closed claims
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClosedApiClaims'
+              examples:
+                none:
+                  value: {"claims": []}
   /api/my-api-claims/{id}:
     delete:
       operationId: withdrawApiClaim
@@ -7092,6 +7138,60 @@ paths:
               examples:
                 only:
                   value: {"spaces": [{"name": "payments-team", "displayName": null, "changeable": true, "changeableApis": []}]}
+  /api/admin/archived-team-spaces:
+    get:
+      operationId: archivedTeamSpaces
+      summary: 'The team spaces archived (A2.2). One example: none is.'
+      responses:
+        '200':
+          description: The archived spaces as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArchivedSpaces'
+              examples:
+                none:
+                  value: {"spaces": [], "decisions": []}
+    post:
+      operationId: archiveTeamSpace
+      summary: Archives a team space (A2.2). One example, livraison, archived by Nadia.
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object}
+            examples:
+              archived:
+                value: {"space": "livraison"}
+      responses:
+        '200':
+          description: The archived spaces as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArchivedSpaces'
+              examples:
+                archived:
+                  value: {"spaces": [{"space": "livraison", "name": "Livraison", "person": "Nadia", "at": "2027-02-03T09:00:00Z"}], "decisions": [{"person": "Nadia", "at": "2027-02-03T09:00:00Z", "space": "livraison", "archived": true}]}
+    delete:
+      operationId: restoreTeamSpace
+      summary: Restores an archived team space (A2.2). One example, that of livraison.
+      parameters:
+        - name: space
+          in: query
+          required: true
+          schema: {type: string}
+          examples:
+            restored: {value: livraison}
+      responses:
+        '200':
+          description: The archived spaces as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestoredSpace'
+              examples:
+                restored:
+                  value: {"spaces": [], "shared": [], "decisions": [{"person": "Nadia", "at": "2027-02-05T09:00:00Z", "space": "livraison", "archived": false}, {"person": "Nadia", "at": "2027-02-03T09:00:00Z", "space": "livraison", "archived": true}]}
   /api/admin/team-spaces:
     get:
       operationId: teamSpaces
@@ -10879,6 +10979,83 @@ components:
                 type: "string"
               deleted:
                 type: "boolean"
+    ArchivedSpaces:
+      type: "object"
+      description: "A2.2: the team spaces archived now, and the journal of the archivings and the restorations."
+      required: ["spaces", "decisions"]
+      properties:
+        spaces:
+          type: "array"
+          items:
+            type: "object"
+            required: ["space", "name", "person", "at"]
+            properties:
+              space:
+                type: "string"
+              name:
+                type: "string"
+                nullable: true
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+        decisions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["person", "at", "space", "archived"]
+            properties:
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              space:
+                type: "string"
+              archived:
+                type: "boolean"
+    RestoredSpace:
+      allOf:
+        - $ref: "#/components/schemas/ArchivedSpaces"
+        - type: "object"
+          description: "A2.2, A2.8: the repositories the team space just restored shares with others, by name; null when their journal cannot be read."
+          required: ["shared"]
+          properties:
+            shared:
+              type: "array"
+              nullable: true
+              items:
+                type: "object"
+                required: ["forge", "repository", "spaces"]
+                properties:
+                  forge:
+                    type: "string"
+                    enum: ["github", "azure-devops"]
+                  repository:
+                    type: "string"
+                  spaces:
+                    type: "array"
+                    items:
+                      type: "string"
+    ClosedApiClaims:
+      type: "object"
+      description: "A2.2: the claims that closed with an archived team space."
+      required: ["claims"]
+      properties:
+        claims:
+          type: "array"
+          items:
+            type: "object"
+            required: ["space", "person", "at"]
+            properties:
+              space:
+                type: "string"
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
     ApiClaimStanding:
       type: "object"
       description: "A4.9: the last claim of the team space on the API: waiting, by who claimed it; refused or validated, by the administrator who answered; closedAsYours or closedElsewhere once the API received an owner otherwise."

@@ -117,6 +117,7 @@ internal static class HttpApi
             .MapPartnerMocks()
             .MapPartnerCompanies()
             .MapTeamSpaces()
+            .MapSpaceArchives()
             .MapSpaceRepositories()
             .MapApiAssignments()
             .MapApiClaims()

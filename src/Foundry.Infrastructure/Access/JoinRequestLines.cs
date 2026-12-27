@@ -22,7 +22,7 @@ internal static class JoinRequestLines
     {
         var ((step, (id, (space, person))), (trace, until)) = entry;
         return JsonSerializer.Serialize(
-            new JoinRequestLine(id.Text, TextOf(step), space.Value, person.Value, until.Times, trace.Person, StoreFiles.InstantText(trace.At)), JoinRequestLineJson.Default.JoinRequestLine);
+            new JoinRequestLine(id.Text, TextOf(step), space.Value, person.Value, until.Times, trace.Person, StoreFiles.InstantText(trace.At), until.Archivings is 0 ? null : until.Archivings), JoinRequestLineJson.Default.JoinRequestLine);
     }
 
     /// <summary>
@@ -46,7 +46,7 @@ internal static class JoinRequestLines
         Guid.TryParse(line.Id, out var id) && TeamSpaceId.IsTeamSpace(line.Space) && PersonEmail.Named(line.Email) is { } person
             && line is { RolesGiven: { } given, Person: { } by, At: { } at }
             ? new JoinEntry(new JoinChange(StepOf(line.Step), new JoinRequest(new JoinRequestId(id), new JoinWish(new TeamSpaceId(line.Space!), person))),
-                new JoinMoment(new RoleTrace(by, StoreFiles.Instant(at)), new RolesGiven(given)))
+                new JoinMoment(new RoleTrace(by, StoreFiles.Instant(at)), new RolesGiven(given) { Archivings = line.Archivings ?? 0 }))
             : throw Unreadable(null);
 
     private static string TextOf(JoinStep step) => step switch
@@ -68,7 +68,8 @@ internal static class JoinRequestLines
 }
 
 /// <summary>One step of a request as a line. Additions only.</summary>
-internal sealed record JoinRequestLine(string? Id, string? Step, string? Space, string? Email, int? RolesGiven, string? Person, string? At);
+internal sealed record JoinRequestLine(string? Id, string? Step, string? Space, string? Email, int? RolesGiven, string? Person, string? At,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Archivings = null);
 
 /// <summary>The JSON of a line, generated at build time (Native AOT, no reflection): camel-case names.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]

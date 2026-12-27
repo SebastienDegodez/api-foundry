@@ -186,6 +186,8 @@ public static class CatalogueModule
         services.TryAddSingleton<IApiProvenances>(provider => new CatalogueApiProvenances(provider.GetRequiredService<IKeptCatalogueGateway>()));
         services.TryAddSingleton<IPartnerAccess>(provider => new CataloguePartnerAccess(provider.GetRequiredService<IKeptCatalogueGateway>(),
             provider.GetRequiredService<IKeptPartnerDecisionsGateway>(), provider.GetRequiredService<IPartnerCompaniesGateway>()));
+        services.TryAddSingleton<IApisToTransfer>(provider => new CatalogueApisToTransfer(
+            provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IDeletedApis>(), provider.GetRequiredService<ITeamSpaceRepositoryOwners>()));
         // The APIs of a team space, among which a right on a single API is given (Access, A2.2).
         services.TryAddSingleton<ITeamSpaceApis>(provider => new TeamSpaceApisWithoutDeleted(new TeamSpaceApis(provider.GetRequiredService<IKeptCatalogueGateway>()), provider.GetRequiredService<IDeletedApis>()));
         services.TryAddSingleton(provider => new CatalogueFreshness(provider.GetRequiredService<StalenessThreshold>(), provider.GetRequiredService<TimeProvider>()));
@@ -423,7 +425,13 @@ public static class CatalogueModule
         services.TryAddSingleton<ITeamSpaceNames, TeamSpaceNames>();
         services.TryAddSingleton<ITeamSubscriptionFilesGateway>(_ => new FileSystemTeamSubscriptions(TeamSpaceModule.TeamSpacesDirectoryOf(configuration)));
         services.TryAddSingleton<ITeamSpaceSubscriptions, TeamSpaceSubscriptions>();
-        services.TryAddSingleton<IConsumerTeamsGateway, TeamContextConsumerTeams>();
+        // A2.2: nothing a team space archived declares.
+        services.AddSpaceArchives(configuration);
+        services.TryAddSingleton<IConsumerTeamsGateway>(provider =>
+        {
+            var declared = new DeclarationsOfOpenSpaces(provider.GetRequiredService<ITeamSpaceServices>(), provider.GetRequiredService<ITeamSpaceSubscriptions>(), provider.GetRequiredService<IArchivedSpaces>());
+            return new TeamContextConsumerTeams(declared, declared);
+        });
         // EP-003-S07: the teams subscribed by declaration beside each changed operation (FR-303).
         services.TryAddSingleton<ReadApiSubscriptionsUseCase>();
         if (services.TryAddDatabaseOfState(configuration))

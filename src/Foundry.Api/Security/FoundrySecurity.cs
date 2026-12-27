@@ -116,6 +116,10 @@ internal static partial class FoundrySecurity
             provider => provider.GetRequiredService<IHttpContextAccessor>().HttpContext?.User ?? new ClaimsPrincipal(),
             provider => provider.GetRequiredService<PartnerProviders>().Known,
             provider => RightsOf(provider.GetRequiredService<IHttpContextAccessor>().HttpContext));
+        services.AddFormerTeamSpaces(configuration,
+            provider => provider.GetRequiredService<IHttpContextAccessor>().HttpContext?.User ?? new ClaimsPrincipal(),
+            provider => provider.GetRequiredService<PartnerProviders>().Known,
+            provider => provider.GetRequiredService<IHttpContextAccessor>().HttpContext is { } request ? RightsOfTheRequest.WholeOf(request) : InstanceRights.Undecided);
         services.AddPersonalTokensModule(configuration,
             provider => provider.GetRequiredService<IHttpContextAccessor>().HttpContext?.User ?? new ClaimsPrincipal(),
             provider => IdentityReading.Of(provider.GetRequiredService<IHttpContextAccessor>().HttpContext));

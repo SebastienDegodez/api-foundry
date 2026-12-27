@@ -36,6 +36,8 @@ Context: Team context. Trigger: `PUT /api/admin/team-spaces/{space}/repositories
 | State change | Journal | `IRepositoryJournalGateway.Record` | `RepositoryDecision` (new): `RepositoryChange` (attached or detached, the space, the repository) and `RepositoryTrace` (who, when). `<foundry.decisions.directory>/.access/repositories.jsonl`, one line per decision, appended; or one row of `team_repository_decisions` in the database of the state; never rewritten |
 | Refusal | Exception | `NotAnAdministrator` (403) | anyone else, the administrator of a space included: the same answer whatever they typed |
 | Refusal | Exception | `SpaceUnknown` (404) | Foundry knows no such space |
+| Refusal | Exception | `SpaceArchived` (409) | the space is [archived](../space-archives/README.md) |
+| Refusal | Exception | `RepositoryNotedByArchived`, `RepositoryCoveredByArchived` (409) | archived spaces still note it, until the person confirms them |
 | Refusal | Exception | `RepositoryNameUnreadable` (422, new) | an address, a pattern (`acme/*`), an unknown forge, a name without its owner or its project, or one with a space or an accent |
 | Refusal | Exception | `RepositoryAlreadyAttached` (409, new) | the space has it by name, from the settings or from a decision |
 | Refusal | Exception | `RepositoryAttachedElsewhere` (409, new) | other spaces own it by name and were not all confirmed; its parameter names them |
@@ -75,7 +77,7 @@ Context: Team context. Trigger:
 | Refusal | Exception | `RepositoryNotAttached` (404, new) | nothing attaches it to this space by name |
 | Refusal | Exception | `PartnersLoseAccess` (409, new) | an API would have no owner and is open to a company that was not confirmed; its first parameter names the APIs and their companies, the next ones what to confirm |
 | Refusal | Exception | `ApiAssignmentsUnreadable` (503) | nobody can tell which APIs would lose their owner |
-| Refusal | Exception | `NotAnAdministrator`, `SpaceUnknown`, `RepositoryNameUnreadable`, `TeamRepositoriesUnreadable` | as above |
+| Refusal | Exception | `NotAnAdministrator`, `SpaceUnknown`, `SpaceArchived`, `RepositoryNameUnreadable`, `TeamRepositoriesUnreadable` | as above |
 
 Rule: **it holds at the next request, on every replica.** No reader keeps the bindings. The catalogue keeps, beside each API, the
 repositories its importers read, and tells its owner again at every reading: it does not wait for the next pass.

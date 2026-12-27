@@ -414,7 +414,8 @@ public sealed class OtherTeamValidationSteps : IDisposable, IDomainEventPublishe
     private OtherTeamClaimSources Sources(ClaimsPrincipal person, IUserAuthorization rights) => new(
         new ApiClaimSources(PageOf(person, rights), this, new CatalogueApiProvenances(Catalogue()), new CatalogueAssignableApis(Catalogue(), new FilePartnerDecisionJournal(directory), this)), option,
         new RecognisedSpaces(new FileSpaceJournal(directory), new FileRoleJournal(directory)), repositories,
-        new RightsReadAgain(new FileRoleJournal(directory), new FileApiRightJournal(directory), now => new ClaimsUserAuthorization(() => person, Administrators, () => PartnerCompanies.None, () => now)),
+        new RightsReadAgain(new FileRoleJournal(directory), new FileApiRightJournal(directory),
+            new SpaceArchiveJournal(new FileSpaceArchiveLines(directory, new FileAssignmentLines(directory)), Assert.Fail), now => new ClaimsUserAuthorization(() => person, Administrators, () => PartnerCompanies.None, () => now)),
         new CatalogueReadersOnceOwned(new FilePartnerDecisionJournal(directory), this, new FileVisibilityJournal(directory)));
 
     private PersonAtTheWebPage PageOf(ClaimsPrincipal person, IUserAuthorization rights) => new(new PersonSignedIn(() => person, () => clock.Now, rights, clock));

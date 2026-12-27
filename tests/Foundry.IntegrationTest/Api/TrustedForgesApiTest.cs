@@ -24,7 +24,7 @@ public sealed class TrustedForgesApiTest(SharedInfrastructure infrastructure) : 
     private readonly DirectoryInfo folder = Directory.CreateTempSubdirectory("foundry-trusted-forges-api-");
     private readonly FakeTimeProvider clock = new(new DateTimeOffset(2027, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
-    private string Issuers => PipelinesIssuerSimulation.Simulation.Url(infrastructure).OriginalString.TrimEnd('/');
+    private string Issuers => PipelinesIssuerSimulation.AddressOf(infrastructure);
 
     public void Dispose() => folder.Delete(recursive: true);
 

@@ -8,4 +8,7 @@ public enum JoinStanding
 
     /// <summary>It was refused; the person may ask again.</summary>
     Refused = 2,
+
+    /// <summary>It closed for good when the space was archived (A2.2).</summary>
+    Closed = 3,
 }

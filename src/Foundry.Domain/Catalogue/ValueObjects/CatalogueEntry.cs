@@ -44,16 +44,20 @@ public sealed record CatalogueEntry(ServedApi Api, ApiFacts Facts)
 
     /// <summary>
     /// The same API, owned by the space it is assigned to now (A4.1), else by the teams its repositories belong to (A2.8); one without
-    /// contract stays with the team that received its proposal.
+    /// contract stays with the team that received its proposal, unless its space is archived (A2.2).
     /// </summary>
     internal CatalogueEntry OwnedAs(Func<RepositoryName, ApiOwner> ownerOf, AssignedApis assigned) =>
-        Proposal is null ? this with { Facts = Facts.OwnedAs(ownerOf, owner => assigned.OwnerOf(Name(), owner)) } : this;
+        Proposal is null ? this with { Facts = Facts.OwnedAs(ownerOf, owner => assigned.OwnerOf(Name(), owner)) } : this with { Facts = Facts.OwnedAs(assigned.Unarchived) };
 
     /// <summary>The same API, its owner unknown when a repository tells it.</summary>
     internal CatalogueEntry OwnedByNobodyKnown() => this with { Facts = Facts.OwnedByNobodyKnown() };
 
     /// <summary>The first team owning this API that is among <paramref name="teams"/>; none without owner, for an unknown owner, or none among them.</summary>
     public TeamSpaceId? OwnerTeamAmong(IReadOnlyCollection<TeamSpaceId> teams) => Owner().FirstTeamAmong(teams);
+
+    /// <summary>Whether this team owns this API with a contract, or may: its owner is unknown and an importer of it named a repository of this team.</summary>
+    internal bool MayBelongTo(TeamSpaceId team, Func<RepositoryName, ApiOwner> ownerOf) => Proposal is null
+        && (Owner().Teams.Contains(team) || (Owner().IsUnknown() && Import.Origin.Importers?.All.Any(repository => ownerOf(repository).Teams.Contains(team)) is true));
 
     /// <summary>
     /// What the company reads of this API while no team owns it (A4.2): its name, its protocol, its version, its owner and its import date;

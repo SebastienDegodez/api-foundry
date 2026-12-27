@@ -6,7 +6,8 @@ namespace Foundry.Domain.TeamContext;
 /// The claims of the team spaces on the APIs without owner (A4.4, A4.5, A4.8): what the entries of their journal, in the order they were
 /// recorded, and the journals that give the APIs their owners make of them. A claim waits as long as it is the last thing recorded of its
 /// space for the API and the API had no owner since: validating it is assigning the API, so nothing else is written that could disagree
-/// with the owner, and an assignment given directly or a repository attached closes it as well, even once the API has lost that owner.
+/// with the owner, and an assignment given directly or a repository attached closes it as well, even once the API has lost that owner. Archiving
+/// the space closes it too, for good (A2.2).
 /// </summary>
 public sealed class ApiClaims
 {
@@ -24,6 +25,9 @@ public sealed class ApiClaims
 
     /// <summary>The same claims, but those on the APIs of these names, which nobody is told of for now (A2.9): they stand again as they did afterwards.</summary>
     public ApiClaims Without(IReadOnlySet<ApiName> names) => new(recorded.Without(names), owners);
+
+    /// <summary>The same claims, which know the spaces archived.</summary>
+    public ApiClaims Archiving(ArchivedSpaces archived) => new(recorded, owners.Archiving(archived));
 
     /// <summary>The claims that wait for an administrator, in the order they were recorded, each as it was made.</summary>
     public IReadOnlyList<ApiClaimEntry> Waiting(ApiProvenances apis) =>
@@ -102,13 +106,21 @@ public sealed class ApiClaims
         _ => null,
     };
 
-    /// <summary>How a claim closed: by the assignment in force that answers it, or by an owner the API has now; none once it has none.</summary>
+    /// <summary>
+    /// How a claim closed: by the assignment in force that answers it, by the archiving of its space, told while it lasts and as long as nothing
+    /// was decided of the API since the claim, which could have closed it before; or by an owner the API has now; none once it has none.
+    /// </summary>
     private ApiClaimStanding? ClosingOf(ApiClaimEntry claimed, ApiProvenances apis)
     {
         var (id, (api, space)) = claimed.Change.Claim;
         if (owners.Assignments.LastOf(api) is { } decision && recorded.Validated(id, decision))
         {
             return new ApiClaimStanding(ApiClaimOutcome.Validated, decision.Trace);
+        }
+
+        if (owners.Assignments.Archived.Contain(space) && owners.ArchivedSince(space, claimed.Moment.Until) && !IsDecided(claimed, apis))
+        {
+            return new ApiClaimStanding(ApiClaimOutcome.ClosedByArchiving, claimed.Moment.Trace);
         }
 
         if (apis.Of(api) is not { Owner.Teams: { Count: > 0 } teams })
@@ -119,14 +131,20 @@ public sealed class ApiClaims
         return new ApiClaimStanding(teams.Contains(space) ? ApiClaimOutcome.ClosedAsYours : ApiClaimOutcome.ClosedElsewhere, claimed.Moment.Trace);
     }
 
-    /// <summary>Whether the API has an owner, or had one since this entry: what was decided of it since, or of a repository it was imported from then or is now.</summary>
+    /// <summary>Whether the space was archived since this entry, or the API has an owner, or had one since this entry: what was decided of it since, or of a repository it was imported from then or is now.</summary>
     private bool IsClosed(ApiClaimEntry last, ApiProvenances apis)
     {
+        var (api, space) = last.Change.Claim.Wanted;
+        return owners.ArchivedSince(space, last.Moment.Until) || apis.Of(api)?.Owner.Teams.Count > 0 || IsDecided(last, apis);
+    }
+
+    /// <summary>Whether something was decided since this entry of its API, or of a repository it was imported from then or is now.</summary>
+    private bool IsDecided(ApiClaimEntry last, ApiProvenances apis)
+    {
         var api = last.Change.Claim.Wanted.Api;
-        var held = apis.Of(api);
-        return held?.Owner.Teams.Count > 0 || owners.Decided(api, held?.Repositories ?? [], last.Moment.Until);
+        return owners.Decided(api, apis.Of(api)?.Repositories ?? [], last.Moment.Until.Owner);
     }
 
     private ApiClaimEntry EntryOf(ApiClaimStep step, ApiClaim claim, ApiProvenances apis, ApiAssignmentTrace trace) =>
-        new(new ApiClaimChange(step, claim), new ApiClaimMoment(trace, owners.Now(apis.Of(claim.Wanted.Api)?.Repositories ?? [])));
+        new(new ApiClaimChange(step, claim), new ApiClaimMoment(trace, owners.Now(claim.Wanted.Space, apis.Of(claim.Wanted.Api)?.Repositories ?? [])));
 }

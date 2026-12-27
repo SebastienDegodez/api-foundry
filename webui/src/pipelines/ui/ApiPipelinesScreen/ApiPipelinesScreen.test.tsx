@@ -157,7 +157,7 @@ describe('the trusted pipelines on the page of an API (EP-007)', () => {
     await mount(api);
     await press(`Révoquer ${SDK} pour acme-payments`);
     expect(window_(SDK).getByText(/ce SDK n'est plus régénéré quand un nouveau contrat est en vigueur\.$/)).toBeTruthy();
-    expect(window_(SDK).getByText(/demandez à un administrateur de l'instance de le donner de nouveau à Foundry\. Le journal garde cette révocation\.$/)).toBeTruthy();
+    expect(window_(SDK).getByText(/demandez à un administrateur de l'instance de donner de nouveau le dépôt à Foundry/)).toBeTruthy();
     await press(`Révoquer ${SDK}`, window_(SDK));
     await press(`Révoquer ${SDK}`, window_(SDK));
     expect(api.revokePipeline).toHaveBeenCalledOnce();

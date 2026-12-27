@@ -1,5 +1,6 @@
 using Foundry.Api.Proposals;
 using Foundry.Application.Proposal;
+using Foundry.Application.Shared;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Microsoft.Extensions.Configuration;
@@ -62,6 +63,7 @@ public sealed class PullRequestFollowUpCompositionTest
     {
         var services = new ServiceCollection().AddLogging().AddFoundryPullRequestFollowUp(Settings(interval));
         services.AddSingleton<IDecisionClock>(new Clock());
+        services.AddSingleton<IArchivedSpaces>(new NoneArchived());
         if (journal)
         {
             services.AddSingleton<IDeliveredExamplesJournalGateway>(new NoJournal());
@@ -73,6 +75,11 @@ public sealed class PullRequestFollowUpCompositionTest
         }
 
         return services.BuildServiceProvider();
+    }
+
+    private sealed class NoneArchived : IArchivedSpaces
+    {
+        public Task<ArchivedSpaces> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(ArchivedSpaces.None);
     }
 
     private sealed class Clock : IDecisionClock

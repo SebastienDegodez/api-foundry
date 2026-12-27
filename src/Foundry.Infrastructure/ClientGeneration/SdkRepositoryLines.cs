@@ -31,7 +31,7 @@ internal static class SdkRepositoryLines
         {
             return JsonSerializer.Deserialize(line, SdkRepositoryLineJson.Default.SdkRepositoryLine) is { Id: not null, Api: not null, Language: not null, Forge: not null, Repository: not null } read
                 ? new SdkRepository(new SdkTarget(new ApiName(read.Api), ClientLanguage.OfSdk(read.Language)), new RepositoryName(Forge.Named(read.Forge), read.Repository))
-                    .GivenBy(read is { Person: { } person, At: { } at } ? new SdkGift(person, StoreFiles.Instant(at)) : null)
+                    .GivenBy(GiftOf(read))
                 : Skipped(skipped);
         }
         catch (Exception error) when (error is JsonException or FormatException or RepositoryLocationInvalidException or ClientLanguageNotAvailableException)
@@ -39,6 +39,9 @@ internal static class SdkRepositoryLines
             return Skipped(skipped);
         }
     }
+
+    /// <summary>Who gave it and when; none in a line written before they were kept.</summary>
+    private static SdkGift? GiftOf(SdkRepositoryLine read) => read is { Person: { } person, At: { } at } ? new SdkGift(person, StoreFiles.Instant(at)) : null;
 
     private static SdkRepository? Skipped(Action<string> skipped)
     {

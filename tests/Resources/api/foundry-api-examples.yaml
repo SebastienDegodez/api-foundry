@@ -1531,6 +1531,30 @@ operations:
           detail: "this repository is not authorised for this API, or no longer is"
           reason: PipelineNotAuthorised
           parameters: []
+  DELETE /api/portal/apis/{name}/trusted-pipelines/{organization}/{project}/{repository}:
+    unknown:
+      request:
+        parameters:
+          name: unknown-api
+          organization: nobody
+          project: nowhere
+          repository: nothing
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+          Test-Subject: thomas
+          Test-Email: thomas@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "this repository is not authorised for this API, or no longer is"
+          reason: PipelineNotAuthorised
+          parameters: []
   GET /api/portal/apis/{name}/pipeline-contract:
     person:
       request:
@@ -1648,6 +1672,23 @@ operations:
           detail: Foundry HTTP API already belongs to a team
           reason: ClaimedApiOwned
           parameters: [Foundry HTTP API]
+  GET /api/my-api-claims/closed:
+    none:
+      request:
+        parameters:
+          api: Foundry HTTP API
+        headers:
+          Accept: application/json
+          Test-Groups: payments-team
+          Test-Subject: ines
+          Test-Email: ines@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          claims: []
   DELETE /api/my-api-claims/{id}:
     gone:
       request:
@@ -2113,6 +2154,54 @@ operations:
               displayName: null
               changeable: true
               changeableApis: []
+  # A2.2: the team spaces archived, for an administrator: none, and none to restore.
+  GET /api/admin/archived-team-spaces:
+    none:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          spaces: []
+          decisions: []
+  POST /api/admin/archived-team-spaces:
+    unknown:
+      request:
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+          Test-Groups: foundry-admins
+        body:
+          space: inconnu
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: Foundry knows no space inconnu
+          reason: SpaceUnknown
+          parameters: [inconnu]
+  DELETE /api/admin/archived-team-spaces:
+    unknown:
+      request:
+        parameters:
+          space: livraison
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: the space livraison is not archived
+          reason: SpaceNotArchived
+          parameters: [livraison]
   # A2.2: the team spaces an administrator chooses among: none is bound nor decided on this instance.
   GET /api/admin/team-spaces:
     administrator:

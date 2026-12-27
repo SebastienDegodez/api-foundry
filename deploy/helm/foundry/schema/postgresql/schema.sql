@@ -502,3 +502,12 @@ CREATE TABLE contract_scores (
   api text NOT NULL PRIMARY KEY,
   document text NOT NULL
 );
+
+-- The archiving of the team spaces (A2.2): one row per decision, archived or restored, in the order they were recorded, the JSON line the
+-- file mode appends (the identifier, the step, the space, who decided it and when), never rewritten. Nothing of the space is deleted: its
+-- roles, its repositories, its journals and its proposals stay in their own tables.
+CREATE TABLE space_archive_decisions (
+  position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  id text NOT NULL UNIQUE,
+  line text NOT NULL
+);

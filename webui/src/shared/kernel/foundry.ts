@@ -1413,6 +1413,17 @@ export type ApiReader = { company: string; name: string };
 export type DeletableApi = { api: string; version: string; partners: ApiReader[] };
 export type DeletedApi = { api: string; version: string | null; teams: string[]; person: string; at: string; partners: ApiReader[] };
 export type ApiDeletionDecision = { person: string; at: string; api: string; deleted: boolean };
+// The team spaces archived (A2.2), by identifier, each with the name it was given, and the journal of the archivings and the
+// restorations, the most recent first.
+export type SpaceArchives = { spaces: ArchivedSpace[]; decisions: SpaceArchiveDecision[] };
+// The same once a space is restored, with the repositories it now shares with others (A2.8), null when Foundry cannot tell.
+export type SpaceRestored = SpaceArchives & { shared: SharedRepository[] | null };
+export type SharedRepository = { forge: string; repository: string; spaces: string[] };
+export type ArchivedSpace = { space: string; name: string | null; person: string; at: string };
+export type SpaceArchiveDecision = { person: string; at: string; space: string; archived: boolean };
+// The claims on an API that closed when their team space was archived (A2.2), for whoever had a role in it: none once it is restored.
+export type ClosedApiClaims = { claims: ClosedApiClaim[] };
+export type ClosedApiClaim = { space: string; person: string; at: string };
 // The organisations of Azure DevOps whose pipelines Foundry trusts (EP-007), by name, each with its identifier and the address of its
 // issuer, and the decisions about them, the most recent first.
 export type TrustedForges = { forges: TrustedForge[]; decisions: ForgeTrustDecision[] };
@@ -1448,7 +1459,7 @@ export type ExplainedApiRights = { space: string; api: string; rights: Explained
 export type MyTeamSpace = { name: string; displayName?: string | null; changeable: boolean; changeableApis: string[] };
 export type MyTeamSpaces = { spaces: MyTeamSpace[] };
 // Where the last request of a person for a team space stands (A2.10).
-export type JoinStanding = 'waiting' | 'refused';
+export type JoinStanding = 'waiting' | 'refused' | 'closed';
 // A team space the person may ask to join: its name alone, and their last request for it.
 export type JoinableSpace = { space: string; displayName: string | null; request: { id: string; standing: JoinStanding } | null };
 // « address »: the verified address a request carries; null, with no space, when the identity provider did not verify it.

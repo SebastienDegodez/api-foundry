@@ -64,6 +64,8 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (url.endsWith('/personal-tokens')) return { status: 200, body: { tokens: [] } };
   if (url.endsWith('/api/admin/partner-companies')) return { status: 200, body: { companies: [], decisions: [] } };
   if (url.endsWith('/trusted-pipelines')) return { status: 200, body: { readable: true, manageable: true, pipelines: [], decisions: [] } };
+  if (url.endsWith('/api/admin/archived-team-spaces')) return { status: 200, body: { spaces: [], decisions: [] } };
+  if (url.includes('/api/my-api-claims/closed?api=')) return { status: 200, body: { claims: [] } };
   if (url.endsWith('/api/admin/deleted-apis')) return { status: 200, body: { apis: [], deleted: [], decisions: [] } };
   if (url.endsWith('/api/admin/api-claim-validation')) return { status: 200, body: { active: true, decisions: [] } };
   if (url.endsWith('/api/admin/api-claims') || url.endsWith('/api/api-claims')) return { status: 200, body: { claims: [] } };

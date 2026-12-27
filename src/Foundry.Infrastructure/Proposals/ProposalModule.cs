@@ -50,6 +50,10 @@ namespace Foundry.Infrastructure.Proposals;
 /// </summary>
 public static class ProposalModule
 {
+    /// <summary>The journals whose opened pull requests are followed: those of the team spaces that are not archived (A2.2).</summary>
+    public static IDeliveredExamplesJournalGateway FollowedDeliveriesOf(IServiceProvider services) =>
+        new DeliveriesOfOpenSpaces(services.GetRequiredService<IDeliveredExamplesJournalGateway>(), services.GetRequiredService<IArchivedSpaces>());
+
     public static IServiceCollection AddProposalModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);

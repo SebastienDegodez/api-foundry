@@ -32,7 +32,7 @@ about it is a deletion, whatever its version. The rule is applied where the APIs
 | The audits, the notices, the replays | hidden, and kept; nothing is proposed to a repository |
 | The SDK repositories, in the Administration and on the page of the API, with whether each SDK is up to date | hidden, and kept |
 | The [mocks of the partners](../partner-mocks/README.md) in the sandbox repository | the last one written stays as it is, whatever version is imported |
-| The [trusted pipelines](../trusted-pipelines/README.md), their list and their journal | hidden, and kept; the pipeline is refused as for an API that does not exist, and GitHub is not asked |
+| The [trusted pipelines](../trusted-pipelines/README.md), their list and their journal | hidden, and kept; the pipeline is refused as for an API that does not exist, and neither GitHub nor Azure DevOps is asked for the repository |
 
 An address of a deleted API answers as one of an API that does not exist: same status, same headers, same body.
 

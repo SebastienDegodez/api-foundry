@@ -50,6 +50,7 @@ public sealed class ModuleCompositionTests : IDisposable
         services.AddSingleton(configuration);
         // The user's rights, read from the identity of the request the host (Foundry.Api) supplies.
         services.AddUserAuthorizationModule(configuration, _ => new System.Security.Claims.ClaimsPrincipal(), _ => Domain.Catalogue.PartnerCompanies.None, _ => Domain.Access.InstanceRights.Undecided);
+        services.AddFormerTeamSpaces(configuration, _ => new System.Security.Claims.ClaimsPrincipal(), _ => Domain.Catalogue.PartnerCompanies.None, _ => Domain.Access.InstanceRights.Undecided);
         return services;
     }
 

@@ -152,7 +152,8 @@ public sealed class SdkInitialisationSteps : IDisposable
     public void ItHoldsNothingOfGitHub() => Assert.All(Assert.Single(forge.Opened).PullRequest.Files, file =>
     {
         Assert.DoesNotContain(".github", file.Path, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("github", file.Content, StringComparison.OrdinalIgnoreCase);
+        // The command line of Foundry is published there, whatever the forge of the repository.
+        Assert.DoesNotContain("github", file.Content.Replace("https://github.com/SebastienDegodez/api-foundry/releases/", string.Empty, StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase);
     });
 
     [Then(@"^l'onglet « SDK » d'([\w-]+) montre la PR ouverte sur Azure DevOps$")]
@@ -185,19 +186,20 @@ public sealed class SdkInitialisationSteps : IDisposable
         Assert.Contains($"-c {plan.ClassName} -n {plan.Namespace} --clean-output --exclude-backward-compatible", AzureScript(check), StringComparison.Ordinal);
     }
 
-    [Then(@"^la PR dit que ce pipeline ne régénère pas encore le client$")]
-    public void ThePullRequestPromisesNoRegeneration() =>
-        Assert.Contains("Ce pipeline ne régénère pas encore le client", AzureBody(), StringComparison.Ordinal);
+    [Then(@"^la PR dit que azure-pipelines-regenerate\.yml régénérera le client quand un nouveau contrat est en vigueur$")]
+    public void ThePullRequestSaysWhatRegenerates() =>
+        Assert.Contains("azure-pipelines-regenerate.yml", AzureBody(), StringComparison.Ordinal);
 
     [Then(@"^la PR donne le lien de l'exécution du pipeline$")]
     public void ThePullRequestLinksItsRun() => Assert.Contains("[son exécution](https://dev.azure.com/contoso/payments/_build/results?buildId=1201)", AzureBody(), StringComparison.Ordinal);
 
-    [Then(@"^elle nomme, pour l'identité de build du projet payments, les droits d'écrire le code et de contribuer aux PR$")]
+    [Then(@"^elle nomme, pour l'identité de build du projet payments, les droits d'écrire le code, de créer une branche et de contribuer aux PR$")]
     public void ThePullRequestNamesTheRights()
     {
         var body = AzureBody();
         Assert.Contains("« payments Build Service (contoso) »", body, StringComparison.Ordinal);
-        Assert.EndsWith("- écrire le code (Contribute) ;\n- contribuer aux PR (Contribute to pull requests).", body, StringComparison.Ordinal);
+        Assert.EndsWith("trois droits sur ce dépôt à son identité de build, « payments Build Service (contoso) » :\n\n- écrire le code (Contribute) ;\n- créer une branche (Create branch) ;\n- contribuer aux PR (Contribute to pull requests).\n\n"
+            + "Si une autre personne a créé la branche foundry/regenerate-sdk-dotnet, il faut aussi Force push. Si la branche par défaut n'est ni main ni master, ajoutez-la sous « schedules » dans azure-pipelines-regenerate.yml et sous « trigger » dans azure-pipelines.yml : sans cela, aucun contrôle ne tourne la nuit.", body, StringComparison.Ordinal);
     }
 
     [Then(@"^Foundry refuse : Azure DevOps n'a pas pris le pipeline de ([\w/.-]+)$")]

@@ -176,7 +176,7 @@ public sealed partial class DeletedApisApiTest : IDisposable
         foreach (var route in routes)
         {
             var (method, path) = (route.Split(' ')[0], route.Split(' ')[1]);
-            foreach (var (part, value) in new[] { ("{name}", api), ("{version}", "1.0.0"), ("{operation}", "GET%20%2Fsoldes"), ("{company}", "lumen-bank"), ("{guide}", "g1"), ("{language}", "csharp"), ("{example}", "nominal"), ("{owner}", "acme"), ("{repository}", "docs"), ("{commit}", new string('a', 40)) })
+            foreach (var (part, value) in new[] { ("{name}", api), ("{version}", "1.0.0"), ("{operation}", "GET%20%2Fsoldes"), ("{company}", "lumen-bank"), ("{guide}", "g1"), ("{language}", "csharp"), ("{example}", "nominal"), ("{owner}", "acme"), ("{organization}", "contoso"), ("{project}", "payments"), ("{repository}", "docs"), ("{commit}", new string('a', 40)) })
             {
                 path = path.Replace(part, value, StringComparison.Ordinal);
             }

@@ -122,6 +122,8 @@ DELETE /api/admin/deleted-apis
 GET /api/my-api-claims
 POST /api/my-api-claims
 DELETE /api/my-api-claims/{id}
+# A2.2: those that closed with an archived team space of the caller.
+GET /api/my-api-claims/closed
 GET /api/admin/api-claims
 POST /api/admin/api-claims/{id}/validation
 POST /api/admin/api-claims/{id}/refusal
@@ -149,6 +151,7 @@ GET /api/admin/trusted-pipelines
 GET /api/portal/apis/{name}/trusted-pipelines
 POST /api/portal/apis/{name}/trusted-pipelines
 DELETE /api/portal/apis/{name}/trusted-pipelines/{owner}/{repository}
+DELETE /api/portal/apis/{name}/trusted-pipelines/{organization}/{project}/{repository}
 GET /api/portal/apis/{name}/pipeline-contract
 # A2.10, A2.11: the requests to join a team space, of the person signed in, then for an administrator.
 GET /api/my-join-requests
@@ -157,6 +160,10 @@ DELETE /api/my-join-requests/{id}
 GET /api/admin/join-requests
 POST /api/admin/join-requests/{id}/acceptance
 POST /api/admin/join-requests/{id}/refusal
+# A2.2: the team spaces archived, for an administrator: one that does not exist is neither archived nor restored.
+GET /api/admin/archived-team-spaces
+POST /api/admin/archived-team-spaces
+DELETE /api/admin/archived-team-spaces
 # A2.2: the roles of a team space, for an administrator: read, given to a group, withdrawn.
 GET /api/my-team-spaces
 GET /api/admin/team-spaces

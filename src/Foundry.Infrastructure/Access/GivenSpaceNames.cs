@@ -23,7 +23,7 @@ internal sealed class GivenSpaceNames(IKeptSpacesGateway spaces, Action<string>?
         {
             return WholeOrTold(await spaces.ReadAsync(cancellationToken));
         }
-        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException or InvalidDataException or DbException)
+        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException or InvalidDataException or DbException or ArchivedSpacesUnreadableException)
         {
             unread.Tell(Source, unreadable.Message);
             return null;

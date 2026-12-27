@@ -40,6 +40,9 @@ internal sealed record AzureDevOpsRepository(string Organization, string Project
     /// <summary>The page of a run of a pipeline, <c>https://dev.azure.com/{organization}/{project}/_build/results?buildId={id}</c>.</summary>
     public Uri Run(string id) => new("https://dev.azure.com/" + Organization + "/" + Project + "/_build/results?buildId=" + id);
 
+    /// <summary><c>/{organization}/_apis/connectionData</c>, which every token may ask and which is still in preview: its <c>instanceId</c> is the identifier of the organization.</summary>
+    public string ConnectionData() => "/" + Organization + "/_apis/connectionData?api-version=7.1-preview.1";
+
     /// <summary><c>/{organization}/_apis/securitynamespaces/{namespace}</c>.</summary>
     public string SecurityNamespace(string id) => "/" + Organization + "/_apis/securitynamespaces/" + id;
 
