@@ -171,7 +171,8 @@ No query of its own: those of the page and of the cards, at other addresses, wit
 | Agent, tool `get_contract_score` | `GET /api/portal/agents/contract-score?api=…` (`ReadContractScore`, then `ReadContribution`) | `score`: what the tab « Qualité » reads, how to earn points for the agent of a person of the owner team alone; `explained`: its limits and its criteria in the words of the page, in English unless the call accepts French first, what keeps the status lower and, for the owner team alone, each criterion with its name, why it counts and what to do; `contribution`: what Foundry and Microcks add, with its moves, as [on the page](#read-what-foundry-and-microcks-add); each `null` when there is none to read |
 | Terminal, [`foundry apis`](../api-discovery/README.md) | `GET /api/portal/scores` (`ReadContractScores`), beside the catalogue | the status for the agents on the line, for both in the JSON document |
 
-- **An agent always receives a document**: `{"score":null,"explained":null,"contribution":null}` for an API without points, unknown or that the person does not see, alike.
+- **An agent always receives a document**: `{"score":null,"explained":null,"contribution":null}` for an API unknown, that the person does not see, or without anything to read, alike.
+- **What is added never hides the score**: when it cannot be read, `contribution` is `null` and the log says why.
 - **A family may hold one criterion alone** for an audience: its points are then those of that criterion, for any reader. What to correct stays with the owner team.
 - **The points never stop a list**: `foundry apis` lists the APIs of an instance that does not give them.
 
@@ -187,8 +188,8 @@ Trigger: the end of each pass of the catalogue, after the scores, whatever becam
 | Decides | Domain service, Domain object | `ContributionGrid.Count`, `ContributionHistory.Then` | the `Contribution`, and its `ContributionMove`: the date, the total before and after, and the needs whose points changed; none when no need moved |
 | State change | Gateway | `IContributionStoreGateway.Write` | `ContributionHistory`: the last `Contribution` and its thirty last moves |
 
-- **One cause**: what Foundry or Microcks hold for the API changed. The contract and its grid never move this total by themselves; they have
-  [their own moves](#read-the-points).
+- **Apart from the moves of the contract**: its points never move this total. An operation added to the contract, or a new version, can: it has no
+  example yet, or a change to tell.
 - **Two needs that make up for each other are told**, though the total stays the same.
 - **What was not read whole moves nothing**: the last contribution stays.
 - **The first pass starts the history**: nothing moved yet.
@@ -231,7 +232,7 @@ Rules:
 | Files | `.catalogue/scores/<digest of the name>.json` for the contract, `.catalogue/contributions/<digest of the name>.json` for what is added, one per API, rewritten |
 | SQLite, PostgreSQL | tables `contract_scores` and `api_contributions`, one row per API |
 
-The points are computed again from the contract: losing them, or finding them damaged, costs one pass and no decision, but the moves before
+The points are computed again, from the contract or from what Foundry and Microcks hold: losing them, or finding them damaged, costs one pass and no decision, but the moves before
 are lost, and start again from there. A document holds the codes of the
 criteria, numbers, and the names of the first places to improve; never a description nor an example of the contract.
 
@@ -251,9 +252,10 @@ criteria, numbers, and the names of the first places to improve; never a descrip
 - A version that left Microcks before the first pass of Foundry is not a previous version. The comparisons without a breaking change that a former
   version of Foundry dropped are not found again: their change has 0 out of 5, or leaves the total while the next version is compared.
 - During a rolling upgrade, or after going back to a former version, a replica of that version forgets the last comparison with the traffic and the
-  changes told: the traffic of the window is compared again at the next pass; an older result is lost.
+  changes told: the traffic of the window is compared again at the next pass; an older result is lost,
+  and the history then tells a fall of what is added.
 - The tab « Qualité » does not show the moves of what Foundry and Microcks add yet, nor does the card of the catalogue show its total: an agent and
-  the HTTP API read both. A terminal does not. It follows a contract just imported at the next pass, not when the points are opened.
+  the HTTP API read both, a terminal does not. This total follows a contract just imported at the next pass, not when the points are opened.
 - The card gives what the last pass counted; the page counts when it is read, and may be ahead of it.
 - A need added to its grid later would move the total as if Foundry or Microcks had: it will have to tell its own cause.
 

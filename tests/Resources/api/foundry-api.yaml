@@ -5520,7 +5520,7 @@ paths:
   /api/portal/agents/contract-score:
     get:
       operationId: "CatalogueResource_agentContractScore"
-      description: "The points of the contract of an API as an agent reads them through API Foundry MCP (get_contract_score), with the rights of the person who connected it: the document of /api/portal/apis/{name}/score under score, and its codes in words under explained: what keeps the status lower and, for the owner team alone, the name of each criterion, why it counts and what to do; and, under contribution, the document of /api/portal/apis/{name}/contribution: what Foundry and Microcks add beside the contract, and how it moved. All null for an API without points, one the person does not see, an unknown one, or without api."
+      description: "The points of the contract of an API as an agent reads them through API Foundry MCP (get_contract_score), with the rights of the person who connected it: the document of /api/portal/apis/{name}/score under score, and its codes in words under explained: what keeps the status lower and, for the owner team alone, the name of each criterion, why it counts and what to do; and, under contribution, the document of /api/portal/apis/{name}/contribution: what Foundry and Microcks add beside the contract, and how it moved. Each null when there is none to read; all null for an API the person does not see, an unknown one, or without api."
       parameters:
         - name: "api"
           in: "query"

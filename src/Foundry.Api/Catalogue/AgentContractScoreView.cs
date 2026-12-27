@@ -6,7 +6,7 @@ namespace Foundry.Api.Catalogue;
 
 /// <summary>
 /// The score of an API for an agent, the one the person who connected it reads, and its codes put in words, the same words as
-/// on the page; and, apart, what Foundry and Microcks add to it. None of them for an API without points, or that the person does not see.
+/// on the page; and, apart, what Foundry and Microcks add to it. Each is none when there is none to read, all of them for an API the person does not see.
 /// </summary>
 internal sealed record AgentContractScoreView(ContractScoreViewModel? Score, ExplainedScoreView? Explained, ContributionViewModel? Contribution)
 {

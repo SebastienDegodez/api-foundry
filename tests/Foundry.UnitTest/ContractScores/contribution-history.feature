@@ -49,6 +49,18 @@ Feature: Nadia lit quand et pourquoi l'apport de Foundry et Microcks a bougé
       | 27/12/2026 10:10 | 10 / 40 | 10 / 45 | told-changes 0 / 0 → 0 / 5 |
 
   @AC-02 @edge-case
+  Scenario: S12_Un besoin qui n'a plus rien à juger sort du total, dit après les autres
+    Given Claims API change de version, sans comparaison
+    And une passe du catalogue le 27/12/2026 à 10:10
+    And Claims API n'a plus qu'une opération sur deux avec un mock, et gagne un dépôt SDK
+    And une passe du catalogue le 27/12/2026 à 10:20
+    When Lina, de claims-team, lit l'historique de l'apport de Claims API
+    Then elle lit ces mouvements :
+      | date             | avant   | après   | besoins                                                |
+      | 27/12/2026 10:20 | 10 / 45 | 15 / 40 | typed-client 0 / 5 → 5 / 5, told-changes 0 / 5 → 0 / 0 |
+      | 27/12/2026 10:10 | 10 / 40 | 10 / 45 | told-changes 0 / 0 → 0 / 5                             |
+
+  @AC-02 @edge-case
   Scenario: S6_Le mouvement le plus récent vient en premier, un besoin qui en compense un autre est dit aussi
     Given un mock répond pour chaque opération de Claims API
     And une passe du catalogue le 27/12/2026 à 10:10

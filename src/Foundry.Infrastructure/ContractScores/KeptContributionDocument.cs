@@ -20,12 +20,15 @@ internal sealed record KeptContributionDocument(string Api, List<StoredNeed> Nee
         KeptContributionJson.Default.KeptContributionDocument);
 
     /// <summary>What a document holds; none, told to <paramref name="skipped"/>, when it cannot be read: the next pass writes it again.</summary>
-    internal static KeptContributionDocument? Read(string document, Action<string> skipped) => StoredRows.ReadOrSkip(
-        document, text => JsonSerializer.Deserialize(text, KeptContributionJson.Default.KeptContributionDocument), skipped, "Ignored the unreadable contribution to an API: ");
+    internal static KeptContribution? Read(string document, Action<string> skipped) => StoredRows.ReadOrSkip(
+        document, text => JsonSerializer.Deserialize(text, KeptContributionJson.Default.KeptContributionDocument) is { } kept ? new KeptContribution(new ApiName(kept.Api), kept.History()) : null, skipped, "Ignored the unreadable contribution to an API: ");
 
-    internal ContributionHistory History() =>
+    private ContributionHistory History() =>
         new(new Contribution([.. Needs.Select(need => new NeedPoints(need.Need, need.Points.Points()))]), [.. Moves.Select(move => move.Move())]);
 }
+
+/// <summary>What a document holds: the API, and its history.</summary>
+internal sealed record KeptContribution(ApiName Api, ContributionHistory History);
 
 /// <summary>The points of a need, named by its code.</summary>
 internal sealed record StoredNeed(string Need, StoredPoints Points);

@@ -56,6 +56,19 @@ public sealed class ContributionStoresTest : IDisposable
         Assert.StartsWith("Ignored the unreadable contribution to an API", Assert.Single(told), StringComparison.Ordinal);
     }
 
+    // A document that cannot be read is written again by the next pass: it must read as none, whatever is wrong in it.
+    [Theory]
+    [InlineData("""{"api":"Damaged","needs":[null],"moves":[]}""")]
+    [InlineData("""{"api":"Damaged","needs":[],"moves":[{"at":"yesterday","from":{"earned":0,"possible":10},"to":{"earned":5,"possible":10},"needs":[]}]}""")]
+    public async Task A_damaged_document_counts_as_none_and_is_told(string damaged)
+    {
+        await Documents("file").WriteAsync(new ApiName("Damaged"), damaged, Stop);
+
+        Assert.Null(await Store("file").OfAsync(new ApiName("Damaged"), Stop));
+        Assert.Empty(await Store("file").LastOfAsync([new ApiName("Damaged")], Stop));
+        Assert.Equal(2, told.Count);
+    }
+
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
 
     private static Contribution Mock(int earned) => new([new NeedPoints("mock", new Points(earned, 10)), new NeedPoints("owner", new Points(5, 5))]);

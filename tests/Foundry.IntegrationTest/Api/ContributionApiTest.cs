@@ -94,14 +94,31 @@ public sealed class ContributionApiTest : IDisposable
         var (_, cards) = await replica.SendAsync(HttpMethod.Get, "/api/portal/scores", "checkout");
         var (_, found) = await replica.SendAsync(HttpMethod.Get, "/api/portal/search?q=paiement", "checkout");
         var (_, agent) = await replica.SendAsync(HttpMethod.Get, "/api/portal/agents/contract-score?api=api-paiement", "GRP-INES");
+        var (_, otherAgent) = await replica.SendAsync(HttpMethod.Get, "/api/portal/agents/contract-score?api=api-paiement", "checkout");
 
         static string Told(JsonElement contribution) => string.Join(',', Assert.Single(contribution.GetProperty("moves").EnumerateArray()).EnumerateObject().Where(told => told.Name != "at").Select(told => told.Name + told.Value.GetRawText()));
         const string Total = """from{"earned":10,"possible":40},to{"earned":20,"possible":40},needs""";
         Assert.Equal(Total + "null", Told(total));
         Assert.Equal(Total + """[{"need":"mock","from":{"earned":0,"possible":10},"to":{"earned":5,"possible":10}},{"need":"reviewed-examples","from":{"earned":0,"possible":10},"to":{"earned":5,"possible":10}}]""", Told(detailed));
-        Assert.Equal(detailed.GetRawText(), agent.GetProperty("contribution").GetRawText());
+        Assert.Equal((detailed.GetRawText(), total.GetRawText()), (agent.GetProperty("contribution").GetRawText(), otherAgent.GetProperty("contribution").GetRawText()));
         Assert.Equal(("""{"earned":20,"possible":40}""", """{"earned":20,"possible":40}"""),
             (cards.GetProperty("scores")[0].GetProperty("contribution").GetRawText(), found.GetProperty("results")[0].GetProperty("score").GetProperty("contribution").GetRawText()));
+    }
+
+    // A link in the folder is refused, as anywhere in the state of the instance.
+    [Fact]
+    public async Task A_contribution_that_cannot_be_read_never_hides_the_score_from_an_agent()
+    {
+        await using var replica = await SeededAsync();
+        await PassAsync(replica);
+        var kept = Assert.Single(Directory.GetFiles(Path.Combine(folder.FullName, ".catalogue", "contributions")));
+        File.Delete(kept);
+        File.CreateSymbolicLink(kept, Assert.Single(Directory.GetFiles(Path.Combine(folder.FullName, ".catalogue", "scores"))));
+
+        var (status, agent) = await replica.SendAsync(HttpMethod.Get, "/api/portal/agents/contract-score?api=api-paiement", "GRP-INES");
+
+        Assert.Equal((HttpStatusCode.OK, "null"), (status, agent.GetProperty("contribution").GetRawText()));
+        Assert.Equal("1.0.0", agent.GetProperty("score").GetProperty("version").GetString());
     }
 
     [Fact]

@@ -22,12 +22,12 @@ internal static class ContractScoreEndpoints
         api.MapGet("/portal/apis/{name}/score", async (string name, LatestContractScore latest, CancellationToken cancellationToken) =>
             await latest.OfAsync(new ApiName(name), cancellationToken) is { } score ? Results.Ok(score) : Results.NoContent());
         api.MapGet("/portal/scores", (ReadContractScoresUseCase read, CancellationToken cancellationToken) => read.HandleAsync(new ReadContractScoresQuery(), cancellationToken));
-        api.MapGet("/portal/agents/contract-score", async ([FromQuery(Name = "api")] string? asked, HttpRequest request, LatestContractScore latest, ReadContributionUseCase added, CancellationToken cancellationToken) =>
+        api.MapGet("/portal/agents/contract-score", async ([FromQuery(Name = "api")] string? asked, HttpRequest request, LatestContractScore latest, AgentContribution added, CancellationToken cancellationToken) =>
             string.IsNullOrWhiteSpace(asked)
                 ? AgentContractScoreView.Nothing
                 : AgentContractScoreView.Of(
                     await latest.OfAsync(new ApiName(asked), cancellationToken),
-                    await added.HandleAsync(new ReadContributionQuery(new ApiName(asked)), cancellationToken),
+                    await added.OfAsync(new ApiName(asked), cancellationToken),
                     RequestLanguage.Of(request)));
         return api;
     }
