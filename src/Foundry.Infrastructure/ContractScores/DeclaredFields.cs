@@ -65,7 +65,7 @@ internal sealed class DeclaredFields
         foreach (var parameter in (parameters ?? []).Where(parameter => parameter is not (null or OpenApiParameterReference)))
         {
             var schema = parameter.Schema ?? parameter.Content?.Values.FirstOrDefault()?.Schema;
-            Add(string.IsNullOrWhiteSpace(parameter.Description) ? schema?.Description : parameter.Description, schema);
+            Add(NameOf(parameter), string.IsNullOrWhiteSpace(parameter.Description) ? schema?.Description : parameter.Description, schema);
             Schema(schema);
         }
     }
@@ -96,9 +96,9 @@ internal sealed class DeclaredFields
             return;
         }
 
-        foreach (IOpenApiSchema? property in schema.Properties?.Values ?? [])
+        foreach (var (name, property) in schema.Properties ?? new Dictionary<string, IOpenApiSchema>())
         {
-            Add(property?.Description, property);
+            Add(name, property?.Description, property);
         }
 
         Schemas(schema.Properties?.Values);
@@ -107,8 +107,11 @@ internal sealed class DeclaredFields
         Schemas([schema.Items, schema.AdditionalProperties, .. schema.AllOf ?? [], .. schema.AnyOf ?? [], .. schema.OneOf ?? []]);
     }
 
-    private void Add(string? description, IOpenApiSchema? schema) =>
-        found.Add(new ContractField(!string.IsNullOrWhiteSpace(description), Read(schema, ItemsDepth)));
+    /// <summary>The name of a parameter; none for a header or a cookie, whose names follow HTTP and not the contract.</summary>
+    private static string NameOf(IOpenApiParameter parameter) => parameter.In is ParameterLocation.Header or ParameterLocation.Cookie ? string.Empty : parameter.Name ?? string.Empty;
+
+    private void Add(string name, string? description, IOpenApiSchema? schema) =>
+        found.Add(new ContractField(new FieldWording(new FieldName(name), !string.IsNullOrWhiteSpace(description)), Read(schema, ItemsDepth)));
 
     /// <summary>The schema of a field, that of the items of a list down to a depth no real contract reaches: a list of itself has no end.</summary>
     private static FieldSchema Read(IOpenApiSchema? schema, int depth) => new(

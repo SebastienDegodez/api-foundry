@@ -8,14 +8,14 @@ namespace Foundry.Domain.ContractScores;
 public static class ScoringGrid
 {
     /// <summary>The version of the grid a score is kept with.</summary>
-    public const int Version = 2;
+    public const int Version = 3;
 
     private static readonly Criterion PermittedValues = Understand("permitted-values", contract => contract.Use.Exchanges.Fields.Precise());
     private static readonly Criterion DescribedFields = Understand("described-fields", contract => contract.Use.Exchanges.Fields.Described());
     private static readonly Criterion DescribedOperations = Understand("described-operations", contract => contract.Wording.Operations.Described());
     private static readonly Criterion ConformingExamples = Understand("conforming-examples", contract => contract.Use.Exchanges.Contents.Exemplified());
     private static readonly Criterion UniqueIdentifiers = Understand("unique-identifiers", contract => contract.Wording.Operations.Identified());
-    private static readonly Criterion Presentation = Understand("presentation", contract => contract.Wording.Presented());
+    private static readonly Criterion Presentation = Understand("presentation", contract => contract.Wording.Presentation.Told());
 
     private static readonly Criterion DescribedSuccess = Call("described-success", operations => operations.TellSuccess());
     private static readonly Criterion CompleteAddress = new(new("complete-address", CriterionFamily.Call), contract => contract.Use.Calls.Entry.Servers.Complete());
@@ -35,10 +35,27 @@ public static class ScoringGrid
 
     private static readonly Criterion AnnouncedEnd = new(new("announced-end", CriterionFamily.Follow), contract => contract.Use.Calls.Operations.AnnounceTheirEnd());
 
+    private static readonly Criterion PagedLists = Bonus("paged-lists", contract => contract.Use.Calls.Operations.PageTheirLists());
+    private static readonly Criterion DryRun = Bonus("dry-run", contract => contract.Use.Calls.Operations.AllowADryRun());
+    private static readonly Criterion ActingForAPerson = Bonus("acting-for-a-person", contract => contract.Use.Calls.Entry.Schemes.ActForAPerson());
+    private static readonly Criterion ProtectedChanges = Bonus("protected-changes", contract => contract.Use.Calls.Operations.ProtectFromOverwriting());
+    private static readonly Criterion RetryDelay = Bonus("retry-delay", contract => contract.Use.Calls.Operations.TellWhenToRetry());
+    private static readonly Criterion Events = Bonus("events", contract => contract.Wording.Presentation.Gives(ContractExtra.Events));
+    private static readonly Criterion LinkedOperations = Bonus("linked-operations", contract => contract.Use.Calls.Operations.LinkToOthers());
+    private static readonly Criterion CallPace = Bonus("call-pace", contract => contract.Use.Calls.Operations.TellThePace());
+
+    private static readonly Criterion Contact = Bonus("contact", contract => contract.Wording.Presentation.Gives(ContractExtra.Contact));
+    private static readonly Criterion ConsistentNames = Bonus("consistent-names", contract => contract.Use.Exchanges.Fields.NamedAlike());
+    private static readonly Criterion GroupedOperations = Bonus("grouped-operations", contract => contract.Wording.Operations.Grouped());
+    private static readonly Criterion DescribedServers = Bonus("described-servers", contract => contract.Use.Calls.Entry.Servers.Described());
+    private static readonly Criterion ExplainedAccess = Bonus("explained-access", contract => contract.Use.Calls.Entry.Schemes.Explained());
+    private static readonly Criterion Guide = Bonus("guide", contract => contract.Wording.Presentation.Gives(ContractExtra.Guide));
+    private static readonly Criterion Terms = Bonus("terms-of-use", contract => contract.Wording.Presentation.Gives(ContractExtra.Terms));
+
     private static readonly GridLimit BrokenReference = new(new("broken-reference", ReadinessLevel.NotReady), contract => contract.HasBrokenReference);
     private static readonly GridLimit ClearHttp = new(new("clear-http", ReadinessLevel.Basic), contract => !EncryptedCalls.Judge(contract.Declared).IsWhole());
 
-    private static readonly AudienceGrid Agents = new(
+    private static readonly AudienceGrid Agents = new(new(
     [
         new(PermittedValues, 15),
         new(DescribedFields, 15),
@@ -59,9 +76,10 @@ public static class ScoringGrid
         new(EncryptedCalls, 5),
         new(AnnouncedEnd, 5),
     ],
+    [PagedLists, DryRun, ActingForAPerson, ProtectedChanges, RetryDelay, Events, LinkedOperations, CallPace]),
     [BrokenReference, ClearHttp, UnlessWhole(IdempotentCreations), UnlessHalf(StableErrors)]);
 
-    private static readonly AudienceGrid Humans = new(
+    private static readonly AudienceGrid Humans = new(new(
     [
         new(ConformingExamples, 20),
         new(DescribedOperations, 15),
@@ -74,10 +92,11 @@ public static class ScoringGrid
         new(DeclaredAccess, 10),
         new(AnnouncedEnd, 5),
     ],
+    [Contact, ConsistentNames, GroupedOperations, DescribedServers, ExplainedAccess, Guide, Terms]),
     [BrokenReference, ClearHttp, UnlessWhole(DescribedOperations), UnlessHalf(ConformingExamples)]);
 
     private static readonly Dictionary<string, CriterionFamily> Families =
-        Agents.Criteria.Concat(Humans.Criteria).Select(counted => counted.Criterion.Name).Distinct().ToDictionary(name => name.Code, name => name.Family);
+        Agents.Criteria.Names().Concat(Humans.Criteria.Names()).Distinct().ToDictionary(name => name.Code, name => name.Family);
 
     /// <summary>The score of this contract, for the agents and for the humans.</summary>
     public static ContractScore Score(ContractToScore contract) => new(Agents.Score(contract), Humans.Score(contract));
@@ -90,6 +109,8 @@ public static class ScoringGrid
     private static Criterion Call(string code, Func<CallableOperations, Share> judge) => new(new(code, CriterionFamily.Call), contract => judge(contract.Use.Calls.Operations));
 
     private static Criterion Recover(string code, Func<CallableOperations, Share> judge) => new(new(code, CriterionFamily.Recover), contract => judge(contract.Use.Calls.Operations));
+
+    private static Criterion Bonus(string code, Func<DeclaredContract, Share> judge) => new(new(code, CriterionFamily.Bonus), judge);
 
     /// <summary>The best level asks this criterion of every subject the contract holds.</summary>
     private static GridLimit UnlessWhole(Criterion criterion) =>

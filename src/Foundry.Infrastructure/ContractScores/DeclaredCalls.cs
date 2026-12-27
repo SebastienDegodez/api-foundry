@@ -41,13 +41,13 @@ internal sealed partial class DeclaredCalls
         select new PathOperation(path.Key, path.Value, operation.Key.Method, operation.Value);
 
     /// <summary>The addresses of the document, of its paths and of its operations: each may give its own.</summary>
-    private static List<string> Addresses(OpenApiDocument api) =>
+    private static List<ServerAddress> Addresses(OpenApiDocument api) =>
     [
         .. (api.Servers ?? [])
             .Concat(api.Paths.Values.SelectMany(item => item?.Servers ?? []))
             .Concat(OperationsOf(api).SelectMany(found => found.Operation.Servers ?? []))
             .Distinct()
-            .Select(Address)
+            .Select(server => new ServerAddress(Address(server), !string.IsNullOrWhiteSpace(server?.Description)))
             .Distinct(),
     ];
 
@@ -91,7 +91,7 @@ internal sealed partial class DeclaredCalls
         : new AnswerBody([.. MediaTypes.Of(response).Select(Described)]);
 
     private static DescribedBody Described(KeyValuePair<string, IOpenApiMediaType> content) =>
-        new(new MediaType(content.Key), DeclaredFields.SaysNothing(content.Value.Schema) ? null : new BodySchema((content.Value.Schema as OpenApiSchemaReference)?.Reference.Id));
+        new(new MediaType(content.Key), DeclaredFields.SaysNothing(content.Value.Schema) ? null : new BodySchema((content.Value.Schema as OpenApiSchemaReference)?.Reference.Id, content.Value.Schema?.Type?.HasFlag(JsonSchemaType.Array) is true));
 
     [GeneratedRegex(@"\{([^{}]+)\}")]
     private static partial Regex Variable();

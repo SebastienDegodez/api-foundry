@@ -6,11 +6,26 @@ public sealed record ContractToScore(DeclaredContract Declared, bool HasBrokenRe
 /// <summary>What a contract declares that the criteria judge: its words, and how it is used.</summary>
 public sealed record DeclaredContract(ContractWording Wording, ContractUse Use);
 
-/// <summary>The words of a contract: the presentation of the API, none when it gives none, and those of its operations.</summary>
-public sealed record ContractWording(string? Presentation, OperationWordings Operations)
+/// <summary>The words of a contract: the presentation of the API, and those of its operations.</summary>
+public sealed record ContractWording(ContractPresentation Presentation, OperationWordings Operations);
+
+/// <summary>What a contract says of its API as a whole: what the API is for, none when it does not tell, and what else it gives.</summary>
+public sealed record ContractPresentation(string? Purpose, IReadOnlySet<ContractExtra> Extras)
 {
-    /// <summary>Whether the contract presents its API: one subject, met or not.</summary>
-    internal Share Presented() => new(string.IsNullOrWhiteSpace(Presentation) ? 0 : 1, 1);
+    /// <summary>Whether the contract presents its API.</summary>
+    internal Share Told() => Share.Once(!string.IsNullOrWhiteSpace(Purpose));
+
+    /// <summary>Whether it gives this too.</summary>
+    internal Share Gives(ContractExtra extra) => Share.Once(Extras.Contains(extra));
+}
+
+/// <summary>What a contract may give beside its operations: someone to ask, a guide, the terms of use, and the events the API sends by itself.</summary>
+public enum ContractExtra
+{
+    Contact,
+    Guide,
+    Terms,
+    Events,
 }
 
 /// <summary>How a contract is used: what its calls exchange, and how they are made and answered.</summary>

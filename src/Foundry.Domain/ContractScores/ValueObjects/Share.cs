@@ -6,6 +6,9 @@ public sealed record Share(int Met, int Subjects)
     /// <summary>How many of these subjects meet the criterion.</summary>
     public static Share Of<T>(IReadOnlyCollection<T> subjects, Func<T, bool> meets) => new(subjects.Count(meets), subjects.Count);
 
+    /// <summary>One subject, the contract itself, that meets the criterion or not.</summary>
+    internal static Share Once(bool met) => new(met ? 1 : 0, 1);
+
     /// <summary>The same share with these other subjects, none of which meets the criterion.</summary>
     internal Share WithUnmet(int others) => this with { Subjects = Subjects + others };
 

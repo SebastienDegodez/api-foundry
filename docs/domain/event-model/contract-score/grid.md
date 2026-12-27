@@ -109,23 +109,30 @@ What is read:
   written as a reference to a path item are not asked. `additionalProperties: true` says
   nothing of the values.
 
-## Bonuses, not counted yet
+## Bonuses
 
-2 points each when present; their absence costs nothing, and the total stays capped.
+2 points each when present. Their absence costs nothing, and the total never goes beyond the points a contract could earn.
 
-| For the agents | Proof |
+| Bonus for the agents (code) | Given when | Proof |
+| --- | --- | --- |
+| Pages of the lists (`paged-lists`) | every GET that answers a list takes a page, a limit or a cursor | [AIP-158](https://google.aip.dev/158), practice |
+| Dry run of the writes (`dry-run`) | a write takes `dryRun` or `validateOnly` | [AIP-163](https://google.aip.dev/163), practice |
+| Acting for a person (`acting-for-a-person`) | a scheme has the authorization code flow | [RFC 6749](https://www.rfc-editor.org/rfc/rfc6749) |
+| Protection against overwriting (`protected-changes`) | an answer has `ETag`, and a write takes `If-Match` | [RFC 9110, § 13](https://www.rfc-editor.org/rfc/rfc9110.html#section-13) |
+| Delay before trying again (`retry-delay`) | an answer has `Retry-After` | [RFC 6585](https://www.rfc-editor.org/rfc/rfc6585) |
+| Events (`events`) | the contract has webhooks or callbacks | [OpenAPI](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.1.1.md) |
+| Links between operations (`linked-operations`) | an answer has an OpenAPI link | [OpenAPI, Link](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#link-object) |
+| Pace of the calls (`call-pace`) | an answer has a `RateLimit` header | [IETF draft](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/) |
+
+| Bonus for the humans (code), all of them a practice | Given when |
 | --- | --- |
-| Pages of the lists | [AIP-158](https://google.aip.dev/158), practice |
-| Dry run of the writes | [AIP-163](https://google.aip.dev/163), practice |
-| Acting for a person | [RFC 6749](https://www.rfc-editor.org/rfc/rfc6749) |
-| Protection against overwriting (`ETag`, `If-Match`) | [RFC 9110, § 13](https://www.rfc-editor.org/rfc/rfc9110.html#section-13) |
-| Delay before trying again (`Retry-After`) | [RFC 6585](https://www.rfc-editor.org/rfc/rfc6585) |
-| Events (webhooks, callbacks) | [OpenAPI](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.1.1.md) |
-| Links between operations | [OpenAPI, Link](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#link-object) |
-| Pace of the calls (`RateLimit`) | [IETF draft](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/) |
-
-For the humans, all of them a practice: a contact, consistent names, operations in groups, servers described, authentication explained, a link to a
-guide, a licence or terms of use.
+| Contact (`contact`) | `info.contact` has an address or a link; a name alone leads to nobody |
+| Consistent names (`consistent-names`) | the fields and the parameters join their words one way (`claimId`), headers and cookies aside |
+| Operations in groups (`grouped-operations`) | every operation has a tag |
+| Servers described (`described-servers`) | every server has a description |
+| Authentication explained (`explained-access`) | every security scheme has a description |
+| Link to a guide (`guide`) | the document has `externalDocs` |
+| Licence or terms of use (`terms-of-use`) | `info` has a licence or terms of use |
 
 ## Status
 

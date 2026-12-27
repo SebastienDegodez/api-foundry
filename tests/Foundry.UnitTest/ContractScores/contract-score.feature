@@ -10,7 +10,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
     And une passe du catalogue le 2026-12-27 à 10:00
     When Karim, de checkout-team, lit la note de Claims API
-    Then il lit « Agents : 62 / 120 » et « Humains : 56 / 105 »
+    Then il lit « Agents : 62 / 120 » et « Humains : 58 / 105 »
     And la note est celle de la version 1.0, calculée le 2026-12-27 à 10:00
     And il ne lit les points d'aucun critère
 
@@ -37,6 +37,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
       | call-limit             | 0 / 5   |         |
       | declared-access        | 0 / 10  | 0 / 10  |
       | encrypted-calls        | 5 / 5   |         |
+      | consistent-names       |         | +2      |
 
   @AC-03 @happy-path
   Scenario: S3_Des exemples conformes ajoutés au contrat rapportent leurs points à la passe suivante
@@ -45,7 +46,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     And Claims API 1.0 réimportée avec le contrat « claims-api-1.0-with-examples.yaml »
     And une passe du catalogue le 2026-12-27 à 10:10
     When Karim, de checkout-team, lit la note de Claims API
-    Then il lit « Agents : 72 / 120 » et « Humains : 76 / 105 »
+    Then il lit « Agents : 72 / 120 » et « Humains : 78 / 105 »
     And la note est celle de la version 1.0, calculée le 2026-12-27 à 10:10
 
   @AC-01 @happy-path
@@ -77,7 +78,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     And Claims API 1.0 réimportée avec un contrat illisible
     And une passe du catalogue le 2026-12-27 à 10:10
     When Karim, de checkout-team, lit la note de Claims API
-    Then il lit « Agents : 62 / 120 » et « Humains : 56 / 105 »
+    Then il lit « Agents : 62 / 120 » et « Humains : 58 / 105 »
     And la note est celle de la version 1.0, calculée le 2026-12-27 à 10:00
 
   @AC-02 @error-path
@@ -102,7 +103,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     When Karim, de checkout-team, lit la note de Claims API
     Then il ne lit aucune note
     When Lina, de claims-team, lit la note de Claims API
-    Then elle lit « Agents : 62 / 120 » et « Humains : 56 / 105 »
+    Then elle lit « Agents : 62 / 120 » et « Humains : 58 / 105 »
 
   @AC-04 @edge-case
   Scenario: S11_Un contrat seulement proposé, déduit du trafic, n'a pas de note
@@ -117,7 +118,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     And Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
     When une passe du catalogue le 2026-12-27 à 10:00 signale que Broken API n'a pas pu être notée
     And Karim, de checkout-team, lit la note de Claims API
-    Then il lit « Agents : 62 / 120 » et « Humains : 56 / 105 »
+    Then il lit « Agents : 62 / 120 » et « Humains : 58 / 105 »
 
   @AC-04 @edge-case
   Scenario: S13_Une API réimportée comme API d'événements ne montre plus son ancienne note
@@ -133,7 +134,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     Given Claims API 1.0, de claims-team et de sales-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
     And une passe du catalogue le 2026-12-27 à 10:00
     When Nora, de sales-team, lit la note de Claims API
-    Then elle lit les points de 14 critères pour les agents et de 9 pour les humains
+    Then elle lit les points de 14 critères pour les agents et de 10 pour les humains
 
   @AC-03 @edge-case
   Scenario: S15_Une API en lecture seule n'est pas jugée sur ses créations, ses écritures ni ses traitements longs
@@ -160,7 +161,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     And une passe du catalogue le 2026-12-27 à 10:00
     When Karim, de checkout-team, lit la note de Claims API
     Then il lit le statut « basic » à 51 % pour les agents, sans plafond
-    And il lit le statut « basic » à 53 % pour les humains, sans plafond
+    And il lit le statut « basic » à 55 % pour les humains, sans plafond
 
   @AC-01 @happy-path
   Scenario: S17_Un contrat qui dit tout a les meilleurs statuts
@@ -193,3 +194,27 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     When Karim, de checkout-team, lit la note de Quotes API
     Then il lit le statut « basic » à 96 % pour les agents, plafonné par « clear-http »
     And il lit le statut « basic » à 100 % pour les humains, plafonné par « clear-http »
+
+  @AC-01 @happy-path
+  Scenario: S21_Un contact ajouté rapporte 2 points aux humains
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml », avec un contact
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Lina, de claims-team, lit la note de Claims API
+    Then elle lit « Agents : 62 / 120 » et « Humains : 60 / 105 »
+    And elle lit « contact : +2 » pour les humains
+
+  @AC-02 @edge-case
+  Scenario: S22_L'absence d'un bonus ne coûte rien
+    Given Rates API 1.0, de sales-team, importée dans Microcks avec le contrat « rates-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Nora, de sales-team, lit la note de Rates API
+    Then elle lit « Agents : 40 / 70 » et « Humains : 40 / 80 »
+    And elle ne lit aucun bonus
+
+  @AC-03 @edge-case
+  Scenario: S23_Les bonus ne dépassent pas les points possibles
+    Given Quotes API 1.0, de sales-team, importée dans Microcks avec le contrat « quotes-api-1.0.yaml », avec un contact
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Nora, de sales-team, lit la note de Quotes API
+    Then elle lit « Agents : 130 / 130 » et « Humains : 105 / 105 »
+    And elle lit « contact : +2 » pour les humains

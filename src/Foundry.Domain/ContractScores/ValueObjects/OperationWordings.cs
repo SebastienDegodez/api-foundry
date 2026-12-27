@@ -1,7 +1,10 @@
 namespace Foundry.Domain.ContractScores;
 
-/// <summary>The words of an operation: its identifier (<c>operationId</c>) and its text (its summary, else its description); none for each it does not give.</summary>
-public sealed record OperationWording(string? Identifier, string? Text);
+/// <summary>The words of an operation: how it is found, and its text (its summary, else its description), none when it gives none.</summary>
+public sealed record OperationWording(OperationLabel Label, string? Text);
+
+/// <summary>How an operation is found among the others: its identifier (<c>operationId</c>), none when it gives none, and whether it is in a group (<c>tags</c>).</summary>
+public sealed record OperationLabel(string? Identifier, bool Grouped);
 
 /// <summary>The words of the operations of a contract: a word two operations share tells neither from the other.</summary>
 public sealed record OperationWordings(IReadOnlyList<OperationWording> All)
@@ -10,7 +13,10 @@ public sealed record OperationWordings(IReadOnlyList<OperationWording> All)
     internal Share Described() => ToldApart(operation => string.Join(' ', WordsOf(operation.Text ?? string.Empty)));
 
     /// <summary>The operations whose identifier no other operation has.</summary>
-    internal Share Identified() => ToldApart(operation => operation.Identifier?.Trim() ?? string.Empty);
+    internal Share Identified() => ToldApart(operation => operation.Label.Identifier?.Trim() ?? string.Empty);
+
+    /// <summary>The operations put in a group.</summary>
+    internal Share Grouped() => Share.Of(All, operation => operation.Label.Grouped);
 
     private Share ToldApart(Func<OperationWording, string> word)
     {

@@ -57,7 +57,7 @@ public sealed class OpenApiContractReadingsTest
         var fields = Read(Shared).Declared.Use.Exchanges.Fields.All;
 
         Assert.Equal(9, fields.Count);
-        Assert.Equal(2, fields.Count(field => field.Described));
+        Assert.Equal(2, fields.Count(field => field.Wording.Described));
         Assert.Equal(
             ["enum", "maxLength", "properties"],
             fields.Where(field => field.Schema.Items is null).SelectMany(field => field.Schema.Keywords.Names.Where(name => name != "additionalProperties")).Distinct().Order(StringComparer.Ordinal));
@@ -71,7 +71,7 @@ public sealed class OpenApiContractReadingsTest
 
         Assert.Equal(3, read.Declared.Use.Exchanges.Contents.All.Count);
         Assert.Equal(["Read an item", "Change an item"], read.Declared.Wording.Operations.All.Select(operation => operation.Text));
-        Assert.Null(read.Declared.Wording.Presentation);
+        Assert.Null(read.Declared.Wording.Presentation.Purpose);
     }
 
     [Theory]
@@ -150,7 +150,7 @@ public sealed class OpenApiContractReadingsTest
             """);
 
         Assert.Equal([new ContractContent(false)], read.Declared.Use.Exchanges.Contents.All);
-        Assert.False(Assert.Single(read.Declared.Use.Exchanges.Fields.All).Described);
+        Assert.False(Assert.Single(read.Declared.Use.Exchanges.Fields.All).Wording.Described);
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public sealed class OpenApiContractReadingsTest
                 Size: { type: integer, description: How many }
             """).Declared.Use.Exchanges.Fields;
 
-        Assert.Equal([true, false], fields.All.Select(field => field.Described).OrderDescending());
+        Assert.Equal([true, false], fields.All.Select(field => field.Wording.Described).OrderDescending());
         Assert.Equal(1, fields.HiddenContents);
     }
 

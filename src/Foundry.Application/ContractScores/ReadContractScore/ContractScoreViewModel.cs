@@ -39,7 +39,7 @@ public sealed record AudienceScoreViewModel(int Earned, int Possible, int Percen
 
 /// <summary>
 /// The points of a contract on a criterion, named by its code (<c>described-fields</c>), with the family it belongs to
-/// (<c>understand</c>, <c>call</c>, <c>recover</c>, <c>secure</c>, <c>follow</c>).
+/// (<c>understand</c>, <c>call</c>, <c>recover</c>, <c>secure</c>, <c>follow</c>, <c>bonus</c>); a bonus has points earned and none possible.
 /// </summary>
 public sealed record CriterionPointsViewModel(string Criterion, string Family, int Earned, int Possible)
 {
@@ -54,6 +54,7 @@ public sealed record CriterionPointsViewModel(string Criterion, string Family, i
         CriterionFamily.Recover => "recover",
         CriterionFamily.Secure => "secure",
         CriterionFamily.Follow => "follow",
+        CriterionFamily.Bonus => "bonus",
         _ => throw new ArgumentOutOfRangeException(nameof(family), family, null),
     };
 }

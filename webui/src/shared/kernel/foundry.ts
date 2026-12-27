@@ -691,7 +691,8 @@ export type TeamMigrations = {
 // GET /api/portal/apis/{name}/score: the last score of the contract of the API, its version, when it was scored, and its points
 // for the agents and for the humans; the points of each criterion for its owner team only (null for anyone else).
 // Each criterion with the family of the grid it belongs to: what it tells of the contract.
-export type CriterionFamily = 'understand' | 'call' | 'recover' | 'secure' | 'follow';
+// A bonus has points earned and none possible: its absence costs nothing.
+export type CriterionFamily = 'understand' | 'call' | 'recover' | 'secure' | 'follow' | 'bonus';
 export type CriterionPoints = { criterion: string; family: CriterionFamily; earned: number; possible: number };
 // The status for an audience follows the share of the points, in percent, unless a limit of the contract keeps it lower:
 // the reasons are then given, by code.

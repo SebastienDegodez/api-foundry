@@ -103,3 +103,6 @@ never the conformity of an implementation (principle 7).
 | « Agentic native » asks for idempotency and stable errors | none | #974 AC-02 |
 | A broken reference gives « Not ready », and the page says why | none | #974 AC-03 |
 | A server in clear http gives « Basic » at best, and the page says why | none | #974 AC-04 |
+| A bonus given adds its points | none | #975 AC-01 |
+| The absence of a bonus costs nothing | none | #975 AC-02 |
+| The bonuses never go beyond the points possible | none | #975 AC-03 |

@@ -16,6 +16,9 @@ public sealed record CallableOperation(OperationTerms Terms, OperationAnswers An
     /// <summary>Whether calling it twice makes two things: a POST that creates (<c>201</c>) or starts a work (<c>202</c>).</summary>
     internal bool Creates() => Call().Route.Method == "POST" && (Declared().To("201").Any() || Declared().To("202").Any());
 
+    /// <summary>Whether it reads a list: a GET whose success is one, or that gives a part of what it finds.</summary>
+    internal bool Lists() => Call().Route.Method == "GET" && (Call().TakesAPage() || Declared().To("200").Any(answer => answer.Body().IsList()));
+
     /// <summary>
     /// How stable its errors are: 2 when each can be read in the standard format, 1 when they all follow the schema the contract
     /// shares, 0 otherwise and for an operation that tells nothing of its errors.
@@ -83,6 +86,26 @@ public sealed record CallableOperations(IReadOnlyList<CallableOperation> All)
     internal Share AnnounceTheirEnd() => Share.Of(
         [.. All.Where(operation => operation.Standing().Deprecated)],
         operation => operation.Declared().All.Any(answer => answer.Content.Signs.AnnounceTheEnd()));
+
+    /// <summary>Those that read a list, and give it part by part.</summary>
+    internal Share PageTheirLists() => Share.Of([.. All.Where(operation => operation.Lists())], operation => operation.Call().TakesAPage());
+
+    /// <summary>Whether one of them tries a change without making it.</summary>
+    internal Share AllowADryRun() => Share.Once(All.Any(operation => operation.Call().TakesADryRun()));
+
+    /// <summary>Whether a caller reads the version of a resource, and gives it back with a change.</summary>
+    internal Share ProtectFromOverwriting() => Share.Once(OneAnswers(signs => signs.TellTheVersion()) && All.Any(operation => operation.Call().ProtectsFromOverwriting()));
+
+    /// <summary>Whether one of them tells when to try again.</summary>
+    internal Share TellWhenToRetry() => Share.Once(OneAnswers(signs => signs.TellWhenToRetry()));
+
+    /// <summary>Whether one of them links to the next one.</summary>
+    internal Share LinkToOthers() => Share.Once(OneAnswers(signs => signs.HasLinks));
+
+    /// <summary>Whether one of them tells how many calls are left.</summary>
+    internal Share TellThePace() => Share.Once(OneAnswers(signs => signs.TellThePace()));
+
+    private bool OneAnswers(Func<AnswerSigns, bool> tell) => All.SelectMany(operation => operation.Declared().All).Any(answer => tell(answer.Content.Signs));
 
     /// <summary>The schema most errors follow, none when no error names a shared one.</summary>
     private string? SharedErrorSchema() =>

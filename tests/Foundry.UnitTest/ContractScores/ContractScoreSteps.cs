@@ -47,18 +47,19 @@ public sealed class ContractScoreSteps : IDisposable
     public void AnApiOfATeam(string name, string version, string team, string contract) =>
         Import(ApiIdentity.Of(name, version), ApiOwner.Of([new TeamSpaceId(team)]), contract);
 
-    [Given("^(.+ API) (\\S+), de (\\S+), importée dans Microcks avec le contrat « (\\S+) », (sans clé d'idempotence|avec une référence cassée|avec un serveur en http)$")]
-    public void AnApiWithAFault(string name, string version, string team, string contract, string fault)
+    [Given("^(.+ API) (\\S+), de (\\S+), importée dans Microcks avec le contrat « (\\S+) », (sans clé d'idempotence|avec une référence cassée|avec un serveur en http|avec un contact)$")]
+    public void AnApiWithAChange(string name, string version, string team, string contract, string change)
     {
         AnApiOfATeam(name, version, team, contract);
-        var (sound, faulty) = fault switch
+        var (before, after) = change switch
         {
             "sans clé d'idempotence" => ("Idempotency-Key", "X-Trace"),
             "avec une référence cassée" => ("  schemas:\n", "  schemas:\n    Unused: { allOf: [{ $ref: '#/components/schemas/Nowhere' }] }\n"),
+            "avec un contact" => ("info:\n", "info:\n  contact: { email: api@example.test }\n"),
             _ => ("url: https:", "url: http:"),
         };
-        Assert.Contains(sound, held[ApiIdentity.Of(name, version)], StringComparison.Ordinal);
-        held[ApiIdentity.Of(name, version)] = held[ApiIdentity.Of(name, version)].Replace(sound, faulty, StringComparison.Ordinal);
+        Assert.Contains(before, held[ApiIdentity.Of(name, version)], StringComparison.Ordinal);
+        held[ApiIdentity.Of(name, version)] = held[ApiIdentity.Of(name, version)].Replace(before, after, StringComparison.Ordinal);
     }
 
     [Given(@"^(.+ API) (\S+), sans équipe, importée dans Microcks avec le contrat « (\S+) »$")]
@@ -166,6 +167,14 @@ public sealed class ContractScoreSteps : IDisposable
     [Then(@"^elle lit les points de (\d+) critères pour les agents et de (\d+) pour les humains$")]
     public void AsManyCriteria(int agents, int humans) => Assert.Equal((agents, humans), (Read.Agents.Criteria?.Count, Read.Humans.Criteria?.Count));
 
+    [Then(@"^elle lit « (\S+) : \+2 » pour les humains$")]
+    public void ABonus(string criterion) =>
+        Assert.Equal(("bonus", 2, 0), (Read.Humans.Criteria ?? []).Where(line => line.Criterion == criterion).Select(line => (line.Family, line.Earned, line.Possible)).Single());
+
+    [Then("^elle ne lit aucun bonus$")]
+    public void NoBonus() =>
+        Assert.DoesNotContain([.. Read.Agents.Criteria ?? [], .. Read.Humans.Criteria ?? []], line => line.Family == "bonus");
+
     [Then("^(?:il|elle) ne lit aucune note$")]
     public void NoScore() => Assert.Null(read);
 
@@ -196,7 +205,7 @@ public sealed class ContractScoreSteps : IDisposable
         table.Rows.Where(row => row[audience].Length > 0).Select(row => row["critère"] + " " + row[audience]);
 
     private static IEnumerable<string> Lines(AudienceScoreViewModel score) =>
-        (score.Criteria ?? []).Select(line => $"{line.Criterion} {line.Earned} / {line.Possible}");
+        (score.Criteria ?? []).Select(line => line.Possible == 0 ? $"{line.Criterion} +{line.Earned}" : $"{line.Criterion} {line.Earned} / {line.Possible}");
 
     private static DateTimeOffset At(string day, string time) =>
         DateTimeOffset.ParseExact(day + " " + time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);

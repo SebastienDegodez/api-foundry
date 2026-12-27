@@ -24,7 +24,9 @@ internal static class DeclaredAccess
     }
 
     private static AccessScheme Scheme(IOpenApiSecurityScheme scheme) =>
-        new(scheme.Type is SecuritySchemeType.ApiKey && scheme.In is ParameterLocation.Query ? "query" : null, [.. Flows(scheme.Flows)]);
+        new(
+        new AccessMechanism(scheme.Type is SecuritySchemeType.ApiKey && scheme.In is ParameterLocation.Query ? "query" : null, [.. Flows(scheme.Flows)]),
+        !string.IsNullOrWhiteSpace(scheme.Description));
 
     private static IEnumerable<string> Flows(OpenApiOAuthFlows? flows)
     {

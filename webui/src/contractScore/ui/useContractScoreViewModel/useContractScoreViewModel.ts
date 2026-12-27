@@ -54,8 +54,13 @@ export function useContractScoreViewModel({ api, name, labels }: ContractScoreVi
     limits: limits.map(reason => label(`ui.score.limit.${reason}`)),
     width: `${percent}%`
   });
-  const points = (counted: CriterionPoints | null) =>
-    (counted ? label('ui.score.points', counted.earned, counted.possible) : label('ui.score.notCounted'));
+  // « 11 / 15 »; « +2 » for a bonus.
+  const points = (counted: CriterionPoints | null) => {
+    if (!counted) {
+      return label('ui.score.notCounted');
+    }
+    return counted.family === 'bonus' ? label('ui.score.bonus', counted.earned) : label('ui.score.points', counted.earned, counted.possible);
+  };
   return {
     label,
     score: read && {

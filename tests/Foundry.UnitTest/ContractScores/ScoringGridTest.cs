@@ -41,7 +41,7 @@ public sealed class ScoringGridTest
     [Fact]
     public void A_content_without_schema_counts_as_a_field_that_tells_nothing()
     {
-        var contract = Contract(new ContractFields([new ContractField(true, Schema("integer", ""))], 1), [new ContractContent(false), new ContractContent(false)]);
+        var contract = Contract(new ContractFields([new ContractField(new(new("size"), true), Schema("integer", ""))], 1), [new ContractContent(false), new ContractContent(false)]);
 
         Assert.Equal(7, Earned(Precise, contract));
     }
@@ -49,7 +49,7 @@ public sealed class ScoringGridTest
     [Fact]
     public void Two_operations_told_with_the_same_words_are_not_told_apart()
     {
-        var contract = Worded(new("readA", "Read a claim."), new("readB", "read  a CLAIM"), new("close", "Close a claim"), new("other", " - "));
+        var contract = Worded(new(new("readA", false), "Read a claim."), new(new("readB", false), "read  a CLAIM"), new(new("close", false), "Close a claim"), new(new("other", false), " - "));
 
         Assert.Equal((2, 5), (Earned("described-operations", contract), Earned("unique-identifiers", contract)));
     }
@@ -57,7 +57,7 @@ public sealed class ScoringGridTest
     [Fact]
     public void Two_operations_of_the_same_identifier_or_of_none_are_not_identified()
     {
-        var contract = Worded(new("read", "Read"), new(" read ", "Close"), new(null, "Open"), new("", "Send"), new("list", "List"));
+        var contract = Worded(new(new("read", false), "Read"), new(new(" read ", false), "Close"), new(new(null, false), "Open"), new(new("", false), "Send"), new(new("list", false), "List"));
 
         Assert.Equal(1, Earned("unique-identifiers", contract));
     }
@@ -65,7 +65,7 @@ public sealed class ScoringGridTest
     [Fact]
     public void A_criterion_without_anything_to_judge_leaves_the_total()
     {
-        var score = ScoringGrid.Score(Worded(new OperationWording("ping", "Ping")));
+        var score = ScoringGrid.Score(Worded(new OperationWording(new("ping", false), "Ping")));
 
         Assert.Equal((new Points(15, 20), new Points(15, 25)), (score.Agents.Total(), score.Humans.Total()));
         Assert.Equal(["described-operations", "unique-identifiers", "complete-address"], score.Agents.Criteria.Select(points => points.Criterion));
@@ -77,7 +77,7 @@ public sealed class ScoringGridTest
     [InlineData(null, 0)]
     public void An_API_is_presented_or_not(string? presentation, int points)
     {
-        var contract = Declaring(new ContractWording(presentation, new OperationWordings([])), Use(new ContractFields([]), []));
+        var contract = Declaring(new ContractWording(Presented(presentation), new OperationWordings([])), Use(new ContractFields([]), []));
 
         Assert.Equal(new Points(points, 10), ScoringGrid.Score(contract).Humans.Total());
     }
@@ -91,7 +91,7 @@ public sealed class ScoringGridTest
     [InlineData(10, ReadinessLevel.Best)]
     public void The_level_follows_the_share_of_the_points(int described, ReadinessLevel level)
     {
-        var score = ScoringGrid.Score(Declaring(new ContractWording("Quotes", new OperationWordings(Operations(described))), Use(new ContractFields([]), [])));
+        var score = ScoringGrid.Score(Declaring(new ContractWording(Presented("Quotes"), new OperationWordings(Operations(described))), Use(new ContractFields([]), [])));
 
         Assert.Equal(level, score.Humans.Readiness.Level);
     }
@@ -109,19 +109,21 @@ public sealed class ScoringGridTest
     public void The_share_of_nothing_is_none() => Assert.Equal(0, Points.None.Percent());
 
     private static IReadOnlyList<OperationWording> Operations(int described) =>
-        [.. Enumerable.Range(0, 10).Select(index => new OperationWording("op" + index, index < described ? "Quote " + index : null))];
+        [.. Enumerable.Range(0, 10).Select(index => new OperationWording(new("op" + index, false), index < described ? "Quote " + index : null))];
+
+    private static ContractPresentation Presented(string? purpose) => new(purpose, new HashSet<ContractExtra>());
 
     private static FieldSchema Schema(string? type, string keyword) => new(Keywords(type, keyword), null);
 
     private static SchemaKeywords Keywords(string? type, string keyword) => new(type, new HashSet<string>(keyword.Length == 0 ? [] : [keyword]));
 
-    private static ContractToScore Fields(params FieldSchema[] schemas) => Contract(new ContractFields([.. schemas.Select(schema => new ContractField(false, schema))]), []);
+    private static ContractToScore Fields(params FieldSchema[] schemas) => Contract(new ContractFields([.. schemas.Select(schema => new ContractField(new(new("size"), false), schema))]), []);
 
     private static ContractToScore Worded(params OperationWording[] operations) =>
-        Declaring(new ContractWording(null, new OperationWordings(operations)), Use(new ContractFields([]), []));
+        Declaring(new ContractWording(Presented(null), new OperationWordings(operations)), Use(new ContractFields([]), []));
 
     private static ContractToScore Contract(ContractFields fields, IReadOnlyList<ContractContent> contents) =>
-        Declaring(new ContractWording(null, new OperationWordings([])), Use(fields, contents));
+        Declaring(new ContractWording(Presented(null), new OperationWordings([])), Use(fields, contents));
 
     private static ContractToScore Declaring(ContractWording wording, ContractUse use) => new(new DeclaredContract(wording, use), HasBrokenReference: false);
 

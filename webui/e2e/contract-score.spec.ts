@@ -41,7 +41,7 @@ test.describe('the points of a contract', () => {
   test("S2_Lina, de l'équipe propriétaire, lit les points de chaque critère (AC-02)", async ({ page }) => {
     await openQualityOf(page, 'acme-payments');
 
-    await expect(points(page).getByRole('listitem')).toHaveText(['Agents: 62 / 120Basic · 51%', 'Humans: 56 / 105Basic · 53%']);
+    await expect(points(page).getByRole('listitem')).toHaveText(['Agents: 62 / 120Basic · 51%', 'Humans: 60 / 105Basic · 57%']);
     await expect(points(page).getByRole('table', { name: 'Points of each criterion' }).getByRole('row')).toHaveText([
       /Criterion\s*Agents\s*Humans/,
       'Understand',
@@ -63,7 +63,10 @@ test.describe('the points of a contract', () => {
       /Call limit announced\s*0 \/ 5\s*not counted/,
       'Act safely',
       /Authentication declared\s*0 \/ 10\s*0 \/ 10/,
-      /Encrypted connection\s*5 \/ 5\s*not counted/
+      /Encrypted connection\s*5 \/ 5\s*not counted/,
+      'Bonuses',
+      /Contact\s*not counted\s*\+2/,
+      /Consistent names\s*not counted\s*\+2/
     ]);
     await page.screenshot({ path: 'e2e-captures/contract-score-criteria-light.png', fullPage: true });
     await page.locator('#theme').click();

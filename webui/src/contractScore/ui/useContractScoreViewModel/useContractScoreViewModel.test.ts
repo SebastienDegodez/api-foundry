@@ -16,6 +16,9 @@ const labels = {
   'ui.score.limit.clear-http': 'Un serveur est en http.',
   'ui.score.scored': 'Version {0}, notée le {1}',
   'ui.score.points': '{0} / {1}',
+  'ui.score.bonus': '+{0}',
+  'ui.score.criterion.contact': 'Contact',
+  'ui.score.family.bonus': 'Bonus',
   'ui.score.notCounted': 'non compté',
   'ui.score.criterion.described-fields': 'Champs et paramètres décrits',
   'ui.score.criterion.presentation': 'API présentée',
@@ -85,6 +88,15 @@ describe('useContractScoreViewModel', () => {
     hook.rerender({ api: fakeFoundryApi(), name: 'orders-events', labels });
     await act(async () => answerLate(totals));
     expect(hook.result.current.score).toBeNull();
+    hook.unmount();
+  });
+
+  it('writes the points a bonus adds, without any possible ones', async () => {
+    const hook = setup(async () => ({ ...detailed, humans: { ...totals.humans, criteria: [{ criterion: 'contact', family: 'bonus', earned: 2, possible: 0 }] } }));
+    await waitFor(() => expect(hook.result.current.score).not.toBeNull());
+    expect(hook.result.current.score?.families.at(-1)).toEqual({
+      family: 'bonus', name: 'Bonus', criteria: [{ criterion: 'contact', name: 'Contact', agents: 'non compté', humans: '+2' }]
+    });
     hook.unmount();
   });
 });

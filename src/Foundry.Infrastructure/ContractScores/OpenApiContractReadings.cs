@@ -12,7 +12,7 @@ namespace Foundry.Infrastructure.ContractScores;
 /// Reads what the score of a contract judges in an OpenAPI 3.x document (Anti-Corruption Layer), behind
 /// <see cref="ContractGuard"/> as every contract: the words of its operations, its fields and parameters
 /// (<see cref="DeclaredFields"/>), the examples of the requests and responses of its operations
-/// (<see cref="DeclaredExamples"/>), and how they are called and answered (<see cref="DeclaredCalls"/>). The errors an
+/// (<see cref="DeclaredExamples"/>), what it gives beside them (<see cref="DeclaredExtras"/>), and how they are called and answered (<see cref="DeclaredCalls"/>). The errors an
 /// operation is expected to declare and the broken references are published by Contract governance, so that the audit and the
 /// score find the same ones; no rule a team chose is read. No criterion is applied here.
 /// </summary>
@@ -39,12 +39,12 @@ internal sealed class OpenApiContractReadings(IContractExpectations expectations
     {
         var operations = DeclaredCalls.OperationsOf(api).Select(found => found.Operation).ToList();
         return new DeclaredContract(
-            new ContractWording(api.Info.Description, new OperationWordings([.. operations.Select(Wording)])),
+            new ContractWording(new ContractPresentation(api.Info.Description, DeclaredExtras.Of(api, operations)), new OperationWordings([.. operations.Select(Wording)])),
             new ContractUse(
                 new ContractExchanges(DeclaredFields.Of(api), new ContractContents(DeclaredExamples.Of(api, operations, cancellationToken))),
                 DeclaredCalls.Of(api, expectedErrors)));
     }
 
     private static OperationWording Wording(OpenApiOperation operation) =>
-        new(operation.OperationId, string.IsNullOrWhiteSpace(operation.Summary) ? operation.Description : operation.Summary);
+        new(new OperationLabel(operation.OperationId, operation.Tags?.Count > 0), string.IsNullOrWhiteSpace(operation.Summary) ? operation.Description : operation.Summary);
 }
