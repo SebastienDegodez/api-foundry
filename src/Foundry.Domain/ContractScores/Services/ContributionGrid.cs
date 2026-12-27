@@ -6,7 +6,7 @@ namespace Foundry.Domain.ContractScores;
 /// </summary>
 public static class ContributionGrid
 {
-    private static readonly GridNeed[] Needs =
+    private static GridNeed[] Needs =>
     [
         new(new Need("mock", api => api.Contract.Operations.Mocked), 10),
         new(new Need("reviewed-examples", api => api.Contract.Operations.Reviewed), 10),
