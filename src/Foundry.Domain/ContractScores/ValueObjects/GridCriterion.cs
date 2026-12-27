@@ -5,5 +5,5 @@ public sealed record GridCriterion(Criterion Criterion, int Worth)
 {
     /// <summary>The points this contract earns on it; none when the contract holds nothing it judges.</summary>
     internal IEnumerable<CriterionPoints> PointsOf(DeclaredContract contract) =>
-        Criterion.Judge(contract) is var share && share.HasSubject() ? [new CriterionPoints(Criterion.Name.Code, share.Of(Worth))] : [];
+        Criterion.Judge(contract).Share is var share && share.HasSubject() ? [new CriterionPoints(Criterion.Name.Code, share.Of(Worth))] : [];
 }

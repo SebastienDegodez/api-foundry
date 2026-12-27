@@ -1,8 +1,10 @@
 namespace Foundry.Domain.ContractScores;
 
 /// <summary>An operation of a contract: on which terms it is called, and what it answers.</summary>
-public sealed record CallableOperation(OperationTerms Terms, OperationAnswers Answers)
+public sealed record CallableOperation(OperationTerms Terms, OperationAnswers Answers) : IPlaced
 {
+    public ContractPlace Place => Call().Route.Place();
+
     internal OperationCall Call() => Terms.Call;
 
     internal OperationStanding Standing() => Terms.Standing;
@@ -48,62 +50,72 @@ internal static class StableErrors
 public sealed record CallableOperations(IReadOnlyList<CallableOperation> All)
 {
     /// <summary>Those that tell what they answer when all goes well.</summary>
-    internal Share TellSuccess() => Share.Of(All, operation => operation.TellsSuccess());
+    internal Judgement TellSuccess() => Judgement.Of(All, operation => operation.TellsSuccess());
 
     /// <summary>Those that use their method as HTTP defines it.</summary>
-    internal Share KeepToTheirMethod() => Share.Of(All, operation => operation.Call().KeepsToItsMethod());
+    internal Judgement KeepToTheirMethod() => Judgement.Of(All, operation => operation.Call().KeepsToItsMethod());
 
     /// <summary>Those whose path names resources alone, no action.</summary>
-    internal Share NameResources() => Share.Of(All, operation => operation.Call().Route.NamesResources());
+    internal Judgement NameResources() => Judgement.Of(All, operation => operation.Call().Route.NamesResources());
 
     /// <summary>Those an error is expected of, and that declare each.</summary>
-    internal Share TellExpectedErrors() =>
-        Share.Of([.. All.Where(operation => operation.Answers.ExpectedErrors.Count > 0)], operation => operation.Answers.TellExpectedErrors());
+    internal Judgement TellExpectedErrors() =>
+        Judgement.Of([.. All.Where(operation => operation.Answers.ExpectedErrors.Count > 0)], operation => operation.Answers.TellExpectedErrors());
 
     /// <summary>How stable their errors are: a caller reads them all the same way.</summary>
-    internal Share KeepErrorsStable()
+    internal Judgement KeepErrorsStable()
     {
         var shared = SharedErrorSchema();
-        return new Share(All.Sum(operation => operation.StabilityOfErrors(shared)), All.Count * StableErrors.Standard);
+        var stability = All.Select(operation => (Operation: operation, Worth: operation.StabilityOfErrors(shared))).ToList();
+        return new Judgement(
+            new Share(stability.Sum(judged => judged.Worth), All.Count * StableErrors.Standard),
+            [.. stability.Where(judged => judged.Worth < StableErrors.Standard).Select(judged => judged.Operation.Place)]);
     }
 
     /// <summary>Those that create, and may be tried again without creating twice.</summary>
-    internal Share AllowRetries() => Share.Of([.. All.Where(operation => operation.Creates())], operation => operation.Call().TakesAnIdempotencyKey());
+    internal Judgement AllowRetries() => Judgement.Of([.. All.Where(operation => operation.Creates())], operation => operation.Call().TakesAnIdempotencyKey());
 
     /// <summary>Those that change something, and tell that the calls are limited.</summary>
-    internal Share TellTheirLimit() => Share.Of([.. All.Where(operation => operation.Call().Route.Changes())], operation => operation.Declared().Answer("429"));
+    internal Judgement TellTheirLimit() => Judgement.Of([.. All.Where(operation => operation.Call().Route.Changes())], operation => operation.Declared().Answer("429"));
 
     /// <summary>Those that answer before the work is done (<c>202</c>), and tell where to follow it.</summary>
-    internal Share LetFollow() => Share.Of([.. All.SelectMany(operation => operation.Declared().To("202"))], accepted => accepted.Content.Signs.LeadOn());
+    internal Judgement LetFollow() => Judgement.Of(
+        [.. All.Where(operation => operation.Declared().To("202").Any())],
+        operation => operation.Declared().To("202").All(accepted => accepted.Content.Signs.LeadOn()));
 
     /// <summary>Those whose access is told.</summary>
-    internal Share TellTheirAccess() => Share.Of(All, operation => operation.Standing().Access.Told);
+    internal Judgement TellTheirAccess() => Judgement.Of(All, operation => operation.Standing().Access.Told);
 
     /// <summary>Those OAuth protects, and that name the right they need: a token then holds no more.</summary>
-    internal Share NameTheirRight() => Share.Of([.. All.Select(operation => operation.Standing().Access.Rights).OfType<IReadOnlyList<string>>()], rights => rights.Count > 0);
+    internal Judgement NameTheirRight() => Judgement.Of(
+        [.. All.Where(operation => operation.Standing().Access.Rights is not null)],
+        operation => operation.Standing().Access.Rights is { Count: > 0 });
 
     /// <summary>The deprecated ones, and that tell when they stop.</summary>
-    internal Share AnnounceTheirEnd() => Share.Of(
+    internal Judgement AnnounceTheirEnd() => Judgement.Of(
         [.. All.Where(operation => operation.Standing().Deprecated)],
         operation => operation.Declared().All.Any(answer => answer.Content.Signs.AnnounceTheEnd()));
 
     /// <summary>Those that read a list, and give it part by part.</summary>
-    internal Share PageTheirLists() => Share.Of([.. All.Where(operation => operation.Lists())], operation => operation.Call().TakesAPage());
+    internal Judgement PageTheirLists() => Judgement.Of([.. All.Where(operation => operation.Lists())], operation => operation.Call().TakesAPage());
 
     /// <summary>Whether one of them tries a change without making it.</summary>
-    internal Share AllowADryRun() => Share.Once(All.Any(operation => operation.Call().TakesADryRun()));
+    internal Judgement AllowADryRun() => OnceSomethingChanges(All.Any(operation => operation.Call().TakesADryRun()));
 
     /// <summary>Whether a caller reads the version of a resource, and gives it back with a change.</summary>
-    internal Share ProtectFromOverwriting() => Share.Once(OneAnswers(signs => signs.TellTheVersion()) && All.Any(operation => operation.Call().ProtectsFromOverwriting()));
+    internal Judgement ProtectFromOverwriting() => OnceSomethingChanges(OneAnswers(signs => signs.TellTheVersion()) && All.Any(operation => operation.Call().ProtectsFromOverwriting()));
 
     /// <summary>Whether one of them tells when to try again.</summary>
-    internal Share TellWhenToRetry() => Share.Once(OneAnswers(signs => signs.TellWhenToRetry()));
+    internal Judgement TellWhenToRetry() => Judgement.Once(OneAnswers(signs => signs.TellWhenToRetry()));
 
     /// <summary>Whether one of them links to the next one.</summary>
-    internal Share LinkToOthers() => Share.Once(OneAnswers(signs => signs.HasLinks));
+    internal Judgement LinkToOthers() => Judgement.Once(OneAnswers(signs => signs.HasLinks));
 
     /// <summary>Whether one of them tells how many calls are left.</summary>
-    internal Share TellThePace() => Share.Once(OneAnswers(signs => signs.TellThePace()));
+    internal Judgement TellThePace() => Judgement.Once(OneAnswers(signs => signs.TellThePace()));
+
+    /// <summary>Whether the contract does this, when one of its operations changes something; nothing to judge in an API that only reads.</summary>
+    private Judgement OnceSomethingChanges(bool met) => All.Any(operation => operation.Call().Route.Changes()) ? Judgement.Once(met) : Judgement.Nothing;
 
     private bool OneAnswers(Func<AnswerSigns, bool> tell) => All.SelectMany(operation => operation.Declared().All).Any(answer => tell(answer.Content.Signs));
 

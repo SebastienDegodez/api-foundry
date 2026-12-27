@@ -70,7 +70,7 @@ public sealed class OpenApiContractReadingsTest
         var read = Read(Shared);
 
         Assert.Equal(3, read.Declared.Use.Exchanges.Contents.All.Count);
-        Assert.Equal(["Read an item", "Change an item"], read.Declared.Wording.Operations.All.Select(operation => operation.Text));
+        Assert.Equal(["Read an item", "Change an item"], read.Declared.Wording.Operations.All.Select(operation => operation.Words.Text));
         Assert.Null(read.Declared.Wording.Presentation.Purpose);
     }
 
@@ -110,7 +110,7 @@ public sealed class OpenApiContractReadingsTest
                     '200': { description: Items, content: { {{content}} } }
             """);
 
-        Assert.Equal([new ContractContent(example)], read.Declared.Use.Exchanges.Contents.All);
+        Assert.Equal([example], read.Declared.Use.Exchanges.Contents.All.Select(content => content.HasConformingExample));
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public sealed class OpenApiContractReadingsTest
                 Item: { type: object, required: [id, at, name], properties: { id: { $ref: '#/components/schemas/Id' }, at: { type: string, readOnly: true }, name: { type: string } } }
             """);
 
-        Assert.Equal([new ContractContent(true), new ContractContent(false)], read.Declared.Use.Exchanges.Contents.All);
+        Assert.Equal([true, false], read.Declared.Use.Exchanges.Contents.All.Select(content => content.HasConformingExample));
     }
 
     // Each of these is a contract the catalogue keeps: none may stop the pass.
@@ -149,7 +149,7 @@ public sealed class OpenApiContractReadingsTest
             components: { parameters: { Empty: }, responses: { Empty: }, requestBodies: { Empty: }, schemas: { Empty: } }
             """);
 
-        Assert.Equal([new ContractContent(false)], read.Declared.Use.Exchanges.Contents.All);
+        Assert.Equal([false], read.Declared.Use.Exchanges.Contents.All.Select(content => content.HasConformingExample));
         Assert.False(Assert.Single(read.Declared.Use.Exchanges.Fields.All).Wording.Described);
     }
 
@@ -177,7 +177,7 @@ public sealed class OpenApiContractReadingsTest
             """).Declared.Use.Exchanges.Fields;
 
         Assert.Equal([true, false], fields.All.Select(field => field.Wording.Described).OrderDescending());
-        Assert.Equal(1, fields.HiddenContents);
+        Assert.Single(fields.HiddenContents);
     }
 
     [Theory]

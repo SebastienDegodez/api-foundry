@@ -68,7 +68,7 @@ internal sealed partial class DeclaredCalls
 
         return new CallableOperation(
             new OperationTerms(new OperationCall(new OperationRoute(found.Method, found.Path), known.Input), known.Standing),
-            new OperationAnswers(known.Answers, expectedErrors.GetValueOrDefault(new OperationKey(found.Method + " " + found.Path).Value, [])));
+            new OperationAnswers(known.Answers, expectedErrors.GetValueOrDefault(new OperationKey(found.Name).Value, [])));
     }
 
     private ReadOperation Read(PathOperation found)
@@ -101,4 +101,8 @@ internal sealed partial class DeclaredCalls
 }
 
 /// <summary>An operation where the contract declares it.</summary>
-internal sealed record PathOperation(string Path, IOpenApiPathItem Item, string Method, OpenApiOperation Operation);
+internal sealed record PathOperation(string Path, IOpenApiPathItem Item, string Method, OpenApiOperation Operation)
+{
+    /// <summary>As a person names it: <c>POST /claims</c>.</summary>
+    internal string Name => Method + " " + Path;
+}

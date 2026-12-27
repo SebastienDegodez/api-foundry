@@ -7,7 +7,7 @@ namespace Foundry.Infrastructure.ContractScores;
 internal static class DeclaredAccess
 {
     internal static AccessSchemes SchemesOf(OpenApiDocument api) =>
-        new([.. (api.Components?.SecuritySchemes?.Values ?? []).OfType<IOpenApiSecurityScheme>().Select(Scheme)]);
+        new([.. (api.Components?.SecuritySchemes ?? new Dictionary<string, IOpenApiSecurityScheme>()).Where(scheme => scheme.Value is not null).Select(scheme => Scheme(scheme.Key, scheme.Value))]);
 
     /// <summary>
     /// The requirements of the operation, else those of the document. They tell its access when each scheme they name is
@@ -23,10 +23,9 @@ internal static class DeclaredAccess
             protectedByOAuth.Count > 0 ? [.. protectedByOAuth.SelectMany(scheme => scheme.Value)] : null);
     }
 
-    private static AccessScheme Scheme(IOpenApiSecurityScheme scheme) =>
-        new(
-        new AccessMechanism(scheme.Type is SecuritySchemeType.ApiKey && scheme.In is ParameterLocation.Query ? "query" : null, [.. Flows(scheme.Flows)]),
-        !string.IsNullOrWhiteSpace(scheme.Description));
+    private static AccessScheme Scheme(string name, IOpenApiSecurityScheme scheme) => new(
+        new SchemeWording(name, !string.IsNullOrWhiteSpace(scheme.Description)),
+        new AccessMechanism(scheme.Type is SecuritySchemeType.ApiKey && scheme.In is ParameterLocation.Query ? "query" : null, [.. Flows(scheme.Flows)]));
 
     private static IEnumerable<string> Flows(OpenApiOAuthFlows? flows)
     {

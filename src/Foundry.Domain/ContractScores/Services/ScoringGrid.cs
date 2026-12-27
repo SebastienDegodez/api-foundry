@@ -53,7 +53,7 @@ public static class ScoringGrid
     private static readonly Criterion Terms = Bonus("terms-of-use", contract => contract.Wording.Presentation.Gives(ContractExtra.Terms));
 
     private static readonly GridLimit BrokenReference = new(new("broken-reference", ReadinessLevel.NotReady), contract => contract.HasBrokenReference);
-    private static readonly GridLimit ClearHttp = new(new("clear-http", ReadinessLevel.Basic), contract => !EncryptedCalls.Judge(contract.Declared).IsWhole());
+    private static readonly GridLimit ClearHttp = new(new("clear-http", ReadinessLevel.Basic), contract => !EncryptedCalls.Judge(contract.Declared).Share.IsWhole());
 
     private static readonly AudienceGrid Agents = new(new(
     [
@@ -95,28 +95,49 @@ public static class ScoringGrid
     [Contact, ConsistentNames, GroupedOperations, DescribedServers, ExplainedAccess, Guide, Terms]),
     [BrokenReference, ClearHttp, UnlessWhole(DescribedOperations), UnlessHalf(ConformingExamples)]);
 
-    private static readonly Dictionary<string, CriterionFamily> Families =
-        Agents.Criteria.Names().Concat(Humans.Criteria.Names()).Distinct().ToDictionary(name => name.Code, name => name.Family);
+    private static readonly IReadOnlyList<Criterion> All = [.. Agents.Criteria.All().Concat(Humans.Criteria.All()).Distinct()];
+
+    private static readonly Dictionary<string, CriterionFamily> Families = All.ToDictionary(criterion => criterion.Name.Code, criterion => criterion.Name.Family);
 
     /// <summary>The score of this contract, for the agents and for the humans.</summary>
     public static ContractScore Score(ContractToScore contract) => new(Agents.Score(contract), Humans.Score(contract));
 
+    /// <summary>
+    /// The score of this contract, and what to do to improve it: each criterion that finds something lacking, with the points it
+    /// brings alone, the ones that bring the most first and, for as many points, those with the fewest places to correct. A criterion with nothing to judge, or that brings nothing, is left out.
+    /// </summary>
+    public static ContractAppraisal Appraise(ContractToScore contract)
+    {
+        var score = Score(contract);
+        return new ContractAppraisal(score,
+        [
+            .. from criterion in All
+               let judgement = criterion.Judge(contract.Declared)
+               where judgement.LacksSomething()
+               let gain = new PointsToGain(Agents.GainOn(criterion, score.Agents), Humans.GainOn(criterion, score.Humans))
+               where gain.Total() > 0
+               let places = LackingPlaces.Of(judgement.Unmet)
+               orderby gain.Total() descending, places.Count
+               select new Improvement(new Lack(criterion.Name.Code, places), gain),
+        ]);
+    }
+
     /// <summary>The family of the criterion of this code; none for a code the grid in force does not hold.</summary>
     public static CriterionFamily? FamilyOf(string code) => Families.TryGetValue(code, out var family) ? family : null;
 
-    private static Criterion Understand(string code, Func<DeclaredContract, Share> judge) => new(new(code, CriterionFamily.Understand), judge);
+    private static Criterion Understand(string code, Func<DeclaredContract, Judgement> judge) => new(new(code, CriterionFamily.Understand), judge);
 
-    private static Criterion Call(string code, Func<CallableOperations, Share> judge) => new(new(code, CriterionFamily.Call), contract => judge(contract.Use.Calls.Operations));
+    private static Criterion Call(string code, Func<CallableOperations, Judgement> judge) => new(new(code, CriterionFamily.Call), contract => judge(contract.Use.Calls.Operations));
 
-    private static Criterion Recover(string code, Func<CallableOperations, Share> judge) => new(new(code, CriterionFamily.Recover), contract => judge(contract.Use.Calls.Operations));
+    private static Criterion Recover(string code, Func<CallableOperations, Judgement> judge) => new(new(code, CriterionFamily.Recover), contract => judge(contract.Use.Calls.Operations));
 
-    private static Criterion Bonus(string code, Func<DeclaredContract, Share> judge) => new(new(code, CriterionFamily.Bonus), judge);
+    private static Criterion Bonus(string code, Func<DeclaredContract, Judgement> judge) => new(new(code, CriterionFamily.Bonus), judge);
 
     /// <summary>The best level asks this criterion of every subject the contract holds.</summary>
     private static GridLimit UnlessWhole(Criterion criterion) =>
-        new(new(criterion.Name.Code, ReadinessLevel.Ready), contract => !criterion.Judge(contract.Declared).IsWhole());
+        new(new(criterion.Name.Code, ReadinessLevel.Ready), contract => !criterion.Judge(contract.Declared).Share.IsWhole());
 
     /// <summary>The best level asks this criterion of half of the subjects the contract holds.</summary>
     private static GridLimit UnlessHalf(Criterion criterion) =>
-        new(new(criterion.Name.Code, ReadinessLevel.Ready), contract => !criterion.Judge(contract.Declared).IsHalf());
+        new(new(criterion.Name.Code, ReadinessLevel.Ready), contract => !criterion.Judge(contract.Declared).Share.IsHalf());
 }

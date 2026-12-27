@@ -37,14 +37,19 @@ internal sealed class OpenApiContractReadings(IContractExpectations expectations
 
     private static DeclaredContract Read(OpenApiDocument api, IReadOnlyDictionary<string, IReadOnlyList<string>> expectedErrors, CancellationToken cancellationToken)
     {
-        var operations = DeclaredCalls.OperationsOf(api).Select(found => found.Operation).ToList();
+        var found = DeclaredCalls.OperationsOf(api).ToList();
+        var operations = found.Select(one => one.Operation).ToList();
         return new DeclaredContract(
-            new ContractWording(new ContractPresentation(api.Info.Description, DeclaredExtras.Of(api, operations)), new OperationWordings([.. operations.Select(Wording)])),
+            new ContractWording(new ContractPresentation(api.Info.Description, DeclaredExtras.Of(api, operations)), new OperationWordings([.. found.Select(Wording)])),
             new ContractUse(
-                new ContractExchanges(DeclaredFields.Of(api), new ContractContents(DeclaredExamples.Of(api, operations, cancellationToken))),
+                new ContractExchanges(DeclaredFields.Of(api), new ContractContents(DeclaredExamples.Of(api, found, cancellationToken))),
                 DeclaredCalls.Of(api, expectedErrors)));
     }
 
-    private static OperationWording Wording(OpenApiOperation operation) =>
-        new(new OperationLabel(operation.OperationId, operation.Tags?.Count > 0), string.IsNullOrWhiteSpace(operation.Summary) ? operation.Description : operation.Summary);
+    private static OperationWording Wording(PathOperation found)
+    {
+        var operation = found.Operation;
+        var text = string.IsNullOrWhiteSpace(operation.Summary) ? operation.Description : operation.Summary;
+        return new(new ContractPlace(found.Name), new OperationWords(new OperationLabel(operation.OperationId, operation.Tags?.Count > 0), text));
+    }
 }

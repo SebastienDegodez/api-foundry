@@ -10,4 +10,7 @@ public sealed record AudienceGrid(AudienceCriteria Criteria, IReadOnlyList<GridL
     internal AudienceScore Score(ContractToScore contract) => AudienceScore.Of(
         Criteria.PointsOf(contract.Declared),
         Limits.Where(limit => limit.Applies(contract)).Select(limit => limit.Limit));
+
+    /// <summary>The points this contract gains for the audience once nothing lacks on this criterion.</summary>
+    internal int GainOn(Criterion criterion, AudienceScore score) => score.GainOf(Criteria.LeftOn(criterion, score));
 }

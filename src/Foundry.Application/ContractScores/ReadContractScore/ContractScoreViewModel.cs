@@ -2,14 +2,26 @@ using Foundry.Domain.ContractScores;
 
 namespace Foundry.Application.ContractScores;
 
-/// <summary>The last score of the contract of an API: the version scored, when, and its points for the agents and for the humans.</summary>
-public sealed record ContractScoreViewModel(string Version, DateTimeOffset ScoredAt, AudienceScoreViewModel Agents, AudienceScoreViewModel Humans)
+/// <summary>The last score of the contract of an API: the version scored, when, and its points for the agents and for the humans, and, for its
+/// owner team alone, how to earn more, what brings the most first; none for anyone else.</summary>
+public sealed record ContractScoreViewModel(string Version, DateTimeOffset ScoredAt, AudienceScoreViewModel Agents, AudienceScoreViewModel Humans, IReadOnlyList<ImprovementViewModel>? Improvements)
 {
     internal static ContractScoreViewModel Of(KeptScore kept, bool detailed) => new(
         kept.Origin.Text.Api.Version.Value,
         kept.Origin.Scoring.At,
-        AudienceScoreViewModel.Of(kept.Score.Agents, "agentic-native", detailed),
-        AudienceScoreViewModel.Of(kept.Score.Humans, "exemplary", detailed));
+        AudienceScoreViewModel.Of(kept.Appraisal.Score.Agents, "agentic-native", detailed),
+        AudienceScoreViewModel.Of(kept.Appraisal.Score.Humans, "exemplary", detailed),
+        detailed ? [.. kept.Appraisal.Improvements.Select(ImprovementViewModel.Of)] : null);
+}
+
+/// <summary>
+/// What to do on a criterion, named by its code (<c>conforming-examples</c>), to earn points: those it brings for each audience,
+/// at how many places something lacks, and the first of them (<c>Claim › policyId</c>), none when it is the contract itself.
+/// </summary>
+public sealed record ImprovementViewModel(string Criterion, int Agents, int Humans, int Count, IReadOnlyList<string> Places)
+{
+    internal static ImprovementViewModel Of(Improvement improvement) => new(
+        improvement.Lack.Criterion, improvement.Gain.Agents, improvement.Gain.Humans, improvement.Lack.Where.Count, improvement.Lack.Where.First);
 }
 
 /// <summary>

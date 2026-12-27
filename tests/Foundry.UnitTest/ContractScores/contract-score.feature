@@ -218,3 +218,30 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     When Nora, de sales-team, lit la note de Quotes API
     Then elle lit « Agents : 130 / 130 » et « Humains : 105 / 105 »
     And elle lit « contact : +2 » pour les humains
+
+  @AC-01 @AC-02 @AC-03 @happy-path
+  Scenario: S24_Lina lit quoi corriger pour gagner des points, le plus rentable d'abord
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Lina, de claims-team, lit la note de Claims API
+    Then elle lit d'abord quoi corriger :
+      | critère              | agents | humains | combien | où                                                                                                                           |
+      | conforming-examples  | +10    | +20     | 8       | POST /claims › requestBody, POST /claims/{claimId}/close › requestBody, POST /claims › 201                                     |
+    And elle lit plus loin quoi corriger :
+      | critère              | agents | humains | combien | où                                                                                                                           |
+      | declared-errors      | +4     | +4      | 1       | POST /claims/{claimId}/close                                                                                                 |
+      | contact              | +0     | +2      | 1       |                                                                                                                              |
+
+  @AC-04 @edge-case
+  Scenario: S25_Une autre équipe ne lit pas quoi corriger
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Karim, de checkout-team, lit la note de Claims API
+    Then il ne lit pas quoi corriger
+
+  @AC-01 @edge-case
+  Scenario: S26_Une API au maximum des points n'a plus rien à gagner
+    Given Quotes API 1.0, de sales-team, importée dans Microcks avec le contrat « quotes-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Nora, de sales-team, lit la note de Quotes API
+    Then elle ne lit rien à corriger

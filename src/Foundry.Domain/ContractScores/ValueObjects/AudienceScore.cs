@@ -10,6 +10,15 @@ public sealed record AudienceScore(IReadOnlyList<CriterionPoints> Criteria, Read
     internal static AudienceScore Of(IReadOnlyList<CriterionPoints> criteria, IEnumerable<ReadinessLimit> limits) =>
         new(criteria, Readiness.Of(TotalOf(criteria), limits));
 
-    private static Points TotalOf(IEnumerable<CriterionPoints> criteria) =>
-        criteria.Aggregate(Points.None, (total, criterion) => total.Plus(criterion.Points)).Capped();
+    /// <summary>The points left to earn on this criterion; none on one it does not hold.</summary>
+    internal int LeftOn(string criterion) =>
+        Criteria.Where(points => points.Criterion == criterion).Sum(points => points.Points.Possible - points.Points.Earned);
+
+    /// <summary>What these points would add to the total, which stays under those a contract could earn.</summary>
+    internal int GainOf(int points) => SumOf(Criteria).Plus(new Points(points, 0)).Capped().Earned - Total().Earned;
+
+    private static Points TotalOf(IEnumerable<CriterionPoints> criteria) => SumOf(criteria).Capped();
+
+    private static Points SumOf(IEnumerable<CriterionPoints> criteria) =>
+        criteria.Aggregate(Points.None, (total, criterion) => total.Plus(criterion.Points));
 }

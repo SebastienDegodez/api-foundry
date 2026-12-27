@@ -360,4 +360,15 @@ describe('useAuditViewModel', () => {
     expect(hook.result.current.ruleset).toBe('Jeu de règles : acme-payments v2');
     expect(hook.result.current.run.text).toBe('Lancer');
   });
+
+  it('opens on the contract another screen leads here for, on the first one when the audit does not have it', async () => {
+    const [first, second] = anAuditOverview().contracts;
+    const hook = setup({}, { opening: { name: second!.apiName, version: second!.apiVersion } });
+    await ready(hook);
+    expect(row(hook, second!.key).selected).toBe(true);
+    hook.unmount();
+    const other = setup({}, { opening: { name: second!.apiName, version: '0.0' } });
+    await ready(other);
+    expect(row(other, first!.key).selected).toBe(true);
+  });
 });

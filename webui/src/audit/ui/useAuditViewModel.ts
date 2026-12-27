@@ -20,6 +20,8 @@ import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../.
 export type AuditViewModelInput = {
   api: AuditGateway;
   labels: Labels;
+  // The contract the screen opens on, when another screen leads here for it; the first one otherwise.
+  opening?: { name: string; version: string } | null | undefined;
   // The audits as the screen last read them: the figure of the Audit entry of the navigation.
   onAudited: (overview: AuditOverview) => void;
   onRefusal: (refusal: Refusal | null) => void;
@@ -67,12 +69,13 @@ export type AuditViewModel = {
   closeCorrection: () => void;
 };
 
-export const useAuditViewModel = ({ api, labels, onAudited, onRefusal }: AuditViewModelInput): AuditViewModel => {
+export const useAuditViewModel = ({ api, labels, opening, onAudited, onRefusal }: AuditViewModelInput): AuditViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const notify = useRef({ onAudited, onRefusal });
   useLayoutEffect(() => {
     notify.current = { onAudited, onRefusal };
   }, [onAudited, onRefusal]);
+  const openingNow = useRef(opening);
   const refuse = (error: unknown) => notify.current.onRefusal(refusalOf(error));
 
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -137,7 +140,7 @@ export const useAuditViewModel = ({ api, labels, onAudited, onRefusal }: AuditVi
     return true;
   }, [api]);
 
-  // The contracts audited: the one selected stays when the audit still has it, else the first.
+  // The contracts audited: the one selected stays when the audit still has it, else the one the screen opens on, else the first.
   const listed = useCallback(async (answer: AuditOverview, mine: number): Promise<void> => {
     setOverview(answer);
     setStatus('ready');
@@ -148,7 +151,9 @@ export const useAuditViewModel = ({ api, labels, onAudited, onRefusal }: AuditVi
       );
     }
     notify.current.onAudited(answer);
-    const kept = answer.contracts.find(contract => contract.key === selectedNow.current) ?? answer.contracts[0];
+    const kept = answer.contracts.find(contract => contract.key === selectedNow.current)
+      ?? answer.contracts.find(contract => contract.apiName === openingNow.current?.name && contract.apiVersion === openingNow.current.version)
+      ?? answer.contracts[0];
     try {
       await show(kept?.key ?? null, mine);
     } catch (error) {

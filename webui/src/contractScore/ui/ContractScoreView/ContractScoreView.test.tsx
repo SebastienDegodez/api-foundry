@@ -1,5 +1,5 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ContractScoreViewModel } from '../useContractScoreViewModel/useContractScoreViewModel';
 import { ContractScoreView } from './ContractScoreView';
 
@@ -9,6 +9,7 @@ const label = (key: string) => `[${key}]`;
 const totals: NonNullable<ContractScoreViewModel['score']> = {
   totals: [{ key: 'agents', text: 'Agents : 26 / 55', status: 'Base · 47 %', limits: ['Un serveur est en http.'], width: '47%' }, { key: 'humans', text: 'Humains : 25 / 60', status: 'Base · 41 %', limits: [], width: '41%' }],
   scored: 'Version 1.0, notée le 2026-12-27',
+  improvements: null,
   families: []
 };
 
@@ -31,6 +32,19 @@ describe('ContractScoreView', () => {
       .toEqual([['Comprendre', 'API présentée'], ['Se rattraper', 'Limite']]);
     expect(table.getAllByRole('cell').map(cell => cell.textContent)).toEqual(['non compté', '10 / 10', '0 / 5', 'non compté']);
     expect(screen.queryByText('[ui.score.private]')).toBeNull();
+  });
+
+  it('shows how to earn points, the others folded under the first ones, each with the screen that helps', () => {
+    const open = vi.fn();
+    render(<ContractScoreView viewModel={{ label, score: { ...totals, improvements: {
+      first: [{ criterion: 'conforming-examples', text: 'Ajouter 8 exemples', gain: 'Agents +10 · Humains +20', where: 'POST /claims › 201', help: { note: 'Une aide de Foundry', text: 'Générer', open } }],
+      others: { text: 'Voir l’autre', lines: [{ criterion: 'contact', text: 'Ajouter un contact', gain: 'Humains +2', where: null, help: null }] } } } }} />);
+    const [first, others] = screen.getAllByRole('list', { name: '[ui.score.improve]' });
+    expect(first?.textContent).toBe('Ajouter 8 exemples Agents +10 · Humains +20POST /claims › 201GénérerUne aide de Foundry');
+    expect(others?.textContent).toBe('Ajouter un contact Humains +2');
+    expect(others?.closest('details')?.open).toBe(false);
+    screen.getByRole('button', { name: 'Générer' }).click();
+    expect(open).toHaveBeenCalledOnce();
   });
 
   it('shows nothing without points', () => {

@@ -1,0 +1,152 @@
+using Foundry.Application.ContractAudits;
+using Foundry.Domain.ContractScores;
+using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.ContractScores;
+
+namespace Foundry.UnitTest.ContractScores;
+
+/// <summary>What the scenarios of the improvements do not tell: the points each brings alone, and where each thing lacks.</summary>
+public sealed class ImprovementsTest
+{
+    private const string Contract = """
+        openapi: 3.0.3
+        info: { title: Quotes, version: "1" }
+        servers: [{ url: 'http://quotes.example.test' }]
+        paths:
+          /quotes:
+            parameters: [{ name: Trace-Id, in: header, schema: { type: string } }]
+            get:
+              parameters: [{ name: page_size, in: query, schema: { type: string } }]
+              responses: { '200': { content: { application/json: {} } } }
+            post:
+              requestBody: { $ref: '#/components/requestBodies/Ask' }
+              responses:
+                '201': { $ref: '#/components/responses/Quote' }
+                '400': { content: { application/problem+json: { schema: { type: object } } } }
+          /quotes/{quoteId}:
+            get:
+              deprecated: true
+              parameters: [{ $ref: '#/components/parameters/QuoteId' }]
+              responses: { '202': { description: Later }, '400': { content: { text/plain: {} } } }
+        components:
+          parameters:
+            QuoteId: { name: quoteId, in: path, required: true, schema: { type: string } }
+          requestBodies:
+            Ask: { content: { application/json: { schema: { type: object, properties: { product: { type: object, properties: { fullName: { type: string } } } } } } } }
+          responses:
+            Quote: { content: { application/json: { schema: { $ref: '#/components/schemas/Quote' } } } }
+          schemas:
+            Quote: { type: object, properties: { monthlyPrice: { type: number }, label: { type: string } } }
+          securitySchemes:
+            key: { type: apiKey, in: query, name: key }
+        """;
+
+    [Theory]
+    [InlineData("permitted-values", 6, "QuoteId › quoteId", "Quote › label", "Ask › fullName", "/quotes › Trace-Id", "GET /quotes › page_size")]
+    [InlineData("conforming-examples", 5, "POST /quotes › requestBody", "GET /quotes › 200", "POST /quotes › 201", "POST /quotes › 400", "GET /quotes/{quoteId} › 400")]
+    [InlineData("described-operations", 3, "GET /quotes", "POST /quotes", "GET /quotes/{quoteId}")]
+    [InlineData("described-success", 1, "GET /quotes")]
+    [InlineData("stable-errors", 2, "GET /quotes", "GET /quotes/{quoteId}")]
+    [InlineData("idempotent-creations", 1, "POST /quotes")]
+    [InlineData("followed-work", 1, "GET /quotes/{quoteId}")]
+    [InlineData("announced-end", 1, "GET /quotes/{quoteId}")]
+    [InlineData("safe-access", 1, "key")]
+    [InlineData("explained-access", 1, "key")]
+    [InlineData("encrypted-calls", 1, "http://quotes.example.test")]
+    [InlineData("described-servers", 1, "http://quotes.example.test")]
+    [InlineData("consistent-names", 1, "GET /quotes › page_size")]
+    [InlineData("presentation", 1)]
+    [InlineData("dry-run", 1)]
+    public void An_improvement_tells_where_something_lacks(string criterion, int count, params string[] places)
+    {
+        var where = Improvements(Contract).Single(improvement => improvement.Lack.Criterion == criterion).Lack.Where;
+
+        Assert.Equal(count, where.Count);
+        Assert.Equal(places.Order(), where.First.Order());
+    }
+
+    [Fact]
+    public void What_brings_the_most_comes_first_and_for_as_many_points_what_has_the_fewest_places()
+    {
+        var improvements = Improvements(Contract);
+
+        var order = improvements.Select(improvement => (-(improvement.Gain.Agents + improvement.Gain.Humans), improvement.Lack.Where.Count)).ToList();
+        Assert.Equal(order.Order(), order);
+        Assert.DoesNotContain(improvements, improvement => improvement.Gain is { Agents: 0, Humans: 0 });
+    }
+
+    // Three points are left to the humans on the described operations: the two bonuses bring two, then one.
+    [Fact]
+    public void A_bonus_brings_no_more_than_what_is_left()
+    {
+        var operation = new OperationWording(new("GET /quotes"), new(new("read", true), "Read"));
+        var others = Enumerable.Range(0, 14).Select(index => new OperationWording(new("GET /" + index), new(new("op" + index, true), "Read " + index)));
+        var contract = Worded([.. others, operation with { Words = operation.Words with { Text = null } }]);
+
+        var appraisal = ScoringGrid.Appraise(contract);
+        var gains = appraisal.Improvements.ToDictionary(improvement => improvement.Lack.Criterion, improvement => improvement.Gain);
+
+        Assert.Equal(new Points(25, 25), appraisal.Score.Humans.Total());
+        Assert.DoesNotContain("contact", gains.Keys);
+        Assert.Equal(new PointsToGain(1, 0), gains["described-operations"]);
+        Assert.Equal(new PointsToGain(2, 0), gains["retry-delay"]);
+    }
+
+    [Theory]
+    [InlineData("paged-lists")]
+    [InlineData("dry-run")]
+    [InlineData("protected-changes")]
+    [InlineData("explained-access")]
+    [InlineData("consistent-names")]
+    public void Nothing_is_asked_of_an_API_without_what_it_is_about(string criterion)
+    {
+        const string bare = """
+            openapi: 3.0.3
+            info: { title: Quotes, version: "1" }
+            paths: { /quotes: { get: { responses: { '204': { description: Nothing } } } } }
+            """;
+
+        Assert.DoesNotContain(Improvements(bare), improvement => improvement.Lack.Criterion == criterion);
+    }
+
+    [Fact]
+    public void A_shared_parameter_of_its_own_name_is_named_once()
+    {
+        const string contract = """
+            openapi: 3.0.3
+            info: { title: Quotes, version: "1" }
+            paths: {}
+            components: { parameters: { quoteId: { name: quoteId, in: query, schema: { type: string } } } }
+            """;
+
+        Assert.Equal(["quoteId"], Improvements(contract).Single(improvement => improvement.Lack.Criterion == "described-fields").Lack.Where.First);
+    }
+
+    [Fact]
+    public void An_endless_name_is_cut()
+    {
+        var name = new string('a', 500);
+        var field = new string('b', 500);
+        var contract = $$"""
+            openapi: 3.0.3
+            info: { title: Quotes, version: "1" }
+            paths: {}
+            components: { schemas: { {{name}}: { type: object, properties: { {{field}}: { type: string } } } } }
+            """;
+
+        var place = Assert.Single(Improvements(contract).Single(improvement => improvement.Lack.Criterion == "described-fields").Lack.Where.First);
+
+        Assert.Equal(new string('a', 120) + "… › " + new string('b', 120) + "…", place);
+    }
+
+    private static ContractToScore Worded(IReadOnlyList<OperationWording> operations) => new(
+        new DeclaredContract(
+            new ContractWording(new ContractPresentation("Quotes", new HashSet<ContractExtra>()), new OperationWordings(operations)),
+            new ContractUse(
+                new ContractExchanges(new ContractFields([], []), new ContractContents([])),
+                new ContractCalls(new ContractEntry(new ServerAddresses([]), new AccessSchemes([])), new CallableOperations([])))),
+        HasBrokenReference: false);
+
+    private static IReadOnlyList<Improvement> Improvements(string contract) => ScoringGrid.Appraise(Assert.IsType<ContractToScore>(
+        new OpenApiContractReadings(new ContractExpectationsReads(ContractAuditsModule.Outlines())).Read(contract, TestContext.Current.CancellationToken))).Improvements;
+}

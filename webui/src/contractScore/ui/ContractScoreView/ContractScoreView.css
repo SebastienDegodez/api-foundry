@@ -38,6 +38,13 @@
     border-radius: 999px;
     background: var(--primary);
   }
+  h4 {
+    margin: 1.2em 0 0.2em;
+  }
+  summary {
+    padding: 0.7em 0;
+    cursor: pointer;
+  }
   th.family[scope] {
     padding-top: 1em;
     color: var(--ink);

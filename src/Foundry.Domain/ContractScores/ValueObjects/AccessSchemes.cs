@@ -1,7 +1,13 @@
 namespace Foundry.Domain.ContractScores;
 
-/// <summary>A way to authenticate a contract declares: how it works, and whether the contract explains it.</summary>
-public sealed record AccessScheme(AccessMechanism Mechanism, bool Explained);
+/// <summary>A way to authenticate a contract declares: its words, and how it works.</summary>
+public sealed record AccessScheme(SchemeWording Wording, AccessMechanism Mechanism) : IPlaced
+{
+    public ContractPlace Place => new(Wording.Name);
+}
+
+/// <summary>The words of a way to authenticate: its name in the contract, and whether the contract explains it.</summary>
+public sealed record SchemeWording(string Name, bool Explained);
 
 /// <summary>How one authenticates: where the key goes (<c>query</c>), none for a scheme without key, and the names of the OAuth flows (<c>implicit</c>).</summary>
 public sealed record AccessMechanism(string? KeyPlace, IReadOnlyList<string> Flows)
@@ -23,11 +29,11 @@ public sealed record AccessMechanism(string? KeyPlace, IReadOnlyList<string> Flo
 public sealed record AccessSchemes(IReadOnlyList<AccessScheme> All)
 {
     /// <summary>Those that expose no secret.</summary>
-    internal Share Safe() => Share.Of(All, scheme => scheme.Mechanism.IsSafe());
+    internal Judgement Safe() => Judgement.Of(All, scheme => scheme.Mechanism.IsSafe());
 
     /// <summary>Whether one of them lets an agent act for a person.</summary>
-    internal Share ActForAPerson() => Share.Once(All.Any(scheme => scheme.Mechanism.ActsForAPerson()));
+    internal Judgement ActForAPerson() => Judgement.Once(All.Any(scheme => scheme.Mechanism.ActsForAPerson()));
 
     /// <summary>Those the contract explains.</summary>
-    internal Share Explained() => Share.Of(All, scheme => scheme.Explained);
+    internal Judgement Explained() => Judgement.Of(All, scheme => scheme.Wording.Explained);
 }

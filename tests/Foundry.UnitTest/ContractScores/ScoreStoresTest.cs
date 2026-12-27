@@ -35,12 +35,15 @@ public sealed class ScoreStoresTest : IDisposable
 
         Assert.NotNull(kept);
         Assert.Equal(Score("../claims / v1", 36).Origin, kept.Origin);
-        Assert.Equal([new CriterionPoints("described-fields", new Points(36, 55))], kept.Score.Agents.Criteria);
-        Assert.Equal((ReadinessLevel.Basic, ReadinessLevel.Best), (kept.Score.Agents.Readiness.Level, kept.Score.Humans.Readiness.Level));
-        Assert.Equal(["clear-http"], kept.Score.Agents.Readiness.Limits);
-        Assert.Empty(kept.Score.Humans.Readiness.Limits);
-        Assert.Equal([new CriterionPoints("presentation", new Points(10, 10))], kept.Score.Humans.Criteria);
-        Assert.Equal(55, (await Store(mode).OfAsync(new ApiName("Quotes"), Stop))?.Score.Agents.Total().Earned);
+        Assert.Equal([new CriterionPoints("described-fields", new Points(36, 55))], kept.Appraisal.Score.Agents.Criteria);
+        Assert.Equal((ReadinessLevel.Basic, ReadinessLevel.Best), (kept.Appraisal.Score.Agents.Readiness.Level, kept.Appraisal.Score.Humans.Readiness.Level));
+        Assert.Equal(["clear-http"], kept.Appraisal.Score.Agents.Readiness.Limits);
+        Assert.Empty(kept.Appraisal.Score.Humans.Readiness.Limits);
+        Assert.Equal([new CriterionPoints("presentation", new Points(10, 10))], kept.Appraisal.Score.Humans.Criteria);
+        var improvement = Assert.Single(kept.Appraisal.Improvements);
+        Assert.Equal(("described-fields", 8, new PointsToGain(4, 3)), (improvement.Lack.Criterion, improvement.Lack.Where.Count, improvement.Gain));
+        Assert.Equal(["Claim › policyId"], improvement.Lack.Where.First);
+        Assert.Equal(55, (await Store(mode).OfAsync(new ApiName("Quotes"), Stop))?.Appraisal.Score.Agents.Total().Earned);
         Assert.Null(await Store(mode).OfAsync(new ApiName("Unknown"), Stop));
     }
 
@@ -72,9 +75,10 @@ public sealed class ScoreStoresTest : IDisposable
 
     private static KeptScore Score(string api, int points, int grid = ScoringGrid.Version) => new(
         new ScoreOrigin(new ScoredText(ApiIdentity.Of(api, "1.0"), "print"), new Scoring(grid, At)),
-        new ContractScore(
+        new ContractAppraisal(new ContractScore(
             new AudienceScore([new CriterionPoints("described-fields", new Points(points, 55))], new Readiness(ReadinessLevel.Basic, ["clear-http"])),
-            new AudienceScore([new CriterionPoints("presentation", new Points(10, 10))], new Readiness(ReadinessLevel.Best, []))));
+            new AudienceScore([new CriterionPoints("presentation", new Points(10, 10))], new Readiness(ReadinessLevel.Best, []))),
+            [new Improvement(new Lack("described-fields", new LackingPlaces(8, ["Claim › policyId"])), new PointsToGain(4, 3))]));
 
     private IScoreStoreGateway Store(string mode) => mode == "file"
         ? new FileScoreStore(folder, told.Add)

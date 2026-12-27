@@ -13,10 +13,10 @@ public sealed record ContractWording(ContractPresentation Presentation, Operatio
 public sealed record ContractPresentation(string? Purpose, IReadOnlySet<ContractExtra> Extras)
 {
     /// <summary>Whether the contract presents its API.</summary>
-    internal Share Told() => Share.Once(!string.IsNullOrWhiteSpace(Purpose));
+    internal Judgement Told() => Judgement.Once(!string.IsNullOrWhiteSpace(Purpose));
 
     /// <summary>Whether it gives this too.</summary>
-    internal Share Gives(ContractExtra extra) => Share.Once(Extras.Contains(extra));
+    internal Judgement Gives(ContractExtra extra) => Judgement.Once(Extras.Contains(extra));
 }
 
 /// <summary>What a contract may give beside its operations: someone to ask, a guide, the terms of use, and the events the API sends by itself.</summary>

@@ -694,11 +694,14 @@ export type TeamMigrations = {
 // A bonus has points earned and none possible: its absence costs nothing.
 export type CriterionFamily = 'understand' | 'call' | 'recover' | 'secure' | 'follow' | 'bonus';
 export type CriterionPoints = { criterion: string; family: CriterionFamily; earned: number; possible: number };
+// What to do on a criterion to earn points: those it brings for each audience, at how many places something lacks, and the
+// first of them (« Claim › policyId »), none when it is the contract itself.
+export type ScoreImprovement = { criterion: string; agents: number; humans: number; count: number; places: string[] };
 // The status for an audience follows the share of the points, in percent, unless a limit of the contract keeps it lower:
 // the reasons are then given, by code.
 export type ReadinessStatus = 'not-ready' | 'basic' | 'almost-ready' | 'ready' | 'agentic-native' | 'exemplary';
 export type AudienceScore = { earned: number; possible: number; percent: number; status: ReadinessStatus; limits: string[]; criteria: CriterionPoints[] | null };
-export type ContractScore = { version: string; scoredAt: string; agents: AudienceScore; humans: AudienceScore };
+export type ContractScore = { version: string; scoredAt: string; agents: AudienceScore; humans: AudienceScore; improvements: ScoreImprovement[] | null };
 // GET and PUT /api/portal/apis/{name}/visibility (A5.2, principle 7): who may read the API, internal before any decision;
 // the owner team of the person (null for anyone else, who only reads), the only one that may change it; and the journal
 // of its decisions, the most recent first.

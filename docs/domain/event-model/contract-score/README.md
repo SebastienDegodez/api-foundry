@@ -13,7 +13,7 @@ timeline
   section Query
     ReadContractScore : the « Qualité » tab of the page of an API
   section Read Model
-    ContractScoreViewModel : both totals for the company, the points of each criterion for the owner team
+    ContractScoreViewModel : both totals for the company, the points of each criterion and how to earn more for the owner team
 ```
 
 ## Three rules
@@ -34,8 +34,8 @@ Trigger: the end of each pass of the catalogue, before the SDK repositories foll
 | Reads | Port | `IScorableContracts` | the APIs with an OpenAPI contract the last pass kept, and the text of each, from the published `IKeptContracts` of the catalogue |
 | Reads | Gateway | `IContractReadingsGateway` | the text as `ContractToScore`: its words (`ContractWording`), its exchanges (`ContractExchanges`) and its calls (`ContractCalls`); none when it cannot be read |
 | Reads | Port | `IContractExpectations` | the errors each operation is expected to declare and the broken references, published by Contract governance |
-| Decides | Domain service | `ScoringGrid.Score` | `ContractScore`: for each audience, the `Points` of each criterion that applies, then the `Readiness`: the level, and the limits that keep it lower |
-| State change | Gateway | `IScoreStoreGateway.Write` | `KeptScore`: the version, the print of the text, the version of the grid, the date, the points and the status |
+| Decides | Domain service | `ScoringGrid.Appraise` | `ContractAppraisal`: the `Improvement`s, and the `ContractScore`: for each audience, the `Points` of each criterion that applies, then the `Readiness`: the level, and the limits that keep it lower |
+| State change | Gateway | `IScoreStoreGateway.Write` | `KeptScore`: the version, the print of the text, the version of the grid, the date, the points, the status and the improvements |
 
 Rules:
 
@@ -56,14 +56,22 @@ Trigger: `GET /api/portal/apis/{name}/score`, « Points du contrat », first in 
 | Reads | Port | `IScorableContracts` | whether the API still has an OpenAPI contract |
 | Reads | Gateway | `IKeptScoresGateway` | the last `KeptScore` of the API |
 | Refusal | Exception | `NotAnInternalUser` (403) | a partner: the points never leave the company |
-| Outcome | Read Model | `ContractScoreViewModel` | `Version`, `ScoredAt`, `Agents` and `Humans` (`Earned`, `Possible`, `Percent`, `Status`, `Limits`, `Criteria`, each with its `Family`) |
+| Outcome | Read Model | `ContractScoreViewModel` | `Version`, `ScoredAt`, `Agents` and `Humans` (`Earned`, `Possible`, `Percent`, `Status`, `Limits`, `Criteria`, each with its `Family`), `Improvements` (`Criterion`, `Agents`, `Humans`, `Count`, `Places`) |
 
 | Person | What they read |
 | --- | --- |
-| Member of an owner team | both totals with their status, and the points of each criterion |
+| Member of an owner team | both totals with their status, the points of each criterion and how to earn more |
 | Anyone else in the company | both totals with their status; anyone too while the owner of the API is unknown |
 | Someone who does not see the API, an API without owner or a deleted one | nothing (204), as for an API without points |
 | Partner, reader signed out, personal token | refused |
+
+Rules of the improvements (« Comment gagner des points »):
+
+- **Each gain is counted alone**, the rest of the contract unchanged, and never goes beyond the points left to earn.
+- **What brings the most comes first**, for both audiences together; for as many points, what has the fewest places to correct.
+- **Only what applies is asked**: a criterion or a bonus with nothing to judge (no list, no write) is not listed.
+- **Each one tells where**, by the names of the contract: five places, then how many more.
+- **Two of them lead to a screen**: Generate for the examples, and the Audit, on this contract, for the expected errors.
 
 ## Storage
 
@@ -73,7 +81,7 @@ Trigger: `GET /api/portal/apis/{name}/score`, « Points du contrat », first in 
 | SQLite, PostgreSQL | table `contract_scores`, one row per API |
 
 A score is computed again from its contract: losing it, or finding it damaged, costs one pass and no decision. It holds the codes of the
-criteria and numbers, never a text of the contract.
+criteria, numbers, and the names of the first places to improve; never a description nor an example of the contract.
 
 ## Limits
 
@@ -106,3 +114,7 @@ never the conformity of an implementation (principle 7).
 | A bonus given adds its points | none | #975 AC-01 |
 | The absence of a bonus costs nothing | none | #975 AC-02 |
 | The bonuses never go beyond the points possible | none | #975 AC-03 |
+| What brings the most points comes first, each with its points and its places | none | #976 AC-01 |
+| The examples lead to Generate, and count in what Foundry brings | none | #976 AC-02 |
+| An expected error not declared leads to the audit | none | #976 AC-03 |
+| Another team does not read how to earn points | A4.2, A5.2 | #976 AC-04 |

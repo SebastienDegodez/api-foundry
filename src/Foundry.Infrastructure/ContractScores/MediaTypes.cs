@@ -5,9 +5,12 @@ namespace Foundry.Infrastructure.ContractScores;
 /// <summary>The contents of the requests and of the responses of an OpenAPI contract, by media type, a shared one read wherever it is used.</summary>
 internal static class MediaTypes
 {
-    /// <summary>The contents of the responses of an operation that are of interest.</summary>
-    internal static IEnumerable<KeyValuePair<string, IOpenApiMediaType>> OfResponses(OpenApiOperation operation, Func<IOpenApiResponse, bool> read) =>
-        operation.Responses?.Values.OfType<IOpenApiResponse>().Where(read).SelectMany(Of) ?? [];
+    /// <summary>How a request body is named among the parts of an operation.</summary>
+    internal const string RequestBody = "requestBody";
+
+    /// <summary>The responses of an operation the contract writes, each with its status.</summary>
+    internal static IEnumerable<KeyValuePair<string, IOpenApiResponse>> ResponsesOf(OpenApiOperation operation) =>
+        operation.Responses?.Where(response => response.Value is not null) ?? [];
 
     internal static IEnumerable<KeyValuePair<string, IOpenApiMediaType>> Of(IOpenApiRequestBody? body) => Written(body?.Content);
 

@@ -13,7 +13,7 @@ internal sealed class DeclaredFields
     private const int ItemsDepth = 8;
 
     private readonly List<ContractField> found = [];
-    private int hiddenContents;
+    private readonly List<ContractPlace> hiddenContents = [];
 
     private DeclaredFields()
     {
@@ -23,10 +23,10 @@ internal sealed class DeclaredFields
     {
         var fields = new DeclaredFields();
         fields.Components(api.Components);
-        foreach (var item in api.Paths.Values.OfType<IOpenApiPathItem>().DistinctBy(Declared))
+        foreach (var (path, item) in api.Paths.Where(path => path.Value is not null).DistinctBy(path => Declared(path.Value)))
         {
-            fields.Parameters(item.Parameters);
-            fields.Operations(item.Operations?.Values);
+            fields.Parameters(path, item.Parameters);
+            fields.Operations(path, item);
         }
 
         return new ContractFields(fields.found, fields.hiddenContents);
@@ -37,59 +37,75 @@ internal sealed class DeclaredFields
 
     private void Components(OpenApiComponents? components)
     {
-        Parameters(components?.Parameters?.Values);
-        Schemas(components?.Schemas?.Values);
-        foreach (var body in components?.RequestBodies?.Values.Where(body => body is not OpenApiRequestBodyReference) ?? [])
+        foreach (var (name, parameter) in components?.Parameters ?? new Dictionary<string, IOpenApiParameter>())
         {
-            Contents(MediaTypes.Of(body));
+            Parameters(name, [parameter]);
         }
 
-        foreach (var response in components?.Responses?.Values.Where(response => response is not (null or OpenApiResponseReference)) ?? [])
+        foreach (var (name, schema) in components?.Schemas ?? new Dictionary<string, IOpenApiSchema>())
         {
-            Contents(MediaTypes.Of(response));
+            Schema(name, schema);
+        }
+
+        foreach (var (name, body) in components?.RequestBodies?.Where(body => body.Value is not OpenApiRequestBodyReference) ?? [])
+        {
+            Contents(new ContractPlace(name), MediaTypes.Of(body));
+        }
+
+        foreach (var (name, response) in components?.Responses?.Where(response => response.Value is not (null or OpenApiResponseReference)) ?? [])
+        {
+            Contents(new ContractPlace(name), MediaTypes.Of(response));
         }
     }
 
-    private void Operations(IEnumerable<OpenApiOperation>? operations)
+    private void Operations(string path, IOpenApiPathItem item)
     {
-        foreach (var operation in operations ?? [])
+        foreach (var (method, operation) in item.Operations ?? [])
         {
-            Parameters(operation.Parameters);
-            Contents(operation.RequestBody is OpenApiRequestBodyReference ? [] : MediaTypes.Of(operation.RequestBody));
-            Contents(MediaTypes.OfResponses(operation, response => response is not OpenApiResponseReference));
+            var name = new PathOperation(path, item, method.Method, operation).Name;
+            Parameters(name, operation.Parameters);
+            Contents(new ContractPlace(name, MediaTypes.RequestBody), operation.RequestBody is OpenApiRequestBodyReference ? [] : MediaTypes.Of(operation.RequestBody));
+            foreach (var (status, response) in MediaTypes.ResponsesOf(operation).Where(response => response.Value is not OpenApiResponseReference))
+            {
+                Contents(new ContractPlace(name, status), MediaTypes.Of(response));
+            }
         }
     }
 
-    private void Parameters(IEnumerable<IOpenApiParameter>? parameters)
+    private void Parameters(string owner, IEnumerable<IOpenApiParameter>? parameters)
     {
         foreach (var parameter in (parameters ?? []).Where(parameter => parameter is not (null or OpenApiParameterReference)))
         {
             var schema = parameter.Schema ?? parameter.Content?.Values.FirstOrDefault()?.Schema;
-            Add(NameOf(parameter), string.IsNullOrWhiteSpace(parameter.Description) ? schema?.Description : parameter.Description, schema);
-            Schema(schema);
+            Add(new FieldName(NameOf(parameter), new ContractPlace(owner, parameter.Name)), string.IsNullOrWhiteSpace(parameter.Description) ? schema?.Description : parameter.Description, schema);
+            Schema(owner, schema);
         }
     }
 
     /// <summary>The fields of these contents. One that is not JSON (a file, a form) has no field to hide: without a schema that says something, it is not counted.</summary>
-    private void Contents(IEnumerable<KeyValuePair<string, IOpenApiMediaType>> contents)
+    private void Contents(ContractPlace place, IEnumerable<KeyValuePair<string, IOpenApiMediaType>> contents)
     {
         foreach (var (name, content) in contents)
         {
-            hiddenContents += SaysNothing(content.Schema) && new MediaType(name).IsJson() ? 1 : 0;
-            Schema(content.Schema);
+            if (SaysNothing(content.Schema) && new MediaType(name).IsJson())
+            {
+                hiddenContents.Add(place);
+            }
+
+            Schema(place.Owner, content.Schema);
         }
     }
 
-    private void Schemas(IEnumerable<IOpenApiSchema?>? schemas)
+    private void Schemas(string owner, IEnumerable<IOpenApiSchema?>? schemas)
     {
         foreach (var schema in schemas ?? [])
         {
-            Schema(schema);
+            Schema(owner, schema);
         }
     }
 
-    /// <summary>The fields a schema declares itself, at every depth; those of a schema it refers to are read where that one is declared.</summary>
-    private void Schema(IOpenApiSchema? schema)
+    /// <summary>The fields a schema declares itself, at every depth, each placed by its name in the shared schema or the operation that holds them all; those of a schema it refers to are read where that one is declared.</summary>
+    private void Schema(string owner, IOpenApiSchema? schema)
     {
         if (schema is null or OpenApiSchemaReference)
         {
@@ -98,20 +114,20 @@ internal sealed class DeclaredFields
 
         foreach (var (name, property) in schema.Properties ?? new Dictionary<string, IOpenApiSchema>())
         {
-            Add(name, property?.Description, property);
+            Add(new FieldName(name, new ContractPlace(owner, name)), property?.Description, property);
         }
 
-        Schemas(schema.Properties?.Values);
-        Schemas(schema.PatternProperties?.Values);
-        Schemas(schema.Definitions?.Values);
-        Schemas([schema.Items, schema.AdditionalProperties, .. schema.AllOf ?? [], .. schema.AnyOf ?? [], .. schema.OneOf ?? []]);
+        Schemas(owner, schema.Properties?.Values);
+        Schemas(owner, schema.PatternProperties?.Values);
+        Schemas(owner, schema.Definitions?.Values);
+        Schemas(owner, [schema.Items, schema.AdditionalProperties, .. schema.AllOf ?? [], .. schema.AnyOf ?? [], .. schema.OneOf ?? []]);
     }
 
     /// <summary>The name of a parameter; none for a header or a cookie, whose names follow HTTP and not the contract.</summary>
     private static string NameOf(IOpenApiParameter parameter) => parameter.In is ParameterLocation.Header or ParameterLocation.Cookie ? string.Empty : parameter.Name ?? string.Empty;
 
-    private void Add(string name, string? description, IOpenApiSchema? schema) =>
-        found.Add(new ContractField(new FieldWording(new FieldName(name), !string.IsNullOrWhiteSpace(description)), Read(schema, ItemsDepth)));
+    private void Add(FieldName name, string? description, IOpenApiSchema? schema) =>
+        found.Add(new ContractField(new FieldWording(name, !string.IsNullOrWhiteSpace(description)), Read(schema, ItemsDepth)));
 
     /// <summary>The schema of a field, that of the items of a list down to a depth no real contract reaches: a list of itself has no end.</summary>
     private static FieldSchema Read(IOpenApiSchema? schema, int depth) => new(

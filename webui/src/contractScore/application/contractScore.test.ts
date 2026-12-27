@@ -9,7 +9,8 @@ const presentation: CriterionPoints = { criterion: 'presentation', family: 'unde
 const score: ContractScore = {
   version: '1.0', scoredAt: '2026-12-27T09:00:00Z',
   agents: { earned: 15, possible: 20, percent: 75, status: 'ready', limits: [], criteria: [fieldsForAgents, callLimit] },
-  humans: { earned: 10, possible: 25, percent: 40, status: 'basic', limits: [], criteria: [fieldsForHumans, presentation] }
+  humans: { earned: 10, possible: 25, percent: 40, status: 'basic', limits: [], criteria: [fieldsForHumans, presentation] },
+  improvements: null
 };
 
 describe('the points of a contract', () => {

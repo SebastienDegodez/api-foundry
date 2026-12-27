@@ -175,6 +175,24 @@ public sealed class ContractScoreSteps : IDisposable
     public void NoBonus() =>
         Assert.DoesNotContain([.. Read.Agents.Criteria ?? [], .. Read.Humans.Criteria ?? []], line => line.Family == "bonus");
 
+    [Then("^elle lit d'abord quoi corriger :$")]
+    public void TheFirstImprovements(Table expected) => Assert.Equal(Expected(expected), Improvements().Take(expected.RowCount));
+
+    [Then("^elle lit plus loin quoi corriger :$")]
+    public void OtherImprovements(Table expected)
+    {
+        var written = Improvements();
+        var places = Expected(expected).ConvertAll(written.IndexOf);
+        Assert.DoesNotContain(-1, places);
+        Assert.Equal(places.Order(), places);
+    }
+
+    [Then("^elle ne lit rien à corriger$")]
+    public void NothingToImprove() => Assert.Empty(Improvements());
+
+    [Then("^il ne lit pas quoi corriger$")]
+    public void NoImprovement() => Assert.Null(Read.Improvements);
+
     [Then("^(?:il|elle) ne lit aucune note$")]
     public void NoScore() => Assert.Null(read);
 
@@ -200,6 +218,14 @@ public sealed class ContractScoreSteps : IDisposable
         entries.Add(new CatalogueEntry(new ServedApi(api, protocol), new ApiImport(owner, new ImportDate(null))));
 
     private static string TextOf(string contract) => File.ReadAllText(Path.Combine(Contracts, contract));
+
+    private static List<string> Expected(Table table) =>
+        [.. table.Rows.Select(row => $"{row["critère"]} {row["agents"]} {row["humains"]} {row["combien"]} {row["où"]}")];
+
+    /// <summary>What the person reads to improve, each with its first three places.</summary>
+    private List<string> Improvements() =>
+        [.. (Read.Improvements ?? throw new InvalidOperationException("No improvement was read."))
+            .Select(line => $"{line.Criterion} +{line.Agents} +{line.Humans} {line.Count} {string.Join(", ", line.Places.Take(3))}")];
 
     private static IEnumerable<string> ColumnOf(Table table, string audience) =>
         table.Rows.Where(row => row[audience].Length > 0).Select(row => row["critère"] + " " + row[audience]);

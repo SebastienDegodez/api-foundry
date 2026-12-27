@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ContractScore } from '../../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../../testing/fakeFoundryApi';
 import { useContractScoreViewModel, type ContractScoreViewModelInput } from './useContractScoreViewModel';
@@ -17,6 +17,19 @@ const labels = {
   'ui.score.scored': 'Version {0}, notée le {1}',
   'ui.score.points': '{0} / {1}',
   'ui.score.bonus': '+{0}',
+  'ui.score.improve.agents': 'Agents +{0}',
+  'ui.score.improve.humans': 'Humains +{0}',
+  'ui.score.improve.more': ' et {0} de plus',
+  'ui.score.improve.others.one': 'Voir l’autre',
+  'ui.score.improve.others.many': 'Voir les {0} autres',
+  'ui.score.improve.generate': 'Générer les exemples',
+  'ui.score.improve.generate.note': 'Ils comptent dans l’apport de Foundry.',
+  'ui.score.improve.audit': 'Voir le constat de l’audit',
+  'ui.score.improve.conforming-examples.many': 'Ajouter {0} exemples',
+  'ui.score.improve.declared-errors.one': 'Déclarer les erreurs de 1 opération',
+  'ui.score.improve.contact.one': 'Ajouter un contact',
+  'ui.score.improve.guide.one': 'Ajouter un guide',
+  'ui.score.improve.terms-of-use.one': 'Ajouter une licence',
   'ui.score.criterion.contact': 'Contact',
   'ui.score.family.bonus': 'Bonus',
   'ui.score.notCounted': 'non compté',
@@ -30,7 +43,8 @@ const labels = {
 const totals: ContractScore = {
   version: '1.0', scoredAt: '2026-12-27T12:00:00Z',
   agents: { earned: 11, possible: 55, percent: 20, status: 'not-ready', limits: ['broken-reference', 'clear-http'], criteria: null },
-  humans: { earned: 25, possible: 60, percent: 41, status: 'basic', limits: [], criteria: null }
+  humans: { earned: 25, possible: 60, percent: 41, status: 'basic', limits: [], criteria: null },
+  improvements: null
 };
 
 const detailed: ContractScore = {
@@ -54,6 +68,7 @@ describe('useContractScoreViewModel', () => {
         { key: 'humans', text: 'Humains : 25 / 60', status: 'Base · 41 %', limits: [], width: '41%' }
       ],
       scored: 'Version 1.0, notée le 2026-12-27',
+      improvements: null,
       families: []
     });
     hook.unmount();
@@ -98,5 +113,51 @@ describe('useContractScoreViewModel', () => {
       family: 'bonus', name: 'Bonus', criteria: [{ criterion: 'contact', name: 'Contact', agents: 'non compté', humans: '+2' }]
     });
     hook.unmount();
+  });
+
+  describe('how to earn points (#976)', () => {
+    const examples = { criterion: 'conforming-examples', agents: 10, humans: 20, count: 8, places: ['POST /claims › 201', 'GET /claims › 200'] };
+    const errors = { criterion: 'declared-errors', agents: 4, humans: 4, count: 1, places: ['POST /claims/{claimId}/close'] };
+    const extra = (criterion: string) => ({ criterion, agents: 0, humans: 2, count: 1, places: [] });
+    const read = async (improvements: ContractScore['improvements'], input: Partial<ContractScoreViewModelInput> = {}) => {
+      const api = fakeFoundryApi({ contractScore: async () => ({ ...detailed, improvements }) });
+      const { result } = renderHook(() => useContractScoreViewModel({ api, name: 'claims-api', labels, ...input }));
+      await waitFor(() => expect(result.current.score).not.toBeNull());
+      return result.current.score?.improvements;
+    };
+
+    it('writes what to do, the points it brings and where, the first three apart from the others (AC-01)', async () => {
+      const shown = await read([examples, errors, extra('contact'), extra('guide'), extra('terms-of-use')]);
+      expect(shown?.first).toEqual([
+        { criterion: 'conforming-examples', text: 'Ajouter 8 exemples', gain: 'Agents +10 · Humains +20', where: 'POST /claims › 201, GET /claims › 200 et 6 de plus', help: null },
+        { criterion: 'declared-errors', text: 'Déclarer les erreurs de 1 opération', gain: 'Agents +4 · Humains +4', where: 'POST /claims/{claimId}/close', help: null },
+        { criterion: 'contact', text: 'Ajouter un contact', gain: 'Humains +2', where: null, help: null }
+      ]);
+      expect(shown?.others).toEqual({ text: 'Voir les 2 autres', lines: [
+        { criterion: 'guide', text: 'Ajouter un guide', gain: 'Humains +2', where: null, help: null },
+        { criterion: 'terms-of-use', text: 'Ajouter une licence', gain: 'Humains +2', where: null, help: null }
+      ] });
+    });
+
+    it('leads to Generate for the examples and to the Audit for the errors, on the version scored (AC-02, AC-03)', async () => {
+      const onGenerate = vi.fn();
+      const onAudit = vi.fn();
+      const shown = await read([examples, errors, extra('contact')], { onGenerate, onAudit });
+      expect(shown?.first.map(line => line.help && { note: line.help.note, text: line.help.text })).toEqual([
+        { note: 'Ils comptent dans l’apport de Foundry.', text: 'Générer les exemples' }, { note: null, text: 'Voir le constat de l’audit' }, null
+      ]);
+      shown?.first[0]?.help?.open();
+      expect(onGenerate).toHaveBeenCalledWith({ name: 'claims-api', version: '1.0' });
+      expect(onAudit).not.toHaveBeenCalled();
+      shown?.first[1]?.help?.open();
+      expect(onAudit).toHaveBeenCalledWith({ name: 'claims-api', version: '1.0' });
+    });
+
+    it('shows no list to another team, nor when nothing is left to earn (AC-04)', async () => {
+      expect(await read(null)).toBeNull();
+      expect(await read([])).toBeNull();
+      expect((await read([examples, errors, extra('contact')]))?.others).toBeNull();
+      expect((await read([examples, errors, extra('contact'), extra('guide')]))?.others?.text).toBe('Voir l’autre');
+    });
   });
 });

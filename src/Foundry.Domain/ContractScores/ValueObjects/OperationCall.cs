@@ -43,6 +43,8 @@ public sealed partial record OperationRoute(string Method, string Path)
 {
     private static readonly string[] Writes = ["POST", "PUT", "PATCH", "DELETE"];
 
+    internal ContractPlace Place() => new(Method + " " + Path);
+
     internal bool Changes() => Writes.Contains(Method);
 
     /// <summary>Whether no segment of its path starts with a verb its method already says: <c>/getClaim</c>, <c>/create-claim</c>, never <c>/updates</c>.</summary>

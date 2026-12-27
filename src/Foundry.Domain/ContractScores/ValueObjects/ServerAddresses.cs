@@ -1,8 +1,10 @@
 namespace Foundry.Domain.ContractScores;
 
 /// <summary>A server a contract declares: its address, each variable replaced by its default value (one without default stays, in braces), and whether the contract says what it is for.</summary>
-public sealed record ServerAddress(string Url, bool Described)
+public sealed record ServerAddress(string Url, bool Described) : IPlaced
 {
+    public ContractPlace Place => new(Url);
+
     private const string Encrypted = "https://";
 
     private static readonly string[] Schemes = [Encrypted, "http://"];
@@ -27,11 +29,11 @@ public sealed record ServerAddresses(IReadOnlyList<ServerAddress> All)
     private static readonly ServerAddress Undeclared = new("/", Described: false);
 
     /// <summary>Those one can call as they are written; a contract without server has one that cannot be.</summary>
-    internal Share Complete() => Share.Of(All.Count == 0 ? [Undeclared] : All, address => address.IsComplete());
+    internal Judgement Complete() => Judgement.Of(All.Count == 0 ? [Undeclared] : All, address => address.IsComplete());
 
     /// <summary>The complete ones no call crosses in clear.</summary>
-    internal Share Protected() => Share.Of([.. All.Where(address => address.IsComplete())], address => address.IsProtected());
+    internal Judgement Protected() => Judgement.Of([.. All.Where(address => address.IsComplete())], address => address.IsProtected());
 
     /// <summary>Those the contract says the use of: a test one is not taken for the real one.</summary>
-    internal Share Described() => Share.Of(All, address => address.Described);
+    internal Judgement Described() => Judgement.Of(All, address => address.Described);
 }

@@ -1,9 +1,10 @@
 // The ViewModel of the points of a contract, first in the tab « Qualité » of the page of its API: its points for the agents
-// and for the humans, the version scored and when, and, for its owner team only, the points of each criterion. Nothing is
+// and for the humans, the version scored and when, and, for its owner team only, how to earn points and those
+// of each criterion. Nothing is
 // shown until Foundry answers, nor for an API without points, nor when the reading fails: the rest of the tab stays shown.
 // An answer is dropped once the screen shows another API or is closed.
 import { useCallback, useEffect, useState } from 'react';
-import type { AudienceScore, ContractScore, CriterionPoints } from '../../../shared/kernel/foundry';
+import type { AudienceScore, ContractScore, CriterionPoints, ScoreImprovement } from '../../../shared/kernel/foundry';
 import { labelOf, type Labels } from '../../../shared/kernel/labels';
 import { dayAndTime } from '../../../shared/kernel/written';
 import { criterionFamilies, readContractScore } from '../../application/contractScore';
@@ -14,6 +15,21 @@ export type ContractScoreViewModelInput = {
   // The name of the API whose page is open.
   name: string;
   labels: Labels;
+  // Opens the screen that generates the examples of this version, or the audit of its contract; none where that screen is not.
+  onGenerate?: ((contract: ScoredContract) => void) | undefined;
+  onAudit?: ((contract: ScoredContract) => void) | undefined;
+};
+
+// The version of the API the points are those of.
+export type ScoredContract = { name: string; version: string };
+
+// What to do to earn points: « Ajouter 8 exemples conformes », « Agents +10 · Humains +20 », where, and the screen that helps.
+export type ImprovementLine = {
+  criterion: string;
+  text: string;
+  gain: string;
+  where: string | null;
+  help: { note: string | null; text: string; open: () => void } | null;
 };
 
 export type ContractScoreViewModel = {
@@ -25,12 +41,18 @@ export type ContractScoreViewModel = {
     totals: { key: 'agents' | 'humans'; text: string; status: string; limits: string[]; width: string }[];
     // « Version 1.0, notée le 2026-12-27 à 10:00 ».
     scored: string;
+    // How to earn points, what brings the most first; none for who only reads the totals. The first ones are shown, the others
+    // under « Voir les 9 autres ».
+    improvements: { first: ImprovementLine[]; others: { text: string; lines: ImprovementLine[] } | null } | null;
     // The families of criteria (« Comprendre »), each with its lines; empty for who only reads the totals.
     families: { family: string; name: string; criteria: { criterion: string; name: string; agents: string; humans: string }[] }[];
   } | null;
 };
 
-export function useContractScoreViewModel({ api, name, labels }: ContractScoreViewModelInput): ContractScoreViewModel {
+// How many improvements are shown at first: enough to start.
+const SHOWN = 3;
+
+export function useContractScoreViewModel({ api, name, labels, onGenerate, onAudit }: ContractScoreViewModelInput): ContractScoreViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const [read, setRead] = useState<ContractScore | null>(null);
 
@@ -54,6 +76,38 @@ export function useContractScoreViewModel({ api, name, labels }: ContractScoreVi
     limits: limits.map(reason => label(`ui.score.limit.${reason}`)),
     width: `${percent}%`
   });
+  const helpOn = (criterion: string, version: string): ImprovementLine['help'] => {
+    if (criterion === 'conforming-examples' && onGenerate) {
+      return { note: label('ui.score.improve.generate.note'), text: label('ui.score.improve.generate'), open: () => onGenerate({ name, version }) };
+    }
+    if (criterion === 'declared-errors' && onAudit) {
+      return { note: null, text: label('ui.score.improve.audit'), open: () => onAudit({ name, version }) };
+    }
+    return null;
+  };
+  const lineOf = (version: string) => ({ criterion, agents, humans, count, places }: ScoreImprovement): ImprovementLine => ({
+    criterion,
+    text: label(`ui.score.improve.${criterion}${count === 1 ? '.one' : '.many'}`, count),
+    gain: [
+      ...(agents > 0 ? [label('ui.score.improve.agents', agents)] : []),
+      ...(humans > 0 ? [label('ui.score.improve.humans', humans)] : [])
+    ].join(' · '),
+    where: places.length === 0 ? null
+      : places.join(', ') + (count > places.length ? label('ui.score.improve.more', count - places.length) : ''),
+    help: helpOn(criterion, version)
+  });
+  const improvementsOf = ({ version, improvements }: ContractScore) => {
+    if (!improvements || improvements.length === 0) {
+      return null;
+    }
+    const lines = improvements.map(lineOf(version));
+    const others = lines.slice(SHOWN);
+    return {
+      first: lines.slice(0, SHOWN),
+      others: others.length === 0 ? null
+        : { text: label(`ui.score.improve.others.${others.length === 1 ? 'one' : 'many'}`, others.length), lines: others }
+    };
+  };
   // « 11 / 15 »; « +2 » for a bonus.
   const points = (counted: CriterionPoints | null) => {
     if (!counted) {
@@ -66,6 +120,7 @@ export function useContractScoreViewModel({ api, name, labels }: ContractScoreVi
     score: read && {
       totals: (['agents', 'humans'] as const).map(key => totalOf(key, read[key])),
       scored: label('ui.score.scored', read.version, ...(dayAndTime(read.scoredAt) ?? [])),
+      improvements: improvementsOf(read),
       families: criterionFamilies(read).map(({ family, lines }) => ({
         family,
         name: label(`ui.score.family.${family}`),
