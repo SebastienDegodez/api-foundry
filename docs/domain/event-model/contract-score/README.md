@@ -121,6 +121,15 @@ Rules of the improvements (« Comment gagner des points »):
 - **Each one tells where**, by the names of the contract: five places, then how many more.
 - **Two of them lead to a screen**: Generate for the examples, and the Audit, on this contract, for the expected errors.
 
+Rules of the detail, on the page of the API:
+
+- **A family tells what it adds up to**, for each audience, over a bar; it starts open while something is to do in it, bonuses aside.
+- **A criterion says its state in words**: « Acquis », « Partiel » or « À faire »; « En plus » for a bonus not earned yet. What misses the most points comes first.
+- **An open criterion tells why it counts**, then what to do, the points it brings, the places and the screen that helps; or, when the bonuses already fill the
+  total, that nothing is left to gain there.
+- **The three improvements that bring the most open their criterion.**
+- **A move holds on one line**, the share of the points before and after, or the status or the points when they alone moved; the totals and the criteria unfold.
+
 Rules of the moves (« Pourquoi la note a bougé »):
 
 - **A rise or a fall is told at the pass that scores it**, never delayed: its date, its cause, the version of the contract, and each total with its status before
@@ -226,3 +235,8 @@ never the conformity of an implementation (principle 7).
 | The points of a contract just imported are read without waiting for the pass | none | #983 AC-01 |
 | A lesser version loses its status at once, with its cause | none | #983 AC-02 |
 | The next pass adds no second line | none | #983 AC-03 |
+| Each family shows its points, open while something is to do | none | #995 AC-01 |
+| Each criterion says whether it is earned, what misses the most points first | none | #995 AC-02 |
+| A criterion tells why it counts, what to do and where | none | #995 AC-03 |
+| Where to start leads to the criterion | none | #995 AC-04 |
+| A move of the points holds on one line | none | #995 AC-05 |

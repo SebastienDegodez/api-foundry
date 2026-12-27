@@ -1,0 +1,85 @@
+/* A family of criteria in its frame: its name, then the points of the agents and of the humans, each over its bar, always in
+   the same column so that the bars of two families compare. */
+@scope (.family) to (.criterion) {
+  :scope {
+    margin: 0 0 0.8em;
+    padding: 0 1em;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 1em;
+    gap: 0.6em 1.5em;
+    align-items: center;
+    padding: 0.9em 0;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::after {
+    content: '▸';
+    content: '▸' / '';
+    grid-column: 4;
+    grid-row: 1;
+    color: var(--muted);
+  }
+  :scope[open] > summary::after {
+    content: '▾';
+    content: '▾' / '';
+  }
+  .name {
+    font-size: 1.05em;
+    font-weight: 700;
+  }
+  .audience.agents {
+    grid-column: 2;
+  }
+  .audience.humans {
+    grid-column: 3;
+  }
+  .count {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.3em;
+    font-size: 0.9em;
+    font-variant-numeric: tabular-nums;
+  }
+  .bar {
+    display: block;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--primary);
+  }
+  .fill.full {
+    background: var(--rest);
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (max-width: 40em) {
+    summary {
+      grid-template-columns: 1fr 1fr 1em;
+    }
+    .name {
+      grid-column: 1 / 3;
+    }
+    summary::after {
+      grid-column: 3;
+    }
+    .audience.agents {
+      grid-column: 1;
+    }
+    .audience.humans {
+      grid-column: 2;
+    }
+  }
+}
