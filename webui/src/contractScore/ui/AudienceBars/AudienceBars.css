@@ -1,0 +1,21 @@
+/* The bars of both audiences one under the other, at the same length, so that one glance compares them. */
+@scope (.bars) {
+  :scope {
+    display: grid;
+    gap: 0.35em;
+  }
+  .own {
+    display: grid;
+    grid-template-columns: 1.4em 1fr 4.5em;
+    gap: 0.6em;
+    align-items: center;
+    font-size: 0.9em;
+  }
+  .points {
+    color: var(--audience);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    white-space: nowrap;
+  }
+}

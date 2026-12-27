@@ -1,0 +1,21 @@
+@scope (.chips) {
+  :scope {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em;
+    align-items: center;
+    font-size: 0.9em;
+  }
+  .chip {
+    padding: 0.1em 0.6em;
+    border-radius: 999px;
+    background: var(--audience-tint);
+    color: var(--audience-text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .unlocks {
+    color: var(--muted);
+    font-weight: 400;
+  }
+}

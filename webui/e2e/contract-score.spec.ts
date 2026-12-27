@@ -6,15 +6,17 @@ import { expect, test } from './a11ylint';
 // scenarios are tests/Foundry.UnitTest/ContractScores/contract-score.feature; Foundry counts the points and keeps the
 // detail to the owner team, so this journey checks that the page shows what it answers. The mock serves English labels only.
 //
-//   @AC-01 Scenario: S1_Karim lit les points pour les agents et pour les humains, sans leur détail
+//   @AC-01 Scenario: S1_Karim lit les points pour les agents et pour les humains, sans le détail des critères
 //   @AC-02 Scenario: S2_Lina, de l'équipe propriétaire, lit les points de chaque critère
 //   @AC-01 @AC-02 @AC-03 Scenario: S24_Lina lit quoi corriger pour gagner des points, le plus rentable d'abord
-//   #995, the detail on the screen alone: a family with its bars, a criterion that opens, where to start
+//   #998, the detail on the screen alone: both audiences side by side, each family, its criteria, the correction to start with
 //   @AC-01 @AC-04 Scenario: S31_, S34_ of the moves of the points
 //   @AC-01 Scenario: S35_Une grille plus exigeante laisse 30 jours avant de retirer un statut
 //   @AC-04 Scenario: S6_Une API d'événements n'a pas de note
 
 const points = (page: Page) => page.getByRole('region', { name: 'Contract points' });
+const standings = (page: Page) => points(page).getByRole('list', { name: 'Contract points' }).getByRole('listitem');
+const familiesOf = (page: Page) => points(page).getByRole('list', { name: 'Where the points are' });
 
 async function openQualityOf(page: Page, name: string) {
   await page.goto('/#catalogue');
@@ -29,87 +31,79 @@ test.describe('the points of a contract', () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
   });
 
-  test('S1_Karim lit les points pour les agents et pour les humains, sans leur détail (AC-01)', async ({ page }) => {
+  test('S1_Karim lit les points pour les agents et pour les humains, sans le détail des critères (AC-01, #998 AC-01)', async ({ page }) => {
     await openQualityOf(page, 'acme-orders');
 
-    await expect(points(page).getByRole('listitem').filter({ hasText: /^(Agents|Humans): / })).toHaveText([
-      'Agents: 72 / 120Basic · 60%A server is in clear http: “Basic” at best.',
-      'Humans: 76 / 105Basic · 72%A server is in clear http: “Basic” at best.'
-    ]);
+    await expect(standings(page)).toHaveText([/Agents Basic 60% · 72 \/ 120/, /Humans Basic 72% · 76 \/ 105/]);
+    await expect(points(page).getByText('A server is in clear http: “Basic” at best.').getByRole('img')).toHaveCount(2);
+    await expect(familiesOf(page).getByRole('listitem')).toHaveText([/Understand.*30 \/ 55.*35 \/ 60/, /Call without surprise.*20 \/ 20.*25 \/ 25/, /Recover after an error.*17 \/ 30.*6 \/ 10/, /Act safely.*5 \/ 15.*10 \/ 10/]);
     await expect(points(page)).toContainText('Version 1.4.0, scored on 2026-12-09 at 10:20');
-    await expect(points(page)).toContainText('The points of each criterion stay with the owner team.');
-    await expect(points(page).getByRole('heading', { name: 'The detail, criterion by criterion' })).toHaveCount(0);
-    await expect(points(page).getByRole('list', { name: 'How to earn points' })).toHaveCount(0);
+    await expect(points(page)).toContainText('The points of each criterion and what to correct stay with the owner team.');
+    await expect(points(page).getByRole('heading', { name: 'Correct first' })).toHaveCount(0);
     await page.screenshot({ path: 'e2e-captures/contract-score-totals-light.png', fullPage: true });
   });
 
-  test("S2_Lina, de l'équipe propriétaire, lit les points de chaque famille et de chaque critère (AC-02, #995 AC-01, AC-02)", async ({ page }) => {
+  test("S2_Lina, de l'équipe propriétaire, lit les points de chaque famille, puis de chaque critère (AC-02, #998 AC-02, AC-03)", async ({ page }) => {
     await openQualityOf(page, 'acme-payments');
-    const criteriaOf = (family: string) => points(page).getByRole('list', { name: family }).getByRole('listitem');
+    const families = familiesOf(page);
 
-    await expect(points(page).getByRole('listitem').filter({ hasText: /^(Agents|Humans): / })).toHaveText(['Agents: 62 / 120Basic · 51%', 'Humans: 60 / 105Basic · 57%']);
-    for (const family of ['UnderstandAgents 26 / 55Humans 25 / 60', 'Call without surpriseAgents 20 / 20Humans 25 / 25',
-      'Recover after an errorAgents 11 / 30Humans 6 / 10', 'Act safelyAgents 5 / 15Humans 0 / 10', 'BonusesHumans +4']) {
-      await expect(points(page).getByText(family.match(/^(.+?)(Agents|Humans)/)?.[1] ?? '', { exact: true }).locator('..')).toHaveText(family);
+    await expect(standings(page)).toHaveText([/Agents Basic 51% · 62 \/ 120/, /Humans Basic 57% · 60 \/ 105/]);
+    for (const [family, line] of [['Understand', /3 to correct.*26 \/ 55/], ['Call without surprise', /Earned.*20 \/ 20/], ['Recover after an error', /4 to correct.*11 \/ 30/], ['Act safely', /1 to correct.*5 \/ 15/]] as const) {
+      await expect(families.getByText(family, { exact: true }).locator('..')).toHaveText(line);
     }
-    await expect(criteriaOf('Understand')).toHaveText([
-      /^To doFields and parameters describedAgents 0 \/ 15Humans 0 \/ 15/,
-      /^To doExamples that match the contractAgents 0 \/ 10Humans 0 \/ 20/,
-      /^PartialPermitted values statedAgents 11 \/ 15/,
-      /^EarnedOperations describedAgents 10 \/ 10Humans 15 \/ 15/,
-      /^EarnedOperations with a unique identifierAgents 5 \/ 5/,
-      /^EarnedAPI presentedHumans 10 \/ 10/
+    const criteria = points(page).getByRole('list', { name: 'Understand' }).getByRole('listitem');
+    await expect(criteria).toHaveCount(0);
+    await families.getByText('Understand', { exact: true }).click();
+    await expect(criteria).toHaveText([
+      /^Examples that match the contract To do .*0 \/ 10.*0 \/ 20/, /^Fields and parameters described To do .*0 \/ 15.*0 \/ 15/, /^Permitted values stated Partial .*11 \/ 15/,
+      /^Operations described Earned .*10 \/ 10/, /^Operations with a unique identifier Earned .*5 \/ 5/, /^API presented Earned .*10 \/ 10/
     ]);
-    await expect(criteriaOf('Call without surprise')).toHaveCount(0);
-    await points(page).getByText('Bonuses', { exact: true }).click();
-    await expect(criteriaOf('Bonuses')).toHaveText([/^ExtraLink to a guide/, /^EarnedContactHumans \+2/, /^EarnedConsistent namesHumans \+2/]);
     await page.screenshot({ path: 'e2e-captures/contract-score-criteria-light.png', fullPage: true });
     await page.locator('#theme').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/contract-score-criteria-dark.png', fullPage: true });
+
+    await families.getByText('Bonuses', { exact: true }).click();
+    await expect(points(page).getByRole('list', { name: 'Bonuses' }).getByRole('listitem')).toHaveText([/^Link to a guide Extra/, /^Contact Earned .*\+2/, /^Consistent names Earned .*\+2/]);
   });
 
-  test("S24_Lina lit quoi corriger pour gagner des points, le plus rentable d'abord (AC-01, AC-02, AC-03, #995 AC-03, AC-04)", async ({ page }) => {
+  test("S24_Lina lit quoi corriger pour gagner des points, le plus rentable d'abord (AC-01, AC-02, AC-03, #998 AC-04)", async ({ page }) => {
     await openQualityOf(page, 'acme-payments');
-    const start = points(page).getByRole('list', { name: 'How to earn points' }).getByRole('button');
-
-    await expect(start).toHaveText([
-      'Add 8 examples that match the contract Agents +10 · Humans +20',
-      'Describe 22 fields or parameters Agents +15 · Humans +15',
-      'Declare the authentication of 3 operations Agents +10 · Humans +10'
-    ]);
-    await points(page).getByText('Understand', { exact: true }).click();
-    await expect(points(page).getByText('Examples that match the contract', { exact: true })).toBeHidden();
-    await start.first().click();
-    const examples = points(page).getByRole('list', { name: 'Understand' }).getByRole('listitem').filter({ hasText: /^To doExamples that match the contract/ });
-    await expect(examples.getByText('Examples that match the contract', { exact: true })).toBeInViewport();
+    const first = points(page).getByRole('button', { name: 'Add 8 examples that match the contract Agents +10 Humans +20' });
+    await first.click();
+    const examples = points(page).getByRole('list', { name: 'Understand' }).getByRole('listitem').filter({ hasText: /^Examples that match the contract/ });
     await expect(examples.getByText('Examples that match the contract', { exact: true }).locator('..')).toBeFocused();
-    await expect(examples.getByRole('definition').first()).toHaveText('An example shows the exact shape of a call.');
+    await expect(examples.getByText('Examples that match the contract', { exact: true })).toBeInViewport();
+    await expect(examples).toContainText('An example shows the exact shape of a call.');
+    await expect(examples).toContainText('Add 8 examples that match the contract🤖 +10 👤 +20');
     await expect(examples).toContainText('GET /payments/{paymentId} › 404and 3 more');
     await expect(examples).toContainText('Examples generated here count in what Foundry brings, not in these points.');
     await page.screenshot({ path: 'e2e-captures/contract-score-improvements-light.png', fullPage: true });
 
-    await points(page).getByText('Expected errors declared', { exact: true }).click();
+    await points(page).getByText('Recover after an error', { exact: true }).click();
+    await expect(examples).toBeHidden();
+    await points(page).getByRole('list', { name: 'Recover after an error' }).getByText('Expected errors declared', { exact: true }).click();
     await points(page).getByRole('button', { name: 'See the audit finding' }).click();
     await expect(page.getByRole('heading', { name: 'Audit', exact: false }).first()).toBeVisible();
 
     await page.goto('about:blank');
     await openQualityOf(page, 'acme-payments');
-    await start.first().click();
+    await first.click();
     await points(page).getByRole('button', { name: 'Generate the examples' }).click();
     await expect(page.getByRole('heading', { name: /Generate/ }).first()).toBeVisible();
   });
 
   test('S31_S34_Lina lit pourquoi la note a bougé, avec les critères ; Karim lit la cause et les totaux (AC-01, AC-04)', async ({ page }) => {
-    const moves = points(page).getByRole('list', { name: 'Why the points moved' }).getByRole('listitem');
+    const moves = points(page).getByRole('list', { name: 'Why the points moved', includeHidden: true }).getByRole('listitem', { includeHidden: true });
     await openQualityOf(page, 'acme-payments');
 
-    await expect(moves).toHaveText(['2026-12-09 at 10:20 · Contract changed · version 2.3.0 Agents 46% → 51% · Humans 65% → 57%'
-      + 'Agents: 56 / 120 (Basic · 46%) → 62 / 120 (Basic · 51%)Humans: 69 / 105 (Almost ready · 65%) → 60 / 105 (Basic · 57%)'
-      + 'Expected errors declared: agents +6 · humans +6Fields and parameters described: humans −15']);
-    await expect(moves.getByText('Fields and parameters described: humans −15')).toBeHidden();
+    await expect(moves).toHaveText(['2026-12-09 at 10:20 · Contract changed · version 2.3.0 🤖 46% → 51% 👤 65% → 57%'
+      + '🤖 56 / 120 (Basic · 46%) → 62 / 120 (Basic · 51%)Expected errors declared: +6'
+      + '👤 69 / 105 (Almost ready · 65%) → 60 / 105 (Basic · 57%)Fields and parameters described: −15Expected errors declared: +6']);
+    await expect(moves.getByText('Fields and parameters described: −15')).toBeHidden();
+    await points(page).getByText('Why the points moved').click();
     await moves.getByText('Contract changed').click();
-    await expect(moves.getByText('Fields and parameters described: humans −15')).toBeVisible();
+    await expect(moves.getByText('Fields and parameters described: −15')).toBeVisible();
     await page.screenshot({ path: 'e2e-captures/contract-score-moves-light.png', fullPage: true });
     await page.locator('#theme').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
@@ -117,17 +111,15 @@ test.describe('the points of a contract', () => {
 
     await page.goto('about:blank');
     await openQualityOf(page, 'acme-orders');
-    await expect(moves).toHaveText(['2026-12-09 at 10:20 · Contract changed · version 1.4.0 Agents 51% → 60%Agents: 62 / 120 (Basic · 51%) → 72 / 120 (Basic · 60%)']);
+    await expect(moves).toHaveText(['2026-12-09 at 10:20 · Contract changed · version 1.4.0 🤖 51% → 60%🤖 62 / 120 (Basic · 51%) → 72 / 120 (Basic · 60%)']);
   });
 
   test('S35_Karim lit jusqu’à quand un statut est gardé et les points qui manquent, depuis que la grille a changé (AC-01)', async ({ page }) => {
     await openQualityOf(page, 'acme-legacy');
 
-    await expect(points(page).getByRole('listitem').filter({ hasText: /^(Agents|Humans): \d+ \/ \d+(?! \()/ })).toHaveText([
-      'Agents: 113 / 130Agentic native, to confirm · 86%The grid changed: “Agentic native” is kept until 2027-01-08. 4 points are missing to keep it after that.',
-      'Humans: 89 / 105Ready · 84%'
-    ]);
-    await expect(points(page).getByRole('list', { name: 'Why the points moved' })).toContainText('Grid changed');
+    await expect(standings(page).first()).toHaveText(/Agentic native, to confirm 86% · 113 \/ 130/);
+    await expect(points(page).getByText('The grid changed: “Agentic native” is kept until 2027-01-08. 4 points are missing to keep it after that.').getByRole('img', { name: 'Agents' })).toBeVisible();
+    await expect(points(page).getByRole('list', { name: 'Why the points moved', includeHidden: true })).toContainText('Grid changed');
     await page.screenshot({ path: 'e2e-captures/contract-score-grace-light.png', fullPage: true });
     await page.locator('#theme').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');

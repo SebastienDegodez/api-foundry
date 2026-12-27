@@ -46,10 +46,10 @@ describe('catalogue', () => {
       { key: 'acme-payments 2.3.0', name: 'acme-payments', protocol: 'ui.catalogue.protocol.REST', owner: 'payments-team', kind: 'team', version: 'v2.3.0', description: null, imported: 'ui.catalogue.imported|2026-12-09|10:12',
         audit: 'ui.catalogue.audit.summary|ui.catalogue.audit.errors.many|2|ui.catalogue.audit.warnings.many|5|2026-12-09|10:20', auditFailed: false, proposal: null,
         divergences: 'ui.catalogue.divergences.checked|ui.catalogue.divergences.none|ui.catalogue.verified|ui.catalogue.age.hours|2', operations: true,
-        examples: 'ui.catalogue.examples.dated|ui.catalogue.examples.verified.many|3|2026-12-08', protocolKey: 'rest', divergencesTone: 'ok', auditTone: 'warn', examplesTone: 'ok', breaking: null, scores: [] },
+        examples: 'ui.catalogue.examples.dated|ui.catalogue.examples.verified.many|3|2026-12-08', protocolKey: 'rest', divergencesTone: 'ok', auditTone: 'warn', examplesTone: 'ok', breaking: null, scores: [], contribution: null },
       { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', protocol: 'ui.catalogue.protocol.REST', owner: 'ui.catalogue.owner.unknown', kind: 'unknown', version: 'v1.0.0', description: null, imported: 'ui.catalogue.importedUnknown',
         audit: 'ui.catalogue.audit.failed|2026-12-09|10:20', auditFailed: true, proposal: null, divergences: 'ui.catalogue.divergences.notObserved',
-        operations: true, examples: 'ui.catalogue.examples.zero|0', protocolKey: 'rest', divergencesTone: 'none', auditTone: 'warn', examplesTone: 'none', breaking: null, scores: [] }
+        operations: true, examples: 'ui.catalogue.examples.zero|0', protocolKey: 'rest', divergencesTone: 'none', auditTone: 'warn', examplesTone: 'none', breaking: null, scores: [], contribution: null }
     ]);
   });
 
@@ -84,7 +84,7 @@ describe('catalogue', () => {
     expect(row).toEqual({
       key: 'api-stock 1.4.0', name: 'api-stock', protocol: `ui.catalogue.protocol.${protocol}`, protocolKey: protocol.toLowerCase(), owner: 'ui.catalogue.owner.common',
       kind: 'common', version: 'v1.4.0', description: null, imported: 'ui.catalogue.importedUnknown', audit: null, auditFailed: false, proposal: null,
-      divergences: null, operations: false, examples: null, divergencesTone: null, auditTone: null, examplesTone: 'none', breaking: null, scores: []
+      divergences: null, operations: false, examples: null, divergencesTone: null, auditTone: null, examplesTone: 'none', breaking: null, scores: [], contribution: null
     });
   });
 
@@ -113,7 +113,7 @@ describe('catalogue', () => {
       { key: 'loyalty-points 0.1.0', name: 'loyalty-points', protocol: 'ui.catalogue.protocol.REST', owner: 'loyalty-team', kind: 'team', version: 'v0.1.0', description: null, imported: 'ui.catalogue.withoutContract',
         audit: 'ui.catalogue.audit.notYet', auditFailed: false, proposal: 'ui.catalogue.proposal.inReview|2026-12-04',
         divergences: 'ui.catalogue.divergences.notObserved', operations: false, examples: 'ui.catalogue.examples.zero|0',
-        protocolKey: 'rest', divergencesTone: 'none', auditTone: 'none', examplesTone: 'none', breaking: null, scores: [] }
+        protocolKey: 'rest', divergencesTone: 'none', auditTone: 'none', examplesTone: 'none', breaking: null, scores: [], contribution: null }
     ]);
   });
 

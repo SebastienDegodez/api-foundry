@@ -1,13 +1,13 @@
-// The ViewModel of the points of a contract, first in the tab « Qualité » of the page of its API: its points for the agents
-// and for the humans, the version scored and when, why they moved, and, for its owner team only, where to start to earn
-// points, then the detail of each family and of each criterion. Nothing is shown until Foundry answers, nor for an API without points, nor when the reading fails: the rest of the tab stays shown.
-// An answer is dropped once the screen shows another API or is closed.
+// The ViewModel of the points of a contract, first in the tab « Qualité » of the page of its API: its points for the agents and
+// for the humans side by side, the version scored and when, why they moved, family by family, and, for its owner team only, what
+// to correct first. Nothing is shown until Foundry answers, nor for an API without points, nor when the reading fails: the rest
+// of the tab stays shown. An answer is dropped once the screen shows another API or is closed.
 import { useCallback, useEffect, useState } from 'react';
-import type { AudienceScore, ContractScore, CriterionFamily, ReadinessStatus, ScoreGrace, ScoreImprovement } from '../../../shared/kernel/foundry';
+import type { ContractScore, ReadinessStatus, ScoreGrace } from '../../../shared/kernel/foundry';
 import { labelOf, type Labels } from '../../../shared/kernel/labels';
 import { dayAndTime } from '../../../shared/kernel/written';
-import { criterionFamilies, readContractScore, type CriterionLine, type CriterionState, type FamilyLines, type Points } from '../../application/contractScore';
-import { moveLines, type MoveLine } from '../../application/scoreMoves';
+import { AUDIENCES, byAudience, correctionsOf, criterionFamilies, readContractScore, type Audience, type ByAudience, type Correction, type CriterionLine, type Points } from '../../application/contractScore';
+import { moveLines, type MoveLine, type MoveSide } from '../../application/scoreMoves';
 import type { ContractScoreGateway } from '../../application/ContractScoreGateway';
 
 export type ContractScoreViewModelInput = {
@@ -23,78 +23,100 @@ export type ContractScoreViewModelInput = {
 // The version of the API the points are those of.
 export type ScoredContract = { name: string; version: string };
 
-// Where to start: « Ajouter 8 exemples conformes », « Agents +10 · Humains +20 », and what opens its criterion in the detail.
-export type StartLine = { criterion: string; text: string; gain: string; show: () => void };
+// An audience, « Agents » or « Humains », told by its mark and its colour, never by its colour alone.
+export type NamedAudience = { audience: Audience; name: string };
 
-// Points for one audience: « Agents », « 26 / 55 », and their bar, full or not, none for a bonus, which adds to the total.
-export type PointsLine = { key: 'agents' | 'humans'; audience: string; points: string; bar: { width: string; full: boolean } | null };
+// « 26 / 55 », « +10 » or « +2 » for an audience; and, for a family, the width of its bar, none for the bonuses.
+export type AudiencePoints = NamedAudience & { points: string };
+export type AudienceBar = AudiencePoints & { width: string | null };
 
-// A criterion: whether it is earned, its points, why it counts, and, when some are missing, what to do, the points it brings,
-// where (« et 3 de plus ») and the screen that helps.
+// Where an audience stands: « Base », « 51 % · 62 / 120 » and the width of the bar.
+export type AudienceStanding = NamedAudience & { status: string; share: string; width: string };
+
+// A criterion: « Exemples conformes au contrat », « À faire » and its points for each audience the grid counts it for; opened,
+// why it counts, then what to do or, when the bonuses already make up for its missing points, that nothing is.
 export type CriterionDetail = {
   criterion: string;
   name: string;
-  state: CriterionState;
+  // Whether nothing is left in it, marked by a check.
+  earned: boolean;
   stateText: string;
-  // « Agents 0 / 15 », « Humains 0 / 15 ».
-  points: string[];
+  points: AudiencePoints[];
   why: string;
-  toDo: {
-    text: string;
-    gain: string;
-    places: string[];
-    more: string | null;
-    help: { note: string | null; text: string; open: () => void } | null;
-  } | null;
-  // Why nothing is to do although points are missing: the bonuses fill the total.
+  correction: CorrectionDetail | null;
   madeUp: string | null;
   open: boolean;
   toggle: (open: boolean) => void;
 };
 
-export type FamilyDetail = {
+// What to do: « Ajouter 8 exemples conformes », the points that brings to each audience, whether a status waits for it, where
+// (« et 3 de plus ») and the screen that helps.
+export type CorrectionDetail = {
+  text: string;
+  gains: AudiencePoints[];
+  unlocks: string | null;
+  places: string[];
+  more: string | null;
+  help: { note: string | null; text: string; open: () => void } | null;
+};
+
+// A family: « Comprendre » and its points for each audience; and, for the owner team alone, « 3 à corriger » (« Acquis » once
+// every point is, « Rien à corriger » when the bonuses make up for some) and, opened, its criteria.
+export type FamilyLine = {
   family: string;
   name: string;
-  points: PointsLine[];
-  criteria: CriterionDetail[];
-  open: boolean;
-  toggle: (open: boolean) => void;
+  points: AudienceBar[];
+  detail: {
+    summary: string;
+    earned: boolean;
+    criteria: CriterionDetail[];
+    note: string | null;
+    open: boolean;
+    toggle: (open: boolean) => void;
+  } | null;
 };
 
 export type ContractScoreViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
   // None until read, and for an API without points.
   score: {
-    // « Agents : 62 / 120 », then « Humains : 56 / 105 », each with its status (« Base · 51 % »), the reasons that keep it
-    // under the one its points give, and the width of its bar; and, while the status is only kept since the grid changed, until
-    // when and what it takes to keep it.
-    totals: { key: 'agents' | 'humans'; text: string; status: string; grace: string | null; limits: string[]; width: string }[];
+    standings: AudienceStanding[];
+    // What holds a status, told once with the audiences it holds: until when it is kept since the grid changed, and what it takes
+    // to keep it; then the reasons that keep it under the one its points give.
+    reasons: { text: string; audiences: NamedAudience[] }[];
     // « Version 1.0, notée le 2026-12-27 à 10:00 ».
     scored: string;
-    // Where to start to earn points, what brings the most first; none for who only reads the totals, nor without a point left.
-    start: StartLine[];
-    // Why the points moved, the most recent first; none while they never did. The first ones are shown, the
-    // others under « Voir les 2 autres changements ».
-    moves: { first: MoveLine[]; others: { text: string; lines: MoveLine[] } | null } | null;
-    // The families of criteria (« Comprendre »); empty for who only reads the totals.
-    families: FamilyDetail[];
+    // The correction that brings the most, whose criterion opens in its family; none for who only reads the totals, nor without a point left.
+    first: { criterion: string; text: string; gains: AudiencePoints[]; unlocks: string | null; show: () => void } | null;
+    // Why the points moved, the most recent first; none while they never did. The first ones are shown, the others under
+    // « Voir les 2 autres changements ».
+    moves: { first: NamedMove[]; others: { text: string; lines: NamedMove[] } | null } | null;
+    // The families of criteria (« Comprendre »).
+    families: FamilyLine[];
+    // Whether what to correct stays with the owner team, for who does not read it.
+    withheld: boolean;
   } | null;
 };
 
-// How many improvements, and how many moves, are shown at first: enough to start.
+export type NamedMove = Omit<MoveLine, 'sides'> & { sides: (MoveSide & NamedAudience)[] };
+
+type Opened = { family: string | null; criterion: string | null };
+
+const CLOSED: Opened = { family: null, criterion: null };
+
+// How many moves are shown at first.
 const SHOWN = 3;
 
 export function useContractScoreViewModel({ api, name, labels, onGenerate, onAudit }: ContractScoreViewModelInput): ContractScoreViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const [read, setRead] = useState<ContractScore | null>(null);
-  // What the person opened or closed, by family and by criterion; a family with something to do, bonuses aside, starts open.
-  const [opened, setOpened] = useState<Record<string, boolean>>({});
-  const toggle = useCallback((key: string) => (open: boolean) => setOpened(current => ({ ...current, [key]: open })), []);
+  // One family and one criterion are open at a time, so that the page stays short; none at first.
+  const [opened, setOpened] = useState<Opened>(CLOSED);
 
   useEffect(() => {
     let open = true;
     setRead(null);
-    setOpened({});
+    setOpened(CLOSED);
     readContractScore(api, name).then(answer => {
       if (open) {
         setRead(answer);
@@ -105,20 +127,30 @@ export function useContractScoreViewModel({ api, name, labels, onGenerate, onAud
     };
   }, [api, name]);
 
+  const named = useCallback((audience: Audience): NamedAudience => ({ audience, name: label(`ui.score.criterion.${audience}`) }), [label]);
   const nameOf = (status: ReadinessStatus) => label(`ui.score.status.${status}`);
   const graceOf = (status: ReadinessStatus, { until, missingPoints }: ScoreGrace) => {
     const some = missingPoints === 1 ? 'one' : 'many';
     return label(`ui.score.grace.${missingPoints === 0 ? 'limits' : some}`, nameOf(status), dayAndTime(until)?.[0], missingPoints);
   };
-  const totalOf = (key: 'agents' | 'humans', { earned, possible, percent, status, limits, grace }: AudienceScore) => ({
-    key,
-    text: label(`ui.score.${key}`, earned, possible),
-    status: label('ui.score.status', grace ? label('ui.score.status.toConfirm', nameOf(status)) : nameOf(status), percent),
-    grace: grace ? graceOf(status, grace) : null,
-    limits: limits.map(reason => label(`ui.score.limit.${reason}`)),
-    width: `${percent}%`
-  });
-  const helpOn = (criterion: string, version: string): NonNullable<CriterionDetail['toDo']>['help'] => {
+  const standingOf = (score: ContractScore) => (audience: Audience): AudienceStanding => {
+    const { earned, possible, percent, status, grace } = score[audience];
+    return {
+      ...named(audience),
+      status: grace ? label('ui.score.status.toConfirm', nameOf(status)) : nameOf(status),
+      share: label('ui.score.share', percent, earned, possible),
+      width: `${percent}%`
+    };
+  };
+  const reasonsOf = (score: ContractScore) => {
+    const told = byAudience(audience => {
+      const { status, grace, limits } = score[audience];
+      return [...(grace ? [graceOf(status, grace)] : []), ...limits.map(reason => label(`ui.score.limit.${reason}`))];
+    });
+    return [...new Set(AUDIENCES.flatMap(audience => told[audience]))]
+      .map(text => ({ text, audiences: AUDIENCES.filter(audience => told[audience].includes(text)).map(named) }));
+  };
+  const helpOn = (criterion: string, version: string): CorrectionDetail['help'] => {
     if (criterion === 'conforming-examples' && onGenerate) {
       return { note: label('ui.score.improve.generate.note'), text: label('ui.score.improve.generate'), open: () => onGenerate({ name, version }) };
     }
@@ -127,80 +159,94 @@ export function useContractScoreViewModel({ api, name, labels, onGenerate, onAud
     }
     return null;
   };
-  const textOf = ({ criterion, count }: ScoreImprovement) => label(`ui.score.improve.${criterion}${count === 1 ? '.one' : '.many'}`, count);
-  // « Débloque le statut » when a limit waits for it.
-  const gainOf = (limits: string[], { criterion, agents, humans }: ScoreImprovement) => [
-    ...(agents > 0 ? [label('ui.score.improve.agents', agents)] : []),
-    ...(humans > 0 ? [label('ui.score.improve.humans', humans)] : []),
-    ...(limits.includes(criterion) ? [label('ui.score.improve.status')] : [])
-  ].join(' · ');
-  const movesOf = (lines: MoveLine[]) => {
+  const textOf = ({ criterion, count }: Correction) => label(`ui.score.improve.${criterion}${count === 1 ? '.one' : '.many'}`, count);
+  const gainsOf = (correction: Correction): AudiencePoints[] => AUDIENCES.filter(audience => correction[audience] > 0)
+    .map(audience => ({ ...named(audience), points: label('ui.score.bonus', correction[audience]) }));
+  const unlocksOf = ({ unlocks }: Correction) => (unlocks ? label('ui.score.improve.status') : null);
+  const movesOf = (moves: MoveLine[]) => {
+    const lines = moves.map(move => ({ ...move, sides: move.sides.map(side => ({ ...side, ...named(side.audience) })) }));
     const others = lines.slice(SHOWN);
     return lines.length === 0 ? null : {
       first: lines.slice(0, SHOWN),
       others: others.length === 0 ? null : { text: label(`ui.score.moves.others.${others.length === 1 ? 'one' : 'many'}`, others.length), lines: others }
     };
   };
-  // « 11 / 15 »; « +2 » for a bonus.
-  const written = (family: CriterionFamily, { earned, possible }: Points) =>
-    family === 'bonus' ? label('ui.score.bonus', earned) : label('ui.score.points', earned, possible);
-  const pointsOf = (family: CriterionFamily, line: { agents: Points | null; humans: Points | null }): PointsLine[] =>
-    (['agents', 'humans'] as const).flatMap(key => {
-      const points = line[key];
-      return points === null ? [] : [{
-        key,
-        audience: label(`ui.score.criterion.${key}`),
-        points: written(family, points),
-        bar: family === 'bonus' ? null : { width: `${(100 * points.earned) / points.possible}%`, full: points.earned === points.possible }
-      }];
-    });
-  const criterionOf = (version: string, limits: string[], family: CriterionFamily) => ({ criterion, state, improvement, ...line }: CriterionLine): CriterionDetail => ({
+  const correctionOf = (version: string, correction: Correction): CorrectionDetail => {
+    const { criterion, count, places } = correction;
+    return {
+      text: textOf(correction),
+      gains: gainsOf(correction),
+      unlocks: unlocksOf(correction),
+      places,
+      more: places.length > 0 && count > places.length ? label('ui.score.improve.more', count - places.length) : null,
+      help: helpOn(criterion, version)
+    };
+  };
+  // « 26 / 55 »; « +2 » for the bonuses.
+  const written = ({ earned, possible }: Points) =>
+    possible === 0 ? label('ui.score.bonus', earned) : label('ui.score.points', earned, possible);
+  const barsOf = (points: ByAudience<Points | null>): AudienceBar[] => AUDIENCES.flatMap(audience => {
+    const own = points[audience];
+    return own ? [{ ...named(audience), points: written(own), width: own.possible > 0 ? `${Math.round((100 * own.earned) / own.possible)}%` : null }] : [];
+  });
+  const criterionOf = (version: string) => ({ criterion, state, points, correction }: CriterionLine): CriterionDetail => ({
     criterion,
     name: label(`ui.score.criterion.${criterion}`),
-    state,
+    earned: state === 'earned',
     stateText: label(`ui.score.state.${state}`),
-    points: pointsOf(family, line).map(({ audience, points }) => label('ui.score.criterion.points', audience, points)),
+    points: barsOf(points),
     why: label(`ui.score.why.${criterion}`),
-    toDo: improvement && {
-      text: textOf(improvement),
-      gain: gainOf(limits, improvement),
-      places: improvement.places,
-      more: improvement.places.length > 0 && improvement.count > improvement.places.length
-        ? label('ui.score.improve.more', improvement.count - improvement.places.length) : null,
-      help: helpOn(criterion, version)
-    },
-    madeUp: improvement === null && state !== 'earned' ? label('ui.score.detail.madeUp') : null,
-    open: opened[criterion] ?? false,
-    toggle: toggle(criterion)
+    correction: correction && correctionOf(version, correction),
+    madeUp: correction === null && state !== 'earned' ? label('ui.score.detail.madeUp') : null,
+    open: opened.criterion === criterion,
+    toggle: open => setOpened(current => (open ? { ...current, criterion } : { ...current, criterion: current.criterion === criterion ? null : current.criterion }))
   });
-  const detailOf = (score: ContractScore) => {
-    const limits = [...score.agents.limits, ...score.humans.limits];
-    const families: FamilyLines[] = criterionFamilies(score);
-    const familyOf = (criterion: string) => families.find(({ lines }) => lines.some(line => line.criterion === criterion))?.family;
+  const summaryOf = (family: string, toDo: number, earned: boolean) => {
+    if (toDo === 0) {
+      return label(`ui.score.family.${earned ? 'earned' : 'nothing'}`);
+    }
+    return label(`ui.score.family.${family === 'bonus' ? 'extra' : 'toDo'}.${toDo === 1 ? 'one' : 'many'}`, toDo);
+  };
+  const openable = (version: string, family: string, criteria: CriterionLine[]): FamilyLine['detail'] => {
+    const earned = criteria.every(({ state }) => state === 'earned');
     return {
-      start: (score.improvements ?? []).slice(0, SHOWN).map(improvement => ({
-        criterion: improvement.criterion,
-        text: textOf(improvement),
-        gain: gainOf(limits, improvement),
-        show: () => setOpened(current => ({ ...current, [`family ${familyOf(improvement.criterion)}`]: true, [improvement.criterion]: true }))
-      })),
-      families: families.map(({ family, lines, ...points }): FamilyDetail => ({
+      summary: summaryOf(family, criteria.filter(({ correction }) => correction !== null).length, earned),
+      earned,
+      criteria: criteria.map(criterionOf(version)),
+      note: family === 'bonus' ? label('ui.score.absent') : null,
+      open: opened.family === family,
+      toggle: open => setOpened(current => (open ? { ...current, family } : { ...current, family: current.family === family ? null : current.family }))
+    };
+  };
+  const detailOf = (score: ContractScore) => {
+    const families = criterionFamilies(score);
+    const best = correctionsOf(score)?.[0];
+    const home = families.find(({ criteria }) => criteria?.some(({ criterion }) => criterion === best?.criterion))?.family ?? null;
+    return {
+      first: best ? {
+        criterion: best.criterion,
+        text: textOf(best),
+        gains: gainsOf(best),
+        unlocks: unlocksOf(best),
+        show: () => setOpened({ family: home, criterion: best.criterion })
+      } : null,
+      families: families.map(({ family, points, criteria }): FamilyLine => ({
         family,
         name: label(`ui.score.family.${family}`),
-        points: pointsOf(family, points),
-        criteria: lines.map(criterionOf(score.version, limits, family)),
-        open: opened[`family ${family}`] ?? lines.some(({ state, improvement }) => state !== 'extra' && improvement !== null),
-        toggle: toggle(`family ${family}`)
+        points: barsOf(points),
+        detail: criteria && openable(score.version, family, criteria)
       }))
     };
   };
   return {
     label,
     score: read && {
-      totals: (['agents', 'humans'] as const).map(key => totalOf(key, read[key])),
+      standings: AUDIENCES.map(standingOf(read)),
+      reasons: reasonsOf(read),
       scored: label('ui.score.scored', read.version, ...(dayAndTime(read.scoredAt) ?? [])),
       moves: movesOf(moveLines(label, read.moves ?? [])),
-      ...detailOf(read)
+      ...detailOf(read),
+      withheld: read.improvements === null
     }
   };
 }

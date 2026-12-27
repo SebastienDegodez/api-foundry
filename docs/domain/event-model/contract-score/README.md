@@ -115,7 +115,7 @@ Trigger: `GET /api/portal/apis/{name}/score`, « Points du contrat », first in 
 | Partner, reader signed out | refused |
 | Personal token | refused; it reads the statuses of the catalogue alone (`GET /api/portal/scores`), for `foundry apis` |
 
-Rules of the improvements (« Comment gagner des points »):
+Rules of the improvements (« À corriger en premier », then on each criterion):
 
 - **Each gain is counted alone**, the rest of the contract unchanged, and never goes beyond the points left to earn.
 - **What brings the most comes first**, for both audiences together; for as many points, what has the fewest places to correct.
@@ -126,12 +126,19 @@ Rules of the improvements (« Comment gagner des points »):
 
 Rules of the detail, on the page of the API:
 
-- **A family tells what it adds up to**, for each audience, over a bar; it starts open while something is to do in it, bonuses aside.
-- **A criterion says its state in words**: « Acquis », « Partiel » or « À faire »; « En plus » for a bonus not earned yet. What misses the most points comes first.
+- **Both audiences are read together**, the agents then the humans, each with its mark and its colour, taken from the theme: the status, what each correction brings, the families
+  and the moves tell one beside the other. A colour never tells anything alone.
+- **What holds a status is told once**, with the marks of the audiences it holds.
+- **One correction comes first**, the one that brings the most to both together; its criterion opens in its family and takes the focus.
+- **A family tells what it adds up to**, over one bar for each audience, without opening it; and, to the owner team, what is left to correct in it (« 3 à corriger »): « Acquis » once
+  every point of it is, « Rien à corriger » when the bonuses make up for those missing. The bonuses have no bar, as none is ever due: they tell « +4 » and « 1 possible ».
+- **Opened, a family lists its criteria** with their points and their state in words: « Acquis », « Partiel » or « À faire »; « En plus » for a bonus not earned yet. What brings the most comes first,
+  what is earned last.
 - **An open criterion tells why it counts**, then what to do, the points it brings, the places and the screen that helps; or, when the bonuses already fill the
   total, that nothing is left to gain there.
-- **The three improvements that bring the most open their criterion.**
-- **A move holds on one line**, the share of the points before and after, or the status or the points when they alone moved; the totals and the criteria unfold.
+- **Nothing is open at first**, then one family and one criterion at a time: the page stays short on a phone.
+- **A move holds on one line**, the share of the points before and after, or the status or the points when they alone moved; the totals and the criteria unfold. The
+  moves themselves stay folded until asked for.
 
 Rules of the moves (« Pourquoi la note a bougé »):
 
@@ -305,19 +312,17 @@ never the conformity of an implementation (principle 7).
 | The points of a contract just imported are read without waiting for the pass | none | #983 AC-01 |
 | A lesser version loses its status at once, with its cause | none | #983 AC-02 |
 | The next pass adds no second line | none | #983 AC-03 |
-| Each family shows its points, open while something is to do | none | #995 AC-01 |
-| Each criterion says whether it is earned, what misses the most points first | none | #995 AC-02 |
-| A criterion tells why it counts, what to do and where | none | #995 AC-03 |
-| Where to start leads to the criterion | none | #995 AC-04 |
+| A correction tells why it counts, what to do and where | none | #995 AC-03 |
 | A move of the points holds on one line | none | #995 AC-05 |
 | Everyone who sees the API reads the points of each family, and so does their agent | A4.2, A5.2 | #998 AC-01, #999 AC-01 |
+| The points for the agents and for the humans are read side by side, on the screen | none | #998 AC-02 |
 | The agent of the owner team reads the name of each criterion, why it counts and what to do | none | #999 AC-02 |
 | What keeps the status lower is told in a sentence to any reader | none | #999 AC-03 |
 | The agent of another person reads neither criterion nor correction, in words neither | A4.2, A5.2 | #999 AC-04 |
 | The tool says where to read the grid and its proofs | none | #999 AC-05 |
 | The company reads what Foundry and Microcks add, apart from the points of the contract | none | #980 AC-01 |
 | Reviewed, delivered and imported examples raise it, not the points of the contract | FR-104 | #980 AC-02 |
-| Its rises and falls are kept with their date, and an agent reads them | none | #980 AC-02 |
+| Its rises and falls are kept with their date, on the page of the API and for an agent; its total is on the card of the catalogue | none | #980 AC-02 |
 | An example the rule of a team accepted is not a reviewed one | FR-104 | #980 AC-03 |
 | Observed traffic whose every gap is accepted or corrected gives ten points at the end of the pass | FR-102 | #981 AC-01 |
 | An API with one version only is counted out of 40 | FR-301 | #981 AC-02 |

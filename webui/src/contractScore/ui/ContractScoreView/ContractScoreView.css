@@ -1,58 +1,107 @@
-/* The points of a contract, first in the tab « Qualité »: the two totals side by side, each over its bar, one under the
-   other on a narrow page. The heading and the muted notes take the look of the other cards of the tab. */
-@scope (#contract-score) {
-  .totals {
+/* The points of a contract, first in the tab « Qualité ». Each audience keeps two tones of the theme, everywhere on the card:
+   the primary one for the agents, the ink for the humans; its mark says it too. The rest stays neutral. The heading and the
+   muted notes take the look of the other cards of the tab. */
+#contract-score [data-audience='agents'] {
+  --audience: var(--primary);
+  --audience-tint: var(--selected);
+  --audience-text: var(--primary);
+}
+/* Inside Microcks, its own primary tone is too close to its tint in dark to be read: it is drawn towards the ink. */
+:host([host='microcks']) #contract-score [data-audience='agents'] {
+  --audience-text: color-mix(in srgb, var(--primary) 60%, var(--ink));
+}
+#contract-score [data-audience='humans'] {
+  --audience: var(--ink);
+  --audience-tint: var(--soft);
+  --audience-text: var(--ink);
+}
+/* The bar of an audience, in its tile and in each family. */
+#contract-score .track {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+#contract-score .fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--audience);
+}
+
+@scope (#contract-score) to (.tile, .family, .moves, .chips) {
+  .standings {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
-    gap: 1em 2em;
-    margin: 0 0 0.8em;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75em;
+    margin: 0;
     padding: 0;
     list-style: none;
   }
-  .totals .points {
-    display: block;
-    margin-bottom: 0.35em;
-    font-size: 1.15em;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-  .totals .status {
-    display: block;
-    margin-bottom: 0.5em;
-  }
-  .grace,
-  .limit {
-    display: block;
-    margin-top: 0.5em;
+  .reason {
+    margin: 0.75em 0 0;
+    max-width: 70ch;
     font-size: 0.9em;
   }
-  .totals .bar {
-    display: block;
-    height: 8px;
-    border-radius: 999px;
-    background: var(--line);
-    overflow: hidden;
-  }
-  .totals .fill {
-    display: block;
-    height: 100%;
-    border-radius: 999px;
-    background: var(--primary);
+  .private {
+    padding-top: 0.75em;
   }
   h4 {
-    margin: 1.6em 0 0.6em;
+    margin: 1.8em 0 0.5em;
+  }
+  .first {
+    display: grid;
+    grid-template-columns: 1fr 16px;
+    gap: 0.4em 0.75em;
+    align-items: center;
+    width: 100%;
+    min-height: 52px;
+    padding: 0.75em 1em;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    text-align: start;
+    cursor: pointer;
+  }
+  .first:hover {
+    border-color: var(--primary);
+  }
+  .chevron,
+  .scored {
+    color: var(--muted);
+  }
+  .families {
+    border-bottom: 1px solid var(--line);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .history {
+    margin-top: 1.8em;
+    border-block: 1px solid var(--line);
+  }
+  .history > summary {
+    display: grid;
+    grid-template-columns: 1fr 16px;
+    align-items: center;
+    min-height: 48px;
+    cursor: pointer;
+    list-style: none;
+  }
+  .history[open] > summary .chevron {
+    transform: rotate(90deg);
   }
   .older > summary {
     padding: 0.7em 0;
     cursor: pointer;
   }
-  .scored,
-  .absent {
-    margin: 0 0 0.5em;
-    color: var(--muted);
+  .scored {
+    margin: 1em 0 0;
     font-size: 0.9em;
-  }
-  .absent {
-    margin-top: 0.8em;
+    font-variant-numeric: tabular-nums;
   }
 }
