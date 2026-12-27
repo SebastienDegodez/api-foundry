@@ -39,6 +39,10 @@ public static class ContractAuditsModule
     /// <summary>The outlines of the contracts, for a host that composes by hand (the command line) and holds no adapter of its own.</summary>
     public static IContractOutlines Outlines() => new YamlContractOutlines();
 
+    /// <summary>The ruleset the folder of a team space under <paramref name="directory"/> chooses (E1.18), for the command line: the one the Audit screen applies.</summary>
+    public static async Task<Ruleset> RulesetOfAsync(string directory, TeamSpaceId teamSpace, CancellationToken cancellationToken) =>
+        (await new TeamAuditRuleChoices(TeamSpaceModule.AuditRulesOf(directory)).OfAsync(teamSpace, cancellationToken)).RulesetOf(teamSpace);
+
     /// <summary>The contract file under <paramref name="workingDirectory"/>, named after its file name, for the command line (E1.1).</summary>
     public static Task<ContractDocument> ReadContractAsync(string workingDirectory, string file, CancellationToken cancellationToken) =>
         ContractFiles.ReadAsync(workingDirectory, file, cancellationToken);

@@ -238,6 +238,30 @@ public sealed class YamlContractOutlinesTests
         Assert.Equal(undeclared, string.Join(", ", outlines.Outline(contract).Operations().Values[0].UndeclaredErrors()));
     }
 
+    /// <summary>What a request takes through local references is an input, however it is reached; what no request reaches is not.</summary>
+    [Theory]
+    [InlineData("requestBody: {$ref: '#/components/requestBodies/Body'}", "Named")]
+    [InlineData("parameters: [{$ref: '#/components/parameters/Filter'}]", "Filter")]
+    [InlineData("requestBody: {content: {application/json: {schema: {type: array, maxItems: 9, items: {$ref: '#/components/schemas/a~1b'}}}}}", "a~1b")]
+    [InlineData("requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Holder/properties/part'}}}}", "Holder")]
+    [InlineData("requestBody: {content: {application/json: {schema: {$ref: 'other.yaml#/components/schemas/Named'}}}}", "")]
+    [InlineData("requestBody: {content: {application/json: {example: {$ref: '#/components/schemas/a~1b'}}}}", "")]
+    [InlineData("responses: {'200': {description: A, content: {application/json: {schema: {$ref: '#/components/schemas/a~1b'}}}}}", "")]
+    public void ASchemaIsAnInputWhenARequestReachesItThroughLocalReferences(string operation, string reached)
+    {
+        var contract = Head + "paths:\n  /claims:\n    post: {" + operation + "}\ncomponents:\n"
+            + (operation.Contains("requestBodies", StringComparison.Ordinal)
+                ? "  requestBodies:\n    Body: {content: {application/json: {schema: {$ref: '#/components/schemas/Named'}}}}\n" : string.Empty)
+            + (operation.Contains("parameters/", StringComparison.Ordinal)
+                ? "  parameters:\n    Filter: {name: filter, in: query, schema: {$ref: '#/components/schemas/Filter'}}\n" : string.Empty)
+            + "  schemas:\n    Named: {type: string}\n    Filter: {type: string}\n    a/b: {type: string}\n"
+            + "    Holder: {properties: {part: {type: string}, other: {type: string}}}\n    Unused: {type: string}\n";
+
+        Assert.Equal(
+            reached.Length == 0 ? [] : ["#/components/schemas/" + reached],
+            outlines.Outline(contract).Marked(MarkKind.UnboundedSchema).Select(location => location.Site.Name));
+    }
+
     [Fact]
     public void AKeyRepeatedInAnExamplePayloadIsNotAContractDefect()
     {
@@ -274,6 +298,30 @@ public sealed class YamlContractOutlinesTests
         Assert.Equal(
             [ContractNotReadableReason.Aliases, ContractNotReadableReason.Aliases, ContractNotReadableReason.DuplicateKey, ContractNotReadableReason.TooLarge],
             [Reason(Bomb(25, "{x: 1}")), Reason(Recursive), Reason(Twice), Reason(Head + "x: '" + new string('a', 8 * 1024 * 1024) + "'\n")]);
+    }
+
+    /// <summary>Each node keeps its pointer: one key of 200,000 characters above 2,000 fields took several GiB (#968).</summary>
+    [Theory]
+    [InlineData("{type: string}")]
+    [InlineData("{}")]
+    public void RefusesAKeyTooLongForWhatItHoldsBeforeSpellingItAtEachNode(string field)
+    {
+        var fields = string.Join(", ", Enumerable.Range(0, 2000).Select(index => "f" + index + ": " + field));
+        var hostile = Head + "components:\n  schemas:\n    ? " + new string('k', 200_000) + "\n    : {properties: {" + fields + "}}\n";
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        Assert.Equal(ContractNotReadableReason.LongKeys, Reason(hostile));
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 1_000_000_000);
+    }
+
+    [Fact]
+    public void ReadsALongKeyThatHoldsFewNodes()
+    {
+        var key = new string('k', 200_000);
+
+        Assert.Equal(
+            ["#/components/schemas/" + key],
+            outlines.Outline(Head + "components:\n  schemas:\n    ? " + key + "\n    : {additionalProperties: true}\n").Marked(MarkKind.OpenSchema).Select(location => location.Site.Name));
     }
 
     [Fact]

@@ -69,6 +69,22 @@ Rules:
 - A security finding cites its OWASP category as its first argument (« Authentication missing (API2:2023) »), and the SARIF report carries it as the result property `owaspCategory`; the run lists the disabled rules as the driver property `disabledRules`.
 - A contract that cannot be read, or whose origin is not one Foundry knows, is left out of the audit, logged as a warning with its key (control characters escaped) and why — the refusal's reason (`DUPLICATE_KEY`) or the failure's class, never what the parser quoted of its content —, and named in `Unreadable`; zone 2 says so in the person's language. The other contracts are audited.
 
+## Audit with the team ruleset in a pipeline
+
+Trigger: a pipeline runs `foundry audit --contract order-api.yaml --team-space payments-team`, so that a security error stops the merge as the Audit screen shows it.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `AuditContract` | `Origin: ContractOrigin`, `Content: text` |
+| Reads | Query | `ITeamSpaceAuditRules` | the `.foundry/rules/audit.yaml` of the folder given, through `IAuditRuleChoices` |
+| Outcome | Read Model | `ContractAudit` | `Report: AuditReport`, printed and written as SARIF |
+
+Rules:
+
+- The folder is named after its team space, as for `foundry generate`. Without the option, or when the team wrote no rules, the ruleset is `foundry v1`; the output always names the ruleset.
+- A blank path, or a folder without `.foundry/`, is a usage error, exit `64`: a mistyped path or an unset variable never leaves the pipeline green under other rules.
+- `AuditRulesNotReadable` and `AuditRulesInvalid` exit `1` with the message naming the entry; nothing is audited and no report is written.
+
 ## List the rules of the team ruleset
 
 Trigger: the person opens the Context screen (zone 2, Algorithms).
@@ -88,4 +104,5 @@ Observed: the ruleset and each rule's setting, on the Context screen and in each
 | --- | --- |
 | Choose the audit rules of a team space | #85 AC-01, AC-02, AC-03 |
 | Audit with the team ruleset | #85 AC-01 (FR-118), AC-02 (API2:2023), AC-03 (disabled rule counted, the ruleset of the audits shown after a change of the rules); the unreadable contracts listed (follow-up of #25); the level of `audit.expected-errors` set by the team, #616 AC-05 |
+| Audit with the team ruleset in a pipeline | #964 |
 | List the rules of the team ruleset | #85 AC-02 (the ten categories; zone 2 of the Context mock-up) |

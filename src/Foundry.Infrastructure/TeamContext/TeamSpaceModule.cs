@@ -57,6 +57,9 @@ public static class TeamSpaceModule
         return new TeamSpaceSettings(folder, folder);
     }
 
+    /// <summary>The audit rules the team spaces under <paramref name="directory"/> wrote, for a host that composes by hand (the command line).</summary>
+    public static ITeamSpaceAuditRules AuditRulesOf(string directory) => new TeamSpaceAuditRules(new FileSystemTeamAuditRules(directory));
+
     private static void AddAdapters(IServiceCollection services, IConfiguration configuration)
     {
         services.AddTeamFolder(configuration);
