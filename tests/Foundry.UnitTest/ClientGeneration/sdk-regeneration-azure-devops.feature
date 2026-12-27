@@ -110,3 +110,28 @@ Feature: Régénérer le SDK d'un dépôt Azure DevOps par une PR de son pipelin
     When le pipeline du nouveau dépôt demande le contrat du commit 3f9c2a1
     Then Foundry refuse : le contrat d'acme-payments est réservé au pipeline de son dépôt SDK et à son équipe
     And il ne reçoit aucun octet du contrat
+
+  @error-case
+  Scenario: Z10_Le pipeline d'une API supprimée du catalogue ne lit rien et n'est pas lancé, sans qu'Azure DevOps soit interrogé
+    Given Foundry a suivi le contrat 2.4.0 de contoso/payments/acme-payments-contract au commit 3f9c2a1
+    And le contrat 2.5.0 mergé dans contoso/payments/acme-payments-contract au commit 4a0d3b2
+    And Nadia a supprimé acme-payments du catalogue
+    When Foundry importe acme-payments 2.5.0
+    And le pipeline de payments/acme-payments-sdk-dotnet demande le contrat du commit 3f9c2a1
+    Then Foundry refuse : le contrat d'acme-payments est réservé au pipeline de son dépôt SDK et à son équipe
+    And il ne reçoit aucun octet du contrat
+    And le journal de Foundry garde ce que son jeton nommait, sans dépôt attendu
+    And Azure DevOps n'a pas été interrogé depuis la suppression
+
+  @happy-path
+  Scenario: Z11_L'API rétablie, son pipeline lit de nouveau, et la version importée entre-temps le lance
+    Given Foundry a suivi le contrat 2.4.0 de contoso/payments/acme-payments-contract au commit 3f9c2a1
+    And le contrat 2.5.0 mergé dans contoso/payments/acme-payments-contract au commit 4a0d3b2
+    And Nadia a supprimé acme-payments du catalogue
+    And Foundry importe acme-payments 2.5.0
+    When Nadia rétablit acme-payments
+    And le pipeline de payments/acme-payments-sdk-dotnet demande le contrat du commit 3f9c2a1
+    Then il reçoit les octets du fichier de ce commit
+    When Foundry relit les APIs importées
+    Then le pipeline de payments/acme-payments-sdk-dotnet lit que la dernière version importée est 2.5.0, de contoso/payments/acme-payments-contract @ 4a0d3b2
+    And Foundry lance le pipeline de contoso/payments/acme-payments-sdk-dotnet pour acme-payments 2.5.0

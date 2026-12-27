@@ -43,7 +43,7 @@ internal static partial class SdkContractEndpoints
 
     private static string ExpectedOf(SdkRunRefused refused) => refused.Expected switch
     {
-        null => "none: no SDK repository is given for it, its pipeline is revoked, or Foundry cannot read the repository",
+        null => "none: no SDK repository is given for it, its pipeline is revoked, no team owns the API, it is deleted from the catalogue, or Foundry cannot read the repository",
         var expected when expected.Admits(refused.Run) => "another repository, the one of its first contract: this one has the same name",
         var expected => Told(expected.Id, "refs/heads/" + expected.Branch.Name, new RunStart(null, expected.Branch.Pipeline)),
     };

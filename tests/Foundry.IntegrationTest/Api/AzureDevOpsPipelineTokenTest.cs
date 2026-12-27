@@ -28,6 +28,9 @@ public sealed partial class AzureDevOpsPipelineTokenTest(SharedInfrastructure in
     private const string Commit = "3f9c2a10b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6";
     private const string Trusted = "/api/admin/trusted-forges";
     private const string Pipelines = "/api/portal/apis/acme-payments/trusted-pipelines";
+    private const string SdkTab = "/api/portal/apis/acme-payments/sdk-repositories";
+    private const string Payments = "acme-payments";
+    private const string Unknown = "acme-unknown";
     private const string Undeclared = PipelinesIssuerSimulation.Fabrikam;
 
     /// <summary>A byte order mark, line endings of Windows, a byte that is no UTF-8.</summary>
@@ -343,6 +346,87 @@ public sealed partial class AzureDevOpsPipelineTokenTest(SharedInfrastructure in
         Assert.Equal((HttpStatusCode.NotFound, "PipelineNotAuthorised"), (unknown, Proposals.Refusal(notAuthorised)));
     }
 
+    // A2.9, as on GitHub: the answer of an API that does not exist, on every replica, without Azure DevOps asked, until it is restored.
+    [Theory]
+    [InlineData("file")]
+    [InlineData("sqlite")]
+    public async Task The_pipeline_of_a_deleted_API_reads_what_that_of_an_unknown_one_does_until_it_is_restored(string mode)
+    {
+        var storage = PersonalTokenHost.StorageIn(folder.CreateSubdirectory("deleted-" + mode).FullName, mode);
+        await using var first = await new AzureDevOpsSdkHost(forge, storage, clock).SeededAsync();
+        await using var second = new AzureDevOpsSdkHost(forge, storage, clock);
+        await first.ImportedAsync("2.4.0", Commit, Bytes);
+        string[] routes = [AzureDevOpsSdkHost.Contract, FileRoute];
+        async Task<IReadOnlyList<(HttpStatusCode, string)>> ReadAsync(string api) =>
+            [.. await Task.WhenAll(routes.Select(async route => await second.WithAsync(TokenOf(), RouteOf(route, api)) is var (status, body) ? (status, body.Replace(Unknown, Payments, StringComparison.Ordinal)) : default))];
+        var before = await ReadAsync(Payments);
+
+        await DecideAsync(first, HttpMethod.Post);
+        var asked = forge.Calls.Count;
+        var deleted = await ReadAsync(Payments);
+        // Azure DevOps silent tells the two apart no more.
+        forge.Answers = 503;
+        var silent = await ReadAsync(Payments);
+        var unknown = await ReadAsync(Unknown);
+        var never = forge.Calls.Count;
+        forge.Answers = null;
+        await RefusedAsync(second, TokenOf());
+        await DecideAsync(first, HttpMethod.Delete);
+
+        Assert.All(before, answer => Assert.Equal(HttpStatusCode.OK, answer.Item1));
+        Assert.All(unknown, answer => Assert.Equal(HttpStatusCode.Forbidden, answer.Item1));
+        Assert.Equal(unknown, deleted);
+        Assert.Equal(unknown, silent);
+        Assert.Equal(asked, never);
+        Assert.Equal(before, await ReadAsync(Payments));
+    }
+
+    // The SDK repository and its pipeline, for the team and the administrator: neither shown, read, revoked nor initialised.
+    [Fact]
+    public async Task The_SDK_repository_of_a_deleted_API_is_named_nowhere_and_comes_back_with_it()
+    {
+        string[] lists = ["/api/admin/trusted-pipelines", "/api/admin/sdk-repositories", Pipelines, SdkTab];
+        async Task<IReadOnlyList<string>> ListedAsync() => [.. await Task.WhenAll(lists.Select(async list => (await host.AsAsync("thomas", HttpMethod.Get, list)).Body.GetRawText()))];
+        var before = await ListedAsync();
+
+        await DecideAsync(host, HttpMethod.Post);
+        var asked = forge.Calls.Count;
+        var listed = await ListedAsync();
+        foreach (var person in new[] { "ines", "thomas" })
+        {
+            foreach (var (method, route) in new[]
+            {
+                (HttpMethod.Get, Pipelines), (HttpMethod.Get, SdkTab), (HttpMethod.Get, AzureDevOpsSdkHost.Contract), (HttpMethod.Post, SdkTab + "/csharp/initialisation"),
+                (HttpMethod.Delete, Pipelines + "/" + AzureDevOpsServer.SdkRepository),
+            })
+            {
+                var (status, body) = await host.AsAsync(person, method, route);
+                var (expected, unknown) = await host.AsAsync(person, method, RouteOf(route, Unknown));
+                Assert.Equal((method, route, expected, unknown.GetRawText().Replace(Unknown, Payments, StringComparison.Ordinal)), (method, route, status, body.GetRawText()));
+            }
+        }
+
+        var never = forge.Calls.Count;
+        await DecideAsync(host, HttpMethod.Delete);
+
+        Assert.All(before, list => Assert.Contains(AzureDevOpsServer.SdkRepository, list, StringComparison.Ordinal));
+        Assert.All(listed, list => Assert.DoesNotContain(AzureDevOpsServer.SdkRepository, list, StringComparison.Ordinal));
+        Assert.Equal(asked, never);
+        Assert.Equal(before, await ListedAsync());
+        Assert.Equal(HttpStatusCode.OK, (await host.WithAsync(TokenOf())).Status);
+    }
+
+    [Fact]
+    public async Task While_nobody_can_tell_what_is_deleted_the_pipeline_reads_nothing()
+    {
+        await DecideAsync(host, HttpMethod.Post);
+        await File.AppendAllTextAsync(Path.Combine(folder.FullName, "decisions", ".catalogue", "api-deletions.jsonl"), "{ torn\n", TestContext.Current.CancellationToken);
+
+        var (status, refusal) = await host.WithAsync(TokenOf());
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "DeletedApisUnreadable"), (status, Reason(refusal)));
+    }
+
     // This identity opens the contract of its SDK and nothing else: not even the contract a pipeline trusted by itself reads.
     [Fact]
     public async Task The_token_of_the_pipeline_opens_no_other_route()
@@ -366,6 +450,16 @@ public sealed partial class AzureDevOpsPipelineTokenTest(SharedInfrastructure in
             opened.Select(route => route.Item1).Order(StringComparer.Ordinal));
         Assert.Equal((HttpStatusCode.Forbidden, "PipelineNotTrusted"), await StatusAndReasonAsync("/api/portal/apis/acme-payments/pipeline-contract"));
         Assert.Equal((HttpStatusCode.Forbidden, "SdkContractReserved"), await StatusAndReasonAsync("/api/portal/apis/acme-ledger/sdk-repositories/csharp/contract"));
+    }
+
+    /// <summary>The same address for this API; the repositories it names keep their names.</summary>
+    private static string RouteOf(string route, string api) => route.Replace("/apis/" + Payments + "/", "/apis/" + api + "/", StringComparison.Ordinal);
+
+    /// <summary>Thomas deletes acme-payments from the catalogue (POST), or restores it (DELETE).</summary>
+    private static async Task DecideAsync(AzureDevOpsSdkHost asked, HttpMethod method)
+    {
+        var (status, _) = await asked.AsAsync("thomas", method, method == HttpMethod.Post ? DeletionsReplica.Route : $"{DeletionsReplica.Route}?api={Payments}", new { api = Payments });
+        Assert.Equal(HttpStatusCode.OK, status);
     }
 
     private static string FileRoute => $"{AzureDevOpsSdkHost.Contract}/{Commit}?repository={Uri.EscapeDataString(AzureDevOpsServer.ContractRepository)}";

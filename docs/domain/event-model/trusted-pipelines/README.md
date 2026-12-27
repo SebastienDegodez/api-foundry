@@ -67,7 +67,7 @@ Rules:
 - **Nothing is asked of GitHub for a repository nobody authorised**, nor for a run whose event or reference is refused.
 - **One API.** Another API of the same team needs its own authorisation.
 - **An API [deleted from the catalogue](../api-deletion/README.md) has no pipeline.** Its pipelines get the answer of an unknown API, without
-  GitHub being asked, no list nor journal shows them, and nobody authorises nor revokes one. The journal keeps the decisions: once the API is
+  GitHub nor Azure DevOps being asked for the repository, no list nor journal shows them, and nobody authorises nor revokes one. The journal keeps the decisions: once the API is
   restored, the pipelines read again, and one revoked before stays revoked.
 
 ## Authorise

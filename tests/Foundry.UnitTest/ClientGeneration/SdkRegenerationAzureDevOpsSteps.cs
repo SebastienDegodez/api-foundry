@@ -81,11 +81,15 @@ public sealed class SdkRegenerationAzureDevOpsSteps : IDisposable
 
     private Dictionary<Forge, ISdkContractForge> Forges => new() { [Forge.AzureDevOps] = forge };
 
-    private SdkRepositoriesNotRevoked Identities => new(new ForgeSdkRepositoryIdentities(Repositories, Forges), Repositories, new AccessSdkPipelineRevocations(new RevokedSdkPipelines(Trust)));
+    private ApiDeletionJournal Deletions => new(new FileApiDeletionLines(folder));
+
+    private SdkRepositoriesOfOwnedApis Identities => new(
+        new SdkRepositoriesNotRevoked(new ForgeSdkRepositoryIdentities(Repositories, Forges), Repositories, new AccessSdkPipelineRevocations(new RevokedSdkPipelines(Trust))),
+        new UnownedOrDeletedApis(new UnownedApis(catalogue), Deletions));
 
     private ForgeSdkContractOrigins Origins => new(Forges, apis, new ContractIdentities(new YamlContractShapes()));
 
-    private CatalogueSdkContractsInForce InForce => new(new ContractsInForce(catalogue, new KeptReviews(), Mocks));
+    private CatalogueSdkContractsInForce InForce => new(new ContractsInForce(new CatalogueWithoutDeleted(catalogue, Deletions), new KeptReviews(), Mocks));
 
     public void Dispose()
     {
@@ -160,6 +164,16 @@ public sealed class SdkRegenerationAzureDevOpsSteps : IDisposable
     [Given(@"^contoso/payments/acme-payments-sdk-dotnet est supprimé, puis recréé sous le même nom$")]
     public void AnotherRepository() => forge.Sdk = CreatedAgain;
 
+    [Given(@"^Nadia a supprimé acme-payments du catalogue$")]
+    public async Task Deleted()
+    {
+        await DecidesAsync((held, by) => held.Delete(Target.Api, ApiOwner.Of([new TeamSpaceId("payments-team")]), new OutsideReaders([], []), by));
+        forge.Asked = 0;
+    }
+
+    [When(@"^Nadia rétablit acme-payments$")]
+    public Task Restored() => DecidesAsync((held, by) => held.Restore(Target.Api, ApiOwner.Of([new TeamSpaceId("payments-team")]), new OutsideReaders([], []), by));
+
     [Given(@"^le pipeline de payments/acme-payments-sdk-dotnet a reçu le contrat du commit (\w+)$")]
     public async Task HasReceived(string commit)
     {
@@ -200,6 +214,12 @@ public sealed class SdkRegenerationAzureDevOpsSteps : IDisposable
         Assert.Equal((Sdk, version, new ContractReference(new RepositoryName(Forge.AzureDevOps, repository), new ContractCommit(Commit(commit)))),
             (started.Repository, contract.Version.Value, contract.Origin.Reference));
     }
+
+    [Then(@"^Foundry lance le pipeline de contoso/payments/acme-payments-sdk-dotnet pour acme-payments ([\d.]+)$")]
+    public void StartedLast(string version) => Assert.Equal((Sdk, version), (forge.Started[^1].Repository.Repository, forge.Started[^1].Contract.Version.Value));
+
+    [Then(@"^Azure DevOps n'a pas été interrogé depuis la suppression$")]
+    public void NeverAsked() => Assert.Equal(0, forge.Asked);
 
     [Then(@"^Foundry ne lance aucun pipeline$")]
     public void NothingStarted() => Assert.Empty(forge.Started);
@@ -251,6 +271,9 @@ public sealed class SdkRegenerationAzureDevOpsSteps : IDisposable
         new IdentifyPipelineIssuerUseCase(Organisations, issuers).HandleAsync(new IdentifyPipelineIssuerQuery(Platform + organisation), Token);
 
     private Task DecidesAsync(Func<Foundry.Domain.Access.TrustedForges, ForgeTrustDecision> decide) => Organisations.RecordAsync(new RoleDecisionId(Guid.NewGuid()), decide, Token);
+
+    private Task DecidesAsync(Func<Foundry.Domain.Catalogue.ApiDeletions, ApiDeletionTrace, ApiDeletionDecision> decide) =>
+        Deletions.RecordAsync(new ApiDeletionDecisionId(Guid.NewGuid()), (held, _) => Task.FromResult(decide(held, new ApiDeletionTrace("Nadia", PassedAt))), Token);
 
     private static string InContoso(string repository) => SdkRepositoryIdentity.In(Contoso, repository);
 
@@ -310,6 +333,9 @@ public sealed class SdkRegenerationAzureDevOpsSteps : IDisposable
 
         public bool Refusing { get; set; }
 
+        /// <summary>How many times it was asked anything.</summary>
+        public int Asked { get; set; }
+
         /// <summary>The identifier of the repository that holds the name of the SDK repository.</summary>
         public string Sdk { get; set; } = SdkId;
 
@@ -320,12 +346,13 @@ public sealed class SdkRegenerationAzureDevOpsSteps : IDisposable
         }
 
         public Task<IReadOnlyList<ContractCommit>> CommitsOfAsync(ContractSource source, string? revision, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<ContractCommit>>((source.Repository, source.Path.Value, revision) == (Contract, ContractPath, "main") ? [.. commits.Select(commit => new ContractCommit(commit))] : []);
+            Answer<IReadOnlyList<ContractCommit>>((source.Repository, source.Path.Value, revision) == (Contract, ContractPath, "main") ? [.. commits.Select(commit => new ContractCommit(commit))] : []);
 
-        public Task<byte[]?> FileAtAsync(ContractOrigin origin, CancellationToken cancellationToken) => Task.FromResult(Files.GetValueOrDefault(origin.Commit.Value));
+        public Task<byte[]?> FileAtAsync(ContractOrigin origin, CancellationToken cancellationToken) => Answer(Files.GetValueOrDefault(origin.Commit.Value));
 
         public Task StartAsync(SdkRepository repository, ContractRevision contract, CancellationToken cancellationToken)
         {
+            Asked++;
             if (Refusing)
             {
                 throw new SdkPipelineRefusedException(repository.Repository);
@@ -336,6 +363,12 @@ public sealed class SdkRegenerationAzureDevOpsSteps : IDisposable
         }
 
         public Task<SdkRepositoryIdentity?> IdentityOfAsync(RepositoryName repository, CancellationToken cancellationToken) =>
-            Task.FromResult(repository == SdkRegenerationAzureDevOpsSteps.Sdk ? new SdkRepositoryIdentity(InContoso(Sdk), new RegenerationBranch("main", Pipeline)) : null);
+            Answer(repository == SdkRegenerationAzureDevOpsSteps.Sdk ? new SdkRepositoryIdentity(InContoso(Sdk), new RegenerationBranch("main", Pipeline)) : null);
+
+        private Task<T> Answer<T>(T held)
+        {
+            Asked++;
+            return Task.FromResult(held);
+        }
     }
 }

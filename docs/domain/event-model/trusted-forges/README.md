@@ -116,6 +116,8 @@ Rules:
 - **One answer for every refusal.** An organisation nobody declared, one withdrawn, a wrong signature, another repository, another branch,
   another pipeline, a claim that is missing or badly written: the pipeline reads `SdkContractReserved` (403) and nothing more. The log of Foundry
   has the reason; for a repository, a branch or a pipeline, what the token names and what was expected.
+- **The pipeline of an API [deleted from the catalogue](../api-deletion/README.md) reads that same answer**, as for an API that does not exist, and Azure
+  DevOps is not asked for its repository. It reads again once the API is restored.
 - **A withdrawal counts at the next call**, on every replica, though the token is still good.
 - **What cannot be read is never an acceptance.** The keys or the journal unreadable answer 503. The keys of an issuer are read once for all the
   calls that wait for them, at most once a minute after an answer and once every ten seconds after a failure.

@@ -198,6 +198,26 @@ public sealed class AzureDevOpsSdkContractsTests(SharedInfrastructure infrastruc
         Assert.Equal(System.Net.HttpStatusCode.OK, (await host.WithAsync(bearer)).Status);
     }
 
+    // A2.9: nothing is looked for nor started for a deleted API; the first pass after its restoration catches up.
+    [Fact]
+    public async Task The_version_imported_while_the_API_is_deleted_starts_the_pipeline_once_it_is_restored()
+    {
+        using var microcks = Microcks("_git/acme-payments-contract?path=/openapi/acme-payments.yaml&version=GBmain");
+        Held(Hash, "2.4.0");
+        server.Commits[(AzureDevOpsServer.ContractRepository, AzureDevOpsServer.ContractPath, "branch", "main")] = [Hash];
+        await using var host = await HostAsync(microcks);
+        await host.AsAsync("thomas", HttpMethod.Post, DeletionsReplica.Route, new { api = "acme-payments" });
+
+        await PassAsync(host);
+        var (asked, followed) = (server.Calls.Count, await host.FollowedAsync());
+        await host.AsAsync("thomas", HttpMethod.Delete, DeletionsReplica.Route + "?api=acme-payments", new { });
+        await PassAsync(host);
+
+        Assert.Equal((0, null), (asked, followed));
+        Assert.Single(server.Runs);
+        Assert.Equal(("2.4.0", Hash), await host.FollowedAsync());
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("2.4.0")]
