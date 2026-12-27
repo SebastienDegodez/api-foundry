@@ -1,3 +1,5 @@
+using Foundry.Domain.ContractScores.Grid;
+
 namespace Foundry.Domain.ContractScores;
 
 /// <summary>Why the score of an API moved: its contract changed, or the grid did.</summary>

@@ -1,6 +1,8 @@
 using Foundry.Domain.ContractScores;
+using Foundry.Domain.ContractScores.Contributions;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractScores;
+using Foundry.Infrastructure.ContractScores.Contributions;
 using Foundry.Infrastructure.Stores;
 using Foundry.UnitTest.ProposalAdapters;
 

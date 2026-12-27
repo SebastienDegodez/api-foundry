@@ -1,3 +1,6 @@
+using Foundry.Domain.ContractScores.Contract;
+using Foundry.Domain.ContractScores.Grid;
+
 namespace Foundry.Domain.ContractScores;
 
 /// <summary>What to do to earn points: what is lacking, and the points it brings once done, the rest of the contract unchanged.</summary>

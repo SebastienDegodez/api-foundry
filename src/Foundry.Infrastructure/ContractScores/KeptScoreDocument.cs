@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Foundry.Domain.ContractScores;
+using Foundry.Domain.ContractScores.Grid;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Stores;
 

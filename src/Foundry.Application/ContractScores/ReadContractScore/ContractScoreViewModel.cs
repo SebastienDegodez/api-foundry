@@ -1,4 +1,5 @@
 using Foundry.Domain.ContractScores;
+using Foundry.Domain.ContractScores.Grid;
 
 namespace Foundry.Application.ContractScores;
 

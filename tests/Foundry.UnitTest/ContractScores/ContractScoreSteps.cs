@@ -2,20 +2,24 @@
 // in-memory catalogue of CatalogueSources, the texts in the files the replicas share), then scores them
 // (ScoreContractsUseCase, the real parser and the real store); a person reads the score (ReadContractScoreUseCase) through
 // what the catalogue publishes. The clock is the date of the pass, in UTC.
+using System.Globalization;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractScores;
 using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.ContractScores;
+using Foundry.Domain.ContractScores.Contract;
+using Foundry.Domain.ContractScores.Grid;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractScores;
+using Foundry.Infrastructure.ContractScores.Contract;
+using Foundry.Infrastructure.ContractScores.Contributions;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
 using Reqnroll;
-using System.Globalization;
 
 namespace Foundry.UnitTest.ContractScores;
 

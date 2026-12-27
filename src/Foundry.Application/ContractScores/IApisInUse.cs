@@ -1,4 +1,5 @@
 using Foundry.Domain.ContractScores;
+using Foundry.Domain.ContractScores.Contributions;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.ContractScores;

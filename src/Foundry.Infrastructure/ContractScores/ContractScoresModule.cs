@@ -7,6 +7,8 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.ContractScores.Contract;
+using Foundry.Infrastructure.ContractScores.Contributions;
 using Foundry.Infrastructure.Stores;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
