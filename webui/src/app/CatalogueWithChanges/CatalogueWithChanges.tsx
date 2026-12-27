@@ -33,7 +33,7 @@ export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges
     & ApiVisibilityViewModelInput['api'] & ApiRecetteViewModelInput['api'] & ApiClaimViewModelInput['api'] & ClaimsToValidateViewModelInput['api'] & PipelinesGateway;
   // The team space the person works in, as it is written; none for who has a role in no space: only a space claims an API (A4.4),
   // and only who changes one validates the claim of another (A4.6).
-  teamSpace?: string | undefined;
+  teamSpace?: string;
   // The page of an API, or of one of its operations, the search of the top bar found (EP-001-S05): the catalogue opens on it;
   // or the « Changements » page of an API a notice to the consumers points to (FR-303).
   opening?: { page?: 'operations' | 'changes'; name: string; operation: string | null } | null;
