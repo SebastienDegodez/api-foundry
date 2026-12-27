@@ -206,7 +206,7 @@ public sealed class RecetteCallSteps
             Task.FromResult(new DiscoveredApisViewModel(null, scope == CatalogueScopeChoice.All ? [.. Names.Select(Api)] : []));
 
         private static DiscoveredApiViewModel Api(string name) =>
-            new(ApiIdentity.Of(name, "1.0.0"), new CataloguedApi(ApiOwner.Common(), ApiProtocol.Rest), null, null, null);
+            new(ApiIdentity.Of(name, "1.0.0"), new CataloguedApi(ApiOwner.Common(), ApiProtocol.Rest), null, null);
     }
 
     /// <summary>The recette and its declared address: it keeps the line, the headers and the body of each request.</summary>

@@ -11,7 +11,10 @@ public sealed record DiscoveredApisViewModel(DateTimeOffset? ReadAt, IReadOnlyLi
 /// date), its contract / traffic divergences; none when no traffic was observed, or for an API without owner; and the status of
 /// its contract, none for an API without points.
 /// </summary>
-public sealed record DiscoveredApiViewModel(ApiIdentity Api, CataloguedApi Facts, DateTimeOffset? ImportedAt, DiscoveredDivergencesViewModel? Divergences, DiscoveredScoreViewModel? Score);
+public sealed record DiscoveredApiViewModel(ApiIdentity Api, CataloguedApi Facts, DateTimeOffset? ImportedAt, DiscoveredDivergencesViewModel? Divergences)
+{
+    public DiscoveredScoreViewModel? Score { get; init; }
+}
 
 /// <summary>The status of the contract of an API for the agents and for the humans.</summary>
 public sealed record DiscoveredScoreViewModel(DiscoveredStatusViewModel Agents, DiscoveredStatusViewModel Humans);

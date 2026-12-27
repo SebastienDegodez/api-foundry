@@ -40,14 +40,15 @@ internal sealed class FileScoreStore(string directory, Action<string>? skipped =
         return await ReadAsync(file, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<KeptScore>> AllAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<KeptScore>> LastOfAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(apis);
         List<KeptScore> kept = [];
-        foreach (var file in Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "*" + Extension) : [])
+        foreach (var api in apis)
         {
             try
             {
-                if (await ReadAsync(file, cancellationToken) is { } history)
+                if (await OfAsync(api, cancellationToken) is { } history)
                 {
                     kept.Add(history.Last);
                 }

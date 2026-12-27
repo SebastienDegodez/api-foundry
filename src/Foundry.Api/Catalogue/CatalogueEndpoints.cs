@@ -76,7 +76,7 @@ internal static class CatalogueEndpoints
         api.MapGet("/portal/search", async (string? q, SearchCatalogueUseCase search, ReadContractScoresUseCase scores, CancellationToken cancellationToken) =>
         {
             var found = await search.HandleAsync(new SearchCatalogueQuery(Term(q)), cancellationToken);
-            return CatalogueSearchView.Of(found, found.Results.Count > 0 ? await scores.HandleAsync(new ReadContractScoresQuery(), cancellationToken) : new([]));
+            return CatalogueSearchView.Of(found, await scores.HandleAsync(new ReadContractScoresQuery([.. found.Results.Select(result => result.Api.Name).Distinct()]), cancellationToken));
         });
         // EP-001-S15: the proposed contract of an API without contract, as the last pass kept it (FR-107, NFR-02).
         api.MapGet("/portal/apis/{name}/proposed-contract", async (string name, ReadProposedContractUseCase read, CancellationToken cancellationToken) =>

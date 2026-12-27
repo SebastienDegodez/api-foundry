@@ -51,7 +51,7 @@ public sealed class ContractScoreApiTest : IDisposable
             (listed, statuses.GetRawText()));
     }
 
-    // S42, S43: what API Foundry MCP asks for the agent of each person, with the token of that person
+    // #982 AC-01, AC-02: what API Foundry MCP asks for the agent of each person, with the token of that person
     [Fact]
     public async Task An_agent_reads_the_status_of_an_API_it_finds_and_what_earns_points_for_a_person_of_its_owner_team_alone()
     {

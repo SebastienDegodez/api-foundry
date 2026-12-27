@@ -56,7 +56,7 @@
           },
           "score": {
             "type": ["object", "null"],
-            "description": "The status of the contract, by the one grid of the instance; null for an API without points: no OpenAPI contract, no owner, not scored yet, or an older instance.",
+            "description": "The status of the contract, by the one grid of the instance; null for an API without points (no OpenAPI contract, not scored yet), without a known owner, or when the instance does not give them.",
             "required": ["agents", "humans"],
             "properties": { "agents": { "$ref": "#/$defs/status" }, "humans": { "$ref": "#/$defs/status" } }
           }

@@ -71,20 +71,37 @@ public sealed partial class ApiFoundryMcpTest(ApiFoundryMcp mcp) : IClassFixture
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(portal), JsonNode.Parse(text)), $"search_apis answered {text}, the top bar {portal}");
     }
 
-    // The points of a contract, an API without points included: the agent always receives a document, never an empty answer.
-    [Theory]
-    [InlineData("acme-payments")]
-    [InlineData("acme-fantome")]
-    public async Task The_agent_of_Karim_reads_the_points_of_a_contract_as_the_Foundry_API_answers_Karim(string api)
+    // #982 AC-01, AC-02: the status of the API found, then its points as the Foundry API answers Karim, who is not of payments-team
+    [Fact]
+    public async Task The_agent_of_Karim_reads_the_status_of_the_API_it_finds_then_its_points_without_what_its_owner_team_alone_reads()
     {
         using var agent = mcp.Agent();
         agent.Token = await mcp.AgentTokenAsync();
         await agent.InitializeAsync();
 
-        var (text, isError) = await agent.CallAsync(GetContractScore, new JsonObject { ["api"] = api });
+        var (found, _) = await agent.SearchAsync(SearchApis, "acme-payments");
+        var (text, isError) = await agent.CallAsync(GetContractScore, new JsonObject { ["api"] = "acme-payments" });
+        var portal = JsonNode.Parse((await PortalReadAsync("/api/portal/apis/acme-payments/score")).Body)!;
 
         Assert.False(isError, text);
-        Assert.True(JsonNode.Parse(text)!.AsObject().ContainsKey("score"), text);
+        var score = JsonNode.Parse(text)!["score"];
+        Assert.True(JsonNode.DeepEquals(portal, score), $"get_contract_score answered {text}, the portal {portal}");
+        Assert.Null(score!["improvements"]);
+        Assert.Equal((string?)portal["agents"]!["status"], (string?)JsonNode.Parse(found)!["results"]![0]!["score"]!["agents"]!["status"]);
+    }
+
+    // The agent always receives a document, never an empty answer.
+    [Fact]
+    public async Task The_points_of_an_unknown_API_are_none_said_so()
+    {
+        using var agent = mcp.Agent();
+        agent.Token = await mcp.AgentTokenAsync();
+        await agent.InitializeAsync();
+
+        var (text, isError) = await agent.CallAsync(GetContractScore, new JsonObject { ["api"] = "acme-fantome" });
+
+        Assert.False(isError, text);
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse("""{"score":null}"""), JsonNode.Parse(text)), text);
     }
 
     // AC-04: un jeton d'agent de Karim expiré depuis 10 minutes, ou émis pour un autre service qu'API Foundry MCP, est refusé
@@ -136,14 +153,7 @@ public sealed partial class ApiFoundryMcpTest(ApiFoundryMcp mcp) : IClassFixture
     }
 
     /// <summary>What the top bar of the portal answers Karim for this term, signed in with his own token.</summary>
-    private async Task<string> PortalSearchAsync(string term)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/portal/search?q=" + Uri.EscapeDataString(term));
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await mcp.PortalTokenAsync());
-        using var response = await mcp.FoundryApi.SendAsync(request);
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return await response.Content.ReadAsStringAsync();
-    }
+    private async Task<string> PortalSearchAsync(string term) => (await PortalReadAsync("/api/portal/search?q=" + Uri.EscapeDataString(term))).Body;
 
     private static JsonObject Call(string text) => new() { ["name"] = SearchApis, ["arguments"] = new JsonObject { ["q"] = text } };
 

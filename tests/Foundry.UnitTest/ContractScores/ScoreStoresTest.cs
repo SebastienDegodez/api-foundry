@@ -66,17 +66,20 @@ public sealed class ScoreStoresTest : IDisposable
 
     [Theory]
     [MemberData(nameof(Modes))]
-    public async Task Every_last_score_is_read_at_once_without_the_unreadable_ones(string mode)
+    public async Task The_last_scores_asked_are_read_at_once_without_the_unreadable_ones(string mode)
     {
-        Assert.Empty(await Store(mode).AllAsync(Stop));
+        ApiName[] asked = [new("Claims"), new("Quotes"), new("Damaged"), new("Unknown")];
+        Assert.Empty(await Store(mode).LastOfAsync(asked, Stop));
+        Assert.Empty(await Store(mode).LastOfAsync([], Stop));
 
         await Store(mode).WriteAsync(ScoreHistory.StartedBy(Score("Claims", 26)), Stop);
         await Store(mode).WriteAsync(ScoreHistory.StartedBy(Score("Quotes", 55)), Stop);
         await Store(mode).WriteAsync(ScoreHistory.StartedBy(Score("Claims", 36)), Stop);
+        await Store(mode).WriteAsync(ScoreHistory.StartedBy(Score("Orders", 26)), Stop);
         await DamageAsync(mode, "Damaged");
 
         Assert.Equal([("Claims", 36), ("Quotes", 55)],
-            (await Store(mode).AllAsync(Stop)).Select(kept => (kept.Origin.Text.Api.Name.Value, kept.Appraisal.Score.Agents.Total().Earned)).Order());
+            (await Store(mode).LastOfAsync(asked, Stop)).Select(kept => (kept.Origin.Text.Api.Name.Value, kept.Appraisal.Score.Agents.Total().Earned)).Order());
         Assert.Single(told);
     }
 
@@ -146,9 +149,12 @@ public sealed class ScoreStoresTest : IDisposable
     {
         await Store("file").WriteAsync(ScoreHistory.StartedBy(Score("Claims", 26)), Stop);
         var kept = Assert.Single(Directory.GetFiles(folder, "*.json", SearchOption.AllDirectories));
-        File.CreateSymbolicLink(Path.Combine(Path.GetDirectoryName(kept)!, "link.json"), kept);
+        await Store("file").WriteAsync(ScoreHistory.StartedBy(Score("Quotes", 55)), Stop);
+        var linked = Assert.Single(Directory.GetFiles(folder, "*.json", SearchOption.AllDirectories), file => file != kept);
+        File.Delete(linked);
+        File.CreateSymbolicLink(linked, kept);
 
-        Assert.Single(await Store("file").AllAsync(Stop));
+        Assert.Single(await Store("file").LastOfAsync([new("Quotes"), new("Claims")], Stop));
         Assert.StartsWith("Ignored the score of a contract: The store refuses a link", Assert.Single(told), StringComparison.Ordinal);
     }
 
@@ -158,7 +164,9 @@ public sealed class ScoreStoresTest : IDisposable
         const string Unreadable = """{ "api": "Damaged" }""";
         if (mode == "file")
         {
-            await File.WriteAllTextAsync(Path.Combine(folder, ".catalogue", "scores", api + ".json"), Unreadable, Stop);
+            var before = Directory.GetFiles(folder, "*.json", SearchOption.AllDirectories);
+            await Store(mode).WriteAsync(ScoreHistory.StartedBy(Score(api, 26)), Stop);
+            await File.WriteAllTextAsync(Assert.Single(Directory.GetFiles(folder, "*.json", SearchOption.AllDirectories).Except(before)), Unreadable, Stop);
             return;
         }
 

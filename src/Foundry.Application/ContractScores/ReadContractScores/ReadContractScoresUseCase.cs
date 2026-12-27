@@ -14,8 +14,8 @@ public sealed class ReadContractScoresUseCase(IKeptScoresGateway scores, IScoreR
         authorization.RequireInternalUser();
         var readable = (await readers.ReadableAsync(authorization.TeamSpaces(), cancellationToken)).ToHashSet();
         readable.IntersectWith((await contracts.ApisAsync(cancellationToken)).Select(api => api.Name));
-        return new([.. (await scores.AllAsync(cancellationToken))
-            .Where(kept => readable.Contains(kept.Origin.Text.Api.Name))
+        readable.IntersectWith(query.Among ?? readable);
+        return new([.. (await scores.LastOfAsync(readable, cancellationToken))
             .Select(ApiScoreViewModel.Of)
             .OrderBy(score => score.Api, StringComparer.Ordinal)]);
     }

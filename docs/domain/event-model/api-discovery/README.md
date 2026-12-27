@@ -23,7 +23,7 @@ Context: Catalogue. Trigger: a person, or their agent, runs `foundry apis --mine
 | --- | --- | --- | --- |
 | Trigger | Query | `DiscoverApis` | `CatalogueScopeChoice` |
 | Reads | Gateway | `IDiscoverableApisGateway`: the internal view, asked of the Foundry instance with the person's identity (`GET /api/portal/catalogue?scope=…`) | name, version, `CataloguedApi` (owner, protocol), import date, divergences |
-| Reads | Gateway | the same: the statuses of the contracts (`GET /api/portal/scores`) | per API, its status and percent for the agents and for the humans |
+| Reads | Gateway | `IDiscoverableScoresGateway`: the statuses of the contracts, asked of the instance too (`GET /api/portal/scores`) | per API, its status and percent for the agents and for the humans |
 | Outcome | View model | `DiscoveredApisViewModel` | the APIs by name, with their status, the date of the last reading of the catalogue |
 
 Rules:
@@ -31,7 +31,7 @@ Rules:
 - **The scopes are those of the portal**: « Mes API », the APIs of the person's team spaces; those no team owns; all of them, the default. One at a time: two are refused.
 - **An API without owner shows no detail** (A4.2): its name, version, protocol and import date, neither a team, nor a status, nor divergences. `CataloguedApi.ShowsItsDetail` decides, whatever the instance serves. An API whose owner Foundry cannot tell is only under `--all`, said so, without detail either.
 - **Divergences are a dated fact**, never a verdict: how many are open, how many of them break a consumer, how many the team accepted, and when they were counted. No traffic observed is said as such, not as zero.
-- **The status of the contract** is the one of the portal ([points of a contract](../contract-score/README.md)): for the agents on the line, for the agents and for the humans in the JSON document, « à confirmer » while it is only kept. None for an API without points, or when the instance does not give them: the list never waits for them.
+- **The status of the contract** is the one of the portal ([points of a contract](../contract-score/README.md)): for the agents on the line, for the agents and for the humans in the JSON document, « à confirmer » while it is only kept. None for an API without points, or when the instance does not give them within five seconds: the list is written without them.
 - **Nothing tells that an API is hidden.** The instance leaves it out before it counts; the command line counts the lines it shows.
 
 `checkout-api v1.8.0 · REST · checkout-team · agents : prête, 84 % · 0 écart contrat / trafic · vu le 2026-12-09 à 10:20 UTC`

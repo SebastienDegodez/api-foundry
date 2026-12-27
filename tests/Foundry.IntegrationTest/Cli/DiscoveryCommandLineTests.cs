@@ -57,7 +57,7 @@ public sealed class DiscoveryCommandLineTests
         Assert.All(foundry.Requests, request => Assert.Equal("Bearer " + Token, request.Headers["Authorization"]));
     }
 
-    // S44: the status of the contract for the agents on the line, for both in the document; a status this command does not know is written as served
+    // #982 AC-03: the status of the contract for the agents on the line, for both in the document; a status this command does not know is written as served
     [Fact]
     public async Task Each_API_of_a_team_carries_the_status_of_its_contract()
     {
@@ -83,6 +83,7 @@ public sealed class DiscoveryCommandLineTests
     [InlineData(404, "")]
     [InlineData(403, """{"reason":"TokenNotAccepted","detail":"no"}""")]
     [InlineData(200, "<html>sign in</html>")]
+    [InlineData(200, """{"scores":[{"agents":{"percent":84,"status":"ready"}},{"api":"orders-events"},{"api":"orders-events","agents":{"percent":84,"status":"ready"},"humans":{"percent":84}},{"api":"orders-events","agents":{"status":"ready"},"humans":{"percent":84,"status":"ready"}}]}""")]
     public async Task Without_the_points_the_list_is_the_one_the_instance_serves(int status, string scores)
     {
         using var foundry = new LocalAnswers(target => target == "/api/portal/scores" ? (status, scores) : (200, Catalogue));
