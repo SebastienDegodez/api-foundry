@@ -910,6 +910,15 @@ paths:
                       "ui.context.valueCount": "{0} values",
                       "ui.context.values": "Values",
                       "ui.contract": "Contract",
+                      "ui.contribution.apart": "This total is apart: it changes neither the points of the contract nor its status.",
+                      "ui.contribution.need": "Need",
+                      "ui.contribution.need.mock": "A mock answers for each operation",
+                      "ui.contribution.need.owner": "Owner team known",
+                      "ui.contribution.need.reviewed-examples": "Examples reviewed by a person for each operation",
+                      "ui.contribution.needs": "Points of each need",
+                      "ui.contribution.points": "Points",
+                      "ui.contribution.private": "The points of each need stay with the owner team.",
+                      "ui.contribution.title": "With Foundry and Microcks: +{0}",
                       "ui.correct.checking": "Checking against the contract…",
                       "ui.correct.conforms": "Conforms to the contract",
                       "ui.correct.heading": "Correct {0}",
@@ -2766,6 +2775,8 @@ paths:
                       "ui.tutorial.step.api.comparison.title": "Version compared",
                       "ui.tutorial.step.api.consumers.text": "These are the services seen calling this operation, with their calls and the day they were last seen. You are rarely the only consumer, and knowing the others helps when a change is discussed.\n\nAn owner team reads this before removing anything.",
                       "ui.tutorial.step.api.consumers.title": "Consumers seen in traffic",
+                      "ui.tutorial.step.api.contribution.text": "What the API gains around its contract: a mock that answers, examples a person reviewed, a team to ask. An example counts once it is reviewed, delivered and imported in Microcks; one accepted automatically is not reviewed.\n\nThis total never changes the points of the contract. The owner team also reads the points of each need, to know what to switch on.",
+                      "ui.tutorial.step.api.contribution.title": "With Foundry and Microcks",
                       "ui.tutorial.step.api.divergences.text": "Per operation, where the real traffic differs from the contract: breaking, non-breaking or accepted by the owner team. The contract is what you code against; the traffic is what really happens.\n\nAn operation with breaking divergences deserves a question to the owner team first.",
                       "ui.tutorial.step.api.divergences.title": "Contract / traffic divergences",
                       "ui.tutorial.step.api.examples.text": "These are examples reviewed by a person and delivered, each one replayed against the mock when it says verified. An example accepted by the automatic rule says so, because nobody read it.\n\nStart your code from a verified example: it is a call the mock really answers.",
@@ -8814,6 +8825,34 @@ paths:
               examples:
                 payments:
                   value: {"api": "acme-payments", "version": "2.3.0", "verifiedAt": "2026-12-10T10:01:00Z", "operation": "refunds.create", "key": "POST /refunds", "group": "refunds", "description": "Refunds all or part of a payment.", "fields": [{"name": "amount", "place": "body", "type": {"kind": "integer", "items": null, "format": null, "unit": "cents"}, "required": true, "rules": {"values": [], "minimum": {"value": "1", "exclusive": false}, "maximum": {"value": "99999999", "exclusive": false}, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}}, {"name": "currency", "place": "body", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": true, "rules": {"values": ["EUR", "USD"], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}}], "examples": [{"example": "remboursement-partiel-25-eur", "kind": "nominal", "status": null, "technique": "boundary-values", "reviewedAt": "2026-12-09T10:00:00Z"}, {"example": "devise-inconnue", "kind": "error", "status": "422", "technique": "declared-error", "reviewedAt": "2026-12-09T10:00:00Z"}]}
+  /api/portal/apis/{name}/contribution:
+    get:
+      operationId: contribution
+      summary: 'What Foundry and Microcks add to an API, apart from the points of its contract. Three examples: acme-payments, read by its owner team with the points of each need; acme-orders, read by another team, the total only; orders-events, an API of events, without any.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments: {value: acme-payments}
+            orders: {value: acme-orders}
+            events: {value: orders-events}
+      responses:
+        '200':
+          description: The total, and the points of each need for the owner team
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contribution'
+              examples:
+                payments:
+                  value: {"earned": 18, "possible": 25, "needs": [{"need": "mock", "earned": 10, "possible": 10}, {"need": "reviewed-examples", "earned": 3, "possible": 10}, {"need": "owner", "earned": 5, "possible": 5}]}
+                orders:
+                  value: {"earned": 5, "possible": 25, "needs": null}
+        '204':
+          description: Nothing to read
+          x-microcks-refs: [events]
   /api/portal/apis/{name}/score:
     get:
       operationId: contractScore
@@ -11514,6 +11553,21 @@ components:
               status: {type: [string, "null"]}
               technique: {type: string}
               reviewedAt: {type: [string, "null"], format: date-time}
+    Contribution:
+      type: object
+      required: [earned, possible, needs]
+      properties:
+        earned: {type: integer}
+        possible: {type: integer}
+        needs:
+          type: [array, 'null']
+          items:
+            type: object
+            required: [need, earned, possible]
+            properties:
+              need: {type: string}
+              earned: {type: integer}
+              possible: {type: integer}
     ContractScore:
       type: object
       required: [version, scoredAt, agents, humans]

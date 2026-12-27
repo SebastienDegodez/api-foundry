@@ -26,6 +26,7 @@ import type {
   CatalogueSearch,
   Conformance,
   ContractScore,
+  Contribution,
   ContractAudit,
   ContractChange,
   ConsumerNotices,
@@ -241,6 +242,8 @@ export interface FoundryApi {
   teamMigrations(name: string): Promise<TeamMigrations>;
   // The points of the contract of an API for the agents and for the humans; none without a contract Foundry can score.
   contractScore(name: string): Promise<ContractScore | null>;
+  // What Foundry and Microcks add to an API; none when there is nothing to read.
+  contribution(name: string): Promise<Contribution | null>;
   // Who may read an API (A5.2): its visibility and the journal of its decisions; the choice of its owner team, answering
   // the visibility as it now is.
   apiVisibility(name: string): Promise<ApiVisibility>;

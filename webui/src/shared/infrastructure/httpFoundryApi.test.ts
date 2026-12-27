@@ -640,6 +640,14 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await reading(Response.json(score))).toEqual(score);
   });
 
+  it('reads what Foundry and Microcks add to an API with a GET, zero included, and nothing from an answer without content', async () => {
+    expect(await asked(api => api.contribution('acme payments/v2')))
+      .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments%2Fv2/contribution', method: undefined, body: undefined });
+    const reading = (answer: Response) => httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: async () => answer }).contribution('claims-api');
+    expect(await reading(new Response(null, { status: 204 }))).toBeNull();
+    expect(await reading(Response.json({ earned: 0, possible: 25, needs: null }))).toEqual({ earned: 0, possible: 25, needs: null });
+  });
+
   it('reads who may read an API with a GET, and sends the choice of its owner team with a PUT of the visibility', async () => {
     const base = 'http://foundry/api/portal/apis/acme%20payments%2Fv2/visibility';
     expect(await asked(api => api.apiVisibility('acme payments/v2'))).toMatchObject({ url: base, method: undefined, body: undefined });

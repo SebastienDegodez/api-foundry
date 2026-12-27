@@ -6427,6 +6427,29 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/apis/{name}/contribution:
+    get:
+      operationId: "CatalogueResource_contribution"
+      description: "What Foundry and Microcks add to an API, apart from the points of its contract: the total, and the points of each need (mock, reviewed-examples, owner) for its owner team alone, null for anyone else. 204 without body when there is none to read: an API without an OpenAPI contract, without owner, or that the caller does not see, or a part of it no pass could read yet."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contribution"
+        "204":
+          description: "Nothing to read"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/portal/apis/{name}/score:
     get:
       operationId: "CatalogueResource_score"
@@ -10195,6 +10218,28 @@ components:
               to:
                 type: "string"
                 nullable: true
+    Contribution:
+      type: "object"
+      description: "What Foundry and Microcks add to an API, and the points of each need for the owner team alone (null for anyone else)."
+      required: ["earned", "possible", "needs"]
+      properties:
+        earned:
+          type: "integer"
+        possible:
+          type: "integer"
+        needs:
+          type: "array"
+          nullable: true
+          items:
+            type: "object"
+            required: ["need", "earned", "possible"]
+            properties:
+              need:
+                type: "string"
+              earned:
+                type: "integer"
+              possible:
+                type: "integer"
     ContractScore:
       type: "object"
       description: "The last score of the contract of an API: the version scored, when, and its points for each audience."

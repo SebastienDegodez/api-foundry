@@ -79,6 +79,13 @@ public sealed record CatalogueOperation(string Key, string? Id, string? Group, I
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<string>? CombinedParameters { get; init; }
+
+    /// <summary>
+    /// Whether Microcks held an example of the operation at the last pass it answered, so that its mock answers a call; none when no pass
+    /// could tell, or when the document was kept before it was said. Never part of a page: only the points of an API count it.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Mocked { get; init; }
 }
 
 /// <summary>

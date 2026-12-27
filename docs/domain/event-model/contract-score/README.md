@@ -12,8 +12,10 @@ timeline
     ScoreContracts : each pass of the catalogue scores the contracts whose text or whose grid changed
   section Query
     ReadContractScore : the « Qualité » tab of the page of an API
+    ReadContribution : what Foundry and Microcks add, under these points
   section Read Model
     ContractScoreViewModel : both totals for the company, the points of each criterion for the owner team
+    ContributionViewModel : the total for the company, the points of each need for the owner team
 ```
 
 ## Three rules
@@ -64,6 +66,27 @@ Trigger: `GET /api/portal/apis/{name}/score`, « Points du contrat », first in 
 | Someone who does not see the API, an API without owner or a deleted one | nothing (204), as for an API without points |
 | Partner, reader signed out, personal token | refused |
 
+## Read what Foundry and Microcks add
+
+Trigger: `GET /api/portal/apis/{name}/contribution`, « Avec Foundry et Microcks : +5 », under the points of the contract.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ReadContribution` | `Api: ApiName` |
+| Reads | Port | `IScoreReaders` | what the person reads, the same as for the points of the contract |
+| Reads | Port | `IApisInUse` | `ApiInUse`: the operations the mock answers, those with a reviewed example, and whether a team owns the API; from the published `IApiCoverages` of the catalogue |
+| Decides | Domain service | `ContributionGrid.Count` | `Contribution`: the `Points` of each [need](grid.md#what-foundry-and-microcks-add) that applies |
+| Refusal | Exception | `NotAnInternalUser` (403) | a partner |
+| Outcome | Read Model | `ContributionViewModel` | `Earned`, `Possible`, `Needs` for the owner team alone |
+
+Rules:
+
+- **Apart from the score.** It is read by itself: neither changes nor hides the other.
+- **Counted when read**, from what the last pass of the catalogue kept: nothing more is stored but whether Microcks held an example of each operation,
+  beside the operations.
+- **No total on a doubt** (204): before the first pass, while Microcks, the journal of the deliveries or the owner of the API could not be read.
+  A failure after a good pass leaves the last reading.
+
 ## Storage
 
 | Storage | Points |
@@ -79,6 +102,7 @@ criteria and numbers, never a text of the contract.
 - The points check that a description is there, not that it is clear.
 - They wait for the next pass of the catalogue: a contract just imported shows its former points until then.
 - Only the last points are kept: why they rose or fell is not told yet.
+- What Foundry and Microcks add has no date nor history of its own, and is not on the card of the catalogue yet.
 
 ## Traceability
 
@@ -92,3 +116,6 @@ never the conformity of an implementation (principle 7).
 | Examples added to the contract give their points at the next pass | none | #971 AC-03 |
 | An API of events has no points | none | #971 AC-04 |
 | An unreadable contract keeps the last points and their date | none | #971 AC-05 |
+| The company reads what Foundry and Microcks add, apart from the points of the contract | none | #980 AC-01 |
+| Reviewed, delivered and imported examples raise it, not the points of the contract | FR-104 | #980 AC-02 |
+| An example the rule of a team accepted is not a reviewed one | FR-104 | #980 AC-03 |
