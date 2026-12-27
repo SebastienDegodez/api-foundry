@@ -25,15 +25,11 @@ public sealed class RunScoringsUseCase(IScorableContracts contracts, IScoringTas
     /// <summary>The task as the last contract and the score kept leave it, a contract that changed since included, then an attempt when one is due.</summary>
     private async Task AdvanceAsync(ApiIdentity api, ScoringTask known, CancellationToken cancellationToken)
     {
-        if (await ReadAsync(api, known, cancellationToken) is not var (contract, kept))
-        {
-            return;
-        }
-
-        var task = ScoringTask.For(contract.Text, known, kept, clock.GetUtcNow());
+        var (text, content, kept) = await ReadAsync(api, known, cancellationToken);
+        var task = ScoringTask.For(text, known, kept, clock.GetUtcNow());
         if (task.IsDue(clock.GetUtcNow()) && kept?.IsOfALaterGrid() is not true)
         {
-            await AttemptAsync(task.Started(), contract, kept, cancellationToken);
+            await AttemptAsync(task.Started(), content, kept, cancellationToken);
         }
         else if (!ReferenceEquals(task, known))
         {
@@ -41,12 +37,13 @@ public sealed class RunScoringsUseCase(IScorableContracts contracts, IScoringTas
         }
     }
 
-    /// <summary>The contract and the score kept; none without a contract. A task that is due and cannot even be read spends an attempt, as one that cannot be scored.</summary>
-    private async Task<(ScorableContract Contract, ScoreHistory? Kept)?> ReadAsync(ApiIdentity api, ScoringTask known, CancellationToken cancellationToken)
+    /// <summary>The last contract, without content while its text is not there, and the score kept. A task that is due and cannot even be read spends an attempt, as one that cannot be scored.</summary>
+    private async Task<(ScoredText Text, string? Content, ScoreHistory? Kept)> ReadAsync(ApiIdentity api, ScoringTask known, CancellationToken cancellationToken)
     {
         try
         {
-            return await contracts.ContractOfAsync(api, cancellationToken) is { } contract ? (contract, await scores.OfAsync(api.Name, cancellationToken)) : null;
+            var contract = await contracts.ContractOfAsync(api, cancellationToken);
+            return (contract?.Text ?? ScoredText.Awaited(api), contract?.Content, await scores.OfAsync(api.Name, cancellationToken));
         }
         catch (Exception unread) when (known.IsDue(clock.GetUtcNow()) && unread is not (OperationCanceledException or OutOfMemoryException))
         {
@@ -55,7 +52,7 @@ public sealed class RunScoringsUseCase(IScorableContracts contracts, IScoringTas
         }
     }
 
-    private async Task AttemptAsync(ScoringTask task, ScorableContract contract, ScoreHistory? kept, CancellationToken cancellationToken)
+    private async Task AttemptAsync(ScoringTask task, string? content, ScoreHistory? kept, CancellationToken cancellationToken)
     {
         await tasks.WriteAsync(task, cancellationToken);
         if (task.Progress.State is ScoringState.Failed)
@@ -65,7 +62,7 @@ public sealed class RunScoringsUseCase(IScorableContracts contracts, IScoringTas
 
         try
         {
-            await ScoreAsync(contract, kept, cancellationToken);
+            await ScoreAsync(new ScorableContract(task.Text, content ?? throw new ContractFlaw(null, null).Refusal()), kept, cancellationToken);
         }
         catch (Exception unscored) when (unscored is not (OperationCanceledException or OutOfMemoryException))
         {

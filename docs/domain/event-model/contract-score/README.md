@@ -99,12 +99,12 @@ stateDiagram-v2
 | The end of each pass of the catalogue | `PlanScorings` (`PassId`) | gives each API the task of its last contract (`ScoringTask.For`, kept by `IScoringTaskRepository`), by comparing it with the points kept; ends the grace that is over, whatever becomes of the contract |
 | Then, and every minute | `RunScorings` (`PassId`) | does the scorings that are due, as [above](#score-the-contracts), and verifies those done |
 | `POST /api/portal/apis/{name}/scoring/restart`, « Relancer » | `RestartScoring` (`Id: ScoringId`, `Api`) | gives a failed scoring five attempts again; for a person who may change the API for its owner team, a reader of the team not included; nothing changes otherwise |
-| `GET /api/portal/apis/{name}/scoring`, the tab « Qualité » | `ReadScoring` (`Api`), a query | `ScoringViewModel`: `Version`, `State` and `CanRestart`; for the readers of the points, 204 when there is no contract to score. A version the catalogue shows and no task knows yet is to do |
+| `GET /api/portal/apis/{name}/scoring`, the tab « Qualité » | `ReadScoring` (`Api`), a query | `ScoringViewModel`: `Version`, `State` and `CanRestart`; for the readers of the points, 204 when there is no contract to score. A contract no task knows yet, another text of the same version included, is to do |
 
 - **Nobody has to open a page.** Reading the points counts nothing: it reads what is kept.
 - **Five attempts, in an hour**: at once, then 5, 10, 15 and 30 minutes after each failure. A contract that cannot be read fails like any other reason: the
   catalogue goes on showing the operations of the last one it could describe, and keeps apart the text of the other one, for its scoring. So do points kept that
-  cannot be read again.
+  cannot be read again. An API that had a contract, and whose last version has none in Microcks, fails too; one that never had is left alone.
 - **A stop loses nothing.** An attempt is written before it starts: one that a stop interrupts is made again when Foundry starts, and still counts, so that
   a contract that stops Foundry is not tried without end. Made twice, a scoring keeps the same points and one line of the history.
 - **What is lost is found again.** Each pass compares the contract with the points kept, not with the task alone: a task or points lost,

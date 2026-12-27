@@ -12,7 +12,8 @@ public sealed record ScoringTask(ScoringSubject Subject, ScoringProgress Progres
 
     /// <summary>
     /// The task of an API whose last contract is this one, given what is kept of it: the very same one when nothing is to change. A
-    /// task that was lost, and a score that was, are found again here.
+    /// task that was lost, and a score that was, are found again here. A score that is not there right after it was kept spent an
+    /// attempt: it would not be there after the next one either.
     /// </summary>
     public static ScoringTask For(ScoredText contract, ScoringTask? known, ScoreHistory? kept, DateTimeOffset now)
     {
@@ -22,7 +23,12 @@ public sealed record ScoringTask(ScoringSubject Subject, ScoringProgress Progres
             return same is { Progress.State: ScoringState.Verified } ? same : new(ScoringSubject.Of(contract), new(ScoringState.Verified, ScoringAttempts.From(now)));
         }
 
-        return same is { Progress.State: ScoringState.ToDo or ScoringState.Failed } ? same : ToDo(contract, now);
+        return same?.Progress.State switch
+        {
+            ScoringState.ToDo or ScoringState.Failed => same,
+            ScoringState.Done => same.In(ScoringState.ToDo).Missed(same.Progress.Attempts.NextAt),
+            _ => ToDo(contract, now),
+        };
     }
 
     /// <summary>Whether an attempt may start.</summary>

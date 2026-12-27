@@ -29,6 +29,7 @@ public sealed partial class ContractScoreSteps
     [When(@"^une passe du catalogue le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
     public Task TheNextPass(string day, string time) => APass(day, time);
 
+    [When(@"^les contrats sont relus le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
     [Given(@"^les contrats sont relus le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
     public Task TheContractsAreRead(string day, string time) => KeepAsync(At(day, time));
 
@@ -42,6 +43,9 @@ public sealed partial class ContractScoreSteps
 
     [When(@"^les notes dues sont faites chaque minute le (\d{4}-\d{2}-\d{2}), de (\d{2}:\d{2}) à (\d{2}:\d{2}), sans pouvoir relire les notes gardées$")]
     public Task EachMinuteWithoutTheScores(string day, string from, string to) => EachMinuteAsync(At(day, from), At(day, to), new UnreadStore(scores));
+
+    [When(@"^les notes dues sont faites chaque minute le (\d{4}-\d{2}-\d{2}), de (\d{2}:\d{2}) à (\d{2}:\d{2}), sans qu'aucune note gardée ne se retrouve$")]
+    public Task EachMinuteAndTheScoresAreLost(string day, string from, string to) => EachMinuteAsync(At(day, from), At(day, to), new ForgetfulStore(scores));
 
     private async Task EachMinuteAsync(DateTimeOffset from, DateTimeOffset to, IScoreStoreGateway store)
     {
@@ -156,6 +160,16 @@ public sealed partial class ContractScoreSteps
     private sealed class UnreadStore(ScoreStore scores) : IScoreStoreGateway
     {
         public Task<ScoreHistory?> OfAsync(ApiName api, CancellationToken cancellationToken) => throw new IOException("out of reach");
+
+        public Task<IReadOnlyList<KeptScore>> LastOfAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken) => scores.LastOfAsync(apis, cancellationToken);
+
+        public Task WriteAsync(ScoreHistory history, CancellationToken cancellationToken) => scores.WriteAsync(history, cancellationToken);
+    }
+
+    /// <summary>The real store, whose documents are none once written: a later version of Foundry wrote them, or they are damaged each time.</summary>
+    private sealed class ForgetfulStore(ScoreStore scores) : IScoreStoreGateway
+    {
+        public Task<ScoreHistory?> OfAsync(ApiName api, CancellationToken cancellationToken) => Task.FromResult<ScoreHistory?>(null);
 
         public Task<IReadOnlyList<KeptScore>> LastOfAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken) => scores.LastOfAsync(apis, cancellationToken);
 

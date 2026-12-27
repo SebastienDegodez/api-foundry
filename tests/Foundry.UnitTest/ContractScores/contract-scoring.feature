@@ -194,8 +194,13 @@ Feature: Lina lit à coup sûr la note du dernier contrat de son API
     Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
     And une passe du catalogue le 2026-12-27 à 10:00
     And Claims API passée de 1.0 à 1.1, dont Microcks ne donne pas encore le contrat
-    When une passe du catalogue le 2026-12-27 à 10:10
+    When une passe du catalogue voit les contrats le 2026-12-27 à 10:10
     Then Lina, de claims-team, lit que la note de Claims API 1.1 est à faire
+    When les notes dues sont faites chaque minute le 2026-12-27, de 10:10 à 12:00
+    Then Lina, de claims-team, lit que la note de Claims API 1.1 est en échec
+    Given Claims API 1.1 réimportée avec le contrat « claims-api-1.0.yaml »
+    When une passe du catalogue le 2026-12-27 à 12:10
+    Then Lina, de claims-team, lit que la note de Claims API 1.1 est réalisée
 
   @AC-03 @error-path
   Scenario: S18_Une note gardée qui ne se relit pas compte comme un essai
@@ -246,3 +251,28 @@ Feature: Lina lit à coup sûr la note du dernier contrat de son API
     Then Paul, lecteur de claims-team, ne peut pas relancer la note de Claims API
     When Paul, lecteur de claims-team, relance la note de Claims API le 2026-12-27 à 14:00
     Then Lina, de claims-team, lit que la note de Claims API 1.0 est en échec
+
+  @AC-04 @edge-case
+  Scenario: S23_Un contrat relu mais pas encore vu par une tâche n'est pas dit à jour
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And une passe du catalogue le 2026-12-27 à 10:10
+    And Claims API 1.0 réimportée avec le contrat « claims-api-1.0-with-examples.yaml »
+    When les contrats sont relus le 2026-12-27 à 10:20
+    Then Lina, de claims-team, lit que la note de Claims API 1.0 est à faire
+
+  @AC-03 @error-path
+  Scenario: S24_Une note gardée puis introuvable n'est pas refaite sans fin
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue voit les contrats le 2026-12-27 à 10:00
+    When les notes dues sont faites chaque minute le 2026-12-27, de 10:00 à 12:00, sans qu'aucune note gardée ne se retrouve
+    Then 5 calculs ont été faits
+    And Lina, de claims-team, lit que la note de Claims API 1.0 est en échec
+
+  @AC-04 @edge-case
+  Scenario: S25_Une API sans aucun contrat dans Microcks n'a pas d'état
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And Claims API passée de 1.0 à 1.1, dont Microcks ne donne pas encore le contrat
+    When une passe du catalogue le 2026-12-27 à 10:00
+    And Lina, de claims-team, lit où en est la note de Claims API
+    Then il ne lit aucun état

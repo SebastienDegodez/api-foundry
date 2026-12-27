@@ -5,7 +5,11 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Domain.ContractScores;
 
 /// <summary>The text of the contract of an API, named by its print: two texts of the same print are the same contract.</summary>
-public sealed record ScoredText(ApiIdentity Api, string Print);
+public sealed record ScoredText(ApiIdentity Api, string Print)
+{
+    /// <summary>The contract of an API whose text is not kept yet: another one than any that is.</summary>
+    public static ScoredText Awaited(ApiIdentity api) => new(api, string.Empty);
+}
 
 /// <summary>How a score was made: with this version of the grid, at this date.</summary>
 public sealed record Scoring(int GridVersion, DateTimeOffset At);

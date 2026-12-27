@@ -9,5 +9,5 @@ public sealed record ScoringSubject(ScoredText Text, int GridVersion)
     internal static ScoringSubject Of(ScoredText contract) => new(contract, ScoringGrid.Version);
 
     /// <summary>Whether scoring this contract is the same work: by the grid in force, or by a later one, which is another replica's while the instance is updated.</summary>
-    internal bool Covers(ScoredText contract) => Text == contract && GridVersion >= ScoringGrid.Version;
+    public bool Covers(ScoredText contract) => Text == contract && GridVersion >= ScoringGrid.Version;
 }

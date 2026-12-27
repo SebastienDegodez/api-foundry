@@ -1,5 +1,4 @@
 using Foundry.Domain.ContractScores;
-using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.ContractScores;
 
@@ -10,11 +9,11 @@ namespace Foundry.Application.ContractScores;
 /// </summary>
 public sealed record ScoringViewModel(string Version, string State, bool CanRestart)
 {
-    /// <summary>The state of the version the catalogue shows, to do until a scoring knows it.</summary>
-    internal static ScoringViewModel Of(ApiIdentity shown, ScoringTask? task, bool mayChange)
+    /// <summary>The state of the last contract, to do until a scoring knows it.</summary>
+    internal static ScoringViewModel Of(ScoredText last, ScoringTask? task, bool mayChange)
     {
-        var state = task?.Text.Api == shown ? task.Progress.State : ScoringState.ToDo;
-        return new(shown.Version.Value, CodeOf(state), mayChange && state is ScoringState.Failed);
+        var state = task?.Subject.Covers(last) is true ? task.Progress.State : ScoringState.ToDo;
+        return new(last.Api.Version.Value, CodeOf(state), mayChange && state is ScoringState.Failed);
     }
 
     private static string CodeOf(ScoringState state) => state switch
