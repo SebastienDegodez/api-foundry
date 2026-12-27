@@ -1,0 +1,5 @@
+paths:
+  /claims:
+    post:
+      operationId: declareClaim
+      responses: { '201': { description: Claim declared } }

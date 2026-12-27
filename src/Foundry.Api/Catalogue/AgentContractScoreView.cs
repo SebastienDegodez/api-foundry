@@ -51,9 +51,10 @@ internal sealed record ExplainedCriterionView(string Criterion, string Name, str
     internal static ExplainedCriterionView Of(string criterion, int lacking, MessageBundle words)
     {
         var told = new ExplainedCriterionView(criterion, words.Text("ui.score.criterion." + criterion), words.Text("ui.score.why." + criterion), null, null, null);
+        var places = lacking == 1 ? "one" : "many";
         return lacking == 0 ? told : told with
         {
-            ToDo = words.Text($"ui.score.improve.{criterion}.{(lacking == 1 ? "one" : "many")}", lacking),
+            ToDo = words.Text($"ui.score.improve.{criterion}.{places}", lacking),
             Expected = words.Text("ui.score.expected." + criterion),
             Example = CorrectionExamples.Of(criterion),
         };

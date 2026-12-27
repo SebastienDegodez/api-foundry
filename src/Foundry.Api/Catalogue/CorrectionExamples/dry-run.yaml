@@ -1,0 +1,6 @@
+paths:
+  /claims:
+    post:
+      parameters:
+        - { name: dryRun, in: query, description: Check the claim without declaring it, schema: { type: boolean } }
+      responses: { '201': { description: Claim declared } }

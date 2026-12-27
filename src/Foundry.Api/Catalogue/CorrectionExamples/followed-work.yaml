@@ -1,0 +1,8 @@
+paths:
+  /claims:
+    post:
+      responses:
+        '202':
+          description: Claim received, its study goes on
+          headers:
+            Location: { description: Where to follow the study, schema: { type: string, format: uri } }

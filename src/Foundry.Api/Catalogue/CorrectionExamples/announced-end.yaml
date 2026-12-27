@@ -1,0 +1,10 @@
+paths:
+  /claims:
+    get:
+      deprecated: true
+      responses:
+        '200':
+          description: The claims
+          headers:
+            Deprecation: { description: Since when it is deprecated, schema: { type: string } }
+            Sunset: { description: When it stops answering, schema: { type: string } }

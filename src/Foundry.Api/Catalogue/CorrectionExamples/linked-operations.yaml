@@ -1,0 +1,17 @@
+paths:
+  /claims:
+    post:
+      responses:
+        '201':
+          description: Claim declared
+          content:
+            application/json:
+              schema: { type: object, properties: { claimId: { type: string } } }
+          links:
+            follow: { operationId: readClaim, parameters: { claimId: '$response.body#/claimId' } }
+  /claims/{claimId}:
+    parameters:
+      - { name: claimId, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: readClaim
+      responses: { '200': { description: The claim } }

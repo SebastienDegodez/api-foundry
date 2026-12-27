@@ -1,0 +1,12 @@
+paths:
+  /claims:
+    get:
+      responses:
+        '200':
+          description: The claims
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: object, required: [policyId], properties: { policyId: { type: string } } }
+              example: [{ policyId: P-000042 }]

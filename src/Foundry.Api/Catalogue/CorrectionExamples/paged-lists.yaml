@@ -1,0 +1,12 @@
+paths:
+  /claims:
+    get:
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: limit, in: query, schema: { type: integer, maximum: 100 } }
+      responses:
+        '200':
+          description: A page of the claims
+          content:
+            application/json:
+              schema: { type: array, items: { type: object } }

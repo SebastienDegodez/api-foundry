@@ -1,0 +1,14 @@
+paths:
+  /claims/{claimId}:
+    parameters:
+      - { name: claimId, in: path, required: true, schema: { type: string } }
+    get:
+      responses:
+        '200':
+          description: The claim
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Claim' }
+components:
+  schemas:
+    Claim: { type: object, properties: { claimId: { type: string } } }

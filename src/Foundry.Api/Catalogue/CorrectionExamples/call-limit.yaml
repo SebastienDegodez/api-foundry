@@ -1,0 +1,6 @@
+paths:
+  /claims:
+    post:
+      responses:
+        '201': { description: Claim declared }
+        '429': { description: Too many calls }

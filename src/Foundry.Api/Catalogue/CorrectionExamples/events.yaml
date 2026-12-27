@@ -1,0 +1,6 @@
+# From OpenAPI 3.1; before, callbacks on the operation.
+openapi: 3.1.0
+webhooks:
+  claimSettled:
+    post:
+      responses: { '204': { description: Received } }

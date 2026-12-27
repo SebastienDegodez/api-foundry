@@ -1,0 +1,13 @@
+paths:
+  /claims:
+    get:
+      security: [{ oauth: ['claims:read'] }]
+      responses: { '200': { description: The claims } }
+components:
+  securitySchemes:
+    oauth:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://login.example.com/token
+          scopes: { 'claims:read': Read the claims }

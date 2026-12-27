@@ -1,0 +1,8 @@
+paths:
+  /claims:
+    post:
+      responses:
+        '429':
+          description: Too many calls
+          headers:
+            Retry-After: { description: Seconds to wait, schema: { type: integer } }

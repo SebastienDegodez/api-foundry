@@ -1,0 +1,8 @@
+# Every name joins its words the same way: policyId, never policy_id beside it.
+components:
+  schemas:
+    Claim:
+      type: object
+      properties:
+        policyId: { type: string }
+        declaredOn: { type: string }

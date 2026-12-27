@@ -1,0 +1,3 @@
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, description: Ask the claims team for access; the token lasts one hour. }

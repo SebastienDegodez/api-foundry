@@ -1,0 +1,10 @@
+# In place of a password or implicit flow, or of a key in the query.
+components:
+  securitySchemes:
+    oauth:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: https://login.example.com/authorize
+          tokenUrl: https://login.example.com/token
+          scopes: { 'claims:read': Read the claims }

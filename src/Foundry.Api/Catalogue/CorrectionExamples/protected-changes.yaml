@@ -1,0 +1,14 @@
+paths:
+  /claims/{claimId}:
+    parameters:
+      - { name: claimId, in: path, required: true, schema: { type: string } }
+    get:
+      responses:
+        '200':
+          description: The claim
+          headers:
+            ETag: { description: The state of the claim, schema: { type: string } }
+    put:
+      parameters:
+        - { name: If-Match, in: header, description: The state that was read, schema: { type: string } }
+      responses: { '200': { description: Claim changed } }

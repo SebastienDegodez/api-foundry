@@ -1,0 +1,19 @@
+paths:
+  /claims:
+    post:
+      responses:
+        '201': { description: Claim declared }
+        '400':
+          description: The claim is refused
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+components:
+  schemas:
+    Problem:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
