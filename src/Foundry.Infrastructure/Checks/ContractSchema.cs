@@ -168,7 +168,15 @@ internal sealed class ContractSchema
             var tree = root as JsonObject ?? [];
             var own = tree[Definitions] as JsonObject;
             tree.Remove(Definitions);
-            foreach (var definition in (own ?? []).Where(definition => !components.ContainsKey(definition.Key)).ToList())
+            var kept = (own ?? []).Where(definition => !components.ContainsKey(definition.Key)).ToList();
+
+            // Every name first: a copy made while one is cleaned takes the name of none of them.
+            foreach (var definition in kept)
+            {
+                definitions[definition.Key] = null;
+            }
+
+            foreach (var definition in kept)
             {
                 definitions[definition.Key] = Cleaned(definition.Value?.DeepClone());
             }
@@ -274,7 +282,7 @@ internal sealed class ContractSchema
             return "#/" + Definitions + "/" + name;
         }
 
-        /// <summary>A name no component has.</summary>
+        /// <summary>A name neither a component nor a definition of the root has.</summary>
         private string FreeName()
         {
             string name;
@@ -282,7 +290,7 @@ internal sealed class ContractSchema
             {
                 name = LocalName + (++names).ToString(CultureInfo.InvariantCulture);
             }
-            while (components.ContainsKey(name));
+            while (components.ContainsKey(name) || definitions.ContainsKey(name));
             return name;
         }
 

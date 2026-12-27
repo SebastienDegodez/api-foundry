@@ -131,6 +131,41 @@ public sealed class HostileEventContractsTest
         Assert.Equal(5, EarnedInTime("conforming-messages", contract));
     }
 
+    [Fact]
+    public void A_schema_made_of_the_same_one_thousands_of_times_is_read_once()
+    {
+        const int Times = 40_000;
+        var parts = Repeat(Times, _ => "        - { $ref: '#/components/schemas/Part' }\n");
+
+        Assert.Equal(5, EarnedInTime(
+            "recognised-duplicates",
+            Contract("Shared: { headers: { $ref: '#/components/schemas/Whole' } }", "    Part: { properties: { event-id: {} } }\n    Whole:\n      allOf:\n" + parts)));
+    }
+
+    // Built again at each message, the two schemas would cost more than what is given to a contract.
+    [Fact]
+    public void Two_long_schemas_that_messages_take_in_turn_are_each_built_once()
+    {
+        const int Many = 400;
+        var contract = "asyncapi: 3.0.0\nchannels:\n  claims:\n    messages:\n"
+            + Repeat(Many, i => $"      m{i}: {{ payload: {{ $ref: '#/components/schemas/Long{i % 2}' }}, examples: [{{ payload: {{ p0: a }} }}] }}\n")
+            + "components:\n  schemas:\n" + Repeat(2, schema => $"    Long{schema}:\n      properties:\n" + Repeat(5_000, i => $"        p{i}: {{ type: string }}\n"));
+
+        Assert.Equal(5, EarnedInTime("conforming-messages", contract));
+    }
+
+    // The honest case: every message has a content of its own, made of the same large model.
+    [Fact]
+    public void The_messages_of_a_contract_may_share_a_large_model()
+    {
+        const int Many = 60;
+        var contract = "asyncapi: 3.0.0\nchannels:\n  claims:\n    messages:\n"
+            + Repeat(Many, i => $"      m{i}: {{ payload: {{ allOf: [{{ $ref: '#/components/schemas/Model' }}] }}, examples: [{{ payload: {{ p0: a }} }}] }}\n")
+            + "components:\n  schemas:\n    Model:\n      properties:\n" + Repeat(10_000, i => $"        p{i}: {{ type: string }}\n");
+
+        Assert.Equal(5, EarnedInTime("conforming-messages", contract));
+    }
+
     [Theory]
     [InlineData("host: '{a}{a}{a}', protocol: kafka, variables: { a: { default: LONG } }")]
     [InlineData("host: 'LONG', protocol: kafka")]

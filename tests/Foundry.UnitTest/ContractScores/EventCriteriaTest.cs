@@ -303,6 +303,11 @@ public sealed class EventCriteriaTest
         Assert.Contains(reason, score.Agents.Readiness.Limits);
     }
 
+    [Fact]
+    public void A_definition_named_as_a_copy_would_be_keeps_its_rules() => Assert.True(Gives("conforming-messages", Third(
+        "payload: { properties: { a: { $ref: '#/$defs/local-1' }, b: { $ref: '#/x-name' } }, $defs: { x: { $ref: '#/x-name' }, local-1: { type: integer } } }, examples: [{ payload: { a: 1, b: Lina } }]")
+        + "\nx-name: { type: string }"));
+
     // What a part is named never hides it, be it the name of a keyword that holds data.
     [Theory]
     [InlineData("channels: { default: { $ref: '#/nowhere' } }")]
@@ -311,6 +316,7 @@ public sealed class EventCriteriaTest
     [InlineData("components: { channelBindings: { default: { $ref: '#/nowhere' } } }")]
     [InlineData("channels: { $ref: '#/nowhere' }")]
     [InlineData("components: { schemas: { $ref: '#/nowhere' } }")]
+    [InlineData("components: { $ref: '#/nowhere' }")]
     public void A_part_named_as_a_keyword_is_checked_too(string document) => Assert.True(Whole("asyncapi: 3.0.0\n" + document).HasBrokenReference);
 
     [Fact]

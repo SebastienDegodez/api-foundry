@@ -68,7 +68,7 @@ internal sealed class EventReferences
         _ when IsReference(name, value) => [value!.GetValue<string>()],
         "examples" => [],
         _ when ContractGuard.ExampleData.Contains(name) => [],
-        "components" => EventDocument.Members(value).SelectMany(kind => Written(kind.Value, names: true)),
+        "components" => EventDocument.Members(value).SelectMany(kind => IsReference(kind.Key, kind.Value) ? Keyword(kind.Key, kind.Value) : Written(kind.Value, names: true)),
         _ => Written(value, MapsOfNames.Contains(name)),
     };
 }

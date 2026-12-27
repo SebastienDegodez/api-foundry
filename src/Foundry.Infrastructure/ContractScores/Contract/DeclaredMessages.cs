@@ -11,18 +11,19 @@ internal static class DeclaredMessages
 {
     internal static IReadOnlyList<EventMessage> Of(EventDocument document, DeclaredRoutes routes, CancellationToken cancellationToken)
     {
-        var examples = new MessageExamples(document, cancellationToken);
+        List<IReadOnlyList<JsonNode>> parts = [.. routes.Messages.Select(message => document.WithTraits(message.Node))];
+        var shown = new MessageExamples(document, cancellationToken).AreIn(parts);
         var identity = new DeclaredIdentity(document.References);
-        return [.. routes.Messages.Select(message => new EventMessage(message.Place, Traits(document, document.WithTraits(message.Node), examples, identity).ToHashSet()))];
+        return [.. routes.Messages.Select((message, index) => new EventMessage(message.Place, Traits(document, parts[index], shown[index], identity).ToHashSet()))];
     }
 
-    private static IEnumerable<MessageTrait> Traits(EventDocument document, IReadOnlyList<JsonNode> parts, MessageExamples examples, DeclaredIdentity identity)
+    private static IEnumerable<MessageTrait> Traits(EventDocument document, IReadOnlyList<JsonNode> parts, bool shown, DeclaredIdentity identity)
     {
         (MessageTrait Trait, Func<bool> Told)[] traits =
         [
             (MessageTrait.Explained, () => Says(parts, "name", "title") && Says(parts, "summary", "description")),
             (MessageTrait.Content, () => parts.Any(part => MessageSchema.OfContent(part, document.References).SaysSomething(document.References))),
-            (MessageTrait.Example, () => examples.AreIn(parts)),
+            (MessageTrait.Example, () => shown),
             (MessageTrait.Format, () => Says([.. parts, document.Root], "contentType", "defaultContentType")),
             (MessageTrait.Correlation, () => parts.Any(part => EventDocument.Words(document.References.Target(EventDocument.Member(part, "correlationId")), "location") is not null)),
             (MessageTrait.Identifier, () => parts.Any(identity.IsIn)),

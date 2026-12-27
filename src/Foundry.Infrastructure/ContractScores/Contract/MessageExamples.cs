@@ -6,22 +6,24 @@ using Json.Schema;
 namespace Foundry.Infrastructure.ContractScores.Contract;
 
 /// <summary>
-/// Whether the examples of a message follow the schema of its content: its own, else those of the schema. They are judged when
-/// the schema is a JSON Schema, and taken as given in another language. One schema is held at a time, as for the calls, and what
-/// is built and read is bounded, in characters, as what is evaluated is (<see cref="JudgementBudget"/>): an example beyond proves nothing.
+/// Whether the examples of each message follow the schema of its content: its own, else those of the schema. They are judged when
+/// the schema is a JSON Schema, and taken as given in another language. The messages of one schema are judged together, so that a
+/// schema is built once and one is held at a time. What is built and read is bounded, in characters, as what is evaluated is
+/// (<see cref="JudgementBudget"/>): an example beyond proves nothing.
 /// </summary>
 internal sealed class MessageExamples
 {
-    /// <summary>The characters of the schemas built and of the examples judged for one contract: some times those of the longest one.</summary>
-    private const long Characters = 3L * ReadingLimits.Characters;
+    /// <summary>
+    /// The characters of the schemas built and of the examples judged for one contract: ten times those of the longest one, since
+    /// each schema is built with all it refers to and the messages of an honest contract share their models.
+    /// </summary>
+    private const long Characters = 10L * ReadingLimits.Characters;
 
     private readonly EventDocument document;
     private readonly CancellationToken cancellationToken;
     private readonly JudgementBudget budget = new();
     private readonly ToldOnce<JsonNode, bool> shown = new(examples => Payloads(examples).Any());
     private readonly ToldOnce<JsonNode, long> lengths = new(part => part.ToJsonString().Length);
-    private readonly Dictionary<(JsonNode Schema, JsonNode Examples), bool> judged = [];
-    private (JsonNode Schema, ContractSchema Built)? held;
     private long left = Characters;
 
     internal MessageExamples(EventDocument document, CancellationToken cancellationToken)
@@ -30,51 +32,47 @@ internal sealed class MessageExamples
         this.cancellationToken = cancellationToken;
     }
 
-    /// <summary>Whether a message, told by these parts, gives examples of its content that this content accepts.</summary>
-    internal bool AreIn(IReadOnlyList<JsonNode> parts)
+    /// <summary>For each message, told by its parts, whether it gives examples of its content that this content accepts.</summary>
+    internal IReadOnlyList<bool> AreIn(IEnumerable<IReadOnlyList<JsonNode>> messages)
     {
-        var content = parts.Select(part => MessageSchema.OfContent(part, document.References)).FirstOrDefault(schema => schema.SaysSomething(document.References));
-        if (document.References.Target(content?.Node) is not { } schema)
-        {
-            return false;
-        }
-
-        // The message first, then each trait: the examples of the first one that gives some are its examples.
-        var own = parts.Select(part => EventDocument.Member(part, "examples")).OfType<JsonNode>().FirstOrDefault(shown.Of);
-        var examples = own ?? EventDocument.Member(schema, "examples");
-        return examples is not null && Follow(schema, examples, content!.Language, own is null);
+        List<ShownContent?> contents = [.. messages.Select(Content)];
+        var followed = contents.OfType<ShownContent>().Distinct().GroupBy(content => content.Schema).SelectMany(Followed).ToHashSet();
+        return [.. contents.Select(content => content is not null && followed.Contains(content))];
     }
 
     private static IEnumerable<JsonNode> Payloads(JsonNode? examples) =>
         EventDocument.Elements(examples).Select(example => EventDocument.Member(example, "payload")).OfType<JsonNode>();
 
-    private bool Follow(JsonNode schema, JsonNode examples, SchemaLanguage language, bool ofSchema)
+    /// <summary>The content of a message with its examples; none for a message without content or without example.</summary>
+    private ShownContent? Content(IReadOnlyList<JsonNode> parts)
     {
-        if (judged.TryGetValue((schema, examples), out var known))
+        var content = parts.Select(part => MessageSchema.OfContent(part, document.References)).FirstOrDefault(schema => schema.SaysSomething(document.References));
+        if (document.References.Target(content?.Node) is not { } schema)
         {
-            return known;
+            return null;
         }
 
-        List<JsonNode> values = [.. ofSchema ? EventDocument.Elements(examples).OfType<JsonNode>() : Payloads(examples)];
-        return judged[(schema, examples)] = values.Count > 0 && (language is not SchemaLanguage.Json || Conform(schema, examples, values));
+        // The message first, then each trait: the examples of the first one that gives some are its examples.
+        var own = parts.Select(part => EventDocument.Member(part, "examples")).OfType<JsonNode>().FirstOrDefault(shown.Of);
+        return (own ?? EventDocument.Member(schema, "examples")) is { } examples ? new ShownContent(schema, content!.Language, examples) { OfSchema = own is null } : null;
     }
 
-    private bool Conform(JsonNode schema, JsonNode examples, List<JsonNode> values)
+    /// <summary>Those of the contents of one schema whose examples follow it.</summary>
+    private IEnumerable<ShownContent> Followed(IGrouping<JsonNode, ShownContent> contents)
+    {
+        // Built once, and refused once when it cannot be.
+        var built = new Lazy<ContractSchema>(() => ContractSchema.Of(document.Root, contents.Key, Charge));
+        return contents.Where(content => Values(content) is { Count: > 0 } values
+            && (content.Language is not SchemaLanguage.Json || Conform(content.Examples, values, built)));
+    }
+
+    private static List<JsonNode> Values(ShownContent content) =>
+        [.. content.OfSchema ? EventDocument.Elements(content.Examples).OfType<JsonNode>() : Payloads(content.Examples)];
+
+    private bool Conform(JsonNode examples, List<JsonNode> values, Lazy<ContractSchema> built)
     {
         left -= lengths.Of(examples);
-        return left > 0 && DeclaredExamples.Conform(values, () => Built(schema), budget, cancellationToken);
-    }
-
-    private ContractSchema Built(JsonNode schema)
-    {
-        if (held is not { } last || !ReferenceEquals(last.Schema, schema))
-        {
-            held = null;
-            last = (schema, ContractSchema.Of(document.Root, schema, Charge));
-            held = last;
-        }
-
-        return last.Built;
+        return left > 0 && DeclaredExamples.Conform(values, () => built.Value, budget, cancellationToken);
     }
 
     /// <summary>What a schema costs, charged before it is built: one that cannot be built costs as much.</summary>
@@ -85,5 +83,11 @@ internal sealed class MessageExamples
         {
             throw new JsonSchemaException("The schemas of the messages are too long to be judged together.");
         }
+    }
+
+    /// <summary>A schema and the examples that show it, those of a message or its own: each is the node of the document that declares it.</summary>
+    private sealed record ShownContent(JsonNode Schema, SchemaLanguage Language, JsonNode Examples)
+    {
+        internal bool OfSchema { get; init; }
     }
 }

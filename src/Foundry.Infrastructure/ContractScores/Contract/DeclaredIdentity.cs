@@ -33,7 +33,7 @@ internal sealed class DeclaredIdentity(EventReferences references)
 
     /// <summary>
     /// Each schema is read once, whoever refers to it: the schemas this one is made of are found first, itself among them or not,
-    /// then each gives what it has to those it is part of, until none learns anything more.
+    /// then each gives what it has to those it is part of, once however many times they name it, and again when it learns more.
     /// </summary>
     private Identity Of(MessageSchema schema)
     {
@@ -52,12 +52,16 @@ internal sealed class DeclaredIdentity(EventReferences references)
                 continue;
             }
 
-            told.Enqueue(whole);
             foreach (var part in EventDocument.Elements(whole["allOf"]).Select(references.Target).OfType<JsonObject>())
             {
-                (wholes.TryGetValue(part, out var others) ? others : wholes[part] = []).Add(whole);
+                if (!wholes.TryGetValue(part, out var others))
+                {
+                    others = wholes[part] = [];
+                    told.Enqueue(part);
+                }
+
+                others.Add(whole);
                 found.Enqueue(part);
-                told.Enqueue(part);
             }
         }
 
