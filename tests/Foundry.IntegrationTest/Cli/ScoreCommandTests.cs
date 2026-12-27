@@ -70,8 +70,17 @@ public sealed class ScoreCommandTests
         Assert.Equal(("conforming-examples", 8, 8), (document.GetProperty("improvements")[0].GetProperty("criterion").GetString(), document.GetProperty("improvements")[0].GetProperty("count").GetInt32(), document.GetProperty("improvements")[0].GetProperty("places").GetArrayLength()));
     }
 
+    [Fact]
+    public async Task A_contract_of_events_is_scored_by_its_own_grid()
+    {
+        var run = await CliRun.Of("score", Path.Combine(AppContext.BaseDirectory, "ContractScore", "quotes-events-1.0.yaml"), "--json");
+        var document = await PublishedDocument.ReadAsync("contract-score", run.Output);
+
+        Assert.Equal((97, 79), (document.GetProperty("agents").GetProperty("earned").GetInt32(), document.GetProperty("humans").GetProperty("earned").GetInt32()));
+    }
+
     [Theory]
-    [InlineData("asyncapi: 3.0.0", "the contract is not an OpenAPI 3.x document in YAML or JSON\n")]
+    [InlineData("swagger: '2.0'", "the contract is neither an OpenAPI 3.x document nor an AsyncAPI 2.x or 3.x one, in YAML or JSON\n")]
     [InlineData("openapi: 3.0.3\ninfo: {}\ninfo: {}", "the contract is refused before being read: it writes the same key twice in one mapping (outside an example)\n")]
     [InlineData("openapi: 3.0.3\ninfo: { title: a, version: '1' }\npaths: { /a: { $ref: './a.yaml' } }", "the contract refers to ./a.yaml, another document, which Foundry never reads: bundle the contract into one file\n")]
     public async Task A_contract_that_cannot_be_read_has_no_points_and_the_reason_is_told(string text, string reason)

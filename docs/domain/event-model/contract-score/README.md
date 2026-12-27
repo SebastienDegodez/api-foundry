@@ -38,8 +38,8 @@ Trigger: the end of each pass of the catalogue, before the SDK repositories foll
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `ScoreContracts` | `PassId` |
-| Reads | Port | `IScorableContracts` | the APIs with an OpenAPI contract the last pass kept, and the text of each, from the published `IKeptContracts` of the catalogue |
-| Reads | Gateway | `IContractReadingsGateway` | the text as `ContractToScore`: its words (`ContractWording`), its exchanges (`ContractExchanges`) and its calls (`ContractCalls`); none when it cannot be read |
+| Reads | Port | `IScorableContracts` | the APIs with an OpenAPI or AsyncAPI contract the last pass kept, and the text of each, from the published `IKeptContracts` of the catalogue |
+| Reads | Gateway | `IContractReadingsGateway` | the text as `ContractToScore`: for an OpenAPI contract, its words (`ContractWording`), its exchanges (`ContractExchanges`) and its calls (`ContractCalls`); for an AsyncAPI one, its messages (`EventMessages`) and how they travel (`EventExchange`); none when it cannot be read |
 | Reads | Port | `IContractExpectations` | the errors each operation is expected to declare and the broken references, published by Contract governance |
 | Decides | Domain service | `ScoringGrid.Appraise` | `ContractAppraisal`: the `Improvement`s, and the `ContractScore`: for each audience, the `Points` of each criterion that applies, then the `Readiness`: the level, and the limits that keep it lower |
 | Decides | Domain object | `ScoreHistory.After` | the end of a `Grace`, then the `ScoreMove`s between the last score and the new one, each with its one cause; none when no point nor status moved |
@@ -54,7 +54,8 @@ Rules:
   scored since, the points stay.
 - **Never by a former grid.** While the replicas of an instance are updated, one that knows an older grid leaves the points of the newer one.
 - **One API never stops the others.** What fails for one is told in the log with its name (`ContractNotScored`), once the others are scored.
-- **No points** for an API of events, for GraphQL or gRPC, and for a contract only [proposed](../proposed-contracts/README.md) from the traffic,
+- **An API of events has criteria of its own** ([AsyncAPI](grid.md#counted-for-an-api-of-events)), and the same families, statuses and page.
+- **No points** for GraphQL or gRPC, and for a contract only [proposed](../proposed-contracts/README.md) from the traffic,
   even when the API had some before.
 
 ### When the grid changes
@@ -102,7 +103,7 @@ Trigger: `GET /api/portal/apis/{name}/score`, « Points du contrat », first in 
 | --- | --- | --- | --- |
 | Trigger | Query | `ReadContractScore` | `Api: ApiName` |
 | Reads | Port | `IScoreReaders` | what the person reads (`ScoreAccess`), from the published `IApiReaders` of the catalogue |
-| Reads | Port | `IScorableContracts` | whether the API still has an OpenAPI contract |
+| Reads | Port | `IScorableContracts` | whether the API still has a contract |
 | Reads | Gateway | `IKeptScoresGateway` | the `ScoreHistory` of the API: its last `KeptScore` and its `ScoreMove`s |
 | Refusal | Exception | `NotAnInternalUser` (403) | a partner: the points never leave the company |
 | Outcome | Read Model | `ContractScoreViewModel` | `Version`, `ScoredAt`, `Agents` and `Humans` (`Earned`, `Possible`, `Percent`, `Status`, `Limits`, `Families` (`Family`, `Earned`, `Possible`), `Criteria`, each with its `Family`, `Grace`: `Until`, `MissingPoints`), `Improvements` (`Criterion`, `Agents`, `Humans`, `Count`, `Places`), `Moves` (`At`, `Version`, `Cause`, and for each audience `From`, `To` and `Criteria`) |
@@ -155,7 +156,7 @@ Trigger: `GET /api/portal/scores`, read by the page « Catalogue » beside the c
 | --- | --- | --- | --- |
 | Trigger | Query | `ReadContractScores` | none |
 | Reads | Port | `IScoreReaders` | the APIs whose points the person reads, from the published `IApiReaders` of the catalogue |
-| Reads | Port | `IScorableContracts` | the APIs that have an OpenAPI contract now |
+| Reads | Port | `IScorableContracts` | the APIs that have a contract now |
 | Reads | Gateway | `IKeptScoresGateway` | the last `KeptScore` of every API |
 | Reads | Gateway | `IKeptContributionsGateway` | what the last pass kept of each, for what Foundry and Microcks add |
 | Refusal | Exception | `NotAnInternalUser` (403) | a partner |
@@ -177,7 +178,7 @@ Trigger: an agent gives the text it has just corrected (tool `score_contract`, `
 | Reads | Gateway | `IContractReadingsGateway` | what the text declares, as for the contracts of the catalogue; why it cannot be read otherwise |
 | Decides | Domain service | `ScoringGrid.Appraise` | the points of the grid in force |
 | Refusal | Exception | `NotAnInternalUser` (403) | a partner |
-| Refusal | Exception | `ContractNotReadable` (422, with its reason: `NOT_OPENAPI`, `DUPLICATE_KEY`, `ALIASES`, `LONG_KEYS`, `TOO_LARGE`), `ContractNotSelfContained` (422, with the reference to another document), `ContractNotSupported` (422) | a text no score reads: no points are given, never zero |
+| Refusal | Exception | `ContractNotReadable` (422, with its reason: `NEITHER_OPENAPI_NOR_ASYNCAPI`, `DUPLICATE_KEY`, `ALIASES`, `LONG_KEYS`, `TOO_LARGE`), `ContractNotSelfContained` (422, with the reference to another document), `ContractNotSupported` (422) | a text no score reads: no points are given, never zero |
 | Outcome | Read Model | `ContractAppraisalViewModel` | `Agents`, `Humans` and `Improvements`, those of the [tab « Qualité »](#read-the-points) |
 
 - **Nothing is kept**: neither the text nor the points. The score of the API in the catalogue moves once the contract is imported, and only then.
@@ -213,7 +214,7 @@ Trigger: the end of each pass of the catalogue, after the scores, whatever becam
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `KeepContributions` | `PassId` |
-| Reads | Port | `IScorableContracts` | the APIs with an OpenAPI contract the last pass kept |
+| Reads | Port | `IScorableContracts` | the APIs with an OpenAPI or AsyncAPI contract the last pass kept |
 | Reads | Port | `IApisInUse` | `ApiInUse`, as [the page](#read-what-foundry-and-microcks-add); none while a part of it was not read |
 | Decides | Domain service, Domain object | `ContributionGrid.Count`, `ContributionHistory.Then` | the `Contribution`, and its `ContributionMove`: the date, the total before and after, and the needs whose points changed; none when no need moved |
 | State change | Gateway | `IContributionStoreGateway.Write` | `ContributionHistory`: the last `Contribution` and its thirty last moves |
@@ -360,3 +361,10 @@ never the conformity of an implementation (principle 7).
 | Observed traffic whose every gap is accepted or corrected gives ten points at the end of the pass | FR-102 | #981 AC-01 |
 | An API with one version only is counted out of 40 | FR-301 | #981 AC-02 |
 | A linked SDK repository gives five points | none | #981 AC-03 |
+| An API of events has its points for the agents and for the humans, on the same page | none | #1013 AC-01 |
+| Its sixteen criteria are judged as the grid says; one without object leaves the total | none | #1013 AC-02 |
+| The limits of its status apply, each with its reason | none | #1013 AC-03 |
+| Its criteria are told as the others: why, what is checked, a piece of contract that earns the points | none | #1013 AC-04 |
+| A contract of events is scored before its import, by an agent or in the terminal | none | #1013 AC-05 |
+| An AsyncAPI 2 contract is scored, and loses the points of the version alone | none | #1013 AC-06 |
+| The points of the other APIs do not move | none | #1013 AC-07 |

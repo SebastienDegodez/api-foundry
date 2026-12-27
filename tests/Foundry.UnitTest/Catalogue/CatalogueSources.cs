@@ -56,6 +56,7 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
     private readonly Dictionary<ApiIdentity, IReadOnlyList<ImportedExampleRequest>> requests = [];
     private readonly List<CountedApiDivergences> counted = [];
     private readonly Dictionary<ApiIdentity, IReadOnlyList<string>> events = [];
+    private readonly Dictionary<ApiIdentity, string> eventContracts = [];
     private InternalCatalogue? kept;
     private bool microcksStopped;
 
@@ -130,6 +131,12 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
 
     public ValueTask<IReadOnlyList<string>> EventOperationsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         microcksStopped ? throw new MicrocksUnavailableException() : ValueTask.FromResult(events.GetValueOrDefault(api) ?? []);
+
+    /// <summary>The AsyncAPI contract Microcks holds for this Events API.</summary>
+    public void HoldEvents(ApiIdentity api, string contract) => eventContracts[api] = contract;
+
+    public ValueTask<ContractDocument?> EventContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(eventContracts.TryGetValue(api, out var contract) ? new ContractDocument("asyncapi.yaml", contract) : null);
 
     /// <summary>The divergences counted in the traffic of this API, as Test design would count them; none until a scenario gives them.</summary>
     public void Count(CountedApiDivergences divergences) => counted.Add(divergences);

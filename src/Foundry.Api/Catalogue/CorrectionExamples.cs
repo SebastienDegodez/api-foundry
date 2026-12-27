@@ -1,7 +1,7 @@
 namespace Foundry.Api.Catalogue;
 
 /// <summary>
-/// For each criterion of the grid, a piece of an OpenAPI contract, written from its root, that earns all its points: what a
+/// For each criterion of the grid, a piece of an OpenAPI contract, of an AsyncAPI one for the grid of the events, written from its root, that earns all its points: what a
 /// correction looks like, and where it goes. Every one is the same small API, so that an agent copies the shape and never the names.
 /// Each is a file of its own, <c>CorrectionExamples/{criterion}.yaml</c>, embedded in the assembly.
 /// </summary>

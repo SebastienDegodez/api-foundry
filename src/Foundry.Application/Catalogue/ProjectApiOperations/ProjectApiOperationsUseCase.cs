@@ -11,7 +11,7 @@ namespace Foundry.Application.Catalogue;
 /// cannot be read or is no OpenAPI 3.x document, Microcks not answering for it) keeps the operations kept before, and the
 /// others are described. A GraphQL API, of which Microcks holds no OpenAPI contract, is never described (EP-001-S16); an
 /// Events API keeps the operations Microcks serves for it, each named by its direction then its channel, without field
-/// (EP-001-S24). Beside its operations, each API keeps their traffic counted in the window that ends at the pass, read
+/// (EP-001-S24), with the text of its AsyncAPI contract, which is scored. Beside its operations, each API keeps their traffic counted in the window that ends at the pass, read
 /// through <see cref="IOperationTrafficGateway"/> and dated by the pass (EP-001-S11): an API whose operations are kept as
 /// before keeps their counts and their date as before, so that they grow stale. Beside its operations, each API keeps the
 /// request of each of its reviewed examples Microcks imported, read through <see cref="IExampleRequestsGateway"/>, which

@@ -1,0 +1,12 @@
+asyncapi: 3.0.0
+channels:
+  claimDeclared:
+    address: claims/declared
+    messages:
+      ClaimDeclared:
+        payload:
+          type: object
+          required: [claimId]
+          properties: { claimId: { type: string } }
+        examples:
+          - payload: { claimId: C-000042 }

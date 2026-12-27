@@ -18,5 +18,6 @@ public enum CriterionFamily
 /// <summary>The name of a criterion: its code (<c>described-fields</c>), which never changes once published, and its family.</summary>
 public sealed record CriterionName(string Code, CriterionFamily Family);
 
-/// <summary>A criterion of the grid: its name, and what it finds in a contract.</summary>
-public sealed record Criterion(CriterionName Name, Func<DeclaredContract, Judgement> Judge);
+/// <summary>A criterion of the grid: its name, and what it finds in a contract of this sort.</summary>
+public sealed record Criterion<TDeclared>(CriterionName Name, Func<TDeclared, Judgement> Judge)
+    where TDeclared : IDeclaredContract;

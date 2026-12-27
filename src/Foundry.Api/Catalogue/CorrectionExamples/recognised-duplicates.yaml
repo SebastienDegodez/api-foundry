@@ -1,0 +1,11 @@
+asyncapi: 3.0.0
+channels:
+  claimDeclared:
+    address: claims/declared
+    messages:
+      ClaimDeclared:
+        headers:
+          type: object
+          required: [event-id]
+          properties:
+            event-id: { type: string, format: uuid, description: The same on each delivery of this event. }

@@ -36,14 +36,16 @@ internal sealed class PublishedContractTexts(IDesignImportedContractTexts texts,
 
     /// <summary>
     /// The operations of an Events API, each named by its direction then its channel, its own key, with no id, no group and
-    /// no field; none when Microcks serves none. Microcks not answering is the catalogue's <see cref="CatalogueContractUnavailableException"/>.
+    /// no field, and the text of its contract; none when Microcks serves none. Microcks not answering is the catalogue's <see cref="CatalogueContractUnavailableException"/>.
     /// </summary>
     public async ValueTask<CatalogueOperationDescription?> EventOperationsAsync(ApiIdentity api, CancellationToken cancellationToken)
     {
         try
         {
             var served = await events.OperationsOfAsync(api, cancellationToken);
-            return served.Count == 0 ? null : new CatalogueOperationDescription([.. served.Select(name => new CatalogueOperation(name, null, null, []))]);
+            return served.Count == 0
+                ? null
+                : new CatalogueOperationDescription([.. served.Select(name => new CatalogueOperation(name, null, null, []))]) { Text = (await events.ContractOfAsync(api, cancellationToken))?.Content };
         }
         catch (MicrocksUnavailableException unavailable)
         {

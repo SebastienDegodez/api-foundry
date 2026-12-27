@@ -232,7 +232,7 @@ Feature: Nadia lit ce que Foundry et Microcks ajoutent à une API, à côté des
     Then elle ne lit aucun apport
 
   @AC-01 @edge-case
-  Scenario Outline: S14_Qui ne lit pas la note ne lit pas l'apport
+  Scenario Outline: S14_Pas d'apport pour qui ne lit pas la note, ni pour une API d'événements
     Given <situation>
     And une passe du catalogue
     When Nadia, de platform-team, lit l'apport de Claims API

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/SebastienDegodez/api-foundry/schemas/contract-score.v1.json",
   "title": "Points of foundry score --json",
-  "description": "The points of an OpenAPI contract file, by the grid of every Foundry, counted without AI and kept nowhere. Written only for a contract that was read (exit code 0): otherwise nothing is written, and the reason is on the error output. A key is never removed nor renamed without a new schemaVersion; a later document of the same version may add keys, and values to status, limits, family and criterion: treat an unknown value as such.",
+  "description": "The points of an OpenAPI or AsyncAPI contract file, by the grid of every Foundry, counted without AI and kept nowhere. Written only for a contract that was read (exit code 0): otherwise nothing is written, and the reason is on the error output. A key is never removed nor renamed without a new schemaVersion; a later document of the same version may add keys, and values to status, limits, family and criterion: treat an unknown value as such.",
   "type": "object",
   "required": ["schemaVersion", "agents", "humans", "improvements"],
   "$defs": {

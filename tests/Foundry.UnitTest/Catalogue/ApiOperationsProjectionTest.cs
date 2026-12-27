@@ -82,6 +82,7 @@ public sealed class ApiOperationsProjectionTest
         var catalogue = new KeptCatalogue(InternalCatalogue.Of(
             [new CatalogueEntry(new ServedApi(orders, ApiProtocol.Events), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null)))], PassedAt));
         sources.Serve(orders, ["SUBSCRIBE orders/created"]);
+        sources.HoldEvents(orders, "asyncapi: 3.0.0");
         var projection = new ProjectApiOperationsUseCase(catalogue, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources),
             new ContractOperationsDescriptions(new YamlContractDescriptions()), new EventOperationsOfDesign(sources)), kept, kept, NoExampleRequests.Instance);
 
@@ -92,6 +93,7 @@ public sealed class ApiOperationsProjectionTest
 
         Assert.Equal([("SUBSCRIBE orders/created", "SUBSCRIBE orders/created", (string?)null)], listed?.Operations.Select(operation => (operation.Name, operation.Key, operation.Group)));
         Assert.Equal([], listed?.Operations.SelectMany(operation => operation.Fields));
+        Assert.Equal("asyncapi: 3.0.0", listed?.Text);
         Assert.Same(listed, await kept.ReadAsync(orders, TestContext.Current.CancellationToken));
     }
 

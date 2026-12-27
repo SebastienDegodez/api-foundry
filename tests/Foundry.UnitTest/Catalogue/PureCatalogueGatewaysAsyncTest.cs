@@ -66,6 +66,9 @@ public sealed class PureCatalogueGatewaysAsyncTest
     {
         public ValueTask<IReadOnlyList<string>> OperationsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
             ValueTask.FromException<IReadOnlyList<string>>(new MicrocksUnavailableException());
+
+        public ValueTask<PublishedImportedContractText?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromException<PublishedImportedContractText?>(new MicrocksUnavailableException());
     }
 
     private sealed class NoMergedExamples : IMergedExamples

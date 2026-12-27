@@ -1,0 +1,10 @@
+asyncapi: 3.0.0
+channels:
+  claimDeclared:
+    address: claims/declared
+    messages:
+      ClaimDeclared:
+        payload:
+          type: object
+          properties:
+            claimId: { type: string, description: 'Number of the claim, as the customer reads it.' }

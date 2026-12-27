@@ -36,4 +36,7 @@ internal sealed class NoMicrocks : IMicrocksContractsGateway, IMicrocksServicesG
 
     public ValueTask<IReadOnlyList<string>> EventOperationsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         ValueTask.FromException<IReadOnlyList<string>>(new MicrocksUnavailableException());
+
+    public ValueTask<ContractDocument?> EventContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromException<ContractDocument?>(new MicrocksUnavailableException());
 }

@@ -3,14 +3,14 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Catalogue.Published;
 
 /// <summary>
-/// Published query interface of the catalogue: the OpenAPI contract Microcks serves now for an API, asked of Microcks without
+/// Published query interface of the catalogue: the contract (OpenAPI, or AsyncAPI) Microcks serves now for an API, asked of Microcks without
 /// waiting for the next pass. Implemented by <c>ServedContracts</c> of the catalogue.
 /// </summary>
 public interface IServedContracts
 {
     /// <summary>
     /// The contract of the most recent version Microcks holds of this API, the one the next pass would show; none for an API
-    /// without an OpenAPI contract, and when Microcks does not answer.
+    /// without a contract Foundry scores, and when Microcks does not answer.
     /// </summary>
     Task<ServedContract?> OfAsync(ApiName api, CancellationToken cancellationToken);
 }

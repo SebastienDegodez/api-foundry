@@ -83,10 +83,10 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     Then la note est celle de la version 1.0, calculée le 2026-12-27 à 10:00
 
   @AC-04 @edge-case
-  Scenario: S6_Une API d'événements n'a pas de note
-    Given l'API d'événements Claims Events 1.0, de claims-team, importée dans Microcks
+  Scenario: S6_Une API GraphQL n'a pas de note
+    Given l'API GraphQL Claims Graph 1.0, de claims-team, importée dans Microcks
     And une passe du catalogue le 2026-12-27 à 10:00
-    When Lina, de claims-team, lit la note de Claims Events
+    When Lina, de claims-team, lit la note de Claims Graph
     Then elle ne lit aucune note
 
   @AC-05 @error-path
@@ -139,10 +139,10 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     Then il lit « Agents : 62 / 144 » et « Humains : 58 / 127 »
 
   @AC-04 @edge-case
-  Scenario: S13_Une API réimportée comme API d'événements ne montre plus son ancienne note
+  Scenario: S13_Une API réimportée comme API GraphQL ne montre plus son ancienne note
     Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
     And une passe du catalogue le 2026-12-27 à 10:00
-    And Claims API 1.0 réimportée comme API d'événements
+    And Claims API 1.0 réimportée comme API GraphQL
     And une passe du catalogue le 2026-12-27 à 10:10
     When Lina, de claims-team, lit la note de Claims API
     Then elle ne lit aucune note
@@ -287,14 +287,14 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
       | Quotes API | agentic-native 100 % | exemplary 100 % |
 
   @AC-03 @edge-case
-  Scenario: S28_Une API sans équipe, privée, sans contrat ou réimportée comme API d'événements n'a pas de statut
+  Scenario: S28_Une API sans équipe, privée, sans contrat ou réimportée comme API GraphQL n'a pas de statut
     Given Orphan API 1.0, sans équipe, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
     And Quotes API 1.0, de sales-team, importée dans Microcks avec le contrat « quotes-api-1.0.yaml »
     And Draft API 1.0, de sales-team, sans contrat dans Microcks, dont le contrat « claims-api-1.0.yaml » est proposé
     And Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
     And une passe du catalogue le 2026-12-27 à 10:00
     And sales-team rend Quotes API privée
-    And Claims API 1.0 réimportée comme API d'événements
+    And Claims API 1.0 réimportée comme API GraphQL
     And une passe du catalogue le 2026-12-27 à 10:10
     When Karim, de checkout-team, lit les statuts du catalogue
     Then il ne lit aucun statut
@@ -513,7 +513,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
       | Microcks ne répond plus                             |
       | Claims API 1.0 retirée de Microcks                  |
       | Claims API 1.0 réimportée avec un contrat illisible |
-      | Claims API 1.0 réimportée comme API d'événements    |
+      | Claims API 1.0 réimportée comme API GraphQL         |
 
   @AC-01 @error-path
   Scenario: S48_Un contrat que personne n'a prévu laisse la dernière note
@@ -576,14 +576,61 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     Then la note est refusée : <raison>
 
     Examples:
-      | défaut                            | raison                                                         |
-      | qui n'est pas de l'OpenAPI        | NOT_OPENAPI                                                    |
-      | qui écrit deux fois la même clé   | DUPLICATE_KEY                                                  |
-      | plus grand que ce que Foundry lit | TOO_LARGE                                                      |
-      | qui renvoie à un autre document   | ContractNotSelfContained https://elsewhere.example.test/a.yaml |
-      | que le lecteur ne comprend pas    | ContractNotSupported                                           |
+      | défaut                                     | raison                                                         |
+      | qui n'est ni de l'OpenAPI ni de l'AsyncAPI | NEITHER_OPENAPI_NOR_ASYNCAPI                                   |
+      | qui écrit deux fois la même clé            | DUPLICATE_KEY                                                  |
+      | plus grand que ce que Foundry lit          | TOO_LARGE                                                      |
+      | qui renvoie à un autre document            | ContractNotSelfContained https://elsewhere.example.test/a.yaml |
+      | que le lecteur ne comprend pas             | ContractNotSupported                                           |
 
   @AC-01 @error-path
   Scenario: S55_Un partenaire ne fait pas noter de contrat
     When un partenaire fait noter le contrat « claims-api-1.0.yaml »
     Then la lecture de la note lui est refusée
+
+  # Une API d'événements (AsyncAPI) : ses propres critères, les mêmes familles et les mêmes statuts.
+
+  @AC-01 @AC-02 @AC-06 @happy-path
+  Scenario: S56_Lina lit la note de son API d'événements, critère par critère
+    Given l'API d'événements Claims Events 1.0, de claims-team, importée dans Microcks avec le contrat « claims-events-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Lina, de claims-team, lit la note de Claims Events
+    Then elle lit « Agents : 43 / 97 » et « Humains : 38 / 79 »
+    And elle lit les points de chaque critère :
+      | critère                | agents  | humains |
+      | asyncapi-3             | 0 / 5   | 0 / 5   |
+      | described-channels     | 2 / 5   | 5 / 10  |
+      | explained-messages     | 5 / 10  | 5 / 10  |
+      | defined-contents       | 10 / 10 | 10 / 10 |
+      | described-event-fields | 10 / 15 | 6 / 10  |
+      | conforming-messages    | 2 / 5   | 5 / 10  |
+      | explained-exchanges    | 5 / 10  | 2 / 5   |
+      | complete-broker        | 5 / 5   | 5 / 5   |
+      | content-format         | 2 / 5   |         |
+      | protocol-settings      | 0 / 2   |         |
+      | followed-messages      | 0 / 5   |         |
+      | recognised-duplicates  | 2 / 5   |         |
+      | broker-access          | 0 / 10  | 0 / 10  |
+      | encrypted-broker       | 0 / 5   |         |
+      | event-contact          |         | 0 / 2   |
+      | event-licence          |         | 0 / 2   |
+
+  @AC-01 @AC-02 @happy-path
+  Scenario: S57_Un contrat d'événements qui dit tout gagne tous les points
+    Given l'API d'événements Quotes Events 1.0, de sales-team, importée dans Microcks avec le contrat « quotes-events-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Karim, de checkout-team, lit la note de Quotes Events
+    Then il lit « Agents : 97 / 97 » et « Humains : 79 / 79 »
+
+  @AC-05 @happy-path
+  Scenario: S58_L'agent de Lina note un contrat d'événements avant son import
+    When Lina, de claims-team, fait noter le contrat « quotes-events-1.0.yaml » qu'elle n'a pas importé
+    Then ce contrat vaut 97 / 97 pour les agents et 79 / 79 pour les humains
+
+  @AC-01 @edge-case
+  Scenario: S59_Une API qui passe aux événements est notée avec leur grille
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And Claims API 1.0 réimportée comme API d'événements avec le contrat « quotes-events-1.0.yaml »
+    When Lina, de claims-team, ouvre la note de Claims API le 2026-12-27 à 10:02
+    Then elle lit « Agents : 97 / 97 » et « Humains : 79 / 79 »

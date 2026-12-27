@@ -41,7 +41,7 @@ public sealed class CorrectionExamplesTest
     {
         (string Key, string Line)[] always = [("openapi:", "openapi: 3.0.3\n"), ("info:", "info: { title: Claims API, version: '1.0' }\n"), ("paths:", "paths: {}\n")];
         var lines = example.Split('\n');
-        var contract = string.Concat(always.Where(one => !lines.Any(line => line.StartsWith(one.Key, StringComparison.Ordinal))).Select(one => one.Line)) + example;
-        return Assert.IsType<ContractToScore>(new OpenApiContractReadings(new ContractExpectationsReads(ContractAuditsModule.Outlines())).Read(contract, TestContext.Current.CancellationToken));
+        var contract = lines.Contains("asyncapi: 3.0.0") ? example : string.Concat(always.Where(one => !lines.Any(line => line.StartsWith(one.Key, StringComparison.Ordinal))).Select(one => one.Line)) + example;
+        return Assert.IsType<ContractToScore>(ContractScoresModule.Readings().Read(contract, TestContext.Current.CancellationToken));
     }
 }

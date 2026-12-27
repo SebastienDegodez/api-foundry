@@ -59,6 +59,9 @@ internal sealed class ContractSchema
     /// </summary>
     internal static ContractSchema Of(JsonObject document, IOpenApiSchema root, string? withheld) => new(new Bundle(document, withheld).Tree(Json(root)));
 
+    /// <summary>A schema the contract (<paramref name="document"/>) writes as JSON Schema itself, as AsyncAPI does, with those it may refer to.</summary>
+    internal static ContractSchema Of(JsonObject document, JsonNode root) => new(new Bundle(document, null).Tree(root.DeepClone()));
+
     /// <summary>The contract as the library writes it in OpenAPI 3.1: what a pointer of a schema points into.</summary>
     internal static JsonObject Document(OpenApiDocument api)
     {

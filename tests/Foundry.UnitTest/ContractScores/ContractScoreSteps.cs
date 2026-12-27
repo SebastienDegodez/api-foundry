@@ -67,19 +67,34 @@ public sealed partial class ContractScoreSteps : IDisposable
     [Given(@"^(.+ API) (\S+), sans équipe, importée dans Microcks avec le contrat « (\S+) »$")]
     public void AnApiOfNoTeam(string name, string version, string contract) => Import(ApiIdentity.Of(name, version), ApiOwner.Of([]), contract);
 
-    [Given(@"^l'API d'événements (.+) (\S+), de (\S+), importée dans Microcks$")]
-    public void AnEventsApi(string name, string version, string team)
+    [Given(@"^l'API GraphQL (.+) (\S+), de (\S+), importée dans Microcks$")]
+    public void AGraphQlApi(string name, string version, string team)
     {
-        List(ApiIdentity.Of(name, version), ApiProtocol.Events, ApiOwner.Of([new TeamSpaceId(team)]));
+        List(ApiIdentity.Of(name, version), ApiProtocol.GraphQl, ApiOwner.Of([new TeamSpaceId(team)]));
         held[ApiIdentity.Of(name, version)] = TextOf("claims-api-1.0.yaml");
     }
 
-    [Given(@"^(.+ API) (\S+) réimportée comme API d'événements$")]
-    public void ImportedAsEvents(string name, string version)
+    [Given(@"^(.+ API) (\S+) réimportée comme API GraphQL$")]
+    public void ImportedAsGraphQl(string name, string version) => ImportAs(ApiProtocol.GraphQl, ApiIdentity.Of(name, version));
+
+    [Given(@"^l'API d'événements (.+) (\S+), de (\S+), importée dans Microcks avec le contrat « (\S+) »$")]
+    public void AnEventsApi(string name, string version, string team, string contract)
     {
-        var api = ApiIdentity.Of(name, version);
+        List(ApiIdentity.Of(name, version), ApiProtocol.Events, ApiOwner.Of([new TeamSpaceId(team)]));
+        held[ApiIdentity.Of(name, version)] = TextOf(contract);
+    }
+
+    [Given(@"^(.+ API) (\S+) réimportée comme API d'événements avec le contrat « (\S+) »$")]
+    public void ImportedAsEvents(string name, string version, string contract)
+    {
+        ImportAs(ApiProtocol.Events, ApiIdentity.Of(name, version));
+        held[ApiIdentity.Of(name, version)] = TextOf(contract);
+    }
+
+    private void ImportAs(ApiProtocol protocol, ApiIdentity api)
+    {
         entries.RemoveAll(entry => entry.Api.Identity == api);
-        List(api, ApiProtocol.Events, ApiOwner.Of([new TeamSpaceId("claims-team")]));
+        List(api, protocol, ApiOwner.Of([new TeamSpaceId("claims-team")]));
     }
 
     [Given(@"^(.+ API) (\S+), de (\S+) et de (\S+), importée dans Microcks avec le contrat « (\S+) »$")]
@@ -274,7 +289,7 @@ public sealed partial class ContractScoreSteps : IDisposable
 
     private static string Unreadable(string flaw) => flaw switch
     {
-        "qui n'est pas de l'OpenAPI" => "asyncapi: 3.0.0\n",
+        "qui n'est ni de l'OpenAPI ni de l'AsyncAPI" => "swagger: '2.0'\n",
         "qui écrit deux fois la même clé" => "openapi: 3.0.3\ninfo: { title: a, version: '1' }\ninfo: { title: b, version: '1' }\npaths: {}\n",
         "plus grand que ce que Foundry lit" => "openapi: 3.0.3\ninfo: { title: a, version: '1', description: " + new string('a', 3 * 1024 * 1024) + " }\npaths: {}\n",
         "que le lecteur ne comprend pas" => FailingReadings.Unforeseeable,
@@ -499,7 +514,8 @@ public sealed partial class ContractScoreSteps : IDisposable
 
         public ValueTask<CatalogueOperationDescription?> OperationsAsync(string content, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public ValueTask<CatalogueOperationDescription?> EventOperationsAsync(ApiIdentity api, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public ValueTask<CatalogueOperationDescription?> EventOperationsAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<CatalogueOperationDescription?>(new CatalogueOperationDescription([]) { Text = scenario.held.GetValueOrDefault(api) });
     }
 
     /// <summary>The real reading, which fails as no reading should on one text.</summary>

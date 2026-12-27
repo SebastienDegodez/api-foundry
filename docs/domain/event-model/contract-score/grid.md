@@ -8,9 +8,10 @@ The grid says what a contract earns, why, on which proof and how it is checked. 
 | Level | Meaning |
 | --- | --- |
 | Measured | an experiment shows an effect on agents or on developers |
-| Standard | a published RFC or the OpenAPI specification defines it; no measured effect was found |
+| Standard | a published RFC, or the OpenAPI, AsyncAPI or CloudEvents specification, defines it; no measured effect was found |
 | Draft | an IETF text not adopted yet |
 | Practice | a known usage, without a standard nor a measure |
+| Measured elsewhere | the effect was measured on tools or calls, not on events |
 
 Every criterion counts in the points a contract could earn. One a standard or a measure proves is worth 5 points at least; one that rests on a
 draft or a practice is worth 2, and only a standard or a measure may make a criterion mandatory for a status. The studies on
@@ -148,6 +149,83 @@ What is read:
   written as a reference to a path item are not asked. `additionalProperties: true` says
   nothing of the values.
 
+## Counted for an API of events
+
+An API of events (AsyncAPI) has neither the errors nor the pages of an API one calls, so it has criteria of its own (`EventGrid`; the others are in
+`CallGrid`). The families, the statuses, the strength of a proof and the way the points are counted are the same. Nearly all these fields are defined by
+the specification but optional: it proves that they have a meaning, not that they help an agent. No study on contracts of events was found.
+
+### Understand the events
+
+| Criterion (code) | Agents | Humans | Why | Proof | Level |
+| --- | --- | --- | --- | --- | --- |
+| AsyncAPI 3 (`asyncapi-3`) | 5 | 5 | It says plainly who sends and who receives; before, each tool guessed it from the side it read the contract | [AsyncAPI, operation](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#operationObjectAction) | Standard |
+| Channels described (`described-channels`) | 5 | 10 | One knows which channel to listen to without asking the team | [AsyncAPI, channel](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#channelObjectDescription) | Standard |
+| Messages explained (`explained-messages`) | 10 | 10 | The right message is chosen among those that look alike | [AsyncAPI, message](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#messageObject) | Standard |
+| Contents defined (`defined-contents`) | 10 | 10 | Without a schema, the content is discovered on the first message received | [AsyncAPI, payload](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#messageObjectPayload) | Standard |
+| Fields described (`described-event-fields`) | 15 | 10 | The value of a field is understood from its description | [Improved descriptions](https://arxiv.org/pdf/2602.14878), measured on the tools of agents, not on events | Measured elsewhere |
+| Examples that match (`conforming-messages`) | 5 | 10 | An example shows the exact shape of a message without waiting for a real one | [Added examples](https://arxiv.org/html/2503.14432v2), measured on calls, not on events | Measured elsewhere |
+
+### Connect
+
+| Criterion (code) | Agents | Humans | Why | Proof | Level |
+| --- | --- | --- | --- | --- | --- |
+| Operations explained (`explained-exchanges`) | 10 | 5 | One knows whether the application sends or receives, and what for | [AsyncAPI, operation](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#operationObject) | Standard |
+| Complete server (`complete-broker`) | 5 | 5 | Without an address or a protocol, nothing can connect | [AsyncAPI, server](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#serverObject) | Standard |
+| Format of the content (`content-format`) | 5 | | The content is read with the right format instead of being guessed | [AsyncAPI, default content type](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#defaultContentTypeString) | Standard |
+| Settings of the protocol (`protocol-settings`) | 2 | | A key or a queue left out changes the order or the delivery of the messages | [AsyncAPI, bindings](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#definitionsBindings): which ones matter depends on the protocol | Practice |
+
+### Recover from a lost or a double message
+
+| Criterion (code) | Agents | Humans | Why | Proof | Level |
+| --- | --- | --- | --- | --- | --- |
+| Messages that can be followed (`followed-messages`) | 5 | | The answer to a message is found, and a failure traced from one end to the other | [AsyncAPI, correlation](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#correlationIdObject) | Standard |
+| Duplicates recognised (`recognised-duplicates`) | 5 | | A broker may deliver the same message twice: its identifier avoids handling it twice | [CloudEvents](https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#id): two events of the same `source` and `id` are duplicates | Standard |
+
+### Connect safely
+
+| Criterion (code) | Agents | Humans | Why | Proof | Level |
+| --- | --- | --- | --- | --- | --- |
+| Access declared (`broker-access`) | 10 | 10 | Nobody guesses which account to use | [AsyncAPI, security](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#serverObjectSecurity) | Standard |
+| Encrypted connection (`encrypted-broker`) | 5 | | The account and the messages cross the network | [AsyncAPI, protocol](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#serverObjectProtocol) | Standard |
+
+### Follow the events
+
+| Criterion (code) | Agents | Humans | Why | Proof | Level |
+| --- | --- | --- | --- | --- | --- |
+| Contact (`event-contact`) | | 2 | One knows whom to ask | No direct proof found | Practice |
+| Licence or terms of use (`event-licence`) | | 2 | One knows what one may do with the events | No direct proof found | Practice |
+
+In all: 14 criteria and 97 points for the agents, 11 criteria and 79 points for the humans, 16 criteria.
+
+### How each is checked for the events
+
+A shared message counts once, whoever uses it, and only when a channel (an operation in AsyncAPI 2) uses it. What a trait says counts as said by the
+message or the operation that takes it.
+
+| Criterion | Check |
+| --- | --- |
+| `asyncapi-3` | the version the document says it follows is 3.0 or later; an AsyncAPI 2 contract is read and loses these points alone |
+| `described-channels` | share of the channels with a description that is not blank |
+| `explained-messages` | share of the messages with a `name` or a `title`, and a `summary` or a `description` |
+| `defined-contents` | share of the messages whose `payload` says something: an empty schema, or a reference to nothing, does not |
+| `described-event-fields` | share of the fields of the contents and of the headers with a description, their own or that of their schema (`doc` in Avro); each counts once, where it is declared |
+| `conforming-messages` | share of the messages with an example, their own or else that of their schema, all accepted by it; the example of a schema that is not JSON Schema (Avro, Protobuf) is taken as given |
+| `explained-exchanges` | share of the operations with a `summary` or a `description` and, in AsyncAPI 3, an `action`, `send` or `receive`; in AsyncAPI 2 the place of the operation says it |
+| `complete-broker` | one server has a `host` (`url` in AsyncAPI 2) and a `protocol`; a variable without default value makes its address incomplete |
+| `content-format` | share of the messages with a `contentType`, or all of them when the document has a `defaultContentType` |
+| `protocol-settings` | a server, a channel, an operation or a message has `bindings` that set something: `bindingVersion` alone does not |
+| `followed-messages` | share of the messages with a `correlationId` that says its `location` |
+| `recognised-duplicates` | share of the messages whose headers have a field named, whatever its case and its separators, `id`, `ce_id`, `event-id`, `message-id`, `idempotency-key` or `deduplication-id`, with or without `x-`, or whose content has the `id`, the `source` and the `specversion` of CloudEvents |
+| `broker-access` | share of the servers whose `security` names declared schemes, or is an empty list, which says that the server is open; all of them when each operation has such a `security` |
+| `encrypted-broker` | share of the servers whose protocol is always encrypted (`kafka-secure`, `amqps`, `mqtts`, `wss`, `https`, and those of the clouds), or on the machine of the caller; a protocol that does not say (`nats`, `solace`) is not judged |
+| `event-contact` | `info.contact` has an address or a link; a name alone leads to nobody |
+| `event-licence` | `info` has a licence with its name, or terms of use |
+
+- **Not in the grid:** what becomes of a message that keeps failing (the dead letter queue): AsyncAPI has no field to tell it.
+- **Not read:** the answers of an operation (`reply`), and the fields of a schema that is neither JSON Schema nor Avro.
+- **What Foundry and Microcks add is not counted yet** for an API of events: its needs are judged on calls.
+
 ## What Foundry and Microcks add
 
 A total of its own: it never changes the points of the contract nor its status, and it is the same for the agents and for the humans. Each line is
@@ -214,5 +292,7 @@ lower.
 | Less than half of the points of the stable errors: a shared schema at least (`stable-errors`) | Ready | agents |
 | An operation not described (`described-operations`) | Ready | humans |
 | Less than half of the contents with an example (`conforming-examples`) | Ready | humans |
+| For the events, a server with a protocol without encryption (`encrypted-broker`) | Basic | both |
+| For the events, a message without a schema of its content (`defined-contents`) | Ready | agents |
 
 A criterion without object limits nothing: a read-only API may be « Agentic native ».
