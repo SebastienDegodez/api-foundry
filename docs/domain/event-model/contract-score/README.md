@@ -39,8 +39,10 @@ Trigger: the end of each pass of the catalogue, before the SDK repositories foll
 Rules:
 
 - **Only what changed is scored.** A text already scored by the grid in force keeps its points and their date.
-- **An unreadable contract keeps the last points**, with their date, and the other APIs are scored.
-- **No points** for an API of events, for GraphQL or gRPC, and for a contract only [proposed](../proposed-contracts/README.md) from the traffic.
+- **An unreadable contract keeps the last points**, with their date.
+- **One API never stops the others.** What fails for one is told in the log with its name (`ContractNotScored`), once the others are scored.
+- **No points** for an API of events, for GraphQL or gRPC, and for a contract only [proposed](../proposed-contracts/README.md) from the traffic,
+  even when the API had some before.
 
 ## Read the points
 
@@ -50,16 +52,17 @@ Trigger: `GET /api/portal/apis/{name}/score`, « Points du contrat », first in 
 | --- | --- | --- | --- |
 | Trigger | Query | `ReadContractScore` | `Api: ApiName` |
 | Reads | Port | `IScoreReaders` | what the person reads (`ScoreAccess`), from the published `IApiReaders` of the catalogue |
+| Reads | Port | `IScorableContracts` | whether the API still has an OpenAPI contract |
 | Reads | Gateway | `IKeptScoresGateway` | the last `KeptScore` of the API |
 | Refusal | Exception | `NotAnInternalUser` (403) | a partner: the points never leave the company |
 | Outcome | Read Model | `ContractScoreViewModel` | `Version`, `ScoredAt`, `Agents` and `Humans` (`Earned`, `Possible`, `Criteria`) |
 
 | Person | What they read |
 | --- | --- |
-| Member of the owner team | both totals and the points of each criterion |
-| Anyone else in the company | both totals |
-| Someone who does not see the API, or an API without owner | nothing (204), as for an API without points |
-| Partner, reader signed out | refused |
+| Member of an owner team | both totals and the points of each criterion |
+| Anyone else in the company | both totals; anyone too while the owner of the API is unknown |
+| Someone who does not see the API, an API without owner or a deleted one | nothing (204), as for an API without points |
+| Partner, reader signed out, personal token | refused |
 
 ## Storage
 

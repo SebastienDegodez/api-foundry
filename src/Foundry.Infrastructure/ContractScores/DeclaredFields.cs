@@ -13,34 +13,38 @@ internal sealed class DeclaredFields
     private const int ItemsDepth = 8;
 
     private readonly List<ContractField> found = [];
+    private int hiddenContents;
 
     private DeclaredFields()
     {
     }
 
-    internal static IReadOnlyList<ContractField> Of(OpenApiDocument api)
+    internal static ContractFields Of(OpenApiDocument api)
     {
         var fields = new DeclaredFields();
         fields.Components(api.Components);
-        foreach (var item in api.Paths.Values)
+        foreach (var item in api.Paths.Values.OfType<IOpenApiPathItem>().DistinctBy(Declared))
         {
             fields.Parameters(item.Parameters);
             fields.Operations(item.Operations?.Values);
         }
 
-        return fields.found;
+        return new ContractFields(fields.found, fields.hiddenContents);
     }
+
+    /// <summary>Where a path is declared: itself, or the path item of the components it refers to.</summary>
+    private static object Declared(IOpenApiPathItem item) => (item as OpenApiPathItemReference)?.Target ?? item;
 
     private void Components(OpenApiComponents? components)
     {
         Parameters(components?.Parameters?.Values);
         Schemas(components?.Schemas?.Values);
-        foreach (var body in components?.RequestBodies?.Values ?? [])
+        foreach (var body in components?.RequestBodies?.Values.Where(body => body is not OpenApiRequestBodyReference) ?? [])
         {
             Contents(MediaTypes.Of(body));
         }
 
-        foreach (var response in components?.Responses?.Values ?? [])
+        foreach (var response in components?.Responses?.Values.Where(response => response is not (null or OpenApiResponseReference)) ?? [])
         {
             Contents(MediaTypes.Of(response));
         }
@@ -58,15 +62,23 @@ internal sealed class DeclaredFields
 
     private void Parameters(IEnumerable<IOpenApiParameter>? parameters)
     {
-        foreach (var parameter in (parameters ?? []).Where(parameter => parameter is not OpenApiParameterReference))
+        foreach (var parameter in (parameters ?? []).Where(parameter => parameter is not (null or OpenApiParameterReference)))
         {
             var schema = parameter.Schema ?? parameter.Content?.Values.FirstOrDefault()?.Schema;
-            Add(parameter.Description, schema);
+            Add(string.IsNullOrWhiteSpace(parameter.Description) ? schema?.Description : parameter.Description, schema);
             Schema(schema);
         }
     }
 
-    private void Contents(IEnumerable<KeyValuePair<string, IOpenApiMediaType>> contents) => Schemas(contents.Select(content => content.Value.Schema));
+    /// <summary>The fields of these contents. One that is not JSON (a file, a form) has no field to hide: without a schema, it is not counted.</summary>
+    private void Contents(IEnumerable<KeyValuePair<string, IOpenApiMediaType>> contents)
+    {
+        foreach (var (name, content) in contents)
+        {
+            hiddenContents += content.Schema is null && MediaTypes.IsJson(name) ? 1 : 0;
+            Schema(content.Schema);
+        }
+    }
 
     private void Schemas(IEnumerable<IOpenApiSchema?>? schemas)
     {
@@ -84,12 +96,14 @@ internal sealed class DeclaredFields
             return;
         }
 
-        foreach (var property in schema.Properties?.Values ?? [])
+        foreach (IOpenApiSchema? property in schema.Properties?.Values ?? [])
         {
-            Add(property.Description, property);
+            Add(property?.Description, property);
         }
 
         Schemas(schema.Properties?.Values);
+        Schemas(schema.PatternProperties?.Values);
+        Schemas(schema.Definitions?.Values);
         Schemas([schema.Items, schema.AdditionalProperties, .. schema.AllOf ?? [], .. schema.AnyOf ?? [], .. schema.OneOf ?? []]);
     }
 
@@ -106,7 +120,7 @@ internal sealed class DeclaredFields
     {
         JsonSchemaType.String => "string",
         JsonSchemaType.Integer => "integer",
-        JsonSchemaType.Number => "number",
+        JsonSchemaType.Number or (JsonSchemaType.Integer | JsonSchemaType.Number) => "number",
         JsonSchemaType.Boolean => "boolean",
         JsonSchemaType.Array => "array",
         JsonSchemaType.Object => "object",
@@ -127,7 +141,8 @@ internal sealed class DeclaredFields
             ("pattern", !string.IsNullOrWhiteSpace(schema?.Pattern)),
             ("maxLength", schema?.MaxLength is not null),
             ("properties", schema?.Properties?.Count > 0),
-            ("additionalProperties", schema?.AdditionalProperties is { } added && (added.Type is not null || added.Properties?.Count > 0 || added.AllOf?.Count > 0 || added.AnyOf?.Count > 0 || added.OneOf?.Count > 0)),
+            ("patternProperties", schema?.PatternProperties?.Count > 0),
+            ("additionalProperties", schema?.AdditionalProperties is { } added && (added.Type is not null || Keywords(added).Any())),
         ];
         return keywords.Where(keyword => keyword.Written).Select(keyword => keyword.Name);
     }

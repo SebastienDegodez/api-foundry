@@ -7,6 +7,7 @@ using Foundry.Application.Catalogue;
 using Foundry.Application.ContractScores;
 using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.ContractScores;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractScores;
@@ -28,6 +29,7 @@ public sealed class ContractScoreSteps : IDisposable
     private readonly List<CatalogueEntry> entries = [];
     private readonly FileApiOperationsStore texts;
     private readonly FileScoreStore scores;
+    private readonly FailingReadings readings = new();
     private ContractScoreViewModel? read;
     private Exception? refusal;
 
@@ -47,8 +49,37 @@ public sealed class ContractScoreSteps : IDisposable
     public void AnApiOfNoTeam(string name, string version, string contract) => Import(ApiIdentity.Of(name, version), ApiOwner.Of([]), contract);
 
     [Given(@"^l'API d'événements (.+) (\S+), de (\S+), importée dans Microcks$")]
-    public void AnEventsApi(string name, string version, string team) =>
+    public void AnEventsApi(string name, string version, string team)
+    {
         List(ApiIdentity.Of(name, version), ApiProtocol.Events, ApiOwner.Of([new TeamSpaceId(team)]));
+        held[ApiIdentity.Of(name, version)] = TextOf("claims-api-1.0.yaml");
+    }
+
+    [Given(@"^(.+ API) (\S+) réimportée comme API d'événements$")]
+    public void ImportedAsEvents(string name, string version)
+    {
+        var api = ApiIdentity.Of(name, version);
+        entries.RemoveAll(entry => entry.Api.Identity == api);
+        List(api, ApiProtocol.Events, ApiOwner.Of([new TeamSpaceId("claims-team")]));
+    }
+
+    [Given(@"^(.+ API) (\S+), de (\S+) et de (\S+), importée dans Microcks avec le contrat « (\S+) »$")]
+    public void AnApiOfTwoTeams(string name, string version, string team, string other, string contract) =>
+        Import(ApiIdentity.Of(name, version), ApiOwner.Of([new TeamSpaceId(team), new TeamSpaceId(other)]), contract);
+
+    [Given(@"^(.+ API) (\S+), de (\S+), importée dans Microcks avec un contrat qui fait échouer la lecture$")]
+    public void AnApiThatFails(string name, string version, string team)
+    {
+        List(ApiIdentity.Of(name, version), ApiProtocol.Rest, ApiOwner.Of([new TeamSpaceId(team)]));
+        held[ApiIdentity.Of(name, version)] = FailingReadings.Text;
+    }
+
+    [When(@"^une passe du catalogue le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2}) signale que (.+) n'a pas pu être notée$")]
+    public async Task AFailedPass(string day, string time, string api)
+    {
+        var failed = await Assert.ThrowsAsync<AggregateException>(() => APass(day, time));
+        Assert.Contains(api, Assert.IsType<ContractNotScoredException>(Assert.Single(failed.InnerExceptions)).Message, StringComparison.Ordinal);
+    }
 
     [Given(@"^(.+ API) (\S+), de (\S+), sans contrat dans Microcks, dont le contrat « (\S+) » est proposé$")]
     public void AProposedContract(string name, string version, string team, string contract)
@@ -80,8 +111,7 @@ public sealed class ContractScoreSteps : IDisposable
             await texts.WriteAsync(api, new CatalogueOperationDescription([]) { Text = text }, OperationsTraffic.Of(at, new CatalogueOperationDescription([]), null), [], Stop);
         }
 
-        var contracts = new CatalogueScorableContracts(new KeptContracts(sources, texts));
-        await new ScoreContractsUseCase(contracts, new OpenApiContractReadings(), scores, new InstanceClock { Now = at })
+        await new ScoreContractsUseCase(Published(), readings, scores, new InstanceClock { Now = at })
             .HandleAsync(new ScoreContractsCommand(PassId.New()), Stop);
     }
 
@@ -108,6 +138,9 @@ public sealed class ContractScoreSteps : IDisposable
         Assert.Equal(ColumnOf(expected, "humains").Order(StringComparer.Ordinal), Lines(Read.Humans).Order(StringComparer.Ordinal));
     }
 
+    [Then(@"^elle lit les points de (\d+) critères pour les agents et de (\d+) pour les humains$")]
+    public void AsManyCriteria(int agents, int humans) => Assert.Equal((agents, humans), (Read.Agents.Criteria?.Count, Read.Humans.Criteria?.Count));
+
     [Then("^(?:il|elle) ne lit aucune note$")]
     public void NoScore() => Assert.Null(read);
 
@@ -119,7 +152,9 @@ public sealed class ContractScoreSteps : IDisposable
     private ContractScoreViewModel Read => read ?? throw new InvalidOperationException("No score was read.");
 
     private Task<ContractScoreViewModel?> ReadAsync(string api, IUserAuthorization person) =>
-        new ReadContractScoreUseCase(scores, new CatalogueScoreReaders(new ApiReaders(new VisibleKeptCatalogue(sources, new FileVisibilityJournal(shared.FullName)))), person).HandleAsync(new ReadContractScoreQuery(new ApiName(api)), Stop);
+        new ReadContractScoreUseCase(scores, new CatalogueScoreReaders(new ApiReaders(new VisibleKeptCatalogue(sources, new FileVisibilityJournal(shared.FullName)))), Published(), person).HandleAsync(new ReadContractScoreQuery(new ApiName(api)), Stop);
+
+    private CatalogueScorableContracts Published() => new(new KeptContracts(sources, texts));
 
     private void Import(ApiIdentity api, ApiOwner owner, string contract)
     {
@@ -140,4 +175,13 @@ public sealed class ContractScoreSteps : IDisposable
 
     private static DateTimeOffset At(string day, string time) =>
         DateTimeOffset.ParseExact(day + " " + time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
+
+    /// <summary>The real reading, which fails as no reading should on one text.</summary>
+    private sealed class FailingReadings : IContractReadingsGateway
+    {
+        internal const string Text = "a contract nobody foresaw";
+
+        public ContractToScore? Read(string content, CancellationToken cancellationToken) =>
+            content == Text ? throw new InvalidOperationException("unforeseen") : new OpenApiContractReadings().Read(content, cancellationToken);
+    }
 }

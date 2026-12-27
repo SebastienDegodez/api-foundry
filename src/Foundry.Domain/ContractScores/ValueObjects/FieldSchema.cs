@@ -24,6 +24,6 @@ public sealed record FieldSchema(SchemaKeywords Keywords, FieldSchema? Items)
         "integer" or "number" or "boolean" => true,
         "string" => Keywords.HasOneOf("format", "pattern", "maxLength"),
         "array" => Items?.IsPrecise() is true,
-        _ => Keywords.HasOneOf("properties", "additionalProperties"),
+        _ => Keywords.HasOneOf("properties", "patternProperties", "additionalProperties"),
     };
 }

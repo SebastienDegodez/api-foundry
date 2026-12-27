@@ -44,6 +44,21 @@ public sealed class ContractScoreApiTest : IDisposable
             (totals.GetProperty("agents").GetRawText(), totals.GetProperty("humans").GetRawText()));
     }
 
+    [Fact]
+    public async Task A_deleted_API_shows_no_points_until_it_is_restored()
+    {
+        await using var replica = new AssignmentsReplica(folder.FullName, new Dictionary<string, string> { ["foundry.microcks.url"] = microcks.Address });
+        await replica.SeedDeletableAsync();
+        await PassAsync(replica);
+
+        await replica.DeleteAsync();
+        var (deleted, _) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "GRP-INES");
+        await replica.RestoreAsync();
+        var (restored, _) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "GRP-INES");
+
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.OK), (deleted, restored));
+    }
+
     private static async Task PassAsync(AssignmentsReplica replica)
     {
         await replica.Services.GetRequiredService<ProjectApiOperationsUseCase>()

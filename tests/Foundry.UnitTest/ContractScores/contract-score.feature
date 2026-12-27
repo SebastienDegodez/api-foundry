@@ -100,3 +100,27 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     And une passe du catalogue le 2026-12-27 à 10:00
     When Lina, de claims-team, lit la note de Claims API
     Then elle ne lit aucune note
+
+  @AC-05 @error-path
+  Scenario: S12_Un contrat dont la lecture échoue n'empêche pas de noter les autres
+    Given Broken API 1.0, de sales-team, importée dans Microcks avec un contrat qui fait échouer la lecture
+    And Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    When une passe du catalogue le 2026-12-27 à 10:00 signale que Broken API n'a pas pu être notée
+    And Karim, de checkout-team, lit la note de Claims API
+    Then il lit « Agents : 26 / 55 » et « Humains : 25 / 60 »
+
+  @AC-04 @edge-case
+  Scenario: S13_Une API réimportée comme API d'événements ne montre plus son ancienne note
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And Claims API 1.0 réimportée comme API d'événements
+    And une passe du catalogue le 2026-12-27 à 10:10
+    When Lina, de claims-team, lit la note de Claims API
+    Then elle ne lit aucune note
+
+  @AC-02 @edge-case
+  Scenario: S14_Chaque équipe propriétaire lit les points de chaque critère
+    Given Claims API 1.0, de claims-team et de sales-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Nora, de sales-team, lit la note de Claims API
+    Then elle lit les points de 5 critères pour les agents et de 4 pour les humains

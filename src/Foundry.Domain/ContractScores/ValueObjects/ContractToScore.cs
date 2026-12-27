@@ -11,11 +11,4 @@ public sealed record ContractWording(string? Presentation, OperationWordings Ope
 }
 
 /// <summary>What the calls of a contract exchange: the fields and parameters it declares, and the contents of its requests and responses.</summary>
-public sealed record ContractExchanges(ContractFields Fields, ContractContents Contents)
-{
-    /// <summary>
-    /// The fields whose schema tells the permitted values, out of the fields and of the contents that declare no schema at all:
-    /// a contract that hides its fields never scores better than one that shows them.
-    /// </summary>
-    internal Share Precise() => Fields.Precise().WithUnmet(Contents.WithoutSchema());
-}
+public sealed record ContractExchanges(ContractFields Fields, ContractContents Contents);

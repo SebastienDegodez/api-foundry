@@ -39,8 +39,8 @@ agents are recent, often small and mostly not peer reviewed: they give a directi
 
 | Criterion | Check |
 | --- | --- |
-| `permitted-values` | share of the fields and parameters with a precise schema: an `enum`, a `const`, a composition, a number or a boolean; a text with a `format`, a `pattern` or a `maxLength`; an object with its properties, or the type of its values; a list of a precise schema. A JSON content without schema counts as one more field, not precise |
-| `described-fields` | share of the fields and parameters with a description that is not blank, their own, else that of the schema they refer to |
+| `permitted-values` | share of the fields and parameters with a precise schema: an `enum`, a `const`, a composition, a number or a boolean; a text with a `format`, a `pattern` or a `maxLength`; an object with its properties, or what its other values are; a list of a precise schema. A JSON content without schema counts as one more field, not precise, once where it is declared |
+| `described-fields` | share of the fields and parameters with a description that is not blank, their own, else that of their schema |
 | `described-operations` | share of the operations whose summary, else description, is not blank and is no other operation's, whatever its case and its punctuation |
 | `conforming-examples` | share of the contents of the requests and of the responses that give at least one example, all accepted by the schema, formats included |
 | `unique-identifiers` | share of the operations with an `operationId` no other has |
@@ -49,10 +49,13 @@ agents are recent, often small and mostly not peer reviewed: they give a directi
 What is read:
 
 - **A field counts once, where it is declared**, however many operations refer to it. The components count, used or not.
-- **The example of a content is its own**, else the one of its schema. A content that is not JSON (a file, a form) cannot be judged: its example is
-  taken as given.
-- **An example whose schema cannot be evaluated proves nothing** and earns nothing.
-- **Not read:** the callbacks, the webhooks and the headers of the responses. `additionalProperties: true` says nothing of the values.
+- **The example of a content is its own**, else the one of its schema. One without a value shows nothing. A content that is not JSON (a file, a
+  form) cannot be judged: its example is taken as given. A content of any type (`*/*`) is judged as JSON.
+- **Each direction asks for its own fields**: a required `readOnly` field may be left out of the example of a request, a required `writeOnly` one out
+  of the example of a response, when the same schema declares the field and requires it.
+- **An example whose schema cannot be evaluated**, or not in its time, proves nothing and earns nothing.
+- **Not read:** the callbacks, the webhooks, the headers of the responses and the path items no path uses. `additionalProperties: true` says
+  nothing of the values.
 
 ## Decided, not counted yet
 

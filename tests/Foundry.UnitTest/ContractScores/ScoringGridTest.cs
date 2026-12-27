@@ -41,7 +41,7 @@ public sealed class ScoringGridTest
     [Fact]
     public void A_content_without_schema_counts_as_a_field_that_tells_nothing()
     {
-        var contract = Contract(new ContractFields([new ContractField(true, Schema("integer", ""))]), [new ContractContent(false, false), new ContractContent(true, false)]);
+        var contract = Contract(new ContractFields([new ContractField(true, Schema("integer", ""))], 1), [new ContractContent(false), new ContractContent(false)]);
 
         Assert.Equal(7, Earned(Precise, contract));
     }

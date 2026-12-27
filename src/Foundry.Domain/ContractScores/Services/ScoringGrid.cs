@@ -10,7 +10,7 @@ public static class ScoringGrid
     /// <summary>The version of the grid a score is kept with.</summary>
     public const int Version = 1;
 
-    private static readonly Criterion PermittedValues = new("permitted-values", contract => contract.Exchanges.Precise());
+    private static readonly Criterion PermittedValues = new("permitted-values", contract => contract.Exchanges.Fields.Precise());
     private static readonly Criterion DescribedFields = new("described-fields", contract => contract.Exchanges.Fields.Described());
     private static readonly Criterion DescribedOperations = new("described-operations", contract => contract.Wording.Operations.Described());
     private static readonly Criterion ConformingExamples = new("conforming-examples", contract => contract.Exchanges.Contents.Exemplified());
