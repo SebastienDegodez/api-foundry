@@ -6,7 +6,7 @@ namespace Foundry.Domain.Access;
 /// The requests to join the team spaces of the instance (A2.10, A2.11): what the entries of their journal, in the order they were recorded,
 /// and the roles in force make of them. A request waits as long as it is the last thing recorded of a person for a space and nobody gave
 /// them a role there since: accepting it is giving that role, so nothing else is written that could disagree with the roles, and a role
-/// given directly closes it as well, even once it is withdrawn.
+/// given directly closes it as well, even once it is withdrawn. Archiving the space closes it too, for good (A2.2).
 /// </summary>
 public sealed class JoinRequests
 {
@@ -28,12 +28,22 @@ public sealed class JoinRequests
     /// <summary>The requests these entries, in the order they were recorded, and these roles give.</summary>
     public static JoinRequests Of(IEnumerable<JoinEntry> entries, InstanceRoles roles) => new(entries, roles);
 
+    /// <summary>The same requests, which know the spaces archived.</summary>
+    public JoinRequests Archiving(ArchivedSpaces archived) => new(entries, roles.Archiving(archived));
+
     /// <summary>The requests that wait for an answer, the oldest first, each as it was asked.</summary>
     public IReadOnlyList<JoinEntry> Waiting() => [.. Latest(entries).Where(entry => entry.Standing is JoinStanding.Waiting).OrderBy(entry => entry.Moment.Trace.At)];
 
     /// <summary>The last request of this person for each team space: the one that waits or the one refused.</summary>
     public IReadOnlyList<JoinEntry> ReadBy(PersonEmail person) =>
         [.. Latest(entries.Where(entry => entry.Change.Request.Wish.Person == person)).Where(entry => entry.Standing is not null)];
+
+    /// <summary>
+    /// The requests of this person that the archiving of the space closed, told while it is archived: those that waited until then. Nothing
+    /// is told of them once it is restored, and they do not come back; the person may ask again.
+    /// </summary>
+    public IReadOnlyList<JoinEntry> ClosedByArchiving(PersonEmail person) =>
+        [.. LastOfEach(entries.Where(entry => entry.Change.Request.Wish.Person == person)).Where(last => last.Standing is JoinStanding.Waiting && IsClosedByArchiving(last))];
 
     /// <summary>Whether nobody administers this team space: no group and no person has that role there. Who is in a group is not known.</summary>
     public bool HasNoAdministrator(TeamSpaceId space) => roles.In(space).Given().All(held => held.Role != SpaceRole.Administrator);
@@ -100,7 +110,17 @@ public sealed class JoinRequests
 
     /// <summary>The last of these entries about each wish; none for a person given a role there since.</summary>
     private IEnumerable<JoinEntry> Latest(IEnumerable<JoinEntry> among) =>
-        among.GroupBy(entry => entry.Change.Request.Wish).Select(wished => wished.Last()).Where(last => GivenTo(last.Change.Request.Wish) == last.Moment.Until);
+        LastOfEach(among).Where(last => GivenTo(last.Change.Request.Wish) == last.Moment.Until);
 
-    private RolesGiven GivenTo(JoinWish wish) => roles.In(wish.Space).GivenTo(wish.Person);
+    private static IEnumerable<JoinEntry> LastOfEach(IEnumerable<JoinEntry> among) => among.GroupBy(entry => entry.Change.Request.Wish).Select(wished => wished.Last());
+
+    /// <summary>Whether the space of this entry is archived and was not when it was recorded, the person having been given no role there since.</summary>
+    private bool IsClosedByArchiving(JoinEntry last)
+    {
+        var (wish, until) = (last.Change.Request.Wish, last.Moment.Until);
+        var now = GivenTo(wish);
+        return roles.IsArchived(wish.Space) && until.Archivings < now.Archivings && until.Times == now.Times;
+    }
+
+    private RolesGiven GivenTo(JoinWish wish) => roles.GivenTo(wish.Space, wish.Person);
 }

@@ -6,6 +6,6 @@ namespace Foundry.Application.Shared;
 /// </summary>
 public interface IRightsReadAgain
 {
-    /// <summary>The same port, for the same user, with the roles in force now.</summary>
+    /// <summary>The same port, for the same user, with the roles in force now: those in a team space archived now give nothing.</summary>
     Task<IUserAuthorization> ReadAsync(CancellationToken cancellationToken);
 }

@@ -108,9 +108,9 @@ public static class ClientGenerationModule
         services.TryAddSingleton<ISdkContractImportsGateway>(provider => provider.GetRequiredService<ISdkContractImportJournalGateway>());
         services.TryAddSingleton<ISdkContractsInForce>(provider => new CatalogueSdkContractsInForce(provider.GetRequiredService<IContractsInForce>()));
         services.TryAddSingleton<ISdkContractOriginsGateway>(OriginsOf);
-        services.TryAddSingleton<ISdkRegenerationsGateway>(provider => new ForgeSdkRegenerations(ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>())));
-        services.TryAddSingleton<ISdkRepositoryIdentitiesGateway>(provider => new SdkRepositoriesOfOwnedApis(new SdkRepositoriesNotRevoked(new ForgeSdkRepositoryIdentities(
-            provider.GetRequiredService<ISdkRepositoriesGateway>(), ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>())),
+        services.TryAddSingleton<ISdkRegenerationsGateway>(provider => new ForgeSdkRegenerations(SdkContractForgesOf(provider)));
+        services.TryAddSingleton<ISdkRepositoryIdentitiesGateway>(provider => new SdkRepositoriesOfOwnedApis(new SdkRepositoriesNotRevoked(
+            new ForgeSdkRepositoryIdentities(provider.GetRequiredService<ISdkRepositoriesGateway>(), SdkContractForgesOf(provider)),
             provider.GetRequiredService<ISdkRepositoriesGateway>(), provider.GetRequiredService<ISdkPipelineRevocations>()),
             new UnownedOrDeletedApis(provider.GetRequiredService<IUnownedApis>(), provider.GetRequiredService<IDeletedApis>())));
         services.AddRevokedSdkPipelines(configuration);
@@ -127,8 +127,11 @@ public static class ClientGenerationModule
         services.TryAddSingleton<ReadSdkContractFileUseCase>();
     }
 
+    private static IReadOnlyDictionary<Forge, ISdkContractForge> SdkContractForgesOf(IServiceProvider provider) =>
+        ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>(), provider.GetRequiredService<AzureDevOpsAccess>());
+
     private static ForgeSdkContractOrigins OriginsOf(IServiceProvider provider) => new(
-        ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>()),
+        SdkContractForgesOf(provider),
         provider.GetRequiredService<IDesignOwnedApis>(), provider.GetRequiredService<IContractIdentities>());
 
     /// <summary>

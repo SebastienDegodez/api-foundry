@@ -87,7 +87,7 @@ paths:
         - "access"
     put:
       operationId: "ApiAssignmentResource_assign"
-      description: "A4.1 (principle 7): an administrator of the instance assigns an API, by its name and so in every version, to one team space, or transfers it from another, by a decision traced with the name of the caller and when; answered with the assignments as they now are. From the next request on that space alone owns it, whatever its repositories tell, and the rights given on this one API in another space are withdrawn. 409 ApiOpenToPartners while confirmed does not give the slug of every partner company it is open to, whose access follows it: its parameter names them, separated by a comma and a space; 409 ApiAlreadyAssigned; 404 AssignedApiUnknown or SpaceUnknown; 403 NotAnAdministrator for anyone else, whatever they ask; 503 ApiAssignmentsUnreadable while the journal cannot be read or written."
+      description: "A4.1 (principle 7): an administrator of the instance assigns an API, by its name and so in every version, to one team space, or transfers it from another, by a decision traced with the name of the caller and when; answered with the assignments as they now are. From the next request on that space alone owns it, whatever its repositories tell, and the rights given on this one API in another space are withdrawn. 409 ApiOpenToPartners while confirmed does not give the slug of every partner company it is open to, whose access follows it: its parameter names them, separated by a comma and a space; 409 ApiAlreadyAssigned; 404 AssignedApiUnknown or SpaceUnknown; 403 NotAnAdministrator for anyone else, whatever they ask; 503 ApiAssignmentsUnreadable while the journal cannot be read or written. 409 SpaceArchived: nothing changes in an archived team space until it is restored (A2.2)."
       requestBody:
         required: true
         content:
@@ -137,7 +137,7 @@ paths:
                       reason:
                         enum: ["AssignedApiUnknown", "SpaceUnknown"]
         "409":
-          description: "ApiAlreadyAssigned, ApiOpenToPartners"
+          description: "ApiAlreadyAssigned, ApiOpenToPartners, SpaceArchived"
           content:
             application/problem+json:
               schema:
@@ -146,7 +146,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiAlreadyAssigned", "ApiOpenToPartners"]
+                        enum: ["ApiAlreadyAssigned", "ApiOpenToPartners", "SpaceArchived"]
         "503":
           description: "ApiAssignmentsUnreadable"
           content:
@@ -164,7 +164,7 @@ paths:
         - "access"
     delete:
       operationId: "ApiAssignmentResource_withdraw"
-      description: "A4.1 (principle 7): an administrator of the instance withdraws the assignment of an API, by a decision traced as the one that made it; answered with the assignments as they now are. From the next request on the API belongs to the spaces of its repositories, or to none: neither the partner companies it is open to nor anyone signed out then reads it. 409 PartnersLoseAccess when it would have no owner and confirmed does not give each of these losses: its first parameter names the API and the companies, the next ones give what to confirm, which the slug of a company alone does not; 409 ApiOpenToPartners as for an assignment when a space keeps it, 404 ApiNotAssigned, 403 NotAnAdministrator, 503 ApiAssignmentsUnreadable while the journal cannot be read or written, and TeamRepositoriesUnreadable while Foundry cannot tell whether a repository keeps it an owner."
+      description: "A4.1 (principle 7): an administrator of the instance withdraws the assignment of an API, by a decision traced as the one that made it; answered with the assignments as they now are. From the next request on the API belongs to the spaces of its repositories, or to none: neither the partner companies it is open to nor anyone signed out then reads it. 409 PartnersLoseAccess when it would have no owner and confirmed does not give each of these losses: its first parameter names the API and the companies, the next ones give what to confirm, which the slug of a company alone does not; 409 ApiOpenToPartners as for an assignment when a space keeps it, 404 ApiNotAssigned, 403 NotAnAdministrator, 503 ApiAssignmentsUnreadable while the journal cannot be read or written, and TeamRepositoriesUnreadable while Foundry cannot tell whether a repository keeps it an owner. 409 SpaceArchived: nothing changes in an archived team space until it is restored (A2.2)."
       parameters:
         - name: "api"
           in: "query"
@@ -214,7 +214,7 @@ paths:
                       reason:
                         enum: ["ApiNotAssigned"]
         "409":
-          description: "ApiOpenToPartners, PartnersLoseAccess"
+          description: "ApiOpenToPartners, PartnersLoseAccess, SpaceArchived"
           content:
             application/problem+json:
               schema:
@@ -223,7 +223,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiOpenToPartners", "PartnersLoseAccess"]
+                        enum: ["ApiOpenToPartners", "PartnersLoseAccess", "SpaceArchived"]
         "503":
           description: "ApiAssignmentsUnreadable, TeamRepositoriesUnreadable"
           content:
@@ -1536,6 +1536,39 @@ paths:
           description: "Error answered by the host"
       tags:
         - "access"
+  /api/my-api-claims/closed:
+    get:
+      operationId: "ApiClaimResource_closed"
+      description: "A2.2: the claims on this API that waited when their team space was archived, for whoever had a role in it: the space, who claimed and when. Empty once the space is restored, and for an API the person is not told of, as for one nobody claimed. 503 while the journals cannot be read."
+      parameters:
+        - name: "api"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            example: "api-stock"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClosedApiClaims"
+        "503":
+          description: "ApiClaimsUnreadable, ArchivedSpacesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiClaimsUnreadable", "ArchivedSpacesUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
   /api/my-api-claims/{id}:
     delete:
       operationId: "ApiClaimResource_withdraw"
@@ -2507,6 +2540,188 @@ paths:
                         enum: ["NotAnInternalUser"]
       tags:
         - "access"
+  /api/admin/archived-team-spaces:
+    get:
+      operationId: "SpaceArchiveResource_list"
+      description: "A2.2: the team spaces archived now, by identifier, each with the name it was given (null when none was), who archived it and when; and the journal of the archivings and the restorations, the most recent first. 403 NotAnAdministrator for anyone who does not administer the instance; 503 while the journal cannot be read."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArchivedSpaces"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "503":
+          description: "ArchivedSpacesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ArchivedSpacesUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+    post:
+      operationId: "SpaceArchiveResource_archive"
+      description: "A2.2 (principle 7): an administrator of the instance archives a team space that owns no API any more, by a decision traced with their name and when. From the next request on its members no longer enter it, its traffic is refused, its tokens and its repositories have no effect, and Foundry opens no pull request for it; the requests to join it and its claims that wait close for good. Nothing is erased, and its identifier is never given to another space. Answers the list as it now is. 409 while the space owns APIs: the first parameter counts those the caller may read, the second names them, separated by a comma and a space, the third counts the private ones; 409 SpaceAlreadyArchived; 404 SpaceUnknown; 503 CatalogueNotReadYet while Foundry cannot tell which APIs the space owns, an API assigned to it that the last pass did not find counting among them, and while the journal, or one that tells the owner of an API, cannot be read or written."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["space"]
+              properties:
+                space:
+                  type: "string"
+                  example: "livraison"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArchivedSpaces"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "404":
+          description: "SpaceUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceUnknown"]
+        "409":
+          description: "SpaceAlreadyArchived, SpaceOwnsOneApi, SpaceOwnsApis, SpaceOwnsPrivateApis, SpaceOwnsPrivateApisToo"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceAlreadyArchived", "SpaceOwnsOneApi", "SpaceOwnsApis", "SpaceOwnsPrivateApis", "SpaceOwnsPrivateApisToo"]
+        "422":
+          description: "SpaceIdentifierUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceIdentifierUnreadable"]
+        "503":
+          description: "ApiAssignmentsUnreadable, ArchivedSpacesUnreadable, CatalogueNotReadYet, DeletedApisUnreadable, TeamRepositoriesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiAssignmentsUnreadable", "ArchivedSpacesUnreadable", "CatalogueNotReadYet", "DeletedApisUnreadable", "TeamRepositoriesUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+    delete:
+      operationId: "SpaceArchiveResource_restore"
+      description: "A2.2 (principle 7): an administrator of the instance restores an archived team space: from the next request on its roles, its rights and its repositories take effect again; what its archiving closed stays closed. Answers the list as it now is, with the repositories the space now shares with others (shared), null when nobody can tell. The assignments of the APIs, not needed, never stop it. 404 SpaceNotArchived; 503 while the journal cannot be read or written."
+      parameters:
+        - name: "space"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            example: "livraison"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RestoredSpace"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "404":
+          description: "SpaceNotArchived"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceNotArchived"]
+        "422":
+          description: "SpaceIdentifierUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceIdentifierUnreadable"]
+        "503":
+          description: "ArchivedSpacesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ArchivedSpacesUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
   /api/admin/team-spaces:
     get:
       operationId: "SpaceRoleResource_spaces"
@@ -2610,7 +2825,7 @@ paths:
   /api/admin/team-spaces/{space}:
     put:
       operationId: "TeamSpaceResource_rename"
-      description: "A2.2 (principle 7): an administrator of the instance changes the name a team space is shown under, by a decision traced with the name of the caller, when, and the name replaced; answered with the team spaces as they now are. Its identifier, its APIs, its members and its addresses do not change; the name it has already records nothing. 403 NotAnAdministrator for anyone else, whatever the space; 404 SpaceUnknown; 422 SpaceIdentifierUnreadable, SpaceNameUnreadable."
+      description: "A2.2 (principle 7): an administrator of the instance changes the name a team space is shown under, by a decision traced with the name of the caller, when, and the name replaced; answered with the team spaces as they now are. Its identifier, its APIs, its members and its addresses do not change; the name it has already records nothing. 403 NotAnAdministrator for anyone else, whatever the space; 404 SpaceUnknown; 422 SpaceIdentifierUnreadable, SpaceNameUnreadable. 409 SpaceArchived: nothing changes in an archived team space until it is restored (A2.2)."
       parameters:
         - name: "space"
           in: "path"
@@ -2659,6 +2874,17 @@ paths:
                     properties:
                       reason:
                         enum: ["SpaceUnknown"]
+        "409":
+          description: "SpaceArchived"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceArchived"]
         "422":
           description: "SpaceIdentifierUnreadable, SpaceNameUnreadable"
           content:
@@ -2730,7 +2956,7 @@ paths:
         - "access"
     put:
       operationId: "SpaceRepositoryResource_attach"
-      description: "A2.8 (principle 7): an administrator of the instance attaches one repository, by its name on its forge, to a team space, by a decision traced with the name of the caller and when; answered with the repositories as they now are. From the next request on, the APIs imported from it belong to the space. 409 RepositoryAlreadyAttached; 409 RepositoryAttachedElsewhere when other spaces own it, which would then share its APIs, and RepositoryCoveredElsewhere when they hold it by a wider setting, and would then lose them: its parameter names them, separated by a comma and a space, until confirmed gives every one; 422 RepositoryNameUnreadable for an address, a pattern, an incomplete name, or one with a space or an accent; the .git that ends a GitHub address to clone is left out; 404 SpaceUnknown; 403 NotAnAdministrator for anyone else, whatever they ask."
+      description: "A2.8 (principle 7): an administrator of the instance attaches one repository, by its name on its forge, to a team space, by a decision traced with the name of the caller and when; answered with the repositories as they now are. From the next request on, the APIs imported from it belong to the space. 409 RepositoryAlreadyAttached; 409 RepositoryAttachedElsewhere when other spaces own it, which would then share its APIs, and RepositoryCoveredElsewhere when they hold it by a wider setting, and would then lose them: its parameter names them, separated by a comma and a space, until confirmed gives every one; 422 RepositoryNameUnreadable for an address, a pattern, an incomplete name, or one with a space or an accent; the .git that ends a GitHub address to clone is left out; 404 SpaceUnknown; 403 NotAnAdministrator for anyone else, whatever they ask. 409 SpaceArchived: nothing changes in an archived team space until it is restored (A2.2). 409 RepositoryNotedByArchived, or RepositoryCoveredByArchived for a wider binding of the settings, until the archived spaces that still note it, named in the parameter, are confirmed."
       parameters:
         - name: "space"
           in: "path"
@@ -2788,7 +3014,7 @@ paths:
                       reason:
                         enum: ["SpaceUnknown"]
         "409":
-          description: "RepositoryAlreadyAttached, RepositoryAttachedElsewhere, RepositoryCoveredElsewhere"
+          description: "RepositoryAlreadyAttached, RepositoryAttachedElsewhere, RepositoryCoveredByArchived, RepositoryCoveredElsewhere, RepositoryNotedByArchived, SpaceArchived"
           content:
             application/problem+json:
               schema:
@@ -2797,7 +3023,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["RepositoryAlreadyAttached", "RepositoryAttachedElsewhere", "RepositoryCoveredElsewhere"]
+                        enum: ["RepositoryAlreadyAttached", "RepositoryAttachedElsewhere", "RepositoryCoveredByArchived", "RepositoryCoveredElsewhere", "RepositoryNotedByArchived", "SpaceArchived"]
         "422":
           description: "RepositoryNameUnreadable"
           content:
@@ -2826,7 +3052,7 @@ paths:
         - "access"
     delete:
       operationId: "SpaceRepositoryResource_detach"
-      description: "A2.8 (principle 7): an administrator of the instance detaches a repository attached to the team space, by a decision traced as the one that attached it; answered with the repositories as they now are. From the next request on, it gives the space neither its contracts nor its APIs, unless a wider setting still does; an API that no space owns any more has no owner, and neither the partner companies it is open to nor anyone signed out reads it any more: 409 PartnersLoseAccess until confirmed gives each of these losses, its first parameter naming the APIs with these companies, the next ones giving what to confirm. The repository is in the query, since its name holds a slash. 409 RepositoryBoundByConfiguration for one the settings of the instance bind, 404 RepositoryNotAttached or SpaceUnknown, 422 RepositoryNameUnreadable, 403 NotAnAdministrator, 503 TeamRepositoriesUnreadable while the journal cannot be read or written, and ApiAssignmentsUnreadable while Foundry cannot tell which APIs would lose their owner."
+      description: "A2.8 (principle 7): an administrator of the instance detaches a repository attached to the team space, by a decision traced as the one that attached it; answered with the repositories as they now are. From the next request on, it gives the space neither its contracts nor its APIs, unless a wider setting still does; an API that no space owns any more has no owner, and neither the partner companies it is open to nor anyone signed out reads it any more: 409 PartnersLoseAccess until confirmed gives each of these losses, its first parameter naming the APIs with these companies, the next ones giving what to confirm. The repository is in the query, since its name holds a slash. 409 RepositoryBoundByConfiguration for one the settings of the instance bind, 404 RepositoryNotAttached or SpaceUnknown, 422 RepositoryNameUnreadable, 403 NotAnAdministrator, 503 TeamRepositoriesUnreadable while the journal cannot be read or written, and ApiAssignmentsUnreadable while Foundry cannot tell which APIs would lose their owner. 409 SpaceArchived: nothing changes in an archived team space until it is restored (A2.2)."
       parameters:
         - name: "space"
           in: "path"
@@ -2887,7 +3113,7 @@ paths:
                       reason:
                         enum: ["RepositoryNotAttached", "SpaceUnknown"]
         "409":
-          description: "PartnersLoseAccess, RepositoryBoundByConfiguration"
+          description: "PartnersLoseAccess, RepositoryBoundByConfiguration, SpaceArchived"
           content:
             application/problem+json:
               schema:
@@ -2896,7 +3122,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnersLoseAccess", "RepositoryBoundByConfiguration"]
+                        enum: ["PartnersLoseAccess", "RepositoryBoundByConfiguration", "SpaceArchived"]
         "422":
           description: "RepositoryNameUnreadable"
           content:
@@ -2968,7 +3194,7 @@ paths:
         - "access"
     put:
       operationId: "SpaceRoleResource_give"
-      description: "A2.2 (A2.3, principle 7): who manages the members of the team space, an administrator of it or of the instance, gives a group, named as the identity provider names it, or a person, named by the e-mail address it verified, a role in the team space, by a decision traced with the name of the caller and when; answered with the roles as they now are. 400 MalformedRequest for a space, a kind, a name or a role that cannot be read; 403 MembersManagementMissing or NotATeamSpaceMember."
+      description: "A2.2 (A2.3, principle 7): who manages the members of the team space, an administrator of it or of the instance, gives a group, named as the identity provider names it, or a person, named by the e-mail address it verified, a role in the team space, by a decision traced with the name of the caller and when; answered with the roles as they now are. 400 MalformedRequest for a space, a kind, a name or a role that cannot be read; 403 MembersManagementMissing or NotATeamSpaceMember. 409 SpaceArchived: nothing changes in an archived team space until it is restored (A2.2)."
       parameters:
         - name: "space"
           in: "path"
@@ -3023,13 +3249,24 @@ paths:
                     properties:
                       reason:
                         enum: ["MembersManagementMissing", "NotATeamSpaceMember"]
+        "409":
+          description: "SpaceArchived"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceArchived"]
         default:
           description: "Error answered by the host"
       tags:
         - "access"
     delete:
       operationId: "SpaceRoleResource_withdraw"
-      description: "A2.2 (principle 7): who manages the members of the team space, an administrator of it or of the instance, withdraws the role of a group in the team space, by a decision traced as the one that gave it; answered with the roles as they now are. The group is in the query, since its name may hold a slash. 400 MalformedRequest, 403 MembersManagementMissing or NotATeamSpaceMember."
+      description: "A2.2 (principle 7): who manages the members of the team space, an administrator of it or of the instance, withdraws the role of a group in the team space, by a decision traced as the one that gave it; answered with the roles as they now are. The group is in the query, since its name may hold a slash. 400 MalformedRequest, 403 MembersManagementMissing or NotATeamSpaceMember. 409 SpaceArchived: nothing changes in an archived team space until it is restored (A2.2)."
       parameters:
         - name: "space"
           in: "path"
@@ -3076,6 +3313,17 @@ paths:
                     properties:
                       reason:
                         enum: ["MembersManagementMissing", "NotATeamSpaceMember"]
+        "409":
+          description: "SpaceArchived"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceArchived"]
         default:
           description: "Error answered by the host"
       tags:
@@ -3179,7 +3427,7 @@ paths:
         - "access"
     put:
       operationId: "ApiRightResource_give"
-      description: "A2.2 (principle 7): who manages the members of the team space, an administrator of it or of the instance, gives a group or a person a right on a single API of the team space, every version included, by a decision traced with the name of the caller and when; answered with the rights as they now are. It adds to the role and never takes a right away. 400 MalformedRequest for what cannot be read; 403 MembersManagementMissing or NotATeamSpaceMember; 404 ApiNotOwnedBySpace for an API the space does not own, or that the caller does not see."
+      description: "A2.2 (principle 7): who manages the members of the team space, an administrator of it or of the instance, gives a group or a person a right on a single API of the team space, every version included, by a decision traced with the name of the caller and when; answered with the rights as they now are. It adds to the role and never takes a right away. 400 MalformedRequest for what cannot be read; 403 MembersManagementMissing or NotATeamSpaceMember; 404 ApiNotOwnedBySpace for an API the space does not own, or that the caller does not see. 409 SpaceArchived: nothing changes in an archived team space until it is restored (A2.2)."
       parameters:
         - name: "space"
           in: "path"
@@ -3249,13 +3497,24 @@ paths:
                     properties:
                       reason:
                         enum: ["ApiNotOwnedBySpace"]
+        "409":
+          description: "SpaceArchived"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceArchived"]
         default:
           description: "Error answered by the host"
       tags:
         - "access"
     delete:
       operationId: "ApiRightResource_withdraw"
-      description: "A2.2 (principle 7): who manages the members of the team space, an administrator of it or of the instance, withdraws the right given on a single API, whatever became of the API, by a decision traced as the one that gave it; answered with the rights as they now are. 400 MalformedRequest, 403 MembersManagementMissing or NotATeamSpaceMember."
+      description: "A2.2 (principle 7): who manages the members of the team space, an administrator of it or of the instance, withdraws the right given on a single API, whatever became of the API, by a decision traced as the one that gave it; answered with the rights as they now are. 400 MalformedRequest, 403 MembersManagementMissing or NotATeamSpaceMember. 409 SpaceArchived: nothing changes in an archived team space until it is restored (A2.2)."
       parameters:
         - name: "space"
           in: "path"
@@ -3307,6 +3566,17 @@ paths:
                     properties:
                       reason:
                         enum: ["MembersManagementMissing", "NotATeamSpaceMember"]
+        "409":
+          description: "SpaceArchived"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceArchived"]
         default:
           description: "Error answered by the host"
       tags:
@@ -4873,6 +5143,86 @@ paths:
           schema:
             type: "string"
         - name: "owner"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "repository"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrustedPipelines"
+        "400":
+          description: "RepositoryLocationInvalid"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["RepositoryLocationInvalid"]
+        "403":
+          description: "ApiManagementMissing, NotAnInternalUser, PipelinesReserved, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiManagementMissing", "NotAnInternalUser", "PipelinesReserved", "WebSignInRequired"]
+        "404":
+          description: "PipelineNotAuthorised"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PipelineNotAuthorised"]
+        "503":
+          description: "TrustedPipelinesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TrustedPipelinesUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/portal/apis/{name}/trusted-pipelines/{organization}/{project}/{repository}:
+    delete:
+      operationId: "TrustedPipelineResource_revokeOnAzureDevOps"
+      description: "EP-007 (principle 7): the same persons revoke the pipeline of an SDK repository on Azure DevOps, named by its organisation, its project and its repository, as that of a repository on GitHub. It is trusted again once an administrator of the instance gives the repository to Foundry again. Answered with the pipelines of the API as they now are. 404 PipelineNotAuthorised for one that is not trusted with this API, or no longer is."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "organization"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "project"
           in: "path"
           required: true
           schema:
@@ -10790,6 +11140,83 @@ components:
                 type: "string"
               deleted:
                 type: "boolean"
+    ArchivedSpaces:
+      type: "object"
+      description: "A2.2: the team spaces archived now, and the journal of the archivings and the restorations."
+      required: ["spaces", "decisions"]
+      properties:
+        spaces:
+          type: "array"
+          items:
+            type: "object"
+            required: ["space", "name", "person", "at"]
+            properties:
+              space:
+                type: "string"
+              name:
+                type: "string"
+                nullable: true
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+        decisions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["person", "at", "space", "archived"]
+            properties:
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              space:
+                type: "string"
+              archived:
+                type: "boolean"
+    RestoredSpace:
+      allOf:
+        - $ref: "#/components/schemas/ArchivedSpaces"
+        - type: "object"
+          description: "A2.2, A2.8: the repositories the team space just restored shares with others, by name; null when their journal cannot be read."
+          required: ["shared"]
+          properties:
+            shared:
+              type: "array"
+              nullable: true
+              items:
+                type: "object"
+                required: ["forge", "repository", "spaces"]
+                properties:
+                  forge:
+                    type: "string"
+                    enum: ["github", "azure-devops"]
+                  repository:
+                    type: "string"
+                  spaces:
+                    type: "array"
+                    items:
+                      type: "string"
+    ClosedApiClaims:
+      type: "object"
+      description: "A2.2: the claims that closed with an archived team space."
+      required: ["claims"]
+      properties:
+        claims:
+          type: "array"
+          items:
+            type: "object"
+            required: ["space", "person", "at"]
+            properties:
+              space:
+                type: "string"
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
     ApiClaimStanding:
       type: "object"
       description: "A4.9: the last claim of the team space on the API: waiting, by who claimed it; refused or validated, by the administrator who answered; closedAsYours or closedElsewhere once the API received an owner otherwise."
@@ -10891,7 +11318,7 @@ components:
                 type: "boolean"
     JoinableSpaces:
       type: "object"
-      description: "A2.10: the team spaces a person may ask to join, by identifier, with the name each is shown under, null when it was given none, and the last request of the person for it: waiting, refused, or null."
+      description: "A2.10: the team spaces a person may ask to join, by identifier, with the name each is shown under, null when it was given none, and the last request of the person for it: waiting, refused, closed by the archiving of the space (A2.2), which is listed for this while it is archived, or null."
       required: ["address", "spaces"]
       properties:
         address:
@@ -10917,7 +11344,7 @@ components:
                     type: "string"
                   standing:
                     type: "string"
-                    enum: ["waiting", "refused"]
+                    enum: ["waiting", "refused", "closed"]
     JoinRequests:
       type: "object"
       description: "A2.11: the requests that wait for an answer of the caller, each with the name and the verified address of the person, the role proposed, and whether the space has no administrator of its own, no group and no person."

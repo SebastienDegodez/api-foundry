@@ -1,11 +1,14 @@
 // The team spaces in the Administration (A2.2): each one by its name and its identifier, « Renommer » and « Membres », the
-// repositories of the one chosen (A2.8), the creation of a new one, then the journal. Every expression is a field of the ViewModel.
+// repositories of the one chosen (A2.8), « Archiver », the creation of a new one, the journal, then the archived ones. Every expression is a field of the ViewModel.
+import { ArchivedSpaces } from '../ArchivedSpaces/ArchivedSpaces';
+import { SpaceArchiving } from '../SpaceArchiving/SpaceArchiving';
 import { SpaceRepositories } from '../SpaceRepositories/SpaceRepositories';
+import type { SpaceArchivesViewModel } from '../useSpaceArchivesViewModel/useSpaceArchivesViewModel';
 import type { SpaceRepositoriesViewModel } from '../useSpaceRepositoriesViewModel/useSpaceRepositoriesViewModel';
 import type { Refused, TeamSpacesViewModel } from '../useTeamSpacesViewModel/useTeamSpacesViewModel';
 import './TeamSpaces.css';
 
-export type TeamSpacesProps = { spaces: TeamSpacesViewModel; repositories: SpaceRepositoriesViewModel };
+export type TeamSpacesProps = { spaces: TeamSpacesViewModel; repositories: SpaceRepositoriesViewModel; archives: SpaceArchivesViewModel };
 
 // What is read with a field: its hint, then the refusal when it is about it.
 const about = (form: 'creation' | 'renaming', field: 'space' | 'name', refusal: Refused | null) => {
@@ -16,7 +19,7 @@ const about = (form: 'creation' | 'renaming', field: 'space' | 'name', refusal: 
   };
 };
 
-export const TeamSpaces = ({ spaces: vm, repositories }: TeamSpacesProps) => {
+export const TeamSpaces = ({ spaces: vm, repositories, archives }: TeamSpacesProps) => {
   const { label, creation, renaming } = vm;
   return (
     <section className="card team-spaces" aria-labelledby="team-spaces-title">
@@ -33,9 +36,12 @@ export const TeamSpaces = ({ spaces: vm, repositories }: TeamSpacesProps) => {
               onClick={() => vm.members(id)}>{label('ui.admin.spaces.members')}</button>
             <button type="button" className="secondary small" aria-describedby={`team-space-${id}`} ref={repositories.nodeOf(`open:${id}`)}
               onClick={() => repositories.open(id, text)}>{label('ui.admin.spaces.repositories')}</button>
+            <button type="button" className="secondary small" aria-label={archives.archiveLabel(text)} ref={archives.nodeOf(`archive:${id}`)}
+              onClick={() => archives.ask(id)}>{label('ui.admin.spaces.archives.archive')}</button>
           </li>
         ))}
       </ul>
+      {archives.confirmation ? <SpaceArchiving label={label} confirmation={archives.confirmation} deciding={archives.deciding} nodeOf={archives.nodeOf} /> : null}
       <output className="created">{vm.created}</output>
       {repositories.panel ? <SpaceRepositories key={repositories.panel.space} label={label} panel={repositories.panel} nodeOf={repositories.nodeOf} /> : null}
       {renaming ? (
@@ -78,6 +84,7 @@ export const TeamSpaces = ({ spaces: vm, repositories }: TeamSpacesProps) => {
           </ul>
         </>
       ) : null}
+      <ArchivedSpaces label={label} archives={archives} />
     </section>
   );
 };

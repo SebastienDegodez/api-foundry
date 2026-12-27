@@ -75,14 +75,16 @@ public sealed class SdkFreshnessRulesTests
         Assert.Equal(new InitialisationOpen(Initialised.PullRequest), await tab.StateOfAsync(Dotnet, Token));
     }
 
-    [Fact]
-    public void The_branch_of_the_regeneration_is_the_one_its_workflow_opens_the_pull_request_from()
+    [Theory]
+    [InlineData("github", ".github/workflows/regenerate.yml")]
+    [InlineData("azure-devops", "azure-pipelines-regenerate.yml")]
+    public void The_branch_of_the_regeneration_is_the_one_its_pipeline_opens_the_pull_request_from(string forge, string pipeline)
     {
         var contract = new SdkContract(ApiIdentity.Of("acme-payments", "2.4.0"), "openapi: 3.0.3\n");
-        var files = new KiotaSdkProjects((_, _, _) => Task.CompletedTask, new PinnedKiota()).CreatedOnce(SdkProject.Of(contract.Api.Name), contract, Forge.GitHub);
+        var files = new KiotaSdkProjects((_, _, _) => Task.CompletedTask, new PinnedKiota()).CreatedOnce(SdkProject.Of(contract.Api.Name), contract, Forge.Named(forge));
 
         Assert.Contains("BRANCH: " + SdkRegenerationBranch.Of(ClientLanguage.CSharp).Value + "\n",
-            Assert.Single(files.All, file => file.Path == ".github/workflows/regenerate.yml").Content, StringComparison.Ordinal);
+            Assert.Single(files.All, file => file.Path == pipeline).Content, StringComparison.Ordinal);
     }
 
     /// <summary>An SDK on contract 2.4.0 whose regeneration the forge tells so: its state as whoever acts on it reads it, and as the tab does.</summary>

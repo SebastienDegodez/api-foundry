@@ -6,6 +6,7 @@ using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Proposal;
+using Foundry.Infrastructure.Access;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Messages;
@@ -118,6 +119,7 @@ public static class TeamSpaceModule
             provider.GetRequiredService<IRepositoryJournalGateway>(), provider.GetRequiredService<IPartnerAccess>(), provider.GetService<TimeProvider>() ?? TimeProvider.System,
             provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton<ListSpaceRepositoriesUseCase>();
+        services.TryAddSingleton<ListSharedRepositoriesUseCase>();
 
         // The APIs an administrator assigns to a team space (A4.1). Scoped: they publish their decision through the scoped publisher.
         services.TryAddSingleton<IAssignmentSources>(provider => new AssignmentSources(
@@ -190,6 +192,7 @@ public static class TeamSpaceModule
             provider.GetRequiredService<IUserAuthorization>(), provider.GetRequiredService<IDomainEventPublisher>()));
         services.TryAddSingleton<ListApiClaimsUseCase>();
         services.TryAddSingleton<RetrieveApiClaimUseCase>();
+        services.TryAddSingleton<ListClosedApiClaimsUseCase>();
         AddOtherTeamValidation(services);
     }
 
@@ -232,16 +235,21 @@ public static class TeamSpaceModule
         services.TryAddSingleton<IApiClaimLines>(provider => new FileApiClaimLines(StoresModule.DecisionsDirectoryOf(configuration), provider.GetRequiredService<IRepositoryLines>().Assignments));
         services.TryAddSingleton<IOtherTeamValidationLines>(_ => new FileOtherTeamValidationLines(StoresModule.DecisionsDirectoryOf(configuration)));
         services.AddApiDeletions(configuration);
-        services.TryAddSingleton<IApiClaimJournalGateway>(provider => new ClaimsWithoutDeletedApis(
-            new ApiClaimJournal(provider.GetRequiredService<IApiClaimLines>(), provider.GetRequiredService<IKeptRepositoriesGateway>()), provider.GetRequiredService<IDeletedApis>()));
+        services.AddSpaceArchives(configuration);
+        services.TryAddSingleton<IApiClaimJournalGateway>(provider => new ClaimsWithoutDeletedApis(new ClaimsOfOpenSpaces(
+            new ApiClaimJournal(provider.GetRequiredService<IApiClaimLines>(), provider.GetRequiredService<IKeptRepositoriesGateway>()), provider.GetRequiredService<IArchivedSpaces>()),
+            provider.GetRequiredService<IDeletedApis>()));
         services.TryAddSingleton<IKeptApiClaimsGateway>(provider => provider.GetRequiredService<IApiClaimJournalGateway>());
         services.TryAddSingleton(provider => new RepositoryJournal(provider.GetRequiredService<IRepositoryLines>(), provider.GetRequiredService<ConfiguredTeamBindings>()));
-        services.TryAddSingleton<IRepositoryJournalGateway>(provider => provider.GetRequiredService<RepositoryJournal>());
-        services.TryAddSingleton<IKeptRepositoriesGateway>(provider => provider.GetRequiredService<RepositoryJournal>());
-        services.TryAddSingleton<ITeamBindings>(provider => provider.GetRequiredService<RepositoryJournal>());
-        services.TryAddSingleton<IInstanceBindings>(provider => provider.GetRequiredService<RepositoryJournal>());
+        // A2.2: what a space archived holds stays noted and gives nothing, whoever asks.
+        services.TryAddSingleton(provider => new RepositoriesOfOpenSpaces(provider.GetRequiredService<RepositoryJournal>(), provider.GetRequiredService<IArchivedSpaces>()));
+        services.TryAddSingleton<IRepositoryJournalGateway>(provider => provider.GetRequiredService<RepositoriesOfOpenSpaces>());
+        services.TryAddSingleton<IKeptRepositoriesGateway>(provider => provider.GetRequiredService<RepositoriesOfOpenSpaces>());
+        services.TryAddSingleton<ITeamBindings>(provider => provider.GetRequiredService<RepositoriesOfOpenSpaces>());
+        services.TryAddSingleton<IInstanceBindings>(provider => provider.GetRequiredService<RepositoriesOfOpenSpaces>());
         services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();
-        services.TryAddSingleton<IAssignmentJournalGateway>(provider => provider.GetRequiredService<RepositoryJournal>().Assignments);
+        services.TryAddSingleton<IAssignmentJournalGateway>(provider => new AssignmentsToOpenSpaces(
+            provider.GetRequiredService<RepositoryJournal>().Assignments, provider.GetRequiredService<IArchivedSpaces>()));
         services.TryAddSingleton<IKeptAssignmentsGateway>(provider => provider.GetRequiredService<IAssignmentJournalGateway>());
     }
 

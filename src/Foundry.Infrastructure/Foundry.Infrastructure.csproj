@@ -63,6 +63,7 @@
        versions of Foundry itself (Q3); templates, never compiled here. -->
   <ItemGroup>
     <EmbeddedResource Include="Resources/sdk/dotnet/*" LogicalName="sdk/dotnet/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Resources/sdk/dotnet/regenerate/*" LogicalName="sdk/dotnet/regenerate/%(Filename)%(Extension)" />
     <!-- FR-604: the CI Foundry proposes to the sandbox repository of the mocks of the partners. -->
     <EmbeddedResource Include="Resources/sandbox/*" LogicalName="sandbox/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../global.json" LogicalName="sdk/global.json" />

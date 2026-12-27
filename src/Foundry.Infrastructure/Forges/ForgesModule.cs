@@ -29,7 +29,9 @@ public static class ForgesModule
         services.TryAddSingleton(_ => AzureDevOpsOf(configuration));
         // EP-007: the issuers of the pipelines of Azure DevOps, whether or not Foundry has a token there; a bad address stops the start.
         var pipelinesIssuer = AzureDevOpsIssuers.PlatformOf(configuration);
-        services.TryAddSingleton<IForgeIssuersGateway>(_ => new AzureDevOpsIssuers(pipelinesIssuer, new ConsoleForgeLog()));
+        services.TryAddSingleton(_ => new AzureDevOpsIssuers(pipelinesIssuer, new ConsoleForgeLog()));
+        services.TryAddSingleton<IForgeIssuersGateway>(provider => provider.GetRequiredService<AzureDevOpsIssuers>());
+        services.TryAddSingleton<IForgeKeysGateway>(provider => provider.GetRequiredService<AzureDevOpsIssuers>());
         services.TryAddSingleton(provider => RoutesOf(provider.GetRequiredService<GitHubAccess>(), provider.GetRequiredService<AzureDevOpsAccess>()));
         services.TryAddSingleton<IRepositoryContractsGateway>(provider => provider.GetRequiredService<ForgeRoutes>());
         services.TryAddSingleton<IRepositoryContractFilesGateway>(provider => provider.GetRequiredService<ForgeRoutes>());
@@ -53,9 +55,12 @@ public static class ForgesModule
     internal static IReadOnlyDictionary<Forge, ISdkRepositoryForge> SdkForgesOf(GitHubAccess gitHub, AzureDevOpsAccess azureDevOps) =>
         Configured((Forge.GitHub, gitHub.SdkInitialisations), (Forge.AzureDevOps, azureDevOps.SdkInitialisations));
 
-    /// <summary>The forges a contract is followed on, and the CI of an SDK repository started (EP-007): GitHub, when a GitHub App is configured.</summary>
-    internal static IReadOnlyDictionary<Forge, ISdkContractForge> SdkContractForgesOf(GitHubAccess gitHub) =>
-        gitHub.SdkContracts is { } forge ? new Dictionary<Forge, ISdkContractForge> { [Forge.GitHub] = forge } : [];
+    /// <summary>The forges a contract is followed on, and the CI of an SDK repository started (EP-007): GitHub with a GitHub App, Azure DevOps with a token.</summary>
+    internal static IReadOnlyDictionary<Forge, ISdkContractForge> SdkContractForgesOf(GitHubAccess gitHub, AzureDevOpsAccess azureDevOps) =>
+        Configured((Forge.GitHub, gitHub.SdkContracts), (Forge.AzureDevOps, azureDevOps.SdkContracts));
+
+    /// <summary>The address every issuer of the pipelines of Azure DevOps begins with, without its closing slash (EP-007): it only tells such a token from another one.</summary>
+    public static string AzureDevOpsPipelinesIssuerOf(IConfiguration configuration) => AzureDevOpsIssuers.PlatformOf(configuration);
 
     /// <summary>
     /// Who signs the OIDC tokens of the CI of the SDK repositories, and the public address of Foundry they are for (EP-007); none

@@ -21,6 +21,7 @@ import { useApiDeletionsViewModel } from './useApiDeletionsViewModel/useApiDelet
 import { useOtherTeamValidationViewModel } from './useOtherTeamValidationViewModel/useOtherTeamValidationViewModel';
 import { usePartnerCompaniesViewModel, type PartnerCompaniesViewModelInput } from './usePartnerCompaniesViewModel/usePartnerCompaniesViewModel';
 import { useSandboxRepositoryViewModel } from './useSandboxRepositoryViewModel/useSandboxRepositoryViewModel';
+import { useSpaceArchivesViewModel } from './useSpaceArchivesViewModel/useSpaceArchivesViewModel';
 import { useSpaceRepositoriesViewModel } from './useSpaceRepositoriesViewModel/useSpaceRepositoriesViewModel';
 import { useTeamSpacesViewModel, type TeamSpacesViewModelInput } from './useTeamSpacesViewModel/useTeamSpacesViewModel';
 import { useTokenPolicyViewModel } from './useTokenPolicyViewModel/useTokenPolicyViewModel';
@@ -45,6 +46,13 @@ export const AdminScreen = ({ saveFile, onNamed, onMembers, ...input }: AdminScr
   const assignments = useApiAssignmentsViewModel({ api: input.api, labels: input.labels, spaces: known, onDecided: () => tell(claims, deletions) });
   const deletions = useApiDeletionsViewModel({ api: input.api, labels: input.labels, spaces: known, onDecided: () => tell(claims, assignments) });
   const repositories = useSpaceRepositoriesViewModel({ api: input.api, labels: input.labels, onChanged: () => tell(claims, assignments, deletions) });
+  const archives = useSpaceArchivesViewModel({
+    api: input.api, labels: input.labels, spaces: known, onDecided: space => {
+      onNamed();
+      repositories.leave(space);
+      tell(claims, assignments, deletions, ...(spaces ? [spaces] : []));
+    }
+  });
   const forges = useTrustedForgesViewModel({ api: input.api, labels: input.labels });
   const policy = useTokenPolicyViewModel({ api: input.api, labels: input.labels });
   const { api, labels } = input;
@@ -60,7 +68,7 @@ export const AdminScreen = ({ saveFile, onNamed, onMembers, ...input }: AdminScr
   });
   return (
     <AdminView viewModel={admin}>
-      {spaces ? <TeamSpaces spaces={spaces} repositories={repositories} /> : null}
+      {spaces ? <TeamSpaces spaces={spaces} repositories={repositories} archives={archives} /> : null}
       {claims.panel ? <ApiClaims panel={claims.panel}>{others ? <OtherTeamValidation others={others} /> : null}</ApiClaims> : null}
       {assignments.panel ? <ApiAssignments panel={assignments.panel} /> : null}
       {deletions.panel ? <ApiDeletions panel={deletions.panel} /> : null}

@@ -14,6 +14,7 @@ const labels = {
   'ui.admin.apis.title': 'Affectation des API', 'ui.admin.apis.ownerless': 'API sans propriétaire', 'ui.admin.apis.form.title': 'Affecter ou transférer une API', 'ui.admin.apis.field.api': 'API',
   'ui.admin.apis.field.space': 'Espace', 'ui.admin.apis.assign': 'Affecter', 'ui.admin.apis.option': '{0} · {1}',
   'ui.admin.spaces.repositories': 'Dépôts', 'ui.admin.spaces.repositories.repository': 'Dépôt', 'ui.admin.spaces.repositories.attach': 'Rattacher',
+  'ui.pipelines.line': '{0} · {1} · {2}',
   'ui.refusal.ApiOpenToPartners': 'Ouverte à {0} : cet accès suit l\'API', 'ui.refusal.ApiClaimNotWaiting': 'Elle n\'attend plus de réponse', 'ui.refusal.ApiClaimsUnreadable': 'Les revendications ne se lisent plus'
 };
 const LUMEN = { company: 'lumen-bank', name: 'Lumen Bank' };
@@ -175,15 +176,17 @@ describe('the claims on the APIs in the Administration (A4.5)', () => {
     expect(api.apiClaims).not.toHaveBeenCalled();
   });
 
-  it('reads the trusted pipelines again once an API is given to a space: those of the former one are suspended (EP-007)', async () => {
+  it('reads the trusted pipelines again once an API is given to a space: those of the former one are suspended, not the one of the SDK on Azure DevOps (EP-007)', async () => {
     const docs = { api: 'api-stock', forge: 'GitHub', repository: 'acme/docs', person: 'Inès', at: '2027-01-02T09:00:00Z', sdk: false };
+    const sdk = { ...docs, forge: 'Azure DevOps', repository: 'contoso/payments/api-stock-sdk', sdk: true, suspended: false };
     let suspended = false;
-    const trustedPipelines = vi.fn(async () => ({ readable: true, manageable: true, pipelines: [{ ...docs, suspended }], decisions: [] }));
+    const trustedPipelines = vi.fn(async () => ({ readable: true, manageable: true, pipelines: [{ ...docs, suspended }, sdk], decisions: [] }));
     await mount({ ...foundry(stock), trustedPipelines });
     expect(screen.queryByText('ui.pipelines.suspended')).toBeNull();
     suspended = true;
     await press('Valider api-stock pour Équipe Paiements · paiements');
     expect(screen.getByText('ui.pipelines.suspended')).toBeTruthy();
+    expect(screen.getByText(/Azure DevOps · contoso\/payments\/api-stock-sdk · api-stock/)).toBeTruthy();
     expect(trustedPipelines).toHaveBeenCalledTimes(2);
   });
 

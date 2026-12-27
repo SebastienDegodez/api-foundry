@@ -485,6 +485,8 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(added.json).toEqual({ repository: 'payments-team/docs' });
     expect(await asked(api => api.revokePipeline('Payments & Refunds', 'payments-team/docs')))
       .toMatchObject({ url: `${pipelines}/payments-team/docs`, method: 'DELETE', body: undefined });
+    expect(await asked(api => api.revokePipeline('Payments & Refunds', 'contoso/Payments/sdk')))
+      .toMatchObject({ url: `${pipelines}/contoso/Payments/sdk`, method: 'DELETE', body: undefined });
   });
 
   it('reads the personal tokens with a GET, creates one with a POST, nothing of it in the address (A6.1)', async () => {
@@ -545,6 +547,16 @@ describe('the Review resources of the HTTP adapter', () => {
     const back = await asked(api => api.restoreApi('Payments & Refunds', ['lumen-bank']));
     expect(back).toMatchObject({ url: `${deleted}?api=Payments%20%26%20Refunds`, method: 'DELETE' });
     expect(back.json).toEqual({ confirmed: ['lumen-bank'] });
+  });
+
+  it('reads the archived team spaces with a GET, archives one with a POST, restores it with a DELETE, and reads the claims it closed (A2.2)', async () => {
+    const archived = 'http://foundry/api/admin/archived-team-spaces';
+    expect(await asked(api => api.spaceArchives())).toMatchObject({ url: archived, method: undefined });
+    const closed = await asked(api => api.archiveSpace('livraison'));
+    expect(closed).toMatchObject({ url: archived, method: 'POST' });
+    expect(closed.json).toEqual({ space: 'livraison' });
+    expect(await asked(api => api.restoreSpace('livraison'))).toMatchObject({ url: `${archived}?space=livraison`, method: 'DELETE', body: undefined });
+    expect(await asked(api => api.closedApiClaims('Payments & Refunds'))).toMatchObject({ url: 'http://foundry/api/my-api-claims/closed?api=Payments%20%26%20Refunds', method: undefined });
   });
 
   it('reads what the instance allows its personal tokens with a GET, changes what is named alone with a PATCH (A6.2)', async () => {

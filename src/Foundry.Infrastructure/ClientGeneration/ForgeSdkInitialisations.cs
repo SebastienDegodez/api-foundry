@@ -86,7 +86,7 @@ internal sealed class ForgeSdkInitialisations(IReadOnlyDictionary<Forge, ISdkRep
 
     /// <summary>
     /// The end of the body on Azure DevOps: the pipeline Foundry ran and its run, which nothing else on the pull request leads to,
-    /// what it does not do yet, and the two rights the build identity of the project needs for it.
+    /// what it does not do yet, and the three rights the build identity of the project needs for it.
     /// </summary>
     private static string OfRun(MessageBundle bundle, RepositoryName repository, Uri run)
     {

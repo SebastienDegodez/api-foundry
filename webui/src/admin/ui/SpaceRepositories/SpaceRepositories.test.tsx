@@ -19,6 +19,8 @@ const labels = {
   'ui.refusal.PartnersLoseAccess': 'Accès perdu : {0}',
   'ui.admin.spaces.repositories.close': 'Fermer', 'ui.admin.spaces.repositories.journal': 'Journal des dépôts', 'ui.admin.spaces.repositories.journal.attached': '{0} rattaché',
   'ui.admin.spaces.repositories.journal.detached': '{0} détaché', 'ui.refusal.RepositoryAttachedElsewhere': 'Déjà rattaché à {0}', 'ui.refusal.RepositoryCoveredElsewhere': 'Déjà rattaché à {0}',
+  'ui.refusal.RepositoryNotedByArchived': 'Noté aussi pour {0}', 'ui.refusal.RepositoryCoveredByArchived': 'Compris aussi dans {0}',
+  'ui.admin.spaces.repositories.shared.archived': '{0} à {2}, et à {1} si rétabli', 'ui.admin.spaces.repositories.taken.archived': '{0} à {2}, plus à {1}',
   'ui.refusal.RepositoryNameUnreadable': 'Ce nom ne se lit pas', 'ui.refusal.RepositoryNotAttached': 'Cet espace n\'a pas ce dépôt'
 };
 
@@ -121,6 +123,22 @@ describe('the repositories of a team space in the Administration (A2.8)', () => 
     expect(api.attachRepository).toHaveBeenLastCalledWith('paiements', { forge: 'github', repository: 'acme/shared-api' }, ['checkout', 'livraison']);
     expect(items('Dépôts de paiements')).toEqual(['acme/shared-apiDétacher']);
     expect(panel().queryByRole('group')).toBeNull();
+  });
+
+  it.each([
+    ['RepositoryNotedByArchived', 'Noté aussi pour livraison', 'acme/shared-api à paiements, et à livraison si rétabli'],
+    ['RepositoryCoveredByArchived', 'Compris aussi dans livraison', 'acme/shared-api à paiements, plus à livraison']
+  ])('A2.2: a repository an archived space still notes is attached once Nadia read it too, what she read before kept (%s)', async (reason, question, consequence) => {
+    const api = foundry();
+    api.attachRepository.mockImplementationOnce(async () => refuse('RepositoryAttachedElsewhere', 'checkout')).mockImplementationOnce(async () => refuse(reason, 'livraison'));
+    mount(api);
+    await open();
+    await attach('acme/shared-api');
+    await press('Rattacher quand même');
+    expect(document.activeElement).toBe(panel().getByRole('group', { name: question, description: consequence }));
+    await press('Rattacher quand même');
+    expect(api.attachRepository).toHaveBeenLastCalledWith('paiements', { forge: 'github', repository: 'acme/shared-api' }, ['checkout', 'livraison']);
+    expect(items('Dépôts de paiements')).toEqual(['acme/shared-apiDétacher']);
   });
 
   it.each([

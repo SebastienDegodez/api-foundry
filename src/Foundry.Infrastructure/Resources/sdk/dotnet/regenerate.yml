@@ -68,13 +68,7 @@ jobs:
               exit 1
               ;;
           esac
-          mkdir -p "$RUNNER_TEMP/foundry-cli"
-          cd "$RUNNER_TEMP/foundry-cli"
-          binary="foundry-cli-$FOUNDRY_CLI_VERSION-linux-amd64"
-          release="https://github.com/SebastienDegodez/api-foundry/releases/download/v$FOUNDRY_CLI_VERSION"
-          curl --fail --silent --show-error --location --proto '=https' --retry 3 --remote-name-all "$release/$binary" "$release/$binary.sha256"
-          sha256sum --check "$binary.sha256"
-          install -m 755 "$binary" foundry
+          {{> regenerate/install.sh}}
 
       # The version and the changelog of a pull request still open start from its branch, read as data: nothing of it is run.
       - name: Read the pull request still open
@@ -85,12 +79,7 @@ jobs:
           set -euo pipefail
           number=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$GITHUB_REPOSITORY_OWNER:$BRANCH" --jq '.[0].number // empty')
           if [ -n "$number" ]; then
-            for file in "$PROJECT" "$CHANGELOG" "$MANIFEST"; do
-              if git cat-file -e "refs/remotes/origin/$BRANCH:$file" 2> /dev/null; then
-                mkdir -p "$RUNNER_TEMP/proposed/$(dirname "$file")"
-                git cat-file blob "refs/remotes/origin/$BRANCH:$file" > "$RUNNER_TEMP/proposed/$file"
-              fi
-            done
+            {{> regenerate/proposed.sh}}
           fi
           echo "number=$number" >> "$GITHUB_OUTPUT"
 
@@ -114,10 +103,7 @@ jobs:
             exit 1
           fi
 
-          # The Kiota the default branch pins, the one the check « Code généré intact » generates with.
-          kiota=$(jq -er '.tools["microsoft.openapi.kiota"].version' .config/dotnet-tools.json)
-          dotnet tool install microsoft.openapi.kiota --version "$kiota" --tool-path "$RUNNER_TEMP/kiota"
-          export PATH="$RUNNER_TEMP/foundry-cli:$RUNNER_TEMP/kiota:$PATH"
+          {{> regenerate/kiota.sh}}
 
           # The identity of this run, signed by GitHub for API Foundry alone; it lives a few minutes and is never written.
           audience=$(jq -rn --arg address "$FOUNDRY_URL" '$address | @uri')
@@ -147,19 +133,7 @@ jobs:
             exit 1
           fi
 
-          # The contract of the version in force may not be found in git: API Foundry tells why, this repository can do nothing.
-          fields=(outcome)
-          if ! jq -e '.outcome == "notImported"' "$RUNNER_TEMP/regeneration.json" > /dev/null; then
-            fields+=(api version repository commit)
-          fi
-          for field in "${fields[@]}"; do
-            value=$(jq -er --arg field "$field" '.[$field]' "$RUNNER_TEMP/regeneration.json" | tr -d '[:cntrl:]`')
-            printf '%s=%s\n' "$field" "$value"
-          done >> "$GITHUB_OUTPUT"
-          # None when the team manages the version of the SDK itself.
-          for field in previousSdk sdk; do
-            printf '%s=%s\n' "$field" "$(jq -r --arg field "$field" '.[$field] // empty' "$RUNNER_TEMP/regeneration.json" | tr -cd '0-9A-Za-z.-')"
-          done >> "$GITHUB_OUTPUT"
+          {{> regenerate/contract.sh}}
 
       # Each run compares what it finds with what must be, and does what is missing: a run stopped anywhere is made good by the next.
       - name: Open or update the pull request
@@ -210,36 +184,7 @@ jobs:
             parent=$(git rev-parse HEAD)
           fi
 
-          # The files of the parent, those of the regeneration replaced, in an index of their own: nothing of the branch is written
-          # in the folder of this job.
-          files=("$GENERATED" "$CONTRACT" "$MANIFEST")
-          released=()
-          for file in "$PROJECT" "$CHANGELOG"; do
-            if [ -e "$file" ]; then
-              released+=("$file")
-            fi
-          done
-          export GIT_INDEX_FILE="$RUNNER_TEMP/index"
-          git read-tree "$parent"
-          git ls-files -z -- "${files[@]}" | git update-index -z --force-remove --stdin
-          git add --force --all -- "${files[@]}" "${released[@]}"
-          tree=$(git write-tree)
-          unset GIT_INDEX_FILE
-
-          case "$OUTCOME,$SDK" in
-            upToDate,*)
-              sdk="celle de la branche par défaut"
-              line="- Version du SDK : $sdk."
-              ;;
-            *,)
-              sdk="version gérée par l'équipe"
-              line="- Version du SDK : gérée par l'équipe, \`$CHANGELOG\` dit laquelle monter."
-              ;;
-            *)
-              sdk=$SDK
-              line="- Version du SDK : \`$PREVIOUS_SDK\` → \`$SDK\`."
-              ;;
-          esac
+          {{> regenerate/tree.sh}}
 
           head=$parent
           if [ "$tree" != "$(git rev-parse "$parent^{tree}")" ]; then
@@ -255,13 +200,7 @@ jobs:
           fi
 
           {
-            echo "Le contrat \`$API\` \`$VERSION\` est en vigueur : \`$contract\`."
-            echo
-            echo "- \`$GENERATED/\` et \`kiota-lock.json\` : ce que Kiota écrit depuis ce contrat."
-            echo "- \`$CONTRACT\` : ce contrat, pointé sur son mock. \`$MANIFEST\` : sa version, son dépôt et son commit."
-            echo "$line"
-            echo "- \`$PROJECT\` : cette version. \`$CHANGELOG\` : son entrée, déduite des changements du contrat depuis la branche par défaut. Relisez les deux : ce que vous y écrivez sur cette branche est gardé."
-            echo "- Rien d'autre n'a changé. Si le contrat casse le code de l'équipe, la CI de cette PR nomme les fichiers : corrigez-les sur cette branche, une prochaine régénération garde vos commits."
+            {{> regenerate/body.sh}}
             echo
             echo "La CI est démarrée sur cette branche par le workflow qui a ouvert la PR : GitHub ne lance pas seul, sans approbation, les workflows d'une PR ouverte par le jeton d'un workflow."
           } > "$RUNNER_TEMP/body.md"

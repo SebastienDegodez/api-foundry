@@ -40,9 +40,25 @@ public static class UserAuthorizationModule
         _ = AllowsTestNetwork(configuration);
         var group = AdministratorsGroupOf(configuration);
         services.TryAddSingleton<IUserAuthorization>(provider => new ClaimsUserAuthorization(() => currentUser(provider), group, () => partners(provider), () => rights(provider)));
-        services.TryAddSingleton<IRightsReadAgain>(provider => new RightsReadAgain(provider.GetRequiredService<IKeptRolesGateway>(), provider.GetRequiredService<IKeptApiRightsGateway>(),
+        services.TryAddSingleton<IRightsReadAgain>(provider => new RightsReadAgain(
+            provider.GetRequiredService<IKeptRolesGateway>(), provider.GetRequiredService<IKeptApiRightsGateway>(), provider.GetRequiredService<IArchivedSpaces>(),
             now => new ClaimsUserAuthorization(() => currentUser(provider), group, () => partners(provider), () => now)));
         services.TryAddSingleton<IPartnerIssuerSettings>(provider => new InstancePartnerIssuers(configuration, () => currentUser(provider)));
+        return services;
+    }
+
+    /// <summary>
+    /// The archived team spaces the current user had a role in (A2.2): the same user and partner companies as above, and <paramref name="whole"/>,
+    /// the rights it read for the request as if no space were archived.
+    /// </summary>
+    public static IServiceCollection AddFormerTeamSpaces(
+        this IServiceCollection services, IConfiguration configuration, Func<IServiceProvider, ClaimsPrincipal> currentUser,
+        Func<IServiceProvider, PartnerCompanies> partners, Func<IServiceProvider, InstanceRights> whole)
+    {
+        var group = AdministratorsGroupOf(configuration);
+        services.AddSpaceArchives(configuration);
+        services.TryAddSingleton<IFormerTeamSpaces>(provider => new FormerTeamSpaces(
+            new ClaimsUserAuthorization(() => currentUser(provider), group, () => partners(provider), () => whole(provider)), provider.GetRequiredService<IArchivedSpaces>()));
         return services;
     }
 

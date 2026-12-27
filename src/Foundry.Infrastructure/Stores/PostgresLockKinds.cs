@@ -70,4 +70,7 @@ internal static class PostgresLockKinds
 
     /// <summary>The journal of what the instance allows its personal tokens, read before a decision is appended to it (<c>personal_token_policy_decisions</c>).</summary>
     internal const int TokenPolicy = 20;
+
+    /// <summary>The journal of the archived team spaces of the instance, read before a decision is appended to it (<c>space_archive_decisions</c>); the decision holds <see cref="ApiAssignments"/> too, always first.</summary>
+    internal const int SpaceArchives = 23;
 }

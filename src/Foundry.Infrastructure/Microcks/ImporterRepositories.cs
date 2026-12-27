@@ -56,18 +56,23 @@ internal sealed class ImporterRepositories
     }
 
     /// <summary>
-    /// The file of a GitHub repository this importer URL reads, and the branch, the tag or the commit it names (EP-007); none
-    /// for a URL that names no file, or for Azure DevOps. A name of branch holding a <c>/</c> cannot be told from the path that
+    /// The file this importer URL reads in its repository, and the branch, the tag or the commit it names (EP-007); none for a URL that names no
+    /// file. For Azure DevOps, see <see cref="AzureDevOpsImporterRepositories.FileOf"/>. On GitHub, a name of branch holding a <c>/</c> cannot be told from the path that
     /// follows it: its first segment is read as the branch, unless the URL is one of the REST API, which names it apart.
     /// </summary>
     public PublishedContractFile? FileOf(string repositoryUrl)
     {
-        if (Of(repositoryUrl) is not { } repository || repository.Forge != Forge.GitHub)
+        if (Of(repositoryUrl) is not { } repository)
         {
             return null;
         }
 
         var url = ImporterUrl.Parse(repositoryUrl.Trim());
+        if (repository.Forge == Forge.AzureDevOps)
+        {
+            return AzureDevOpsImporterRepositories.FileOf(url, repository);
+        }
+
         var segments = url.Segments();
         if (SameHost(url) && ImporterUrl.Under(segments, api.Segments())?.ToList() is [Repos, _, _, Contents, _, ..] underApi)
         {

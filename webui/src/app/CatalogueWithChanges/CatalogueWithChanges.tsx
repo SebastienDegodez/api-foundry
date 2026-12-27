@@ -8,8 +8,10 @@ import { RecentChangesPageScreen } from '../../catalogue/ui/RecentChangesPageScr
 import type { CatalogueViewModelInput } from '../../catalogue/ui/useCatalogueViewModel/useCatalogueViewModel';
 import { ApiClaimScreen } from '../../claims/ui/ApiClaimScreen/ApiClaimScreen';
 import { ClaimsToValidateScreen } from '../../claims/ui/ClaimsToValidateScreen/ClaimsToValidateScreen';
+import { ClosedApiClaimsScreen } from '../../claims/ui/ClosedApiClaimsScreen/ClosedApiClaimsScreen';
 import type { ApiClaimViewModelInput } from '../../claims/ui/useApiClaimViewModel/useApiClaimViewModel';
 import type { ClaimsToValidateViewModelInput } from '../../claims/ui/useClaimsToValidateViewModel/useClaimsToValidateViewModel';
+import type { ClosedApiClaimsViewModelInput } from '../../claims/ui/useClosedApiClaimsViewModel/useClosedApiClaimsViewModel';
 import { MigrationGuidesScreen } from '../../migrationGuides/ui/MigrationGuidesScreen/MigrationGuidesScreen';
 import type { MigrationGuidesViewModelInput } from '../../migrationGuides/ui/useMigrationGuidesViewModel/useMigrationGuidesViewModel';
 import { OperationPageScreen } from '../../operations/ui/OperationPageScreen/OperationPageScreen';
@@ -30,7 +32,8 @@ import type { ApiVisibilityViewModelInput } from '../../visibility/ui/useApiVisi
 export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges' | 'onOperations' | 'onProposed' | 'round' | 'api'> & {
   api: CatalogueViewModelInput['api'] & ApiChangesViewModelInput['api'] & MigrationGuidesViewModelInput['api'] & OperationPageViewModelInput['api']
     & ProposedContractViewModelInput['api'] & ApiCalendarViewModelInput['api'] & SdkViewModelInput['api'] & PartnerOpeningsViewModelInput['api']
-    & ApiVisibilityViewModelInput['api'] & ApiRecetteViewModelInput['api'] & ApiClaimViewModelInput['api'] & ClaimsToValidateViewModelInput['api'] & PipelinesGateway;
+    & ApiVisibilityViewModelInput['api'] & ApiRecetteViewModelInput['api'] & ApiClaimViewModelInput['api'] & ClaimsToValidateViewModelInput['api']
+    & ClosedApiClaimsViewModelInput['api'] & PipelinesGateway;
   // The team space the person works in, as it is written; none for who has a role in no space: only a space claims an API (A4.4),
   // and only who changes one validates the claim of another (A4.6).
   teamSpace?: string;
@@ -86,6 +89,13 @@ export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, h
       <MigrationGuidesScreen key={opened.name} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />
     </>
   );
+  // Who works in no team space any more, theirs being archived, still reads what became of its claim (A2.2).
+  const claims = (ownerless: boolean) => (
+    <>
+      {teamSpace ? <ApiClaimScreen key={`claim-${opened.name}`} api={api} name={opened.name} ownerless={ownerless} labels={labels} teamSpace={teamSpace} /> : null}
+      <ClosedApiClaimsScreen key={`closed-claims-${opened.name}`} api={api} name={opened.name} labels={labels} />
+    </>
+  );
   return (
     <OperationPageScreen key={opened.name} api={api} name={opened.name} operation={opened.operation ?? null} labels={labels} onRefusal={onRefusal}
       onBack={back} tab={opened.page} changesPanel={changes}
@@ -96,10 +106,7 @@ export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, h
         </>
       )}
       partnersPanel={<PartnerOpeningsScreen key={`partners-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}
-      claimPanels={teamSpace ? {
-        ownerless: <ApiClaimScreen key={`claim-${opened.name}`} api={api} name={opened.name} ownerless labels={labels} teamSpace={teamSpace} />,
-        owned: <ApiClaimScreen key={`claim-${opened.name}`} api={api} name={opened.name} ownerless={false} labels={labels} teamSpace={teamSpace} />
-      } : null}
+      claimPanels={{ ownerless: claims(true), owned: claims(false) }}
       recettePanel={<ApiRecetteScreen key={`recette-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}
       visibilityPanel={<ApiVisibilityScreen key={`visibility-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />} />
   );

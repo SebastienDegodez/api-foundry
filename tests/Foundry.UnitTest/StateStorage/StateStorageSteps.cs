@@ -74,6 +74,7 @@ public sealed partial class StateStorageSteps : IDisposable
         ["les revendications des API"] = "api_claims",
         ["la validation par une autre équipe"] = "other_team_validation_decisions",
         ["les suppressions des API"] = "api_deletion_decisions",
+        ["les archivages des espaces"] = "space_archive_decisions",
         ["les décisions sur les espaces"] = "team_space_decisions",
         ["les jetons personnels"] = "personal_tokens",
         ["les dernières lectures des porteurs de jetons"] = "personal_token_people",

@@ -42,6 +42,8 @@ export type TeamSpacesViewModel = {
   created: string;
   journal: { key: string; what: string; trace: string }[];
   nodeOf: (...keys: string[]) => FocusNode;
+  // Reads the spaces again: one was archived or restored.
+  reload: () => void;
 };
 
 const BLANK = { space: '', name: '' };
@@ -108,6 +110,11 @@ export function useTeamSpacesViewModel({ api, labels, onNamed, onMembers, onRefu
   const refusalOn = (form: 'creation' | 'renaming'): Refused | null =>
     (refused?.form === form ? { text: refusalText(labels, refused.refusal), field: FIELDS[refused.refusal.reason ?? ''] ?? null } : null);
   const rows = spaceChoices(read);
+  const reload = () => {
+    const mine = ++scope.current;
+    setDeciding(false);
+    api.teamSpaces().then(answer => mine === scope.current && setRead(answer), (error: unknown) => mine === scope.current && onRefusal(refusalOf(error)));
+  };
   const close = (space: string) => {
     setOpen(null);
     setRefused(null);
@@ -123,7 +130,8 @@ export function useTeamSpacesViewModel({ api, labels, onNamed, onMembers, onRefu
       setOpen({ space, title: label('ui.admin.spaces.rename.title', rows.find(({ id }) => id === space)?.text), name: read.names.find(named => named.space === space)?.name ?? '' });
       focusOn('renaming');
     },
-    renaming: open && {
+    // The form of a space archived meanwhile goes with it.
+    renaming: open && rows.some(({ id }) => id === open.space) ? {
       title: open.title,
       name: open.name,
       write: name => setOpen({ ...open, name }),
@@ -134,7 +142,7 @@ export function useTeamSpacesViewModel({ api, labels, onNamed, onMembers, onRefu
       },
       cancel: () => close(open.space),
       refusal: refusalOn('renaming')
-    },
+    } : null,
     creation: {
       ...typed,
       writeSpace: space => setTyped(before => ({ ...before, space })),
@@ -153,7 +161,8 @@ export function useTeamSpacesViewModel({ api, labels, onNamed, onMembers, onRefu
     },
     created: created ? label('ui.admin.spaces.created', rows.find(({ id }) => id === created)?.text, created) : '',
     journal: read.decisions.map((decision, index) => ({ key: String(read.decisions.length - index), what: decided(label, decision), trace: label('ui.admin.spaces.journal.trace', decision.person, dayAndTime(decision.at)?.[0] ?? decision.at) })),
-    nodeOf
+    nodeOf,
+    reload
   };
 }
 

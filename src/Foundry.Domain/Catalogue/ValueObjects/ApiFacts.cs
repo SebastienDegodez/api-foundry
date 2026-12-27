@@ -47,6 +47,9 @@ public sealed record ApiFacts(ApiImport Import, ApiFindings Findings)
         return this with { Import = import with { Owner = assigned(import.Owner) } };
     }
 
+    /// <summary>The same facts, with the owner <paramref name="told"/> tells from theirs.</summary>
+    internal ApiFacts OwnedAs(Func<ApiOwner, ApiOwner> told) => this with { Import = Import with { Owner = told(Import.Owner) } };
+
     /// <summary>The same facts, their owner unknown; those of an API without contract stay, since no repository tells its owner.</summary>
     internal ApiFacts OwnedByNobodyKnown() => Proposal is null ? this with { Import = Import with { Owner = ApiOwner.Unknown() } } : this;
 

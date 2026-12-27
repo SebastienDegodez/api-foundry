@@ -34,17 +34,6 @@ internal static class PipelineManagers
     }
 
     /// <summary>Those of these team spaces that own this API now.</summary>
-    internal static async Task<IReadOnlyList<TeamSpaceId>> OwnersAmongAsync(IPipelineSources sources, IReadOnlyList<TeamSpaceId> spaces, ApiName api, CancellationToken cancellationToken)
-    {
-        var owners = new List<TeamSpaceId>();
-        foreach (var space in spaces)
-        {
-            if ((await sources.OwnedByAsync(space, cancellationToken)).Contains(api))
-            {
-                owners.Add(space);
-            }
-        }
-
-        return owners;
-    }
+    internal static async Task<IReadOnlyList<TeamSpaceId>> OwnersAmongAsync(IPipelineSources sources, IReadOnlyList<TeamSpaceId> spaces, ApiName api, CancellationToken cancellationToken) =>
+        await spaces.ToAsyncEnumerable().Where(async (space, stop) => (await sources.OwnedByAsync(space, stop)).Contains(api)).ToListAsync(cancellationToken);
 }
