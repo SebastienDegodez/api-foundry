@@ -7,6 +7,7 @@ public enum ContractNotReadableReason
     TooLarge,
     Aliases,
     DuplicateKey,
+    LongKeys,
 }
 
 /// <summary>The reason codes as the log and the entry points spell them (<c>NOT_OPENAPI</c>).</summary>
@@ -18,6 +19,7 @@ public static class ContractNotReadableReasons
         ContractNotReadableReason.TooLarge => "TOO_LARGE",
         ContractNotReadableReason.Aliases => "ALIASES",
         ContractNotReadableReason.DuplicateKey => "DUPLICATE_KEY",
+        ContractNotReadableReason.LongKeys => "LONG_KEYS",
         _ => throw new ArgumentOutOfRangeException(nameof(reason)),
     };
 }
