@@ -690,7 +690,9 @@ export type TeamMigrations = {
 };
 // GET /api/portal/apis/{name}/score: the last score of the contract of the API, its version, when it was scored, and its points
 // for the agents and for the humans; the points of each criterion for its owner team only (null for anyone else).
-export type CriterionPoints = { criterion: string; earned: number; possible: number };
+// Each criterion with the family of the grid it belongs to: what it tells of the contract.
+export type CriterionFamily = 'understand' | 'call' | 'recover';
+export type CriterionPoints = { criterion: string; family: CriterionFamily; earned: number; possible: number };
 export type AudienceScore = { earned: number; possible: number; criteria: CriterionPoints[] | null };
 export type ContractScore = { version: string; scoredAt: string; agents: AudienceScore; humans: AudienceScore };
 // GET and PUT /api/portal/apis/{name}/visibility (A5.2, principle 7): who may read the API, internal before any decision;

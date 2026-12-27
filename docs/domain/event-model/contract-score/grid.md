@@ -22,7 +22,9 @@ agents are recent, often small and mostly not peer reviewed: they give a directi
 - **A published criterion never loses points.** One to correct becomes a new criterion in the next version of the grid, so the points of an API
   fall only when its contract gets worse. A new version of the grid scores every contract again.
 
-## Counted now: understand
+## Counted now
+
+### Understand
 
 | Criterion (code) | Agents | Humans | Why | Proof | Level |
 | --- | --- | --- | --- | --- | --- |
@@ -33,7 +35,26 @@ agents are recent, often small and mostly not peer reviewed: they give a directi
 | Operations with a unique identifier (`unique-identifiers`) | 5 | | It often becomes the name of the tool of the agent | [OpenAPI](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#operation-object): it must be unique | Standard |
 | API presented (`presentation`) | | 10 | One knows what the API is for before reading it | Intent, one of the five factors of the [study at Microsoft](https://www.microsoft.com/en-us/research/?p=354776) | Measured |
 
-55 points for the agents, 60 for the humans.
+### Call without surprise
+
+| Criterion (code) | Agents | Humans | Why | Proof | Level |
+| --- | --- | --- | --- | --- | --- |
+| Success response described by a schema (`described-success`) | 10 | 10 | One knows what comes back without calling | [OpenAPI](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#responses-object) | Standard |
+| Complete server address (`complete-address`) | 5 | | An absent or relative address makes the call impossible | [Study of 80 contracts](https://arxiv.org/html/2507.16044v4): a cause of failure | Measured, share not found |
+| HTTP methods used as defined: no body on GET, HEAD or DELETE (`methods-as-defined`) | 5 | 5 | Such a body may be ignored | [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.1); misused methods hinder reading ([105 participants](https://link.springer.com/10.1007/s10664-023-10367-y)) | Standard, measured for humans |
+| Paths without a verb (`paths-without-verb`) | | 10 | The path names the resource, the method the action | [Same experiment](https://link.springer.com/10.1007/s10664-023-10367-y): the strongest effect of the 12 rules tested | Measured |
+
+### Recover after an error
+
+| Criterion (code) | Agents | Humans | Why | Proof | Level |
+| --- | --- | --- | --- | --- | --- |
+| Expected errors declared: 400, 401, 403, 404 (`declared-errors`) | 10 | 10 | Otherwise the failure is found in production | [OpenAPI](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#responses-object) | Standard |
+| Stable errors: 5 for one shared schema, 10 for `application/problem+json` (`stable-errors`) | 10 | | The cause is read in a fixed field, and the call corrected | [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457); [structured errors](https://arxiv.org/html/2606.05037v1): success from 60 to 97 % and from 47 to 87 % on two models, not proven on a third | Standard, measured on a close format |
+| An idempotency key on each creation (`idempotent-creations`) | 5 | | An agent tries again; without a key it may create or pay twice | [RFC 9110, § 9.2.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2); the header is a [draft](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) | Standard for the risk |
+| Call limit (429) on the writes (`call-limit`) | 5 | | The agent knows it must slow down | [RFC 6585](https://www.rfc-editor.org/rfc/rfc6585) | Standard |
+| Follow-up of a 202 (`followed-work`) | 5 | | A 202 does not say whether the work succeeded | [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3) | Standard |
+
+105 points for the agents, 95 for the humans.
 
 ### How each is checked
 
@@ -45,6 +66,15 @@ agents are recent, often small and mostly not peer reviewed: they give a directi
 | `conforming-examples` | share of the contents of the requests and of the responses that give at least one example, all accepted by the schema, formats included |
 | `unique-identifiers` | share of the operations with an `operationId` no other has |
 | `presentation` | the description of the API is not blank |
+| `described-success` | share of the operations with a success response (2xx) whose JSON contents all have a schema. A success may have no content, except the `200` of a GET |
+| `complete-address` | share of the declared addresses that start with `http://` or `https://`, their variables replaced by their default value; a contract without server earns nothing |
+| `methods-as-defined` | share of the operations that are not a GET, a HEAD or a DELETE with a request body |
+| `paths-without-verb` | share of the operations whose path has no segment starting with the word `get`, `create`, `update` or `delete` (`/getClaim`, `/create-claim`, not `/updates`) |
+| `declared-errors` | share of the expected errors that are declared, as is or as their range (`4XX`), all operations together: `400` for a request body with constraints, `401` for a secured operation, `403` when a right is named, `404` when the path names a resource. The definition is that of the [audit](../contract-audit/README.md), whatever the rules a team chose |
+| `stable-errors` | for each operation, all the points when each of its errors with a content can be read as `application/problem+json`, half of them when they all follow the named schema most errors of the contract follow, none otherwise, nor when no error has a content |
+| `idempotent-creations` | share of the POST answering `201` or `202` with a parameter whose name contains `idempoten`: the exact name is a draft, so it is not imposed |
+| `call-limit` | share of the POST, PUT, PATCH and DELETE that declare `429`, as is or as its range |
+| `followed-work` | share of the `202` responses with a `Location` header or an OpenAPI link |
 
 What is read:
 
@@ -54,7 +84,8 @@ What is read:
 - **Each direction asks for its own fields**: a required `readOnly` field may be left out of the example of a request, a required `writeOnly` one out
   of the example of a response, when the same schema declares the field and requires it.
 - **An example whose schema cannot be evaluated**, or not in its time, proves nothing and earns nothing.
-- **Not read:** the callbacks, the webhooks, the headers of the responses and the path items no path uses. `additionalProperties: true` says
+- **Not read:** the callbacks, the webhooks, the fields of the headers of the responses and the path items no path uses. The errors expected of a path
+  written as a reference to a path item are not asked. `additionalProperties: true` says
   nothing of the values.
 
 ## Decided, not counted yet
@@ -63,15 +94,6 @@ The page gives no status until these families are counted. Their checks are writ
 
 | Family | Criterion | Agents | Humans | Why | Proof | Level |
 | --- | --- | --- | --- | --- | --- | --- |
-| Call | Success response described by a schema | 10 | 10 | One knows what comes back without calling | [OpenAPI](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#responses-object) | Standard |
-| Call | Complete server address | 5 | | An absent or relative address makes the call impossible | [Study of 80 contracts](https://arxiv.org/html/2507.16044v4): a cause of failure | Measured, share not found |
-| Call | HTTP methods used as defined: no body on GET, HEAD or DELETE | 5 | 5 | Such a body may be ignored | [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.1); misused methods hinder reading ([105 participants](https://link.springer.com/10.1007/s10664-023-10367-y)) | Standard, measured for humans |
-| Call | Paths without a verb | | 10 | The path names the resource, the method the action | [Same experiment](https://link.springer.com/10.1007/s10664-023-10367-y): the strongest effect of the 12 rules tested | Measured |
-| Recover | Expected errors declared: 400, 401, 403, 404 | 10 | 10 | Otherwise the failure is found in production | [OpenAPI](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#responses-object) | Standard |
-| Recover | Stable errors: 5 for one shared schema, 10 for `application/problem+json` | 10 | | The cause is read in a fixed field, and the call corrected | [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457); [structured errors](https://arxiv.org/html/2606.05037v1): success from 60 to 97 % and from 47 to 87 % on two models, not proven on a third | Standard, measured on a close format |
-| Recover | An idempotency key on each creation | 5 | | An agent tries again; without a key it may create or pay twice | [RFC 9110, § 9.2.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2); the header is a [draft](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) | Standard for the risk |
-| Recover | Call limit (429) on the writes | 5 | | The agent knows it must slow down | [RFC 6585](https://www.rfc-editor.org/rfc/rfc6585) | Standard |
-| Recover | Follow-up of a 202 | 5 | | A 202 does not say whether the work succeeded | [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3) | Standard |
 | Act safely | Authentication declared, or a public operation said to be | 10 | 10 | Nobody guesses which token to send | [Study of 80 contracts](https://arxiv.org/html/2507.16044v4); [OpenAPI](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#security-requirement-object) | Measured, share not found |
 | Act safely | Safe authentication: no password flow, no implicit flow, no key in the address | 5 | | A secret in an address ends in the logs | [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700) | Standard |
 | Act safely | A precise right for each operation | 5 | | A token holds the least it needs | [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700) | Standard |

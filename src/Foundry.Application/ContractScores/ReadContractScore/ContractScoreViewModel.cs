@@ -16,11 +16,24 @@ public sealed record ContractScoreViewModel(string Version, DateTimeOffset Score
 public sealed record AudienceScoreViewModel(int Earned, int Possible, IReadOnlyList<CriterionPointsViewModel>? Criteria)
 {
     internal static AudienceScoreViewModel Of(AudienceScore score, bool detailed) =>
-        new(score.Total().Earned, score.Total().Possible, detailed ? [.. score.Criteria.Select(CriterionPointsViewModel.Of)] : null);
+        new(score.Total().Earned, score.Total().Possible, detailed ? [.. score.Criteria.SelectMany(CriterionPointsViewModel.Of)] : null);
 }
 
-/// <summary>The points of a contract on a criterion, named by its code (<c>described-fields</c>).</summary>
-public sealed record CriterionPointsViewModel(string Criterion, int Earned, int Possible)
+/// <summary>
+/// The points of a contract on a criterion, named by its code (<c>described-fields</c>), with the family it belongs to
+/// (<c>understand</c>, <c>call</c>, <c>recover</c>).
+/// </summary>
+public sealed record CriterionPointsViewModel(string Criterion, string Family, int Earned, int Possible)
 {
-    internal static CriterionPointsViewModel Of(CriterionPoints points) => new(points.Criterion, points.Points.Earned, points.Points.Possible);
+    /// <summary>The points of a criterion; none for one the grid in force does not hold, until the next pass scores the contract again.</summary>
+    internal static IEnumerable<CriterionPointsViewModel> Of(CriterionPoints points) =>
+        ScoringGrid.FamilyOf(points.Criterion) is { } family ? [new(points.Criterion, Name(family), points.Points.Earned, points.Points.Possible)] : [];
+
+    private static string Name(CriterionFamily family) => family switch
+    {
+        CriterionFamily.Understand => "understand",
+        CriterionFamily.Call => "call",
+        CriterionFamily.Recover => "recover",
+        _ => throw new ArgumentOutOfRangeException(nameof(family), family, null),
+    };
 }

@@ -2,18 +2,20 @@
 // in-memory catalogue of CatalogueSources, the texts in the files the replicas share), then scores them
 // (ScoreContractsUseCase, the real parser and the real store); a person reads the score (ReadContractScoreUseCase) through
 // what the catalogue publishes. The clock is the date of the pass, in UTC.
-using System.Globalization;
 using Foundry.Application.Catalogue;
+using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractScores;
 using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.ContractScores;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractScores;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
 using Reqnroll;
+using System.Globalization;
 
 namespace Foundry.UnitTest.ContractScores;
 
@@ -182,6 +184,6 @@ public sealed class ContractScoreSteps : IDisposable
         internal const string Text = "a contract nobody foresaw";
 
         public ContractToScore? Read(string content, CancellationToken cancellationToken) =>
-            content == Text ? throw new InvalidOperationException("unforeseen") : new OpenApiContractReadings().Read(content, cancellationToken);
+            content == Text ? throw new InvalidOperationException("unforeseen") : new OpenApiContractReadings(new ContractExpectedErrors(ContractAuditsModule.Outlines())).Read(content, cancellationToken);
     }
 }

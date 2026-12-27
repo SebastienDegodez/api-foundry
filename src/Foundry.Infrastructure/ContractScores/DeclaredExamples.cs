@@ -29,7 +29,7 @@ internal static class DeclaredExamples
 
     /// <summary>What judges the examples of a content: the schema it declares, or the one it refers to; nothing for a content that is not JSON or declares none.</summary>
     private static object? Judge(KeyValuePair<string, IOpenApiMediaType> content) =>
-        MediaTypes.IsJson(content.Key) ? (content.Value.Schema as OpenApiSchemaReference)?.Target ?? content.Value.Schema : null;
+        new MediaType(content.Key).IsJson() ? (content.Value.Schema as OpenApiSchemaReference)?.Target ?? content.Value.Schema : null;
 
     private static IEnumerable<ContractContent> Judged(
         IGrouping<object?, KeyValuePair<string, IOpenApiMediaType>> contents, Lazy<JsonObject> document, string withheld, CancellationToken cancellationToken)

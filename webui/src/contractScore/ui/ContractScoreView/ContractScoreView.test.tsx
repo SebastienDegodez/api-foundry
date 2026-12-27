@@ -9,7 +9,7 @@ const label = (key: string) => `[${key}]`;
 const totals: NonNullable<ContractScoreViewModel['score']> = {
   totals: [{ key: 'agents', text: 'Agents : 26 / 55', width: '47%' }, { key: 'humans', text: 'Humains : 25 / 60', width: '41%' }],
   scored: 'Version 1.0, notée le 2026-12-27',
-  criteria: []
+  families: []
 };
 
 describe('ContractScoreView', () => {
@@ -23,12 +23,14 @@ describe('ContractScoreView', () => {
     expect(card.queryByRole('table')).toBeNull();
   });
 
-  it('shows the points of each criterion to the owner team', () => {
-    render(<ContractScoreView viewModel={{ label, score: { ...totals, criteria: [
-      { criterion: 'presentation', name: 'API présentée', agents: 'non compté', humans: '10 / 10' }] } }} />);
+  it('shows the points of each criterion to the owner team, by family', () => {
+    render(<ContractScoreView viewModel={{ label, score: { ...totals, families: [
+      { family: 'understand', name: 'Comprendre', criteria: [{ criterion: 'presentation', name: 'API présentée', agents: 'non compté', humans: '10 / 10' }] },
+      { family: 'recover', name: 'Se rattraper', criteria: [{ criterion: 'call-limit', name: 'Limite', agents: '0 / 5', humans: 'non compté' }] }] } }} />);
     const table = within(screen.getByRole('table', { name: '[ui.score.criteria]' }));
-    expect(table.getByRole('rowheader', { name: 'API présentée' })).toBeTruthy();
-    expect(table.getAllByRole('cell').map(cell => cell.textContent)).toEqual(['non compté', '10 / 10']);
+    expect(table.getAllByRole('rowgroup').slice(1).map(group => within(group).getAllByRole('rowheader').map(header => header.textContent)))
+      .toEqual([['Comprendre', 'API présentée'], ['Se rattraper', 'Limite']]);
+    expect(table.getAllByRole('cell').map(cell => cell.textContent)).toEqual(['non compté', '10 / 10', '0 / 5', 'non compté']);
     expect(screen.queryByText('[ui.score.private]')).toBeNull();
   });
 

@@ -29,6 +29,11 @@
     border-radius: 999px;
     background: var(--primary);
   }
+  th.family[scope] {
+    padding-top: 1em;
+    color: var(--ink);
+    font-weight: 700;
+  }
   .scored,
   .building {
     margin: 0 0 0.5em;

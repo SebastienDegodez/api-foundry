@@ -1,7 +1,7 @@
 namespace Foundry.Domain.ContractScores;
 
-/// <summary>What a contract declares that its score judges: its words, and what its calls exchange.</summary>
-public sealed record ContractToScore(ContractWording Wording, ContractExchanges Exchanges);
+/// <summary>What a contract declares that its score judges: its words, and how it is used.</summary>
+public sealed record ContractToScore(ContractWording Wording, ContractUse Use);
 
 /// <summary>The words of a contract: the presentation of the API, none when it gives none, and those of its operations.</summary>
 public sealed record ContractWording(string? Presentation, OperationWordings Operations)
@@ -10,5 +10,11 @@ public sealed record ContractWording(string? Presentation, OperationWordings Ope
     internal Share Presented() => new(string.IsNullOrWhiteSpace(Presentation) ? 0 : 1, 1);
 }
 
+/// <summary>How a contract is used: what its calls exchange, and how they are made and answered.</summary>
+public sealed record ContractUse(ContractExchanges Exchanges, ContractCalls Calls);
+
 /// <summary>What the calls of a contract exchange: the fields and parameters it declares, and the contents of its requests and responses.</summary>
 public sealed record ContractExchanges(ContractFields Fields, ContractContents Contents);
+
+/// <summary>The calls of a contract: the addresses of its servers, and its operations.</summary>
+public sealed record ContractCalls(ServerAddresses Servers, CallableOperations Operations);

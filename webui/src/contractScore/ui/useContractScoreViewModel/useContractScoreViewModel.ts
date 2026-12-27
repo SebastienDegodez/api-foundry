@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { AudienceScore, ContractScore, CriterionPoints } from '../../../shared/kernel/foundry';
 import { labelOf, type Labels } from '../../../shared/kernel/labels';
 import { dayAndTime } from '../../../shared/kernel/written';
-import { criterionLines, readContractScore } from '../../application/contractScore';
+import { criterionFamilies, readContractScore } from '../../application/contractScore';
 import type { ContractScoreGateway } from '../../application/ContractScoreGateway';
 
 export type ContractScoreViewModelInput = {
@@ -24,8 +24,8 @@ export type ContractScoreViewModel = {
     totals: { key: 'agents' | 'humans'; text: string; width: string }[];
     // « Version 1.0, notée le 2026-12-27 à 10:00 ».
     scored: string;
-    // Empty for who only reads the totals.
-    criteria: { criterion: string; name: string; agents: string; humans: string }[];
+    // The families of criteria (« Comprendre »), each with its lines; empty for who only reads the totals.
+    families: { family: string; name: string; criteria: { criterion: string; name: string; agents: string; humans: string }[] }[];
   } | null;
 };
 
@@ -55,8 +55,12 @@ export function useContractScoreViewModel({ api, name, labels }: ContractScoreVi
     score: read && {
       totals: (['agents', 'humans'] as const).map(key => ({ key, text: label(`ui.score.${key}`, read[key].earned, read[key].possible), width: widthOf(read[key]) })),
       scored: label('ui.score.scored', read.version, ...(dayAndTime(read.scoredAt) ?? [])),
-      criteria: criterionLines(read).map(({ criterion, agents, humans }) =>
-        ({ criterion, name: label(`ui.score.criterion.${criterion}`), agents: points(agents), humans: points(humans) }))
+      families: criterionFamilies(read).map(({ family, lines }) => ({
+        family,
+        name: label(`ui.score.family.${family}`),
+        criteria: lines.map(({ criterion, agents, humans }) =>
+          ({ criterion, name: label(`ui.score.criterion.${criterion}`), agents: points(agents), humans: points(humans) }))
+      }))
     }
   };
 }

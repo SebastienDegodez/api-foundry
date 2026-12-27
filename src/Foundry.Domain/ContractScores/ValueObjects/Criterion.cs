@@ -1,0 +1,15 @@
+namespace Foundry.Domain.ContractScores;
+
+/// <summary>What the criteria of a family tell: whether a contract is understood, called without surprise, and what to do after an error.</summary>
+public enum CriterionFamily
+{
+    Understand,
+    Call,
+    Recover,
+}
+
+/// <summary>The name of a criterion: its code (<c>described-fields</c>), which never changes once published, and its family.</summary>
+public sealed record CriterionName(string Code, CriterionFamily Family);
+
+/// <summary>A criterion of the grid: its name, and what it finds in a contract.</summary>
+public sealed record Criterion(CriterionName Name, Func<ContractToScore, Share> Judge);

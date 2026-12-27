@@ -2,7 +2,7 @@ import './ContractScoreView.css';
 import type { ContractScoreViewModel } from '../useContractScoreViewModel/useContractScoreViewModel';
 
 // The points of the contract for the agents and for the humans, side by side, then those of each criterion for the owner
-// team. No status: the grid is under construction, and the card says so.
+// team, by family. No status: the grid is under construction, and the card says so.
 export const ContractScoreView = ({ viewModel: { label, score } }: { viewModel: ContractScoreViewModel }) => {
   if (!score) {
     return null;
@@ -20,7 +20,7 @@ export const ContractScoreView = ({ viewModel: { label, score } }: { viewModel: 
       </ul>
       <p className="scored">{score.scored}</p>
       <p className="building">{label('ui.score.building')}</p>
-      {score.criteria.length === 0 ? <p className="private">{label('ui.score.private')}</p> : (
+      {score.families.length === 0 ? <p className="private">{label('ui.score.private')}</p> : (
         <table aria-label={label('ui.score.criteria')}>
           <thead>
             <tr>
@@ -29,15 +29,20 @@ export const ContractScoreView = ({ viewModel: { label, score } }: { viewModel: 
               <th scope="col">{label('ui.score.criterion.humans')}</th>
             </tr>
           </thead>
-          <tbody>
-            {score.criteria.map(line => (
-              <tr key={line.criterion}>
-                <th scope="row">{line.name}</th>
-                <td>{line.agents}</td>
-                <td>{line.humans}</td>
+          {score.families.map(family => (
+            <tbody key={family.family}>
+              <tr>
+                <th scope="rowgroup" colSpan={3} className="family">{family.name}</th>
               </tr>
-            ))}
-          </tbody>
+              {family.criteria.map(line => (
+                <tr key={line.criterion}>
+                  <th scope="row">{line.name}</th>
+                  <td>{line.agents}</td>
+                  <td>{line.humans}</td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
         </table>
       )}
     </section>

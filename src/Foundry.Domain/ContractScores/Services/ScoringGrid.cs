@@ -8,14 +8,25 @@ namespace Foundry.Domain.ContractScores;
 public static class ScoringGrid
 {
     /// <summary>The version of the grid a score is kept with.</summary>
-    public const int Version = 1;
+    public const int Version = 2;
 
-    private static readonly Criterion PermittedValues = new("permitted-values", contract => contract.Exchanges.Fields.Precise());
-    private static readonly Criterion DescribedFields = new("described-fields", contract => contract.Exchanges.Fields.Described());
-    private static readonly Criterion DescribedOperations = new("described-operations", contract => contract.Wording.Operations.Described());
-    private static readonly Criterion ConformingExamples = new("conforming-examples", contract => contract.Exchanges.Contents.Exemplified());
-    private static readonly Criterion UniqueIdentifiers = new("unique-identifiers", contract => contract.Wording.Operations.Identified());
-    private static readonly Criterion Presentation = new("presentation", contract => contract.Wording.Presented());
+    private static readonly Criterion PermittedValues = Understand("permitted-values", contract => contract.Use.Exchanges.Fields.Precise());
+    private static readonly Criterion DescribedFields = Understand("described-fields", contract => contract.Use.Exchanges.Fields.Described());
+    private static readonly Criterion DescribedOperations = Understand("described-operations", contract => contract.Wording.Operations.Described());
+    private static readonly Criterion ConformingExamples = Understand("conforming-examples", contract => contract.Use.Exchanges.Contents.Exemplified());
+    private static readonly Criterion UniqueIdentifiers = Understand("unique-identifiers", contract => contract.Wording.Operations.Identified());
+    private static readonly Criterion Presentation = Understand("presentation", contract => contract.Wording.Presented());
+
+    private static readonly Criterion DescribedSuccess = Call("described-success", operations => operations.TellSuccess());
+    private static readonly Criterion CompleteAddress = new(new("complete-address", CriterionFamily.Call), contract => contract.Use.Calls.Servers.Complete());
+    private static readonly Criterion MethodsAsDefined = Call("methods-as-defined", operations => operations.KeepToTheirMethod());
+    private static readonly Criterion PathsWithoutVerb = Call("paths-without-verb", operations => operations.NameResources());
+
+    private static readonly Criterion DeclaredErrors = Recover("declared-errors", operations => operations.TellExpectedErrors());
+    private static readonly Criterion StableErrors = Recover("stable-errors", operations => operations.KeepErrorsStable());
+    private static readonly Criterion IdempotentCreations = Recover("idempotent-creations", operations => operations.AllowRetries());
+    private static readonly Criterion CallLimit = Recover("call-limit", operations => operations.TellTheirLimit());
+    private static readonly Criterion FollowedWork = Recover("followed-work", operations => operations.LetFollow());
 
     private static readonly GridCriterion[] Agents =
     [
@@ -24,6 +35,14 @@ public static class ScoringGrid
         new(DescribedOperations, 10),
         new(ConformingExamples, 10),
         new(UniqueIdentifiers, 5),
+        new(DescribedSuccess, 10),
+        new(CompleteAddress, 5),
+        new(MethodsAsDefined, 5),
+        new(DeclaredErrors, 10),
+        new(StableErrors, 10),
+        new(IdempotentCreations, 5),
+        new(CallLimit, 5),
+        new(FollowedWork, 5),
     ];
 
     private static readonly GridCriterion[] Humans =
@@ -32,10 +51,26 @@ public static class ScoringGrid
         new(DescribedOperations, 15),
         new(DescribedFields, 15),
         new(Presentation, 10),
+        new(DescribedSuccess, 10),
+        new(PathsWithoutVerb, 10),
+        new(MethodsAsDefined, 5),
+        new(DeclaredErrors, 10),
     ];
+
+    private static readonly Dictionary<string, CriterionFamily> Families =
+        Agents.Concat(Humans).Select(counted => counted.Criterion.Name).Distinct().ToDictionary(name => name.Code, name => name.Family);
 
     /// <summary>The score of this contract, for the agents and for the humans.</summary>
     public static ContractScore Score(ContractToScore contract) => new(ScoreOf(Agents, contract), ScoreOf(Humans, contract));
+
+    /// <summary>The family of the criterion of this code; none for a code the grid in force does not hold.</summary>
+    public static CriterionFamily? FamilyOf(string code) => Families.TryGetValue(code, out var family) ? family : null;
+
+    private static Criterion Understand(string code, Func<ContractToScore, Share> judge) => new(new(code, CriterionFamily.Understand), judge);
+
+    private static Criterion Call(string code, Func<CallableOperations, Share> judge) => new(new(code, CriterionFamily.Call), contract => judge(contract.Use.Calls.Operations));
+
+    private static Criterion Recover(string code, Func<CallableOperations, Share> judge) => new(new(code, CriterionFamily.Recover), contract => judge(contract.Use.Calls.Operations));
 
     private static AudienceScore ScoreOf(IEnumerable<GridCriterion> criteria, ContractToScore contract) =>
         new([.. criteria.SelectMany(criterion => criterion.PointsOf(contract))]);

@@ -13,7 +13,10 @@ const labels = {
   'ui.score.points': '{0} / {1}',
   'ui.score.notCounted': 'non compté',
   'ui.score.criterion.described-fields': 'Champs et paramètres décrits',
-  'ui.score.criterion.presentation': 'API présentée'
+  'ui.score.criterion.presentation': 'API présentée',
+  'ui.score.criterion.paths-without-verb': 'Chemins sans verbe',
+  'ui.score.family.understand': 'Comprendre',
+  'ui.score.family.call': 'Appeler sans surprise'
 };
 
 const totals: ContractScore = {
@@ -24,8 +27,8 @@ const totals: ContractScore = {
 
 const detailed: ContractScore = {
   ...totals,
-  agents: { ...totals.agents, criteria: [{ criterion: 'described-fields', earned: 0, possible: 15 }] },
-  humans: { ...totals.humans, criteria: [{ criterion: 'described-fields', earned: 0, possible: 15 }, { criterion: 'presentation', earned: 10, possible: 10 }] }
+  agents: { ...totals.agents, criteria: [{ criterion: 'described-fields', family: 'understand', earned: 0, possible: 15 }] },
+  humans: { ...totals.humans, criteria: [{ criterion: 'described-fields', family: 'understand', earned: 0, possible: 15 }, { criterion: 'presentation', family: 'understand', earned: 10, possible: 10 }, { criterion: 'paths-without-verb', family: 'call', earned: 5, possible: 10 }] }
 };
 
 const setup = (contractScore: ContractScoreViewModelInput['api']['contractScore']) =>
@@ -40,16 +43,21 @@ describe('useContractScoreViewModel', () => {
     expect(hook.result.current.score).toEqual({
       totals: [{ key: 'agents', text: 'Agents : 11 / 55', width: '20%' }, { key: 'humans', text: 'Humains : 25 / 60', width: `${(25 / 60) * 100}%` }],
       scored: 'Version 1.0, notée le 2026-12-27',
-      criteria: []
+      families: []
     });
     hook.unmount();
   });
 
   it('writes the points of each criterion for the owner team, « non compté » where the grid does not count it (AC-02)', async () => {
     const hook = setup(async () => detailed);
-    await waitFor(() => expect(hook.result.current.score?.criteria).toEqual([
-      { criterion: 'described-fields', name: 'Champs et paramètres décrits', agents: '0 / 15', humans: '0 / 15' },
-      { criterion: 'presentation', name: 'API présentée', agents: 'non compté', humans: '10 / 10' }
+    await waitFor(() => expect(hook.result.current.score?.families).toEqual([
+      { family: 'understand', name: 'Comprendre', criteria: [
+        { criterion: 'described-fields', name: 'Champs et paramètres décrits', agents: '0 / 15', humans: '0 / 15' },
+        { criterion: 'presentation', name: 'API présentée', agents: 'non compté', humans: '10 / 10' }
+      ] },
+      { family: 'call', name: 'Appeler sans surprise', criteria: [
+        { criterion: 'paths-without-verb', name: 'Chemins sans verbe', agents: 'non compté', humans: '5 / 10' }
+      ] }
     ]));
     hook.unmount();
   });

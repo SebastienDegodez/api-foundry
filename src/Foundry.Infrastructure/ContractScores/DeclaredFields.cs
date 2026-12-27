@@ -75,7 +75,7 @@ internal sealed class DeclaredFields
     {
         foreach (var (name, content) in contents)
         {
-            hiddenContents += content.Schema is null && MediaTypes.IsJson(name) ? 1 : 0;
+            hiddenContents += content.Schema is null && new MediaType(name).IsJson() ? 1 : 0;
             Schema(content.Schema);
         }
     }

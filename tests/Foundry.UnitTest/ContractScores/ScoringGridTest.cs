@@ -67,8 +67,8 @@ public sealed class ScoringGridTest
     {
         var score = ScoringGrid.Score(Worded(new OperationWording("ping", "Ping")));
 
-        Assert.Equal((new Points(15, 15), new Points(15, 25)), (score.Agents.Total(), score.Humans.Total()));
-        Assert.Equal(["described-operations", "unique-identifiers"], score.Agents.Criteria.Select(points => points.Criterion));
+        Assert.Equal((new Points(15, 20), new Points(15, 25)), (score.Agents.Total(), score.Humans.Total()));
+        Assert.Equal(["described-operations", "unique-identifiers", "complete-address"], score.Agents.Criteria.Select(points => points.Criterion));
     }
 
     [Theory]
@@ -77,7 +77,7 @@ public sealed class ScoringGridTest
     [InlineData(null, 0)]
     public void An_API_is_presented_or_not(string? presentation, int points)
     {
-        var contract = new ContractToScore(new ContractWording(presentation, new OperationWordings([])), new ContractExchanges(new ContractFields([]), new ContractContents([])));
+        var contract = new ContractToScore(new ContractWording(presentation, new OperationWordings([])), Use(new ContractFields([]), []));
 
         Assert.Equal(new Points(points, 10), ScoringGrid.Score(contract).Humans.Total());
     }
@@ -89,10 +89,13 @@ public sealed class ScoringGridTest
     private static ContractToScore Fields(params FieldSchema[] schemas) => Contract(new ContractFields([.. schemas.Select(schema => new ContractField(false, schema))]), []);
 
     private static ContractToScore Worded(params OperationWording[] operations) =>
-        new(new ContractWording(null, new OperationWordings(operations)), new ContractExchanges(new ContractFields([]), new ContractContents([])));
+        new(new ContractWording(null, new OperationWordings(operations)), Use(new ContractFields([]), []));
 
     private static ContractToScore Contract(ContractFields fields, IReadOnlyList<ContractContent> contents) =>
-        new(new ContractWording(null, new OperationWordings([])), new ContractExchanges(fields, new ContractContents(contents)));
+        new(new ContractWording(null, new OperationWordings([])), Use(fields, contents));
+
+    private static ContractUse Use(ContractFields fields, IReadOnlyList<ContractContent> contents) =>
+        new(new ContractExchanges(fields, new ContractContents(contents)), new ContractCalls(new ServerAddresses([]), new CallableOperations([])));
 
     private static int Earned(string criterion, ContractToScore contract) =>
         ScoringGrid.Score(contract).Agents.Criteria.Single(points => points.Criterion == criterion).Points.Earned;

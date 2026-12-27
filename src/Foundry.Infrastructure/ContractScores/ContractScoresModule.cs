@@ -1,8 +1,11 @@
 using Foundry.Application.Catalogue;
 using Foundry.Application.Catalogue.Published;
+using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.ContractScores;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Stores;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +25,7 @@ public static class ContractScoresModule
         services.AddCatalogueModule(configuration);
         services.TryAddSingleton<IScorableContracts, CatalogueScorableContracts>();
         services.TryAddSingleton<IScoreReaders, CatalogueScoreReaders>();
+        services.TryAddSingleton<IContractExpectedErrors>(_ => new ContractExpectedErrors(ContractAuditsModule.Outlines()));
         services.TryAddSingleton<IContractReadingsGateway, OpenApiContractReadings>();
         if (services.TryAddDatabaseOfState(configuration))
         {

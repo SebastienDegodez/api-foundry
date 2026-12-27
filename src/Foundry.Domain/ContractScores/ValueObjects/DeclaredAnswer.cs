@@ -1,0 +1,42 @@
+namespace Foundry.Domain.ContractScores;
+
+/// <summary>A response an operation declares: its status, and what it holds.</summary>
+public sealed record DeclaredAnswer(AnswerStatus Status, AnswerContent Content)
+{
+    internal AnswerBody Body() => Content.Body;
+}
+
+/// <summary>What a response holds: its body, and whether it tells where to go next, by a <c>Location</c> header or an OpenAPI link.</summary>
+public sealed record AnswerContent(AnswerBody Body, bool LeadsOn);
+
+/// <summary>The status of a response as the contract writes it: <c>201</c>, <c>4XX</c> or <c>default</c>.</summary>
+public sealed record AnswerStatus(string Written)
+{
+    internal bool IsSuccess() => Written.StartsWith('2');
+
+    /// <summary>Whether it is an error: <c>default</c> is what an operation answers when nothing goes as planned.</summary>
+    internal bool IsError() => Written.StartsWith('4') || Written.StartsWith('5') || Written == "default";
+
+    internal bool Covers(string status) => Written == status || string.Equals(Written, status[0] + "XX", StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>The body of a response: one description for each media type it may take, none when it has no content.</summary>
+public sealed record AnswerBody(IReadOnlyList<DescribedBody> Descriptions)
+{
+    internal bool IsEmpty() => Descriptions.Count == 0;
+
+    /// <summary>Whether each of its JSON contents gives its schema; a file needs none.</summary>
+    internal bool TellsItsSchemas() => Descriptions.All(body => body.Schema is not null || !body.Type.IsJson());
+
+    /// <summary>Whether it can be read in the standard format of the errors.</summary>
+    internal bool IsStandard() => Descriptions.Any(body => body.Type.IsProblem());
+
+    /// <summary>Whether it has this shared schema, whatever its media type.</summary>
+    internal bool Follows(string? schema) => schema is not null && Descriptions.All(body => body.Schema?.Name == schema);
+}
+
+/// <summary>A media type of a body, and its schema, none when it declares none.</summary>
+public sealed record DescribedBody(MediaType Type, BodySchema? Schema);
+
+/// <summary>The schema of a body: its name among the schemas the contract shares, none for one written in place.</summary>
+public sealed record BodySchema(string? Name);

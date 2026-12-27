@@ -38,9 +38,9 @@ public sealed class ContractScoreApiTest : IDisposable
         var (unknown, _) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-inconnue/score", "checkout");
 
         Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.NoContent), (before, owner, other, unknown));
-        Assert.Equal(("1.0.0", """{"earned":5,"possible":15,"criteria":[{"criterion":"described-operations","earned":0,"possible":10},{"criterion":"unique-identifiers","earned":5,"possible":5}]}"""),
+        Assert.Equal(("1.0.0", """{"earned":10,"possible":45,"criteria":[{"criterion":"described-operations","family":"understand","earned":0,"possible":10},{"criterion":"unique-identifiers","family":"understand","earned":5,"possible":5},{"criterion":"described-success","family":"call","earned":0,"possible":10},{"criterion":"complete-address","family":"call","earned":0,"possible":5},{"criterion":"methods-as-defined","family":"call","earned":5,"possible":5},{"criterion":"stable-errors","family":"recover","earned":0,"possible":10}]}"""),
             (detailed.GetProperty("version").GetString(), detailed.GetProperty("agents").GetRawText()));
-        Assert.Equal(("""{"earned":5,"possible":15,"criteria":null}""", """{"earned":0,"possible":25,"criteria":null}"""),
+        Assert.Equal(("""{"earned":10,"possible":45,"criteria":null}""", """{"earned":15,"possible":50,"criteria":null}"""),
             (totals.GetProperty("agents").GetRawText(), totals.GetProperty("humans").GetRawText()));
     }
 

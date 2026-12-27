@@ -21,8 +21,9 @@ timeline
 - **One grid, no exception.** No team, no setting changes it. A contract has the same points in every team and on every pass: each criterion is
   a check of the document, without AI and without calling the API.
 - **Apart from the audit.** The [audit](../contract-audit/README.md) lists the problems by the rules a team chose; the points follow the grid.
-  Neither reads the other.
-- **No status while the grid is incomplete.** The page says so: only the family « Understand » is counted.
+  Neither reads the result of the other; both ask an operation for the same errors.
+- **No status while the grid is incomplete.** The page says so: « Understand », « Call » and « Recover » are counted,
+  « Act safely » and « Follow » are not yet.
 
 ## Score the contracts
 
@@ -32,7 +33,7 @@ Trigger: the end of each pass of the catalogue, before the SDK repositories foll
 | --- | --- | --- | --- |
 | Trigger | Command | `ScoreContracts` | `PassId` |
 | Reads | Port | `IScorableContracts` | the APIs with an OpenAPI contract the last pass kept, and the text of each, from the published `IKeptContracts` of the catalogue |
-| Reads | Gateway | `IContractReadingsGateway` | the text as `ContractToScore`: its words (`ContractWording`) and its exchanges (`ContractExchanges`); none when it cannot be read |
+| Reads | Gateway | `IContractReadingsGateway` | the text as `ContractToScore`: its words (`ContractWording`), its exchanges (`ContractExchanges`) and its calls (`ContractCalls`); none when it cannot be read |
 | Decides | Domain service | `ScoringGrid.Score` | `ContractScore`: for each audience, the `Points` of each criterion that applies |
 | State change | Gateway | `IScoreStoreGateway.Write` | `KeptScore`: the version, the print of the text, the version of the grid, the date and the points |
 
@@ -55,7 +56,7 @@ Trigger: `GET /api/portal/apis/{name}/score`, « Points du contrat », first in 
 | Reads | Port | `IScorableContracts` | whether the API still has an OpenAPI contract |
 | Reads | Gateway | `IKeptScoresGateway` | the last `KeptScore` of the API |
 | Refusal | Exception | `NotAnInternalUser` (403) | a partner: the points never leave the company |
-| Outcome | Read Model | `ContractScoreViewModel` | `Version`, `ScoredAt`, `Agents` and `Humans` (`Earned`, `Possible`, `Criteria`) |
+| Outcome | Read Model | `ContractScoreViewModel` | `Version`, `ScoredAt`, `Agents` and `Humans` (`Earned`, `Possible`, `Criteria`, each with its `Family`) |
 
 | Person | What they read |
 | --- | --- |
@@ -92,3 +93,6 @@ never the conformity of an implementation (principle 7).
 | Examples added to the contract give their points at the next pass | none | #971 AC-03 |
 | An API of events has no points | none | #971 AC-04 |
 | An unreadable contract keeps the last points and their date | none | #971 AC-05 |
+| Errors of one shared schema earn half of the points of the stable errors | none | #972 AC-01 |
+| A creation without idempotency key earns nothing on it | none | #972 AC-02 |
+| A read-only API is not judged on its creations, its writes nor its long work | none | #972 AC-03 |

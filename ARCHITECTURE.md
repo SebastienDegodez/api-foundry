@@ -69,6 +69,7 @@ flowchart LR
   CG --> CAT
   PR --> CAT
   CAT --> CS[Contract scores]
+  CG --> CS
 ```
 
 Arrows point from upstream to downstream. Test design is the core subdomain: named test-design techniques and value resolution are why the product exists. The others are supporting. Each context exposes a `<Context>.Published` namespace (`Foundry.Application.<Context>.Published`: queries, DTOs, published events and refusals), and another context reaches it only there: the downstream context declares a port in its own language, and an internal adapter of Infrastructure calls the upstream `Published` API and translates (an anti-corruption layer). Contexts exposing one today are Test design, Proposal and decision, Team context, Contract governance and Traffic observation; Catalogue only consumes. A write that crosses contexts is a domain event, handled by the target context (today a correction in Proposal and decision, `ProposalItemCorrected`, is remembered by Team context). Contexts also share a small kernel (`Foundry.Domain.SharedKernel`: team space, operation key, algorithm reference, language…). The full map, with integration patterns and the feature index, is [context-map.md](docs/architecture/context-map.md).
