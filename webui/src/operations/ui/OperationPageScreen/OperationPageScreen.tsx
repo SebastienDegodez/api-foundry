@@ -10,7 +10,7 @@ import { useOperationPageViewModel, type OperationPageViewModelInput } from '../
 // and its claim by the team space of the person (A4.4).
 export type OperationPageScreenProps = Omit<OperationPageViewModelInput, 'changes' | 'sdk' | 'partners'> & {
   changesPanel?: ReactNode; sdkPanel?: ReactNode; partnersPanel?: ReactNode; visibilityPanel?: ReactNode; recettePanel?: ReactNode;
-  claimPanels?: OperationPageViewProps['claimPanels'];
+  claimPanels?: NonNullable<OperationPageViewProps['claimPanels']> | null;
 };
 
 export const OperationPageScreen = ({ changesPanel = null, sdkPanel = null, partnersPanel = null, visibilityPanel = null, recettePanel = null, claimPanels = null, ...input }: OperationPageScreenProps) => {

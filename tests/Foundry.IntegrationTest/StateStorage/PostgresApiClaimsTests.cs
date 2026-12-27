@@ -109,6 +109,63 @@ public sealed class PostgresApiClaimsTests(PostgresServer postgres) : IClassFixt
     [Fact]
     public Task The_partners_the_API_is_open_to_are_confirmed_before_it_is_given() => OnAReplicaAsync(replica => replica.AskAboutThePartnersOfAClaimAsync());
 
+    // At the worst moment: a person of another team was let validate, and their line is not written yet. What another replica decides meanwhile waits.
+    [Theory]
+    [InlineData("a second claim")]
+    [InlineData("the option disabled")]
+    public async Task Nothing_comes_between_what_another_team_reads_and_what_it_validates(string other)
+    {
+        var secret = postgres.SecretOf(await postgres.AppliedDatabaseAsync());
+        await using var first = Replica(secret);
+        await using var second = Replica(secret);
+        var claim = await ClaimedAsync(first, new ApiName("api-stock"), Payments);
+        var meanwhile = Task.CompletedTask;
+        var settled = true;
+
+        await ClaimsOf(first).ValidateAsync(NewId(), async (claims, token) =>
+        {
+            (await OptionOf(first).ReadAsync(token)).RequireActive();
+            var answer = OtherTeamClaims.Of(claims, OfCheckout).Validate(claim, Held(claim), NobodyOutside, By("Paul"));
+            meanwhile = Task.Run(() => other == "a second claim" ? ClaimedAsync(second, claim.Wanted.Api, new TeamSpaceId("livraison")) : DisableAsync(second), Stop);
+            settled = SpinWait.SpinUntil(() => meanwhile.IsCompleted, TimeSpan.FromSeconds(1));
+            return answer;
+        }, Stop);
+        await Record.ExceptionAsync(() => meanwhile);
+
+        Assert.False(settled);
+        Assert.Equal(Payments, await SpaceOfAsync(first, claim));
+    }
+
+    // Both ways round: whichever comes first, an API validated by another team was claimed once, and the option was active.
+    [Fact]
+    public async Task Of_a_validation_by_another_team_and_a_second_claim_at_once_the_validation_never_ignores_it()
+    {
+        var secret = postgres.SecretOf(await postgres.AppliedDatabaseAsync());
+        await using var first = Replica(secret);
+        await using var second = Replica(secret);
+        for (var round = 0; round < Rounds; round++)
+        {
+            var claim = await ClaimedAsync(first, new ApiName($"api-{round}"), Payments);
+
+            var answers = await Task.WhenAll(
+                Record.ExceptionAsync(() => ClaimsOf(first).ValidateAsync(NewId(), (claims, _) =>
+                    Task.FromResult(OtherTeamClaims.Of(claims, OfCheckout).Validate(claim, Held(claim), NobodyOutside, By("Paul"))), Stop)).AsTask(),
+                Record.ExceptionAsync(() => ClaimedAsync(second, claim.Wanted.Api, new TeamSpaceId("livraison"))).AsTask());
+
+            Assert.True(answers[0] is null or ClaimNotTheirsToValidateException);
+            Assert.Equal(answers[0] is null ? Payments : null, await SpaceOfAsync(second, claim));
+        }
+    }
+
+    [Fact]
+    public Task A_person_of_another_team_validates_and_nobody_of_the_claiming_team_does() => OnAReplicaAsync(replica => replica.ValidateByAnotherTeamAsync());
+
+    [Fact]
+    public Task Several_claims_are_kept_for_the_administrator() => OnAReplicaAsync(replica => replica.KeepSeveralClaimsForTheAdministratorAsync());
+
+    [Fact]
+    public Task Once_disabled_nothing_is_listed_nor_accepted() => OnAReplicaAsync(replica => replica.DisableAsync());
+
     /// <summary>A journey through the HTTP API of a replica whose state is in a database of its own.</summary>
     private async Task OnAReplicaAsync(Func<AssignmentsReplica, Task> journey)
     {
@@ -129,6 +186,15 @@ public sealed class PostgresApiClaimsTests(PostgresServer postgres) : IClassFixt
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
 
     private static ConfirmedPartners Nobody => new([], new PartnersRead([]));
+
+    /// <summary>A Contributor of checkout alone.</summary>
+    private static ClaimValidator OfCheckout => new("Paul", new Memberships([Checkout], [Checkout]));
+
+    private static ReadersOnceOwned NobodyOutside => new([], Everyone: false);
+
+    private static IOtherTeamValidationJournalGateway OptionOf(ServiceProvider replica) => replica.GetRequiredService<IOtherTeamValidationJournalGateway>();
+
+    private static Task DisableAsync(ServiceProvider replica) => OptionOf(replica).RecordAsync(new OtherTeamValidationDecisionId(Guid.NewGuid()), held => held.Decide(false, By("Nadia")), Stop);
 
     private static ApiAssignmentDecisionId NewId() => new(Guid.NewGuid());
 
