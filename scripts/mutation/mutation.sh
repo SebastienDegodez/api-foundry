@@ -101,6 +101,7 @@ case "$mode" in
             --output "$out/again-$project" "${mutate[@]}"
           python3 "$useful" confirm "$report" "$out/again-$project/reports/mutation-report.json"
         fi
+        python3 "$useful" owned "${known[@]}" "$report"
       fi
       reports+=("$report")
     done

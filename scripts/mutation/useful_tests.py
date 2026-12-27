@@ -9,19 +9,21 @@ tests cover which file, so:
         writes the Stryker configuration with a filter on the useful tests and the mutants they are for, and the ids of
         these tests. Exit 3 (run every test) when
         the report of main is not about the tests of this build, or when no known test covers the change; exit 4 (nothing
-        to run) when neither the project nor a test changed.
+        to run) when neither the project nor a test changed, or when the change decides no mutant.
     python3 scripts/mutation/useful_tests.py doubts --main <report> --changed <file> --tests <list> --config <stryker config> \
         --selected <file> --output <config> --mutate <file> <report>
         a mutant of an unchanged file that main detects may survive only because its killers were left out, and one of a
         file missing from the report of main because any test was: writes the Stryker configuration with those tests and the spans of these mutants, for a second run. Exit 4 without any.
     python3 scripts/mutation/useful_tests.py confirm <report> <second report>
         gives the survivors that the second run detects their new verdict. No verdict is ever taken from main.
+    python3 scripts/mutation/useful_tests.py owned --main <report> --changed <file> <report>
+        leaves out of the score the survivors that main already has in the files left unchanged.
 
 Useful for a project: the tests that cover one of its changed source files, those that name the types of a new one, and
 those of a changed test file (the scenarios that use a file of steps, the tests that name a helper). <list> is what the test assembly prints with
 `-list full/json -preEnumerateTheories`; an id depends on the path of the assembly, so the report of CI is recognised in CI.
 The mutants: every one of a changed source file; in the other files, those whose verdict a changed test may change, as the
-report of main tells: it alone detects them, or they survive although it covers them. --since alone does not hold that line: when a test hangs while Stryker captures its coverage, Stryker takes it as
+report of main tells: it covers them, and no unchanged test is known to kill them. --since alone does not hold that line: when a test hangs while Stryker captures its coverage, Stryker takes it as
 covering everything, and one such test in a changed file brings back every mutant of the project.
 A useful test missing here can only leave a mutant alive by mistake, never kill one.
 """
@@ -225,12 +227,10 @@ def sources_of(project, changed):
 
 
 def in_doubt(mutant, changed_tests):
-    """Whether these tests may change the verdict of main: an undetected mutant they cover, or one that no other test detects."""
+    """Whether these tests may change the verdict of main: they cover the mutant, and no other test is known to kill it."""
     covered, killers = tests_of(mutant)
-    if mutant.get("status") in UNDETECTED:
-        return bool(covered & changed_tests)
-    known = killers or covered  # a timeout names no killer
-    return mutant.get("status") in DETECTED and bool(known) and known <= changed_tests
+    tested = mutant.get("status") in DETECTED | UNDETECTED
+    return tested and bool((covered | killers) & changed_tests) and killers <= changed_tests  # a timeout names no killer
 
 
 def retested(main, changed, tests, root):
@@ -248,12 +248,12 @@ def retested(main, changed, tests, root):
 
 
 def mutated(main, changed, tests, root, project):
-    """The --mutate options of the run. None for a new test alone: the report of main does not know what it covers."""
+    """The --mutate options of the run. None for new tests alone: the report of main does not know what they cover."""
     sources = [f"**/{path}" for path in sources_of(project, changed) if text_of(root, path)]
     return sources + spans(retested(main, changed, tests, root), root, project)
 
 
-def configuration(config, tests, selected, mutants=()):
+def configuration(config, tests, selected, mutants=None):
     names = sorted({f"{test['Class']}.{test['Method']}" for test in tests if test["ID"] in selected})
     settings = dict(config["stryker-config"], **{"test-case-filter": "|".join(f"FullyQualifiedName~{name}" for name in names)})
     if mutants:
@@ -283,6 +283,16 @@ def doubts(report, main, changed, selected, existing):
             if left_out and mutant.get("status") in UNDETECTED:
                 found[key] = left_out
     return found
+
+
+def owned(report, main, changed):
+    """The report without the survivors that main already has in the unchanged files: this change did not let them through."""
+    survivors = {(path, *identity(mutant)) for path, content in files_of(main).items() if path not in changed
+                 for mutant in content.get("mutants", []) if mutant.get("status") in UNDETECTED}
+    files = {path: dict(content, mutants=[
+        dict(mutant, status="Ignored") if mutant.get("status") in UNDETECTED and (path, *identity(mutant)) in survivors else mutant
+        for mutant in content.get("mutants", [])]) for path, content in files_of(report).items()}
+    return dict(report, files=files)
 
 
 def confirm(report, second):
@@ -322,15 +332,23 @@ def main(argv=None):
     commands.choices["select"].add_argument("--project", required=True, choices=("Foundry.Domain", "Foundry.Application"))
     commands.choices["doubts"].add_argument("--mutate", required=True, type=repository_path, help="the mutants to test again, one span per line")
     commands.choices["doubts"].add_argument("report", type=repository_path, help="report of the run")
+    command = commands.add_parser("owned")
+    command.add_argument("--main", required=True, type=repository_path, help="last complete JSON report of main")
+    command.add_argument("--changed", required=True, type=repository_path, help="paths the run mutates or tests anew, one per line")
+    command.add_argument("report", type=repository_path, help="report of the run, rewritten")
     commands.add_parser("confirm").add_argument("reports", nargs=2, type=repository_path, help="report of the run, rewritten, and of the second one")
     arguments = parser.parse_args(argv)
     if arguments.command == "confirm":
         first, second = arguments.reports
         write(first, confirm(read(first), read(second)))
         return 0
-    report, tests = read(arguments.main), read(arguments.tests)
+    report = read(arguments.main)
     with open(inside(arguments.changed), encoding="utf-8") as source:
         changed = [line.strip() for line in source if line.strip()]
+    if arguments.command == "owned":
+        write(arguments.report, owned(read(arguments.report), report, changed))
+        return 0
+    tests = read(arguments.tests)
     if arguments.command == "doubts":
         run = read(arguments.report)
         found = doubts(run, report, changed, set(read(arguments.selected)), {test["ID"] for test in tests})
@@ -355,9 +373,12 @@ def main(argv=None):
         print(f"{arguments.project}: neither the project nor its tests changed, nothing to run.")
         return NOTHING_TO_RUN
     mutants = mutated(report, changed, tests, REPOSITORY, arguments.project)
+    if not mutants:
+        print(f"{arguments.project}: the changed tests decide no mutant alone, nothing to run.")
+        return NOTHING_TO_RUN
     write(arguments.output, configuration(read(arguments.config), tests, selected, mutants))
     write(arguments.selected, sorted(selected))
-    print(f"{arguments.project}: {len(selected)} useful tests of {len(tests)}, on {len(mutants) or 'every'} file(s) or place(s) of the code.")
+    print(f"{arguments.project}: {len(selected)} useful tests of {len(tests)}, on {len(mutants)} file(s) or place(s) of the code.")
     return 0
 
 

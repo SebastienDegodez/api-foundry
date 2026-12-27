@@ -1,6 +1,8 @@
+import json
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -138,7 +140,7 @@ class SelectionTest(unittest.TestCase):
                 ("it survives and the test covers it", mutant("Survived", covered=["a", "c"]), True),
                 ("it survives and the test does not cover it", mutant("Survived", covered=["c"]), False),
                 ("a timeout that only this test covers", mutant("Timeout", covered=["a"]), True),
-                ("a timeout that another test covers too", mutant("Timeout", covered=["a", "c"]), False),
+                ("a timeout that another test covers too", mutant("Timeout", covered=["a", "c"]), True),
                 ("never tested", mutant("CompileError"), False)):
             with self.subTest(case):
                 spans = self.mutated(report({PRICE: [verdict]}), UNIT + "Design/OrderTests.cs")
@@ -150,6 +152,42 @@ class SelectionTest(unittest.TestCase):
         main = report({PRICE: [mutant(covered=["old", "c"], killed=["old"])]})
 
         self.assertEqual([f"**/{PRICE}{{0..6}}"], self.mutated(main, UNIT + "Design/PriceTests.cs"))
+
+
+class SelectCommandTest(unittest.TestCase):
+    def test_runs_nothing_when_the_changed_tests_decide_no_mutant_alone(self):
+        with tempfile.TemporaryDirectory(dir=REPOSITORY) as name:
+            folder = Path(name)
+            tests = [{"ID": "a", "Class": "Foundry.UnitTest.Mutation.NewTests", "Method": "a"},
+                     {"ID": "c", "Class": "Foundry.UnitTest.Mutation.OtherTests", "Method": "c"}]
+            for file, content in {"main": report({PRICE: [mutant(covered=["a", "c"], killed=["c"])]}), "tests": tests,
+                                  "config": {"stryker-config": {}}}.items():
+                (folder / file).write_text(json.dumps(content))
+            (folder / "changed").write_text(UNIT + "Mutation/NewTests.cs\n")
+            with unittest.mock.patch.object(useful_tests, "select", return_value={"a"}):
+                code = useful_tests.main(["select", "--project", "Foundry.Domain", *(argument for option in ("main", "changed", "tests", "config")
+                                          for argument in (f"--{option}", str(folder / option))),
+                                          "--output", str(folder / "output"), "--selected", str(folder / "selected")])
+
+            self.assertEqual(useful_tests.NOTHING_TO_RUN, code)
+            self.assertFalse((folder / "output").exists())
+
+
+class OwnedSurvivorsTest(unittest.TestCase):
+    def statuses(self, before, now, *changed):
+        left = useful_tests.owned(report({PRICE: [now]}), report({PRICE: [before]}), changed)
+        return [each["status"] for each in left["files"][PRICE]["mutants"]]
+
+    def test_leaves_out_a_survivor_that_main_already_has(self):
+        self.assertEqual(["Ignored"], self.statuses(mutant("Survived"), mutant("Survived")))
+        self.assertEqual(["Ignored"], self.statuses(mutant("NoCoverage"), mutant("Survived")))
+
+    def test_keeps_a_kill_that_the_change_lost_or_gained(self):
+        self.assertEqual(["Survived"], self.statuses(mutant("Killed"), mutant("Survived")))
+        self.assertEqual(["Killed"], self.statuses(mutant("Survived"), mutant("Killed")))
+
+    def test_keeps_every_survivor_of_a_changed_file(self):
+        self.assertEqual(["Survived"], self.statuses(mutant("Survived"), mutant("Survived"), PRICE))
 
 
 class ConfigurationTest(unittest.TestCase):
