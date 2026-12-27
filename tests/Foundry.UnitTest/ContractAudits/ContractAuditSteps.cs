@@ -311,6 +311,22 @@ public sealed class ContractAuditSteps
         sources.ImportApi(ApiIdentity.Of("Claims API", "0.9"), "Claims API-0.9.yaml", AuditedContracts.ClaimsApi, AuditedContracts.ClaimsApiOutline());
     }
 
+    [Given(@"Refunds API 1.0 importée dans Microcks, dont POST \/refunds reçoit « #\/components\/schemas\/Refund » et répond « #\/components\/schemas\/Receipt »")]
+    public void RefundsApiWhoseBodyIsReferenced()
+    {
+        var content = Resources.Read("reference/refunds-api-1.0-security/refunds-api.yaml");
+        Import(content, new YamlContractOutlines().Outline(content));
+    }
+
+    [Then(@"l'audit de Refunds API 1.0 donne ces constats de sécurité :")]
+    public async Task TheAuditGivesTheseSecurityFindings(Reqnroll.DataTable table)
+    {
+        var actual = (await FindingsOf("microcks:Refunds API-1.0.yaml")).Values
+            .Where(finding => finding.Citation.Rule.Family == RuleFamily.Security)
+            .Select(finding => new List<string> { finding.Citation.Rule.Identity.Text(), string.Join(", ", finding.Observation.Arguments.Values), string.Join(", ", Sites(finding)) });
+        Assert.Equal(table.Rows.Select(row => new List<string> { row["règle"], row["cite"], row["où"] }), actual);
+    }
+
     [When(@"Inès tente l'audit des contrats de payments-team")]
     public async Task InesTriesToAudit()
     {

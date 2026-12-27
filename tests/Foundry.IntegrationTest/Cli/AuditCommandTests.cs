@@ -138,5 +138,88 @@ public sealed class AuditCommandTests : IDisposable
         Assert.Contains("Unresolved reference", File.ReadAllText(sarif), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task The_security_rules_the_team_turned_on_stop_the_pipeline_and_are_in_the_SARIF_report()
+    {
+        var sarif = Path.Combine(directory, "team.sarif");
+        var team = TeamWriting("version: 3\nsets: [security]\n");
+
+        var run = await CliRun.Of("audit", "--contract", UnsecuredContract(), "--team-space", team, "--sarif", sarif);
+
+        Assert.True(run.ExitCode == 2, run.Described);
+        Assert.StartsWith("Open API 1, ruleset payments-team v3\n", run.Output, StringComparison.Ordinal);
+        Assert.Contains("error security.authentication v1 GET /status:5: Authentication missing (API2:2023)", run.Output, StringComparison.Ordinal);
+        var results = JsonDocument.Parse(File.ReadAllText(sarif)).RootElement.GetProperty("runs")[0].GetProperty("results").EnumerateArray().ToList();
+        Assert.Equal(run.Output.Split('\n').Count(line => line.StartsWith("error ", StringComparison.Ordinal) || line.StartsWith("warning ", StringComparison.Ordinal)), results.Count);
+        Assert.Contains(results, result => result.GetProperty("ruleId").GetString() == "security.authentication" && result.GetProperty("properties").GetProperty("owaspCategory").GetString() == "API2:2023");
+    }
+
+    [Fact]
+    public async Task The_levels_of_the_team_apply_a_disabled_rule_gives_no_finding()
+    {
+        var team = TeamWriting("version: 2\nlevels:\n  audit.naming: disabled\n  audit.examples: error\n");
+
+        var run = await CliRun.Of("audit", "--contract", OrderApi, "--team-space", team);
+
+        Assert.Contains("ruleset payments-team v2", run.Output, StringComparison.Ordinal);
+        Assert.Contains("error audit.examples v1", run.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("audit.naming", run.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Without_a_team_space_or_with_one_that_wrote_no_rules_the_built_in_ruleset_applies()
+    {
+        var alone = await CliRun.Of("audit", "--contract", UnsecuredContract());
+        var withoutRules = await CliRun.Of("audit", "--contract", UnsecuredContract(), "--team-space", TeamWriting(null));
+
+        Assert.Equal(0, alone.ExitCode);
+        Assert.StartsWith("Open API 1, ruleset foundry v1\n", alone.Output, StringComparison.Ordinal);
+        Assert.Equal((alone.ExitCode, alone.Output), (withoutRules.ExitCode, withoutRules.Output));
+    }
+
+    [Theory]
+    [InlineData("levels: {audit.nameing: disabled}\n", "unknown set, rule or level audit.nameing in .foundry/rules/audit.yaml")]
+    [InlineData("version: three\n", ".foundry/rules/audit.yaml not readable")]
+    public async Task Rules_the_team_mistyped_are_refused_and_nothing_is_audited(string rules, string refusal)
+    {
+        var run = await CliRun.Of("audit", "--contract", OrderApi, "--team-space", TeamWriting(rules));
+
+        Assert.Equal(1, run.ExitCode);
+        Assert.StartsWith(refusal, run.Errors, StringComparison.Ordinal);
+        Assert.Empty(run.Output);
+    }
+
+    [Theory]
+    [InlineData("payments-taem")]
+    [InlineData("reference")]
+    [InlineData("")]
+    [InlineData(" ")]
+    public async Task A_team_space_that_is_no_folder_holding_its_foundry_folder_is_a_usage_error(string folder)
+    {
+        var run = await CliRun.Of("audit", "--contract", OrderApi, "--team-space=" + folder);
+
+        Assert.Equal((64, "--team-space needs an existing folder that holds .foundry/: \"" + folder + "\"\n", string.Empty), (run.ExitCode, run.Errors, run.Output));
+    }
+
+    /// <summary>The folder of payments-team, with these audit rules; without rules when none are given.</summary>
+    private string TeamWriting(string? rules)
+    {
+        var team = Path.Combine(directory, "payments-team");
+        var folder = Directory.CreateDirectory(Path.Combine(team, ".foundry", "rules")).FullName;
+        if (rules is not null)
+        {
+            File.WriteAllText(Path.Combine(folder, "audit.yaml"), rules);
+        }
+        return team;
+    }
+
+    /// <summary>A contract clean under « foundry v1 », whose operation no security scheme covers.</summary>
+    private string UnsecuredContract()
+    {
+        var contract = Path.Combine(directory, "open-api.yaml");
+        File.WriteAllText(contract, "openapi: 3.0.3\ninfo: {title: Open API, version: '1'}\npaths:\n  /status:\n    get:\n      responses:\n        '200': {description: Up}\n        '400': {description: Refused}\n");
+        return contract;
+    }
+
     public void Dispose() => Directory.Delete(directory, recursive: true);
 }

@@ -184,6 +184,7 @@ internal sealed class CommandModel
         MicrocksClientId = Text(["--microcks-client-id"], "<id>", "option.microcks-client-id");
         MicrocksClientSecretFile = Text(["--microcks-client-secret-file"], FileParameter, "option.microcks-client-secret-file");
         MicrocksTokenUrl = Text(["--microcks-token-url"], Instance, "option.microcks-token-url");
+        AuditTeamSpace = Text(["--team-space"], "<folder>", "option.audit-team-space");
         AuditLanguage = Text(["--language", "--lang"], "fr|en", "option.language");
 
         Proposal = Text(["--proposal"], "<id>", "option.proposal", required: true);
@@ -218,7 +219,7 @@ internal sealed class CommandModel
         Download = Add("download", Review, "foundry.review.download.usage.description", [.. review, Output]);
         Describe = Add("describe", Review, "foundry.review.describe.usage.description", [.. review, Title, BodyFile]);
         Preview = Add("preview", Review, "foundry.review.preview.usage.description", review);
-        Audit = Add("audit", Root, "usage.description", [Contract, AuditLanguage, MicrocksClientId, MicrocksClientSecretFile, MicrocksTokenUrl, MicrocksUrl, Sarif]);
+        Audit = Add("audit", Root, "usage.description", [Contract, AuditTeamSpace, AuditLanguage, MicrocksClientId, MicrocksClientSecretFile, MicrocksTokenUrl, MicrocksUrl, Sarif]);
 
         Har = Text(["--har"], FileParameter, "option.har", required: true);
         Traffic = Add("traffic", Root, "foundry.traffic.usage.description", [Har, .. instance]);
@@ -388,6 +389,9 @@ internal sealed class CommandModel
     public OptionModel Out { get; }
 
     public OptionModel TeamSpace { get; }
+
+    /// <summary><c>audit</c>: the folder of the team space whose audit rules apply; « foundry v1 » without it.</summary>
+    public OptionModel AuditTeamSpace { get; }
 
     public OptionModel Technique { get; }
 

@@ -238,6 +238,30 @@ public sealed class YamlContractOutlinesTests
         Assert.Equal(undeclared, string.Join(", ", outlines.Outline(contract).Operations().Values[0].UndeclaredErrors()));
     }
 
+    /// <summary>What a request takes through local references is an input, however it is reached; what no request reaches is not.</summary>
+    [Theory]
+    [InlineData("requestBody: {$ref: '#/components/requestBodies/Body'}", "Named")]
+    [InlineData("parameters: [{$ref: '#/components/parameters/Filter'}]", "Filter")]
+    [InlineData("requestBody: {content: {application/json: {schema: {type: array, maxItems: 9, items: {$ref: '#/components/schemas/a~1b'}}}}}", "a~1b")]
+    [InlineData("requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Holder/properties/part'}}}}", "Holder")]
+    [InlineData("requestBody: {content: {application/json: {schema: {$ref: 'other.yaml#/components/schemas/Named'}}}}", "")]
+    [InlineData("requestBody: {content: {application/json: {example: {$ref: '#/components/schemas/a~1b'}}}}", "")]
+    [InlineData("responses: {'200': {description: A, content: {application/json: {schema: {$ref: '#/components/schemas/a~1b'}}}}}", "")]
+    public void ASchemaIsAnInputWhenARequestReachesItThroughLocalReferences(string operation, string reached)
+    {
+        var contract = Head + "paths:\n  /claims:\n    post: {" + operation + "}\ncomponents:\n"
+            + (operation.Contains("requestBodies", StringComparison.Ordinal)
+                ? "  requestBodies:\n    Body: {content: {application/json: {schema: {$ref: '#/components/schemas/Named'}}}}\n" : string.Empty)
+            + (operation.Contains("parameters/", StringComparison.Ordinal)
+                ? "  parameters:\n    Filter: {name: filter, in: query, schema: {$ref: '#/components/schemas/Filter'}}\n" : string.Empty)
+            + "  schemas:\n    Named: {type: string}\n    Filter: {type: string}\n    a/b: {type: string}\n"
+            + "    Holder: {properties: {part: {type: string}, other: {type: string}}}\n    Unused: {type: string}\n";
+
+        Assert.Equal(
+            reached.Length == 0 ? [] : ["#/components/schemas/" + reached],
+            outlines.Outline(contract).Marked(MarkKind.UnboundedSchema).Select(location => location.Site.Name));
+    }
+
     [Fact]
     public void AKeyRepeatedInAnExamplePayloadIsNotAContractDefect()
     {

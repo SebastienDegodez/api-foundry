@@ -2,7 +2,7 @@ Usage: foundry audit [-hV] --contract=<source> [--lang=fr|en]
                      [--microcks-client-id=<id>]
                      [--microcks-client-secret-file=<file>]
                      [--microcks-token-url=<url>] [--microcks-url=<url>]
-                     [--sarif=<file>]
+                     [--sarif=<file>] [--team-space=<folder>]
 API Foundry : exemples et contrats à jour dans votre pipeline.
       --contract=<source>    Le contrat d'entrée : un chemin de fichier, ou
                                microcks:<nom de l'API>:<version> pour une API
@@ -23,4 +23,7 @@ API Foundry : exemples et contrats à jour dans votre pipeline.
       --microcks-url=<url>   L'adresse de Microcks (FOUNDRY_MICROCKS_URL).
       --sarif=<file>         Le rapport SARIF 2.1.0 à écrire, lu par les outils
                                de revue de code (en anglais).
+      --team-space=<folder>  Le dossier de l'espace d'équipe dont les règles
+                               d'audit s'appliquent, jeu security compris
+                               (foundry v1 par défaut).
   -V, --version              Print version information and exit.
