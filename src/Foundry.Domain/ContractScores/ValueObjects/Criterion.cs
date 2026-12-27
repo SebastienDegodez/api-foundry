@@ -17,4 +17,4 @@ public enum CriterionFamily
 public sealed record CriterionName(string Code, CriterionFamily Family);
 
 /// <summary>A criterion of the grid: its name, and what it finds in a contract.</summary>
-public sealed record Criterion(CriterionName Name, Func<ContractToScore, Share> Judge);
+public sealed record Criterion(CriterionName Name, Func<DeclaredContract, Share> Judge);

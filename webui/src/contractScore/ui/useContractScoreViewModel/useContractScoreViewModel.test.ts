@@ -9,6 +9,11 @@ import { useContractScoreViewModel, type ContractScoreViewModelInput } from './u
 const labels = {
   'ui.score.agents': 'Agents : {0} / {1}',
   'ui.score.humans': 'Humains : {0} / {1}',
+  'ui.score.status': '{0} · {1} %',
+  'ui.score.status.not-ready': 'Pas prête',
+  'ui.score.status.basic': 'Base',
+  'ui.score.limit.broken-reference': 'Une référence ne mène à rien.',
+  'ui.score.limit.clear-http': 'Un serveur est en http.',
   'ui.score.scored': 'Version {0}, notée le {1}',
   'ui.score.points': '{0} / {1}',
   'ui.score.notCounted': 'non compté',
@@ -21,8 +26,8 @@ const labels = {
 
 const totals: ContractScore = {
   version: '1.0', scoredAt: '2026-12-27T12:00:00Z',
-  agents: { earned: 11, possible: 55, criteria: null },
-  humans: { earned: 25, possible: 60, criteria: null }
+  agents: { earned: 11, possible: 55, percent: 20, status: 'not-ready', limits: ['broken-reference', 'clear-http'], criteria: null },
+  humans: { earned: 25, possible: 60, percent: 41, status: 'basic', limits: [], criteria: null }
 };
 
 const detailed: ContractScore = {
@@ -36,12 +41,15 @@ const setup = (contractScore: ContractScoreViewModelInput['api']['contractScore'
     { initialProps: { api: fakeFoundryApi({ contractScore }), name: 'claims-api', labels } });
 
 describe('useContractScoreViewModel', () => {
-  it('writes the points for the agents and for the humans, the version scored and its day (AC-01)', async () => {
+  it('writes the points for the agents and for the humans, their status and its limits, the version scored and its day (AC-01)', async () => {
     const hook = setup(async () => totals);
     expect(hook.result.current.score).toBeNull();
     await waitFor(() => expect(hook.result.current.score).not.toBeNull());
     expect(hook.result.current.score).toEqual({
-      totals: [{ key: 'agents', text: 'Agents : 11 / 55', width: '20%' }, { key: 'humans', text: 'Humains : 25 / 60', width: `${(25 / 60) * 100}%` }],
+      totals: [
+        { key: 'agents', text: 'Agents : 11 / 55', status: 'Pas prête · 20 %', limits: ['Une référence ne mène à rien.', 'Un serveur est en http.'], width: '20%' },
+        { key: 'humans', text: 'Humains : 25 / 60', status: 'Base · 41 %', limits: [], width: '41%' }
+      ],
       scored: 'Version 1.0, notée le 2026-12-27',
       families: []
     });
@@ -59,12 +67,6 @@ describe('useContractScoreViewModel', () => {
         { criterion: 'paths-without-verb', name: 'Chemins sans verbe', agents: 'non compté', humans: '5 / 10' }
       ] }
     ]));
-    hook.unmount();
-  });
-
-  it('draws an empty bar when nothing in the contract can be counted', async () => {
-    const hook = setup(async () => ({ ...totals, agents: { earned: 0, possible: 0, criteria: null } }));
-    await waitFor(() => expect(hook.result.current.score?.totals[0]?.width).toBe('0%'));
     hook.unmount();
   });
 

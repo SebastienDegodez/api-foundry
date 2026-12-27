@@ -2,7 +2,7 @@ import './ContractScoreView.css';
 import type { ContractScoreViewModel } from '../useContractScoreViewModel/useContractScoreViewModel';
 
 // The points of the contract for the agents and for the humans, side by side, then those of each criterion for the owner
-// team, by family. No status yet, and the card says so.
+// team, by family. Each total gives its status, and why it is not better when a limit of the grid keeps it lower.
 export const ContractScoreView = ({ viewModel: { label, score } }: { viewModel: ContractScoreViewModel }) => {
   if (!score) {
     return null;
@@ -14,12 +14,13 @@ export const ContractScoreView = ({ viewModel: { label, score } }: { viewModel: 
         {score.totals.map(total => (
           <li key={total.key}>
             <span className="points">{total.text}</span>
+            <strong className="status">{total.status}</strong>
             <span className="bar" aria-hidden="true"><span className="fill" style={{ width: total.width }} /></span>
+            {total.limits.map(reason => <span key={reason} className="limit">{reason}</span>)}
           </li>
         ))}
       </ul>
       <p className="scored">{score.scored}</p>
-      <p className="building">{label('ui.score.building')}</p>
       {score.families.length === 0 ? <p className="private">{label('ui.score.private')}</p> : (
         <>
           <table aria-label={label('ui.score.criteria')}>

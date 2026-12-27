@@ -16,6 +16,15 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
+  .status {
+    display: block;
+    margin-bottom: 0.5em;
+  }
+  .limit {
+    display: block;
+    margin-top: 0.5em;
+    font-size: 0.9em;
+  }
   .bar {
     display: block;
     height: 8px;
@@ -35,7 +44,6 @@
     font-weight: 700;
   }
   .scored,
-  .building,
   .absent {
     margin: 0 0 0.5em;
     color: var(--muted);

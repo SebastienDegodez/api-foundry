@@ -12,6 +12,12 @@ public sealed record Share(int Met, int Subjects)
     /// <summary>Whether the contract holds a subject to judge: a criterion without one leaves the total.</summary>
     internal bool HasSubject() => Subjects > 0;
 
+    /// <summary>Whether every subject meets the criterion; so it is without any.</summary>
+    internal bool IsWhole() => Met == Subjects;
+
+    /// <summary>Whether half of the subjects at least meet it; so it is without any.</summary>
+    internal bool IsHalf() => Met * 2 >= Subjects;
+
     /// <summary>The part of these points it earns, rounded down.</summary>
     internal Points Of(int possible) => new(possible * Met / Subjects, possible);
 }

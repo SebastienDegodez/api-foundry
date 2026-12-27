@@ -8,9 +8,9 @@ namespace Foundry.Infrastructure.ContractScores;
 
 /// <summary>
 /// The JSON document of the last score of an API, the same in a file and in a row of a database: the API and the version scored,
-/// the print of its contract, the version of the grid, the date in ISO-8601, UTC, and the points of each criterion; never a text of the contract.
+/// the print of its contract, the version of the grid, the date in ISO-8601, UTC, and, for each audience, its status and its points on each criterion; never a text of the contract.
 /// </summary>
-internal sealed record KeptScoreDocument(string Api, string Version, string Print, int Grid, string ScoredAt, List<StoredCriterion> Agents, List<StoredCriterion> Humans)
+internal sealed record KeptScoreDocument(string Api, string Version, string Print, int Grid, string ScoredAt, StoredAudience Agents, StoredAudience Humans)
 {
     internal static string TextOf(KeptScore kept) => JsonSerializer.Serialize(Of(kept), KeptScoreJson.Default.KeptScoreDocument);
 
@@ -22,24 +22,30 @@ internal sealed record KeptScoreDocument(string Api, string Version, string Prin
     {
         var (text, scoring) = (kept.Origin.Text, kept.Origin.Scoring);
         return new(text.Api.Name.Value, text.Api.Version.Value, text.Print, scoring.GridVersion, StoreFiles.InstantText(scoring.At),
-            StoredCriterion.AllOf(kept.Score.Agents), StoredCriterion.AllOf(kept.Score.Humans));
+            StoredAudience.Of(kept.Score.Agents), StoredAudience.Of(kept.Score.Humans));
     }
 
     private KeptScore Score() => new(
         new ScoreOrigin(new ScoredText(ApiIdentity.Of(Api, Version), Print), new Scoring(Grid, StoreFiles.Instant(ScoredAt))),
-        new ContractScore(StoredCriterion.Audience(Agents), StoredCriterion.Audience(Humans)));
+        new ContractScore(Agents.Score(), Humans.Score()));
+}
+
+/// <summary>The score for an audience: its level, the reasons of its limits, and its points on each criterion.</summary>
+internal sealed record StoredAudience(ReadinessLevel Level, List<string> Limits, List<StoredCriterion> Criteria)
+{
+    internal static StoredAudience Of(AudienceScore score) => new(
+        score.Readiness.Level,
+        [.. score.Readiness.Limits],
+        [.. score.Criteria.Select(points => new StoredCriterion(points.Criterion, points.Points.Earned, points.Points.Possible))]);
+
+    internal AudienceScore Score() => new(
+        [.. Criteria.Select(criterion => new CriterionPoints(criterion.Criterion, new Points(criterion.Earned, criterion.Possible)))],
+        new Readiness(Level, Limits));
 }
 
 /// <summary>The points of a criterion, named by its code.</summary>
-internal sealed record StoredCriterion(string Criterion, int Earned, int Possible)
-{
-    internal static List<StoredCriterion> AllOf(AudienceScore score) =>
-        [.. score.Criteria.Select(points => new StoredCriterion(points.Criterion, points.Points.Earned, points.Points.Possible))];
+internal sealed record StoredCriterion(string Criterion, int Earned, int Possible);
 
-    internal static AudienceScore Audience(List<StoredCriterion> stored) =>
-        new([.. stored.Select(criterion => new CriterionPoints(criterion.Criterion, new Points(criterion.Earned, criterion.Possible)))]);
-}
-
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]
 [JsonSerializable(typeof(KeptScoreDocument))]
 internal sealed partial class KeptScoreJson : JsonSerializerContext;

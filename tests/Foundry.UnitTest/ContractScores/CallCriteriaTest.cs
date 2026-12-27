@@ -244,7 +244,7 @@ public sealed class CallCriteriaTest
         var contract = "openapi: 3.1.0\ninfo: { title: Quotes, version: '1' }\npaths:\n" + paths
             + "\ncomponents: { pathItems: { Shared: { parameters: [" + parameters + "], post: { responses: { '201': {} } } } } }";
 
-        var operations = Assert.IsType<ContractToScore>(Reading().Read(contract, TestContext.Current.CancellationToken)).Use.Calls.Operations.All;
+        var operations = Assert.IsType<ContractToScore>(Reading().Read(contract, TestContext.Current.CancellationToken)).Declared.Use.Calls.Operations.All;
 
         Assert.Equal(2000, operations.Count);
         Assert.Single(operations.Select(operation => operation.Terms.Call.Input).Distinct(ReferenceEqualityComparer.Instance));
@@ -256,7 +256,7 @@ public sealed class CallCriteriaTest
 
     private static string Operation(string method, string responses) => $"/quotes: {{ {method}: {{ responses: {{ {responses} }} }} }}";
 
-    private static OpenApiContractReadings Reading() => new(new ContractExpectedErrors(ContractAuditsModule.Outlines()));
+    private static OpenApiContractReadings Reading() => new(new ContractExpectationsReads(ContractAuditsModule.Outlines()));
 
     /// <summary>The points of a contract with these paths on a criterion, whoever it is counted for; none when it leaves the total.</summary>
     private static Points? PointsOn(string criterion, string paths, string document = "tags: []", string schemes = "")

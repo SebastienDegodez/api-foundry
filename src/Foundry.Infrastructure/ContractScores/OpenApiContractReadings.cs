@@ -13,10 +13,10 @@ namespace Foundry.Infrastructure.ContractScores;
 /// <see cref="ContractGuard"/> as every contract: the words of its operations, its fields and parameters
 /// (<see cref="DeclaredFields"/>), the examples of the requests and responses of its operations
 /// (<see cref="DeclaredExamples"/>), and how they are called and answered (<see cref="DeclaredCalls"/>). The errors an
-/// operation is expected to declare are published by Contract governance, so that the audit and the score ask for the same ones; no rule a team
-/// chose is read. No criterion is applied here.
+/// operation is expected to declare and the broken references are published by Contract governance, so that the audit and the
+/// score find the same ones; no rule a team chose is read. No criterion is applied here.
 /// </summary>
-internal sealed class OpenApiContractReadings(IContractExpectedErrors expected) : IContractReadingsGateway
+internal sealed class OpenApiContractReadings(IContractExpectations expectations) : IContractReadingsGateway
 {
     public ContractToScore? Read(string content, CancellationToken cancellationToken)
     {
@@ -25,7 +25,9 @@ internal sealed class OpenApiContractReadings(IContractExpectedErrors expected) 
         {
             var guarded = ContractGuard.Guarded(document);
             var api = OpenApiContractReader.Parsed(document, guarded);
-            return expected.ExpectedErrors(guarded) is { } errors ? Read(api, errors, cancellationToken) : null;
+            return expectations.Read(guarded) is { } expected
+                ? new ContractToScore(Read(api, expected.Errors, cancellationToken), expected.HasBrokenReference)
+                : null;
         }
         catch (ContractNotSupportedException)
         {
@@ -33,10 +35,10 @@ internal sealed class OpenApiContractReadings(IContractExpectedErrors expected) 
         }
     }
 
-    private static ContractToScore Read(OpenApiDocument api, IReadOnlyDictionary<string, IReadOnlyList<string>> expectedErrors, CancellationToken cancellationToken)
+    private static DeclaredContract Read(OpenApiDocument api, IReadOnlyDictionary<string, IReadOnlyList<string>> expectedErrors, CancellationToken cancellationToken)
     {
         var operations = DeclaredCalls.OperationsOf(api).Select(found => found.Operation).ToList();
-        return new ContractToScore(
+        return new DeclaredContract(
             new ContractWording(api.Info.Description, new OperationWordings([.. operations.Select(Wording)])),
             new ContractUse(
                 new ContractExchanges(DeclaredFields.Of(api), new ContractContents(DeclaredExamples.Of(api, operations, cancellationToken))),

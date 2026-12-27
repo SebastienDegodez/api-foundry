@@ -8,15 +8,33 @@ public sealed record ContractScoreViewModel(string Version, DateTimeOffset Score
     internal static ContractScoreViewModel Of(KeptScore kept, bool detailed) => new(
         kept.Origin.Text.Api.Version.Value,
         kept.Origin.Scoring.At,
-        AudienceScoreViewModel.Of(kept.Score.Agents, detailed),
-        AudienceScoreViewModel.Of(kept.Score.Humans, detailed));
+        AudienceScoreViewModel.Of(kept.Score.Agents, "agentic-native", detailed),
+        AudienceScoreViewModel.Of(kept.Score.Humans, "exemplary", detailed));
 }
 
-/// <summary>The points of a contract for one audience: the total, and those of each criterion for its owner team alone, none for anyone else.</summary>
-public sealed record AudienceScoreViewModel(int Earned, int Possible, IReadOnlyList<CriterionPointsViewModel>? Criteria)
+/// <summary>
+/// The score of a contract for one audience: its points, the share they make out of 100, its status (<c>basic</c>) and the
+/// reasons that keep it under the one its points give (<c>clear-http</c>); the points of each criterion for its owner team
+/// alone, none for anyone else.
+/// </summary>
+public sealed record AudienceScoreViewModel(int Earned, int Possible, int Percent, string Status, IReadOnlyList<string> Limits, IReadOnlyList<CriterionPointsViewModel>? Criteria)
 {
-    internal static AudienceScoreViewModel Of(AudienceScore score, bool detailed) =>
-        new(score.Total().Earned, score.Total().Possible, detailed ? [.. score.Criteria.SelectMany(CriterionPointsViewModel.Of)] : null);
+    internal static AudienceScoreViewModel Of(AudienceScore score, string best, bool detailed)
+    {
+        var total = score.Total();
+        return new(total.Earned, total.Possible, total.Percent(), Name(score.Readiness.Level, best), score.Readiness.Limits,
+            detailed ? [.. score.Criteria.SelectMany(CriterionPointsViewModel.Of)] : null);
+    }
+
+    private static string Name(ReadinessLevel level, string best) => level switch
+    {
+        ReadinessLevel.NotReady => "not-ready",
+        ReadinessLevel.Basic => "basic",
+        ReadinessLevel.AlmostReady => "almost-ready",
+        ReadinessLevel.Ready => "ready",
+        ReadinessLevel.Best => best,
+        _ => throw new ArgumentOutOfRangeException(nameof(level), level, null),
+    };
 }
 
 /// <summary>

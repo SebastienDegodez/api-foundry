@@ -1,7 +1,10 @@
 namespace Foundry.Domain.ContractScores;
 
-/// <summary>What a contract declares that its score judges: its words, and how it is used.</summary>
-public sealed record ContractToScore(ContractWording Wording, ContractUse Use);
+/// <summary>A contract to score: what it declares, and whether one of its references leads to nothing.</summary>
+public sealed record ContractToScore(DeclaredContract Declared, bool HasBrokenReference);
+
+/// <summary>What a contract declares that the criteria judge: its words, and how it is used.</summary>
+public sealed record DeclaredContract(ContractWording Wording, ContractUse Use);
 
 /// <summary>The words of a contract: the presentation of the API, none when it gives none, and those of its operations.</summary>
 public sealed record ContractWording(string? Presentation, OperationWordings Operations)

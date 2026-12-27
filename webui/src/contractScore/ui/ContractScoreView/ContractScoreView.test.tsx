@@ -7,18 +7,17 @@ afterEach(cleanup);
 
 const label = (key: string) => `[${key}]`;
 const totals: NonNullable<ContractScoreViewModel['score']> = {
-  totals: [{ key: 'agents', text: 'Agents : 26 / 55', width: '47%' }, { key: 'humans', text: 'Humains : 25 / 60', width: '41%' }],
+  totals: [{ key: 'agents', text: 'Agents : 26 / 55', status: 'Base · 47 %', limits: ['Un serveur est en http.'], width: '47%' }, { key: 'humans', text: 'Humains : 25 / 60', status: 'Base · 41 %', limits: [], width: '41%' }],
   scored: 'Version 1.0, notée le 2026-12-27',
   families: []
 };
 
 describe('ContractScoreView', () => {
-  it('shows both totals, that no status is given yet and that the detail stays with the owner team', () => {
+  it('shows both totals with their status, what keeps it lower, and that the detail stays with the owner team', () => {
     render(<ContractScoreView viewModel={{ label, score: totals }} />);
     const card = within(screen.getByRole('region', { name: '[ui.score.title]' }));
-    expect(card.getAllByRole('listitem').map(item => item.textContent)).toEqual(['Agents : 26 / 55', 'Humains : 25 / 60']);
+    expect(card.getAllByRole('listitem').map(item => item.textContent)).toEqual(['Agents : 26 / 55Base · 47 %Un serveur est en http.', 'Humains : 25 / 60Base · 41 %']);
     expect(card.getByText('Version 1.0, notée le 2026-12-27')).toBeTruthy();
-    expect(card.getByText('[ui.score.building]')).toBeTruthy();
     expect(card.getByText('[ui.score.private]')).toBeTruthy();
     expect(card.queryByRole('table')).toBeNull();
   });

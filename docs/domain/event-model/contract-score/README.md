@@ -22,7 +22,7 @@ timeline
   a check of the document, without AI and without calling the API.
 - **Apart from the audit.** The [audit](../contract-audit/README.md) lists the problems by the rules a team chose; the points follow the grid.
   Neither reads the result of the other; both ask an operation for the same errors.
-- **No status yet.** The page says so; the thresholds and the rules that come before the points are [decided](grid.md#status-not-given-yet).
+- **The status follows the share of the points**, under the [limits](grid.md#status) of the grid; the page says which one keeps it lower.
 
 ## Score the contracts
 
@@ -33,9 +33,9 @@ Trigger: the end of each pass of the catalogue, before the SDK repositories foll
 | Trigger | Command | `ScoreContracts` | `PassId` |
 | Reads | Port | `IScorableContracts` | the APIs with an OpenAPI contract the last pass kept, and the text of each, from the published `IKeptContracts` of the catalogue |
 | Reads | Gateway | `IContractReadingsGateway` | the text as `ContractToScore`: its words (`ContractWording`), its exchanges (`ContractExchanges`) and its calls (`ContractCalls`); none when it cannot be read |
-| Reads | Port | `IContractExpectedErrors` | the errors each operation is expected to declare, published by Contract governance |
-| Decides | Domain service | `ScoringGrid.Score` | `ContractScore`: for each audience, the `Points` of each criterion that applies |
-| State change | Gateway | `IScoreStoreGateway.Write` | `KeptScore`: the version, the print of the text, the version of the grid, the date and the points |
+| Reads | Port | `IContractExpectations` | the errors each operation is expected to declare and the broken references, published by Contract governance |
+| Decides | Domain service | `ScoringGrid.Score` | `ContractScore`: for each audience, the `Points` of each criterion that applies, then the `Readiness`: the level, and the limits that keep it lower |
+| State change | Gateway | `IScoreStoreGateway.Write` | `KeptScore`: the version, the print of the text, the version of the grid, the date, the points and the status |
 
 Rules:
 
@@ -56,12 +56,12 @@ Trigger: `GET /api/portal/apis/{name}/score`, « Points du contrat », first in 
 | Reads | Port | `IScorableContracts` | whether the API still has an OpenAPI contract |
 | Reads | Gateway | `IKeptScoresGateway` | the last `KeptScore` of the API |
 | Refusal | Exception | `NotAnInternalUser` (403) | a partner: the points never leave the company |
-| Outcome | Read Model | `ContractScoreViewModel` | `Version`, `ScoredAt`, `Agents` and `Humans` (`Earned`, `Possible`, `Criteria`, each with its `Family`) |
+| Outcome | Read Model | `ContractScoreViewModel` | `Version`, `ScoredAt`, `Agents` and `Humans` (`Earned`, `Possible`, `Percent`, `Status`, `Limits`, `Criteria`, each with its `Family`) |
 
 | Person | What they read |
 | --- | --- |
-| Member of an owner team | both totals and the points of each criterion |
-| Anyone else in the company | both totals; anyone too while the owner of the API is unknown |
+| Member of an owner team | both totals with their status, and the points of each criterion |
+| Anyone else in the company | both totals with their status; anyone too while the owner of the API is unknown |
 | Someone who does not see the API, an API without owner or a deleted one | nothing (204), as for an API without points |
 | Partner, reader signed out, personal token | refused |
 
@@ -88,7 +88,7 @@ never the conformity of an implementation (principle 7).
 
 | Criterion | PRD | Story |
 | --- | --- | --- |
-| The company reads the points for the agents and for the humans, and that the grid is under construction | none | #971 AC-01 |
+| The company reads the points for the agents and for the humans | none | #971 AC-01 |
 | The owner team alone reads the points of each criterion | A4.2, A5.2 | #971 AC-02 |
 | Examples added to the contract give their points at the next pass | none | #971 AC-03 |
 | An API of events has no points | none | #971 AC-04 |
@@ -99,3 +99,7 @@ never the conformity of an implementation (principle 7).
 | A contract without any security earns nothing on the access, and its safety leaves the total | none | #973 AC-01 |
 | A key in the address earns nothing on the safe authentication | none | #973 AC-02 |
 | A deprecated operation that announces no end earns nothing on it | none | #973 AC-03 |
+| The status follows the share of the points | none | #974 AC-01 |
+| « Agentic native » asks for idempotency and stable errors | none | #974 AC-02 |
+| A broken reference gives « Not ready », and the page says why | none | #974 AC-03 |
+| A server in clear http gives « Basic » at best, and the page says why | none | #974 AC-04 |

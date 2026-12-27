@@ -8,8 +8,8 @@ const fieldsForHumans: CriterionPoints = { ...fieldsForAgents, earned: 10 };
 const presentation: CriterionPoints = { criterion: 'presentation', family: 'understand', earned: 0, possible: 10 };
 const score: ContractScore = {
   version: '1.0', scoredAt: '2026-12-27T09:00:00Z',
-  agents: { earned: 15, possible: 20, criteria: [fieldsForAgents, callLimit] },
-  humans: { earned: 10, possible: 25, criteria: [fieldsForHumans, presentation] }
+  agents: { earned: 15, possible: 20, percent: 75, status: 'ready', limits: [], criteria: [fieldsForAgents, callLimit] },
+  humans: { earned: 10, possible: 25, percent: 40, status: 'basic', limits: [], criteria: [fieldsForHumans, presentation] }
 };
 
 describe('the points of a contract', () => {

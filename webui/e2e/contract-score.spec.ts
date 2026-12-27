@@ -28,9 +28,11 @@ test.describe('the points of a contract', () => {
   test('S1_Karim lit les points pour les agents et pour les humains, sans leur détail (AC-01)', async ({ page }) => {
     await openQualityOf(page, 'acme-orders');
 
-    await expect(points(page).getByRole('listitem')).toHaveText(['Agents: 72 / 120', 'Humans: 76 / 105']);
+    await expect(points(page).getByRole('listitem')).toHaveText([
+      'Agents: 72 / 120Basic · 60%A server is in clear http: “Basic” at best.',
+      'Humans: 76 / 105Basic · 72%A server is in clear http: “Basic” at best.'
+    ]);
     await expect(points(page)).toContainText('Version 1.4.0, scored on 2026-12-09 at 10:20');
-    await expect(points(page)).toContainText('The status these points lead to is not given yet');
     await expect(points(page)).toContainText('The points of each criterion stay with the owner team.');
     await expect(points(page).getByRole('table')).toHaveCount(0);
     await page.screenshot({ path: 'e2e-captures/contract-score-totals-light.png', fullPage: true });
@@ -39,7 +41,7 @@ test.describe('the points of a contract', () => {
   test("S2_Lina, de l'équipe propriétaire, lit les points de chaque critère (AC-02)", async ({ page }) => {
     await openQualityOf(page, 'acme-payments');
 
-    await expect(points(page).getByRole('listitem')).toHaveText(['Agents: 62 / 120', 'Humans: 56 / 105']);
+    await expect(points(page).getByRole('listitem')).toHaveText(['Agents: 62 / 120Basic · 51%', 'Humans: 56 / 105Basic · 53%']);
     await expect(points(page).getByRole('table', { name: 'Points of each criterion' }).getByRole('row')).toHaveText([
       /Criterion\s*Agents\s*Humans/,
       'Understand',

@@ -127,7 +127,7 @@ What is read:
 For the humans, all of them a practice: a contact, consistent names, operations in groups, servers described, authentication explained, a link to a
 guide, a licence or terms of use.
 
-## Status, not given yet
+## Status
 
 | Share of the points | Agents | Humans |
 | --- | --- | --- |
@@ -137,5 +137,16 @@ guide, a licence or terms of use.
 | 40 to 59 % | Basic | Basic |
 | Under 40 % | Not ready | Not ready |
 
-Rules that come before the points: a broken reference makes a contract « Not ready »; a server in clear HTTP makes it « Basic » at best; « Agentic
-native » asks for idempotency and stable errors; « Exemplary » asks for every operation described and half of the examples.
+Limits come before the points: a contract gets the lowest of the level its points give and of these, and the page tells each one that keeps it
+lower.
+
+| Limit (code) | Best level left | Audience |
+| --- | --- | --- |
+| A reference of the contract leads to nothing (`broken-reference`), as the [audit](../contract-audit/README.md) finds it | Not ready | both |
+| A complete address in clear `http`, `localhost` aside (`clear-http`) | Basic | both |
+| A creation without idempotency key (`idempotent-creations`) | Ready | agents |
+| Less than half of the points of the stable errors: a shared schema at least (`stable-errors`) | Ready | agents |
+| An operation not described (`described-operations`) | Ready | humans |
+| Less than half of the contents with an example (`conforming-examples`) | Ready | humans |
+
+A criterion without object limits nothing: a read-only API may be « Agentic native ».

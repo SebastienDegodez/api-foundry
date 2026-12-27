@@ -47,6 +47,20 @@ public sealed class ContractScoreSteps : IDisposable
     public void AnApiOfATeam(string name, string version, string team, string contract) =>
         Import(ApiIdentity.Of(name, version), ApiOwner.Of([new TeamSpaceId(team)]), contract);
 
+    [Given("^(.+ API) (\\S+), de (\\S+), importée dans Microcks avec le contrat « (\\S+) », (sans clé d'idempotence|avec une référence cassée|avec un serveur en http)$")]
+    public void AnApiWithAFault(string name, string version, string team, string contract, string fault)
+    {
+        AnApiOfATeam(name, version, team, contract);
+        var (sound, faulty) = fault switch
+        {
+            "sans clé d'idempotence" => ("Idempotency-Key", "X-Trace"),
+            "avec une référence cassée" => ("  schemas:\n", "  schemas:\n    Unused: { allOf: [{ $ref: '#/components/schemas/Nowhere' }] }\n"),
+            _ => ("url: https:", "url: http:"),
+        };
+        Assert.Contains(sound, held[ApiIdentity.Of(name, version)], StringComparison.Ordinal);
+        held[ApiIdentity.Of(name, version)] = held[ApiIdentity.Of(name, version)].Replace(sound, faulty, StringComparison.Ordinal);
+    }
+
     [Given(@"^(.+ API) (\S+), sans équipe, importée dans Microcks avec le contrat « (\S+) »$")]
     public void AnApiOfNoTeam(string name, string version, string contract) => Import(ApiIdentity.Of(name, version), ApiOwner.Of([]), contract);
 
@@ -127,6 +141,15 @@ public sealed class ContractScoreSteps : IDisposable
     public void TheTotals(int agents, int agentsPossible, int humans, int humansPossible) =>
         Assert.Equal((agents, agentsPossible, humans, humansPossible), (Read.Agents.Earned, Read.Agents.Possible, Read.Humans.Earned, Read.Humans.Possible));
 
+    [Then(@"^il lit le statut « (\S+) » à (\d+) % pour les (agents|humains), (sans plafond|plafonné par « \S+ »)$")]
+    public void TheStatus(string status, int percent, string audience, string limit)
+    {
+        var score = audience == "agents" ? Read.Agents : Read.Humans;
+
+        Assert.Equal((status, percent), (score.Status, score.Percent));
+        Assert.Equal(limit, score.Limits is [var reason] ? $"plafonné par « {reason} »" : "sans plafond");
+    }
+
     [Then(@"^la note est celle de la version (\S+), calculée le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
     public void TheScoreIsOf(string version, string day, string time) => Assert.Equal((version, At(day, time)), (Read.Version, Read.ScoredAt));
 
@@ -184,6 +207,6 @@ public sealed class ContractScoreSteps : IDisposable
         internal const string Text = "a contract nobody foresaw";
 
         public ContractToScore? Read(string content, CancellationToken cancellationToken) =>
-            content == Text ? throw new InvalidOperationException("unforeseen") : new OpenApiContractReadings(new ContractExpectedErrors(ContractAuditsModule.Outlines())).Read(content, cancellationToken);
+            content == Text ? throw new InvalidOperationException("unforeseen") : new OpenApiContractReadings(new ContractExpectationsReads(ContractAuditsModule.Outlines())).Read(content, cancellationToken);
     }
 }

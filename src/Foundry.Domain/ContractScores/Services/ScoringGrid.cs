@@ -35,7 +35,10 @@ public static class ScoringGrid
 
     private static readonly Criterion AnnouncedEnd = new(new("announced-end", CriterionFamily.Follow), contract => contract.Use.Calls.Operations.AnnounceTheirEnd());
 
-    private static readonly GridCriterion[] Agents =
+    private static readonly GridLimit BrokenReference = new(new("broken-reference", ReadinessLevel.NotReady), contract => contract.HasBrokenReference);
+    private static readonly GridLimit ClearHttp = new(new("clear-http", ReadinessLevel.Basic), contract => !EncryptedCalls.Judge(contract.Declared).IsWhole());
+
+    private static readonly AudienceGrid Agents = new(
     [
         new(PermittedValues, 15),
         new(DescribedFields, 15),
@@ -55,9 +58,10 @@ public static class ScoringGrid
         new(PreciseRights, 5),
         new(EncryptedCalls, 5),
         new(AnnouncedEnd, 5),
-    ];
+    ],
+    [BrokenReference, ClearHttp, UnlessWhole(IdempotentCreations), UnlessHalf(StableErrors)]);
 
-    private static readonly GridCriterion[] Humans =
+    private static readonly AudienceGrid Humans = new(
     [
         new(ConformingExamples, 20),
         new(DescribedOperations, 15),
@@ -69,23 +73,29 @@ public static class ScoringGrid
         new(DeclaredErrors, 10),
         new(DeclaredAccess, 10),
         new(AnnouncedEnd, 5),
-    ];
+    ],
+    [BrokenReference, ClearHttp, UnlessWhole(DescribedOperations), UnlessHalf(ConformingExamples)]);
 
     private static readonly Dictionary<string, CriterionFamily> Families =
-        Agents.Concat(Humans).Select(counted => counted.Criterion.Name).Distinct().ToDictionary(name => name.Code, name => name.Family);
+        Agents.Criteria.Concat(Humans.Criteria).Select(counted => counted.Criterion.Name).Distinct().ToDictionary(name => name.Code, name => name.Family);
 
     /// <summary>The score of this contract, for the agents and for the humans.</summary>
-    public static ContractScore Score(ContractToScore contract) => new(ScoreOf(Agents, contract), ScoreOf(Humans, contract));
+    public static ContractScore Score(ContractToScore contract) => new(Agents.Score(contract), Humans.Score(contract));
 
     /// <summary>The family of the criterion of this code; none for a code the grid in force does not hold.</summary>
     public static CriterionFamily? FamilyOf(string code) => Families.TryGetValue(code, out var family) ? family : null;
 
-    private static Criterion Understand(string code, Func<ContractToScore, Share> judge) => new(new(code, CriterionFamily.Understand), judge);
+    private static Criterion Understand(string code, Func<DeclaredContract, Share> judge) => new(new(code, CriterionFamily.Understand), judge);
 
     private static Criterion Call(string code, Func<CallableOperations, Share> judge) => new(new(code, CriterionFamily.Call), contract => judge(contract.Use.Calls.Operations));
 
     private static Criterion Recover(string code, Func<CallableOperations, Share> judge) => new(new(code, CriterionFamily.Recover), contract => judge(contract.Use.Calls.Operations));
 
-    private static AudienceScore ScoreOf(IEnumerable<GridCriterion> criteria, ContractToScore contract) =>
-        new([.. criteria.SelectMany(criterion => criterion.PointsOf(contract))]);
+    /// <summary>The best level asks this criterion of every subject the contract holds.</summary>
+    private static GridLimit UnlessWhole(Criterion criterion) =>
+        new(new(criterion.Name.Code, ReadinessLevel.Ready), contract => !criterion.Judge(contract.Declared).IsWhole());
+
+    /// <summary>The best level asks this criterion of half of the subjects the contract holds.</summary>
+    private static GridLimit UnlessHalf(Criterion criterion) =>
+        new(new(criterion.Name.Code, ReadinessLevel.Ready), contract => !criterion.Judge(contract.Declared).IsHalf());
 }

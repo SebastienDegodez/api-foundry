@@ -25,7 +25,7 @@ public static class ContractScoresModule
         services.AddCatalogueModule(configuration);
         services.TryAddSingleton<IScorableContracts, CatalogueScorableContracts>();
         services.TryAddSingleton<IScoreReaders, CatalogueScoreReaders>();
-        services.TryAddSingleton<IContractExpectedErrors>(_ => new ContractExpectedErrors(ContractAuditsModule.Outlines()));
+        services.TryAddSingleton<IContractExpectations>(_ => new ContractExpectationsReads(ContractAuditsModule.Outlines()));
         services.TryAddSingleton<IContractReadingsGateway, OpenApiContractReadings>();
         if (services.TryAddDatabaseOfState(configuration))
         {

@@ -1,9 +1,9 @@
 @contract-score
-Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents et pour les humains
+Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents et pour les humains, et son statut
 
   Chaque passe du catalogue note les contrats qui ont changé, avec la grille de l'instance, la même pour toutes les équipes
   et sans IA (docs/domain/event-model/contract-score/grid.md). Toute l'entreprise lit les deux totaux, l'équipe
-  propriétaire lit aussi les points de chaque critère. La grille ne donne pas encore de statut.
+  propriétaire lit aussi les points de chaque critère. Le statut suit la part des points gagnés, sous quelques plafonds.
 
   @AC-01 @AC-02 @walking-skeleton @happy-path
   Scenario: S1_Karim lit les points de Claims API pour les agents et pour les humains, sans leur détail
@@ -153,3 +153,43 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
       | stable-errors          | 0 / 10  |         |
       | declared-access        | 0 / 10  | 0 / 10  |
       | encrypted-calls        | 5 / 5   |         |
+
+  @AC-01 @happy-path
+  Scenario: S16_Le statut suit la part des points gagnés
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Karim, de checkout-team, lit la note de Claims API
+    Then il lit le statut « basic » à 51 % pour les agents, sans plafond
+    And il lit le statut « basic » à 53 % pour les humains, sans plafond
+
+  @AC-01 @happy-path
+  Scenario: S17_Un contrat qui dit tout a les meilleurs statuts
+    Given Quotes API 1.0, de sales-team, importée dans Microcks avec le contrat « quotes-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Karim, de checkout-team, lit la note de Quotes API
+    Then il lit le statut « agentic-native » à 100 % pour les agents, sans plafond
+    And il lit le statut « exemplary » à 100 % pour les humains, sans plafond
+
+  @AC-02 @edge-case
+  Scenario: S18_Sans clé d'idempotence, une API n'est pas « Agentic native »
+    Given Quotes API 1.0, de sales-team, importée dans Microcks avec le contrat « quotes-api-1.0.yaml », sans clé d'idempotence
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Karim, de checkout-team, lit la note de Quotes API
+    Then il lit le statut « ready » à 96 % pour les agents, plafonné par « idempotent-creations »
+    And il lit le statut « exemplary » à 100 % pour les humains, sans plafond
+
+  @AC-03 @error-path
+  Scenario: S19_Une référence cassée donne « Pas prête », quels que soient les points
+    Given Quotes API 1.0, de sales-team, importée dans Microcks avec le contrat « quotes-api-1.0.yaml », avec une référence cassée
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Karim, de checkout-team, lit la note de Quotes API
+    Then il lit le statut « not-ready » à 100 % pour les agents, plafonné par « broken-reference »
+    And il lit le statut « not-ready » à 100 % pour les humains, plafonné par « broken-reference »
+
+  @AC-04 @error-path
+  Scenario: S20_Un serveur en http donne « Base » au mieux
+    Given Quotes API 1.0, de sales-team, importée dans Microcks avec le contrat « quotes-api-1.0.yaml », avec un serveur en http
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Karim, de checkout-team, lit la note de Quotes API
+    Then il lit le statut « basic » à 96 % pour les agents, plafonné par « clear-http »
+    And il lit le statut « basic » à 100 % pour les humains, plafonné par « clear-http »

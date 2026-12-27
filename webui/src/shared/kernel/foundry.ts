@@ -693,7 +693,10 @@ export type TeamMigrations = {
 // Each criterion with the family of the grid it belongs to: what it tells of the contract.
 export type CriterionFamily = 'understand' | 'call' | 'recover' | 'secure' | 'follow';
 export type CriterionPoints = { criterion: string; family: CriterionFamily; earned: number; possible: number };
-export type AudienceScore = { earned: number; possible: number; criteria: CriterionPoints[] | null };
+// The status for an audience follows the share of the points, in percent, unless a limit of the contract keeps it lower:
+// the reasons are then given, by code.
+export type ReadinessStatus = 'not-ready' | 'basic' | 'almost-ready' | 'ready' | 'agentic-native' | 'exemplary';
+export type AudienceScore = { earned: number; possible: number; percent: number; status: ReadinessStatus; limits: string[]; criteria: CriterionPoints[] | null };
 export type ContractScore = { version: string; scoredAt: string; agents: AudienceScore; humans: AudienceScore };
 // GET and PUT /api/portal/apis/{name}/visibility (A5.2, principle 7): who may read the API, internal before any decision;
 // the owner team of the person (null for anyone else, who only reads), the only one that may change it; and the journal
