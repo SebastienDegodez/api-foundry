@@ -20,6 +20,9 @@ public sealed class CallCriteriaTest
     [InlineData("get", $"'200': {{ {Quote} }}", 10)]
     [InlineData("get", "'200': { content: { application/json: { schema: { type: object } } } }", 10)]
     [InlineData("get", "'200': { content: { application/json: {} } }", 0)]
+    [InlineData("get", "'200': { content: { application/json: { schema: {} } } }", 0)]
+    [InlineData("get", "'200': { content: { application/json: { schema: { $ref: '#/components/schemas/None' } } } }", 0)]
+    [InlineData("post", "'201': { $ref: '#/components/responses/None' }", 0)]
     [InlineData("get", "'200': { content: { image/png: {} } }", 10)]
     [InlineData("get", $"'200': {{ {Quote} }}, '206': {{ content: {{ application/json: {{}} }} }}", 0)]
     [InlineData("get", $"2XX: {{ {Quote} }}", 10)]
@@ -40,6 +43,7 @@ public sealed class CallCriteriaTest
     [InlineData("servers: [{ url: 'https://quotes.example.test' }, { url: /v1 }]", 2)]
     [InlineData("servers: [{ url: '{scheme}://quotes.example.test', variables: { scheme: { default: https } } }]", 5)]
     [InlineData("servers: [{ url: '{base}/v1', variables: { base: { default: '' } } }]", 0)]
+    [InlineData("servers: [{ url: 'https://{tenant}.example.test' }]", 0)]
     [InlineData("servers: []", 0)]
     [InlineData("tags: []", 0)]
     public void An_address_is_complete_or_not(string servers, int earned) =>
@@ -91,6 +95,8 @@ public sealed class CallCriteriaTest
     [InlineData($"'400': {{ {Problem} }}, '401': {{ description: Sign in }}", 10)]
     [InlineData($"'400': {{ {Error} }}, '500': {{ {Error} }}", 5)]
     [InlineData($"default: {{ {Error} }}", 5)]
+    [InlineData($"'500': {{ {Error} }}", 5)]
+    [InlineData($"'400': {{ {Error} }}, '500': {{ {Quote} }}", 0)]
     [InlineData($"'400': {{ {Error} }}, '404': {{ {Quote} }}", 0)]
     [InlineData($"'400': {{ {Error} }}, '404': {{ {Problem} }}", 0)]
     [InlineData("'400': { content: { application/json: { schema: { type: object } } } }", 0)]
@@ -110,6 +116,18 @@ public sealed class CallCriteriaTest
             """);
 
         Assert.Equal(new Points(5, 10), points);
+    }
+
+    [Fact]
+    public void An_error_of_several_media_types_follows_its_schema_once()
+    {
+        var points = PointsOn("stable-errors", """
+            /a: { get: { responses: { '400': { content: { application/json: { schema: { $ref: '#/components/schemas/Quote' } }, text/json: { schema: { $ref: '#/components/schemas/Quote' } }, application/xml: { schema: { $ref: '#/components/schemas/Quote' } } } } } } }
+              /b: { get: { responses: { '400': { content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } } } } }
+              /c: { get: { responses: { '400': { content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } } } } }
+            """);
+
+        Assert.Equal(new Points(3, 10), points);
     }
 
     [Theory]
@@ -150,6 +168,7 @@ public sealed class CallCriteriaTest
     [InlineData("security: [{}, { key: [] }]", "tags: []", 10)]
     [InlineData("security: []", "tags: []", 10)]
     [InlineData("tags: []", "tags: []", 0)]
+    [InlineData("tags: []", "security: []", 10)]
     [InlineData("security: [{ forgotten: [] }]", "tags: []", 0)]
     [InlineData("security: []", "security: [{ key: [] }]", 10)]
     public void An_access_is_told_or_not(string operation, string document, int earned) => Assert.Equal(
@@ -201,16 +220,48 @@ public sealed class CallCriteriaTest
         earned is { } points ? new Points(points, 5) : null,
         PointsOn("announced-end", $"/quotes: {{ get: {{ {deprecated}, responses: {{ {responses} }} }} }}"));
 
+    // The audit and the score read the same text, merge keys included: the 401 of a secured operation is asked.
+    [Fact]
+    public void An_access_a_merge_key_brings_makes_its_error_expected() => Assert.Equal(
+        new Points(0, 10),
+        PointsOn("declared-errors", "/quotes: { get: { <<: { security: [{ key: [] }] }, responses: { '204': {} } } }", schemes: Key));
+
+    // Each variable doubles the next one: thirty of them would make an address of a billion characters.
+    [Fact]
+    public void The_variables_of_an_address_are_replaced_once()
+    {
+        var variables = string.Join(", ", Enumerable.Range(0, 40).Select(index => $"v{index}: {{ default: '{{v{index + 1}}}{{v{index + 1}}}' }}"));
+
+        Assert.Equal(new Points(0, 5), PointsOn("complete-address", Operation("get", "'204': {}"), $"servers: [{{ url: 'https://{{v0}}', variables: {{ {variables} }} }}]"));
+    }
+
+    // One path item of many parameters behind many paths: the names are read once, not once for each path.
+    [Fact]
+    public void A_path_item_many_paths_share_is_read_in_little_memory()
+    {
+        var parameters = string.Join(", ", Enumerable.Range(0, 1000).Select(index => $"{{ name: p{index}, in: query, schema: {{ type: integer }} }}"));
+        var paths = string.Join("\n", Enumerable.Range(0, 2000).Select(index => $"  /p{index}: {{ $ref: '#/components/pathItems/Shared' }}"));
+        var contract = "openapi: 3.1.0\ninfo: { title: Quotes, version: '1' }\npaths:\n" + paths
+            + "\ncomponents: { pathItems: { Shared: { parameters: [" + parameters + "], post: { responses: { '201': {} } } } } }";
+
+        var operations = Assert.IsType<ContractToScore>(Reading().Read(contract, TestContext.Current.CancellationToken)).Use.Calls.Operations.All;
+
+        Assert.Equal(2000, operations.Count);
+        Assert.Single(operations.Select(operation => operation.Terms.Call.Input).Distinct(ReferenceEqualityComparer.Instance));
+    }
+
     [Fact]
     public void A_code_the_grid_does_not_hold_has_no_family() =>
         Assert.Equal((CriterionFamily.Recover, null), (ScoringGrid.FamilyOf("call-limit"), ScoringGrid.FamilyOf("retired")));
 
     private static string Operation(string method, string responses) => $"/quotes: {{ {method}: {{ responses: {{ {responses} }} }} }}";
 
+    private static OpenApiContractReadings Reading() => new(new ContractExpectedErrors(ContractAuditsModule.Outlines()));
+
     /// <summary>The points of a contract with these paths on a criterion, whoever it is counted for; none when it leaves the total.</summary>
     private static Points? PointsOn(string criterion, string paths, string document = "tags: []", string schemes = "")
     {
-        var contract = new OpenApiContractReadings(new ContractExpectedErrors(ContractAuditsModule.Outlines())).Read($$"""
+        var contract = Reading().Read($$"""
             openapi: 3.0.3
             info: { title: Quotes, version: "1" }
             {{document}}

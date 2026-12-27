@@ -23,8 +23,9 @@ internal sealed class OpenApiContractReadings(IContractExpectedErrors expected) 
         var document = new ContractDocument("contract", content);
         try
         {
-            var api = OpenApiContractReader.Parsed(document, ContractGuard.Guarded(document));
-            return expected.ExpectedErrors(content) is { } errors ? Read(api, errors, cancellationToken) : null;
+            var guarded = ContractGuard.Guarded(document);
+            var api = OpenApiContractReader.Parsed(document, guarded);
+            return expected.ExpectedErrors(guarded) is { } errors ? Read(api, errors, cancellationToken) : null;
         }
         catch (ContractNotSupportedException)
         {

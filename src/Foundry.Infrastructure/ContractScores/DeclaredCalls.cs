@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Foundry.Domain.ContractScores;
 using Foundry.Domain.SharedKernel;
 using Microsoft.OpenApi;
@@ -6,12 +7,31 @@ namespace Foundry.Infrastructure.ContractScores;
 
 /// <summary>
 /// How the operations of an OpenAPI contract are called and what they answer, a shared parameter, body or response read as if
-/// it were written in the operation. The errors each one is expected to declare are given, by operation.
+/// it were written in the operation. An operation several paths share is read once: a small contract may refer to a large path
+/// item thousands of times. The errors each operation is expected to declare are given, by operation.
 /// </summary>
-internal static class DeclaredCalls
+internal sealed partial class DeclaredCalls
 {
-    internal static ContractCalls Of(OpenApiDocument api, IReadOnlyDictionary<string, IReadOnlyList<string>> expectedErrors) =>
-        new(new ContractEntry(new ServerAddresses(Addresses(api)), DeclaredAccess.SchemesOf(api)), new CallableOperations([.. OperationsOf(api).Select(found => Operation(found, DeclaredAccess.Of(found.Operation, api), expectedErrors))]));
+    /// <summary>What is read of an address and of the value of a variable: far beyond a scheme and a host, never what a trapped contract makes of them.</summary>
+    private const int AddressLength = 300;
+
+    private readonly OpenApiDocument api;
+    private readonly IReadOnlyDictionary<string, IReadOnlyList<string>> expectedErrors;
+    private readonly Dictionary<OpenApiOperation, ReadOperation> read = new(ReferenceEqualityComparer.Instance);
+
+    private DeclaredCalls(OpenApiDocument api, IReadOnlyDictionary<string, IReadOnlyList<string>> expectedErrors)
+    {
+        this.api = api;
+        this.expectedErrors = expectedErrors;
+    }
+
+    internal static ContractCalls Of(OpenApiDocument api, IReadOnlyDictionary<string, IReadOnlyList<string>> expectedErrors)
+    {
+        var calls = new DeclaredCalls(api, expectedErrors);
+        return new ContractCalls(
+            new ContractEntry(new ServerAddresses(Addresses(api)), DeclaredAccess.SchemesOf(api)),
+            new CallableOperations([.. OperationsOf(api).Select(calls.Operation)]));
+    }
 
     /// <summary>The operations of a contract, each with its path.</summary>
     internal static IEnumerable<PathOperation> OperationsOf(OpenApiDocument api) =>
@@ -26,32 +46,58 @@ internal static class DeclaredCalls
         .. (api.Servers ?? [])
             .Concat(api.Paths.Values.SelectMany(item => item?.Servers ?? []))
             .Concat(OperationsOf(api).SelectMany(found => found.Operation.Servers ?? []))
+            .Distinct()
             .Select(Address)
             .Distinct(),
     ];
 
-    private static string Address(OpenApiServer? server) => (server?.Variables ?? new Dictionary<string, OpenApiServerVariable>())
-        .Aggregate(server?.Url ?? string.Empty, (address, variable) => address.Replace("{" + variable.Key + "}", variable.Value?.Default, StringComparison.Ordinal));
+    /// <summary>The address, each variable replaced once by its default value, whatever that value names; one without default stays as it is written.</summary>
+    private static string Address(OpenApiServer? server) => Variable().Replace(
+        Start(server?.Url ?? string.Empty),
+        variable => server?.Variables?.TryGetValue(variable.Groups[1].Value, out var declared) is true && declared?.Default is { } value ? Start(value) : variable.Value);
 
-    private static CallableOperation Operation(PathOperation found, OperationAccess access, IReadOnlyDictionary<string, IReadOnlyList<string>> expectedErrors)
+    private static string Start(string text) => text[..Math.Min(text.Length, AddressLength)];
+
+    private CallableOperation Operation(PathOperation found)
     {
-        var (path, item, method, operation) = found;
-        var parameters = (item.Parameters ?? []).Concat(operation.Parameters ?? []).Select(parameter => parameter?.Name).OfType<string>();
+        if (!read.TryGetValue(found.Operation, out var known))
+        {
+            known = Read(found);
+            read.Add(found.Operation, known);
+        }
+
         return new CallableOperation(
-            new OperationTerms(
-                new OperationCall(new OperationRoute(method, path), new OperationInput(operation.RequestBody is not null, [.. parameters])),
-                new OperationStanding(access, operation.Deprecated)),
-            new OperationAnswers(
-                new DeclaredAnswers([.. (operation.Responses ?? []).Where(response => response.Value is not null).Select(Answer)]),
-                expectedErrors.GetValueOrDefault(new OperationKey(method + " " + path).Value, [])));
+            new OperationTerms(new OperationCall(new OperationRoute(found.Method, found.Path), known.Input), known.Standing),
+            new OperationAnswers(known.Answers, expectedErrors.GetValueOrDefault(new OperationKey(found.Method + " " + found.Path).Value, [])));
+    }
+
+    private ReadOperation Read(PathOperation found)
+    {
+        var operation = found.Operation;
+        var parameters = (found.Item.Parameters ?? []).Concat(operation.Parameters ?? []).Select(parameter => parameter?.Name).OfType<string>();
+        return new ReadOperation(
+            new OperationInput(operation.RequestBody is not null, [.. parameters]),
+            new OperationStanding(DeclaredAccess.Of(operation, api), operation.Deprecated),
+            new DeclaredAnswers([.. (operation.Responses ?? []).Where(response => response.Value is not null).Select(Answer)]));
     }
 
     private static DeclaredAnswer Answer(KeyValuePair<string, IOpenApiResponse> response) => new(
         new AnswerStatus(response.Key),
-        new AnswerContent(new AnswerBody([.. MediaTypes.Of(response.Value).Select(Described)]), new AnswerSigns([.. response.Value.Headers?.Keys ?? []], response.Value.Links?.Count > 0)));
+        new AnswerContent(BodyOf(response.Value), new AnswerSigns([.. response.Value.Headers?.Keys ?? []], response.Value.Links?.Count > 0)));
+
+    /// <summary>The body of a response; one the contract refers to and does not hold may be anything, and nothing describes it.</summary>
+    private static AnswerBody BodyOf(IOpenApiResponse response) => response is OpenApiResponseReference { Target: null }
+        ? new AnswerBody([new DescribedBody(new MediaType("*/*"), null)])
+        : new AnswerBody([.. MediaTypes.Of(response).Select(Described)]);
 
     private static DescribedBody Described(KeyValuePair<string, IOpenApiMediaType> content) =>
-        new(new MediaType(content.Key), content.Value.Schema is { } schema ? new BodySchema((schema as OpenApiSchemaReference)?.Reference.Id) : null);
+        new(new MediaType(content.Key), DeclaredFields.SaysNothing(content.Value.Schema) ? null : new BodySchema((content.Value.Schema as OpenApiSchemaReference)?.Reference.Id));
+
+    [GeneratedRegex(@"\{([^{}]+)\}")]
+    private static partial Regex Variable();
+
+    /// <summary>What an operation declares, whatever the path that leads to it.</summary>
+    private sealed record ReadOperation(OperationInput Input, OperationStanding Standing, DeclaredAnswers Answers);
 }
 
 /// <summary>An operation where the contract declares it.</summary>

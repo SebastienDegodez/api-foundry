@@ -70,12 +70,12 @@ internal sealed class DeclaredFields
         }
     }
 
-    /// <summary>The fields of these contents. One that is not JSON (a file, a form) has no field to hide: without a schema, it is not counted.</summary>
+    /// <summary>The fields of these contents. One that is not JSON (a file, a form) has no field to hide: without a schema that says something, it is not counted.</summary>
     private void Contents(IEnumerable<KeyValuePair<string, IOpenApiMediaType>> contents)
     {
         foreach (var (name, content) in contents)
         {
-            hiddenContents += content.Schema is null && new MediaType(name).IsJson() ? 1 : 0;
+            hiddenContents += SaysNothing(content.Schema) && new MediaType(name).IsJson() ? 1 : 0;
             Schema(content.Schema);
         }
     }
@@ -114,6 +114,10 @@ internal sealed class DeclaredFields
     private static FieldSchema Read(IOpenApiSchema? schema, int depth) => new(
         new SchemaKeywords(TypeOf(schema?.Type), Keywords(schema).ToHashSet()),
         schema?.Items is { } items && depth > 0 ? Read(items, depth - 1) : null);
+
+    /// <summary>Whether a schema tells nothing of what it describes: none, an empty one, as the generators write it, or a reference to nothing.</summary>
+    internal static bool SaysNothing(IOpenApiSchema? schema) => schema is null or OpenApiSchemaReference { Target: null }
+        || (schema.Type is null && schema.Items is null && !Keywords(schema).Any());
 
     /// <summary>Its one type, <c>null</c> aside; none for a schema that gives none, or several.</summary>
     private static string? TypeOf(JsonSchemaType? type) => (type & ~JsonSchemaType.Null) switch

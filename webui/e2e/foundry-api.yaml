@@ -2204,6 +2204,7 @@ paths:
                       "ui.rights.withdrawFrom": "Withdraw the role of {0}",
                       "ui.rights.withoutRole": "Counts if one of their groups has a role",
                       "ui.rights.yes": "Yes",
+                      "ui.score.absent": "A criterion with nothing to judge in this contract is not listed and does not count.",
                       "ui.score.agents": "Agents: {0} / {1}",
                       "ui.score.building": "Each point comes from a check of the contract, without AI. The status these points lead to is not given yet.",
                       "ui.score.criteria": "Points of each criterion",

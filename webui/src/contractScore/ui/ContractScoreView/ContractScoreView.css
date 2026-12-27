@@ -35,9 +35,13 @@
     font-weight: 700;
   }
   .scored,
-  .building {
+  .building,
+  .absent {
     margin: 0 0 0.5em;
     color: var(--muted);
     font-size: 0.9em;
+  }
+  .absent {
+    margin-top: 0.8em;
   }
 }

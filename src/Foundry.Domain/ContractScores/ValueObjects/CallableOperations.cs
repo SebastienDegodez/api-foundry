@@ -87,9 +87,7 @@ public sealed record CallableOperations(IReadOnlyList<CallableOperation> All)
     /// <summary>The schema most errors follow, none when no error names a shared one.</summary>
     private string? SharedErrorSchema() =>
         All.SelectMany(operation => operation.Declared().ErrorBodies())
-            .SelectMany(error => error.Descriptions)
-            .Select(body => body.Schema?.Name)
-            .OfType<string>()
+            .SelectMany(error => error.SharedSchemas())
             .CountBy(name => name)
             .OrderByDescending(used => used.Value)
             .Select(used => used.Key)

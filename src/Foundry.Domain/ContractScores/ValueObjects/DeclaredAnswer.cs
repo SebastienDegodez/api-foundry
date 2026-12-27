@@ -43,11 +43,14 @@ public sealed record AnswerBody(IReadOnlyList<DescribedBody> Descriptions)
     /// <summary>Whether it can be read in the standard format of the errors.</summary>
     internal bool IsStandard() => Descriptions.Any(body => body.Type.IsProblem());
 
+    /// <summary>The shared schemas it names, each once however many media types it takes.</summary>
+    internal IEnumerable<string> SharedSchemas() => Descriptions.Select(body => body.Schema?.Name).OfType<string>().Distinct();
+
     /// <summary>Whether it has this shared schema, whatever its media type.</summary>
     internal bool Follows(string? schema) => schema is not null && Descriptions.All(body => body.Schema?.Name == schema);
 }
 
-/// <summary>A media type of a body, and its schema, none when it declares none.</summary>
+/// <summary>A media type of a body, and its schema, none when it declares none or one that says nothing.</summary>
 public sealed record DescribedBody(MediaType Type, BodySchema? Schema);
 
 /// <summary>The schema of a body: its name among the schemas the contract shares, none for one written in place.</summary>

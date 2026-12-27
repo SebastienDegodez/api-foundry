@@ -11,15 +11,15 @@ internal static class DeclaredAccess
 
     /// <summary>
     /// The requirements of the operation, else those of the document. They tell its access when each scheme they name is
-    /// declared; an operation that writes an empty list says it is public, a contract that writes nothing says nothing.
+    /// declared; an empty list says that the operation is public, a contract that writes nothing says nothing.
     /// </summary>
     internal static OperationAccess Of(OpenApiOperation operation, OpenApiDocument api)
     {
-        var required = operation.Security ?? api.Security ?? [];
-        var schemes = required.SelectMany(requirement => requirement).ToList();
+        var required = operation.Security ?? api.Security;
+        var schemes = (required ?? []).SelectMany(requirement => requirement).ToList();
         var protectedByOAuth = schemes.Where(scheme => scheme.Key.Type is SecuritySchemeType.OAuth2 or SecuritySchemeType.OpenIdConnect).ToList();
         return new OperationAccess(
-            operation.Security is [] || (required.Count > 0 && schemes.TrueForAll(scheme => scheme.Key.Target is not null)),
+            required is not null && schemes.TrueForAll(scheme => scheme.Key.Target is not null),
             protectedByOAuth.Count > 0 ? [.. protectedByOAuth.SelectMany(scheme => scheme.Value)] : null);
     }
 

@@ -33,6 +33,7 @@ Trigger: the end of each pass of the catalogue, before the SDK repositories foll
 | Trigger | Command | `ScoreContracts` | `PassId` |
 | Reads | Port | `IScorableContracts` | the APIs with an OpenAPI contract the last pass kept, and the text of each, from the published `IKeptContracts` of the catalogue |
 | Reads | Gateway | `IContractReadingsGateway` | the text as `ContractToScore`: its words (`ContractWording`), its exchanges (`ContractExchanges`) and its calls (`ContractCalls`); none when it cannot be read |
+| Reads | Port | `IContractExpectedErrors` | the errors each operation is expected to declare, published by Contract governance |
 | Decides | Domain service | `ScoringGrid.Score` | `ContractScore`: for each audience, the `Points` of each criterion that applies |
 | State change | Gateway | `IScoreStoreGateway.Write` | `KeptScore`: the version, the print of the text, the version of the grid, the date and the points |
 

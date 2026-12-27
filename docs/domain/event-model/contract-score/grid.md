@@ -76,22 +76,22 @@ choice: no study found compares all these criteria.
 
 | Criterion | Check |
 | --- | --- |
-| `permitted-values` | share of the fields and parameters with a precise schema: an `enum`, a `const`, a composition, a number or a boolean; a text with a `format`, a `pattern` or a `maxLength`; an object with its properties, or what its other values are; a list of a precise schema. A JSON content without schema counts as one more field, not precise, once where it is declared |
+| `permitted-values` | share of the fields and parameters with a precise schema: an `enum`, a `const`, a composition, a number or a boolean; a text with a `format`, a `pattern` or a `maxLength`; an object with its properties, or what its other values are; a list of a precise schema. A JSON content without schema, or with an empty one, counts as one more field, not precise, once where it is declared |
 | `described-fields` | share of the fields and parameters with a description that is not blank, their own, else that of their schema |
 | `described-operations` | share of the operations whose summary, else description, is not blank and is no other operation's, whatever its case and its punctuation |
 | `conforming-examples` | share of the contents of the requests and of the responses that give at least one example, all accepted by the schema, formats included |
 | `unique-identifiers` | share of the operations with an `operationId` no other has |
 | `presentation` | the description of the API is not blank |
-| `described-success` | share of the operations with a success response (2xx) whose JSON contents all have a schema. A success may have no content, except the `200` of a GET |
-| `complete-address` | share of the declared addresses that start with `http://` or `https://`, their variables replaced by their default value; a contract without server earns nothing |
+| `described-success` | share of the operations with a success response (2xx) whose JSON contents all have a schema that says something: an empty one, or a reference to nothing, does not. A success may have no content, except the `200` of a GET |
+| `complete-address` | share of the declared addresses that start with `http://` or `https://`, each variable replaced by its default value; one without default makes the address incomplete; a contract without server earns nothing |
 | `methods-as-defined` | share of the operations that are not a GET, a HEAD or a DELETE with a request body |
 | `paths-without-verb` | share of the operations whose path has no segment starting with the word `get`, `create`, `update` or `delete` (`/getClaim`, `/create-claim`, not `/updates`) |
 | `declared-errors` | share of the operations that declare each error expected of them, as is or as its range (`4XX`); one without any leaves the count: `400` for a request body with constraints, `401` for a secured operation, `403` when a right is named, `404` when the path names a resource. The definition is that of the [audit](../contract-audit/README.md), whatever the rules a team chose |
-| `stable-errors` | for each operation, all the points when each of its errors with a content can be read as `application/problem+json`, half of them when they all follow the named schema most errors of the contract follow, none otherwise, nor when no error has a content |
+| `stable-errors` | for each operation, all the points when each of its errors with a content can be read as `application/problem+json`, half of them when they all follow the named schema most errors of the contract follow, whatever their media types, none otherwise, nor when no error has a content |
 | `idempotent-creations` | share of the POST answering `201` or `202` with a parameter whose name contains `idempoten`: the exact name is a draft, so it is not imposed |
 | `call-limit` | share of the POST, PUT, PATCH and DELETE that declare `429`, as is or as its range |
 | `followed-work` | share of the `202` responses with a `Location` header or an OpenAPI link |
-| `declared-access` | share of the operations whose security requirement, their own or that of the document, names only declared schemes, or that write `security: []` to say they are public. A contract that writes nothing tells nothing |
+| `declared-access` | share of the operations whose security requirement, their own or that of the document, names only declared schemes, or is an empty list (`security: []`), which says that the operation is public. A contract that writes nothing tells nothing |
 | `safe-access` | share of the declared security schemes without `password` nor `implicit` flow, and without a key in the query |
 | `precise-rights` | share of the operations under OAuth 2.0 or OpenID Connect that name at least one scope |
 | `encrypted-calls` | share of the complete addresses in `https`, or on the machine of the caller (`localhost`, `127.0.0.1`, `[::1]`) |
