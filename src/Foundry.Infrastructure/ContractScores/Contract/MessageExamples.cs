@@ -14,10 +14,11 @@ namespace Foundry.Infrastructure.ContractScores.Contract;
 internal sealed class MessageExamples
 {
     /// <summary>
-    /// The characters of the schemas built and of the examples judged for one contract: ten times those of the longest one, since
+    /// The characters of the schemas built and of the examples judged for one contract: six times those of the longest one, since
     /// each schema is built with all it refers to and the messages of an honest contract share their models.
+    /// More would let a hostile one hold a pass for tens of seconds.
     /// </summary>
-    private const long Characters = 10L * ReadingLimits.Characters;
+    private const long Characters = 6L * ReadingLimits.Characters;
 
     private readonly EventDocument document;
     private readonly CancellationToken cancellationToken;
