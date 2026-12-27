@@ -12,7 +12,7 @@
     font-size: 0.85em;
     margin: 0 0 0.5em;
   }
-  .not-yet {
+  .opens {
     font-size: 0.85em;
     border-left: 3px solid var(--line);
     padding-left: 0.6em;

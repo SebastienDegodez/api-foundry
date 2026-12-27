@@ -45,9 +45,24 @@ internal sealed class AzureDevOpsApi
     public Task<AzureDevOpsAnswer> PatchAsync(string path, JsonNode body, CancellationToken cancellation) =>
         SendAsync(HttpMethod.Patch, path, body, cancellation);
 
+    /// <summary>The very bytes of a file (<c>Accept: application/octet-stream</c>), with an answer that tells how the read went and has no body.</summary>
+    public async Task<(AzureDevOpsAnswer Answer, byte[] Bytes)> GetBytesAsync(string path, CancellationToken cancellation)
+    {
+        using var request = Request(HttpMethod.Get, path, null, "application/octet-stream");
+        try
+        {
+            var (status, bytes) = await http.SendForBytesAsync(request, cancellation).ConfigureAwait(false);
+            return (new AzureDevOpsAnswer(status, JsonTree.Missing), bytes);
+        }
+        catch (Exception unreachable) when (ForgeHttp.Unanswered(unreachable) && !cancellation.IsCancellationRequested)
+        {
+            throw new AzureDevOpsUnreachableException(unreachable);
+        }
+    }
+
     private async Task<AzureDevOpsAnswer> SendAsync(HttpMethod method, string path, JsonNode? body, CancellationToken cancellation)
     {
-        using var request = Request(method, path, body);
+        using var request = Request(method, path, body, "application/json");
         try
         {
             var (status, text, _) = await http.SendAsync(request, cancellation).ConfigureAwait(false);
@@ -59,15 +74,17 @@ internal sealed class AzureDevOpsApi
         }
     }
 
-    private HttpRequestMessage Request(HttpMethod method, string path, JsonNode? body)
+    private HttpRequestMessage Request(HttpMethod method, string path, JsonNode? body, string accepted)
     {
         var separator = path.Contains('?', StringComparison.Ordinal) ? "&" : "?";
-        return ForgeHttp.Request(method, @base + path + separator + Version, Headers(), body);
+        // A part of the API still in preview is asked by a version of its own.
+        var versioned = path.Contains("api-version=", StringComparison.Ordinal) ? path : path + separator + Version;
+        return ForgeHttp.Request(method, @base + versioned, Headers(accepted), body);
     }
 
-    private KeyValuePair<string, string>[] Headers() =>
+    private KeyValuePair<string, string>[] Headers(string accepted) =>
     [
-        new("Accept", "application/json"),
+        new("Accept", accepted),
         new("Authorization", token.Authorization()),
         new("X-TFS-FedAuthRedirect", "Suppress"),
     ];

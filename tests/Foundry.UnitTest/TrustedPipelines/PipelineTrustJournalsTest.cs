@@ -68,6 +68,18 @@ public sealed class PipelineTrustJournalsTest : IDisposable
         Assert.Equal("payments-team/docs", Assert.Single((await JournalOf("file").ReadAsync(Stop)).InForce()).Access.Repository.Value);
     }
 
+    // The SDK repository of an API on Azure DevOps is named by three texts, and its revocation is read again as such.
+    [Theory]
+    [InlineData("file")]
+    [InlineData("sqlite")]
+    public async Task The_decision_on_a_repository_of_Azure_DevOps_is_read_again(string kind)
+    {
+        var sdk = Docs with { Repository = new RepositoryName(Forge.AzureDevOps, "contoso/payments/acme-payments-sdk-dotnet") };
+        await JournalOf(kind).RecordAsync(NewId(), _ => new PipelineDecision(new PipelineChange(sdk, null), By("Thomas", 15)), Stop);
+
+        Assert.Equal([new(new PipelineChange(sdk, null), By("Thomas", 15))], (await JournalOf(kind).ReadAsync(Stop)).Journal());
+    }
+
     // Whole, but for one thing each: a revocation skipped would trust its pipeline again.
     [Theory]
     [InlineData(Whole, "{ torn")]

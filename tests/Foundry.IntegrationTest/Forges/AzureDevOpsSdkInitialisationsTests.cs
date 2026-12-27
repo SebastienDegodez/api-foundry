@@ -11,7 +11,7 @@ namespace Foundry.IntegrationTest.Forges;
 /// The initialisation of an SDK repository on Azure DevOps (EP-007), against Azure DevOps simulated by a real Microcks in a
 /// container (<see cref="AzureDevOpsSimulation"/>, PRD §11 Tests), whose dispatchers check every write: the branch at the head of
 /// the default branch, one push of one commit titled as the pull request, the pipeline of <c>azure-pipelines.yml</c> found or
-/// created then run on that branch, and the pull request last. The number of calls says which writes were made: none after the
+/// created then run on that branch, the one of <c>azure-pipelines-regenerate.yml</c> found or created without a run, and the pull request last. The number of calls says which writes were made: none after the
 /// one that failed, so the repository stays to initialise and the next click starts again from the branch.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
@@ -32,6 +32,7 @@ public sealed class AzureDevOpsSdkInitialisationsTests(SharedInfrastructure infr
         Assert.Null(reading.OpenPullRequest);
     }
 
+    // Two are active from the branch, one for each target: the pipeline updates the one to the default branch, listed second here.
     [Fact]
     public async Task The_regeneration_in_review_is_the_pull_request_open_from_its_branch_with_the_manifest_of_that_branch()
     {
@@ -41,6 +42,7 @@ public sealed class AzureDevOpsSdkInitialisationsTests(SharedInfrastructure infr
         Assert.Contains("\"contract\": \"2.4.0\"", regeneration.Manifest, StringComparison.Ordinal);
     }
 
+    // A fork may open one from a branch of the same name: it is not the pipeline's.
     [Fact]
     public async Task No_regeneration_is_in_review_while_no_pull_request_is_open_from_its_branch() =>
         Assert.Null(await Forge().RegenerationAsync(Named("acme-payments-sdk-dotnet"), Manifest, Regeneration, TestContext.Current.CancellationToken));
@@ -60,30 +62,30 @@ public sealed class AzureDevOpsSdkInitialisationsTests(SharedInfrastructure infr
         Assert.Null(await Forge(AzureDevOpsSimulation.ExpiredToken).ReadAsync(Named("acme-payments-sdk-dotnet"), Manifest, Branch, TestContext.Current.CancellationToken));
     }
 
-    // repository, branch absent, main, branch created, files held, push, pipeline absent, pipeline created, run, pull request
+    // repository, branch absent, main, branch created, files held, push, pipeline absent, pipeline created, run, regeneration absent, regeneration created, pull request
     [Fact]
     public async Task The_first_code_is_pushed_its_pipeline_created_and_run_then_the_pull_request_opened() =>
-        Assert.Equal(10, await CallsOfAsync(() => Open("acme-payments-sdk-dotnet")));
+        Assert.Equal(12, await CallsOfAsync(() => Open("acme-payments-sdk-dotnet")));
 
-    // repository, branch absent, main absent, first commit, branch created, files held, push, pipeline found, run, pull request
+    // repository, branch absent, main absent, first commit, branch created, files held, push, pipeline found, run, regeneration found, pull request
     [Fact]
     public async Task A_repository_without_a_commit_gets_its_README_first() =>
-        Assert.Equal(10, await CallsOfAsync(() => Open("acme-payments-sdk-empty")));
+        Assert.Equal(11, await CallsOfAsync(() => Open("acme-payments-sdk-empty")));
 
     // repository, branch, pull request active: no write
     [Fact]
     public async Task A_branch_open_in_a_pull_request_stops_the_writes() =>
         Assert.Equal(3, await CallsOfAsync(() => Open("acme-payments-sdk-open")));
 
-    // repository, branch, no pull request, main, branch moved, files held, push, pipeline found, run, pull request
+    // repository, branch, no pull request, main, branch moved, files held, push, pipeline found, run, regeneration found, pull request
     [Fact]
     public async Task A_branch_left_from_an_earlier_try_is_moved_back_to_the_head_of_the_default_branch() =>
-        Assert.Equal(10, await CallsOfAsync(() => Open("acme-payments-sdk-left")));
+        Assert.Equal(11, await CallsOfAsync(() => Open("acme-payments-sdk-left")));
 
     // the same without a move: the branch is at the head of the default branch already
     [Fact]
     public async Task A_branch_already_at_the_head_of_the_default_branch_is_not_moved() =>
-        Assert.Equal(9, await CallsOfAsync(() => Open("acme-payments-sdk-retried")));
+        Assert.Equal(10, await CallsOfAsync(() => Open("acme-payments-sdk-retried")));
 
     [Fact]
     public async Task A_pull_request_another_click_opened_meanwhile_is_the_one_kept() => await Open("acme-payments-sdk-raced");
@@ -105,10 +107,10 @@ public sealed class AzureDevOpsSdkInitialisationsTests(SharedInfrastructure infr
         Assert.Equal(calls, await CallsOfAsync(async () =>
             Assert.Equal(Named(repository), (await Assert.ThrowsAsync<SdkInitialisationOvertakenException>(() => Open(repository))).Repository)));
 
-    // repository, branch absent, main, branch created, files held, push, pipeline absent, creation refused, pipeline found, run, pull request
+    // repository, branch absent, main, branch created, files held, push, pipeline absent, creation refused, pipeline found, run, regeneration found, pull request
     [Fact]
     public async Task A_pipeline_another_click_created_meanwhile_is_the_one_run() =>
-        Assert.Equal(11, await CallsOfAsync(() => Open("acme-payments-sdk-twin")));
+        Assert.Equal(12, await CallsOfAsync(() => Open("acme-payments-sdk-twin")));
 
     // AC-02: without a pipeline that runs, no pull request is opened.
     [Theory]

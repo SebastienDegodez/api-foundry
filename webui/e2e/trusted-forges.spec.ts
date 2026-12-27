@@ -20,7 +20,7 @@ const declare = async (page: Page, identifier: string) => {
 test('AC-01, AC-04: Thomas declares contoso, reads its issuer and the journal, then withdraws it', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Instance' }).click();
-  await expect(zone(page)).toContainText('For now, declaring an organisation opens nothing');
+  await expect(zone(page)).toContainText('Declaring an organisation opens no contract by itself');
   const sent = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/api/admin/trusted-forges'));
   await declare(page, CONTOSO);
   expect((await sent).postDataJSON()).toEqual({ name: 'contoso', organisation: CONTOSO });

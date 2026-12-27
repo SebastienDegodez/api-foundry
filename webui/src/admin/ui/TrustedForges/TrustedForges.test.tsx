@@ -65,9 +65,9 @@ describe('the zone « Forges de confiance » of the Administration (EP-007)', ()
     expect(document.activeElement).toBe(zone().getByRole('heading', { name: 'Forges de confiance' }));
   });
 
-  it('says that declaring opens nothing yet, and where the identifier is read', async () => {
+  it('says that declaring opens no contract by itself, and to which pipeline, and where the identifier is read', async () => {
     await mount(foundry());
-    expect(zone().getByText(/^Pour l'instant, déclarer une organisation n'ouvre rien : Foundry n'accepte pas encore les jetons des pipelines Azure DevOps\./)).toBeTruthy();
+    expect(zone().getByText(/^Déclarer une organisation n'ouvre aucun contrat à elle seule\. Elle permet de reconnaître un pipeline : celui d'un dépôt SDK donné à Foundry/)).toBeTruthy();
     expect(zone().getByRole('textbox', { name: 'Identifiant de l\'organisation', description: /Microsoft Entra ID.*_apis\/connectionData/ })).toBeTruthy();
   });
 

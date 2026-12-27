@@ -188,10 +188,10 @@ adminGroup: foundry-admins
 hostOrigins: []
 
 # Address of Foundry as the CI of the SDK repositories and the trusted pipelines
-# call it (EP-007), for instance https://foundry.example.com: the audience their
-# OIDC tokens must name, written in the workflow of the repositories Foundry
-# initialises. Empty: no CI reads a contract, so no SDK repository regenerates
-# itself.
+# call it (EP-007), for instance https://foundry.example.com: the audience the
+# OIDC tokens of GitHub must name, written in the workflow or the pipeline of the
+# repositories Foundry initialises. Empty: no workflow of GitHub reads a contract,
+# and a pipeline of Azure DevOps waits for the address in its own file.
 publicUrl: ""
 
 # Address of the web page that reviews a breaking change (E1.20); a pull request

@@ -5207,6 +5207,86 @@ paths:
           description: "Error answered by the host"
       tags:
         - "access"
+  /api/portal/apis/{name}/trusted-pipelines/{organization}/{project}/{repository}:
+    delete:
+      operationId: "TrustedPipelineResource_revokeOnAzureDevOps"
+      description: "EP-007 (principle 7): the same persons revoke the pipeline of an SDK repository on Azure DevOps, named by its organisation, its project and its repository, as that of a repository on GitHub. It is trusted again once an administrator of the instance gives the repository to Foundry again. Answered with the pipelines of the API as they now are. 404 PipelineNotAuthorised for one that is not trusted with this API, or no longer is."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "organization"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "project"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "repository"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrustedPipelines"
+        "400":
+          description: "RepositoryLocationInvalid"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["RepositoryLocationInvalid"]
+        "403":
+          description: "ApiManagementMissing, NotAnInternalUser, PipelinesReserved, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiManagementMissing", "NotAnInternalUser", "PipelinesReserved", "WebSignInRequired"]
+        "404":
+          description: "PipelineNotAuthorised"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PipelineNotAuthorised"]
+        "503":
+          description: "TrustedPipelinesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TrustedPipelinesUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
   /api/portal/apis/{name}/pipeline-contract:
     get:
       operationId: "TrustedPipelineResource_contract"

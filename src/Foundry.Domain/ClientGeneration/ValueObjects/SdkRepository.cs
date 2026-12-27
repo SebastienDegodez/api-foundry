@@ -23,12 +23,6 @@ public sealed record SdkRepository(SdkTarget Target, GivenRepository Given)
     /// <summary>The same repository, given by them.</summary>
     public SdkRepository GivenBy(SdkGift? gift) => this with { Given = Given with { Gift = gift } };
 
-    /// <summary>
-    /// Whether its own CI regenerates its client when a new contract is in force: on GitHub alone for now, so that Foundry
-    /// follows no contract for the others.
-    /// </summary>
-    public bool RegeneratesItself => Repository.Forge == Forge.GitHub;
-
     /// <summary>Whether this repository is the one of that API in that language.</summary>
     public bool Serves(SdkTarget target) => Target == target;
 

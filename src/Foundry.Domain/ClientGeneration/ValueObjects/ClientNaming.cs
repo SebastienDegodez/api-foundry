@@ -15,7 +15,7 @@ internal abstract record ClientNaming
         [ClientLanguage.Java] = () => new JavaClientNaming(),
     };
 
-    /// <summary>The naming of this language; a language without one is refused, never named as another.</summary>
+    /// <summary>The naming of this language, built alone; a language without one is refused, never named as another.</summary>
     public static ClientNaming Of(ClientLanguage language) => Namings[language]();
 
     /// <summary>The folder of the clients of that language in the repository, relative to its root.</summary>

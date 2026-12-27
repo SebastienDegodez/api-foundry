@@ -16,8 +16,8 @@ namespace Foundry.Infrastructure.AzureDevOps;
 /// commit of a repository that has none (a README of one line on its default branch, which the pull request rewrites); the
 /// branch of the initialisation at the head of the default branch, moved back there when it is left from an earlier try or from a
 /// pull request closed without a merge; one push of one commit of every file, titled as the pull request; the pipeline of
-/// <c>azure-pipelines.yml</c>, found or created, then run on the branch (<see cref="AzureDevOpsSdkPipelines"/>); the pull request
-/// last. A write is never made twice: whatever fails before the pull request, the repository is still to initialise, and asking
+/// <c>azure-pipelines.yml</c>, found or created, then run on the branch (<see cref="AzureDevOpsSdkPipelines"/>), and the one that
+/// regenerates the client, found or created without a run; the pull request last. A write is never made twice: whatever fails before the pull request, the repository is still to initialise, and asking
 /// again starts from the branch. A branch already open in a pull request, which another click opened meanwhile, stops the writes;
 /// one that changes while it is written, most often by another click, is <see cref="SdkInitialisationOvertakenException"/>.
 /// A write Azure DevOps forbids is <see cref="SdkRepositoryRightMissingException"/>, naming the right it needs; any other answer,
@@ -73,12 +73,16 @@ internal sealed class AzureDevOpsSdkInitialisations(AzureDevOpsApi api) : ISdkRe
         return item.Is(404) ? null : AzureDevOpsSdkRepository.Granted(item, AzureDevOpsRight.ReadCode).Path("content").AsText();
     }
 
-    /// <summary>The address of the pull request active from this branch; none.</summary>
+    /// <summary>
+    /// The address of the pull request active from this branch of this repository, never from a branch of the same name in a fork; none.
+    /// Several may be, one for each target: the one to the default branch, as the pipeline of the regeneration takes it.
+    /// </summary>
     private static async Task<Uri?> OpenFromAsync(AzureDevOpsApi api, AzureDevOpsSdkRepository repository, BranchName branch, CancellationToken cancellation)
     {
         var listed = await api.GetAsync(repository.Path + "/pullrequests?searchCriteria.sourceRefName=" + Uri.EscapeDataString(AzureDevOpsSdkRepository.Heads + branch.Value)
-            + "&searchCriteria.status=active", cancellation).ConfigureAwait(false);
+            + "&searchCriteria.sourceRepositoryId=" + repository.Id + "&searchCriteria.status=active", cancellation).ConfigureAwait(false);
         return AzureDevOpsSdkRepository.Granted(listed, AzureDevOpsRight.ReadCode).Path("value").Elements()
+            .OrderByDescending(active => active.Path("targetRefName").AsText(string.Empty) == repository.DefaultBranch)
             .Select(active => new Uri(repository.Web + "/pullrequest/" + active.Path("pullRequestId").AsText()))
             .FirstOrDefault();
     }
@@ -116,7 +120,9 @@ internal sealed class AzureDevOpsSdkInitialisations(AzureDevOpsApi api) : ISdkRe
 
             var held = await HeldAtAsync(main, cancellation).ConfigureAwait(false);
             await PushAsync(Branch, main, [.. PullRequest.Files.Select(file => Change(file, held.Contains("/" + file.Path)))], cancellation).ConfigureAwait(false);
-            var run = await pipelines.RunAsync(Branch, cancellation).ConfigureAwait(false);
+            var run = await pipelines.RunAsync(SdkPipelineFile.Checks, Branch, new Dictionary<string, string>(), cancellation).ConfigureAwait(false);
+            // Created, not run: its nightly check starts by itself once its file is merged, even if every start of Foundry is lost.
+            await pipelines.RequireAsync(SdkPipelineFile.Regeneration, cancellation).ConfigureAwait(false);
             var opened = await Api.PostAsync(Repository.Path + "/pullrequests", new JsonObject
             {
                 ["sourceRefName"] = Branch,

@@ -74,10 +74,40 @@ public sealed class ImporterRepositoriesTests
     [InlineData("https://api.github.com/repos/payments/order-api/contents/")]
     [InlineData("https://api.github.com/repos/payments/order-api/git/blobs/openapi.yaml")]
     [InlineData("https://github.com/payments/order-api/raw/main/../../../../x/y/raw/main/%2e%2e/openapi.yaml")]
-    [InlineData("https://dev.azure.com/contoso/Payments/_git/order-api?path=/openapi.yaml&version=GBmain")]
+    [InlineData("https://dev.azure.com/contoso/Payments/_git/order-api")]
+    [InlineData("https://dev.azure.com/contoso/Payments/_git/order-api?path=/&version=GBmain")]
+    [InlineData("https://dev.azure.com/contoso/Payments/_git/order-api?path=/apis/../openapi.yaml")]
+    [InlineData("https://dev.azure.com/contoso/Payments/_git/order-api?path=/./openapi.yaml")]
+    [InlineData("https://dev.azure.com/contoso/Payments/_git/order-api?path=/apis%5Copenapi.yaml")]
+    [InlineData("https://dev.azure.com/contoso/Payments/_git/order-api?path=/apis//openapi.yaml")]
+    [InlineData("https://dev.azure.com/contoso/Payments%20Team/_git/order-api?path=/openapi.yaml")]
     [InlineData("https://gitlab.com/payments/order-api/raw/main/openapi.yaml")]
     [InlineData("not a url")]
     public void Names_no_file(string url) => Assert.Null(GitHubCom.FileOf(url));
+
+    // EP-007: a tag keeps its kind, which Azure DevOps asks apart; a branch and a commit are told by their text.
+    [Theory]
+    [InlineData("_git/order-api?path=/openapi.yaml", "openapi.yaml", null)]
+    [InlineData("_git/order-api?path=/apis/openapi.yaml&version=GBmain", "apis/openapi.yaml", "main")]
+    [InlineData("_git/order-api?path=%2Fapis%2Fopen%20api.yaml&version=GBfeature%2Fv2", "apis/open api.yaml", "feature/v2")]
+    [InlineData("_git/order-api?path=/openapi.yaml&version=GTv2.4.0", "openapi.yaml", "refs/tags/v2.4.0")]
+    [InlineData("_git/order-api?path=/openapi.yaml&version=GC3f9c2d1", "openapi.yaml", "3f9c2d1")]
+    [InlineData("_git/order-api?path=/openapi.yaml&version=main", "openapi.yaml", "main")]
+    [InlineData("_apis/git/repositories/order-api/items?path=/openapi.yaml&versionDescriptor.version=GBmain&api-version=7.1", "openapi.yaml", "GBmain")]
+    [InlineData("_git/order-api?path=/openapi.yaml&version=GC3F9C2D1", "openapi.yaml", "3f9c2d1")]
+    [InlineData("_apis/git/repositories/order-api/items?path=/openapi.yaml&versionDescriptor.versionType=commit&versionDescriptor.version=3F9C2D1", "openapi.yaml", "3f9c2d1")]
+    [InlineData("_git/order-api?path=/openapi.yaml&version=GBRelease", "openapi.yaml", "Release")]
+    [InlineData("_apis/git/repositories/order-api/items?path=/openapi.yaml&versionDescriptor.versionType=tag&versionDescriptor.version=v2", "openapi.yaml", "refs/tags/v2")]
+    [InlineData("_apis/git/repositories/order-api/items?path=/openapi.yaml&versionDescriptor.versionType=branch&versionDescriptor.version=main", "openapi.yaml", "main")]
+    [InlineData("_apis/git/repositories/order-api/items?path=/openapi.yaml&versionDescriptor%5BversionType%5D=tag&versionDescriptor%5Bversion%5D=v2", "openapi.yaml", "refs/tags/v2")]
+    [InlineData("_apis/git/repositories/order-api/items?path=/openapi.yaml&versionDescriptor[version]=main", "openapi.yaml", "main")]
+    public void Reads_the_file_and_the_revision_of_an_Azure_DevOps_file(string address, string path, string? revision)
+    {
+        var file = GitHubCom.FileOf("https://dev.azure.com/contoso/Payments/" + address);
+
+        Assert.Equal((path, revision), (file?.Path, file?.Revision));
+        Assert.Equal(new RepositoryName(Forge.AzureDevOps, "contoso/Payments/order-api"), file?.Repository);
+    }
 
     [Theory]
     [InlineData("https://dev.azure.com/contoso/Payments/_apis/git/repositories/order-api/items?path=/openapi.yaml&versionDescriptor.version=main&api-version=7.1", "contoso/Payments/order-api")]

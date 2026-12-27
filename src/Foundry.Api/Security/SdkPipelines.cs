@@ -17,7 +17,8 @@ namespace Foundry.Api.Security;
 /// issuer publishes (RS256 alone; <see cref="IssuerKeys"/>, which reads them again for a key not known yet), the issuer, the audience,
 /// the public address of Foundry, and its time; keys that cannot be read are a temporary failure
 /// (<see cref="IdentityProviderUnavailableException"/>), never an acceptance. It keeps of the token the repository, its name, the reference
-/// and the event, which the use cases decide on (<c>SdkContractReaders</c>, <c>ReadPipelineContractUseCase</c>). No default scheme leads to it: only the routes
+/// and the event, which the use cases decide on (<c>SdkContractReaders</c>, <c>ReadPipelineContractUseCase</c>). The token of a pipeline of Azure DevOps has its own scheme
+/// (<see cref="AzureDevOpsPipelineHandler"/>). No default scheme leads to either: only the routes
 /// of <see cref="Policy"/> look at such a token, every other one answers 401.
 /// </summary>
 internal static class SdkPipelines
@@ -49,22 +50,36 @@ internal static class SdkPipelines
             authentication.Services.AddOptions<JwtBearerOptions>(Scheme).Configure<TimeProvider>((options, clock) => Check(options, signed.Issuer, signed.Audience, clock));
         }
 
+        var organisations = ForgesModule.AzureDevOpsPipelinesIssuerOf(configuration) + "/";
+        authentication.AddScheme<AuthenticationSchemeOptions, AzureDevOpsPipelineHandler>(AzureDevOpsPipelineHandler.Name, _ => { });
+        authentication.Services.AddSingleton<AzureDevOpsPipelineKeys>();
         authentication.AddPolicyScheme(ReaderScheme, ReaderScheme, options => options.ForwardDefaultSelector = context =>
-            workflows is { } known && FoundrySecurity.BearerOf(context.Request)?.Issuer == known.Issuer
-                ? Scheme
+            FoundrySecurity.BearerOf(context.Request)?.Issuer is { } named && SchemeOf(named, workflows?.Issuer, organisations) is { } scheme
+                ? scheme
                 : context.RequestServices.GetRequiredService<IOptions<AuthenticationOptions>>().Value is var internals ? internals.DefaultAuthenticateScheme ?? internals.DefaultScheme : null);
         authentication.Services.AddAuthorizationBuilder().AddPolicy(Policy, policy =>
             policy.AddAuthenticationSchemes(ReaderScheme).RequireAuthenticatedUser().AddRequirements(new InternalUserRequirement()));
         return authentication;
     }
 
-    /// <summary>The run of a CI this principal is, the claims of the identity its scheme gave, one missing read as empty; none for a person.</summary>
+    /// <summary>The scheme of the forge whose pipelines have this issuer, read in a token not checked yet; none for any other issuer.</summary>
+    private static string? SchemeOf(string issuer, string? workflows, string organisations)
+    {
+        if (issuer == workflows)
+        {
+            return Scheme;
+        }
+
+        return issuer.StartsWith(organisations, StringComparison.Ordinal) ? AzureDevOpsPipelineHandler.Name : null;
+    }
+
+    /// <summary>The run of a CI this principal is, on either forge, the claims of the identity its scheme gave, one missing read as empty; none for a person.</summary>
     public static PipelineRun? RunOf(ClaimsPrincipal caller) =>
         caller.Identities.FirstOrDefault(identity => identity.AuthenticationType == Scheme) is { } run
             ? new PipelineRun(ValueOf(run, RepositoryClaim), new PipelineTrigger(ValueOf(run, ReferenceClaim), ValueOf(run, EventClaim)))
-            : null;
+            : AzureDevOpsPipelineHandler.RunOf(caller);
 
-    /// <summary>The same run as the trusted pipelines know it, with the name its repository had when it started; none for a person.</summary>
+    /// <summary>The same run as the trusted pipelines know it, with the name its repository had when it started; none for a person, nor for a pipeline of Azure DevOps, which nobody can trust with a contract by itself.</summary>
     public static WorkflowRun? WorkflowOf(ClaimsPrincipal caller) =>
         caller.Identities.FirstOrDefault(identity => identity.AuthenticationType == Scheme) is { } run
             ? new WorkflowRun(new WorkflowRepository(ValueOf(run, RepositoryClaim), ValueOf(run, RepositoryNameClaim)), new WorkflowStart(ValueOf(run, ReferenceClaim), ValueOf(run, EventClaim)))

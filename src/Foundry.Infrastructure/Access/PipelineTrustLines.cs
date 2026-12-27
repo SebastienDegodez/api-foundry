@@ -50,8 +50,8 @@ internal static class PipelineTrustLines
     }
 
     private static PipelineDecision DecisionOf(PipelineTrustLine line) =>
-        line is { Api: { Length: > 0 } api, Repository: { } repository, Person: { } person, At: { } at } && line.Forge == Forge.GitHub.Identifier
-            ? new PipelineDecision(new PipelineChange(new PipelineAccess(new ApiName(api), new RepositoryName(Forge.GitHub, repository)), GrantOf(line)), new RoleTrace(person, StoreFiles.Instant(at)))
+        line is { Api: { Length: > 0 } api, Repository: { } repository, Person: { } person, At: { } at }
+            ? new PipelineDecision(new PipelineChange(new PipelineAccess(new ApiName(api), new RepositoryName(Forge.Named(line.Forge), repository)), GrantOf(line)), new RoleTrace(person, StoreFiles.Instant(at)))
             : throw Unreadable(null);
 
     private static PipelineGrant? GrantOf(PipelineTrustLine line) => line switch

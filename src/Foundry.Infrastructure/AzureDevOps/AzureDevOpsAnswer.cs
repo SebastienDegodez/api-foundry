@@ -25,6 +25,9 @@ internal sealed record AzureDevOpsAnswer(int Status, JsonTree Body)
     /// </summary>
     public bool TokenRefused() => Status is 401 or SignIn;
 
+    /// <summary>Whether Azure DevOps answers that there is nothing to read here for this identity: refused (401, 403), or not found (400, 404).</summary>
+    public bool Unreadable() => Forbidden() || Status is 400 or 404;
+
     /// <summary>Whether this is a refusal carrying this Azure DevOps error code (TF401028).</summary>
     public bool RefusedWith(string code) =>
         Status is >= 400 and < 500 && Body.Path("message").AsText().StartsWith(code, StringComparison.Ordinal);
