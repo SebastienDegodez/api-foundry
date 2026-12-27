@@ -85,3 +85,16 @@ Feature: Couvrir le cycle de vie d'une ressource
       | PENDING | CANCELLED |
     When Claire consulte la couverture des transitions d'Order API 2.0
     Then la couverture des transitions affiche 0 sur 0
+
+  @AC-01 @edge-case
+  Scenario Outline: S8_Chaque état garde un identifiant à lui quand le contrat impose la forme de l'identifiant
+    Given l'identifiant de commande que le chemin demande suit <la forme>
+    And le contrat donne à « GET /orders/{orderId} » l'exemple de réponse « {"id":"ORD-104233","status":"PENDING"} »
+    When Claire génère les exemples d'Order API 2.0 avec la technique « transitions d'états »
+    Then les 3 exemples de « GET /orders/{orderId} » demandent 3 commandes différentes, chacune de cette forme
+    And chaque exemple de « GET /orders/{orderId} » répond la commande « ORD-104233 » du contrat
+
+    Examples:
+      | la forme                    |
+      | le motif « ^ORD-[0-9]{6}$ » |
+      | le format « uuid »          |

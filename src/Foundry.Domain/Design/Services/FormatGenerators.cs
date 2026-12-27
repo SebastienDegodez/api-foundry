@@ -13,6 +13,7 @@ namespace Foundry.Domain.Design;
 internal sealed class FormatGenerators : IValueSource
 {
     internal static readonly AlgorithmReference Algorithm = new("generators.format", 1);
+    private const int MostDraws = 200;
     private static readonly ValueOrigin Origin = ValueOrigin.GeneratedBy(Algorithm);
 
     private readonly FieldDraws draws;
@@ -26,9 +27,17 @@ internal sealed class FormatGenerators : IValueSource
 
     public ValueRank Rank => ValueRank.Generators;
 
-    public ResolvedValue? ValueOf(ValueField field)
+    public ResolvedValue? ValueOf(ValueField field) => Drawn(field, draws.Of(Algorithm, field));
+
+    /// <summary>The values the draws of the field give, the first one included, at most <see cref="MostDraws"/>, up to a draw that gives none.</summary>
+    public IEnumerable<ResolvedValue> DrawnAgain(ValueField field)
     {
         var fieldDraws = draws.Of(Algorithm, field);
+        return Enumerable.Range(0, MostDraws).Select(_ => Drawn(field, fieldDraws)).TakeWhile(value => value is not null).OfType<ResolvedValue>();
+    }
+
+    private ResolvedValue? Drawn(ValueField field, IDraws fieldDraws)
+    {
         var schema = field.Schema;
         var text = schema.IsText() ? texts.ValueOf(field, fieldDraws) : null;
         var json = text is null ? Bounded(schema, fieldDraws) : JsonText.Quoted(text);

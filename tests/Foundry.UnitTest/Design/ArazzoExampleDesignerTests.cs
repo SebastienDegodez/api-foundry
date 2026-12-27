@@ -337,7 +337,7 @@ public sealed class ArazzoExampleDesignerTests
     [Fact]
     public void APathParameterThatAdmitsNoOtherValueFlagsTheStepRatherThanTakeAnotherExamplesPath()
     {
-        foreach (var orderId in new[] { Schemas.Patterned("^ORD-[0-9]{6}$", "\"ORD-000000\""), Schemas.Enumerated("string", "\"ORD-000000\"") })
+        foreach (var orderId in new[] { Schemas.Patterned("^ORD-000000$", "\"ORD-000000\""), Schemas.Enumerated("string", "\"ORD-000000\"") })
         {
             var accepted = Contract(
                 Creation(),
@@ -357,6 +357,21 @@ public sealed class ArazzoExampleDesignerTests
             Assert.Equal(Map("orderId", "ORD-000000"), Sorted(Given(twice, 0).Chosen.Example.Scalars.Parameters));
             Assert.Equal(new FlaggedStep(StepFlag.NoCoherentExample, GetOrder), Outcome(twice, 1));
         }
+    }
+
+    [Fact]
+    public void APathParameterWhosePatternAdmitsAnotherValueTakesItRatherThanFlagTheStep()
+    {
+        var designed = ArazzoExampleDesigner.Complete(
+            new WrittenWorkflows([Workflow("w", new WrittenStep("paid", InputRead(Paid)))], [OrderApi]),
+            new ArazzoContract(
+                Contract(Creation(), Read([Example("lue", Map("orderId", "ORD-000000"), Map("/id", "ORD-000000", "/status", "CREATED"))])),
+                Rest(Schemas.Patterned("^ORD-[0-9]{6}$", "\"ORD-000000\""))),
+            Resolution);
+
+        var order = Given(designed, 0).Chosen.Example.Scalars.Parameters["orderId"];
+        Assert.Matches("^ORD-[0-9]{6}$", order);
+        Assert.NotEqual("ORD-000000", order);
     }
 
     [Fact]

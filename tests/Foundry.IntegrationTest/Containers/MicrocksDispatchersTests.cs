@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.RegularExpressions;
 using Foundry.IntegrationTest.Cli;
 
 namespace Foundry.IntegrationTest.Containers;
@@ -14,7 +15,7 @@ namespace Foundry.IntegrationTest.Containers;
 /// dispatchers need Microcks' JVM image, the one of the run.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
-public sealed class MicrocksDispatchersTests(SharedInfrastructure infrastructure) : IDisposable, IClassFixture<StartedContainers>
+public sealed partial class MicrocksDispatchersTests(SharedInfrastructure infrastructure) : IDisposable, IClassFixture<StartedContainers>
 {
     private static readonly HttpClient Http = new();
 
@@ -143,6 +144,39 @@ public sealed class MicrocksDispatchersTests(SharedInfrastructure infrastructure
 
         Assert.Equal((HttpStatusCode.NotFound, "application/json"), await AnswerAsync(new HttpRequestMessage(HttpMethod.Post, $"{mock}/customers/unknown-customerId-404/contracts"), token));
     }
+
+    [Fact]
+    public async Task Each_state_of_a_claim_answers_its_own_identifier_in_the_Microcks_mock()
+    {
+        // #986: the path imposes a pattern on claimId and the contract gives the claim an example response.
+        var token = TestContext.Current.CancellationToken;
+        var contract = Path.Combine(directory, "claims-api-1.0.yaml");
+        File.Copy(TeamSpaces.Contract("claims-api-1.0-with-examples"), contract);
+        var output = Path.Combine(directory, "build");
+        var run = await CliRun.Of(
+            "generate", "--contract", contract, "--team-space", TeamSpaces.Karim(directory), "--output-directory", output,
+            "--technique", "nominal", "--technique", "declared-error", "--technique", "state-transitions");
+        Assert.True(run.ExitCode == 0, run.Described);
+        var examples = Path.Combine(output, "examples", "claims-api-1.0.examples.yaml");
+        infrastructure.Microcks.ImportAsMainArtifact(contract);
+        infrastructure.Microcks.ImportAsSecondaryArtifact(examples);
+        infrastructure.Microcks.ImportAsSecondaryArtifact(Path.Combine(output, "examples", "claims-api-1.0.metadata.yaml"));
+        var mock = infrastructure.Microcks.GetRestMockEndpoint("Claims API", "1.0").ToString().TrimEnd('/');
+
+        var claims = StateOfAClaim().Matches(await File.ReadAllTextAsync(examples, token)).ToDictionary(match => match.Groups[1].Value, match => match.Groups[2].Value);
+        Assert.Equal(["declared", "paid", "refused"], claims.Keys.Order(StringComparer.Ordinal));
+        foreach (var (state, claim) in claims)
+        {
+            using var response = await Http.GetAsync($"{mock}/claims/{claim}", token);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Contains("\"status\":\"" + state + "\"", (await response.Content.ReadAsStringAsync(token)).Replace(" ", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(Get($"{mock}/claims/CL-1"), token));
+    }
+
+    [GeneratedRegex(@"state\.transitions status (\w+):\s+request:\s+parameters:\s+claimId: (CL-[0-9]{1,6})\s")]
+    private static partial Regex StateOfAClaim();
 
     public void Dispose() => Directory.Delete(directory, recursive: true);
 

@@ -19,16 +19,19 @@ internal sealed class DispatchKeys
     /// The first candidate the field's operation has not taken yet, now taken: the resolved value, then the other
     /// values of the sources, then the next value the contract enumerates (origin <c>contract</c>), else a number
     /// counted from the field's minimum (else 1), or a text numbered after the resolved value
-    /// (<c>Millefeuille-2</c>) or after the parameter itself (<c>name-1</c>), origin <c>dispatch key</c>. Only a
-    /// candidate the schema accepts is taken besides the resolved one; with none left, the parameter keeps its
+    /// (<c>Millefeuille-2</c>) or after the parameter itself (<c>name-1</c>), origin <c>dispatch key</c>, then, where
+    /// the schema accepts no such number (a pattern, a UUID), a value drawn again (<c>CL-91</c> after <c>CL-40365</c>).
+    /// Only a candidate the schema accepts is taken besides the resolved one; with none left, the parameter keeps its
     /// resolved value.
     /// </summary>
-    internal ResolvedValue? Claim(ValueField field, ResolvedValue? resolved, IEnumerable<ResolvedValue> alternatives)
+    internal ResolvedValue? Claim(ValueField field, ResolvedValue? resolved, IEnumerable<ResolvedValue> alternatives, IEnumerable<ResolvedValue> drawnAgain)
     {
         var used = Of(field);
-        var accepted = alternatives.Concat(Numbered(field, resolved)).Where(candidate => field.Schema.Accepts(candidate.Value));
+        var accepted = alternatives.Concat(Numbered(field, resolved)).Where(Accepts).Concat(used.DrawnAgain(drawnAgain.Where(Accepts)));
         var candidates = resolved is null ? accepted : accepted.Prepend(resolved);
         return candidates.FirstOrDefault(candidate => used.Take(candidate.Value)) ?? resolved;
+
+        bool Accepts(ResolvedValue candidate) => field.Schema.Accepts(candidate.Value);
     }
 
     /// <summary>The same values taken, apart from these from now on: a trial design takes its values there, and they are adopted only when its example is kept.</summary>

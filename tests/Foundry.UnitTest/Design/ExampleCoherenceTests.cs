@@ -165,20 +165,46 @@ public sealed class ExampleCoherenceTests
     }
 
     [Fact]
-    public void ANumberedPathParameterTheSchemaRejectsIsNotTaken()
+    public void APathParameterWithoutAnotherAcceptedValueSharesItsKey()
     {
-        var uuid = Schemas.WithExample("string", "uuid", "\"3f6c2a9e-1b7d-4c2e-9a41-0d5b8e7f1c23\"");
         var onlyA = new SchemaSpecification(
             new DeclaredValues(null, new EnumeratedValues([new ExampleValue("\"A\"")])),
             new SchemaStructure(SchemaType.Of("string"), SchemaMembers.None()));
 
-        Assert.Equal(
-            [
-                "\"3f6c2a9e-1b7d-4c2e-9a41-0d5b8e7f1c23\"", "\"3f6c2a9e-1b7d-4c2e-9a41-0d5b8e7f1c23\"",
-                "\"3f6c2a9e-1b7d-4c2e-9a41-0d5b8e7f1c23\"",
-            ],
-            KeysOf(uuid));
         Assert.Equal(["\"A\"", "\"A\"", "\"A\""], KeysOf(onlyA));
+        Assert.Equal(["\"A\"", "\"A\"", "\"A\""], KeysOf(Schemas.Patterned("^A$", null)));
+        Assert.Equal(["\"A\"", "\"A\"", "\"A\""], KeysOf(Schemas.Patterned("^A(?=$)$", "\"A\"")));
+    }
+
+    [Fact]
+    public void APathParameterItsSchemaRefusesNumberedIsDrawnAgainFromTheSameSeed()
+    {
+        const string uuid = "\"3f6c2a9e-1b7d-4c2e-9a41-0d5b8e7f1c23\"";
+        var identifiers = Schemas.WithExample("string", "uuid", uuid);
+        var claims = Schemas.Patterned("^CL-[0-9]{1,6}$", "\"CL-1\"");
+
+        Assert.Equal(uuid, KeysOf(identifiers)[0]);
+        Assert.Equal(3, KeysOf(identifiers).Distinct().Count());
+        Assert.All(KeysOf(identifiers), key => Assert.True(identifiers.Accepts(new ExampleValue(key)), key));
+        Assert.Equal("\"CL-1\"", KeysOf(claims)[0]);
+        Assert.Equal(3, KeysOf(claims).Distinct().Count());
+        Assert.All(KeysOf(claims), key => Assert.True(claims.Accepts(new ExampleValue(key)), key));
+        Assert.Equal(KeysOf(claims), KeysOf(claims));
+    }
+
+    [Fact]
+    public void ANumberedPathParameterIsPreferredToOneDrawnAgain() =>
+        Assert.Equal(["\"ORD-1\"", "\"ORD-1-2\"", "\"ORD-1-3\""], KeysOf(Schemas.Patterned("^ORD-[0-9]+", "\"ORD-1\"")));
+
+    [Fact]
+    public void AValueDrawnAgainIsTracedToTheGenerator()
+    {
+        var change = Operation(Change, new RequestSpecification(Name(Schemas.Patterned("^CL-[0-9]{1,6}$", "\"CL-1\"")), Pastry));
+
+        var names = PathNames(WithBoundaries().Design(Contract(change), Resolution([])));
+
+        Assert.EndsWith(" contract", names[0], StringComparison.Ordinal);
+        Assert.All(names.Skip(1), name => Assert.EndsWith(" generators.format v1", name, StringComparison.Ordinal));
     }
 
     /// <summary>The key of each example of <c>PATCH /orders/{key}</c>: nominal, then two valid quantities.</summary>

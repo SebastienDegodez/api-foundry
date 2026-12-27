@@ -14,11 +14,19 @@ internal sealed partial class OrderLifecycleContract
     private static readonly SchemaSpecification Text = new(DeclaredValues.None(), new SchemaStructure(SchemaType.Of("string"), SchemaMembers.None()));
 
     private readonly OrderedDictionary<OperationKey, string> operations = [];
+    private readonly Dictionary<OperationKey, ExampleValue> answers = [];
     private IReadOnlyList<string> statuses = [];
+    private SchemaSpecification identifier = Text;
 
     public void Operation(string key, string status) => operations[new OperationKey(key)] = status;
 
     public void Statuses(IReadOnlyList<string> values) => statuses = [.. values];
+
+    /// <summary>The schema of every path parameter.</summary>
+    public void Identifier(SchemaSpecification schema) => identifier = schema;
+
+    /// <summary>The example the contract gives the success response of the operation.</summary>
+    public void Answer(string key, string json) => answers[new OperationKey(key)] = new ExampleValue(json);
 
     public RestContract Contract() =>
         new(
@@ -34,15 +42,18 @@ internal sealed partial class OrderLifecycleContract
         OrderedDictionary<string, SchemaSpecification> parameters = [];
         foreach (Match match in PathParameter().Matches(key.Value))
         {
-            parameters[match.Groups[1].Value] = Text;
+            parameters[match.Groups[1].Value] = identifier;
         }
 
         return new ContractOperation(
             key,
             new OperationSpecification(
                 new RequestSpecification(new ParameterSpecifications(parameters), null),
-                new ResponseSpecifications([ContentResponse.Of(status, new DeclaredContent(new MediaType("application/json"), new BodySpecification(Order(), DeclaredExamples.None())))])));
+                new ResponseSpecifications([ContentResponse.Of(status, new DeclaredContent(new MediaType("application/json"), new BodySpecification(Order(), Examples(key))))])));
     }
+
+    private DeclaredExamples Examples(OperationKey key) =>
+        answers.TryGetValue(key, out var answer) ? new DeclaredExamples(new Dictionary<string, ExampleValue> { ["example"] = answer }) : DeclaredExamples.None();
 
     private SchemaSpecification Order()
     {

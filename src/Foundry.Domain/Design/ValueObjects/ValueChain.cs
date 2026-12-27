@@ -40,11 +40,13 @@ internal sealed class ValueChain
 
     /// <summary>
     /// The first value a source gives the field; for a path parameter, the first value its operation's examples did
-    /// not take yet: the resolved one, then the sources' other values, then a numbered one.
+    /// not take yet: the resolved one, then the sources' other values, then a numbered one, then one drawn again.
     /// </summary>
     internal ResolvedValue? Resolve(ValueField field)
     {
         var first = sources.Select(source => source.ValueOf(field)).FirstOrDefault(value => value is not null);
-        return field.IsPathParameter() ? keys.Claim(field, first, sources.SelectMany(source => source.AlternativesOf(field))) : first;
+        return field.IsPathParameter()
+            ? keys.Claim(field, first, sources.SelectMany(source => source.AlternativesOf(field)), sources.SelectMany(source => source.DrawnAgain(field)))
+            : first;
     }
 }

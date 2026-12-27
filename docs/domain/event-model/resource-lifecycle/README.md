@@ -44,7 +44,7 @@ Context: Test design. Trigger: a person asks for the examples of the loaded cont
 
 Rules:
 
-- Each `GET` operation whose first success response body has a state field (the first in declaration order) gives one example per enumerated value, in contract order, at most 100: the nominal example, its state field set to that value and traced `technique state.transitions v1`, its path parameters its own, the key Microcks dispatches on (PRD §5). The example is named `state.transitions <field> <state>` (`state.transitions status PAID`).
+- Each `GET` operation whose first success response body has a state field (the first in declaration order) gives one example per enumerated value, in contract order, at most 100: the nominal example, its state field set to that value and traced `technique state.transitions v1`, its path parameters its own, the key Microcks dispatches on (PRD §5), whatever pattern or format the contract imposes on them and whatever example it gives the response, whose body keeps what the contract declares. Only a parameter with fewer values than states (an `enum`) shares one. The example is named `state.transitions <field> <state>` (`state.transitions status PAID`).
 - Any other operation gives no example and no coverage gap: the technique designs states, not fields.
 
 Observed: `ProposalReview.Items` (`Technique` = `state-transitions`, `Algorithm` = `state.transitions v1`, one per state of `status`), the APIExamples file (the value of `status` in each response); the Review screen (zone 3) shows « State transitions, state.transitions v1 ».

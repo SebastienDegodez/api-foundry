@@ -16,4 +16,10 @@ public interface IValueSource
     /// took (PRD §5); none by default.
     /// </summary>
     IEnumerable<ResolvedValue> AlternativesOf(ValueField field) => [];
+
+    /// <summary>
+    /// The values it draws again for a path parameter that no number after the first value makes distinct (a declared
+    /// pattern, a UUID, PRD §5): bounded, the same for the same seed; none by default.
+    /// </summary>
+    IEnumerable<ResolvedValue> DrawnAgain(ValueField field) => [];
 }
