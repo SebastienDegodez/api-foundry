@@ -80,9 +80,9 @@ public sealed class ExampleParameters
     internal ExampleParameters Without(string name) =>
         new(new OrderedDictionary<string, ExampleValue>(parameters.Where(parameter => parameter.Key != name)), headers);
 
-    /// <summary>The same parameters and headers, without the header of that name (#965).</summary>
+    /// <summary>The same parameters and headers, without the header of that name, in any case (#965).</summary>
     internal ExampleParameters WithoutHeader(string name) =>
-        new(parameters, new OrderedDictionary<string, string>(headers.Where(header => header.Key != name)));
+        new(parameters, new OrderedDictionary<string, string>(headers.Where(header => !string.Equals(header.Key, name, StringComparison.OrdinalIgnoreCase))));
 
     /// <summary>The same parameters, the request asking for that media type by <c>Accept</c>.</summary>
     internal ExampleParameters Accepting(MediaType mediaType) =>

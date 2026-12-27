@@ -34,9 +34,9 @@ Refusals: the contract refusals of [Inspect a contract](../contract-inspection/R
 The request sends, under `request.headers`, the headers the contract declares as parameters (`in: header`, of the operation or of its path, by reference or not):
 
 - each required header, always; an optional one in a complete example only, left out of a required-only example (E1.16), as an optional field of the body;
-- its value is resolved as a query parameter's ([value resolution](../value-resolution/README.md)) and traced at `request.headers.<name>`; the elements of an array are separated by commas;
-- a required header no rank resolves is left out and noted `RequiredValueToComplete`, never invented; so is one described by an object or by `content`, whose text Foundry does not write;
-- `Accept`, `Content-Type` and `Authorization` declared as parameters are ignored, as OpenAPI asks; so is the header a security scheme of the contract carries an API key in, which is never written in an example;
+- its value is resolved as a query parameter's ([value resolution](../value-resolution/README.md)) and traced at `request.headers.<name>`; as the text sent, the elements of an array separated by commas; a correction in the review is read and written the same way (`["a","c"]` is written `a,c`);
+- a required header no rank resolves is left out and noted `RequiredValueToComplete`, never invented; so is one described by an object or by `content`, whose text Foundry does not write, and one whose value no header can carry (an object, `null`, a line break);
+- `Accept`, `Content-Type` and `Authorization` declared as parameters are ignored, as OpenAPI asks; so is the header a security scheme of the contract carries an API key in, which is never written in an example, even when the operation declares it as a required parameter: it is then neither sent nor reported;
 - names are compared without their case, the operation's header replacing its path's; a header and a parameter of the same name stay two values.
 
 Observed: `ProposalReview.Items` (one per operation, `Technique` = `nominal`), `ProposalReview.Files` (one APIExamples file whose example responses conform to their operation's response schema).

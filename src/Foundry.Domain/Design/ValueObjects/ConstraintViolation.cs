@@ -29,12 +29,12 @@ public sealed record ConstraintViolation(FieldPath Field, ViolatingValue Violati
 
     /// <summary>
     /// The name of the negative that leaves out a required header, as a parameter's; <c>negative-required-header-&lt;header&gt;</c>
-    /// when another negative, of a parameter or a body field of that name, already has it (#965).
+    /// when another negative already has it, prefixed again until no other one has it (#965).
     /// </summary>
-    internal static ExampleName OmittingHeader(string header, IEnumerable<Example> others)
+    internal static ExampleName OmittingHeader(string header, IReadOnlyList<Example> others)
     {
         var name = OmittingParameter(header);
-        return others.Any(other => other.Name() == name.Value) ? OmittingParameter("header-" + header) : name;
+        return others.Any(other => other.Name() == name.Value) ? OmittingHeader("header-" + header, others) : name;
     }
 
     /// <summary>The traces of a negative example: none for the field it violates.</summary>

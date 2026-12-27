@@ -1,6 +1,6 @@
 // Bindings of request-headers.feature: the generation of a pipeline (GeneratePipelineExamples) on the Payments contract, read
 // by the real OpenAPI reader and written by the real APIExamples and APIMetadata writers; the examples are read back from
-// the file. MicrocksRequiredHeadersTests calls the mock. Scenario names start with their number (S1_…S13_).
+// the file. MicrocksRequiredHeadersTests calls the mock. Scenario names start with their number (S1_…S15_).
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal.Published;
@@ -45,7 +45,7 @@ public sealed class RequestHeadersSteps : IDisposable
     [Given(@"^l'équipe de Nadia génère des exemples « ([^»]+) »$")]
     public void TheTeamGenerates(string mode) => teamFolder.Configure(TeamSpace, seed, ExamplesMode.Configured(mode));
 
-    [Given(@"^le fichier d'exemples livré de Nadia tient déjà « nominal » de « POST /transfers » sans en-tête$")]
+    [Given(@"^le fichier d'exemples livré de Nadia tient déjà des exemples « nominal » sans en-tête$")]
     public void TheDeliveredFileHoldsTheNominal() => File.WriteAllText(DeliveredFile, PaymentsContract.DeliveredExamples);
 
     [When("Nadia génère les exemples")]
@@ -144,7 +144,7 @@ public sealed class RequestHeadersSteps : IDisposable
 
     [Then(@"^« ([^»]+) » de « ([^»]+) » est signalé hors d'atteinte, « ([^»]+) » répond à sa place$")]
     public void ItIsUnreachable(string example, string operation, string reached) =>
-        Assert.Equal([new UnreachableExampleViewModel(operation, example, reached)], Generated().Dispatchers.Unreachable);
+        Assert.Equal([new UnreachableExampleViewModel(operation, example, reached)], Generated().Dispatchers.Unreachable.Where(found => found.Operation == operation));
 
     [Then(@"^aucun dispatcher n'est écrit pour « ([^»]+) »$")]
     public void NoDispatcherIsWritten(string operation) =>

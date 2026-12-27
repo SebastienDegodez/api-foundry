@@ -136,12 +136,10 @@ public sealed record OperationSpecification(RequestSpecification Request, Respon
     /// The negatives of the validation response: each required parameter left out, each constraint of the body violated, then
     /// each required header left out, last so that the others keep the path values they take without it (#965).
     /// </summary>
-    private List<Example> Negatives(ExampleContext context, IReadOnlySet<string> pathParameters, ResponseSpecification validation)
-    {
-        List<Example> others = [.. ParameterAndBodyNegatives(context, pathParameters, validation)];
-        return [.. others, .. Request.RequiredHeaders()
-            .Select(header => HeaderOmission(context, header, ConstraintViolation.OmittingHeader(header, others), validation)).OfType<Example>()];
-    }
+    private List<Example> Negatives(ExampleContext context, IReadOnlySet<string> pathParameters, ResponseSpecification validation) =>
+        Request.RequiredHeaders().Aggregate(
+            ParameterAndBodyNegatives(context, pathParameters, validation).ToList(),
+            (named, header) => [.. named, .. new[] { HeaderOmission(context, header, ConstraintViolation.OmittingHeader(header, named), validation) }.OfType<Example>()]);
 
     private IEnumerable<Example> ParameterAndBodyNegatives(ExampleContext context, IReadOnlySet<string> pathParameters, ResponseSpecification validation) =>
         Request.Omissible(pathParameters).Select(parameter => Omission(context, parameter, validation)).OfType<Example>()

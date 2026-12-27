@@ -89,7 +89,7 @@ internal static class PaymentsContract
             key: {type: apiKey, in: header, name: X-API-Key}
         """;
 
-    /// <summary>The examples file delivered before the generation sent headers: the nominal of <c>POST /transfers</c>.</summary>
+    /// <summary>The examples file delivered before the generation sent headers: the nominal of three operations.</summary>
     public const string DeliveredExamples = """
         apiVersion: mocks.microcks.io/v1alpha1
         kind: APIExamples
@@ -99,6 +99,14 @@ internal static class PaymentsContract
             nominal:
               request: {}
               response: {status: "201"}
+          GET /payments/{paymentId}:
+            nominal:
+              request: {parameters: {paymentId: paymentId-1}}
+              response: {status: "200"}
+          PUT /mandates:
+            nominal:
+              request: {parameters: {dryRun: false}, body: {reference: M-1}}
+              response: {status: "200"}
 
         """;
 }

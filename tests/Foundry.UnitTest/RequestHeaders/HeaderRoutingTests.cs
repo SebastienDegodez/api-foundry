@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.RequestHeaders;
 
 /// <summary>
 /// What routes an example whose request differs by a header (#965): the missing header alone for the negative that leaves it out,
-/// never the value of a declared one for a negative, and every difference for any other example or a header a person added.
+/// and every difference for any other example or a header a person added.
 /// </summary>
 public sealed class HeaderRoutingTests
 {
@@ -36,18 +36,16 @@ public sealed class HeaderRoutingTests
     }
 
     [Fact]
-    public void ANegativeIsNeverRoutedByTheValueOfADeclaredHeaderButByTheOneAPersonAdded()
+    public void AnExampleIsRoutedByTheHeaderAPersonAdded()
     {
         Assert.Equal(
             [
-                "when path orderId is one of \"2\" → \"negative-type\"",
                 "when path orderId is one of \"3\" and header X-Desk is one of \"north\" → \"negative-format\"",
                 "when path orderId is one of \"4\" and header X-Key is one of \"k\" → \"boundary\"",
                 "otherwise → \"nominal\"",
             ],
             Rule(
                 Of(Technique.Nominal, "nominal", "1"),
-                Of(Technique.ConstraintNegative, "negative-type", "2", ("x-key", "k")),
                 Of(Technique.ConstraintNegative, "negative-format", "3", ("X-Desk", "north")),
                 Of(Technique.BoundaryValues, "boundary", "4", ("X-Key", "k"))));
     }

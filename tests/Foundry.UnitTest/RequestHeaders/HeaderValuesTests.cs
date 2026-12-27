@@ -32,6 +32,10 @@ public sealed class HeaderValuesTests
     [InlineData("schema: {type: array, items: {type: string}}")]
     [InlineData("schema: {type: object, properties: {role: {type: string, example: admin}}}")]
     [InlineData("content: {application/json: {schema: {type: object}}}")]
+    [InlineData("schema: {}, example: {role: admin}")]
+    [InlineData("schema: {type: array, items: {type: object, properties: {role: {type: string, example: admin}}}}")]
+    [InlineData("schema: {type: string}, example: \"a\\nb\"")]
+    [InlineData("schema: {type: string, nullable: true}, example: null")]
     public async Task ARequiredHeaderWithoutTextIsNotedAndHasNoNegative(string declaration)
     {
         var examples = await DesignAsync(Contract("{name: X-Value, in: header, required: true, " + declaration + "}"));
@@ -64,10 +68,10 @@ public sealed class HeaderValuesTests
     }
 
     [Theory]
-    [InlineData("x_channel", "web", true)]
-    [InlineData("x_channel", "fax", false)]
-    [InlineData("other", "fax", true)]
-    public async Task AScenarioGivesAHeaderItsValueNotedWhenTheContractRejectsIt(string cell, string value, bool valid)
+    [InlineData("x_channel", "web", "web", true)]
+    [InlineData("x_channel", "fax", "fax", false)]
+    [InlineData("other", "fax", "app", true)]
+    public async Task AScenarioGivesAHeaderItsValueNotedWhenTheContractRejectsIt(string cell, string value, string sent, bool valid)
     {
         var contract = await ReadAsync(Contract("{name: X-Channel, in: header, schema: {type: string, pattern: '^(web|app)$'}}, {name: X-Tags, in: header, schema: {type: array, items: {type: string}}}"));
         var scenario = Scenario.Of("features/orders.feature", "Lire", [], [], new ScenarioRows([new OrderedDictionary<string, string> { [cell] = value, ["X-Tags"] = "t" }]));
@@ -76,28 +80,34 @@ public sealed class HeaderValuesTests
         var example = Assert.Single(ScenarioExampleDesigner.Design(contract, new ScenarioCoverage([link], [], []), Resolution()).Stream());
 
         Assert.Equal(valid, example.IsValid());
-        Assert.Equal(cell == "x_channel" ? value : example.Request().Parameters.Header("X-Channel"), example.Request().Parameters.Header("X-Channel"));
+        Assert.Equal(sent, example.Request().Parameters.Header("X-Channel"));
         Assert.Equal(valid ? [] : [new ValueNote(new ValuePath("request.headers.X-Channel"), "OutsideContract")], example.Values().Notes);
     }
 
-    [Fact]
-    public async Task ANegativeOfTheBodyIsRoutedByItsBodyWhenTheNominalInPlaceSendsNoHeader()
+    [Theory]
+    [InlineData("{name: id, in: query, required: true, schema: {type: string}, example: q}, ", "deprecated: false")]
+    [InlineData("", "requestBody: {content: {application/json: {schema: {type: object, required: [id], properties: {id: {type: string, example: b}}}}}}")]
+    public async Task EachNegativeHasANameOfItsOwnWhateverTheHeadersAreCalled(string query, string body)
     {
-        var contract = await ReadAsync(Contract("{name: x-key, in: header, required: true, example: k}", "requestBody: {content: {application/json: {schema: {type: object, required: [ref], properties: {ref: {type: integer, example: 1}}}}}}"));
-        var examples = ExampleDesigner.Standard().Design(contract, Resolution()).Examples;
-        var delivered = new ExampleInPlace(
-            new ExampleKey(Read, new ExampleName("nominal")),
-            new ExampleExchange(new ExampleRequest(new ExampleParameters(new Dictionary<string, ExampleValue>()), new ExampleValue("{\"ref\":1}")), new ExampleResponse("200", null)));
+        var examples = await DesignAsync(Contract(query + "{name: id, in: header, required: true, example: h}, {name: header-id, in: header, required: true, example: i}", body));
 
-        var plan = DispatchPlan.Of(contract, examples, new ApiMetadataFolder([]) { InPlace = [delivered] });
-
-        Assert.Equal(["negative-required-x-key"], plan.Unreachable().Select(found => found.Example.Example.Value));
-        Assert.Empty(plan.Written());
-        Assert.Equal(new ExampleName("negative-required-ref"), Dispatch(contract, examples, delivered).Reached(new Sent("other", null)));
+        Assert.Equal(
+            ["negative-required-id", "negative-required-header-id", "negative-required-header-header-id"],
+            examples.Select(example => example.Name()).Where(name => name.StartsWith("negative-required", StringComparison.Ordinal)));
+        Assert.Null(Example(examples, "negative-required-header-id").Request().Parameters.Header("id"));
+        Assert.Null(Example(examples, "negative-required-header-header-id").Request().Parameters.Header("header-id"));
     }
 
-    private static DeducedDispatch Dispatch(RestContract contract, ExampleSet examples, ExampleInPlace nominal) =>
-        DispatchDeduction.Of(new OperationExamples(contract.Operation(Read)!, [.. examples.Stream().Select(example => example.Name() == "nominal" ? nominal.InPlaceOf(example) : example)]))!;
+    [Theory]
+    [InlineData("schema: {type: array, items: {type: string}}, example: [a, b]", "a,b")]
+    [InlineData("schema: {type: array, items: {type: string, enum: [p, q]}}", "p")]
+    [InlineData("schema: {type: integer}, example: 12", "12")]
+    public async Task AHeaderIsTracedOnceAsTheTextItIsSentAs(string declaration, string text)
+    {
+        var nominal = Example(await DesignAsync(Contract("{name: X-Value, in: header, required: true, " + declaration + "}")), "nominal");
+
+        Assert.Equal([new ValueTrace(new ValuePath("request.headers.X-Value"), new ExampleValue("\"" + text + "\""), ValueOrigin.Contract())], nominal.Values().Values);
+    }
 
     private static async Task<List<Example>> DesignAsync(string contract) =>
         [.. ExampleDesigner.Standard().Design(await ReadAsync(contract), Resolution()).Examples.Stream()];
@@ -123,16 +133,4 @@ public sealed class HeaderValuesTests
                 }
               }
         """;
-
-    /// <summary>A request that sends that header whatever its name, and a body without the field a negative leaves out.</summary>
-    private sealed record Sent(string HeaderText, string? Field) : IDispatchValueVisitor<string?>
-    {
-        public string? Body(BodyValue value) => Field;
-
-        public string? Path(PathValue value) => null;
-
-        public string? Query(QueryValue value) => null;
-
-        public string? Header(HeaderValue value) => HeaderText;
-    }
 }

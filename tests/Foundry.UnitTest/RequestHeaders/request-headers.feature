@@ -4,8 +4,9 @@ Feature: Envoyer les en-têtes que le contrat demande
   Nadia lance « foundry generate » sur le contrat « Payments 1.0 », dont les paiements exigent un en-tête
   « Idempotency-Key ». Une implémentation qui l'exige refuserait un exemple nominal qui ne l'envoie pas. Chaque en-tête
   obligatoire est donc envoyé sous « request.headers », avec une valeur résolue comme celle d'un paramètre de requête et
-  son origine ; quand l'opération déclare une erreur de validation, un exemple l'omet, et le mock le sert quand
-  l'en-tête manque. Rien n'est inventé : sans valeur l'en-tête est signalé à compléter, sans erreur déclarée il n'y a pas
+  son origine ; quand l'opération déclare une erreur de validation, un exemple l'omet, et la règle du
+  mock y mène quand l'en-tête manque. Microcks refuse pourtant lui-même, en 400, l'appel sans un en-tête que l'opération
+  déclare ; il ne sert l'exemple que pour un en-tête déclaré sur le chemin. Rien n'est inventé : sans valeur l'en-tête est signalé à compléter, sans erreur déclarée il n'y a pas
   de négatif. Le test d'intégration MicrocksRequiredHeadersTests appelle un vrai Microcks (story #965).
 
   Background:
@@ -93,7 +94,7 @@ Feature: Envoyer les en-têtes que le contrat demande
     Then « nominal » de « GET /transfers » envoie le seul en-tête « Region-Code », en plus de « region », avec « FR »
 
   @AC-06 @happy-path
-  Scenario: S11_Le mock de Nadia sert le négatif quand l'en-tête manque, avant toute autre règle
+  Scenario: S11_La règle du mock de Nadia mène au négatif quand l'en-tête manque, avant toute autre règle
     When Nadia génère les exemples
     Then le dispatcher « JS » de « GET /payments/{paymentId} » suit la règle :
       """
@@ -119,8 +120,36 @@ Feature: Envoyer les en-têtes que le contrat demande
     And aucun exemple n'est signalé hors d'atteinte de sa propre requête
 
   @AC-06 @edge-case
-  Scenario: S13_L'exemple livré avant les en-têtes reste tel quel, et le négatif qu'il cache est signalé
-    Given le fichier d'exemples livré de Nadia tient déjà « nominal » de « POST /transfers » sans en-tête
+  Scenario: S13_L'exemple livré avant les en-têtes reste tel quel, et le négatif qu'il cache est signalé, pas livré
+    Given le fichier d'exemples livré de Nadia tient déjà des exemples « nominal » sans en-tête
     When Nadia génère les exemples et les fusionne dans ce fichier
     Then « negative-required-Idempotency-Key » de « POST /transfers » est signalé hors d'atteinte, « nominal » répond à sa place
+    And « POST /transfers » n'a aucun exemple « negative-required-Idempotency-Key »
     And aucun dispatcher n'est écrit pour « POST /transfers »
+
+  @AC-06 @edge-case
+  Scenario: S14_Avec un paramètre de chemin, le négatif n'est servi sur aucun identifiant
+    Given le fichier d'exemples livré de Nadia tient déjà des exemples « nominal » sans en-tête
+    When Nadia génère les exemples et les fusionne dans ce fichier
+    Then « negative-required-X-Tenant » de « GET /payments/{paymentId} » est signalé hors d'atteinte, « declared-error-404 » répond à sa place
+    And « GET /payments/{paymentId} » n'a aucun exemple « negative-required-X-Tenant »
+    And le dispatcher « FALLBACK » de « GET /payments/{paymentId} » suit la règle :
+      """
+      when path paymentId is one of "paymentId-1" → "nominal"
+      otherwise → "declared-error-404"
+      """
+
+  @AC-06 @edge-case
+  Scenario: S15_L'opération livrée sans en-tête garde le dispatcher de son corps
+    Given le fichier d'exemples livré de Nadia tient déjà des exemples « nominal » sans en-tête
+    When Nadia génère les exemples et les fusionne dans ce fichier
+    Then « negative-required-Idempotency-Key » de « PUT /mandates » est signalé hors d'atteinte, « nominal » répond à sa place
+    And le dispatcher « JS » de « PUT /mandates » suit la règle :
+      """
+      when header Authorization is missing → "declared-error-401"
+      when query dryRun is missing → "negative-required-dryRun"
+      when body is one of "not-an-object" → "negative-type"
+      when body /reference is one of "12345" → "negative-type-reference"
+      when body /reference is missing → "negative-required-reference"
+      otherwise → "nominal"
+      """

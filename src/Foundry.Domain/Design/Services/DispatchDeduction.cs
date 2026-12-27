@@ -16,7 +16,7 @@ public static class DispatchDeduction
 
     /// <summary>The deduced dispatch; none for an operation with fewer than two examples or no nominal one.</summary>
     public static DeducedDispatch? Of(OperationExamples examples) =>
-        examples.Nominal() is { } nominal && examples.Examples.Count > 1 ? new DeducedDispatch(examples, Rule(examples, nominal)) : null;
+        examples.Nominal() is { } nominal && examples.Examples.Count + examples.LeftOut.Count > 1 ? new DeducedDispatch(examples, Rule(examples, nominal)) : null;
 
     private static DispatchRule Rule(OperationExamples examples, Example nominal)
     {
@@ -25,7 +25,7 @@ public static class DispatchDeduction
         var fallback = examples.Examples.FirstOrDefault(example =>
             example != nominal && example != security && example.Response().Status == NotFound && OnPathOnly(nominal, example, paths));
         var routed = examples.Examples.Where(example => example != nominal && example != security && example != fallback)
-            .Select(example => Choice(Routed(examples.Operation, example, RequestDifferences.Between(nominal.Request(), example.Request(), paths)), example));
+            .Select(example => Choice(Routed(example, RequestDifferences.Between(nominal.Request(), example.Request(), paths)), example));
         var nominalChoice = fallback is null ? null : Choice(RequestDifferences.Between(fallback.Request(), nominal.Request(), paths), nominal);
         var choices = routed.OfType<DispatchChoice>().ToLookup(choice => choice.Condition is MissingCondition { Value: HeaderValue });
         IEnumerable<DispatchChoice?> ordered = [Credential(examples, security), .. choices[true], .. choices[false], nominalChoice];
@@ -40,20 +40,14 @@ public static class DispatchDeduction
         && differences.All(difference => difference is OneOfCondition { Value: PathValue });
 
     /// <summary>
-    /// What routes an example: its differences, but for a negative, which no value of a declared header makes invalid (a nominal
-    /// delivered before the headers were sent lacks them), and which the header alone routes when it leaves one out, its path
-    /// values being its own only to tell its request apart (#965).
+    /// What routes an example: its differences, but the header alone for a negative that leaves one out, its path values being
+    /// its own only to tell its request apart (#965).
     /// </summary>
-    private static ValueList<IDispatchCondition>? Routed(ContractOperation operation, Example example, ValueList<IDispatchCondition>? differences)
-    {
-        if (differences is null || example.Technique().Text != Technique.ConstraintNegative.Text)
-        {
-            return differences;
-        }
-
-        var own = differences.Where(difference => difference is not OneOfCondition { Value: HeaderValue header } || !operation.DeclaresHeader(header.Name)).ToList();
-        return own.Where(difference => difference is not OneOfCondition { Value: PathValue }).ToList() is [MissingCondition { Value: HeaderValue } leftOut] ? [leftOut] : [.. own];
-    }
+    private static ValueList<IDispatchCondition>? Routed(Example example, ValueList<IDispatchCondition>? differences) =>
+        example.Technique().Text == Technique.ConstraintNegative.Text
+        && differences?.Where(difference => difference is not OneOfCondition { Value: PathValue }).ToList() is [MissingCondition { Value: HeaderValue } leftOut]
+            ? [leftOut]
+            : differences;
 
     private static DispatchChoice? Choice(ValueList<IDispatchCondition>? differences, Example example) =>
         differences is { Count: > 0 } ? new DispatchChoice(Condition(differences), new ExampleName(example.Name())) : null;

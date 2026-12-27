@@ -24,12 +24,13 @@ public sealed class GeneratePipelineExamplesUseCase(IExampleGenerationReads read
         var settings = await reads.SettingsAsync(query.TeamSpaceId, cancellationToken);
         var draws = reads.Draws();
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
-        var design = ExampleGenerations.DesignerOf(query, reads.Catalog(), settings)
+        var designed = ExampleGenerations.DesignerOf(query, reads.Catalog(), settings)
             .Design(contract, ExampleGenerations.ResolutionOf(settings, dictionaries, draws));
         var slug = ApiSlug.Of(contract.Api);
+        var plan = DispatchPlan.Of(contract, designed.Examples.WithoutAi(), await metadataFolder.ReadAsync(contract.Api, cancellationToken));
+        var design = plan.Delivered(designed);
         var files = await ExampleGenerations.FilesAsync(
             (examples, token) => reads.Writer().WriteAsync(contract.Api, examples, token), slug, design.Examples, cancellationToken);
-        var plan = DispatchPlan.Of(contract, design.Examples.WithoutAi(), await metadataFolder.ReadAsync(contract.Api, cancellationToken));
         if (plan.Written() is { Count: > 0 } written)
         {
             var dispatchers = written.Select(dispatch => new OperationDispatcher(dispatch.Operation(), dispatch.Dispatcher())).ToList();

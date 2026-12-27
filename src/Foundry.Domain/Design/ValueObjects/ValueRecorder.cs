@@ -39,6 +39,20 @@ internal sealed class ValueRecorder
         return Replace(path, resolved);
     }
 
+    /// <summary>
+    /// What was recorded at the path of a header and within it, as the one text the request sends there, its origin the first
+    /// one found: a header holds no list a path could enter; nothing when it sends none (#965).
+    /// </summary>
+    internal void Sent(ValuePath header, string? text)
+    {
+        var within = values.Where(trace => trace.Path.IsWithin(header)).ToList();
+        values.RemoveAll(within.Contains);
+        if (text is not null)
+        {
+            Record(header, new ResolvedValue(new ExampleValue(JsonText.Quoted(text)), within[0].Resolved.Origin));
+        }
+    }
+
     /// <summary>The value already recorded at the first of these paths that has one.</summary>
     internal ResolvedValue? Recorded(IReadOnlyList<ValuePath> paths) =>
         paths.SelectMany(path => values.Where(trace => trace.Path.Equals(path))).FirstOrDefault()?.Resolved;
