@@ -1,0 +1,7 @@
+# A GET takes parameters in place of a body; a search too large for them is a POST.
+paths:
+  /claims:
+    get:
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+      responses: { '200': { description: The claims } }

@@ -1,0 +1,5 @@
+paths:
+  /claims:
+    post:
+      summary: Declare a claim on a policy
+      responses: { '201': { description: Claim declared } }

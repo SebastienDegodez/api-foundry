@@ -107,6 +107,9 @@ const CLOSED: Opened = { family: null, criterion: null };
 // How many moves are shown at first.
 const SHOWN = 3;
 
+// The places of a criterion the page writes: enough to start, the others are told by their number.
+const SHOWN_PLACES = 5;
+
 export function useContractScoreViewModel({ api, name, labels, onGenerate, onAudit }: ContractScoreViewModelInput): ContractScoreViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const [read, setRead] = useState<ContractScore | null>(null);
@@ -172,7 +175,8 @@ export function useContractScoreViewModel({ api, name, labels, onGenerate, onAud
     };
   };
   const correctionOf = (version: string, correction: Correction): CorrectionDetail => {
-    const { criterion, count, places } = correction;
+    const { criterion, count } = correction;
+    const places = correction.places.slice(0, SHOWN_PLACES);
     return {
       text: textOf(correction),
       gains: gainsOf(correction),

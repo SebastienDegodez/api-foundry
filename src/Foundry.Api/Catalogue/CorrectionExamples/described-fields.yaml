@@ -1,0 +1,8 @@
+components:
+  schemas:
+    Claim:
+      type: object
+      properties:
+        policyId:
+          type: string
+          description: Number of the policy the claim is made on, as printed on the policy.

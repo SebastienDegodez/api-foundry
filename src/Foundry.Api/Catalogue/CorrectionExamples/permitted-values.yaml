@@ -1,0 +1,9 @@
+components:
+  schemas:
+    Claim:
+      type: object
+      properties:
+        status: { type: string, enum: [open, closed] }
+        policyId: { type: string, pattern: "^P-[0-9]{6}$" }
+        declaredOn: { type: string, format: date }
+        comment: { type: string, maxLength: 500 }

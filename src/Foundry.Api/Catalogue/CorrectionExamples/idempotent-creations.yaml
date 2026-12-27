@@ -1,0 +1,10 @@
+paths:
+  /claims:
+    post:
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: The same key sent twice declares the claim once.
+          schema: { type: string, format: uuid }
+      responses: { '201': { description: Claim declared } }

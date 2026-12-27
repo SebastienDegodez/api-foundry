@@ -2767,10 +2767,19 @@ operations:
                 name: Operations with a unique identifier
                 why: The identifier often becomes the name of the agent's tool.
                 toDo: Give 1 operation a unique identifier
+                expected: Each operation has an operationId that no other operation has.
+                example: |-
+                  paths:
+                    /claims:
+                      post:
+                        operationId: declareClaim
+                        responses: { '201': { description: Claim declared } }
               - criterion: described-operations
                 name: Operations described
                 why: This text decides which operation is called.
                 toDo: null
+                expected: null
+                example: null
           contribution:
             earned: 15
             possible: 40

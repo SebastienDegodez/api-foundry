@@ -1,0 +1,5 @@
+# In place of POST /createClaim.
+paths:
+  /claims:
+    post:
+      responses: { '201': { description: Claim declared } }

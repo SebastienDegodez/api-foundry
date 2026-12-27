@@ -10,7 +10,7 @@ namespace Foundry.Domain.ContractScores.Grid;
 public static class ScoringGrid
 {
     /// <summary>The version of the grid a score is kept with.</summary>
-    public const int Version = 3;
+    public const int Version = 4;
 
     private static readonly Criterion PermittedValues = Understand("permitted-values", contract => contract.Use.Exchanges.Fields.Precise());
     private static readonly Criterion DescribedFields = Understand("described-fields", contract => contract.Use.Exchanges.Fields.Described());
@@ -109,6 +109,7 @@ public static class ScoringGrid
             .. Codes(DeclaredAccess, SafeAccess, PreciseRights, EncryptedCalls, AnnouncedEnd),
         ],
         [.. Codes([.. Agents.Criteria.Bonuses]), .. Codes([.. Humans.Criteria.Bonuses])],
+        [], // The same criteria: every contract is scored again to keep more of its places to correct.
     ];
 
     private static readonly IReadOnlyList<Criterion> All = [.. Agents.Criteria.All().Concat(Humans.Criteria.All()).Distinct()];

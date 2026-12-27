@@ -1,0 +1,13 @@
+paths:
+  /claims/{claimId}:
+    get:
+      parameters:
+        - { name: claimId, in: path, required: true, schema: { type: string } }
+      security: [{ bearer: [] }]
+      responses:
+        '200': { description: The claim }
+        '401': { description: No valid token }
+        '404': { description: No claim of this number }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }

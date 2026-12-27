@@ -1,0 +1,4 @@
+info:
+  title: Claims API
+  version: '1.0'
+  description: Declare a claim on a policy and follow it until it is settled.

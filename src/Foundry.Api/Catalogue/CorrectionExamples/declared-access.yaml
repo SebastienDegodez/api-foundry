@@ -1,0 +1,9 @@
+# An operation open to everyone says it with security: [].
+security: [{ bearer: [] }]
+paths:
+  /claims:
+    get:
+      responses: { '200': { description: The claims } }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }

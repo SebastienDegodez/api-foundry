@@ -14,6 +14,10 @@
     <PackageReference Include="Microsoft.Bcl.Cryptography" />
   </ItemGroup>
   <ItemGroup>
+    <!-- For each criterion of the points of a contract, a correction that earns them, given to the agents (#1006). -->
+    <EmbeddedResource Include="Catalogue/CorrectionExamples/*.yaml" LogicalName="correction-examples/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Foundry.IntegrationTest" />
   </ItemGroup>
 </Project>
