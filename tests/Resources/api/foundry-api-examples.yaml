@@ -3106,14 +3106,22 @@ operations:
           agents:
             earned: 10
             possible: 15
+            percent: 66
+            status: almost-ready
+            limits: []
             criteria:
-              - {criterion: described-operations, earned: 10, possible: 10}
-              - {criterion: unique-identifiers, earned: 0, possible: 5}
+              - {criterion: described-operations, family: understand, earned: 10, possible: 10}
+              - {criterion: unique-identifiers, family: understand, earned: 0, possible: 5}
           humans:
             earned: 15
             possible: 15
+            percent: 100
+            status: exemplary
+            limits: []
             criteria:
-              - {criterion: described-operations, earned: 15, possible: 15}
+              - {criterion: described-operations, family: understand, earned: 15, possible: 15}
+          improvements:
+            - {criterion: unique-identifiers, agents: 5, humans: 0, count: 1, places: [GET /api/messages]}
   # A5.2: the visibility of an API the parity host's catalogue holds, internal before any decision, and its choice refused
   # to a caller of no owner team.
   GET /api/portal/apis/{name}/visibility:

@@ -6430,7 +6430,7 @@ paths:
   /api/portal/apis/{name}/score:
     get:
       operationId: "CatalogueResource_score"
-      description: "The points of the contract of an API, counted by the same grid for every API: the version scored, when, and its points for the agents and for the humans. The points of each criterion are for its owner team alone, null for anyone else. 204 without body when there is none to read: an API without an OpenAPI contract, without owner, not scored yet, or that the caller does not see."
+      description: "The points of the contract of an API, counted by the same grid for every API: the version scored, when, and its points for the agents and for the humans. The points of each criterion and how to earn more are for its owner team alone, null for anyone else. 204 without body when there is none to read: an API without an OpenAPI contract, without owner, not scored yet, or that the caller does not see."
       parameters:
         - name: "name"
           in: "path"
@@ -10197,8 +10197,8 @@ components:
                 nullable: true
     ContractScore:
       type: "object"
-      description: "The last score of the contract of an API: the version scored, when, and its points for each audience."
-      required: ["version", "scoredAt", "agents", "humans"]
+      description: "The last score of the contract of an API: the version scored, when, its points for each audience, and how to earn more for the owner team alone (null for anyone else)."
+      required: ["version", "scoredAt", "agents", "humans", "improvements"]
       properties:
         version:
           type: "string"
@@ -10209,28 +10209,64 @@ components:
           $ref: "#/components/schemas/AudienceScore"
         humans:
           $ref: "#/components/schemas/AudienceScore"
+        improvements:
+          type: "array"
+          nullable: true
+          items:
+            $ref: "#/components/schemas/ScoreImprovement"
     AudienceScore:
       type: "object"
-      description: "The points for one audience, and those of each criterion for the owner team alone (null for anyone else)."
-      required: ["earned", "possible", "criteria"]
+      description: "The points for one audience, their share out of 100, the status that share gives, the limits that keep it lower, and the points of each criterion for the owner team alone (null for anyone else)."
+      required: ["earned", "possible", "percent", "status", "limits", "criteria"]
       properties:
         earned:
           type: "integer"
         possible:
           type: "integer"
+        percent:
+          type: "integer"
+        status:
+          $ref: "#/components/schemas/ReadinessStatus"
+        limits:
+          type: "array"
+          items:
+            type: "string"
         criteria:
           type: "array"
           nullable: true
           items:
             type: "object"
-            required: ["criterion", "earned", "possible"]
+            required: ["criterion", "family", "earned", "possible"]
             properties:
               criterion:
                 type: "string"
+              family:
+                type: "string"
+                enum: ["understand", "call", "recover", "secure", "follow", "bonus"]
               earned:
                 type: "integer"
               possible:
                 type: "integer"
+    ReadinessStatus:
+      type: "string"
+      enum: ["not-ready", "basic", "almost-ready", "ready", "agentic-native", "exemplary"]
+    ScoreImprovement:
+      type: "object"
+      description: "What to do on a criterion to earn points: those it brings for each audience, at how many places something lacks, and the first of them."
+      required: ["criterion", "agents", "humans", "count", "places"]
+      properties:
+        criterion:
+          type: "string"
+        agents:
+          type: "integer"
+        humans:
+          type: "integer"
+        count:
+          type: "integer"
+        places:
+          type: "array"
+          items:
+            type: "string"
     ApiVisibility:
       type: "object"
       description: "A5.2: who may read an API, the owner team the caller manages the API for (null for anyone else), and the decisions that chose it, the most recent first."
