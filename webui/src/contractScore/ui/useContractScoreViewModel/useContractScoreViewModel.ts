@@ -148,7 +148,7 @@ export function useContractScoreViewModel({ api, name, labels, onGenerate, onAud
       return [...(grace ? [graceOf(status, grace)] : []), ...limits.map(reason => label(`ui.score.limit.${reason}`))];
     });
     return [...new Set(AUDIENCES.flatMap(audience => told[audience]))]
-      .map(text => ({ text, audiences: AUDIENCES.filter(audience => told[audience].includes(text)).map(named) }));
+      .map(text => ({ text, audiences: AUDIENCES.filter(audience => told[audience].includes(text)).map(audience => named(audience)) }));
   };
   const helpOn = (criterion: string, version: string): CorrectionDetail['help'] => {
     if (criterion === 'conforming-examples' && onGenerate) {
