@@ -220,8 +220,8 @@ Feature: Auditer son contrat
     When Inès lance l'audit des contrats de payments-team
     Then l'audit de Refunds API 1.0 donne ces constats de sécurité :
       | règle                        | cite                   | où                                                       |
-      | security.unbounded-inputs v2 | API4:2023              | #/components/schemas/Refund, #/components/schemas/Line   |
-      | security.url-inputs v2       | API7:2023, callbackUrl | #/components/schemas/Refund                              |
+      | security.unbounded-inputs v3 | API4:2023              | #/components/schemas/Refund, #/components/schemas/Line   |
+      | security.url-inputs v3       | API7:2023, callbackUrl | #/components/schemas/Refund                              |
 
   @A2.2 @error-case
   Scenario: Un Lecteur lit les audits mais n'en lance pas
