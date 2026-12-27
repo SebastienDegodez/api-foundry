@@ -4,7 +4,8 @@ import { MoveList } from '../MoveList/MoveList';
 import type { ContractScoreViewModel } from '../useContractScoreViewModel/useContractScoreViewModel';
 
 // The points of the contract for the agents and for the humans, side by side, then, for the owner team, how to earn
-// more, why the points moved, for everyone, and the points of each criterion, by family. Each total gives its status, and why it is not better when a limit of the grid keeps it lower.
+// more, why the points moved, for everyone, and the points of each criterion, by family. Each total gives its status, until when it is
+// kept while it is to confirm, and why it is not better when a limit of the grid keeps it lower.
 export const ContractScoreView = ({ viewModel: { label, score } }: { viewModel: ContractScoreViewModel }) => {
   if (!score) {
     return null;
@@ -18,6 +19,7 @@ export const ContractScoreView = ({ viewModel: { label, score } }: { viewModel: 
             <span className="points">{total.text}</span>
             <strong className="status">{total.status}</strong>
             <span className="bar" aria-hidden="true"><span className="fill" style={{ width: total.width }} /></span>
+            {total.grace ? <span className="grace">{total.grace}</span> : null}
             {total.limits.map(reason => <span key={reason} className="limit">{reason}</span>)}
           </li>
         ))}

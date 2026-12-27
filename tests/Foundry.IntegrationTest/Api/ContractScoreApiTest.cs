@@ -39,13 +39,13 @@ public sealed class ContractScoreApiTest : IDisposable
         var (listed, statuses) = await replica.SendAsync(HttpMethod.Get, "/api/portal/scores", "checkout");
 
         Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.NoContent), (before, owner, other, unknown));
-        Assert.Equal(("1.0.0", """{"earned":10,"possible":55,"percent":18,"status":"not-ready","limits":[],"criteria":[{"criterion":"described-operations","family":"understand","earned":0,"possible":10},{"criterion":"unique-identifiers","family":"understand","earned":5,"possible":5},{"criterion":"described-success","family":"call","earned":0,"possible":10},{"criterion":"complete-address","family":"call","earned":0,"possible":5},{"criterion":"methods-as-defined","family":"call","earned":5,"possible":5},{"criterion":"stable-errors","family":"recover","earned":0,"possible":10},{"criterion":"declared-access","family":"secure","earned":0,"possible":10}]}"""),
+        Assert.Equal(("1.0.0", """{"earned":10,"possible":55,"percent":18,"status":"not-ready","limits":[],"criteria":[{"criterion":"described-operations","family":"understand","earned":0,"possible":10},{"criterion":"unique-identifiers","family":"understand","earned":5,"possible":5},{"criterion":"described-success","family":"call","earned":0,"possible":10},{"criterion":"complete-address","family":"call","earned":0,"possible":5},{"criterion":"methods-as-defined","family":"call","earned":5,"possible":5},{"criterion":"stable-errors","family":"recover","earned":0,"possible":10},{"criterion":"declared-access","family":"secure","earned":0,"possible":10}],"grace":null}"""),
             (detailed.GetProperty("version").GetString(), detailed.GetProperty("agents").GetRawText()));
-        Assert.Equal(("""{"earned":10,"possible":55,"percent":18,"status":"not-ready","limits":[],"criteria":null}""", """{"earned":15,"possible":60,"percent":25,"status":"not-ready","limits":[],"criteria":null}"""),
+        Assert.Equal(("""{"earned":10,"possible":55,"percent":18,"status":"not-ready","limits":[],"criteria":null,"grace":null}""", """{"earned":15,"possible":60,"percent":25,"status":"not-ready","limits":[],"criteria":null,"grace":null}"""),
             (totals.GetProperty("agents").GetRawText(), totals.GetProperty("humans").GetRawText()));
         Assert.Equal(("""{"criterion":"described-operations","agents":10,"humans":15,"count":1,"places":["GET /soldes"]}""", "null"),
             (detailed.GetProperty("improvements")[0].GetRawText(), totals.GetProperty("improvements").GetRawText()));
-        Assert.Equal((HttpStatusCode.OK, """{"scores":[{"api":"api-paiement","agents":{"percent":18,"status":"not-ready"},"humans":{"percent":25,"status":"not-ready"}}]}"""),
+        Assert.Equal((HttpStatusCode.OK, """{"scores":[{"api":"api-paiement","agents":{"percent":18,"status":"not-ready","keptUntil":null},"humans":{"percent":25,"status":"not-ready","keptUntil":null}}]}"""),
             (listed, statuses.GetRawText()));
     }
 

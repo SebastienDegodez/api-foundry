@@ -34,11 +34,17 @@ public sealed record ImprovementViewModel(string Criterion, int Agents, int Huma
 /// </summary>
 public sealed record AudienceScoreViewModel(int Earned, int Possible, int Percent, string Status, IReadOnlyList<string> Limits, IReadOnlyList<CriterionPointsViewModel>? Criteria)
 {
+    /// <summary>What keeps this status since the grid changed; none when the contract reaches it.</summary>
+    public GraceViewModel? Grace { get; init; }
+
     internal static AudienceScoreViewModel Of(AudienceScore score, string best, bool detailed)
     {
         var total = score.Total();
         return new(total.Earned, total.Possible, total.Percent(), Name(score.Readiness.Level, best), score.Readiness.Limits,
-            detailed ? [.. score.Criteria.SelectMany(CriterionPointsViewModel.Of)] : null);
+            detailed ? [.. score.Criteria.SelectMany(CriterionPointsViewModel.Of)] : null)
+        {
+            Grace = score.Readiness.Grace is { } grace ? new GraceViewModel(grace.Until, score.Missing()) : null,
+        };
     }
 
     internal static string Name(ReadinessLevel level, string best) => level switch
@@ -51,6 +57,9 @@ public sealed record AudienceScoreViewModel(int Earned, int Possible, int Percen
         _ => throw new ArgumentOutOfRangeException(nameof(level), level, null),
     };
 }
+
+/// <summary>Until when a status is kept since the grid changed, and the points that lack to keep it after; none when only a limit is in the way.</summary>
+public sealed record GraceViewModel(DateTimeOffset Until, int MissingPoints);
 
 /// <summary>
 /// The points of a contract on a criterion, named by its code (<c>described-fields</c>), with the family it belongs to

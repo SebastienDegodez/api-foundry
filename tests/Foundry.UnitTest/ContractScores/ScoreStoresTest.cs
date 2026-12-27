@@ -113,6 +113,22 @@ public sealed class ScoreStoresTest : IDisposable
             new AudienceScore([new CriterionPoints("presentation", new Points(10, 10))], new Readiness(ReadinessLevel.Best, []))),
             [new Improvement(new Lack("described-fields", new LackingPlaces(8, ["Claim › policyId"])), new PointsToGain(4, 3))]));
 
+    [Theory]
+    [InlineData("file")]
+    [InlineData("database")]
+    public async Task The_level_reached_and_the_one_kept_for_a_while_are_read_as_written(string mode)
+    {
+        var kept = Score("Claims", 26);
+        var readiness = new Readiness(new ReachedLevel(ReadinessLevel.Basic, ["encrypted-calls"]), new Grace(ReadinessLevel.Best, At.AddDays(30)));
+        kept = kept with { Appraisal = kept.Appraisal with { Score = kept.Appraisal.Score with { Agents = kept.Appraisal.Score.Agents with { Readiness = readiness } } } };
+        await Store(mode).WriteAsync(ScoreHistory.StartedBy(kept), Stop);
+
+        var read = (await Store(mode).OfAsync(new ApiName("Claims"), Stop))!.Last.Appraisal.Score;
+
+        Assert.Equal((readiness.Reached.Level, readiness.Grace), (read.Agents.Readiness.Reached.Level, read.Agents.Readiness.Grace));
+        Assert.Null(read.Humans.Readiness.Grace);
+    }
+
     [Fact]
     public async Task A_document_written_before_the_moves_were_kept_is_read_without_any()
     {

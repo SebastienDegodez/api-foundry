@@ -95,6 +95,20 @@ public static class ScoringGrid
     [Contact, ConsistentNames, GroupedOperations, DescribedServers, ExplainedAccess, Guide, Terms]),
     [BrokenReference, ClearHttp, UnlessWhole(DescribedOperations), UnlessHalf(ConformingExamples)]);
 
+    /// <summary>
+    /// What each version added, the first one first. A criterion once published is never taken away nor worth less: one to
+    /// correct becomes another criterion, added by the next version.
+    /// </summary>
+    private static readonly IReadOnlyList<IReadOnlyList<string>> Added =
+    [
+        [BrokenReference.Limit.Reason, .. Codes(PermittedValues, DescribedFields, DescribedOperations, ConformingExamples, UniqueIdentifiers, Presentation)],
+        [
+            .. Codes(DescribedSuccess, CompleteAddress, MethodsAsDefined, PathsWithoutVerb, DeclaredErrors, StableErrors, IdempotentCreations, CallLimit, FollowedWork),
+            .. Codes(DeclaredAccess, SafeAccess, PreciseRights, EncryptedCalls, AnnouncedEnd),
+        ],
+        [.. Codes([.. Agents.Criteria.Bonuses]), .. Codes([.. Humans.Criteria.Bonuses])],
+    ];
+
     private static readonly IReadOnlyList<Criterion> All = [.. Agents.Criteria.All().Concat(Humans.Criteria.All()).Distinct()];
 
     private static readonly Dictionary<string, CriterionFamily> Families = All.ToDictionary(criterion => criterion.Name.Code, criterion => criterion.Name.Family);
@@ -107,13 +121,18 @@ public static class ScoringGrid
     /// brings alone, the ones that bring the most first and, for as many points, those with the fewest places to correct. A
     /// criterion with nothing to judge is left out, and so is one that brings nothing, unless the status waits for it.
     /// </summary>
-    public static ContractAppraisal Appraise(ContractToScore contract)
+    public static ContractAppraisal Appraise(ContractToScore contract) => Appraise(contract, Version);
+
+    /// <summary>The same, by this version of the grid.</summary>
+    internal static ContractAppraisal Appraise(ContractToScore contract, int version)
     {
+        var release = new GridRelease(Added.Take(version).SelectMany(codes => codes).ToHashSet(StringComparer.Ordinal));
         var judged = new JudgedContract(All.ToDictionary(criterion => criterion.Name.Code, criterion => criterion.Judge(contract.Declared)), contract.HasBrokenReference);
-        var score = new ContractScore(Agents.Score(judged), Humans.Score(judged));
+        var score = new ContractScore(Agents.Score(judged, release), Humans.Score(judged, release));
         return new ContractAppraisal(score,
         [
             .. from criterion in All
+               where release.Holds(criterion.Name.Code)
                let judgement = judged.On(criterion)
                where judgement.LacksSomething()
                let gain = new PointsToGain(Agents.GainOn(criterion, score.Agents), Humans.GainOn(criterion, score.Humans))
@@ -126,6 +145,8 @@ public static class ScoringGrid
 
     /// <summary>The family of the criterion of this code; none for a code the grid in force does not hold.</summary>
     public static CriterionFamily? FamilyOf(string code) => Families.TryGetValue(code, out var family) ? family : null;
+
+    private static IEnumerable<string> Codes(params Criterion[] criteria) => criteria.Select(criterion => criterion.Name.Code);
 
     private static Criterion Understand(string code, Func<DeclaredContract, Judgement> judge) => new(new(code, CriterionFamily.Understand), judge);
 

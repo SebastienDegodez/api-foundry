@@ -101,7 +101,7 @@ export type CatalogueRow = {
   scores: ScoreLine[];
 };
 
-// « Agents », « Agentic native · 93 % ».
+// « Agents », « Agentic native · 93 % », « Agentic native, à confirmer · 83 % » while the status is only kept for a while.
 export type ScoreLine = { audience: ScoreAudience; name: string; status: string };
 
 export type ScoreAudience = 'agents' | 'humans';
@@ -134,7 +134,10 @@ export function inOrder(apis: CatalogueApi[], scores: ApiScore[], order: Catalog
 }
 
 function scoreLines(label: Label, score: ApiScore | undefined): ScoreLine[] {
-  const written = ({ status, percent }: AudienceStatus) => label('ui.score.status', label(`ui.score.status.${status}`), percent);
+  const written = ({ status, percent, keptUntil }: AudienceStatus) => {
+    const name = label(`ui.score.status.${status}`);
+    return label('ui.score.status', keptUntil ? label('ui.score.status.toConfirm', name) : name, percent);
+  };
   return score ? AUDIENCES.map(audience => ({ audience, name: label(`ui.score.criterion.${audience}`), status: written(score[audience]) })) : [];
 }
 

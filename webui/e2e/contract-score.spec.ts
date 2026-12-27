@@ -10,6 +10,7 @@ import { expect, test } from './a11ylint';
 //   @AC-02 Scenario: S2_Lina, de l'équipe propriétaire, lit les points de chaque critère
 //   @AC-01 @AC-02 @AC-03 Scenario: S24_Lina lit quoi corriger pour gagner des points, le plus rentable d'abord
 //   @AC-01 @AC-04 Scenario: S31_, S34_ of the moves of the points
+//   @AC-01 Scenario: S35_Une grille plus exigeante laisse 30 jours avant de retirer un statut
 //   @AC-04 Scenario: S6_Une API d'événements n'a pas de note
 
 const points = (page: Page) => page.getByRole('region', { name: 'Contract points' });
@@ -116,6 +117,20 @@ test.describe('the points of a contract', () => {
     await page.goto('about:blank');
     await openQualityOf(page, 'acme-orders');
     await expect(moves).toHaveText(['2026-12-09 at 10:20 · Contract changed · version 1.4.0Agents: 62 / 120 (Basic · 51%) → 72 / 120 (Basic · 60%)']);
+  });
+
+  test('S35_Karim lit jusqu’à quand un statut est gardé et les points qui manquent, depuis que la grille a changé (AC-01)', async ({ page }) => {
+    await openQualityOf(page, 'acme-legacy');
+
+    await expect(points(page).getByRole('listitem').filter({ hasText: /^(Agents|Humans): \d+ \/ \d+(?! \()/ })).toHaveText([
+      'Agents: 113 / 130Agentic native, to confirm · 86%The grid changed: “Agentic native” is kept until 2027-01-08. 4 points are missing to keep it after that.',
+      'Humans: 89 / 105Ready · 84%'
+    ]);
+    await expect(points(page).getByRole('list', { name: 'Why the points moved' })).toContainText('Grid changed');
+    await page.screenshot({ path: 'e2e-captures/contract-score-grace-light.png', fullPage: true });
+    await page.locator('#theme').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
+    await page.screenshot({ path: 'e2e-captures/contract-score-grace-dark.png', fullPage: true });
   });
 
   test("S6_Une API d'événements n'a pas de note (AC-04)", async ({ page }) => {

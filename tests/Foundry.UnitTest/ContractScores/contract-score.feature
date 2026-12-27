@@ -334,3 +334,86 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
       | 2026-12-27 10:20 | 1.0     | contract | 72 / 120 almost-ready → 62 / 120 basic | 78 / 105 almost-ready → 58 / 105 basic |
       | 2026-12-27 10:10 | 1.0     | contract | 62 / 120 basic → 72 / 120 almost-ready | 58 / 105 basic → 78 / 105 almost-ready |
     And il ne lit pas quels critères ont bougé
+
+  @AC-01 @happy-path
+  Scenario: S35_Une grille plus exigeante laisse 30 jours avant de retirer un statut
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0-with-examples.yaml »
+    And Claims API 1.0 notée par la première grille le 2026-12-27 à 10:00
+    And une passe du catalogue le 2026-12-28 à 10:00
+    When Lina, de claims-team, lit la note de Claims API
+    Then il lit le statut « ready » à 74 % pour les humains, sans plafond
+    And ce statut est gardé jusqu'au 2027-01-27 à 10:00 pour les humains, il manque 1 point
+    And il lit le statut « almost-ready » à 60 % pour les agents, sans plafond
+    And elle lit pourquoi la note a bougé :
+      | quand            | version | cause    | agents | humains |
+      | 2026-12-28 10:00 | 1.0     | grid     | 36 / 55 almost-ready → 72 / 120 almost-ready | 45 / 60 ready → 78 / 105 ready |
+
+  @AC-02 @happy-path
+  Scenario: S36_Sans changement utile au bout de 30 jours, le statut tombe, et l'historique dit que la grille a changé
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0-with-examples.yaml »
+    And Claims API 1.0 notée par la première grille le 2026-12-27 à 10:00
+    And une passe du catalogue le 2026-12-28 à 10:00
+    And Claims API 1.0 réimportée avec le contrat « claims-api-1.0-with-examples.yaml », avec un commentaire
+    And une passe du catalogue le 2027-01-27 à 09:50
+    And une passe du catalogue le 2027-01-27 à 10:00
+    And une passe du catalogue le 2027-01-27 à 10:10
+    When Lina, de claims-team, lit la note de Claims API
+    Then il lit le statut « almost-ready » à 74 % pour les humains, sans plafond
+    And aucun statut n'est à confirmer
+    And la note est celle de la version 1.0, calculée le 2027-01-27 à 10:00
+    And elle lit pourquoi la note a bougé :
+      | quand            | version | cause    | agents | humains |
+      | 2027-01-27 10:00 | 1.0     | grid     | 72 / 120 almost-ready → 72 / 120 almost-ready | 78 / 105 ready → 78 / 105 almost-ready |
+      | 2026-12-28 10:00 | 1.0     | grid     | 36 / 55 almost-ready → 72 / 120 almost-ready | 45 / 60 ready → 78 / 105 ready |
+
+  @AC-03 @happy-path
+  Scenario: S37_Le contrat et la grille changés avant la même passe donnent deux lignes, une par cause
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And Claims API 1.0 notée par la première grille le 2026-12-27 à 10:00
+    And Claims API 1.0 réimportée avec le contrat « claims-api-1.0-with-examples.yaml »
+    And une passe du catalogue le 2026-12-28 à 10:00
+    When Lina, de claims-team, lit la note de Claims API
+    Then elle lit pourquoi la note a bougé :
+      | quand            | version | cause    | agents | humains |
+      | 2026-12-28 10:00 | 1.0     | grid     | 36 / 55 almost-ready → 72 / 120 almost-ready | 45 / 60 ready → 78 / 105 ready |
+      | 2026-12-28 10:00 | 1.0     | contract | 26 / 55 basic → 36 / 55 almost-ready | 25 / 60 basic → 45 / 60 ready |
+    And ce statut est gardé jusqu'au 2027-01-27 à 10:00 pour les humains, il manque 1 point
+
+  @AC-04 @edge-case
+  Scenario: S38_Un contrat qui perd des points pendant le délai perd son statut tout de suite
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0-with-examples.yaml »
+    And Claims API 1.0 notée par la première grille le 2026-12-27 à 10:00
+    And une passe du catalogue le 2026-12-28 à 10:00
+    And Claims API 1.0 réimportée avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-29 à 10:00
+    When Lina, de claims-team, lit la note de Claims API
+    Then il lit le statut « basic » à 55 % pour les humains, sans plafond
+    And aucun statut n'est à confirmer
+
+  @AC-01 @edge-case
+  Scenario: S39_Un contrat corrigé pendant le délai garde son statut pour de bon
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0-with-examples.yaml »
+    And Claims API 1.0 notée par la première grille le 2026-12-27 à 10:00
+    And une passe du catalogue le 2026-12-28 à 10:00
+    And Claims API 1.0 réimportée avec le contrat « claims-api-1.0-with-examples.yaml », avec un contact
+    And une passe du catalogue le 2026-12-29 à 10:00
+    When Lina, de claims-team, lit la note de Claims API
+    Then il lit le statut « ready » à 76 % pour les humains, sans plafond
+    And aucun statut n'est à confirmer
+
+  @AC-01 @edge-case
+  Scenario: S40_Un statut gardé dont seul un plafond manque le dit, sans point à gagner
+    Given Quotes API 1.0, de sales-team, importée dans Microcks avec le contrat « quotes-api-1.0.yaml », sans clé d'idempotence
+    And Quotes API 1.0 notée par la première grille le 2026-12-27 à 10:00
+    And une passe du catalogue le 2026-12-28 à 10:00
+    When Nora, de sales-team, lit la note de Quotes API
+    Then il lit le statut « agentic-native » à 96 % pour les agents, plafonné par « idempotent-creations »
+    And ce statut est gardé jusqu'au 2027-01-27 à 10:00 pour les agents, il manque 0 point
+
+  @AC-01 @happy-path
+  Scenario: S41_La carte du catalogue montre le statut à confirmer
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0-with-examples.yaml »
+    And Claims API 1.0 notée par la première grille le 2026-12-27 à 10:00
+    And une passe du catalogue le 2026-12-28 à 10:00
+    When Karim, de checkout-team, lit les statuts du catalogue
+    Then le statut de Claims API pour les humains est à confirmer jusqu'au 2027-01-27 à 10:00, celui pour les agents non

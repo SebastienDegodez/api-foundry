@@ -17,6 +17,10 @@ const labels = {
   'ui.score.scored': 'Version {0}, notée le {1}',
   'ui.score.points': '{0} / {1}',
   'ui.score.bonus': '+{0}',
+  'ui.score.status.toConfirm': '{0}, à confirmer',
+  'ui.score.grace.one': '« {0} » jusqu’au {1}, il manque 1 point.',
+  'ui.score.grace.many': '« {0} » jusqu’au {1}, il manque {2} points.',
+  'ui.score.grace.limits': '« {0} » jusqu’au {1}, à corriger :',
   'ui.score.moves.others.one': 'Voir l’autre changement',
   'ui.score.moves.others.many': 'Voir les {0} autres changements',
   'ui.score.improve.agents': 'Agents +{0}',
@@ -80,14 +84,29 @@ describe('useContractScoreViewModel', () => {
     await waitFor(() => expect(hook.result.current.score).not.toBeNull());
     expect(hook.result.current.score).toEqual({
       totals: [
-        { key: 'agents', text: 'Agents : 11 / 55', status: 'Pas prête · 20 %', limits: ['Une référence ne mène à rien.', 'Un serveur est en http.'], width: '20%' },
-        { key: 'humans', text: 'Humains : 25 / 60', status: 'Base · 41 %', limits: [], width: '41%' }
+        { key: 'agents', text: 'Agents : 11 / 55', status: 'Pas prête · 20 %', grace: null, limits: ['Une référence ne mène à rien.', 'Un serveur est en http.'], width: '20%' },
+        { key: 'humans', text: 'Humains : 25 / 60', status: 'Base · 41 %', grace: null, limits: [], width: '41%' }
       ],
       scored: 'Version 1.0, notée le 2026-12-27',
       improvements: null,
       moves: null,
       families: []
     });
+    hook.unmount();
+  });
+
+  it.each([[0, 'à corriger :'], [1, 'il manque 1 point.'], [4, 'il manque 4 points.']])('says until when a status is kept since the grid changed, and what it takes to keep it, for %i missing points (#979)', async (missingPoints, asked) => {
+    const hook = setup(async () => ({ ...totals, humans: { ...totals.humans, grace: { until: '2027-01-26T12:00:00Z', missingPoints } } }));
+    await waitFor(() => expect(hook.result.current.score).not.toBeNull());
+    expect(hook.result.current.score?.totals[1]).toMatchObject({ status: 'Base, à confirmer · 41 %', grace: `« Base » jusqu’au 2027-01-26, ${asked}` });
+    hook.unmount();
+  });
+
+  it('shows no move when an older Foundry gives none', async () => {
+    const { moves: _, ...older } = totals;
+    const hook = setup(async () => older);
+    await waitFor(() => expect(hook.result.current.score).not.toBeNull());
+    expect(hook.result.current.score?.moves).toBeNull();
     hook.unmount();
   });
 

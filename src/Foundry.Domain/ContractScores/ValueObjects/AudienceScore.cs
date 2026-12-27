@@ -6,6 +6,25 @@ public sealed record AudienceScore(IReadOnlyList<CriterionPoints> Criteria, Read
     /// <summary>The points of every criterion together, the bonuses included, up to those a contract could earn.</summary>
     public Points Total() => TotalOf(Criteria);
 
+    /// <summary>The points that lack for the status shown, while it is only kept for a while.</summary>
+    public int Missing() => Readiness.MissingFrom(Total());
+
+    /// <summary>This score, by the grid of the one before it, once the contract changed: a grace still runs unless the contract itself lost something.</summary>
+    internal AudienceScore After(AudienceScore before) => this with
+    {
+        Readiness = Readiness with { Grace = LostSince(before) || Readiness.Reached.Level >= before.Readiness.Level ? null : before.Readiness.Grace },
+    };
+
+    /// <summary>This score of the same contract by another grid: the level it had is kept for a while.</summary>
+    internal AudienceScore ByAnotherGrid(AudienceScore before, DateTimeOffset at) =>
+        this with { Readiness = Readiness with { Grace = Grace.From(before.Readiness, Readiness.Reached, at) } };
+
+    /// <summary>This score at this date: without the grace that is over.</summary>
+    internal AudienceScore At(DateTimeOffset now) =>
+        Readiness.Grace?.IsOverAt(now) is true ? this with { Readiness = Readiness with { Grace = null } } : this;
+
+    private bool LostSince(AudienceScore before) => Total().AreUnder(before.Total()) || Readiness.Reached.Level < before.Readiness.Reached.Level;
+
     /// <summary>The score these points give, under the limits of the contract.</summary>
     internal static AudienceScore Of(IReadOnlyList<CriterionPoints> criteria, IEnumerable<ReadinessLimit> limits) =>
         new(criteria, Readiness.Of(TotalOf(criteria), limits));

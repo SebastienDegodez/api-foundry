@@ -25,6 +25,7 @@ timeline
 - **Apart from the audit.** The [audit](../contract-audit/README.md) lists the problems by the rules a team chose; the points follow the grid.
   Neither reads the result of the other; both ask an operation for the same errors.
 - **The status follows the share of the points**, under the [limits](grid.md#status) of the grid; the page says which one keeps it lower.
+  A stricter grid takes it only after [thirty days](#when-the-grid-changes).
 
 ## Score the contracts
 
@@ -37,8 +38,8 @@ Trigger: the end of each pass of the catalogue, before the SDK repositories foll
 | Reads | Gateway | `IContractReadingsGateway` | the text as `ContractToScore`: its words (`ContractWording`), its exchanges (`ContractExchanges`) and its calls (`ContractCalls`); none when it cannot be read |
 | Reads | Port | `IContractExpectations` | the errors each operation is expected to declare and the broken references, published by Contract governance |
 | Decides | Domain service | `ScoringGrid.Appraise` | `ContractAppraisal`: the `Improvement`s, and the `ContractScore`: for each audience, the `Points` of each criterion that applies, then the `Readiness`: the level, and the limits that keep it lower |
-| Decides | Domain object | `ScoreHistory.Then` | the `ScoreMove` between the last score and the new one, with its one cause; none when no point nor status moved |
-| State change | Gateway | `IScoreStoreGateway.Write` | `ScoreHistory`: the last `KeptScore` (the version, the print of the text, the version of the grid, the date, the points, the status and the improvements), and the thirty last moves |
+| Decides | Domain object | `ScoreHistory.At`, then `ScoreHistory.Next` | the end of a `Grace`, then the `ScoreMove`s between the last score and the new one, each with its one cause; none when no point nor status moved |
+| State change | Gateway | `IScoreStoreGateway.Write` | `ScoreHistory`: the last `KeptScore` (the version, the print of the text, the version of the grid, the date, the points, the status, its `Grace` and the improvements), and the thirty last moves |
 
 Rules:
 
@@ -47,6 +48,25 @@ Rules:
 - **One API never stops the others.** What fails for one is told in the log with its name (`ContractNotScored`), once the others are scored.
 - **No points** for an API of events, for GraphQL or gRPC, and for a contract only [proposed](../proposed-contracts/README.md) from the traffic,
   even when the API had some before.
+
+### When the grid changes
+
+```mermaid
+flowchart LR
+  changed[The grid changes] --> asks{Same status<br/>by the new grid?}
+  asks -->|yes, or better| confirmed[New status at once]
+  asks -->|no| kept[Status kept, to confirm]
+  kept -->|the contract is corrected| confirmed
+  kept -->|the contract loses points| falls[Status of the points at once]
+  kept -->|30 days| falls
+```
+
+- **The points move at once, the status waits thirty days** (`Grace`). The page and the card say « à confirmer »; the page adds the last day
+  and the points that lack, or the limits to lift when no point does.
+- **What the contract loses is lost at once**, a point being enough: the delay covers the change of the grid alone.
+- **Another change of the grid does not extend the delay** of a status already kept.
+- **The contract and the grid changed before the same pass** give two moves: the new contract is scored by the former grid, then by the new one.
+  The grid holds what each of its versions added, so that a former one still scores.
 
 ## Read the points
 
@@ -59,7 +79,7 @@ Trigger: `GET /api/portal/apis/{name}/score`, « Points du contrat », first in 
 | Reads | Port | `IScorableContracts` | whether the API still has an OpenAPI contract |
 | Reads | Gateway | `IKeptScoresGateway` | the `ScoreHistory` of the API: its last `KeptScore` and its `ScoreMove`s |
 | Refusal | Exception | `NotAnInternalUser` (403) | a partner: the points never leave the company |
-| Outcome | Read Model | `ContractScoreViewModel` | `Version`, `ScoredAt`, `Agents` and `Humans` (`Earned`, `Possible`, `Percent`, `Status`, `Limits`, `Criteria`, each with its `Family`), `Improvements` (`Criterion`, `Agents`, `Humans`, `Count`, `Places`), `Moves` (`At`, `Version`, `Cause`, and for each audience `From`, `To` and `Criteria`) |
+| Outcome | Read Model | `ContractScoreViewModel` | `Version`, `ScoredAt`, `Agents` and `Humans` (`Earned`, `Possible`, `Percent`, `Status`, `Limits`, `Criteria`, each with its `Family`, `Grace`: `Until`, `MissingPoints`), `Improvements` (`Criterion`, `Agents`, `Humans`, `Count`, `Places`), `Moves` (`At`, `Version`, `Cause`, and for each audience `From`, `To` and `Criteria`) |
 
 | Person | What they read |
 | --- | --- |
@@ -81,7 +101,7 @@ Rules of the moves (« Pourquoi la note a bougé »):
 
 - **A rise or a fall is told at the pass that scores it**, never delayed: its date, its cause, the version of the contract, and each total with its status before
   and after.
-- **One cause per line**: the contract changed, or the grid did.
+- **One cause per line**: the contract changed, or the grid did, the end of the thirty days included.
 - **Nothing moved, nothing told**: neither a contract imported again as it is, nor a change that touches no point.
 - **The owner team reads the criteria that moved**, with the points won or lost, and those the contract gives something to judge for from now on, or no more.
 - **The thirty last moves are kept**, the last three shown first. A move holds the version and the print of the contract, never its text.
@@ -97,7 +117,7 @@ Trigger: `GET /api/portal/scores`, read by the page « Catalogue » beside the c
 | Reads | Port | `IScorableContracts` | the APIs that have an OpenAPI contract now |
 | Reads | Gateway | `IKeptScoresGateway` | the last `KeptScore` of every API |
 | Refusal | Exception | `NotAnInternalUser` (403) | a partner |
-| Outcome | Read Model | `ContractScoresViewModel` | per API: `Agents` and `Humans`, each its `Status` and its `Percent`; never the points |
+| Outcome | Read Model | `ContractScoresViewModel` | per API: `Agents` and `Humans`, each its `Status`, its `Percent` and `KeptUntil`; never the points |
 
 - **A card shows « Agentic native · 93 % » for the agents and « Prête · 84 % » for the humans**, and nothing for an API without points.
 - **The order by points follows the share**, as the points possible differ from a contract to another: the best first, by name for the same
@@ -119,7 +139,6 @@ criteria, numbers, and the names of the first places to improve; never a descrip
 
 - The points check that a description is there, not that it is clear.
 - They wait for the next pass of the catalogue: a contract just imported shows its former points until then.
-- When the contract and the grid change before the same pass, the one line says that the contract did.
 
 ## Traceability
 
@@ -157,3 +176,7 @@ never the conformity of an implementation (principle 7).
 | A fall applies at once, and tells the criterion that lost points | none | #978 AC-02 |
 | Nothing moved, no line | none | #978 AC-03 |
 | Every team reads the cause and the totals, without the criteria | A4.2, A5.2 | #978 AC-04 |
+| A stricter grid leaves the status thirty days, with the last day and the points that lack | none | #979 AC-01 |
+| After thirty days the status falls, and the history says that the grid changed | none | #979 AC-02 |
+| The contract and the grid changed together give two lines, one per cause | none | #979 AC-03 |
+| A contract that loses points in the meantime loses its status at once | none | #979 AC-04 |

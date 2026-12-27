@@ -54,6 +54,7 @@ const labels = {
   'ui.score.criterion.agents': 'Agents',
   'ui.score.criterion.humans': 'Humains',
   'ui.score.status': '{0} · {1} %',
+  'ui.score.status.toConfirm': '{0}, à confirmer',
   'ui.score.status.agentic-native': 'Agentic native',
   'ui.score.status.ready': 'Prête',
   'ui.score.status.basic': 'Base',
@@ -245,7 +246,7 @@ describe('useCatalogueViewModel', () => {
   const team = (name: string): Catalogue['apis'][number] => ({ name, version: '1.0.0', protocol: 'REST', owner: { kind: 'team', teams: ['a-team'] }, importedAt: null });
   const scored = none({ apis: ['acme-geo', 'acme-loyalty', 'acme-orders', 'acme-stock'].map(team) });
   const scores: ApiScore[] = [
-    { api: 'acme-loyalty', agents: { percent: 51, status: 'basic' }, humans: { percent: 90, status: 'ready' } },
+    { api: 'acme-loyalty', agents: { percent: 51, status: 'basic' }, humans: { percent: 90, status: 'ready', keptUntil: '2027-01-26T12:00:00Z' } },
     { api: 'acme-orders', agents: { percent: 93, status: 'agentic-native' }, humans: { percent: 84, status: 'ready' } }
   ];
   const names = (hook: ReturnType<typeof setup>) => hook.result.current.rows?.map(row => row.name);
@@ -255,6 +256,7 @@ describe('useCatalogueViewModel', () => {
     await waitFor(() => expect(hook.result.current.rows?.[2]?.scores).toEqual([
       { audience: 'agents', name: 'Agents', status: 'Agentic native · 93 %' }, { audience: 'humans', name: 'Humains', status: 'Prête · 84 %' }]));
     expect(hook.result.current.rows?.[0]?.scores).toEqual([]);
+    expect(hook.result.current.rows?.[1]?.scores[1]?.status).toBe('Prête, à confirmer · 90 %');
     hook.unmount();
   });
 

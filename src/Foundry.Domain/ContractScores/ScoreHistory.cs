@@ -12,7 +12,29 @@ public sealed record ScoreHistory(KeptScore Last, IReadOnlyList<ScoreMove> Moves
     /// <summary>The history that starts with this score: nothing moved yet.</summary>
     public static ScoreHistory StartedBy(KeptScore first) => new(first, []);
 
+    /// <summary>
+    /// This history once its contract, or the grid, changed. When both did, the contract is scored by the former grid first, so
+    /// that each move has one cause: what the contract lost is lost at once, what the grid takes waits for the end of a grace.
+    /// </summary>
+    public ScoreHistory Next(ScoredText text, ContractToScore contract, DateTimeOffset at)
+    {
+        var former = Last.Origin.Scoring.GridVersion;
+        var history = text == Last.Origin.Text ? this : ByContract(KeptScore.Of(text, contract, new Scoring(former, at)));
+        return former == ScoringGrid.Version ? history : history.ByGrid(KeptScore.Of(text, contract, at));
+    }
+
+    /// <summary>This history at this date: the very same, unless a grace is over, whose status then falls because of the grid.</summary>
+    public ScoreHistory At(DateTimeOffset now)
+    {
+        var score = Last.Appraisal.Score.At(now);
+        return score == Last.Appraisal.Score ? this : Then(Last.With(score, now));
+    }
+
+    private ScoreHistory ByContract(KeptScore next) => Then(next.With(next.Appraisal.Score.After(Last.Appraisal.Score), next.Origin.Scoring.At));
+
+    private ScoreHistory ByGrid(KeptScore next) => Then(next.With(next.Appraisal.Score.ByAnotherGrid(Last.Appraisal.Score, next.Origin.Scoring.At), next.Origin.Scoring.At));
+
     /// <summary>This history with the next score of the API.</summary>
-    public ScoreHistory Then(KeptScore next) =>
+    internal ScoreHistory Then(KeptScore next) =>
         new(next, ScoreMove.Between(Last, next) is { } move ? [move, .. Moves.Take(Kept - 1)] : Moves);
 }

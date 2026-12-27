@@ -4,7 +4,7 @@
 // shown until Foundry answers, nor for an API without points, nor when the reading fails: the rest of the tab stays shown.
 // An answer is dropped once the screen shows another API or is closed.
 import { useCallback, useEffect, useState } from 'react';
-import type { AudienceScore, ContractScore, CriterionPoints, ScoreImprovement } from '../../../shared/kernel/foundry';
+import type { AudienceScore, ContractScore, CriterionPoints, ReadinessStatus, ScoreGrace, ScoreImprovement } from '../../../shared/kernel/foundry';
 import { labelOf, type Labels } from '../../../shared/kernel/labels';
 import { dayAndTime } from '../../../shared/kernel/written';
 import { criterionFamilies, readContractScore } from '../../application/contractScore';
@@ -38,8 +38,9 @@ export type ContractScoreViewModel = {
   // None until read, and for an API without points.
   score: {
     // « Agents : 62 / 120 », then « Humains : 56 / 105 », each with its status (« Base · 51 % »), the reasons that keep it
-    // under the one its points give, and the width of its bar.
-    totals: { key: 'agents' | 'humans'; text: string; status: string; limits: string[]; width: string }[];
+    // under the one its points give, and the width of its bar; and, while the status is only kept since the grid changed, until
+    // when and what it takes to keep it.
+    totals: { key: 'agents' | 'humans'; text: string; status: string; grace: string | null; limits: string[]; width: string }[];
     // « Version 1.0, notée le 2026-12-27 à 10:00 ».
     scored: string;
     // How to earn points, what brings the most first; none for who only reads the totals. The first ones are shown, the others
@@ -72,10 +73,16 @@ export function useContractScoreViewModel({ api, name, labels, onGenerate, onAud
     };
   }, [api, name]);
 
-  const totalOf = (key: 'agents' | 'humans', { earned, possible, percent, status, limits }: AudienceScore) => ({
+  const nameOf = (status: ReadinessStatus) => label(`ui.score.status.${status}`);
+  const graceOf = (status: ReadinessStatus, { until, missingPoints }: ScoreGrace) => {
+    const some = missingPoints === 1 ? 'one' : 'many';
+    return label(`ui.score.grace.${missingPoints === 0 ? 'limits' : some}`, nameOf(status), dayAndTime(until)?.[0], missingPoints);
+  };
+  const totalOf = (key: 'agents' | 'humans', { earned, possible, percent, status, limits, grace }: AudienceScore) => ({
     key,
     text: label(`ui.score.${key}`, earned, possible),
-    status: label('ui.score.status', label(`ui.score.status.${status}`), percent),
+    status: label('ui.score.status', grace ? label('ui.score.status.toConfirm', nameOf(status)) : nameOf(status), percent),
+    grace: grace ? graceOf(status, grace) : null,
     limits: limits.map(reason => label(`ui.score.limit.${reason}`)),
     width: `${percent}%`
   });
@@ -125,7 +132,7 @@ export function useContractScoreViewModel({ api, name, labels, onGenerate, onAud
       totals: (['agents', 'humans'] as const).map(key => totalOf(key, read[key])),
       scored: label('ui.score.scored', read.version, ...(dayAndTime(read.scoredAt) ?? [])),
       improvements: improvementsOf(read),
-      moves: shownFirst(moveLines(label, read.moves), 'ui.score.moves.others'),
+      moves: shownFirst(moveLines(label, read.moves ?? []), 'ui.score.moves.others'),
       families: criterionFamilies(read).map(({ family, lines }) => ({
         family,
         name: label(`ui.score.family.${family}`),

@@ -20,7 +20,8 @@ agents are recent, often small and mostly not peer reviewed: they give a directi
 - **In proportion, rounded down.** 7 operations out of 10 in order give 7 points out of 10.
 - **A criterion without object leaves the total.** A contract without any content loses nothing on its examples.
 - **A published criterion never loses points.** One to correct becomes a new criterion in the next version of the grid, so the points of an API
-  fall only when its contract gets worse. A new version of the grid scores every contract again.
+  fall only when its contract gets worse. A new version of the grid scores every contract again,
+  and leaves [thirty days](README.md#when-the-grid-changes) before a status falls because of it.
 
 ## Counted now
 

@@ -18,8 +18,15 @@ public sealed record ScoreOrigin(ScoredText Text, Scoring Scoring);
 public sealed record KeptScore(ScoreOrigin Origin, ContractAppraisal Appraisal)
 {
     /// <summary>The score of this contract by the grid in force.</summary>
-    public static KeptScore Of(ScoredText text, ContractToScore contract, DateTimeOffset at) =>
-        new(new ScoreOrigin(text, new Scoring(ScoringGrid.Version, at)), ScoringGrid.Appraise(contract));
+    public static KeptScore Of(ScoredText text, ContractToScore contract, DateTimeOffset at) => Of(text, contract, new Scoring(ScoringGrid.Version, at));
+
+    /// <summary>The score of this contract as this version of the grid made it.</summary>
+    public static KeptScore Of(ScoredText text, ContractToScore contract, Scoring scoring) =>
+        new(new ScoreOrigin(text, scoring), ScoringGrid.Appraise(contract, scoring.GridVersion));
+
+    /// <summary>The same points with another status, at this date.</summary>
+    internal KeptScore With(ContractScore score, DateTimeOffset at) =>
+        new(Origin with { Scoring = Origin.Scoring with { At = at } }, Appraisal with { Score = score });
 
     /// <summary>Whether it is still the score of this text: the same contract of the same version, by the grid in force.</summary>
     public bool Holds(ScoredText text) => Origin.Text == text && Origin.Scoring.GridVersion == ScoringGrid.Version;

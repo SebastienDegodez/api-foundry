@@ -51,6 +51,33 @@ public sealed class ScoreHistoryTest
         Assert.Equal("31", history.Last.Origin.Text.Print);
     }
 
+    [Fact]
+    public void Another_change_of_the_grid_does_not_extend_a_status_already_kept()
+    {
+        var first = Audience(80, null).ByAnotherGrid(Audience(95, null), At);
+        var second = Audience(50, null).ByAnotherGrid(first, At.AddDays(10));
+
+        Assert.Equal(new Grace(ReadinessLevel.Best, At.AddDays(30)), second.Readiness.Grace);
+        Assert.Equal((ReadinessLevel.Best, 40), (second.Readiness.Level, second.Missing()));
+    }
+
+    [Fact]
+    public void A_status_kept_falls_with_the_first_point_the_contract_loses_even_within_the_same_level()
+    {
+        var kept = Audience(80, new Grace(ReadinessLevel.Best, At));
+
+        Assert.Equal(kept.Readiness.Grace, Audience(80, null).After(kept).Readiness.Grace);
+        Assert.Equal(kept.Readiness.Grace, Audience(81, null).After(kept).Readiness.Grace);
+        Assert.Null(Audience(79, null).After(kept).Readiness.Grace);
+        Assert.Null(Audience(90, null).After(kept).Readiness.Grace);
+    }
+
+    private static AudienceScore Audience(int earned, Grace? grace)
+    {
+        var score = AudienceScore.Of([new CriterionPoints("presentation", new Points(earned, 100))], []);
+        return score with { Readiness = score.Readiness with { Grace = grace } };
+    }
+
     private static KeptScore Score(string print, int grid, params (string Criterion, int Earned, int Possible)[] agents) => new(
         new ScoreOrigin(new ScoredText(ApiIdentity.Of("Claims", "1.0"), print), new Scoring(grid, At)),
         new ContractAppraisal(new ContractScore(

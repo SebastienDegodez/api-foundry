@@ -8,8 +8,9 @@ import { dayAndTime } from '../../shared/kernel/written';
 export type MoveLine = { key: string; title: string; totals: string[]; criteria: string[] };
 
 export function moveLines(label: Label, moves: ScoreMove[]): MoveLine[] {
-  return moves.map(move => ({
-    key: `${move.at} ${move.cause}`,
+  return moves.map((move, rank) => ({
+    // The rank from the oldest, as two moves of one pass may share their date.
+    key: `${move.at} ${moves.length - rank}`,
     title: [
       label('ui.score.moves.when', ...(dayAndTime(move.at) ?? [])),
       label(`ui.score.moves.cause.${move.cause}`),
@@ -20,7 +21,8 @@ export function moveLines(label: Label, moves: ScoreMove[]): MoveLine[] {
   }));
 }
 
-// Two criteria may move by as many points, one up and one down: the totals then say that they stayed.
+// The points of the criteria may move and leave the totals: two may balance each other, and a bonus adds nothing once the
+// total is full.
 function totalsOf(label: Label, { agents, humans }: ScoreMove): string[] {
   const standing = ({ earned, possible, percent, status }: ScoreStanding) =>
     label('ui.score.moves.standing', earned, possible, label('ui.score.status', label(`ui.score.status.${status}`), percent));
@@ -40,10 +42,14 @@ function criteriaOf(label: Label, { agents, humans }: ScoreMove): string[] {
       [...written('agents', criterion, forAgents), ...written('humans', criterion, forHumans)].join(' · ')));
 }
 
-// « +10 », « −5 »; « compté, 5 / 10 » once the contract gives something to judge, « plus compté » once it does not any more.
+// « +10 », « −5 »; « 2 / 5 → 8 / 10 » when what the criterion is worth changed too; « compté, 5 / 10 » once the contract gives something to judge, « plus compté » once it does not any more.
 function changeOf(label: Label, { from, to }: CriterionMove): string {
   if (from.possible !== to.possible) {
-    return to.possible === 0 ? label('ui.score.moves.uncounted') : label('ui.score.moves.counted', to.earned, to.possible);
+    if (to.possible === 0) {
+      return label('ui.score.moves.uncounted');
+    }
+    return from.possible === 0 ? label('ui.score.moves.counted', to.earned, to.possible)
+      : label('ui.score.moves.points', from.earned, from.possible, to.earned, to.possible);
   }
   const change = to.earned - from.earned;
   return change > 0 ? `+${change}` : `−${-change}`;

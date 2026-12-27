@@ -108,7 +108,7 @@ public sealed class ContractScoreSteps : IDisposable
     [Given(@"^(.+ API) (\S+) réimportée avec le contrat « (\S+) »$")]
     public void ImportedAgain(string name, string version, string contract) => held[ApiIdentity.Of(name, version)] = TextOf(contract);
 
-    [Given("^(.+ API) (\\S+) réimportée avec le contrat « (\\S+) », (sans clé d'idempotence|avec un commentaire)$")]
+    [Given("^(.+ API) (\\S+) réimportée avec le contrat « (\\S+) », (sans clé d'idempotence|avec un commentaire|avec un contact)$")]
     public void ImportedAgainWithAChange(string name, string version, string contract, string change)
     {
         ImportedAgain(name, version, contract);
@@ -131,14 +131,29 @@ public sealed class ContractScoreSteps : IDisposable
     public async Task APass(string day, string time)
     {
         var at = At(day, time);
+        await KeepAsync(at);
+        await new ScoreContractsUseCase(Published(), readings, scores, new InstanceClock { Now = at })
+            .HandleAsync(new ScoreContractsCommand(PassId.New()), Stop);
+    }
+
+    [Given(@"^(.+ API) (\S+) notée par la première grille le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
+    public async Task ScoredByTheFirstGrid(string name, string version, string day, string time)
+    {
+        var at = At(day, time);
+        await KeepAsync(at);
+        var contract = await Published().ContractOfAsync(ApiIdentity.Of(name, version), Stop);
+        Assert.NotNull(contract);
+        var read = Assert.IsType<ContractToScore>(readings.Read(contract.Content, Stop));
+        await scores.WriteAsync(ScoreHistory.StartedBy(KeptScore.Of(contract.Text, read, new Scoring(1, at))), Stop);
+    }
+
+    private async Task KeepAsync(DateTimeOffset at)
+    {
         await sources.WriteAsync(InternalCatalogue.Of(entries, at), Stop);
         foreach (var (api, text) in held)
         {
             await texts.WriteAsync(api, new CatalogueOperationDescription([]) { Text = text }, OperationsTraffic.Of(at, new CatalogueOperationDescription([]), null), [], Stop);
         }
-
-        await new ScoreContractsUseCase(Published(), readings, scores, new InstanceClock { Now = at })
-            .HandleAsync(new ScoreContractsCommand(PassId.New()), Stop);
     }
 
     [When(@"^\S+, de (\S+), lit la note de (.+)$")]
@@ -172,6 +187,20 @@ public sealed class ContractScoreSteps : IDisposable
 
         Assert.Equal((status, percent), (score.Status, score.Percent));
         Assert.Equal(limit, score.Limits is [var reason] ? $"plafonné par « {reason} »" : "sans plafond");
+    }
+
+    [Then(@"^ce statut est gardé jusqu'au (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2}) pour les (agents|humains), il manque (\d+) points?$")]
+    public void TheGrace(string day, string time, string audience, int missing) =>
+        Assert.Equal(new GraceViewModel(At(day, time), missing), (audience == "agents" ? Read.Agents : Read.Humans).Grace);
+
+    [Then("^aucun statut n'est à confirmer$")]
+    public void NoGrace() => Assert.Equal((null, null), (Read.Agents.Grace, Read.Humans.Grace));
+
+    [Then(@"^le statut de (.+ API) pour les humains est à confirmer jusqu'au (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2}), celui pour les agents non$")]
+    public void OneToConfirm(string api, string day, string time)
+    {
+        var score = Assert.Single(Assert.IsType<ContractScoresViewModel>(list).Scores, score => score.Api == api);
+        Assert.Equal((null, At(day, time)), (score.Agents.KeptUntil, score.Humans.KeptUntil));
     }
 
     [Then(@"^la note est celle de la version (\S+), calculée le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]

@@ -18,6 +18,13 @@ describe('moveLines', () => {
     expect(line?.criteria).toEqual([]);
   });
 
+  it('keeps the two moves of one pass apart, whatever comes after them', () => {
+    const one = [move({ cause: 'grid' }), move({ cause: 'grid' })];
+    const keys = moveLines(label, one).map(line => line.key);
+    expect(new Set(keys).size).toBe(2);
+    expect(moveLines(label, [move({ at: '2027-01-27T12:00:00Z' }), ...one]).slice(1).map(line => line.key)).toEqual(keys);
+  });
+
   it('writes a fall of the humans, whose status alone moved', () => {
     expect(moveLines(label, [move({ agents: { from: basic, to: basic, criteria: null }, humans: { from: basic, to: { ...basic, status: 'not-ready' }, criteria: null } })])[0]?.totals)
       .toEqual(['moves.humans|moves.standing|62|120|status|status.basic|51|moves.standing|62|120|status|status.not-ready|51']);
@@ -31,6 +38,7 @@ describe('moveLines', () => {
         { criterion: 'call-limit', from: { earned: 5, possible: 5 }, to: { earned: 0, possible: 0 } }] },
       humans: { from: basic, to: basic, criteria: [
         { criterion: 'conforming-examples', from: { earned: 20, possible: 20 }, to: { earned: 5, possible: 20 } },
+        { criterion: 'presentation', from: { earned: 2, possible: 5 }, to: { earned: 8, possible: 10 } },
         { criterion: 'announced-end', from: { earned: 0, possible: 0 }, to: { earned: 0, possible: 5 } }] }
     })]);
     expect(line?.title).toContain('moves.cause.grid');
@@ -38,6 +46,7 @@ describe('moveLines', () => {
     expect(line?.criteria).toEqual([
       'moves.criterion|criterion.conforming-examples|moves.criterion.agents|+10 · moves.criterion.humans|−15',
       'moves.criterion|criterion.call-limit|moves.criterion.agents|moves.uncounted',
+      'moves.criterion|criterion.presentation|moves.criterion.humans|moves.points|2|5|8|10',
       'moves.criterion|criterion.announced-end|moves.criterion.humans|moves.counted|0|5'
     ]);
   });

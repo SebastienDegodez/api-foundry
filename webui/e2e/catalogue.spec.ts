@@ -230,7 +230,7 @@ test.describe('the counts of the catalogue and its order', () => {
   });
 });
 
-// The status of the contracts on the cards and the order by points. The scenarios S27 to S30 are
+// The status of the contracts on the cards and the order by points. The scenarios S27 to S30 and S41 are
 // tests/Foundry.UnitTest/ContractScores/contract-score.feature; Foundry gives the statuses, the page sorts by them: acme-legacy
 // has the best points for the agents, then acme-orders, then acme-payments; acme-geo has no owner, the others no points.
 const statuses = (page: Page, name: string) => catalogue(page).getByRole('list', { name: `Contract points of ${name}`, exact: true });
@@ -243,7 +243,7 @@ test.describe('the status of the contracts on the cards', () => {
   test("Karim compare les deux statuts et trie par note pour les agents, les API sans note à la fin (AC-01, AC-02, AC-03)", async ({ page }) => {
     await page.goto('/#catalogue');
 
-    await expect(statuses(page, 'acme-legacy').getByRole('listitem')).toHaveText(['Agents Agentic native · 93%', 'Humans Ready · 84%']);
+    await expect(statuses(page, 'acme-legacy').getByRole('listitem')).toHaveText(['Agents Agentic native, to confirm · 86%', 'Humans Ready · 84%']);
     await expect(row(page, 'acme-geo')).toBeVisible();
     await expect(statuses(page, 'acme-geo')).toHaveCount(0);
 

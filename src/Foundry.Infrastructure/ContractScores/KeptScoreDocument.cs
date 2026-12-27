@@ -35,18 +35,22 @@ internal sealed record KeptScoreDocument(string Api, string Version, string Prin
         new ContractAppraisal(new ContractScore(Agents.Score(), Humans.Score()), [.. Improvements.Select(improvement => improvement.Improvement())]));
 }
 
-/// <summary>The score for an audience: its level, the reasons of its limits, and its points on each criterion.</summary>
-internal sealed record StoredAudience(ReadinessLevel Level, List<string> Limits, List<StoredCriterion> Criteria)
+/// <summary>The score for an audience: the level it reaches, the reasons of its limits, and its points on each criterion.</summary>
+internal sealed record StoredAudience(ReadinessLevel Level, List<string> Limits, List<StoredCriterion> Criteria, StoredGrace? Grace = null)
 {
     internal static StoredAudience Of(AudienceScore score) => new(
-        score.Readiness.Level,
+        score.Readiness.Reached.Level,
         [.. score.Readiness.Limits],
-        [.. score.Criteria.Select(points => new StoredCriterion(points.Criterion, points.Points.Earned, points.Points.Possible))]);
+        [.. score.Criteria.Select(points => new StoredCriterion(points.Criterion, points.Points.Earned, points.Points.Possible))],
+        score.Readiness.Grace is { } grace ? new StoredGrace(grace.Level, StoreFiles.InstantText(grace.Until)) : null);
 
     internal AudienceScore Score() => new(
         [.. Criteria.Select(criterion => new CriterionPoints(criterion.Criterion, new Points(criterion.Earned, criterion.Possible)))],
-        new Readiness(Level, Limits));
+        new Readiness(new ReachedLevel(Level, Limits), Grace is null ? null : new Grace(Grace.Level, StoreFiles.Instant(Grace.Until))));
 }
+
+/// <summary>The level kept since the grid changed, and until when.</summary>
+internal sealed record StoredGrace(ReadinessLevel Level, string Until);
 
 /// <summary>The points of a criterion, named by its code.</summary>
 internal sealed record StoredCriterion(string Criterion, int Earned, int Possible);

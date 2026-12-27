@@ -10235,8 +10235,8 @@ components:
             $ref: "#/components/schemas/ScoreMove"
     AudienceScore:
       type: "object"
-      description: "The points for one audience, their share out of 100, the status that share gives, the limits that keep it lower, and the points of each criterion for the owner team alone (null for anyone else)."
-      required: ["earned", "possible", "percent", "status", "limits", "criteria"]
+      description: "The points for one audience, their share out of 100, the status that share gives, the limits that keep it lower, and the points of each criterion for the owner team alone (null for anyone else); and, while the status is only kept since the grid changed, its grace (null otherwise)."
+      required: ["earned", "possible", "percent", "status", "limits", "criteria", "grace"]
       properties:
         earned:
           type: "integer"
@@ -10266,6 +10266,20 @@ components:
                 type: "integer"
               possible:
                 type: "integer"
+        grace:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ScoreGrace"
+    ScoreGrace:
+      type: "object"
+      description: "Until when a status is kept since the grid changed, and the points that lack to keep it after (0 when only a limit is in the way)."
+      required: ["until", "missingPoints"]
+      properties:
+        until:
+          type: "string"
+          format: "date-time"
+        missingPoints:
+          type: "integer"
     ContractScores:
       type: "object"
       required: ["scores"]
@@ -10284,13 +10298,17 @@ components:
                 $ref: "#/components/schemas/AudienceStatus"
     AudienceStatus:
       type: "object"
-      description: "The status for one audience, and the share of the points out of 100."
-      required: ["percent", "status"]
+      description: "The status for one audience, the share of the points out of 100, and until when the status is only kept since the grid changed (null otherwise)."
+      required: ["percent", "status", "keptUntil"]
       properties:
         percent:
           type: "integer"
         status:
           $ref: "#/components/schemas/ReadinessStatus"
+        keptUntil:
+          type: "string"
+          format: "date-time"
+          nullable: true
     ReadinessStatus:
       type: "string"
       enum: ["not-ready", "basic", "almost-ready", "ready", "agentic-native", "exemplary"]
