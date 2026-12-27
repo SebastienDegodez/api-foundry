@@ -166,14 +166,39 @@ Trigger: `GET /api/portal/scores`, read by the page « Catalogue » beside the c
   share, the APIs without points last. The page sorts: the catalogue does not know the points, so that neither context asks the other in return.
 - **The catalogue never waits for them**: without an answer, the cards show no status and the order by points is not offered.
 
+## Read the points of a contract before its import
+
+Trigger: an agent gives the text it has just corrected (tool `score_contract`, `POST /api/portal/agents/contract-score`), or a person names a file
+(`foundry score <contract>`, without an instance).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `AppraiseContract` | `Content`, the text |
+| Reads | Gateway | `IContractReadingsGateway` | what the text declares, as for the contracts of the catalogue; why it cannot be read otherwise |
+| Decides | Domain service | `ScoringGrid.Appraise` | the points of the grid in force |
+| Refusal | Exception | `NotAnInternalUser` (403) | a partner |
+| Refusal | Exception | `ContractNotReadable` (422, with its reason: `NOT_OPENAPI`, `DUPLICATE_KEY`, `ALIASES`, `LONG_KEYS`, `TOO_LARGE`), `ContractNotSelfContained` (422, with the reference to another document), `ContractNotSupported` (422) | a text no score reads: no points are given, never zero |
+| Outcome | Read Model | `ContractAppraisalViewModel` | `Agents`, `Humans` and `Improvements`, those of the [tab « Qualité »](#read-the-points) |
+
+- **Nothing is kept**: neither the text nor the points. The score of the API in the catalogue moves once the contract is imported, and only then.
+- **The same text gives the same points** there and in the catalogue: one grid, one reading. The thirty days left by a new grid are for the catalogue alone.
+- **Judging the examples is bounded**, there as in the catalogue: 100 000 evaluations of a schema for one example, two million for a contract, none after a
+  pattern that ran out of its time. An example beyond proves nothing. Counted, not timed: the points do not depend on the machine. A replica scores two
+  contracts at once, the others wait.
+- **Who holds the text reads what to correct in it**, whatever their team: it tells nothing of the catalogue.
+- **The terminal prints lines, or one document** (`--json`, `schemas/contract-score.v1.json`). Its exit code is 0 however few the points: they inform, they block
+  nothing; 1 for a contract that cannot be read, 64 for a command it does not accept.
+
 ## Read the points from an agent or a terminal
 
-No query of its own: those of the page and of the cards, at other addresses, with the rights of the person each time.
+No query of its own, but for the contract not imported: those of the page and of the cards, at other addresses, with the rights of the person each time.
 
 | Who asks | What it calls | What it receives |
 | --- | --- | --- |
 | Agent, tool `search_apis` | `GET /api/portal/search`: the entry point asks `SearchCatalogue`, then `ReadContractScores` | `score` on each result: `agents` and `humans`, each its `percent`, its `status` and `keptUntil`, and `contribution`, what Foundry and Microcks add (`null` while no pass counted it); `null` for an API without points |
 | Agent, tool `get_contract_score` | `GET /api/portal/agents/contract-score?api=…` (`ReadContractScore`, then `ReadContribution`) | `score`: what the tab « Qualité » reads, how to earn points for the agent of a person of the owner team alone; `explained`: its limits and its criteria in the words of the page, in English unless the call accepts French first, what keeps the status lower and, for the owner team alone, each criterion with its name, why it counts, what to do, what the grid checks and a piece of contract that earns its points (`CorrectionExamples`); `contribution`: what Foundry and Microcks add, with its moves, as [on the page](#read-what-foundry-and-microcks-add); each `null` when there is none to read |
+| Agent, tool `score_contract` | `POST /api/portal/agents/contract-score` ([`AppraiseContract`](#read-the-points-of-a-contract-before-its-import)) | `score`: `agents`, `humans` and `improvements` of the text given; `explained`, as above, always with the criteria |
+| Terminal, `foundry score` | `AppraiseContract`, in the command itself, without an instance | the same points and corrections, in lines or as one JSON document |
 | Terminal, [`foundry apis`](../api-discovery/README.md) | `GET /api/portal/scores` (`ReadContractScores`), beside the catalogue | the status for the agents on the line, for both in the JSON document |
 
 - **An agent always receives a document**: `{"score":null,"explained":null,"contribution":null}` for an API unknown, that the person does not see, or without anything to read, alike.
@@ -324,6 +349,10 @@ never the conformity of an implementation (principle 7).
 | The agent of the owner team reads the places to correct, the first fifty, and how many there are | none | #1006 AC-01 |
 | It reads what the grid checks and a piece of contract that earns the points of each criterion to correct | none | #1006 AC-02, #1006 AC-03 |
 | The agent of another person reads neither the places, nor the checks, nor the examples | A4.2, A5.2 | #1006 AC-04 |
+| A contract corrected and not imported is scored as in the catalogue | none | #1007 AC-01 |
+| Neither its text nor its points are kept | none | #1007 AC-02 |
+| A contract that cannot be read has no points, and the reason is told | none | #1007 AC-03 |
+| `foundry score` gives the points of a file, in lines or as one JSON document | none | #1007 AC-04 |
 | The company reads what Foundry and Microcks add, apart from the points of the contract | none | #980 AC-01 |
 | Reviewed, delivered and imported examples raise it, not the points of the contract | FR-104 | #980 AC-02 |
 | Its rises and falls are kept with their date, on the page of the API and for an agent; its total is on the card of the catalogue | none | #980 AC-02 |

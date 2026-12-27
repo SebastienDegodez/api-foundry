@@ -47,7 +47,7 @@ internal static partial class SchemaErrors
     /// <summary>The errors kept for the document, a <c>format</c> the library knows checked when <paramref name="formats"/>.</summary>
     internal static IReadOnlyList<SchemaError> Explained(JsonSchema schema, JsonNode? document, bool formats)
     {
-        using var element = JsonDocument.Parse(document?.ToJsonString() ?? "null", new JsonDocumentOptions { MaxDepth = Foundry.Infrastructure.OpenApi.ReadingLimits.Depth + 8 });
+        using var element = Read(document);
         var results = schema.Evaluate(element.RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List, RequireFormatValidation = formats });
         if (results.IsValid)
         {
@@ -63,6 +63,16 @@ internal static partial class SchemaErrors
         failing.ForEach(oneOf => kept = [.. kept.Except(FarAlternatives(oneOf, kept))]);
         return kept;
     }
+
+    /// <summary>Whether the schema accepts the document, its formats checked: no error is written down, so that a wide schema holds no memory.</summary>
+    internal static bool Accepts(JsonSchema schema, JsonNode? document)
+    {
+        using var element = Read(document);
+        return schema.Evaluate(element.RootElement, new EvaluationOptions { OutputFormat = OutputFormat.Flag, RequireFormatValidation = true }).IsValid;
+    }
+
+    private static JsonDocument Read(JsonNode? document) =>
+        JsonDocument.Parse(document?.ToJsonString() ?? "null", new JsonDocumentOptions { MaxDepth = Foundry.Infrastructure.OpenApi.ReadingLimits.Depth + 8 });
 
     /// <summary>An error inside an alternative of a <c>oneOf</c> that no failing <c>oneOf</c> of that place reports: the alternative lost, another one matched.</summary>
     private static bool IsInAPassingAlternative(SchemaError error, List<SchemaError> failing) =>

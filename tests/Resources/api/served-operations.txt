@@ -196,6 +196,7 @@ GET /api/portal/search
 GET /api/portal/agents
 GET /api/portal/agents/contract-score
 GET /api/portal/agents/team-context
+POST /api/portal/agents/contract-score
 GET /api/proposals/{id}
 POST /api/proposals/{id}/items/accept
 POST /api/proposals/{id}/items/reject

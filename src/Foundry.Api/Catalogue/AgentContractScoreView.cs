@@ -17,23 +17,42 @@ internal sealed record AgentContractScoreView(ContractScoreViewModel? Score, Exp
         new(score, score is null ? null : ExplainedScoreView.Of(score, MessageBundle.For(language)), contribution);
 }
 
+/// <summary>The points of a contract an agent holds and that is not imported, and its codes put in words.</summary>
+internal sealed record AgentContractAppraisalView(ContractAppraisalViewModel Score, ExplainedScoreView Explained)
+{
+    public static AgentContractAppraisalView Of(ContractAppraisalViewModel score, Language language) => new(score, ExplainedScoreView.Of(score, MessageBundle.For(language)));
+}
+
+/// <summary>What an agent gives to have a contract scored before it is imported: its text, in YAML or JSON.</summary>
+internal sealed record AgentContractBody(string? Contract);
+
 /// <summary>What keeps the status lower and, for the owner team alone, each criterion.</summary>
 internal sealed record ExplainedScoreView(IReadOnlyList<ExplainedLimitView> Limits, IReadOnlyList<ExplainedCriterionView>? Criteria)
 {
     internal static ExplainedScoreView Of(ContractScoreViewModel score, MessageBundle words) => new(
-        [.. score.Agents.Limits.Union(score.Humans.Limits).Select(limit => new ExplainedLimitView(limit, words.Text("ui.score.limit." + limit)))],
-        score.Improvements is { } improvements ? CriteriaOf(score, improvements, words) : null);
+        LimitsOf([score.Agents, score.Humans], words),
+        score.Improvements is { } improvements
+            ? CriteriaOf(improvements, [.. CountedIn([score.Agents, score.Humans]), .. score.Moves.SelectMany(move => (move.Agents.Criteria ?? []).Concat(move.Humans.Criteria ?? [])).Select(move => move.Criterion)], words)
+            : null);
+
+    /// <summary>The same for a contract that is not imported, whoever holds it.</summary>
+    internal static ExplainedScoreView Of(ContractAppraisalViewModel score, MessageBundle words) =>
+        new(LimitsOf([score.Agents, score.Humans], words), CriteriaOf(score.Improvements, CountedIn([score.Agents, score.Humans]), words));
+
+    private static IReadOnlyList<ExplainedLimitView> LimitsOf(IEnumerable<AudienceScoreViewModel> audiences, MessageBundle words) =>
+        [.. audiences.SelectMany(audience => audience.Limits).Distinct(StringComparer.Ordinal).Select(limit => new ExplainedLimitView(limit, words.Text("ui.score.limit." + limit)))];
+
+    private static IEnumerable<string> CountedIn(IEnumerable<AudienceScoreViewModel> audiences) =>
+        audiences.SelectMany(audience => audience.Criteria ?? []).Select(points => points.Criterion);
 
     /// <summary>
     /// The criteria to correct first, what brings the most at the top, then the others counted, then those that only moved. One the
     /// words do not know, kept by a more recent Foundry, is left out.
     /// </summary>
-    private static IReadOnlyList<ExplainedCriterionView> CriteriaOf(ContractScoreViewModel score, IReadOnlyList<ImprovementViewModel> improvements, MessageBundle words)
+    private static IReadOnlyList<ExplainedCriterionView> CriteriaOf(IReadOnlyList<ImprovementViewModel> improvements, IEnumerable<string> others, MessageBundle words)
     {
         var toDo = improvements.ToDictionary(improvement => improvement.Criterion, improvement => improvement.Count, StringComparer.Ordinal);
-        var counted = (score.Agents.Criteria ?? []).Concat(score.Humans.Criteria ?? []).Select(points => points.Criterion);
-        var moved = score.Moves.SelectMany(move => (move.Agents.Criteria ?? []).Concat(move.Humans.Criteria ?? [])).Select(move => move.Criterion);
-        return [.. toDo.Keys.Union(counted, StringComparer.Ordinal).Union(moved, StringComparer.Ordinal).Where(criterion => words.Has("ui.score.criterion." + criterion))
+        return [.. toDo.Keys.Union(others, StringComparer.Ordinal).Where(criterion => words.Has("ui.score.criterion." + criterion))
             .Select(criterion => ExplainedCriterionView.Of(criterion, toDo.GetValueOrDefault(criterion), words))];
     }
 }

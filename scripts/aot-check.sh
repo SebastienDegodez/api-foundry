@@ -60,6 +60,10 @@ audit payment-api-2.1 payment-api-2.1-audit/payment-api.yaml fr_FR.UTF-8
 LC_ALL= LANG=en_US.UTF-8 "$out/Foundry.Cli/foundry" audit --help | diff "$root/tests/Resources/cli/golden/cli/audit-help.en.txt" -
 echo "Native foundry audit: golden console, SARIF and help identical"
 
+# foundry score writes its document with a JSON serializer generated at build time.
+"$out/Foundry.Cli/foundry" score "$root/tests/Resources/contract-score/claims-api-1.0.yaml" --json | grep -q '"schemaVersion":1,"agents":{"earned":'
+echo "Native foundry score: its document is written"
+
 # The commands of the Foundry instance (EP-015-S02) must work natively too: their help and a usage refusal match the golden
 # files, and a Foundry instance nobody listens to is refused with exit code 1, through the native HTTP client.
 echo "Running the Foundry instance commands"

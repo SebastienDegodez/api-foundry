@@ -5552,6 +5552,47 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+    post:
+      operationId: "CatalogueResource_agentScoreContract"
+      description: "The points of the OpenAPI contract in the body, before it is imported, as an agent reads them through API Foundry MCP (score_contract): the reading of the GET without its date, its moves nor what Foundry and Microcks add, by the same grid; what is left to correct is given to whoever holds the text. Nothing is kept: neither the text nor the points. Refused with 403 to a partner, and with 422 when the text cannot be read: ContractNotReadable, whose parameter says why (NOT_OPENAPI, DUPLICATE_KEY, ALIASES, LONG_KEYS, TOO_LARGE), ContractNotSelfContained, whose parameter is the reference to another document, or ContractNotSupported."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["contract"]
+              properties:
+                contract:
+                  type: "string"
+                  description: "The whole text of the contract, in YAML or JSON."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["score", "explained"]
+                properties:
+                  score:
+                    type: "object"
+                    required: ["agents", "humans", "improvements"]
+                    properties:
+                      agents:
+                        $ref: "#/components/schemas/AudienceScore"
+                      humans:
+                        $ref: "#/components/schemas/AudienceScore"
+                      improvements:
+                        type: "array"
+                        items:
+                          $ref: "#/components/schemas/ScoreImprovement"
+                  explained:
+                    $ref: "#/components/schemas/ExplainedScore"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/portal/agents/team-context:
     get:
       operationId: "TeamSpaceResource_agentTeamContext"

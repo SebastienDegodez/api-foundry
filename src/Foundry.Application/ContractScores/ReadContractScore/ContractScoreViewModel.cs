@@ -12,8 +12,8 @@ public sealed record ContractScoreViewModel(string Version, DateTimeOffset Score
     internal static ContractScoreViewModel Of(KeptScore kept, bool detailed, IReadOnlyList<ScoreMoveViewModel> moves) => new(
         kept.Origin.Text.Api.Version.Value,
         kept.Origin.Scoring.At,
-        AudienceScoreViewModel.Of(kept.Appraisal.Score.Agents, "agentic-native", detailed),
-        AudienceScoreViewModel.Of(kept.Appraisal.Score.Humans, "exemplary", detailed),
+        AudienceScoreViewModel.OfAgents(kept.Appraisal.Score, detailed),
+        AudienceScoreViewModel.OfHumans(kept.Appraisal.Score, detailed),
         detailed ? [.. kept.Appraisal.Improvements.Select(ImprovementViewModel.Of)] : null,
         moves);
 }
@@ -38,7 +38,11 @@ public sealed record AudienceScoreViewModel(int Earned, int Possible, int Percen
     /// <summary>What keeps this status since the grid changed; none when the contract reaches it.</summary>
     public GraceViewModel? Grace { get; init; }
 
-    internal static AudienceScoreViewModel Of(AudienceScore score, string best, bool detailed)
+    internal static AudienceScoreViewModel OfAgents(ContractScore score, bool detailed) => Of(score.Agents, "agentic-native", detailed);
+
+    internal static AudienceScoreViewModel OfHumans(ContractScore score, bool detailed) => Of(score.Humans, "exemplary", detailed);
+
+    private static AudienceScoreViewModel Of(AudienceScore score, string best, bool detailed)
     {
         var total = score.Total();
         CriterionPointsViewModel[] criteria = [.. score.Criteria.SelectMany(CriterionPointsViewModel.Of)];

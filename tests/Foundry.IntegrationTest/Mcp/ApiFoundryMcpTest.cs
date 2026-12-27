@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Foundry.IntegrationTest.Containers;
@@ -28,6 +29,8 @@ public sealed partial class ApiFoundryMcpTest(ApiFoundryMcp mcp) : IClassFixture
 
     private const string GetContractScore = "get_contract_score";
 
+    private const string ScoreContract = "score_contract";
+
     // Walking skeleton of S1_L'agent de Karim trouve acme-payments par le besoin « remboursement », avec son équipe, sa version et ses écarts datés
     [Fact]
     public async Task S1_Walking_skeleton_the_agent_of_Karim_finds_acme_payments_by_the_need_remboursement_through_search_apis()
@@ -41,7 +44,7 @@ public sealed partial class ApiFoundryMcpTest(ApiFoundryMcp mcp) : IClassFixture
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.StartsWith("API Foundry MCP", initialized!["result"]!["serverInfo"]!["name"]!.GetValue<string>(), StringComparison.Ordinal);
-        Assert.Equal([GetChanges, GetContractScore, GetOperation, GetTeamContext, SearchApis], tools.Order(StringComparer.Ordinal));
+        Assert.Equal([GetChanges, GetContractScore, GetOperation, GetTeamContext, ScoreContract, SearchApis], tools.Order(StringComparer.Ordinal));
         Assert.False(isError, text);
         var found = JsonNode.Parse(text)!["results"]!.AsArray();
         var refunds = Assert.Single(found, result => (string?)result!["operation"] == "refunds.create")!;
@@ -102,6 +105,38 @@ public sealed partial class ApiFoundryMcpTest(ApiFoundryMcp mcp) : IClassFixture
 
         Assert.False(isError, text);
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse("""{"score":null,"explained":null,"contribution":null}"""), JsonNode.Parse(text)), text);
+    }
+
+    // #1007: the whole text, its lines and quotes included, reaches the grid; an unreadable one is refused with its reason.
+    [Fact]
+    public async Task The_agent_of_Karim_reads_the_points_of_a_contract_it_corrected_before_any_import()
+    {
+        using var agent = mcp.Agent();
+        agent.Token = await mcp.AgentTokenAsync();
+        await agent.InitializeAsync();
+        var contract = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "ContractScore", "quotes-api-1.0.yaml"), TestContext.Current.CancellationToken);
+
+        var (text, isError) = await agent.CallAsync(ScoreContract, new JsonObject { ["contract"] = contract });
+        var (refused, refusedIsError) = await agent.CallAsync(ScoreContract, new JsonObject { ["contract"] = "openapi: 3.0.3\ninfo: {}\ninfo: {}\n" });
+
+        Assert.False(isError, text);
+        var agents = JsonNode.Parse(text)!["score"]!["agents"]!;
+        Assert.Equal((int)agents["possible"]!, (int)agents["earned"]!);
+        Assert.True(refusedIsError, refused);
+        Assert.Contains("DUPLICATE_KEY", refused, StringComparison.Ordinal);
+    }
+
+    // Past the 10 MiB of a request, on the port the gateway calls: refused before it is read whole.
+    [Fact]
+    public async Task A_contract_too_long_for_a_request_is_refused_at_once()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/portal/agents/contract-score");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await mcp.PortalTokenAsync());
+        request.Content = JsonContent.Create(new { contract = new string('a', 11 * 1024 * 1024) });
+
+        using var response = await mcp.FoundryApi.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
     }
 
     // AC-04: un jeton d'agent de Karim expiré depuis 10 minutes, ou émis pour un autre service qu'API Foundry MCP, est refusé

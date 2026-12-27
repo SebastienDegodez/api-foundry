@@ -2702,11 +2702,119 @@ operations:
               use: read
             - name: get_contract_score
               use: read
+            - name: score_contract
+              use: read
             - name: get_team_context
               use: read
           alsoAvailable:
             - llms.txt
             - context.md
+  POST /api/portal/agents/contract-score:
+    corrected:
+      request:
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+        body:
+          contract: |-
+            openapi: 3.1.0
+            info: { title: Quotes, version: '1.0' }
+            paths: {}
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          score:
+            agents:
+              earned: 5
+              possible: 10
+              percent: 50
+              status: basic
+              limits: []
+              families:
+                - {family: call, earned: 0, possible: 5}
+                - {family: understand, earned: 5, possible: 5}
+              criteria:
+                - {criterion: complete-address, family: call, earned: 0, possible: 5}
+                - {criterion: standard-schemas, family: understand, earned: 5, possible: 5}
+              grace: null
+            humans:
+              earned: 0
+              possible: 16
+              percent: 0
+              status: not-ready
+              limits: []
+              families:
+                - {family: understand, earned: 0, possible: 12}
+                - {family: follow, earned: 0, possible: 4}
+              criteria:
+                - {criterion: presentation, family: understand, earned: 0, possible: 10}
+                - {criterion: guide, family: understand, earned: 0, possible: 2}
+                - {criterion: contact, family: follow, earned: 0, possible: 2}
+                - {criterion: terms-of-use, family: follow, earned: 0, possible: 2}
+              grace: null
+            improvements:
+              - {criterion: presentation, agents: 0, humans: 10, count: 1, places: []}
+              - {criterion: complete-address, agents: 5, humans: 0, count: 1, places: []}
+              - {criterion: guide, agents: 0, humans: 2, count: 1, places: []}
+              - {criterion: contact, agents: 0, humans: 2, count: 1, places: []}
+              - {criterion: terms-of-use, agents: 0, humans: 2, count: 1, places: []}
+          explained:
+            limits: []
+            criteria:
+              - criterion: presentation
+                name: "API presented"
+                why: "You know what the API is for before reading it all."
+                toDo: "Say in a few words what the API is for"
+                expected: "info.description is not empty."
+                example: |-
+                  info:
+                    title: Claims API
+                    version: '1.0'
+                    description: Declare a claim on a policy and follow it until it is settled.
+              - criterion: complete-address
+                name: "Complete server address"
+                why: "A relative or missing address makes the call impossible."
+                toDo: "Declare a complete server address"
+                expected: "The contract has at least one server, and each has a url that starts with https:// or http://, and each of its variables has a default value."
+                example: |-
+                  servers:
+                    - url: https://api.example.com/claims/v1
+              - criterion: guide
+                name: "Link to a guide"
+                why: "The guide explains what the contract cannot say."
+                toDo: "Add a link to a guide"
+                expected: "The contract has externalDocs."
+                example: |-
+                  externalDocs:
+                    url: https://docs.example.com/claims
+                    description: Declare your first claim
+              - criterion: contact
+                name: "Contact"
+                why: "You know whom to ask."
+                toDo: "Add a contact"
+                expected: "info.contact has an email or a url. A name alone does not count."
+                example: |-
+                  info:
+                    title: Claims API
+                    version: '1.0'
+                    contact: { name: Claims team, email: claims@example.com }
+              - criterion: terms-of-use
+                name: "Licence or terms of use"
+                why: "You know what you may do with the API."
+                toDo: "Add a licence or terms of use"
+                expected: "info has a license or termsOfService."
+                example: |-
+                  info:
+                    title: Claims API
+                    version: '1.0'
+                    termsOfService: https://example.com/terms
+              - criterion: standard-schemas
+                name: "OpenAPI 3.1 or later"
+                why: "Since 3.1, the schemas are those of JSON Schema, which the tools of agents read as they are."
+                toDo: null
+                expected: null
+                example: null
   GET /api/portal/agents/contract-score:
     none:
       request:

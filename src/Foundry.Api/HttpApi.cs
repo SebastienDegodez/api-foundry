@@ -51,6 +51,7 @@ internal static class HttpApi
         services.AddHostedService(provider => new AiStartCheckService(AiModule.StartCheckOf(provider)));
         services.AddAiUseCases();
         services.AddSingleton<HarImports>();
+        services.AddSingleton<ContractAppraisals>();
         // EP-014-S02: after the other compositions, so an adapter they register first wins (TryAdd).
         services.AddTeamSpaceModule(configuration);
         // EP-001-S01: the catalogue of the portal, after the proposals, whose Microcks and bindings its projection reads.
