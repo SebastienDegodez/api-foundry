@@ -4,6 +4,7 @@ using Foundry.Application.Design.Published;
 using Foundry.Application.Design;
 using Foundry.Application.ContractAudits;
 using Foundry.Domain.ClientGeneration;
+using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -53,6 +54,8 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
     {
         ContractNotSupportedException or ImportedContractNotSupportedException => messages.Text("ContractNotSupported"),
         ContractNotReadableException unreadable => messages.Text("ContractNotReadable." + unreadable.Reason.Code()),
+        AuditRulesInvalidException rules => messages.Text(AuditRulesInvalidException.Reason, rules.Entry),
+        AuditRulesUnreadableException => messages.Text("AuditRulesNotReadable"),
         ContractWithoutOperationException => messages.Text("ContractWithoutOperation"),
         DuplicateOperationException duplicate => messages.Text("DuplicateOperation", duplicate.Operation.Value),
         SeedMissingException missing => messages.Text("SeedMissing", missing.File, missing.Key),

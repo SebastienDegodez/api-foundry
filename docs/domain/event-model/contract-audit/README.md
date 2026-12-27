@@ -100,6 +100,7 @@ Rules:
 - The report is valid against the SARIF 2.1.0 schema; a contract without defect gives a run with no result.
 - The report is in English, whatever the person's language: it is an artefact (§11 Langues).
 - `foundry audit` exits `2` when a finding is an error, `0` otherwise, `64` on a usage error, `1` when the contract cannot be read, with a message naming why: not OpenAPI 3.x, too large, aliases, or a key written twice.
+- `foundry audit --team-space <folder>` audits with [the ruleset of that team](../team-audit-rules/README.md#audit-with-the-team-ruleset-in-a-pipeline); without it, with `foundry v1`.
 
 ## Traceability
 
