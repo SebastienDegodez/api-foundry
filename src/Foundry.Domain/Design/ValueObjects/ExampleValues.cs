@@ -36,6 +36,12 @@ internal sealed class ExampleValues
     /// </summary>
     internal ExampleValue Designed(ValuePath path, ResolvedValue designed) => composer.Designed(path, designed);
 
+    /// <summary>The value the request gives that parameter, with its origin.</summary>
+    internal ResolvedValue? Asked(string parameter) => composer.Recorded(ValuePath.Parameter(parameter));
+
+    /// <summary>The value the request gives, given again at <paramref name="path"/> of the response, its origin kept.</summary>
+    internal ExampleValue GivenAgain(ValuePath path, ResolvedValue asked) => composer.GivenAgain(path, asked);
+
     /// <summary>
     /// The value a technique sets on the parameter it varies, traced to that technique; a path parameter's value is
     /// taken from the other examples of the operation (PRD §5).

@@ -25,7 +25,7 @@ internal sealed record DrawnIdentifier(string Parameter, ResolvedValue Drawn) : 
     /// The drawn value written against the <c>id</c>'s schema, origin kept; none when that schema refuses it (<c>ORD-0</c>
     /// for an integer), so that the <c>id</c> is left to the other sources.
     /// </summary>
-    private ResolvedValue? Written(SchemaSpecification schema)
+    internal ResolvedValue? Written(SchemaSpecification schema)
     {
         var text = Drawn.Value.Text();
         return ScenarioCell.Accepted(schema, text) ? new ResolvedValue(ScenarioCell.Json(schema, text), Drawn.Origin) : null;

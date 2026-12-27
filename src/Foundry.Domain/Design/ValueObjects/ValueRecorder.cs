@@ -32,6 +32,13 @@ internal sealed class ValueRecorder
         return resolved.Value;
     }
 
+    /// <summary>The value at <paramref name="path"/> in place of the one resolved there, whose notes no longer hold.</summary>
+    internal ExampleValue Settle(ValuePath path, ResolvedValue resolved)
+    {
+        notes.RemoveAll(note => note.Path == path);
+        return Replace(path, resolved);
+    }
+
     /// <summary>The value already recorded at the first of these paths that has one.</summary>
     internal ResolvedValue? Recorded(IReadOnlyList<ValuePath> paths) =>
         paths.SelectMany(path => values.Where(trace => trace.Path.Equals(path))).FirstOrDefault()?.Resolved;
