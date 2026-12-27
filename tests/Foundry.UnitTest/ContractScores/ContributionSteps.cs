@@ -1,8 +1,8 @@
 // Bindings of contribution.feature, at the use-case level: a pass writes the catalogue, reads the delivered examples
-// (ProjectApiExamplesUseCase, the journal of the deliveries in memory), then the operations and what Microcks imported
+// (ProjectApiExamplesUseCase, the real journal of the deliveries, of files), then the operations and what Microcks imported
 // (ProjectApiOperationsUseCase, the real parser and the real store of files), each step stopped by the failure of the one before
 // as in the host, then scores the contracts; a person reads the contribution (ReadContributionUseCase) through what the
-// catalogue publishes.
+// catalogue publishes, the owner told by the team spaces at that moment (CatalogueOwnedNow).
 using System.Globalization;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
@@ -10,6 +10,7 @@ using Foundry.Application.ContractScores;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
@@ -18,6 +19,7 @@ using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.ContractScores;
+using Foundry.Infrastructure.Proposal;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
 using Foundry.UnitTest.DeliveredExamples;
@@ -39,12 +41,13 @@ public sealed class ContributionSteps : IDisposable
 
     private readonly DirectoryInfo shared = Directory.CreateTempSubdirectory("foundry-contribution-");
     private readonly CatalogueSources sources = new();
-    private readonly InMemoryDeliveredExamplesJournal journal = new();
+    private readonly Owners owners = new();
     private readonly Imported microcks = new();
     private readonly FileApiOperationsStore operations;
     private readonly FileScoreStore scores;
+    private readonly FileDeliveredExamplesJournal journal;
     private CatalogueEntry entry = Entry("1.0", ApiProtocol.Rest, ApiOwner.Of([ClaimsTeam]));
-    private bool journalUnreadable;
+    private bool journalOutOfReach;
     private int pullRequest;
     private ContributionViewModel? read;
     private Exception? refusal;
@@ -53,6 +56,7 @@ public sealed class ContributionSteps : IDisposable
     {
         operations = new FileApiOperationsStore(shared.FullName);
         scores = new FileScoreStore(shared.FullName);
+        journal = new FileDeliveredExamplesJournal(shared.FullName, _ => { });
     }
 
     public void Dispose() => shared.Delete(recursive: true);
@@ -72,11 +76,11 @@ public sealed class ContributionSteps : IDisposable
     }
 
     [Given("^ces exemples de Claims API 1\\.0 :$")]
-    public void Examples(Table examples)
+    public async Task Examples(Table examples)
     {
         foreach (var row in examples.Rows)
         {
-            Propose(row["exemple"], row["opération"], row["accepté par"], merged: row["livré"] == "oui");
+            await ProposeAsync(row["exemple"], row["opération"], row["accepté par"], merged: row["livré"] == "oui");
             if (row["importé"] == "oui")
             {
                 microcks.Import(row["opération"], row["exemple"]);
@@ -85,7 +89,7 @@ public sealed class ContributionSteps : IDisposable
     }
 
     [Given(@"^l'exemple (\S+) de (.+) livré de nouveau, accepté par la règle d'équipe$")]
-    public void DeliveredAgain(string example, string operation) => Propose(example, operation, TeamRule, merged: true);
+    public Task DeliveredAgain(string example, string operation) => ProposeAsync(example, operation, TeamRule, merged: true);
 
     [Given("^Microcks a importé un exemple de chaque opération de Claims API 1\\.0, que Foundry n'a pas livré$")]
     public void ImportedFromElsewhere()
@@ -99,8 +103,23 @@ public sealed class ContributionSteps : IDisposable
     [Given("^Microcks ne donne plus ses exemples$")]
     public void MicrocksStops() => microcks.Stopped = true;
 
-    [Given("^le journal des exemples livrés est illisible$")]
-    public void TheJournalIsUnreadable() => journalUnreadable = true;
+    [Given("^le journal des exemples livrés est inaccessible$")]
+    public void TheJournalIsOutOfReach() => journalOutOfReach = true;
+
+    [Given("^les lignes du journal des exemples livrés sont tronquées$")]
+    public async Task TheLinesAreTorn()
+    {
+        // The journal of another team, read after it, is whole: it does not hide the damage.
+        await journal.SettleAsync(new TeamSpaceId("payments-team"), new PullRequestSettled(new PullRequestAddress("https://github.com/acme/payments/pull/1"),
+            new PullRequestSettlement(Domain.Proposal.PullRequestState.Merged, MergedAt)), Stop);
+        Tear(from: 0);
+    }
+
+    [Given("^la dernière ligne du journal des exemples livrés est tronquée$")]
+    public void TheLastLineIsTorn() => Tear(from: File.ReadAllLines(JournalFile).Length - 1);
+
+    [Given("^les équipes propriétaires ne se lisent plus$")]
+    public void TheOwnersAreUnreadable() => owners.Unreadable = true;
 
     [Given("^Foundry ne sait plus à qui est Claims API$")]
     public void UnknownOwner() => entry = Entry("1.0", ApiProtocol.Rest, ApiOwner.Unknown());
@@ -132,11 +151,17 @@ public sealed class ContributionSteps : IDisposable
     }
 
     [Given("^une passe du catalogue$")]
-    public async Task APass()
+    public Task APass() => PassOverAsync(entry);
+
+    [Given("^une passe où Microcks ne sert plus Claims API$")]
+    public Task APassWithoutTheApi() => PassOverAsync();
+
+    private async Task PassOverAsync(params CatalogueEntry[] served)
     {
         var at = new DateTimeOffset(2026, 12, 27, 10, 0, 0, TimeSpan.Zero);
-        await sources.WriteAsync(InternalCatalogue.Of([entry], at).WithExamplesOf(await sources.ReadAsync(Stop)), Stop);
-        await Record.ExceptionAsync(ReadTheExamplesThenTheOperations);
+        await sources.WriteAsync(InternalCatalogue.Of(served, at).WithExamplesOf(await sources.ReadAsync(Stop)), Stop);
+        // The host logs what stops a pass and goes on: here, nothing may but the journal the scenario put out of reach.
+        Assert.Equal(journalOutOfReach, await Record.ExceptionAsync(ReadTheExamplesThenTheOperations) is { } stopped && Assert.IsType<IOException>(stopped) is not null);
         await new ScoreContractsUseCase(new CatalogueScorableContracts(new KeptContracts(sources, operations)), new OpenApiContractReadings(), scores, new InstanceClock { Now = at })
             .HandleAsync(new ScoreContractsCommand(PassId.New()), Stop);
     }
@@ -181,14 +206,14 @@ public sealed class ContributionSteps : IDisposable
 
     private Task<ContributionViewModel?> ReadAsync(string api, IUserAuthorization person)
     {
-        var seen = new VisibleKeptCatalogue(sources, new FileVisibilityJournal(shared.FullName));
+        var seen = new VisibleKeptCatalogue(new CatalogueOwnedNow(sources, owners), new FileVisibilityJournal(shared.FullName));
         return new ReadContributionUseCase(new CatalogueApisInUse(new ApiCoverages(seen, operations)), new CatalogueScoreReaders(new ApiReaders(seen)), person)
             .HandleAsync(new ReadContributionQuery(new ApiName(api)), Stop);
     }
 
     private async Task ReadTheExamplesThenTheOperations()
     {
-        IDeliveredExamplesJournalGateway deliveries = journalUnreadable ? new UnreadableJournal() : journal;
+        IDeliveredExamplesJournalGateway deliveries = journalOutOfReach ? new JournalOutOfReach() : journal;
         await new ProjectApiExamplesUseCase(sources, new ProposalMergedExamples(new MergedExampleList(deliveries, new InMemoryMicrocksReadings())))
             .HandleAsync(new ProjectApiExamplesCommand(PassId.New()), Stop);
         var contracts = new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions()), NoEventOperations.Instance);
@@ -198,24 +223,34 @@ public sealed class ContributionSteps : IDisposable
     private void Hold(string version, string text) => sources.Hold(ApiIdentity.Of("Claims API", version), new ContractDocument("claims-api.yaml", text));
 
     /// <summary>The example, accepted so, in a pull request of its own, merged or still open.</summary>
-    private void Propose(string example, string operation, string acceptedBy, bool merged)
+    private async Task ProposeAsync(string example, string operation, string acceptedBy, bool merged)
     {
         var acceptance = acceptedBy == TeamRule ? ExampleAcceptance.TeamRule : new ExampleAcceptance(new Reviewer(acceptedBy), MergedAt.AddHours(-2));
         var number = (++pullRequest).ToString(CultureInfo.InvariantCulture);
         var address = new Uri("https://github.com/claims/claims-api/pull/" + number);
-        journal.Record(ClaimsTeam, new ExamplePullRequestOpened(
+        await journal.RecordAsync(ClaimsTeam, new ExamplePullRequestOpened(
             new DeliveredExample(
                 new ExampleSubject(ApiIdentity.Of("Claims API", "1.0"), new ReviewItemKey(new OperationKey(operation), new ItemName(example))),
                 new ExampleReview(new ExampleProduction("nominal", new ValueOrigins([OriginKind.Dictionary])), acceptance)),
             new PullRequestOpening(
                 new PullRequestLocation(new PullRequestBranches(RepositoryBranch.Of(Forge.GitHub, "claims/claims-api", "main"), new BranchName("foundry/proposal-" + number)),
                     address, new PullRequestPin(number, new MergeCommit("c0ffee" + number))),
-                MergedAt.AddHours(-1))));
+                MergedAt.AddHours(-1))), Stop);
         if (merged)
         {
-            journal.Settle(ClaimsTeam, new PullRequestSettled(new PullRequestAddress(address.OriginalString),
-                new PullRequestSettlement(Domain.Proposal.PullRequestState.Merged, MergedAt.AddMinutes(pullRequest))));
+            await journal.SettleAsync(ClaimsTeam, new PullRequestSettled(new PullRequestAddress(address.OriginalString),
+                new PullRequestSettlement(Domain.Proposal.PullRequestState.Merged, MergedAt.AddMinutes(pullRequest))), Stop);
         }
+    }
+
+    private string JournalFile => Path.Combine(shared.FullName, ClaimsTeam.Value, "delivered-examples.jsonl");
+
+    /// <summary>The lines of the journal from this one on, each cut in its middle as a crash would; one torn line when it holds none.</summary>
+    private void Tear(int from)
+    {
+        var lines = File.Exists(JournalFile) ? File.ReadAllLines(JournalFile) : ["{torn}"];
+        Directory.CreateDirectory(Path.GetDirectoryName(JournalFile)!);
+        File.WriteAllLines(JournalFile, lines.Select((line, index) => index < from ? line : line[..(line.Length / 2)]));
     }
 
     private static CatalogueEntry Entry(string version, ApiProtocol protocol, ApiOwner owner) =>
@@ -236,15 +271,29 @@ public sealed class ContributionSteps : IDisposable
             : ValueTask.FromResult<IReadOnlyList<ImportedExampleRequest>>(api.Version.Value == "1.0" ? [.. requests] : []);
     }
 
-    /// <summary>A journal of the deliveries that cannot be read.</summary>
-    private sealed class UnreadableJournal : IDeliveredExamplesJournalGateway
+    /// <summary>What the team spaces tell of the owners: nothing the pass did not, until it cannot be read.</summary>
+    private sealed class Owners : ITeamSpaceRepositoryOwners
     {
-        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken) => throw new IOException("unreadable");
+        public bool Unreadable { get; set; }
 
-        public ValueTask<bool> SettleAsync(TeamSpaceId teamSpaceId, PullRequestSettled settled, CancellationToken cancellationToken) => throw new IOException("unreadable");
+        public ValueTask<ApiOwner> OwnerOfAsync(RepositoryName? repository, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public ValueTask<ExampleDeliveries> JournalAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => throw new IOException("unreadable");
+        public ValueTask<IReadOnlyDictionary<RepositoryName, ApiOwner>> OwnersOfAsync(IReadOnlyCollection<RepositoryName> repositories, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyDictionary<RepositoryName, ApiOwner>>(new Dictionary<RepositoryName, ApiOwner>());
 
-        public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => throw new IOException("unreadable");
+        public ValueTask<AssignedApis> AssignedAsync(CancellationToken cancellationToken) =>
+            Unreadable ? throw new ApiAssignmentsUnreadableException(new IOException("unreadable")) : ValueTask.FromResult(AssignedApis.None);
+    }
+
+    /// <summary>A journal of the deliveries whose file or database does not open.</summary>
+    private sealed class JournalOutOfReach : IDeliveredExamplesJournalGateway
+    {
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken) => throw new IOException("out of reach");
+
+        public ValueTask<bool> SettleAsync(TeamSpaceId teamSpaceId, PullRequestSettled settled, CancellationToken cancellationToken) => throw new IOException("out of reach");
+
+        public ValueTask<ExampleDeliveries> JournalAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => throw new IOException("out of reach");
+
+        public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => throw new IOException("out of reach");
     }
 }

@@ -86,6 +86,14 @@ public sealed record CatalogueOperation(string Key, string? Id, string? Group, I
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? Mocked { get; init; }
+
+    /// <summary>
+    /// Whether Microcks held an example of the operation that a person reviewed and a merged pull request delivered, at the last pass
+    /// that read both the journals of the deliveries whole and Microcks; none when no pass could, or when the document was kept before
+    /// it was said. Never part of a page: only the points of an API count it.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Reviewed { get; init; }
 }
 
 /// <summary>

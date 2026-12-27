@@ -8,5 +8,11 @@ namespace Foundry.Application.Proposal.Published;
 public interface IMergedExamples
 {
     /// <summary>The examples whose pull request merged, each by its last merged delivery; never one of a pull request still open or closed without a merge.</summary>
-    ValueTask<IReadOnlyList<MergedExampleFact>> MergedAsync(CancellationToken cancellationToken);
+    ValueTask<MergedExampleFacts> MergedAsync(CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// The examples delivered, and whether the journal of every team space was read whole: when it was not, one of these examples may
+/// have been delivered again since, and another may be missing.
+/// </summary>
+public sealed record MergedExampleFacts(IReadOnlyList<MergedExampleFact> Examples, bool ReadWhole);

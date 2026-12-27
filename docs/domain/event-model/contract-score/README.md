@@ -74,7 +74,7 @@ Trigger: `GET /api/portal/apis/{name}/contribution`, « Avec Foundry et Microcks
 | --- | --- | --- | --- |
 | Trigger | Query | `ReadContribution` | `Api: ApiName` |
 | Reads | Port | `IScoreReaders` | what the person reads, the same as for the points of the contract |
-| Reads | Port | `IApisInUse` | `ApiInUse`: the operations the mock answers, those with a reviewed example, and whether a team owns the API; from the published `IApiCoverages` of the catalogue |
+| Reads | Port | `IApisInUse` | `ApiInUse`: the operations the mock answers, those with a reviewed example, and whether a team owns the API now; from the published `IApiCoverages` of the catalogue |
 | Decides | Domain service | `ContributionGrid.Count` | `Contribution`: the `Points` of each [need](grid.md#what-foundry-and-microcks-add) that applies |
 | Refusal | Exception | `NotAnInternalUser` (403) | a partner |
 | Outcome | Read Model | `ContributionViewModel` | `Earned`, `Possible`, `Needs` for the owner team alone |
@@ -82,10 +82,13 @@ Trigger: `GET /api/portal/apis/{name}/contribution`, « Avec Foundry et Microcks
 Rules:
 
 - **Apart from the score.** It is read by itself: neither changes nor hides the other.
-- **Counted when read**, from what the last pass of the catalogue kept: nothing more is stored but whether Microcks held an example of each operation,
-  beside the operations.
-- **No total on a doubt** (204): before the first pass, while Microcks, the journal of the deliveries or the owner of the API could not be read.
-  A failure after a good pass leaves the last reading.
+- **Counted when read**, from what the passes of the catalogue kept beside each operation: whether Microcks held an example of it, and whether it held
+  one a person reviewed and a merged pull request delivered.
+- **A pass that cannot read leaves what the last one told**: Microcks does not answer, a journal of the deliveries does not open, or one of its lines
+  cannot be read. The operations are kept by version: an API that leaves the catalogue and comes back in the same version finds them again.
+- **The owner is read when asked**, as everywhere on the portal: an assignment counts at once. While nobody can tell the owner, there is no total,
+  even after a good pass.
+- **No total on a doubt** (204): before the first pass that could read everything, or while an operation added since was never read.
 
 ## Storage
 
@@ -102,6 +105,8 @@ criteria and numbers, never a text of the contract.
 - The points check that a description is there, not that it is clear.
 - They wait for the next pass of the catalogue: a contract just imported shows its former points until then.
 - Only the last points are kept: why they rose or fell is not told yet.
+- A line of the journal of the deliveries that cannot be read stays there: until someone repairs or removes it, the reviewed examples keep their last
+  known points on every API. Foundry warns of it at each reading; the pages go on showing the examples of the other lines.
 - What Foundry and Microcks add has no date nor history of its own, and is not on the card of the catalogue yet.
 
 ## Traceability

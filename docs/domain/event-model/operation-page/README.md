@@ -60,7 +60,7 @@ Rules:
 - **Reviewed examples only.** The request of an example a person reviewed is kept; that of an example the team's rule accepted, « non relu », never is.
 - **The path as the example writes it.** Microcks lists the parameters of the path among those of the query: the path template of the operation (`/payments/{paymentId}/capture`) takes each parameter it names, escaped, and the others make the query string (`ExampleRequestPath` of a `RequestPathTemplate` and `ExampleRequestParameters`, Test design).
 - **A failure keeps the last requests.** An API whose contract cannot be described keeps its document, requests included; Microcks not answering for the requests keeps those kept before. No page reads Microcks.
-- **Whether a mock answers.** The same reading of Microcks tells, for each operation, whether it holds at least one example of it, whoever wrote it (`Mocked`, unknown until Microcks answered once). [Contract scores](../contract-score/README.md#read-what-foundry-and-microcks-add) counts it.
+- **Whether a mock answers.** The same reading of Microcks tells, for each operation, whether it holds at least one example of it, whoever wrote it (`Mocked`, unknown until Microcks answered once). It tells too whether one of them was reviewed and delivered (`Reviewed`), kept as before while the deliveries are not read whole. [Contract scores](../contract-score/README.md#read-what-foundry-and-microcks-add) counts both.
 
 ## Count the calls of each field of an operation
 

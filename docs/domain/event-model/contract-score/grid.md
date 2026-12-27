@@ -79,8 +79,9 @@ a need, not a product. The code that holds it is `ContributionGrid`.
 - **One accepted by the automatic rule of a team is not reviewed.** It gives a mock, not a reviewed example.
 - **The last delivery decides.** An example reviewed, then delivered again without a review, no longer counts; reviewed again, it counts once merged.
 - **A new version starts again.** The examples delivered for a former version are not those of the new one.
-- **What is not known is never zero.** While Foundry could not read the examples, the operations or the owner of an API, it shows no total. When a
-  reading fails later, the last one known stays.
+- **What is not known is never zero.** Until Foundry read the operations of an API, its deliveries and what Microcks holds once, it shows no total.
+  When a reading fails later, or reads a journal of the deliveries in part, what was last known of the examples stays. The owner is read when asked:
+  while nobody can tell it, there is no total.
 - **Not seen:** an example changed by hand in the repository after its review keeps its name, so it still counts; and an example delivered again
   counts before Microcks imports its new text, when it held the former one.
 

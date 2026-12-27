@@ -33,6 +33,9 @@ test.describe('what Foundry and Microcks add', () => {
     await expect(added(page).getByRole('table')).toHaveCount(0);
     await expect(points(page).getByRole('listitem')).toHaveText(['Agents: 36 / 55', 'Humans: 45 / 60']);
     await page.screenshot({ path: 'e2e-captures/contribution-total-light.png', fullPage: true });
+    await page.locator('#theme').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
+    await page.screenshot({ path: 'e2e-captures/contribution-total-dark.png', fullPage: true });
   });
 
   test("Lina, de l'équipe propriétaire, lit les points de chaque besoin", async ({ page }) => {

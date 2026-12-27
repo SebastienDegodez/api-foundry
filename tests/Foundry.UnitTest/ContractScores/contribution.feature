@@ -4,7 +4,7 @@ Feature: Nadia lit ce que Foundry et Microcks ajoutent à une API, à côté des
   Trois besoins, les mêmes pour toutes les API (docs/domain/event-model/contract-score/grid.md) : un mock répond (10 points,
   à proportion des opérations), des exemples relus par une personne, livrés et importés dans Microcks (10 points, à
   proportion des opérations), une équipe propriétaire connue (5 points). Ce total ne change jamais les points du contrat. Ce
-  que la passe n'a pas pu lire n'est jamais compté zéro : l'apport n'est alors pas montré.
+  que la passe n'a pas pu lire n'est jamais compté zéro : le dernier apport connu reste, ou rien n'est montré.
 
   Background:
     Given Claims API 1.0, de claims-team, aux trois opérations declareClaim, getClaim et closeClaim
@@ -132,9 +132,10 @@ Feature: Nadia lit ce que Foundry et Microcks ajoutent à une API, à côté des
     Then elle ne lit aucun apport
 
     Examples:
-      | panne                                       |
-      | Microcks ne donne plus ses exemples         |
-      | le journal des exemples livrés est illisible |
+      | panne                                                      |
+      | Microcks ne donne plus ses exemples                        |
+      | le journal des exemples livrés est inaccessible            |
+      | les lignes du journal des exemples livrés sont tronquées   |
 
   @AC-02 @error-path
   Scenario Outline: S11_Une panne laisse le dernier apport connu
@@ -150,9 +151,10 @@ Feature: Nadia lit ce que Foundry et Microcks ajoutent à une API, à côté des
     Then elle lit « Avec Foundry et Microcks : +25 »
 
     Examples:
-      | panne                                       |
-      | Microcks ne donne plus ses exemples         |
-      | le journal des exemples livrés est illisible |
+      | panne                                                      |
+      | Microcks ne donne plus ses exemples                        |
+      | le journal des exemples livrés est inaccessible            |
+      | les lignes du journal des exemples livrés sont tronquées   |
 
   @AC-02 @error-path
   Scenario: S12_Une opération ajoutée pendant une panne de Microcks empêche de donner un total
@@ -161,6 +163,51 @@ Feature: Nadia lit ce que Foundry et Microcks ajoutent à une API, à côté des
     And Microcks ne donne plus ses exemples
     And le contrat de Claims API 1.0 retrouve ses trois opérations
     And une passe du catalogue
+    When Nadia, de platform-team, lit l'apport de Claims API
+    Then elle ne lit aucun apport
+
+  @AC-03 @error-path
+  Scenario: S17_Un journal qui perd la fusion d'un exemple accepté par la règle ne le fait pas redevenir relu
+    Given ces exemples de Claims API 1.0 :
+      | exemple     | opération                    | accepté par | livré | importé |
+      | declaration | POST /claims                 | Lina        | oui   | oui     |
+      | lecture     | GET /claims/{claimId}        | Lina        | oui   | oui     |
+      | cloture     | POST /claims/{claimId}/close | Lina        | oui   | oui     |
+    And l'exemple declaration de POST /claims livré de nouveau, accepté par la règle d'équipe
+    And une passe du catalogue
+    And la dernière ligne du journal des exemples livrés est tronquée
+    And une passe du catalogue
+    When Lina, de claims-team, lit l'apport de Claims API
+    Then elle lit les points de chaque besoin :
+      | besoin            | points  |
+      | mock              | 10 / 10 |
+      | reviewed-examples | 6 / 10  |
+      | owner             | 5 / 5   |
+
+  @AC-02 @error-path
+  Scenario Outline: S18_Une API qui revient dans la même version retrouve son dernier apport connu
+    Given ces exemples de Claims API 1.0 :
+      | exemple     | opération                    | accepté par | livré | importé |
+      | declaration | POST /claims                 | Lina        | oui   | oui     |
+      | lecture     | GET /claims/{claimId}        | Lina        | oui   | oui     |
+      | cloture     | POST /claims/{claimId}/close | Lina        | oui   | oui     |
+    And une passe du catalogue
+    And une passe où Microcks ne sert plus Claims API
+    And <panne>
+    And une passe du catalogue
+    When Nadia, de platform-team, lit l'apport de Claims API
+    Then elle lit « Avec Foundry et Microcks : +25 »
+
+    Examples:
+      | panne                                                      |
+      | Microcks ne donne plus ses exemples                        |
+      | le journal des exemples livrés est inaccessible            |
+      | les lignes du journal des exemples livrés sont tronquées   |
+
+  @AC-01 @error-path
+  Scenario: S19_Un propriétaire qui ne se lit plus retire le total, même après une bonne passe
+    Given une passe du catalogue
+    And les équipes propriétaires ne se lisent plus
     When Nadia, de platform-team, lit l'apport de Claims API
     Then elle ne lit aucun apport
 
