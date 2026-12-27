@@ -2719,6 +2719,57 @@ operations:
         mediaType: application/json
         body:
           score: null
+          explained: null
+    ownerTeam:
+      request:
+        queryParams:
+          api: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          score:
+            version: reference
+            scoredAt: "2026-12-27T10:00:00Z"
+            agents:
+              earned: 10
+              possible: 15
+              percent: 66
+              status: almost-ready
+              limits: []
+              families:
+                - {family: understand, earned: 10, possible: 15}
+              criteria:
+                - {criterion: described-operations, family: understand, earned: 10, possible: 10}
+                - {criterion: unique-identifiers, family: understand, earned: 0, possible: 5}
+              grace: null
+            humans:
+              earned: 15
+              possible: 15
+              percent: 100
+              status: exemplary
+              limits: []
+              families:
+                - {family: understand, earned: 15, possible: 15}
+              criteria:
+                - {criterion: described-operations, family: understand, earned: 15, possible: 15}
+              grace: null
+            improvements:
+              - {criterion: unique-identifiers, agents: 5, humans: 0, count: 1, places: [GET /api/messages]}
+            moves: []
+          explained:
+            limits: []
+            criteria:
+              - criterion: unique-identifiers
+                name: Operations with a unique identifier
+                why: The identifier often becomes the name of the agent's tool.
+                toDo: Give 1 operation a unique identifier
+              - criterion: described-operations
+                name: Operations described
+                why: This text decides which operation is called.
+                toDo: null
   GET /api/portal/agents/team-context:
     context:
       request:
@@ -3141,6 +3192,8 @@ operations:
             percent: 66
             status: almost-ready
             limits: []
+            families:
+              - {family: understand, earned: 10, possible: 15}
             criteria:
               - {criterion: described-operations, family: understand, earned: 10, possible: 10}
               - {criterion: unique-identifiers, family: understand, earned: 0, possible: 5}
@@ -3150,6 +3203,8 @@ operations:
             percent: 100
             status: exemplary
             limits: []
+            families:
+              - {family: understand, earned: 15, possible: 15}
             criteria:
               - {criterion: described-operations, family: understand, earned: 15, possible: 15}
           improvements:

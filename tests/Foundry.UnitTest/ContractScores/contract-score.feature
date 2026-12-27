@@ -2,16 +2,23 @@
 Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents et pour les humains, et son statut
 
   Chaque passe du catalogue note les contrats qui ont changé, avec la grille de l'instance, la même pour toutes les équipes
-  et sans IA (docs/domain/event-model/contract-score/grid.md). Toute l'entreprise lit les deux totaux, l'équipe
+  et sans IA (docs/domain/event-model/contract-score/grid.md). Toute l'entreprise lit les deux totaux et les points par famille, l'équipe
   propriétaire lit aussi les points de chaque critère. Le statut suit la part des points gagnés, sous quelques plafonds.
 
   @AC-01 @AC-02 @walking-skeleton @happy-path
-  Scenario: S1_Karim lit les points de Claims API pour les agents et pour les humains, sans leur détail
+  Scenario: S1_Karim lit les points de Claims API pour les agents et pour les humains, sans le détail des critères
     Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
     And une passe du catalogue le 2026-12-27 à 10:00
     When Karim, de checkout-team, lit la note de Claims API
     Then il lit « Agents : 62 / 120 » et « Humains : 58 / 105 »
     And la note est celle de la version 1.0, calculée le 2026-12-27 à 10:00
+    And il lit les points de chaque famille :
+      | famille    | agents  | humains |
+      | understand | 26 / 55 | 25 / 60 |
+      | call       | 20 / 20 | 25 / 25 |
+      | recover    | 11 / 30 | 6 / 10  |
+      | secure     | 5 / 15  | 0 / 10  |
+      | bonus      |         | +2      |
     And il ne lit les points d'aucun critère
 
   @AC-02 @happy-path
