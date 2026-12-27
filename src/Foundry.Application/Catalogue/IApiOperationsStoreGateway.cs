@@ -16,4 +16,10 @@ public interface IApiOperationsStoreGateway : IKeptApiOperationsGateway
     Task WriteAsync(
         ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, IReadOnlyList<ImportedExampleRequest> requests,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Keeps the text of the contract of this version of the API whose operations cannot be described, for its score alone: the
+    /// operations kept before, and their text, stay until <see cref="WriteAsync"/> replaces all of it.
+    /// </summary>
+    Task KeepUndescribedAsync(ApiIdentity api, string text, CancellationToken cancellationToken);
 }

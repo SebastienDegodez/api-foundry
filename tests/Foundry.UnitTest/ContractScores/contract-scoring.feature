@@ -162,3 +162,87 @@ Feature: Lina lit à coup sûr la note du dernier contrat de son API
   Scenario: S14_Un partenaire ne lit pas où en est la note
     When un partenaire lit où en est la note de Claims API
     Then la lecture de la note lui est refusée
+
+  @AC-03 @error-path
+  Scenario Outline: S15_Un contrat que Foundry ne peut pas lire n'est jamais dit à jour
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And <import>
+    When une passe du catalogue voit les contrats le 2026-12-27 à 10:10
+    Then Lina, de claims-team, lit que la note de Claims API <version> est à faire
+    When les notes dues sont faites chaque minute le 2026-12-27, de 10:10 à 12:00
+    Then les calculs ont été essayés à 10:10, 10:15, 10:25, 10:40, 11:10
+    And Lina, de claims-team, lit que la note de Claims API <version> est en échec
+
+    Examples:
+      | import                                                        | version |
+      | Claims API 1.0 réimportée avec un contrat illisible           | 1.0     |
+      | Claims API passée de 1.0 à 1.1 avec un contrat illisible      | 1.1     |
+
+  @AC-03 @error-path
+  Scenario: S16_Un premier import que Foundry ne peut pas lire finit en échec, puis le contrat corrigé est noté
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec un contrat illisible
+    When une passe du catalogue voit les contrats le 2026-12-27 à 10:00
+    And les notes dues sont faites chaque minute le 2026-12-27, de 10:00 à 12:00
+    Then Lina, de claims-team, lit que la note de Claims API 1.0 est en échec
+    Given Claims API 1.0 réimportée avec le contrat « claims-api-1.0.yaml »
+    When une passe du catalogue le 2026-12-27 à 12:10
+    Then Lina, de claims-team, lit que la note de Claims API 1.0 est réalisée
+
+  @AC-01 @edge-case
+  Scenario: S17_Une version dont Microcks ne donne pas encore le contrat est à noter
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And Claims API passée de 1.0 à 1.1, dont Microcks ne donne pas encore le contrat
+    When une passe du catalogue le 2026-12-27 à 10:10
+    Then Lina, de claims-team, lit que la note de Claims API 1.1 est à faire
+
+  @AC-03 @error-path
+  Scenario: S18_Une note gardée qui ne se relit pas compte comme un essai
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue voit les contrats le 2026-12-27 à 10:00
+    When les notes dues sont faites chaque minute le 2026-12-27, de 10:00 à 12:00, sans pouvoir relire les notes gardées
+    Then les calculs ont été essayés à 10:00, 10:05, 10:15, 10:30, 11:00
+    And Lina, de claims-team, lit que la note de Claims API 1.0 est en échec
+
+  @AC-05 @edge-case
+  Scenario: S19_Le délai de trente jours finit même quand le dernier contrat est en échec
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0-with-examples.yaml »
+    And Claims API 1.0 notée par la première grille le 2026-12-27 à 10:00
+    And une passe du catalogue le 2026-12-28 à 10:00
+    And Claims API 1.0 réimportée avec un contrat illisible
+    And une passe du catalogue voit les contrats le 2026-12-29 à 10:00
+    And les notes dues sont faites chaque minute le 2026-12-29, de 10:00 à 12:00
+    When une passe du catalogue le 2027-01-27 à 10:00
+    And Lina, de claims-team, lit la note de Claims API
+    Then il lit le statut « almost-ready » à 61 % pour les humains, sans plafond
+    And Lina, de claims-team, lit que la note de Claims API 1.0 est en échec
+
+  @AC-05 @edge-case
+  Scenario: S20_Une nouvelle grille redonne ses essais à une note en échec
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec un contrat qui fait échouer la lecture
+    And une passe du catalogue voit les contrats le 2026-12-27 à 10:00
+    And les notes dues sont faites chaque minute le 2026-12-27, de 10:00 à 12:00
+    And la note de Claims API avait échoué avec la grille précédente
+    When une passe du catalogue voit les contrats le 2026-12-27 à 12:10
+    Then Lina, de claims-team, lit que la note de Claims API 1.0 est à faire
+
+  @AC-05 @edge-case
+  Scenario: S21_Un nouveau contrat attend l'instance qui a la grille la plus récente, sans perdre d'essai
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And Claims API 1.0 notée le 2026-12-27 à 10:01 par une grille que cette version de Foundry ne connaît pas
+    And Claims API passée de 1.0 à 1.1 avec le contrat « claims-api-1.0-with-examples.yaml »
+    When une passe du catalogue voit les contrats le 2026-12-27 à 10:10
+    And les notes dues sont faites chaque minute le 2026-12-27, de 10:10 à 12:00
+    Then Lina, de claims-team, lit que la note de Claims API 1.1 est à faire
+    And un seul calcul a été fait
+
+  @AC-04 @error-path
+  Scenario: S22_Un lecteur de l'équipe propriétaire ne relance rien
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec un contrat qui fait échouer la lecture
+    And une passe du catalogue voit les contrats le 2026-12-27 à 10:00
+    And les notes dues sont faites chaque minute le 2026-12-27, de 10:00 à 12:00
+    Then Paul, lecteur de claims-team, ne peut pas relancer la note de Claims API
+    When Paul, lecteur de claims-team, relance la note de Claims API le 2026-12-27 à 14:00
+    Then Lina, de claims-team, lit que la note de Claims API 1.0 est en échec

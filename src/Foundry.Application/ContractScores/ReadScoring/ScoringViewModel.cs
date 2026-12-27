@@ -1,4 +1,5 @@
 using Foundry.Domain.ContractScores;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.ContractScores;
 
@@ -9,15 +10,19 @@ namespace Foundry.Application.ContractScores;
 /// </summary>
 public sealed record ScoringViewModel(string Version, string State, bool CanRestart)
 {
-    internal static ScoringViewModel Of(ScoringTask task, bool owner) => new(
-        task.Text.Api.Version.Value,
-        task.Progress.State switch
-        {
-            ScoringState.ToDo => "to-do",
-            ScoringState.Done => "done",
-            ScoringState.Verified => "verified",
-            ScoringState.Failed => "failed",
-            _ => throw new ArgumentOutOfRangeException(nameof(task), task.Progress.State, null),
-        },
-        owner && task.Progress.State is ScoringState.Failed);
+    /// <summary>The state of the version the catalogue shows, to do until a scoring knows it.</summary>
+    internal static ScoringViewModel Of(ApiIdentity shown, ScoringTask? task, bool mayChange)
+    {
+        var state = task?.Text.Api == shown ? task.Progress.State : ScoringState.ToDo;
+        return new(shown.Version.Value, CodeOf(state), mayChange && state is ScoringState.Failed);
+    }
+
+    private static string CodeOf(ScoringState state) => state switch
+    {
+        ScoringState.ToDo => "to-do",
+        ScoringState.Done => "done",
+        ScoringState.Verified => "verified",
+        ScoringState.Failed => "failed",
+        _ => throw new ArgumentOutOfRangeException(nameof(state), state, null),
+    };
 }

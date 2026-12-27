@@ -33,10 +33,13 @@ public sealed record ScoreHistory(KeptScore Last, IReadOnlyList<ScoreMove> Moves
 
     /// <summary>
     /// Whether nothing is left to count for this contract: its last score is the one of this text, by the grid in force, with no
-    /// grace that is over; or a more recent grid made it, which is another replica's to follow while the instance is updated.
+    /// grace that is over; or a later grid made it of this text.
     /// </summary>
     public bool IsUpToDate(ScoredText contract, DateTimeOffset now) =>
-        Last.Origin.Scoring.GridVersion > ScoringGrid.Version || (Last.Holds(contract) && ReferenceEquals(At(now), this));
+        IsOfALaterGrid() ? Last.Origin.Text == contract : Last.Holds(contract) && ReferenceEquals(At(now), this);
+
+    /// <summary>Whether a later grid made the last score: what follows it is another replica's to count, while the instance is updated.</summary>
+    public bool IsOfALaterGrid() => Last.Origin.Scoring.GridVersion > ScoringGrid.Version;
 
     /// <summary>
     /// This history once its contract, or the grid, changed. When both did, the contract is scored by the former grid first, so

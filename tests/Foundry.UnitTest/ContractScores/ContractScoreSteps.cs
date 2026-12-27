@@ -17,6 +17,7 @@ using Foundry.Domain.ContractScores.Grid;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.ContractScores;
 using Foundry.Infrastructure.ContractScores.Contract;
 using Foundry.Infrastructure.ContractScores.Contributions;
@@ -150,6 +151,27 @@ public sealed partial class ContractScoreSteps : IDisposable
         ImportedAgain(name, version, contract);
     }
 
+    [Given(@"^(.+ API) passée de (\S+) à (\S+) avec un contrat illisible$")]
+    public void ImportedInAnUnreadableVersion(string name, string former, string version)
+    {
+        ImportedInAnotherVersion(name, former, version, "claims-api-1.0.yaml");
+        ImportedUnreadable(name, version);
+    }
+
+    [Given(@"^(.+ API) passée de (\S+) à (\S+), dont Microcks ne donne pas encore le contrat$")]
+    public void ImportedInAVersionWithoutText(string name, string former, string version)
+    {
+        ImportedInAnotherVersion(name, former, version, "claims-api-1.0.yaml");
+        held.Remove(ApiIdentity.Of(name, version));
+    }
+
+    [Given(@"^(.+ API) (\S+), de (\S+), importée dans Microcks avec un contrat illisible$")]
+    public void AnUnreadableApi(string name, string version, string team)
+    {
+        AnApiThatFails(name, version, team);
+        ImportedUnreadable(name, version);
+    }
+
     [Given(@"^(.+ API) (\S+) réimportée avec un contrat qui fait échouer la lecture$")]
     public void ImportedToFail(string name, string version) => held[ApiIdentity.Of(name, version)] = FailingReadings.Text;
 
@@ -205,10 +227,9 @@ public sealed partial class ContractScoreSteps : IDisposable
     private async Task KeepAsync(DateTimeOffset at)
     {
         await sources.WriteAsync(InternalCatalogue.Of(entries, at), Stop);
-        foreach (var (api, text) in held)
-        {
-            await texts.WriteAsync(api, new CatalogueOperationDescription([]) { Text = text }, OperationsTraffic.Of(at, new CatalogueOperationDescription([]), null), [], Stop);
-        }
+        await new ProjectApiOperationsUseCase(
+            sources, new PublishedContractTexts(new HeldContracts(held), new ContractOperationsDescriptions(new YamlContractDescriptions()), new HeldContracts(held)), texts, sources, NoExampleRequests.Instance)
+            .HandleAsync(new ProjectApiOperationsCommand(PassId.New()), Stop);
     }
 
     [When(@"^\S+, de (\S+), lit la note de (.+)$")]
@@ -469,6 +490,17 @@ public sealed partial class ContractScoreSteps : IDisposable
 
     private static DateTimeOffset At(string day, string time) =>
         DateTimeOffset.ParseExact(day + " " + time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
+
+    /// <summary>The contracts Microcks holds; none for one it does not give.</summary>
+    private sealed class HeldContracts(Dictionary<ApiIdentity, string> held) : IDesignImportedContractTexts, IDesignEventOperations
+    {
+        public ValueTask<PublishedImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(held.TryGetValue(api, out var text) ? new PublishedImportedContractText("contract.yaml", text) : null);
+
+        public ValueTask<IReadOnlyList<string>> OperationsOfAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult<IReadOnlyList<string>>(["SEND quotes"]);
+
+        public ValueTask<PublishedImportedContractText?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) => TextOfAsync(api, cancellationToken);
+    }
 
     /// <summary>The real reading, which fails as no reading should on one text.</summary>
     private sealed class FailingReadings : IContractReadingsGateway

@@ -9,7 +9,7 @@ namespace Foundry.UnitTest.ContractScores;
 /// <summary>The scorings to do, in the files the replicas share and in the SQLite database of the state: both keep the same.</summary>
 public sealed class ScoringTaskStoresTest : IDisposable
 {
-    private static readonly ScoringTask Claims = new(new ScoredText(ApiIdentity.Of("../claims / v1", "1.0"), "print"),
+    private static readonly ScoringTask Claims = new(new ScoringSubject(new ScoredText(ApiIdentity.Of("../claims / v1", "1.0"), "print"), 7),
         new ScoringProgress(ScoringState.ToDo, new ScoringAttempts(2, new DateTimeOffset(2026, 12, 27, 10, 15, 30, TimeSpan.Zero))));
 
     private readonly string folder = Directory.CreateTempSubdirectory("foundry-scorings-").FullName;
@@ -28,7 +28,7 @@ public sealed class ScoringTaskStoresTest : IDisposable
     public async Task The_scoring_of_an_API_replaces_the_one_before_and_no_other(string mode)
     {
         var (store, _) = Store(mode);
-        var quotes = Claims with { Text = new ScoredText(ApiIdentity.Of("Quotes", "2.0"), "other") };
+        var quotes = Claims with { Subject = new ScoringSubject(new ScoredText(ApiIdentity.Of("Quotes", "2.0"), "other"), 7) };
         await store.WriteAsync(Claims, Stop);
         await store.WriteAsync(quotes, Stop);
         await store.WriteAsync(Claims.Scored(), Stop);

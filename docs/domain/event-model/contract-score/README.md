@@ -90,25 +90,30 @@ stateDiagram-v2
   Done --> Verified : read again, they are those of the last contract
   ToDo --> ToDo : an attempt fails, the next one waits longer
   ToDo --> Failed : the fifth attempt fails
-  Failed --> ToDo : the owner team asks again, or another contract comes
+  Failed --> ToDo : the owner team asks again, another contract comes, or a later grid
   Verified --> ToDo : another contract, another grid, or points that were lost
 ```
 
 | Trigger | Command | What it does |
 | --- | --- | --- |
-| The end of each pass of the catalogue | `PlanScorings` (`PassId`) | gives each API the task of its last contract (`ScoringTask.For`, kept by `IScoringTaskRepository`), by comparing it with the points kept |
+| The end of each pass of the catalogue | `PlanScorings` (`PassId`) | gives each API the task of its last contract (`ScoringTask.For`, kept by `IScoringTaskRepository`), by comparing it with the points kept; ends the grace that is over, whatever becomes of the contract |
 | Then, and every minute | `RunScorings` (`PassId`) | does the scorings that are due, as [above](#score-the-contracts), and verifies those done |
-| `POST /api/portal/apis/{name}/scoring/restart`, « Relancer » | `RestartScoring` (`Id: ScoringId`, `Api`) | gives a failed scoring five attempts again; for a member of the owner team alone, nothing changes otherwise |
-| `GET /api/portal/apis/{name}/scoring`, the tab « Qualité » | `ReadScoring` (`Api`), a query | `ScoringViewModel`: `Version`, `State` and `CanRestart`; for the readers of the points, 204 when there is nothing to tell |
+| `POST /api/portal/apis/{name}/scoring/restart`, « Relancer » | `RestartScoring` (`Id: ScoringId`, `Api`) | gives a failed scoring five attempts again; for a person who may change the API for its owner team, a reader of the team not included; nothing changes otherwise |
+| `GET /api/portal/apis/{name}/scoring`, the tab « Qualité » | `ReadScoring` (`Api`), a query | `ScoringViewModel`: `Version`, `State` and `CanRestart`; for the readers of the points, 204 when there is no contract to score. A version the catalogue shows and no task knows yet is to do |
 
 - **Nobody has to open a page.** Reading the points counts nothing: it reads what is kept.
-- **Five attempts, in an hour**: at once, then 5, 10, 15 and 30 minutes after each failure. A contract that cannot be read fails like any other reason.
+- **Five attempts, in an hour**: at once, then 5, 10, 15 and 30 minutes after each failure. A contract that cannot be read fails like any other reason: the
+  catalogue goes on showing the operations of the last one it could describe, and keeps apart the text of the other one, for its scoring. So do points kept that
+  cannot be read again.
 - **A stop loses nothing.** An attempt is written before it starts: one that a stop interrupts is made again when Foundry starts, and still counts, so that
   a contract that stops Foundry is not tried without end. Made twice, a scoring keeps the same points and one line of the history.
 - **What is lost is found again.** Each pass compares the contract with the points kept, not with the task alone: a task or points lost,
   or damaged, are made again.
-- **One replica at a time**, under a lock of its own (`ScoringPasses`): a slow pass of the catalogue does not hold the attempts back.
-- **When the points are not those of the last contract, the page says so**: they arrive, or every attempt failed. The last ones stay below, with their version and date.
+- **One replica at a time**, under a lock of its own (`ScoringPasses`): a slow pass of the catalogue does not hold the attempts back. The tasks are planned under it too:
+  when another replica holds it, the next pass plans them.
+- **While an instance is updated, the replica that has the later grid scores.** The other one leaves a new contract to do, and spends no attempt on it. After a
+  return to a former version of Foundry, such an API stays to do until the instance is updated again.
+- **When the points are not those of the last contract, the page says so**: they are being counted, or every attempt failed. The last ones stay below, with their version and date.
 
 ## Read the points
 
@@ -275,8 +280,8 @@ Rules:
 
 | Storage | Points |
 | --- | --- |
-| Files | `.catalogue/scores/<digest of the name>.json` for the contract, `.catalogue/contributions/<digest of the name>.json` for what is added, `.catalogue/scoring-tasks/<digest of the name>.json` for the scoring to do, one per API, rewritten |
-| SQLite, PostgreSQL | tables `contract_scores`, `api_contributions` and `scoring_tasks`, one row per API |
+| Files | `.catalogue/scores/<digest of the name>.json` for the contract, `.catalogue/contributions/<digest of the name>.json` for what is added, `.catalogue/scoring-tasks/<digest of the name>.json` for the scoring to do, one per API, rewritten; `.catalogue/undescribed-contracts/<digest of the name>.json` for a last contract whose operations cannot be described, removed once one can |
+| SQLite, PostgreSQL | tables `contract_scores`, `api_contributions`, `scoring_tasks` and `undescribed_contracts`, one row per API |
 
 The points are computed again, from the contract or from what Foundry and Microcks hold: losing them, or finding them damaged, costs one pass and no decision, but the moves before
 are lost, and start again from there. A document holds the codes of the

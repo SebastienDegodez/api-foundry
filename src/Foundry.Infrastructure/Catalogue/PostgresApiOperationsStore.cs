@@ -15,10 +15,17 @@ namespace Foundry.Infrastructure.Catalogue;
 /// </summary>
 internal sealed class PostgresApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway, IKeptContractTextsGateway
 {
+    /// <summary>One statement, so one transaction: the contract described takes the place of the one that could not be.</summary>
     private const string WriteQuery =
-        "INSERT INTO api_operations (api, version, document, contract, revision) VALUES (@name, @version, @document, @contract, @revision) "
+        "WITH described AS (DELETE FROM undescribed_contracts WHERE api = @name) "
+        + "INSERT INTO api_operations (api, version, document, contract, revision) VALUES (@name, @version, @document, @contract, @revision) "
         + "ON CONFLICT (api) DO UPDATE SET version = excluded.version, document = excluded.document, contract = excluded.contract, revision = excluded.revision";
 
+    private const string KeepUndescribedQuery =
+        "INSERT INTO undescribed_contracts (api, version, contract) VALUES (@name, @version, @contract) "
+        + "ON CONFLICT (api) DO UPDATE SET version = excluded.version, contract = excluded.contract";
+
+    private const string UndescribedQuery = "SELECT contract FROM undescribed_contracts WHERE api = @name AND version = @version";
     private const string ConsumersQuery = "SELECT api, document FROM api_operations";
     private const string TextQuery = "SELECT contract FROM api_operations WHERE api = @name AND version = @version AND contract IS NOT NULL";
     private const string RevisionQuery = "SELECT api, revision FROM api_operations ORDER BY api";
@@ -50,6 +57,15 @@ internal sealed class PostgresApiOperationsStore : IApiOperationsStoreGateway, I
             ("@contract", (object?)operations.Text ?? DBNull.Value), ("@revision", WrittenOperations.RevisionOf(document, operations.Text))).ConfigureAwait(false);
     }
 
+    /// <summary>A row of a table of its own: the operations kept before, and their text, are left as they are.</summary>
+    public async Task KeepUndescribedAsync(ApiIdentity api, string text, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(api);
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await PostgresStateDatabase.ExecuteAsync(connection, KeepUndescribedQuery, cancellationToken,
+            ("@name", api.Name.Value), ("@version", api.Version.Value), ("@contract", text)).ConfigureAwait(false);
+    }
+
     public async Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await StoredAsync(api, cancellationToken).ConfigureAwait(false))?.Operations;
 
@@ -64,11 +80,16 @@ internal sealed class PostgresApiOperationsStore : IApiOperationsStoreGateway, I
         (await KeptAsync(api, StoredOperationsJson.Default.StoredAnswers, cancellationToken).ConfigureAwait(false))?.Answers ?? [];
 
     /// <summary>The text of the contract kept for this version of the API, read apart from its operations; none when none, or when they were kept before the texts were.</summary>
-    public async Task<string?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken)
+    public Task<string?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) => ContractAsync(TextQuery, api, cancellationToken);
+
+    /// <summary>The last text of this version of the API whose operations could not be described; none otherwise.</summary>
+    public Task<string?> UndescribedOfAsync(ApiIdentity api, CancellationToken cancellationToken) => ContractAsync(UndescribedQuery, api, cancellationToken);
+
+    private async Task<string?> ContractAsync(string query, ApiIdentity api, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(api);
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        return (await PostgresStateDatabase.RowsAsync(connection, null, TextQuery, row => row.GetString(0), cancellationToken,
+        return (await PostgresStateDatabase.RowsAsync(connection, null, query, row => row.GetString(0), cancellationToken,
             ("@name", api.Name.Value), ("@version", api.Version.Value)).ConfigureAwait(false)).SingleOrDefault();
     }
 

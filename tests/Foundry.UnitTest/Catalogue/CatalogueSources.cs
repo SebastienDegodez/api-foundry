@@ -109,6 +109,8 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
         return Task.CompletedTask;
     }
 
+    public Task KeepUndescribedAsync(ApiIdentity api, string text, CancellationToken cancellationToken) => Task.CompletedTask;
+
     public Task<IReadOnlyList<ImportedExampleRequest>> ExampleRequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         Task.FromResult(requests.GetValueOrDefault(api) ?? []);
 

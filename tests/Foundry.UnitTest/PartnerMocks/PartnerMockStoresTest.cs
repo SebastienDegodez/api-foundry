@@ -107,6 +107,31 @@ public sealed class PartnerMockStoresTest : IDisposable
         Task KeepAsync(string? text) => store.WriteAsync(api, new CatalogueOperationDescription([]) { Text = text }, new OperationsTraffic(Asked, []), [], Token);
     }
 
+    // The mocks of the partners and the pages go on with the last contract described; the score alone reads the other one.
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task A_contract_that_cannot_be_described_is_kept_beside_the_last_one_that_was_until_another_is(string mode)
+    {
+        var store = OperationsOf(mode);
+        var texts = (IKeptContractTextsGateway)store;
+        var (api, next) = (ApiIdentity.Of("acme-payments", "2.3.0"), ApiIdentity.Of("acme-payments", "2.4.0"));
+        await DescribeAsync(api, "described");
+        var revision = await texts.RevisionAsync(Token);
+
+        await store.KeepUndescribedAsync(api, "broken", Token);
+        Assert.Equal(("described", "broken"), (await texts.TextOfAsync(api, Token), await texts.UndescribedOfAsync(api, Token)));
+        Assert.Equal(revision, await texts.RevisionAsync(Token));
+
+        await store.KeepUndescribedAsync(next, "broken again", Token);
+        Assert.Equal((null, "broken again"), (await texts.UndescribedOfAsync(api, Token), await texts.UndescribedOfAsync(next, Token)));
+        Assert.NotNull(await store.ReadAsync(api, Token));
+
+        await DescribeAsync(next, "corrected");
+        Assert.Equal(("corrected", null), (await texts.TextOfAsync(next, Token), await texts.UndescribedOfAsync(next, Token)));
+
+        Task DescribeAsync(ApiIdentity described, string text) => store.WriteAsync(described, new CatalogueOperationDescription([]) { Text = text }, new OperationsTraffic(Asked, []), [], Token);
+    }
+
     public void Dispose()
     {
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();

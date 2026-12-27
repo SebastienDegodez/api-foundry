@@ -142,7 +142,7 @@ test.describe('the points of a contract', () => {
     await expect(note).toContainText('Last points known: Version 2.3.0, scored on 2026-12-09 at 10:20');
     await page.screenshot({ path: 'e2e-captures/contract-score-failed-light.png', fullPage: true });
     await points(page).getByRole('button', { name: 'Try again' }).click();
-    await expect(note).toContainText('The last contract, version 2.3.1, was seen: its points arrive within a few minutes.');
+    await expect(note).toContainText('The last contract, version 2.3.1, was seen: its points are being counted.');
     await expect(note).toBeFocused();
     await expect(points(page).getByRole('button', { name: 'Try again' })).toHaveCount(0);
 

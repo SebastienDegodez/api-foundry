@@ -2,7 +2,7 @@
 // for the humans side by side, the version scored and when, why they moved, family by family, and, for its owner team only, what
 // to correct first. Nothing is shown until Foundry answers, nor for an API without points, nor when the reading fails: the rest
 // of the tab stays shown. An answer is dropped once the screen shows another API or is closed.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ContractScore, ReadinessStatus, ScoreGrace } from '../../../shared/kernel/foundry';
 import { labelOf, type Labels } from '../../../shared/kernel/labels';
 import { dayAndTime } from '../../../shared/kernel/written';
@@ -94,6 +94,8 @@ export type ContractScoreViewModel = {
     // Whether what to correct stays with the owner team, for who does not read it.
     withheld: boolean;
   } | null;
+  // Reads the points again, what is open left open.
+  reread: () => void;
 };
 
 export type NamedMove = Omit<MoveLine, 'sides'> & { sides: (MoveSide & NamedAudience)[] };
@@ -114,19 +116,22 @@ export function useContractScoreViewModel({ api, name, labels, onGenerate, onAud
   // One family and one criterion are open at a time, so that the page stays short; none at first.
   const [opened, setOpened] = useState<Opened>(CLOSED);
 
+  // The last reading asked: another one, another API or the end of the page drops the answers before.
+  const asked = useRef(0);
+
+  const reread = useCallback(() => {
+    const mine = ++asked.current;
+    readContractScore(api, name).then(answer => mine === asked.current && setRead(answer), () => undefined);
+  }, [api, name]);
+
   useEffect(() => {
-    let open = true;
     setRead(null);
     setOpened(CLOSED);
-    readContractScore(api, name).then(answer => {
-      if (open) {
-        setRead(answer);
-      }
-    }, () => undefined);
+    reread();
     return () => {
-      open = false;
+      asked.current++;
     };
-  }, [api, name]);
+  }, [reread]);
 
   const named = useCallback((audience: Audience): NamedAudience => ({ audience, name: label(`ui.score.criterion.${audience}`) }), [label]);
   const nameOf = (status: ReadinessStatus) => label(`ui.score.status.${status}`);
@@ -233,6 +238,7 @@ export function useContractScoreViewModel({ api, name, labels, onGenerate, onAud
   };
   return {
     label,
+    reread,
     score: read && {
       standings: AUDIENCES.map(standingOf(read)),
       reasons: reasonsOf(read),

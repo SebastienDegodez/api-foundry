@@ -3,5 +3,7 @@ import { useContractScoreViewModel, type ContractScoreViewModelInput } from '../
 import { useScoringViewModel } from '../useScoringViewModel/useScoringViewModel';
 
 // Joins the ViewModels to the View; the only place that knows both.
-export const ContractScoreScreen = (input: ContractScoreViewModelInput) =>
-  <ContractScoreView viewModel={useContractScoreViewModel(input)} scoring={useScoringViewModel(input)} />;
+export const ContractScoreScreen = (input: ContractScoreViewModelInput) => {
+  const viewModel = useContractScoreViewModel(input);
+  return <ContractScoreView viewModel={viewModel} scoring={useScoringViewModel({ ...input, onRestarted: viewModel.reread })} />;
+};

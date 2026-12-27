@@ -87,6 +87,12 @@ public sealed class PostgresPartnerMocksTests(PostgresServer postgres) : IClassF
         await KeepAsync(null);
         Assert.Null(await texts.TextOfAsync(api, cancellation));
 
+        await store.KeepUndescribedAsync(api, "broken", cancellation);
+        await store.KeepUndescribedAsync(api, "broken again", cancellation);
+        Assert.Equal((null, "broken again"), (await texts.TextOfAsync(api, cancellation), await texts.UndescribedOfAsync(api, cancellation)));
+        await KeepAsync("corrected");
+        Assert.Equal(("corrected", null), (await texts.TextOfAsync(api, cancellation), await texts.UndescribedOfAsync(api, cancellation)));
+
         Task KeepAsync(string? text) => store.WriteAsync(api, new CatalogueOperationDescription([]) { Text = text }, new OperationsTraffic(At, []), [], cancellation);
     }
 

@@ -3,20 +3,23 @@ namespace Foundry.Domain.ContractScores;
 /// <summary>
 /// The scoring of the last contract of an API, a task kept until it is done: to do as soon as a contract is seen whose score is
 /// not kept, done once it is counted, verified once the score kept was read again. It is tried five times in an hour, a restart
-/// of Foundry included, then failed until its owner team asks again. Another contract replaces the task, whatever its state.
+/// of Foundry included, then failed until its owner team asks again. Another contract, or a later grid, replaces the task, whatever its state.
 /// </summary>
-public sealed record ScoringTask(ScoredText Text, ScoringProgress Progress)
+public sealed record ScoringTask(ScoringSubject Subject, ScoringProgress Progress)
 {
+    /// <summary>The contract to score.</summary>
+    public ScoredText Text => Subject.Text;
+
     /// <summary>
     /// The task of an API whose last contract is this one, given what is kept of it: the very same one when nothing is to change. A
     /// task that was lost, and a score that was, are found again here.
     /// </summary>
     public static ScoringTask For(ScoredText contract, ScoringTask? known, ScoreHistory? kept, DateTimeOffset now)
     {
-        var same = known?.Text == contract ? known : null;
+        var same = known?.Subject.Covers(contract) is true ? known : null;
         if (kept?.IsUpToDate(contract, now) is true)
         {
-            return same is { Progress.State: ScoringState.Verified } ? same : new(contract, new(ScoringState.Verified, ScoringAttempts.From(now)));
+            return same is { Progress.State: ScoringState.Verified } ? same : new(ScoringSubject.Of(contract), new(ScoringState.Verified, ScoringAttempts.From(now)));
         }
 
         return same is { Progress.State: ScoringState.ToDo or ScoringState.Failed } ? same : ToDo(contract, now);
@@ -40,7 +43,7 @@ public sealed record ScoringTask(ScoredText Text, ScoringProgress Progress)
     /// <summary>This task with all its attempts again, when it failed; the very same one otherwise.</summary>
     public ScoringTask Restarted(DateTimeOffset now) => Progress.State is ScoringState.Failed ? ToDo(Text, now) : this;
 
-    private static ScoringTask ToDo(ScoredText contract, DateTimeOffset now) => new(contract, new(ScoringState.ToDo, ScoringAttempts.From(now)));
+    private static ScoringTask ToDo(ScoredText contract, DateTimeOffset now) => new(ScoringSubject.Of(contract), new(ScoringState.ToDo, ScoringAttempts.From(now)));
 
     private ScoringTask In(ScoringState state) => this with { Progress = Progress with { State = state } };
 }

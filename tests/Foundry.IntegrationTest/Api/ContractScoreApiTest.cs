@@ -63,7 +63,7 @@ public sealed class ContractScoreApiTest : IDisposable
         const string Scoring = "/api/portal/apis/api-paiement/scoring";
         await using var replica = new AssignmentsReplica(folder.FullName, new Dictionary<string, string> { ["foundry.microcks.url"] = microcks.Address });
         await replica.SeedDeletableAsync();
-        var (unplanned, _) = await replica.SendAsync(HttpMethod.Get, Scoring, "GRP-INES");
+        var (_, unplanned) = await replica.SendAsync(HttpMethod.Get, Scoring, "GRP-INES");
         await PassAsync(replica);
         var (_, scored) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "GRP-INES");
 
@@ -78,7 +78,7 @@ public sealed class ContractScoreApiTest : IDisposable
         var (restarted, _) = await replica.SendAsync(HttpMethod.Post, Scoring + "/restart", "GRP-INES");
         var (_, again) = await replica.SendAsync(HttpMethod.Get, Scoring, "GRP-INES");
 
-        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.NoContent), (unplanned, restarted));
+        Assert.Equal(("""{"version":"1.0.0","state":"to-do","canRestart":false}""", HttpStatusCode.NoContent), (unplanned.GetRawText(), restarted));
         Assert.Equal(scored.GetRawText(), opened.GetRawText());
         Assert.Equal("""{"version":"1.0.0","state":"done","canRestart":false}""", done.GetRawText());
         Assert.Equal("""{"version":"1.0.0","state":"failed","canRestart":true}""", failed.GetRawText());

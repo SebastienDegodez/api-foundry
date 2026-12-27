@@ -16,9 +16,9 @@ const labels = {
   'ui.score.scoring.restart': 'Relancer'
 };
 const of = (state: Scoring['state'], canRestart = false): Scoring => ({ version: '1.1', state, canRestart });
-const setup = (scoring: (name: string) => Promise<Scoring | null>, restartScoring: (name: string) => Promise<void> = async () => undefined) => {
+const setup = (scoring: (name: string) => Promise<Scoring | null>, restartScoring: (name: string) => Promise<void> = async () => undefined, onRestarted: () => void = () => undefined) => {
   const api = fakeFoundryApi({ scoring, restartScoring });
-  return renderHook(({ name }) => useScoringViewModel({ api, name, labels }), { initialProps: { name: 'claims-api' } });
+  return renderHook(({ name }) => useScoringViewModel({ api, name, labels, onRestarted }), { initialProps: { name: 'claims-api' } });
 };
 
 describe('useScoringViewModel', () => {
@@ -27,26 +27,26 @@ describe('useScoringViewModel', () => {
     const hook = setup(scoring);
     await waitFor(() => expect(scoring).toHaveBeenCalledWith('claims-api'));
     await act(async () => undefined);
-    expect(hook.result.current).toBeNull();
+    expect(hook.result.current.note).toBeNull();
     hook.unmount();
   });
 
   it('tells nothing when the reading fails', async () => {
     const hook = setup(async () => Promise.reject(new Error('down')));
     await act(async () => undefined);
-    expect(hook.result.current).toBeNull();
+    expect(hook.result.current.note).toBeNull();
     hook.unmount();
   });
 
   it('says that the points of the last contract arrive', async () => {
     const hook = setup(async () => of('to-do'));
-    await waitFor(() => expect(hook.result.current).toMatchObject({ text: 'La note de la version 1.1 arrive.', failed: null, refusal: null }));
+    await waitFor(() => expect(hook.result.current.note).toMatchObject({ text: 'La note de la version 1.1 arrive.', failed: null, refusal: null }));
     hook.unmount();
   });
 
   it('says that every attempt failed, and who may have it tried again (#1014 AC-04)', async () => {
     const hook = setup(async () => of('failed'));
-    await waitFor(() => expect(hook.result.current).toMatchObject({
+    await waitFor(() => expect(hook.result.current.note).toMatchObject({
       text: '5 essais sur la version 1.1.', last: 'Dernière note connue :',
       failed: { outdated: 'Pas à jour', none: 'Pas calculée', owner: 'L’équipe propriétaire peut relancer.', restart: null }
     }));
@@ -62,23 +62,26 @@ describe('useScoringViewModel', () => {
         resolve();
       };
     }));
-    const hook = setup(async () => state, restart);
-    await waitFor(() => expect(hook.result.current?.failed?.restart).toMatchObject({ text: 'Relancer', busy: false }));
-    expect(hook.result.current?.failed?.owner).toBeNull();
-    act(() => hook.result.current?.failed?.restart?.act());
-    expect(hook.result.current?.failed?.restart?.busy).toBe(true);
+    const onRestarted = vi.fn();
+    const hook = setup(async () => state, restart, onRestarted);
+    await waitFor(() => expect(hook.result.current.note?.failed?.restart).toMatchObject({ text: 'Relancer', busy: false }));
+    expect(hook.result.current.note?.failed?.owner).toBeNull();
+    act(() => hook.result.current.note?.failed?.restart?.act());
+    expect(hook.result.current.note?.failed?.restart?.busy).toBe(true);
+    expect(onRestarted).not.toHaveBeenCalled();
     await act(async () => done());
     expect(restart).toHaveBeenCalledWith('claims-api');
-    expect(hook.result.current).toMatchObject({ text: 'La note de la version 1.1 arrive.', failed: null });
+    expect(hook.result.current.note).toMatchObject({ text: 'La note de la version 1.1 arrive.', failed: null });
+    expect(onRestarted).toHaveBeenCalledOnce();
     hook.unmount();
   });
 
   it('says why it could not be asked, and lets the person ask again', async () => {
     const hook = setup(async () => of('failed', true), async () => Promise.reject(new Error('down')));
-    await waitFor(() => expect(hook.result.current?.failed?.restart).toBeTruthy());
-    await act(async () => hook.result.current?.failed?.restart?.act());
-    expect(hook.result.current?.refusal).toBeTruthy();
-    expect(hook.result.current?.failed?.restart?.busy).toBe(false);
+    await waitFor(() => expect(hook.result.current.note?.failed?.restart).toBeTruthy());
+    await act(async () => hook.result.current.note?.failed?.restart?.act());
+    expect(hook.result.current.note?.refusal).toBeTruthy();
+    expect(hook.result.current.note?.failed?.restart?.busy).toBe(false);
     hook.unmount();
   });
 
@@ -89,7 +92,7 @@ describe('useScoringViewModel', () => {
     }) : Promise.resolve(null)));
     hook.rerender({ name: 'quotes-api' });
     await act(async () => answer(of('failed')));
-    expect(hook.result.current).toBeNull();
+    expect(hook.result.current.note).toBeNull();
     hook.unmount();
   });
 });

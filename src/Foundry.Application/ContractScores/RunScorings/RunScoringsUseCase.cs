@@ -25,20 +25,33 @@ public sealed class RunScoringsUseCase(IScorableContracts contracts, IScoringTas
     /// <summary>The task as the last contract and the score kept leave it, a contract that changed since included, then an attempt when one is due.</summary>
     private async Task AdvanceAsync(ApiIdentity api, ScoringTask known, CancellationToken cancellationToken)
     {
-        if (await contracts.ContractOfAsync(api, cancellationToken) is not { } contract)
+        if (await ReadAsync(api, known, cancellationToken) is not var (contract, kept))
         {
             return;
         }
 
-        var kept = await scores.OfAsync(api.Name, cancellationToken);
         var task = ScoringTask.For(contract.Text, known, kept, clock.GetUtcNow());
-        if (task.IsDue(clock.GetUtcNow()))
+        if (task.IsDue(clock.GetUtcNow()) && kept?.IsOfALaterGrid() is not true)
         {
             await AttemptAsync(task.Started(), contract, kept, cancellationToken);
         }
         else if (!ReferenceEquals(task, known))
         {
             await tasks.WriteAsync(task, cancellationToken);
+        }
+    }
+
+    /// <summary>The contract and the score kept; none without a contract. A task that is due and cannot even be read spends an attempt, as one that cannot be scored.</summary>
+    private async Task<(ScorableContract Contract, ScoreHistory? Kept)?> ReadAsync(ApiIdentity api, ScoringTask known, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await contracts.ContractOfAsync(api, cancellationToken) is { } contract ? (contract, await scores.OfAsync(api.Name, cancellationToken)) : null;
+        }
+        catch (Exception unread) when (known.IsDue(clock.GetUtcNow()) && unread is not (OperationCanceledException or OutOfMemoryException))
+        {
+            await tasks.WriteAsync(known.Started().Missed(clock.GetUtcNow()), cancellationToken);
+            throw;
         }
     }
 

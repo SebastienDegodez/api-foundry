@@ -13,7 +13,8 @@ import type { ScoringViewModel } from '../useScoringViewModel/useScoringViewMode
 // The points of the contract, for the agents and for the humans side by side, each with its mark and its colour: where it
 // stands and what holds its status, what to correct first, the points of each family, and why they moved, folded. Everything
 // else opens on demand. Above them, whether they are still those of the last contract, when they are not.
-export const ContractScoreView = ({ viewModel: { label, score }, scoring = null }: { viewModel: ContractScoreViewModel; scoring?: ScoringViewModel }) => {
+export const ContractScoreView = ({ viewModel: { label, score }, scoring }: { viewModel: Pick<ContractScoreViewModel, 'label' | 'score'>; scoring?: ScoringViewModel }) => {
+  const note = scoring?.note;
   const section = useRef<HTMLElement>(null);
   // Opens the correction in its family, then gives it the focus.
   const leadTo = (first: { criterion: string; show: () => void } | null) => {
@@ -21,17 +22,17 @@ export const ContractScoreView = ({ viewModel: { label, score }, scoring = null 
     requestAnimationFrame(() => section.current?.querySelector<HTMLElement>(`[data-criterion="${first?.criterion}"]`)?.focus());
   };
   if (!score) {
-    return scoring && (
+    return note && (
       <section id="contract-score" className="card" aria-labelledby="quality-score">
-        <h3 id="quality-score">{label('ui.score.title')}</h3>
-        <ScoringNote scoring={scoring} scored={null} />
+        <h3 id="quality-score" ref={scoring?.title} tabIndex={-1}>{label('ui.score.title')}</h3>
+        <ScoringNote scoring={note} scored={null} />
       </section>
     );
   }
   return (
     <section ref={section} id="contract-score" className="card" aria-labelledby="quality-score">
-      <h3 id="quality-score">{label('ui.score.title')}</h3>
-      {scoring ? <ScoringNote scoring={scoring} scored={score.scored} /> : null}
+      <h3 id="quality-score" ref={scoring?.title} tabIndex={-1}>{label('ui.score.title')}</h3>
+      {note ? <ScoringNote scoring={note} scored={score.scored} /> : null}
       <ul className="standings" aria-labelledby="quality-score">
         {score.standings.map(standing => <AudienceTile key={standing.audience} standing={standing} />)}
       </ul>
@@ -69,7 +70,7 @@ export const ContractScoreView = ({ viewModel: { label, score }, scoring = null 
           ) : null}
         </details>
       ) : null}
-      {scoring ? null : <p className="scored">{score.scored}</p>}
+      {note ? null : <p className="scored">{score.scored}</p>}
     </section>
   );
 };

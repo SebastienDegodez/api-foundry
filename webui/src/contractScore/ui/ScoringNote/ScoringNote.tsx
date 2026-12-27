@@ -1,9 +1,9 @@
 import './ScoringNote.css';
-import type { ScoringViewModel } from '../useScoringViewModel/useScoringViewModel';
+import type { ScoringNoteViewModel } from '../useScoringViewModel/useScoringViewModel';
 
 // Why the points shown are not those of the last contract: they are on their way, or could not be counted, and the owner team
 // has it tried again. The date of the points shown moves up here, where it is needed.
-export const ScoringNote = ({ scoring, scored }: { scoring: NonNullable<ScoringViewModel>; scored: string | null }) => (
+export const ScoringNote = ({ scoring, scored }: { scoring: ScoringNoteViewModel; scored: string | null }) => (
   <div className="scoring">
     <div className="told" ref={scoring.node} tabIndex={-1} role="status">
       {scoring.failed ? <h4>{scored ? scoring.failed.outdated : scoring.failed.none}</h4> : null}

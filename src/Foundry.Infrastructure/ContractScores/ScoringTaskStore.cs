@@ -30,12 +30,12 @@ internal sealed class ScoringTaskStore(IApiDocuments documents, Action<string>? 
 
 /// <summary>
 /// The JSON document of the scoring of an API, the same in a file and in a row of a database: the API, the version and the print of
-/// its contract, the state, how many attempts were made, and when the next one may start, in ISO-8601, UTC.
+/// its contract, the grid, the state, how many attempts were made, and when the next one may start, in ISO-8601, UTC.
 /// </summary>
-internal sealed record ScoringTaskDocument(string Api, string Version, string Print, ScoringState State, int Attempts, string NextAt)
+internal sealed record ScoringTaskDocument(string Api, string Version, string Print, int Grid, ScoringState State, int Attempts, string NextAt)
 {
     internal static string TextOf(ScoringTask task) => JsonSerializer.Serialize(
-        new ScoringTaskDocument(task.Text.Api.Name.Value, task.Text.Api.Version.Value, task.Text.Print, task.Progress.State, task.Progress.Attempts.Made, StoreFiles.InstantText(task.Progress.Attempts.NextAt)),
+        new ScoringTaskDocument(task.Text.Api.Name.Value, task.Text.Api.Version.Value, task.Text.Print, task.Subject.GridVersion, task.Progress.State, task.Progress.Attempts.Made, StoreFiles.InstantText(task.Progress.Attempts.NextAt)),
         ScoringTaskJson.Default.ScoringTaskDocument);
 
     /// <summary>The task a document holds; none, told to <paramref name="skipped"/>, when it cannot be read: the next pass writes it again.</summary>
@@ -43,7 +43,7 @@ internal sealed record ScoringTaskDocument(string Api, string Version, string Pr
         document, text => JsonSerializer.Deserialize(text, ScoringTaskJson.Default.ScoringTaskDocument)?.Task(), skipped, "Ignored the unreadable scoring of a contract: ");
 
     private ScoringTask Task() => new(
-        new ScoredText(ApiIdentity.Of(Api, Version), Print), new ScoringProgress(State, new ScoringAttempts(Attempts, StoreFiles.Instant(NextAt))));
+        new ScoringSubject(new ScoredText(ApiIdentity.Of(Api, Version), Print), Grid), new ScoringProgress(State, new ScoringAttempts(Attempts, StoreFiles.Instant(NextAt))));
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]

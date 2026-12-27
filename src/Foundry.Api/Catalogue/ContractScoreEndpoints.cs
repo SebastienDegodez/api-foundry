@@ -31,9 +31,9 @@ internal static class ContractScoreEndpoints
             await read.HandleAsync(new ReadContractScoreQuery(new ApiName(name)), cancellationToken) is { } score ? Results.Ok(score) : Results.NoContent());
         api.MapGet("/portal/apis/{name}/scoring", async (string name, ReadScoringUseCase read, CancellationToken cancellationToken) =>
             await read.HandleAsync(new ReadScoringQuery(new ApiName(name)), cancellationToken) is { } scoring ? Results.Ok(scoring) : Results.NoContent());
-        api.MapPost("/portal/apis/{name}/scoring/restart", async (string name, RestartScoringUseCase restart, CancellationToken cancellationToken) =>
+        api.MapPost("/portal/apis/{name}/scoring/restart", async (string name, RestartScoringUseCase restart, IHostApplicationLifetime lifetime) =>
         {
-            await restart.HandleAsync(new RestartScoringCommand(ScoringId.New(), new ApiName(name)), cancellationToken);
+            await restart.HandleAsync(new RestartScoringCommand(ScoringId.New(), new ApiName(name)), lifetime.ApplicationStopping);
             return Results.NoContent();
         });
         api.MapGet("/portal/scores", (ReadContractScoresUseCase read, CancellationToken cancellationToken) => read.HandleAsync(new ReadContractScoresQuery(), cancellationToken));

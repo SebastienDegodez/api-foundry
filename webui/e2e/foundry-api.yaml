@@ -2533,7 +2533,7 @@ paths:
                       "ui.score.scoring.last": "Last points known:",
                       "ui.score.scoring.owner": "The owner team can have it tried again.",
                       "ui.score.scoring.restart": "Try again",
-                      "ui.score.scoring.toDo": "The last contract, version {0}, was seen: its points arrive within a few minutes.",
+                      "ui.score.scoring.toDo": "The last contract, version {0}, was seen: its points are being counted.",
                       "ui.score.share": "{0}% · {1} / {2}",
                       "ui.score.state.earned": "Earned",
                       "ui.score.state.partial": "Partial",

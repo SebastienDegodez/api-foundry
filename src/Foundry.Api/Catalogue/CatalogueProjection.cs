@@ -60,6 +60,6 @@ internal sealed partial class CatalogueProjection(Func<PassId, CancellationToken
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "A pass of the catalogue projection failed ({PassId}): {Failure}: {Reason}")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A pass over the catalogue failed ({PassId}): {Failure}: {Reason}")]
     private static partial void LogPassFailed(ILogger logger, Guid passId, string failure, string reason);
 }

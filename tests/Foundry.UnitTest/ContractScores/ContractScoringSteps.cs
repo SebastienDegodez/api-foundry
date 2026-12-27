@@ -38,18 +38,36 @@ public sealed partial class ContractScoreSteps
 
     [Given(@"^les notes dues sont faites chaque minute le (\d{4}-\d{2}-\d{2}), de (\d{2}:\d{2}) à (\d{2}:\d{2})$")]
     [When(@"^les notes dues sont faites chaque minute le (\d{4}-\d{2}-\d{2}), de (\d{2}:\d{2}) à (\d{2}:\d{2})$")]
-    public async Task EachMinute(string day, string from, string to)
+    public Task EachMinute(string day, string from, string to) => EachMinuteAsync(At(day, from), At(day, to), scores);
+
+    [When(@"^les notes dues sont faites chaque minute le (\d{4}-\d{2}-\d{2}), de (\d{2}:\d{2}) à (\d{2}:\d{2}), sans pouvoir relire les notes gardées$")]
+    public Task EachMinuteWithoutTheScores(string day, string from, string to) => EachMinuteAsync(At(day, from), At(day, to), new UnreadStore(scores));
+
+    private async Task EachMinuteAsync(DateTimeOffset from, DateTimeOffset to, IScoreStoreGateway store)
     {
-        for (var at = At(day, from); at <= At(day, to); at = at.AddMinutes(1))
+        for (var at = from; at <= to; at = at.AddMinutes(1))
         {
-            var before = readings.Count;
-            await Record.ExceptionAsync(() => RunAsync(at, scores));
-            if (readings.Count > before)
+            if (await Record.ExceptionAsync(() => RunAsync(at, store)) is not null)
             {
                 tried.Add(at.ToString("HH:mm", CultureInfo.InvariantCulture));
             }
         }
     }
+
+    [Given(@"^la note de (.+ API) avait échoué avec la grille précédente$")]
+    public async Task FailedByTheFormerGrid(string api)
+    {
+        var known = Assert.IsType<ScoringTask>(await tasks.OfAsync(new ApiName(api), Stop));
+        Assert.Equal(ScoringState.Failed, known.Progress.State);
+        await tasks.WriteAsync(known with { Subject = known.Subject with { GridVersion = known.Subject.GridVersion - 1 } }, Stop);
+    }
+
+    [When(@"^\S+, lecteur de (\S+), relance la note de (.+) le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
+    public Task AReaderRestarts(string team, string api, string day, string time) => RestartAsync(api, SignedInUser.ReaderOf(team), At(day, time));
+
+    [Then(@"^\S+, lecteur de (\S+), ne peut pas relancer la note de (.+)$")]
+    public async Task AReaderMayNotRestart(string team, string api) =>
+        Assert.Equal(new ScoringViewModel("1.0", "failed", false), await ScoringAsync(api, SignedInUser.ReaderOf(team)));
 
     [Given(@"^une passe du catalogue le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2}), où Foundry s'arrête (avant de|juste après avoir) gard(?:er|é) la note$")]
     public Task AStoppedPass(string day, string time, string moment) => StoppedPassesAsync(1, At(day, time), kept: moment != "avant de");
@@ -132,6 +150,16 @@ public sealed partial class ContractScoreSteps
         var file = Assert.Single(shared.GetFiles("*.json", SearchOption.AllDirectories), one => one.Directory!.Name == folder);
         Assert.Contains(api, File.ReadAllText(file.FullName), StringComparison.Ordinal);
         return file.FullName;
+    }
+
+    /// <summary>The real store, whose scores cannot be read for a while.</summary>
+    private sealed class UnreadStore(ScoreStore scores) : IScoreStoreGateway
+    {
+        public Task<ScoreHistory?> OfAsync(ApiName api, CancellationToken cancellationToken) => throw new IOException("out of reach");
+
+        public Task<IReadOnlyList<KeptScore>> LastOfAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken) => scores.LastOfAsync(apis, cancellationToken);
+
+        public Task WriteAsync(ScoreHistory history, CancellationToken cancellationToken) => scores.WriteAsync(history, cancellationToken);
     }
 
     /// <summary>The real store of an instance that stops while it keeps a score.</summary>

@@ -66,8 +66,13 @@ public static class ContractScoresModule
     public static Func<PassId, CancellationToken, Task> FollowingPassOf(IServiceProvider provider)
     {
         var plan = provider.GetRequiredService<PlanScoringsUseCase>();
-        var run = ScoringPassOf(provider);
-        return CatalogueModule.StepsOf((pass, stopping) => plan.HandleAsync(new PlanScoringsCommand(pass), stopping), run);
+        var run = provider.GetRequiredService<RunScoringsUseCase>();
+        var passes = provider.GetRequiredService<ScoringPasses>();
+        var steps = CatalogueModule.StepsOf(
+            (pass, stopping) => plan.HandleAsync(new PlanScoringsCommand(pass), stopping),
+            (pass, stopping) => run.HandleAsync(new RunScoringsCommand(pass), stopping));
+        // Both alone: a scoring under way elsewhere never writes over what is planned here.
+        return (pass, stopping) => passes.AloneAsync(token => steps(pass, token), stopping);
     }
 
     /// <summary>What the host does every minute between the passes of the catalogue: the scorings that are due, by one replica at a time.</summary>
