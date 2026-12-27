@@ -13,8 +13,6 @@ internal sealed class MigrationRefusals(MessageBundle messages)
 {
     public CallRefusalReport Of(Exception refusal) => refusal switch
     {
-        ClientGeneratorMissingException { Installed: null } missing => Told("ClientGeneratorMissing", missing.Expected.Value),
-        ClientGeneratorMissingException other => Told("ClientGeneratorOtherVersion", other.Expected.Value, other.Installed!.Value),
         ClientGenerationFailedException failed => Told(ClientGenerationFailedException.Reason, failed.ExitCode, failed.Output.Trim()),
         ClientNameUnderivableException underivable => Told("ClientNameUnderivable", underivable.Api.Value),
         ClientLockNotFromFoundryException foreign => Told("ClientLockNotFromFoundry", foreign.Lock),

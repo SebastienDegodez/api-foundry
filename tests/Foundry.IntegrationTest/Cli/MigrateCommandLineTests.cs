@@ -97,8 +97,8 @@ public sealed class MigrateCommandLineTests : IDisposable
         Assert.Empty(portal.Requests);
     }
 
-    // AC-01, AC-02 of the explained refusal: neither Kiota nor dotnet is in the PATH, and the refusal is the same: nothing was
-    // asked of them, nor of the portal. Each file keeps its bytes and its date, and no file
+    // AC-01, AC-02 of the explained refusal: dotnet is not in the PATH, and the refusal is the same: nothing was
+    // asked of it, nor of the portal. Each file keeps its bytes and its date, and no file
     // or folder is added.
     [Theory]
     [InlineData("ledger-tools", "acme-orders", "acme-orders", "src/Generated/AcmeOrders/")]
@@ -192,10 +192,8 @@ public sealed class MigrateCommandLineTests : IDisposable
         WriteLock();
         var target = OrdersPortal.Contract("3.0.0");
         using var portal = OrdersPortal.Serving(target, await OrdersPortal.ChangesTo(target));
-        var tools = Directory.CreateDirectory(Path.Combine(repository.FullName, "tools"));
-        File.CreateSymbolicLink(Path.Combine(tools.FullName, "kiota"), ClientGenerateTests.Kiota());
 
-        var run = await CliRun.In(repository.FullName, ClientGenerateTests.Variables(portal.Address, tools.FullName), "migrate", "acme-orders", "--to", "3.0.0");
+        var run = await CliRun.In(repository.FullName, ClientGenerateTests.Variables(portal.Address, "/nowhere"), "migrate", "acme-orders", "--to", "3.0.0");
 
         Assert.Equal((1, string.Empty, "the .NET SDK is not in the PATH: nothing can compile your code. Install it: https://dotnet.microsoft.com/download\n"), (run.ExitCode, run.Output, run.Errors));
     }
@@ -332,7 +330,7 @@ public sealed class MigrateCommandLineTests : IDisposable
     private Task<(string Reason, string Message)> RefusedAsync(int code, string address, params string[] typed) =>
         RefusalAsync(code, ClientGenerateTests.Variables(address, ClientGenerateTests.MachinePath()), typed);
 
-    /// <summary>The refusal of a machine whose PATH holds neither Kiota nor dotnet, in the language of this locale.</summary>
+    /// <summary>The refusal of a machine whose PATH does not hold dotnet, in the language of this locale.</summary>
     private Task<(string Reason, string Message)> RefusedWithoutToolAsync(string address, string locale, string api)
     {
         var variables = ClientGenerateTests.Variables(address, "/nowhere");

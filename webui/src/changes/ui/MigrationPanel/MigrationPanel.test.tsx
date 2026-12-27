@@ -18,7 +18,7 @@ const LANGUAGES = [
     without: '  sans correctif : aucun guide de migration publié', count: '1 correctif proposé, rien n\'est appliqué sans --apply',
     needs: 'Elle demande :', client: 'à la racine de votre dépôt, le code déjà généré à la v2.4.1 par foundry client generate acme-orders --lang csharp',
     lock: 'Sans verrou (kiota-lock.json), foundry client generate part de la version en vigueur : du code généré maintenant n\'a rien à migrer vers elle.',
-    tools: 'le SDK .NET, et Kiota dans la version que donne l\'onglet SDK',
+    tools: 'le SDK .NET',
     waiting: 'La commande sera ici une fois la v3.0.0 fusionnée : foundry migrate refuse une version seulement proposée, qui peut encore changer.' },
   { language: 'English', file: 'messages', title: 'Migrate from your machine', copy: 'Copy the command', copied: 'Command copied',
     does: 'This command lists the calls of your .NET code that the breaking changes touch, with a fix when a published migration guide gives one, and changes nothing in your repository.',
@@ -28,7 +28,7 @@ const LANGUAGES = [
     without: '  no fix: no migration guide published', count: '1 fix proposed, nothing is applied without --apply',
     needs: 'It needs:', client: 'at the root of your repository, the code already generated at v2.4.1 by foundry client generate acme-orders --lang csharp',
     lock: 'Without a lock (kiota-lock.json), foundry client generate starts from the version in force: code generated now has nothing to migrate to it.',
-    tools: 'the .NET SDK, and Kiota in the version the SDK tab gives',
+    tools: 'the .NET SDK',
     waiting: 'The command will be here once v3.0.0 is merged: foundry migrate refuses a version that is only proposed, as it may still change.' }
 ];
 

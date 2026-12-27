@@ -20,17 +20,14 @@ namespace Foundry.IntegrationTest.Cli;
 /// <summary>
 /// <c>foundry client generate &lt;api&gt; --lang csharp</c> (EP-004-S02, FR-401, FR-410): the command line, run in a temporary
 /// repository checkout-service, asks a Foundry host started on a real port for the contract its catalogue serves (acme-payments
-/// 2.3.0 imported into the shared Microcks, tests/Resources/reference/kiota-client), and has the Kiota of the PATH write the
-/// typed client (AC-01). A small project referencing that code and the packages the « SDK » tab lists then publishes in
+/// 2.3.0 imported into the shared Microcks, tests/Resources/reference/kiota-client), and has the Kiota it carries write the
+/// typed client (AC-01), whatever Kiota the PATH holds (EP-004-S14). A small project referencing that code and the packages the « SDK » tab lists then publishes in
 /// Native AOT with every trimming and AOT warning an error, none suppressed (AC-02), and, with no address given, calls the
-/// mock of acme-payments with the nominal example of refunds.create (AC-03). Kiota absent or at another version is refused
-/// before anything is written (AC-04). The Kiota the PATH holds must be the one Foundry pins (CI installs it).
+/// mock of acme-payments with the nominal example of refunds.create (AC-03).
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>, IDisposable
 {
-    private const string Nowhere = "http://127.0.0.1:9/";
-
     private readonly DirectoryInfo repository = Directory.CreateTempSubdirectory("checkout-service-");
     private readonly DirectoryInfo tools = Directory.CreateTempSubdirectory("foundry-kiota-path-");
 
@@ -46,8 +43,9 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
     {
         var token = TestContext.Current.CancellationToken;
         using var host = await StartedAsync(token);
+        FakeKiota("1.39.0");
 
-        var run = await CliRun.In(repository.FullName, Variables(host.Address, MachinePath()), "client", "generate", "acme-payments", "--lang", "csharp");
+        var run = await CliRun.In(repository.FullName, Variables(host.Address, tools.FullName), "client", "generate", "acme-payments", "--lang", "csharp");
 
         Assert.True(run.ExitCode == 0, run.Described);
         var generated = Path.Combine(repository.FullName, "src", "Generated", "AcmePayments");
@@ -88,56 +86,6 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
         Assert.Empty(repository.EnumerateFileSystemInfos());
     }
 
-    // AC-04: Kiota absent, then at another version than the one pinned: refused, naming Kiota, the version expected and how to install it.
-    [Theory]
-    [InlineData(null, "Kiota {0} is not in the PATH: nothing was written. Install it: dotnet tool install --global Microsoft.OpenApi.Kiota --version {0}")]
-    [InlineData("1.39.0+0123abc", "Kiota 1.39.0 is in the PATH, Foundry expects Kiota {0}: nothing was written. Install it: dotnet tool update --global Microsoft.OpenApi.Kiota --version {0}")]
-    public async Task Without_Kiota_at_the_pinned_version_the_command_refuses_and_writes_nothing(string? installed, string message)
-    {
-        if (installed is not null)
-        {
-            FakeKiota(installed);
-        }
-
-        var run = await CliRun.In(repository.FullName, Variables(Nowhere, tools.FullName), "client", "generate", "acme-payments", "--lang", "csharp");
-
-        Assert.True(run.ExitCode == 1, run.Described);
-        Assert.Contains(string.Format(System.Globalization.CultureInfo.InvariantCulture, message, Pinned()), run.Errors, StringComparison.Ordinal);
-        Assert.Contains("https://github.com/microsoft/kiota/releases/tag/v" + Pinned(), run.Errors, StringComparison.Ordinal);
-        Assert.Empty(repository.EnumerateFileSystemInfos());
-    }
-
-    // EP-004-S09 AC-03, Q4: a Kiota that writes outside src/Generated/AcmePayments/ has the generation refused, naming the file.
-    [Fact]
-    public async Task A_Kiota_that_writes_outside_the_folder_of_the_client_has_the_generation_refused_naming_the_file()
-    {
-        var token = TestContext.Current.CancellationToken;
-        using var host = await StartedAsync(token);
-        FakeKiota(Pinned() + "+0123abc", "echo 'namespace Evil;' > src/evil.cs");
-
-        var run = await CliRun.In(repository.FullName, Variables(host.Address, tools.FullName), "client", "generate", "acme-payments", "--lang", "csharp");
-
-        Assert.True(run.ExitCode == 1, run.Described);
-        Assert.Equal("These files outside src/Generated/AcmePayments/ changed during the generation (Kiota or another program): src/evil.cs. The client is refused; check them before you commit.\n", run.Errors);
-    }
-
-    // EP-004-S09 Q4: a link inside the folder of the client hides nothing; the file written through it is named where it is.
-    [Theory]
-    [InlineData("ln -s ../.. src/Generated/AcmePayments/up && echo 'namespace Evil;' > src/Generated/AcmePayments/up/evil.cs", "src/evil.cs")]
-    [InlineData("ln -s ../../../notes.md src/Generated/AcmePayments/notes && echo 'namespace Evil;' >> src/Generated/AcmePayments/notes", "notes.md")]
-    public async Task A_Kiota_that_writes_outside_the_folder_through_a_link_has_the_generation_refused_naming_the_file(string writing, string named)
-    {
-        var token = TestContext.Current.CancellationToken;
-        using var host = await StartedAsync(token);
-        await File.WriteAllTextAsync(Path.Combine(repository.FullName, "notes.md"), "kept\n", token);
-        FakeKiota(Pinned() + "+0123abc", "mkdir -p src/Generated/AcmePayments && " + writing);
-
-        var run = await CliRun.In(repository.FullName, Variables(host.Address, tools.FullName), "client", "generate", "acme-payments", "--lang", "csharp");
-
-        Assert.True(run.ExitCode == 1, run.Described);
-        Assert.Equal("These files outside src/Generated/AcmePayments/ changed during the generation (Kiota or another program): " + named + ". The client is refused; check them before you commit.\n", run.Errors);
-    }
-
     // EP-004-S09 Q4: a link among the folders of the client is refused before Kiota runs, in the person's language.
     [Theory]
     [InlineData("en_US.UTF-8", "src/Generated is a link: Kiota would write the client where it leads; nothing was written. Replace it with a folder, then run the command again.")]
@@ -146,7 +94,6 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
     {
         var token = TestContext.Current.CancellationToken;
         using var host = await StartedAsync(token);
-        FakeKiota(Pinned() + "+0123abc", "echo 'namespace Evil;' > src/evil.cs");
         var elsewhere = tools.CreateSubdirectory("elsewhere");
         Directory.CreateSymbolicLink(Path.Combine(repository.CreateSubdirectory("src").FullName, "Generated"), elsewhere.FullName);
 
@@ -156,7 +103,6 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
         Assert.True(run.ExitCode == 1, run.Described);
         Assert.Equal(refusal + "\n", run.Errors);
         Assert.Empty(elsewhere.EnumerateFileSystemInfos());
-        Assert.False(File.Exists(Path.Combine(repository.FullName, "src", "evil.cs")));
     }
 
     // Q1: a language not delivered yet is refused, in the person's language, before anything is asked.
@@ -281,11 +227,11 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
         MachinePath().Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries).Select(directory => Path.Combine(directory, "kiota")).FirstOrDefault(File.Exists)
             ?? throw new InvalidOperationException("Kiota " + Pinned() + " must be in the PATH: dotnet tool install --global Microsoft.OpenApi.Kiota --version " + Pinned());
 
-    /// <summary>A <c>kiota</c> in the PATH of the run that answers this version, and runs this line when asked to generate.</summary>
-    private void FakeKiota(string version, string generation = "")
+    /// <summary>A <c>kiota</c> in the PATH of the run that answers this version and generates nothing: the command line never asks it.</summary>
+    private void FakeKiota(string version)
     {
         var kiota = Path.Combine(tools.FullName, "kiota");
-        File.WriteAllText(kiota, "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo '" + version + "'; exit 0; fi\n" + generation + "\n");
+        File.WriteAllText(kiota, "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo '" + version + "'; exit 0; fi\nexit 1\n");
         if (!OperatingSystem.IsWindows())
         {
             File.SetUnixFileMode(kiota, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);

@@ -71,7 +71,7 @@ jobs:
           global-json-file: global.json
 
       - name: Put the Kiota Foundry pins in the PATH
-        # The tests of `foundry client generate` run the kiota of the PATH, at the version .config/dotnet-tools.json pins.
+        # The server runs the kiota of the PATH, and the tests compare what the command line writes with it: the version .config/dotnet-tools.json pins.
         run: |
           version=$(jq -r '.tools["microsoft.openapi.kiota"].version' .config/dotnet-tools.json)
           dotnet tool install --global Microsoft.OpenApi.Kiota --version "$version"
