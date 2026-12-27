@@ -19,6 +19,9 @@ namespace Foundry.Infrastructure.ContractScores;
 /// </summary>
 public static class ContractScoresModule
 {
+    /// <summary>How long a person waits for Microcks before they read the last score.</summary>
+    private static readonly TimeSpan ImportPatience = TimeSpan.FromSeconds(5);
+
     public static IServiceCollection AddContractScoresModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
@@ -34,7 +37,9 @@ public static class ContractScoresModule
 
         services.TryAddSingleton<IScoreStoreGateway>(_ => new FileScoreStore(StoresModule.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IKeptScoresGateway>(provider => provider.GetRequiredService<IScoreStoreGateway>());
+        services.TryAddSingleton<IImportedContract>(provider => new CatalogueImportedContract(provider.GetRequiredService<IServedContracts>(), provider.GetRequiredService<TimeProvider>(), ImportPatience));
         services.TryAddSingleton<ScoreContractsUseCase>();
+        services.TryAddSingleton<ScoreContractUseCase>();
         services.TryAddSingleton<ReadContractScoreUseCase>();
         services.TryAddSingleton<ReadContractScoresUseCase>();
         return services;

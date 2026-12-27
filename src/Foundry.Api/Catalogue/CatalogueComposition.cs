@@ -27,6 +27,7 @@ internal static class CatalogueComposition
         services.AddCatalogueModule(configuration);
         services.AddClientGenerationModule(configuration);
         services.AddContractScoresModule(configuration);
+        services.AddSingleton<LatestContractScore>();
         services.AddHostedService(provider =>
         {
             var interval = ProposalPurgeComposition.IntervalOf(configuration, Setting);

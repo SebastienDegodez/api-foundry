@@ -19,7 +19,10 @@ public sealed class ContractScoreApiTest : IDisposable
     private const string Contract = "openapi: 3.0.3\\ninfo: { title: api-paiement, version: 1.0.0 }\\npaths:\\n  /soldes: { get: { operationId: solde.lire, responses: { '200': { description: ok } } } }\\n";
 
     private readonly DirectoryInfo folder = Directory.CreateTempSubdirectory("foundry-contract-score-");
-    private readonly LocalAnswers microcks = new(Answer);
+    private readonly LocalAnswers microcks;
+    private string? contract = Contract;
+
+    public ContractScoreApiTest() => microcks = new LocalAnswers(Answer);
 
     public void Dispose()
     {
@@ -32,7 +35,7 @@ public sealed class ContractScoreApiTest : IDisposable
     {
         await using var replica = new AssignmentsReplica(folder.FullName, new Dictionary<string, string> { ["foundry.microcks.url"] = microcks.Address });
         await replica.SeedDeletableAsync();
-        var (before, _) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "GRP-INES");
+        var (before, _) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "checkout");
         await PassAsync(replica);
 
         var (owner, detailed) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "GRP-INES");
@@ -49,6 +52,26 @@ public sealed class ContractScoreApiTest : IDisposable
             (detailed.GetProperty("improvements")[0].GetRawText(), totals.GetProperty("improvements").GetRawText()));
         Assert.Equal((HttpStatusCode.OK, """{"scores":[{"api":"api-paiement","agents":{"percent":18,"status":"not-ready","keptUntil":null},"humans":{"percent":25,"status":"not-ready","keptUntil":null}}]}"""),
             (listed, statuses.GetRawText()));
+    }
+
+    // #983: the owner team reads the contract it just imported, no pass in between; a silent Microcks leaves the last score.
+    [Fact]
+    public async Task The_contract_just_imported_is_scored_when_its_owner_team_opens_its_score()
+    {
+        await using var replica = new AssignmentsReplica(folder.FullName, new Dictionary<string, string> { ["foundry.microcks.url"] = microcks.Address });
+        await replica.SeedDeletableAsync();
+        await PassAsync(replica);
+
+        contract = Contract.Replace("responses:", "summary: Lire le solde, description: Donne le solde du compte de la personne connectée., responses:", StringComparison.Ordinal);
+        var (_, unmoved) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "checkout");
+        var (_, scored) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "GRP-INES");
+        contract = null;
+        var (silent, last) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "GRP-INES");
+
+        Assert.Equal((10, 0), (unmoved.GetProperty("agents").GetProperty("earned").GetInt32(), unmoved.GetProperty("moves").GetArrayLength()));
+        Assert.True(scored.GetProperty("agents").GetProperty("earned").GetInt32() > 10, scored.GetRawText());
+        Assert.Equal(1, scored.GetProperty("moves").GetArrayLength());
+        Assert.Equal((HttpStatusCode.OK, scored.GetRawText()), (silent, last.GetRawText()));
     }
 
     // #982 AC-01, AC-02: what API Foundry MCP asks for the agent of each person, with the token of that person
@@ -97,12 +120,13 @@ public sealed class ContractScoreApiTest : IDisposable
         await ContractScoresModule.FollowingPassOf(replica.Services)(PassId.New(), TestContext.Current.CancellationToken);
     }
 
-    /// <summary>What a Microcks that holds api-paiement alone answers, without an importer nor an example.</summary>
-    private static (int Status, string Body) Answer(string target) => target switch
+    /// <summary>What a Microcks that holds api-paiement alone answers, without an importer nor an example; an error once it holds no contract.</summary>
+    private (int Status, string Body) Answer(string target) => target switch
     {
+        _ when contract is null => (503, "{}"),
         _ when target.StartsWith("/api/services?page=0", StringComparison.Ordinal) => (200, """[{"id":"s1","name":"api-paiement","version":"1.0.0","type":"REST"}]"""),
         _ when target.StartsWith("/api/services/", StringComparison.Ordinal) => (200, """{"service":{"id":"s1","name":"api-paiement","version":"1.0.0","type":"REST"},"messagesMap":{}}"""),
-        "/api/resources/service/s1" => (200, $$"""[{"type":"OPEN_API_SPEC","name":"openapi.yaml","mainArtifact":true,"content":"{{Contract}}"}]"""),
+        "/api/resources/service/s1" => (200, $$"""[{"type":"OPEN_API_SPEC","name":"openapi.yaml","mainArtifact":true,"content":"{{contract}}"}]"""),
         _ => (200, "[]"),
     };
 }

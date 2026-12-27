@@ -417,3 +417,83 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     And une passe du catalogue le 2026-12-28 à 10:00
     When Karim, de checkout-team, lit les statuts du catalogue
     Then le statut de Claims API pour les humains est à confirmer jusqu'au 2027-01-27 à 10:00, celui pour les agents non
+
+  @AC-01 @walking-skeleton @happy-path
+  Scenario: S42_Lina lit la note de la version qu'elle vient d'importer, sans attendre la passe
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And Claims API passée de 1.0 à 1.1 avec le contrat « claims-api-1.0-with-examples.yaml »
+    When Lina, de claims-team, ouvre la note de Claims API le 2026-12-27 à 10:02
+    Then la note est celle de la version 1.1, calculée le 2026-12-27 à 10:02
+    And elle lit pourquoi la note a bougé :
+      | quand            | version | cause    | agents                                 | humains                                |
+      | 2026-12-27 10:02 | 1.1     | contract | 62 / 120 basic → 72 / 120 almost-ready | 58 / 105 basic → 78 / 105 almost-ready |
+
+  @AC-02 @AC-03 @happy-path
+  Scenario: S43_Une version moins bonne perd son statut aussitôt, et la passe suivante n'ajoute aucune ligne
+    Given Quotes API 1.0, de sales-team, importée dans Microcks avec le contrat « quotes-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And Quotes API 1.0 réimportée avec le contrat « quotes-api-1.0.yaml », sans clé d'idempotence
+    And Nora, de sales-team, ouvre la note de Quotes API le 2026-12-27 à 10:02
+    And une passe du catalogue le 2026-12-27 à 10:10
+    When Karim, de checkout-team, lit la note de Quotes API
+    Then il lit le statut « ready » à 96 % pour les agents, plafonné par « idempotent-creations »
+    And la note est celle de la version 1.0, calculée le 2026-12-27 à 10:02
+    When Nora, de sales-team, lit la note de Quotes API
+    Then elle lit pourquoi la note a bougé :
+      | quand            | version | cause    | agents                                    | humains                                   |
+      | 2026-12-27 10:02 | 1.0     | contract | 130 / 130 agentic-native → 125 / 130 ready | 105 / 105 exemplary → 105 / 105 exemplary |
+
+  @AC-03 @edge-case
+  Scenario: S44_Une passe à laquelle Microcks ne répond pas ne ramène pas l'ancien contrat
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And Claims API passée de 1.0 à 1.1 avec le contrat « claims-api-1.0-with-examples.yaml »
+    And Lina, de claims-team, ouvre la note de Claims API le 2026-12-27 à 10:02
+    And une passe du catalogue le 2026-12-27 à 10:10, à laquelle Microcks ne répond pas
+    When Lina, de claims-team, lit la note de Claims API
+    Then la note est celle de la version 1.1, calculée le 2026-12-27 à 10:02
+
+  @AC-01 @edge-case
+  Scenario: S45_Une API du catalogue pas encore notée l'est quand son équipe ouvre sa note
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec un contrat qui fait échouer la lecture
+    When une passe du catalogue le 2026-12-27 à 10:00 signale que Claims API n'a pas pu être notée
+    Given Claims API 1.0 réimportée avec le contrat « claims-api-1.0.yaml »
+    When Lina, de claims-team, ouvre la note de Claims API le 2026-12-27 à 10:02
+    Then elle lit « Agents : 62 / 120 » et « Humains : 58 / 105 »
+
+  @AC-01 @edge-case
+  Scenario: S46_Une autre équipe ne fait pas noter le contrat, elle lit la dernière note
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And Claims API 1.0 réimportée avec le contrat « claims-api-1.0-with-examples.yaml »
+    When Karim, de checkout-team, ouvre la note de Claims API le 2026-12-27 à 10:02
+    Then la note est celle de la version 1.0, calculée le 2026-12-27 à 10:00
+
+  @AC-01 @error-path
+  Scenario Outline: S47_Sans contrat à lire dans Microcks, la dernière note reste
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And <empêchement>
+    When Lina, de claims-team, ouvre la note de Claims API le 2026-12-27 à 10:02
+    Then la note est celle de la version 1.0, calculée le 2026-12-27 à 10:00
+
+    Examples:
+      | empêchement                                         |
+      | Microcks ne répond plus                             |
+      | Claims API 1.0 retirée de Microcks                  |
+      | Claims API 1.0 réimportée avec un contrat illisible |
+      | Claims API 1.0 réimportée comme API d'événements    |
+
+  @AC-01 @error-path
+  Scenario: S48_Un contrat que personne n'a prévu laisse la dernière note
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And Claims API 1.0 réimportée avec un contrat qui fait échouer la lecture
+    When Lina, de claims-team, ouvre la note de Claims API, qui n'a pas pu être notée
+    Then la note est celle de la version 1.0, calculée le 2026-12-27 à 10:00
+
+  @AC-01 @error-path
+  Scenario: S49_Un partenaire ne fait rien noter
+    When un partenaire ouvre la note de Claims API
+    Then la lecture de la note lui est refusée

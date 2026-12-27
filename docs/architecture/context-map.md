@@ -83,7 +83,7 @@ graph LR
   PR -->|"Open Host Service / Published Language: IProposedApis.Proposed"| CAT
   GH -->|"Anti-Corruption Layer: IRepositoryPullRequestsGateway"| TD
   CAT -->|"Open Host Service / Published Language: ITeamSpaceApis, through the port ISpaceApis"| ACC["Access<br/>Supporting"]
-  CAT -->|"Open Host Service / Published Language: IKeptContracts, IApiReaders, through the ports IScorableContracts, IScoreReaders"| CS["Contract scores<br/>Supporting"]
+  CAT -->|"Open Host Service / Published Language: IKeptContracts, IServedContracts, IApiReaders, through the ports IScorableContracts, IImportedContract, IScoreReaders"| CS["Contract scores<br/>Supporting"]
   CG -->|"Open Host Service / Published Language: IContractExpectations"| CS
   TC -->|"Open Host Service / Published Language: IDeclaredTeamSpaces, through the port IExistingSpaces"| ACC
   TC -->|"Open Host Service / Published Language: ApiAssignmentDecided"| ACC

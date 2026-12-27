@@ -13,6 +13,23 @@ public sealed record ScoreHistory(KeptScore Last, IReadOnlyList<ScoreMove> Moves
     public static ScoreHistory StartedBy(KeptScore first) => new(first, []);
 
     /// <summary>
+    /// The history of an API once this contract of it was read, the same whatever learnt of it, a pass of the catalogue or its
+    /// owner team; the very same one when nothing changed. The contract is read further, by <paramref name="contents"/>, only when
+    /// it is to be scored: neither when it holds its score already, nor when it comes before the one scored last. One that cannot be
+    /// read (none) leaves the last score and its date. A grace that is over ends even then.
+    /// </summary>
+    public static ScoreHistory? After(ScoreHistory? kept, ReadText contract, Func<ContractToScore?> contents, DateTimeOffset now)
+    {
+        var history = kept?.At(now);
+        if (history?.Last.Holds(contract.Text) is true || history?.Last.Outdates(contract) is true || contents() is not { } read)
+        {
+            return history;
+        }
+
+        return history?.Next(contract.Text, read, now) ?? StartedBy(KeptScore.Of(contract.Text, read, now));
+    }
+
+    /// <summary>
     /// This history once its contract, or the grid, changed. When both did, the contract is scored by the former grid first, so
     /// that each move has one cause: what the contract lost is lost at once, what the grid takes waits for the end of a grace.
     /// </summary>
