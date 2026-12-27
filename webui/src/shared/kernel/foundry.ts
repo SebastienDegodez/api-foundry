@@ -1395,7 +1395,7 @@ export type WaitingApiClaim = { id: string; api: string; space: string; person: 
 export type ApiClaims = { claims: WaitingApiClaim[] };
 // The claims of the other teams on APIs without owner (A4.6), the oldest first, for a person who may change a space: what each asks, and
 // what keeps the person from validating it, null when nothing does. Neither who asked nor the partners is told.
-export type ClaimObstacle = 'MemberOfClaimingTeam' | 'SeveralTeamsClaim' | 'ClaimKeptForAdministrator';
+export type ClaimObstacle = 'MemberOfClaimingTeam' | 'ClaimMadeByThemselves' | 'SeveralTeamsClaim' | 'ClaimKeptForAdministrator';
 export type OtherTeamClaim = { id: string; api: string; space: string; at: string; obstacle: ClaimObstacle | null };
 export type OtherTeamClaims = { claims: OtherTeamClaim[] };
 // Whether a person of another team may validate a claim (A4.7), and who decided it, the most recent first.

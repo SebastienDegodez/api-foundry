@@ -76,7 +76,7 @@ paths:
                       "ui.admin.claims.confirm.consequence": "Once confirmed, {0} belongs to {1} alone, and the partners it is open to see it again.",
                       "ui.admin.claims.intro": "A team space asks to own an API without owner. Validating assigns the API to it and closes the other claims on this API; the space reads the name of who answers. If the API was open to people who are not signed in, they see it again too.",
                       "ui.admin.claims.none": "No claim is waiting.",
-                      "ui.admin.claims.others.active": "Active: a Contributor or an Administrator of another team space validates the claim. You alone refuse one, choose when several teams claim the same API, and validate when partners would see the API again.",
+                      "ui.admin.claims.others.active": "Active: a Contributor or an Administrator of another team space validates the claim. Refusing a claim, choosing between several teams, and validating when partners or people who are not signed in would see the API again stay with the administrators of the instance.",
                       "ui.admin.claims.others.disable": "Disable validation by another team",
                       "ui.admin.claims.others.disabled": "Disabled: only an administrator of the instance validates the claims.",
                       "ui.admin.claims.others.enable": "Enable validation by another team",
@@ -1900,7 +1900,8 @@ paths:
                       "ui.refusal.CatalogueNotReadYet": "The catalogue has not been read yet: try again in a few minutes",
                       "ui.refusal.ClaimedApiOwned": "{0} already belongs to a team",
                       "ui.refusal.ClaimedApiUnknown": "The catalogue has no API {0}",
-                      "ui.refusal.ClaimKeptForAdministrator": "An administrator of the instance decides on this claim",
+                      "ui.refusal.ClaimKeptForAdministrator": "An administrator of the instance decides: validating would show the API outside the company again",
+                      "ui.refusal.ClaimMadeByThemselves": "You made this claim: somebody else validates it",
                       "ui.refusal.ClaimNeedsAPerson": "A claim is made, taken back and answered by a person signed in to the web page of Foundry, whose address the provider verified: not with a token, nor by an agent or a pipeline",
                       "ui.refusal.ClientFolderLinked": "{0} is a link: Kiota would write the client where it leads; nothing was written",
                       "ui.refusal.ClientGenerationFailed": "Kiota stopped with the exit code {0}: nothing was written",
@@ -2570,7 +2571,7 @@ paths:
                       "ui.tokens.submit": "Create the token",
                       "ui.tokens.title": "My tokens",
                       "ui.toValidate.asked": "{0} · asked on {1}",
-                      "ui.toValidate.intro": "These teams claim an API without owner. Validate a claim, and the API belongs to the team at once.",
+                      "ui.toValidate.intro": "These teams claim an API without owner. Once a claim is validated, the API belongs to the team at once.",
                       "ui.toValidate.title": "To validate",
                       "ui.trafficContract.algorithms": "Algorithms: {0}",
                       "ui.trafficContract.body": "(body)",
@@ -2797,7 +2798,7 @@ paths:
                       "ui.tutorial.step.catalogue.search.title": "Search",
                       "ui.tutorial.step.catalogue.sort.text": "The APIs come by their last verification or by name. A page verified long ago may say something that is no longer true, so it pays to see the dates.\n\nSwitch to name when you know what you are looking for and want to find it at a glance in a long list.",
                       "ui.tutorial.step.catalogue.sort.title": "Order of the APIs",
-                      "ui.tutorial.step.catalogue.toValidate.text": "This panel appears when another team claims an API without owner. Validating is how a colleague gets their API without waiting for an administrator.\n\nYou read the name of the API, the team and the date, nothing else. Nobody validates for a team of their own, and an administrator decides when several teams claim the same API. For example, Léa of checkout validates the claim of payments on api-stock.",
+                      "ui.tutorial.step.catalogue.toValidate.text": "This panel appears when another team claims an API without owner. Validating is how a colleague gets their API without waiting for an administrator.\n\nYou read the name of the API, the team and the date, nothing else. Nobody validates for a team of their own, nor a claim they made, and an administrator decides when several teams claim the same API or when validating would show it outside the company again. For example, Léa of checkout validates the claim of payments on api-stock.",
                       "ui.tutorial.step.catalogue.toValidate.title": "To validate",
                       "ui.tutorial.step.changes.about.text": "This page gathers the new versions of every API you may read, while they are compared with the version in force. It is the place to check, once a week, that nothing you call is about to break.\n\nEach line names the API, the two versions, the number of breaking changes and the day of the comparison.",
                       "ui.tutorial.step.changes.about.title": "Changes",
@@ -10908,7 +10909,7 @@ components:
               obstacle:
                 type: "string"
                 nullable: true
-                enum: ["ClaimKeptForAdministrator", "MemberOfClaimingTeam", "SeveralTeamsClaim", null]
+                enum: ["ClaimKeptForAdministrator", "ClaimMadeByThemselves", "MemberOfClaimingTeam", "SeveralTeamsClaim", null]
     OtherTeamValidation:
       type: "object"
       description: "A4.7: whether a person of another team may validate a claim, and the decisions that led there, the most recent first."

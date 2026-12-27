@@ -1778,7 +1778,7 @@ paths:
   /api/api-claims:
     get:
       operationId: "OtherTeamClaimResource_others"
-      description: "A4.6: the claims of the other teams a contributor or an administrator of a team space may validate, the oldest first: the API, the team space and the date, never who asked, a content nor a partner company. obstacle is what keeps the person from validating the claim, null when nothing does. Empty for a reader, for anyone who is not a person signed in to the web page, and while the validation by another team is disabled (A4.7). An API the person is not told of is left out. 403 NotAnInternalUser for a person of a partner company; 503 while the journals cannot be read."
+      description: "A4.6: the claims of the other teams a contributor or an administrator of a team space may validate, the oldest first: the API, the team space and the date, never who asked, a content nor a partner company. obstacle is what keeps the person from validating the claim, null when nothing does; ClaimKeptForAdministrator lets them guess that partner companies or people who are not signed in would read the API again, never which. Empty for a reader, for anyone who is not a person signed in to the web page, and while the validation by another team is disabled (A4.7). An API the person is not told of is left out. 403 NotAnInternalUser for a person of a partner company; 503 while the journals cannot be read."
       responses:
         "200":
           description: "OK"
@@ -1815,7 +1815,7 @@ paths:
   /api/api-claims/{id}/validation:
     post:
       operationId: "OtherTeamClaimResource_validate"
-      description: "A4.6 (principle 4): a contributor or an administrator of another team space, who belongs in no way to the one that claims, gives it the API, by an assignment traced with their name; answers the claims left. Their roles are those of the moment of the call. 403 MemberOfClaimingTeam or OtherTeamNeeded for who may not; 409 SeveralTeamsClaim while more than one team space claims the API and 409 ClaimKeptForAdministrator, which does not say why, for what an administrator of the instance alone decides; 403 OtherTeamValidationDisabled once an administrator disabled it; 404 ApiClaimNotWaiting for a claim that no longer waits, or on an API the person is not told of; 403 ClaimNeedsAPerson for a personal token, an agent, a pipeline or an identity without a verified address; 503 while the journals cannot be read."
+      description: "A4.6 (principle 4): a contributor or an administrator of another team space, who belongs in no way to the one that claims, gives it the API, by an assignment traced with their name; answers the claims left. Their roles are those of the moment of the validation; the group of a team space Foundry knows by the session alone counts for none. 403 MemberOfClaimingTeam, ClaimMadeByThemselves or OtherTeamNeeded for who may not; 409 SeveralTeamsClaim while more than one team space claims the API and 409 ClaimKeptForAdministrator when partner companies or people who are not signed in would read the API again, without saying which, for what an administrator of the instance alone decides; 403 OtherTeamValidationDisabled once an administrator disabled it; 404 ApiClaimNotWaiting for a claim that no longer waits, or on an API the person is not told of; 403 ClaimNeedsAPerson for a personal token, an agent, a pipeline or an identity without a verified address; 503 while the journals cannot be read."
       parameters:
         - name: "id"
           in: "path"
@@ -1830,7 +1830,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/OtherTeamClaims"
         "403":
-          description: "ClaimNeedsAPerson, MemberOfClaimingTeam, NotAnInternalUser, OtherTeamNeeded, OtherTeamValidationDisabled"
+          description: "ClaimMadeByThemselves, ClaimNeedsAPerson, MemberOfClaimingTeam, NotAnInternalUser, OtherTeamNeeded, OtherTeamValidationDisabled"
           content:
             application/problem+json:
               schema:
@@ -1839,7 +1839,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ClaimNeedsAPerson", "MemberOfClaimingTeam", "NotAnInternalUser", "OtherTeamNeeded", "OtherTeamValidationDisabled"]
+                        enum: ["ClaimMadeByThemselves", "ClaimNeedsAPerson", "MemberOfClaimingTeam", "NotAnInternalUser", "OtherTeamNeeded", "OtherTeamValidationDisabled"]
         "404":
           description: "ApiClaimNotWaiting, SpaceUnknown"
           content:
@@ -10868,7 +10868,7 @@ components:
               obstacle:
                 type: "string"
                 nullable: true
-                enum: ["ClaimKeptForAdministrator", "MemberOfClaimingTeam", "SeveralTeamsClaim", null]
+                enum: ["ClaimKeptForAdministrator", "ClaimMadeByThemselves", "MemberOfClaimingTeam", "SeveralTeamsClaim", null]
     OtherTeamValidation:
       type: "object"
       description: "A4.7: whether a person of another team may validate a claim, and the decisions that led there, the most recent first."

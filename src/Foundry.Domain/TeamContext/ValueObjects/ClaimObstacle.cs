@@ -12,9 +12,15 @@ public enum ClaimObstacle
     /// <summary>Several team spaces claim the API: an administrator of the instance chooses.</summary>
     SeveralTeamsClaim = 3,
 
-    /// <summary>What the validation opens again must be read by an administrator of the instance first (A4.3).</summary>
+    /// <summary>
+    /// Validating would show the API outside the company again, to partners or to people not signed in: an administrator of the instance decides,
+    /// as for an assignment, where they confirm the partners by name.
+    /// </summary>
     ClaimKeptForAdministrator = 4,
 
     /// <summary>An administrator of the instance keeps every validation for themselves (A4.7).</summary>
     OtherTeamValidationDisabled = 5,
+
+    /// <summary>They made the claim themselves, even if they left the team space since: nobody grants a right to themselves (principle 4).</summary>
+    ClaimMadeByThemselves = 6,
 }

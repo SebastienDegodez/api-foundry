@@ -4,8 +4,8 @@ namespace Foundry.Domain.TeamContext;
 
 /// <summary>
 /// The claims on the APIs as a person of another team answers them (A4.6, A4.8): they validate the only claim on an API when they contribute
-/// to another team space and belong in no way to the one that claims. Refusing, choosing between several teams and opening an API to partners
-/// again stay with the administrators of the instance.
+/// to another team space, belong in no way to the one that claims and did not make the claim. Refusing, choosing between several teams and
+/// showing an API outside the company again stay with the administrators of the instance.
 /// </summary>
 public sealed class OtherTeamClaims
 {
@@ -26,17 +26,17 @@ public sealed class OtherTeamClaims
     /// contributes to no other team space.
     /// </summary>
     public IReadOnlyList<ApiClaimEntry> Shown(ApiProvenances apis) =>
-        [.. Answerable(apis).Where(entry => validator.ContributesBeside(entry.Change.Claim.Wanted.Space))];
+        [.. Answerable(apis).Where(entry => validator.Memberships.ContributeBeside(entry.Change.Claim.Wanted.Space))];
 
-    /// <summary>What keeps them from validating the claim of this space on this API, open to these partner companies now; none when nothing does.</summary>
-    public ClaimObstacle? ObstacleTo(ApiAssignment wanted, ApiProvenances apis, IReadOnlyList<NamedPartner> partners)
+    /// <summary>What keeps them from validating this claim, on an API these readers outside the company would read again; none when nothing does.</summary>
+    public ClaimObstacle? ObstacleTo(ApiClaimEntry claimed, ApiProvenances apis, ReadersOnceOwned outside)
     {
-        if (claims.Waiting(apis).Count(entry => entry.Change.Claim.Wanted.Api == wanted.Api) > 1)
+        if (claims.Waiting(apis).Count(entry => entry.Change.Claim.Wanted.Api == claimed.Change.Claim.Wanted.Api) > 1)
         {
             return ClaimObstacle.SeveralTeamsClaim;
         }
 
-        return validator.ObstacleBefore(wanted.Space) ?? KeptForAdministrator(partners);
+        return validator.ObstacleBefore(claimed) ?? KeptForAdministrator(outside);
     }
 
     /// <summary>
@@ -44,25 +44,24 @@ public sealed class OtherTeamClaims
     /// Refused with <see cref="ApiClaimNotWaitingException"/> when the claim waits no more or its API is not among these without owner, with
     /// <see cref="ClaimNotTheirsToValidateException"/> when something keeps them from it.
     /// </summary>
-    public ApiClaimAnswer Validate(ApiClaim claim, ApiProvenances apis, IReadOnlyList<NamedPartner> partners, ApiAssignmentTrace trace)
+    public ApiClaimAnswer Validate(ApiClaim claim, ApiProvenances apis, ReadersOnceOwned outside, ApiAssignmentTrace trace)
     {
-        if (Answerable(apis).All(entry => entry.Change.Claim.Id != claim.Id))
-        {
-            throw new ApiClaimNotWaitingException();
-        }
-
-        if (ObstacleTo(claim.Wanted, apis, partners) is { } obstacle)
+        var claimed = Answerable(apis).FirstOrDefault(entry => entry.Change.Claim.Id == claim.Id) ?? throw new ApiClaimNotWaitingException();
+        if (ObstacleTo(claimed, apis, outside) is { } obstacle)
         {
             throw new ClaimNotTheirsToValidateException(obstacle);
         }
 
-        return claims.Validate(claim, apis, new ConfirmedPartners(partners, PartnersRead.None), trace);
+        return claims.Validate(claim, apis, new ConfirmedPartners(outside.Partners, PartnersRead.None), trace);
     }
 
     private IEnumerable<ApiClaimEntry> Answerable(ApiProvenances apis) =>
         claims.Waiting(apis).Where(entry => apis.Of(entry.Change.Claim.Wanted.Api)?.Owner.IsCommon() == true);
 
-    /// <summary>Nobody reads the partners of an API without owner but the administrators: whoever may not read their names does not open the API to them again.</summary>
-    private static ClaimObstacle? KeptForAdministrator(IReadOnlyList<NamedPartner> partners) =>
-        partners.Count > 0 ? ClaimObstacle.ClaimKeptForAdministrator : null;
+    /// <summary>
+    /// The one place of this rule: a claim whose validation would show the API outside the company again is left to an administrator. The same
+    /// reason whoever the readers are, whose names only the administrators read while the API has no owner.
+    /// </summary>
+    private static ClaimObstacle? KeptForAdministrator(ReadersOnceOwned outside) =>
+        outside.Any() ? ClaimObstacle.ClaimKeptForAdministrator : null;
 }

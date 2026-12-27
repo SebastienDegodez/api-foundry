@@ -41,7 +41,7 @@ public sealed class OtherTeamValidationSteps : IDisposable, IDomainEventPublishe
     private readonly Dictionary<string, PartnerCompany> companies = [];
     private readonly Dictionary<string, SpaceRole> roles = [];
     private readonly Dictionary<string, ApiClaimId> claimed = [];
-    private readonly List<string> groups = [];
+    private readonly List<(string Person, string Group)> groups = [];
     private readonly List<string> told = [];
     private readonly List<ApiAssignmentDecided> published = [];
     private readonly HashSet<ApiName> deleted = [];
@@ -82,7 +82,25 @@ public sealed class OtherTeamValidationSteps : IDisposable, IDomainEventPublishe
     public Task BecomesAReader() => GiveAsync("Léa", "paiements", SpaceRole.Reader);
 
     [Given(@"^(?:que )?Léa entre dans un groupe (Lecteur|Contributeur) de paiements$")]
-    public void EntersAGroup(string role) => groups.Add(role == "Lecteur" ? "GRP-lecteurs" : "GRP-paiements");
+    public void EntersAGroup(string role) => groups.Add(("Léa", role == "Lecteur" ? "GRP-lecteurs" : "GRP-paiements"));
+
+    [Given(@"^(?:que )?(\S+) porte le groupe (\S+)$")]
+    public void Carries(string person, string group) => groups.Add((person, group));
+
+    [Given(@"^un réglage qui rattache un dépôt à livraison$")]
+    [Given(@"^des rôles donnés dans checkout$")]
+    public static void KnownAlready()
+    {
+        // The settings of the constructor, and the roles of the background.
+    }
+
+    [Given(@"^l'espace (\S+) créé par Nadia$")]
+    public Task Created(string space) => new FileSpaceJournal(directory).RecordAsync(new RoleDecisionId(Guid.NewGuid()),
+        new SpaceDecision(new SpaceChange(SpaceStep.Creation, new NamedSpace(new TeamSpaceId(space), SpaceName.Named("Équipe " + space)!)), new RoleTrace("Nadia", clock.Now)), Token);
+
+    [Given(@"^(\S+) affectée à (\S+) par Nadia$")]
+    public Task Assigned(string api, string space) => repositories.Assignments.RecordAsync(new ApiAssignmentDecisionId(Guid.NewGuid()),
+        (held, _) => Task.FromResult(held.Assign(new ApiAssignment(new ApiName(api), new TeamSpaceId(space)), [], PartnersRead.None, new ApiAssignmentTrace("Nadia", clock.Now))), Token);
 
     [Given(@"^(?:que )?Karim quitte paiements$")]
     public Task Leaves() => GiveAsync("Karim", "paiements", null);
@@ -97,6 +115,9 @@ public sealed class OtherTeamValidationSteps : IDisposable, IDomainEventPublishe
 
     [Given(@"^(\S+) sans propriétaire$")]
     public Task Ownerless(string api) => PassAsync(api, ["acme/" + api], []);
+
+    [Given(@"^(\S+) ouverte aux personnes non connectées$")]
+    public Task OpenToAll(string api) => ShowAsync(api, ApiVisibility.Public);
 
     [Given(@"^(\S+) ouverte à (.+)$")]
     public async Task Open(string api, string company)
@@ -129,6 +150,9 @@ public sealed class OtherTeamValidationSteps : IDisposable, IDomainEventPublishe
         "livraison revendique api-stock" => () => Claimed("api-stock", "Paul", "livraison"),
         "Nadia désactive l'option" => () => Decide("désactive", "2027-01-13"),
         "api-stock s'ouvre à Lumen Bank" => () => Open("api-stock", "Lumen Bank"),
+        "api-stock s'ouvre à tous" => () => OpenToAll("api-stock"),
+        "Léa entre dans paiements" => BecomesAReader,
+        "Léa perd son rôle dans checkout" => () => GiveAsync("Léa", "checkout", null),
         "Claire retire la revendication" => WithdrawnByClaireAsync,
         _ => throw new ArgumentOutOfRangeException(nameof(happening), happening, "unknown"),
     };
@@ -178,6 +202,7 @@ public sealed class OtherTeamValidationSteps : IDisposable, IDomainEventPublishe
         refusal = await Record.ExceptionAsync(() => new RefuseApiClaimUseCase(journal, Sources(caller, rights), clock, rights).HandleAsync(new RefuseApiClaimCommand(claim!), Token));
     }
 
+    [Given(@"^(?:que )?Nadia (désactive|active) l'option le (\S+)$")]
     [When(@"^Nadia (désactive|active) l'option le (\S+)$")]
     public async Task Decide(string step, string day)
     {
@@ -210,8 +235,7 @@ public sealed class OtherTeamValidationSteps : IDisposable, IDomainEventPublishe
         switch (what)
         {
             case "devient privée":
-                return new FileVisibilityJournal(directory).RecordAsync(new ApiName(api), new VisibilityDecisionId(Guid.NewGuid()), new VisibilityDecision(
-                    new VisibilityChange(ApiVisibility.Internal, ApiVisibility.Private), new VisibilityTrace(new VisibilityDecider("Paul", new TeamSpaceId("livraison")), clock.Now)), Token);
+                return ShowAsync(api, ApiVisibility.Private);
             case "est supprimée du catalogue de Foundry":
                 deleted.Add(new ApiName(api));
                 return Task.CompletedTask;
@@ -228,6 +252,13 @@ public sealed class OtherTeamValidationSteps : IDisposable, IDomainEventPublishe
 
     [When(@"^le journal de l'option est abîmé$")]
     public Task Damaged() => File.AppendAllTextAsync(Path.Combine(directory, ".access", "other-team-validation.jsonl"), "{ torn }\n", Token);
+
+    [When(@"^la dernière ligne du journal de l'option est coupée$")]
+    public async Task CutShort()
+    {
+        var file = Path.Combine(directory, ".access", "other-team-validation.jsonl");
+        await File.WriteAllTextAsync(file, (await File.ReadAllTextAsync(file, Token))[..^3], Token);
+    }
 
     [Then(@"^(\S+) lit à valider « (.+) »$")]
     public async Task ReadsToValidate(string person, string expected) => Assert.Equal(expected, string.Join(", ", (await ListAsync(IdentityOf(person))).Claims.Select(one =>
@@ -338,6 +369,9 @@ public sealed class OtherTeamValidationSteps : IDisposable, IDomainEventPublishe
 
     private static string AddressOf(string person) => person.ToLowerInvariant().Replace('é', 'e') + "@acme.example";
 
+    private Task ShowAsync(string api, ApiVisibility visibility) => new FileVisibilityJournal(directory).RecordAsync(new ApiName(api), new VisibilityDecisionId(Guid.NewGuid()), new VisibilityDecision(
+        new VisibilityChange(ApiVisibility.Internal, visibility), new VisibilityTrace(new VisibilityDecider("Paul", new TeamSpaceId("livraison")), clock.Now)), Token);
+
     /// <summary>The role of this person in this space, in place of the one they had; none takes it from them.</summary>
     private async Task GiveAsync(string person, string space, SpaceRole? role)
     {
@@ -350,13 +384,13 @@ public sealed class OtherTeamValidationSteps : IDisposable, IDomainEventPublishe
     private Task GiveAsync(GroupName group, string space, SpaceRole role) => new FileRoleJournal(directory).RecordAsync(new TeamSpaceId(space), new RoleDecisionId(Guid.NewGuid()),
         new RoleDecision(new RoleChange(group, new RoleReplacement(null, role)), new RoleTrace("Nadia", clock.Now)), Token);
 
-    /// <summary>The identity of the person as their provider writes it, Léa with the groups she entered; Nadia administers the instance.</summary>
+    /// <summary>The identity of the person as their provider writes it, with the groups they entered; Nadia administers the instance.</summary>
     private ClaimsPrincipal IdentityOf(string person, params Claim[] more) => new(new ClaimsIdentity(
         [
             new("iss", "https://id.acme.example"), new("sub", person), new("preferred_username", person),
             new(ClaimsUserAuthorization.EmailClaim, AddressOf(person)), new(ClaimsUserAuthorization.EmailVerifiedClaim, "true"),
             .. person == "Nadia" ? [new Claim(ClaimsUserAuthorization.GroupsClaim, Administrators)] : Array.Empty<Claim>(),
-            .. person == "Léa" ? groups.Select(group => new Claim(ClaimsUserAuthorization.GroupsClaim, group)) : [], .. more,
+            .. groups.Where(held => held.Person == person).Select(held => new Claim(ClaimsUserAuthorization.GroupsClaim, held.Group)), .. more,
         ], "test", "preferred_username", ClaimsUserAuthorization.GroupsClaim));
 
     /// <summary>The rights of Léa through something else than herself signed in to the web page.</summary>
@@ -378,7 +412,10 @@ public sealed class OtherTeamValidationSteps : IDisposable, IDomainEventPublishe
     }
 
     private OtherTeamClaimSources Sources(ClaimsPrincipal person, IUserAuthorization rights) => new(
-        new ApiClaimSources(PageOf(person, rights), this, new CatalogueApiProvenances(Catalogue()), new CatalogueAssignableApis(Catalogue(), new FilePartnerDecisionJournal(directory), this)), option);
+        new ApiClaimSources(PageOf(person, rights), this, new CatalogueApiProvenances(Catalogue()), new CatalogueAssignableApis(Catalogue(), new FilePartnerDecisionJournal(directory), this)), option,
+        new RecognisedSpaces(new FileSpaceJournal(directory), new FileRoleJournal(directory)), repositories,
+        new RightsReadAgain(new FileRoleJournal(directory), new FileApiRightJournal(directory), now => new ClaimsUserAuthorization(() => person, Administrators, () => PartnerCompanies.None, () => now)),
+        new CatalogueReadersOnceOwned(new FilePartnerDecisionJournal(directory), this, new FileVisibilityJournal(directory)));
 
     private PersonAtTheWebPage PageOf(ClaimsPrincipal person, IUserAuthorization rights) => new(new PersonSignedIn(() => person, () => clock.Now, rights, clock));
 

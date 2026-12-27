@@ -125,7 +125,7 @@ public sealed class PostgresApiClaimsTests(PostgresServer postgres) : IClassFixt
         await ClaimsOf(first).ValidateAsync(NewId(), async (claims, token) =>
         {
             (await OptionOf(first).ReadAsync(token)).RequireActive();
-            var answer = OtherTeamClaims.Of(claims, OfCheckout).Validate(claim, Held(claim), [], By("Paul"));
+            var answer = OtherTeamClaims.Of(claims, OfCheckout).Validate(claim, Held(claim), NobodyOutside, By("Paul"));
             meanwhile = Task.Run(() => other == "a second claim" ? ClaimedAsync(second, claim.Wanted.Api, new TeamSpaceId("livraison")) : DisableAsync(second), Stop);
             settled = SpinWait.SpinUntil(() => meanwhile.IsCompleted, TimeSpan.FromSeconds(1));
             return answer;
@@ -149,7 +149,7 @@ public sealed class PostgresApiClaimsTests(PostgresServer postgres) : IClassFixt
 
             var answers = await Task.WhenAll(
                 Record.ExceptionAsync(() => ClaimsOf(first).ValidateAsync(NewId(), (claims, _) =>
-                    Task.FromResult(OtherTeamClaims.Of(claims, OfCheckout).Validate(claim, Held(claim), [], By("Paul"))), Stop)).AsTask(),
+                    Task.FromResult(OtherTeamClaims.Of(claims, OfCheckout).Validate(claim, Held(claim), NobodyOutside, By("Paul"))), Stop)).AsTask(),
                 Record.ExceptionAsync(() => ClaimedAsync(second, claim.Wanted.Api, new TeamSpaceId("livraison"))).AsTask());
 
             Assert.True(answers[0] is null or ClaimNotTheirsToValidateException);
@@ -188,7 +188,9 @@ public sealed class PostgresApiClaimsTests(PostgresServer postgres) : IClassFixt
     private static ConfirmedPartners Nobody => new([], new PartnersRead([]));
 
     /// <summary>A Contributor of checkout alone.</summary>
-    private static ClaimValidator OfCheckout => new([Checkout], [Checkout]);
+    private static ClaimValidator OfCheckout => new("Paul", new Memberships([Checkout], [Checkout]));
+
+    private static ReadersOnceOwned NobodyOutside => new([], Everyone: false);
 
     private static IOtherTeamValidationJournalGateway OptionOf(ServiceProvider replica) => replica.GetRequiredService<IOtherTeamValidationJournalGateway>();
 

@@ -196,7 +196,8 @@ public static class TeamSpaceModule
         services.TryAddSingleton<IOtherTeamValidationJournalGateway>(provider => new OtherTeamValidationJournal(provider.GetRequiredService<IOtherTeamValidationLines>()));
         services.TryAddSingleton<IKeptOtherTeamValidationGateway>(provider => provider.GetRequiredService<IOtherTeamValidationJournalGateway>());
         services.TryAddSingleton<IOtherTeamClaimSources>(provider => new OtherTeamClaimSources(
-            provider.GetRequiredService<IApiClaimSources>(), provider.GetRequiredService<IKeptOtherTeamValidationGateway>()));
+            provider.GetRequiredService<IApiClaimSources>(), provider.GetRequiredService<IKeptOtherTeamValidationGateway>(), provider.GetRequiredService<IRecognisedSpaces>(),
+            provider.GetRequiredService<IInstanceBindings>(), provider.GetRequiredService<IRightsReadAgain>(), provider.GetRequiredService<IReadersOnceOwned>()));
         services.TryAddSingleton<ListOtherTeamClaimsUseCase>();
         services.TryAddScoped(provider => new ValidateOtherTeamClaimUseCase(
             provider.GetRequiredService<IApiClaimJournalGateway>(), provider.GetRequiredService<IOtherTeamClaimSources>(), provider.GetService<TimeProvider>() ?? TimeProvider.System,

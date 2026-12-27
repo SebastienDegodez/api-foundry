@@ -122,15 +122,18 @@ administrator, with another person: the same line in the journal of the assignme
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `ValidateOtherTeamClaim` (new) | `Id: ApiAssignmentDecisionId`, `Claim: ApiClaimId` |
-| Reads | Port | `IPersonAtTheWebPage`, `IUserAuthorization` | the person, the spaces they belong to and those they may change: `ClaimValidator` (new) |
-| Reads | Gateway | `IOtherTeamClaimSources` (new) | what the claims of any team read, and `OtherTeamValidation` (new) |
+| Reads | Port | `IPersonAtTheWebPage`, `IUserAuthorization`, `IRightsReadAgain` (new) | the person, the spaces they belong to and those they may change: `ClaimValidator` (new) |
+| Reads | Port | `IRecognisedSpaces` (new, served by Access), the repositories and the assignments | the spaces an administrator vouched for, the only ones that make somebody « of another team » |
+| Reads | Port | `IReadersOnceOwned` (new, served by Catalogue) | the partner companies the API is open to, and whether it is public |
+| Reads | Port | `IOtherTeamClaimSources` (new) | all of these behind one port, with what the claims of any team read and `OtherTeamValidation` (new) |
 | State change | Journal | the journal of the assignments | `ApiAssignmentDecision`, with the claim it answers |
 | Outcome | Domain Event | `ApiAssignmentDecided` | as for an administrator |
 | Refusal | Exception | `ClaimNeedsAPerson` (403) | a personal token, an agent, a pipeline, a person of a partner company, an identity without a verified address |
 | Refusal | Exception | `MemberOfClaimingTeam` (403, new) | the person has a role in the space that claims, its readers included, through any group |
-| Refusal | Exception | `OtherTeamNeeded` (403, new) | a reader, or a right on a single API: the person changes no other space |
+| Refusal | Exception | `ClaimMadeByThemselves` (403, new) | the person made the claim, and left the space since |
+| Refusal | Exception | `OtherTeamNeeded` (403, new) | a reader, a right on a single API, or a group no administrator vouched for: the person changes no other space |
 | Refusal | Exception | `SeveralTeamsClaim` (409, new) | more than one space claims the API: the administrator chooses |
-| Refusal | Exception | `ClaimKeptForAdministrator` (409, new) | the API is open to partner companies |
+| Refusal | Exception | `ClaimKeptForAdministrator` (409, new) | partner companies, or people who are not signed in, would read the API again |
 | Refusal | Exception | `OtherTeamValidationDisabled` (403, new) | an administrator of the instance disabled it |
 | Refusal | Exception | `OtherTeamValidationUnreadable` (503, new) | the decisions about it cannot be read: only the administrators validate |
 | Refusal | Exception | `ApiClaimNotWaiting` (404) | answered, withdrawn or closed; or the API is private, deleted, gone or of an unknown owner: one same answer |
@@ -138,11 +141,24 @@ administrator, with another person: the same line in the journal of the assignme
 Rules:
 
 - **The person reads the API, the space and the date.** Neither who asked, nor a content, nor a partner company.
-- **The administrator decides when partners would read the API again.** Validating shows it to them again, so somebody reads their names
-  and confirms. Only an administrator of the instance may read these names while the API has no owner. The person reads « Un administrateur
-  de l'instance tranche cette revendication », which does not say why.
-- **Belonging is read at the moment of the validation**, not of the claim. The option, the other claims and the partners are read under the
-  lock of the claims: a second claim that arrives while the person reads the list is seen.
+- **Only a space an administrator vouched for makes somebody « of another team »**: created or named in the Administration, given a role,
+  bound to a repository (by the settings too) or assigned an API. The session proves nothing: any group of the identity provider whose name
+  looks like an identifier makes its members contributors of a space nobody wanted. Nor does a folder or some work kept under that name,
+  which these members can write themselves. Belonging to the space that claims is read widely instead: there, a doubt forbids.
+- **Who made the claim never validates it from another space**, even after leaving the space that claims (principle 4). The journal keeps
+  their login: somebody whose login the provider changed since is not recognised.
+- **The administrator decides when the API would be read outside the company again**, by partners it is open to or, when it is public, by
+  people who are not signed in. An [assignment](../api-assignments/README.md) asks the administrator to confirm the partners by name, and
+  only an administrator of the instance may read these names while the API has no owner. The rule is one method,
+  `OtherTeamClaims.KeptForAdministrator`.
+- **What the reason lets one guess.** The person reads « Un administrateur de l'instance tranche : la valider montrerait de nouveau l'API
+  hors de l'entreprise ». So a contributor of any space learns that the API was public or open to at least one partner; the reason is the
+  same for both, and no company is named.
+- **Everything that forbids is read under the lock of the claims**: the option, the other claims, the roles of the person, the partners and
+  the visibility. A second claim, or a role received in the space that claims, is seen even when it comes while the validation waits. The
+  groups are those of the session.
+- **The claim of a space Foundry no longer knows is not shown**, since nobody can validate it. It still counts among « several teams »
+  until an administrator refuses it.
 - **Who belongs only to the space that claims reads nothing to validate.** Who also contributes to another space reads the claim, with the
   reason why they do not validate it.
 - **Refusing stays with the administrators of the instance.**
@@ -153,10 +169,11 @@ already holds records nothing. A decision holds the lock of the claims: once it 
 
 ## Limits
 
-- Who claimed for a space, then left it, may validate the claim from another space.
 - The « À valider » zone writes the space by its identifier: the names of the spaces are read by their members and by the administrators.
-- An API open to people who are not signed in is shown to them again once validated, by another team as by an administrator. The zone does
-  not say so.
+- A person who administers the instance and belongs to the space that claims does not validate in « À valider », but does in the
+  Administration, as for any claim (principle 4 lets the administrator decide).
+- The spaces an administrator vouched for are read just before the lock: one that is no longer bound to anything since still counts for that
+  validation.
 - Nobody is notified. The administrator reads the claims in the Administration, the other teams beside the
   catalogue, the team on the page of the API.
 - Several claims may wait on one API, one for each space. Validating one closes the others.
@@ -164,8 +181,10 @@ already holds records nothing. A decision holds the lock of the claims: once it 
   claim only while it lasts. So does an owner received through a repository the API was imported from neither when the claim was made nor
   now.
 - A repository attached or detached after the API left it for another one closes the claim for nothing. The space claims again.
-- A claim is validated on the catalogue as it was read just before the lock. An API that a pass of the catalogue gives an owner within
-  these milliseconds, by a repository its settings bind, is assigned to the space of the claim, as by a direct assignment.
+- A claim is validated on the catalogue as it was read just before the lock, which may be waited for half a minute when others write. The
+  assignments and the repositories attached are read again under it, so an owner they give is seen. An API that a pass of the catalogue gives
+  an owner meanwhile, by a repository the settings bind, or that becomes private or deleted, is assigned to the space of the claim all the
+  same, as by a direct assignment.
 - The number of claims a day has no limit, and the journal, read again on every call, only grows.
 
 ## Storage
@@ -176,7 +195,9 @@ already holds records nothing. A decision holds the lock of the claims: once it 
 | SQLite, PostgreSQL | table `api_claims` | table `api_assignment_decisions` |
 
 Whether another team validates is kept apart: `.access/other-team-validation.jsonl`, or table `other_team_validation_decisions`. A line of it
-that cannot be read keeps the validation for the administrators, since it may have disabled it.
+that cannot be read, the last one cut short included, keeps the validation for the administrators, since it may have disabled it, until an
+operator repairs the file. What leaves no trace cannot be noticed: a journal lost, lines removed whole, or another storage mode, which starts
+without any decision, and the validation is active again.
 
 A line of the claims that cannot be read stops the claims (503) and nothing else, since skipping a refusal would make the claim wait
 again. The log says it once. The assignments go on.

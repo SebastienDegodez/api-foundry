@@ -54,6 +54,13 @@ test('AC-02, AC-03: Léa reads why she does not validate, in place of the button
   await expect(toValidate(page).getByRole('button')).toHaveCount(0);
 });
 
+test('Léa reads that she made the claim, or that validating would show the API outside the company again', async ({ page }) => {
+  await open(page, { ...stock, obstacle: 'ClaimMadeByThemselves' }, { ...devis, obstacle: 'ClaimKeptForAdministrator' });
+  await expect(toValidate(page).getByRole('listitem').first()).toContainText('You made this claim: somebody else validates it');
+  await expect(toValidate(page).getByRole('listitem').last()).toContainText('An administrator of the instance decides: validating would show the API outside the company again');
+  await expect(toValidate(page).getByRole('button')).toHaveCount(0);
+});
+
 test('AC-03: a second claim that came meanwhile is told once Léa validates', async ({ page }) => {
   await open(page, stock);
   await page.route('**/api/api-claims/*/validation', route => route.fulfill({

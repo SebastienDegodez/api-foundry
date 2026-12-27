@@ -10,6 +10,7 @@ const labels = {
   'ui.toValidate.title': 'À valider', 'ui.toValidate.intro': 'Ces équipes revendiquent une API', 'ui.toValidate.asked': '{0} · demandée le {1}',
   'ui.admin.claims.validate': 'Valider', 'ui.admin.claims.validateFor': 'Valider {0} pour {1}', 'ui.admin.apis.said.assigned': '{0} appartient à {1}',
   'ui.refusal.MemberOfClaimingTeam': 'Vous êtes membre de l\'équipe qui revendique', 'ui.refusal.SeveralTeamsClaim': 'Plusieurs équipes la revendiquent, un administrateur tranche',
+  'ui.refusal.ClaimMadeByThemselves': 'Vous avez fait cette revendication', 'ui.refusal.ClaimKeptForAdministrator': 'Un administrateur tranche',
   'ui.refusal.ApiClaimNotWaiting': 'Elle n\'attend plus de réponse', 'ui.refusal.OtherTeamValidationDisabled': 'Seul un administrateur valide'
 };
 const stock: OtherTeamClaim = { id: 'c1', api: 'api-stock', space: 'paiements', at: '2027-01-12T12:00:00Z', obstacle: null };
@@ -54,6 +55,8 @@ describe('the claims of the other teams, to validate', () => {
 
   it.each([
     ['AC-02', 'MemberOfClaimingTeam', 'Vous êtes membre de l\'équipe qui revendique'],
+    ['who claimed', 'ClaimMadeByThemselves', 'Vous avez fait cette revendication'],
+    ['readers outside the company', 'ClaimKeptForAdministrator', 'Un administrateur tranche'],
     ['AC-03', 'SeveralTeamsClaim', 'Plusieurs équipes la revendiquent, un administrateur tranche']
   ] as const)('%s: reads why in place of the button', async (_, obstacle, text) => {
     await mount(gateway([{ ...stock, obstacle }]));

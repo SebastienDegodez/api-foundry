@@ -21,7 +21,8 @@ public sealed class OtherTeamValidationJournalsTest : IDisposable
     private static readonly TeamSpaceId Payments = new("paiements");
     private static readonly TeamSpaceId Checkout = new("checkout");
     private static readonly TeamSpaceId Delivery = new("livraison");
-    private static readonly ClaimValidator Lea = new([Checkout], [Checkout]);
+    private static readonly ClaimValidator Lea = new("Léa", new Memberships([Checkout], [Checkout]));
+    private static readonly ReadersOnceOwned Nobody = new([], Everyone: false);
 
     private readonly string folder = Directory.CreateTempSubdirectory("foundry-other-team-journal-").FullName;
     private readonly List<string> told = [];
@@ -66,7 +67,7 @@ public sealed class OtherTeamValidationJournalsTest : IDisposable
         await first.Claims.ValidateAsync(new ApiAssignmentDecisionId(Guid.NewGuid()), async (claims, token) =>
         {
             (await first.Option.ReadAsync(token)).RequireActive();
-            var answer = OtherTeamClaims.Of(claims, Lea).Validate(claim, Held, [], By("Léa"));
+            var answer = OtherTeamClaims.Of(claims, Lea).Validate(claim, Held, Nobody, By("Léa"));
             others = [Task.Run(() => DecideAsync(second.Option, active: false), Stop), Task.Run(() => ClaimedAsync(second.Claims, Delivery), Stop)];
             cameIn = SpinWait.SpinUntil(() => others.Any(other => other.IsCompleted), TimeSpan.FromMilliseconds(300));
             return answer;
@@ -84,11 +85,12 @@ public sealed class OtherTeamValidationJournalsTest : IDisposable
     {
         var (first, second) = (Replica(mode), Replica(mode));
         var claim = await ClaimedAsync(first.Claims, Payments);
-        Assert.Null(OtherTeamClaims.Of(await first.Claims.ReadAsync(Stop), Lea).ObstacleTo(claim.Wanted, Held, []));
+        var read = await first.Claims.ReadAsync(Stop);
+        Assert.Null(OtherTeamClaims.Of(read, Lea).ObstacleTo(Assert.Single(read.Waiting(Held)), Held, Nobody));
         await ClaimedAsync(second.Claims, Delivery);
 
         var refused = await Assert.ThrowsAsync<ClaimNotTheirsToValidateException>(() => first.Claims.ValidateAsync(new ApiAssignmentDecisionId(Guid.NewGuid()),
-            (claims, _) => Task.FromResult(OtherTeamClaims.Of(claims, Lea).Validate(claim, Held, [], By("Léa"))), Stop));
+            (claims, _) => Task.FromResult(OtherTeamClaims.Of(claims, Lea).Validate(claim, Held, Nobody, By("Léa"))), Stop));
 
         Assert.Equal(ClaimObstacle.SeveralTeamsClaim, refused.Obstacle);
         Assert.Equal(2, (await second.Claims.ReadAsync(Stop)).Waiting(Held).Count);
@@ -118,6 +120,42 @@ public sealed class OtherTeamValidationJournalsTest : IDisposable
             await File.WriteAllTextAsync(file, Line + "\n", Stop);
             Assert.False((await option.ReadAsync(Stop)).IsActive());
         }
+    }
+
+    // Cut anywhere, its end of line alone excepted: what was « disabled » must not read as if nothing had been decided.
+    [Theory]
+    [InlineData(3)]
+    [InlineData(80)]
+    public async Task A_last_line_cut_short_is_refused_and_left_as_it_is(int lost)
+    {
+        var option = Replica("file").Option;
+        await DecideAsync(option, active: false);
+        var file = Path.Combine(folder, ".access", "other-team-validation.jsonl");
+        var whole = await File.ReadAllTextAsync(file, Stop);
+        await File.WriteAllTextAsync(file, whole[..^lost], Stop);
+
+        await Assert.ThrowsAsync<OtherTeamValidationUnreadableException>(() => option.ReadAsync(Stop));
+        await Assert.ThrowsAsync<OtherTeamValidationUnreadableException>(() => DecideAsync(option, active: true));
+
+        Assert.Equal(whole[..^lost], await File.ReadAllTextAsync(file, Stop));
+        Assert.Single(told);
+        await File.WriteAllTextAsync(file, whole[..^1], Stop);
+        Assert.False((await option.ReadAsync(Stop)).IsActive());
+    }
+
+    // The case of a login changes with the provider; the name of somebody else does not stop anyone.
+    [Theory]
+    [InlineData("Claire", ClaimObstacle.ClaimMadeByThemselves)]
+    [InlineData("CLAIRE", ClaimObstacle.ClaimMadeByThemselves)]
+    [InlineData("Léa", null)]
+    public async Task Who_made_the_claim_does_not_validate_it_from_another_space(string person, ClaimObstacle? obstacle)
+    {
+        var claims = Replica("file").Claims;
+        await ClaimedAsync(claims, Payments);
+
+        var read = await claims.ReadAsync(Stop);
+
+        Assert.Equal(obstacle, OtherTeamClaims.Of(read, Lea with { Person = person }).ObstacleTo(Assert.Single(read.Waiting(Held)), Held, Nobody));
     }
 
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
