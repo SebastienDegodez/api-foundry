@@ -52,6 +52,19 @@ public sealed class SameNameBoundariesTests
     }
 
     [Fact]
+    public async Task AValueWithoutAResponseTakesNoName()
+    {
+        var examples = await DesignAsync(
+            new ConstraintExampleDesigner(ExampleLabel.Of(Technique.BoundaryValues), new BoundaryValuesV1()),
+            "/payments",
+            "amount in query",
+            "amount: {type: integer, minimum: 0}",
+            errors: "");
+
+        Assert.Equal(["boundary.values amount 1", "boundary.values amount 0"], examples.Select(example => example.Name()));
+    }
+
+    [Fact]
     public async Task TheNameTellsTheFieldThatVaries()
     {
         var examples = await DesignAsync(
@@ -70,7 +83,8 @@ public sealed class SameNameBoundariesTests
     }
 
     private static async Task<List<Example>> DesignAsync(
-        ConstraintExampleDesigner technique, string path, string parameters, string properties, string schema = Bounded)
+        ConstraintExampleDesigner technique, string path, string parameters, string properties, string schema = Bounded,
+        string errors = "\"400\": {description: invalid}")
     {
         var declared = parameters.Split(", ").Select(parameter => parameter.Split(" in "))
             .Select(parameter => "{name: " + parameter[0] + ", in: " + parameter[1] + ", required: true, schema: " + schema + "}");
@@ -87,9 +101,10 @@ public sealed class SameNameBoundariesTests
                         schema: {type: object, properties: {PROPERTIES}}
                   responses:
                     "201": {description: created}
-                    "400": {description: invalid}
+                    ERRORS
             """.Replace("PATH", path, StringComparison.Ordinal)
             .Replace("PARAMETERS", string.Join(", ", declared), StringComparison.Ordinal)
+            .Replace("ERRORS", errors, StringComparison.Ordinal)
             .Replace("PROPERTIES", properties, StringComparison.Ordinal);
         var contract = await new OpenApiContractReader().ReadAsync(new ContractDocument("payments.yaml", text), TestContext.Current.CancellationToken);
         var resolution = ValueResolution.Of(new Seed("4211"), ExamplesMode.Complete, ValueLanguage.French, new SeededDrawSource());

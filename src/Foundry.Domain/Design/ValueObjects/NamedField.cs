@@ -9,31 +9,32 @@ internal sealed record NamedField(RequestField Field, string Name)
     /// <summary>
     /// These fields in their order, each named so that no two of its examples and of the others' have the same name: the
     /// fields of the body are named first, and the one that comes second is prefixed by its place, <c>path-</c>,
-    /// <c>query-</c> or <c>body-</c>, until its names are free.
+    /// <c>query-</c> or <c>body-</c>, until its names are free. <paramref name="cases"/> gives the cases of the examples a
+    /// field has.
     /// </summary>
     internal static IEnumerable<NamedField> Of(
-        IReadOnlyList<RequestField> fields, IReadOnlySet<string> pathParameters, IDesignAlgorithm algorithm)
+        IReadOnlyList<RequestField> fields, IReadOnlySet<string> pathParameters, Func<RequestField, IEnumerable<string>> cases)
     {
         var taken = new HashSet<string>();
-        NamedField Named(RequestField field, string place) =>
-            new(field, Free(field.Path.Text(), place, [.. algorithm.Values(field.Schema).Select(value => value.CaseName)], taken));
-
-        NamedField[] body = [.. fields.Where(field => field.IsInBody()).Select(field => Named(field, "body-"))];
-        return [
-            .. fields.Where(field => !field.IsInBody())
-                .Select(field => Named(field, pathParameters.Contains(field.Path.Text()) ? "path-" : "query-")),
-            .. body,
-        ];
-    }
-
-    private static string Free(string name, string place, IReadOnlyList<string> cases, HashSet<string> taken)
-    {
-        if (cases.Any(value => taken.Contains(name + " " + value)))
+        var names = new Dictionary<RequestField, string>(ReferenceEqualityComparer.Instance);
+        foreach (var field in fields.OrderBy(field => field.IsInBody() ? 0 : 1))
         {
-            return Free(place + name, place, cases, taken);
+            string[] own = [.. cases(field)];
+            names[field] = Free(field.Path.Text(), Place(field, pathParameters), own, taken);
+            taken.UnionWith(own.Select(value => names[field] + " " + value));
         }
 
-        taken.UnionWith(cases.Select(value => name + " " + value));
-        return name;
+        return fields.Select(field => new NamedField(field, names[field]));
     }
+
+    private static string Place(RequestField field, IReadOnlySet<string> pathParameters) =>
+        (field.IsInBody(), pathParameters.Contains(field.Path.Text())) switch
+        {
+            (true, _) => "body-",
+            (_, true) => "path-",
+            _ => "query-",
+        };
+
+    private static string Free(string name, string place, IReadOnlyList<string> cases, IReadOnlySet<string> taken) =>
+        cases.Any(value => taken.Contains(name + " " + value)) ? Free(place + name, place, cases, taken) : name;
 }

@@ -132,7 +132,11 @@ public sealed partial record ContractOperation(OperationKey Operation, Operation
     internal ValueList<RequestField> Fields() => Specification.Fields();
 
     /// <summary>Its fields, each under the name the examples this algorithm designs for it carry.</summary>
-    internal IEnumerable<NamedField> NamedFields(IDesignAlgorithm algorithm) => NamedField.Of(Fields(), PathParameters(), algorithm);
+    internal IEnumerable<NamedField> NamedFields(IDesignAlgorithm algorithm) =>
+        NamedField.Of(
+            Fields(),
+            PathParameters(),
+            field => algorithm.Values(field.Schema).Where(Specification.Answers).Select(value => value.CaseName));
 
     /// <summary>The scalar fields a call of this operation answered <c>status</c> is read on (E2.16).</summary>
     internal ObservedFields ObservedFields(string status) => Specification.ObservedFields(status);
