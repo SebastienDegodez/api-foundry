@@ -162,7 +162,7 @@ internal static partial class OperationContextWords
 
     private static Phrase Line(string label, Phrase text) => Label("operation.context.line", Label(label), text);
 
-    private static Phrase OwnerText(ApiOwner owner)
+    internal static Phrase OwnerText(ApiOwner owner)
     {
         if (owner.IsUnknown())
         {
@@ -233,6 +233,9 @@ internal static partial class OperationContextWords
         (null, { } upper) => [Label(key + ".atMost", Whole(upper))],
         _ => [],
     };
+
+    /// <summary>A count, grouped as the language groups it: « 40 000 ».</summary>
+    internal static Phrase Count(int count) => NumberText(Whole(count));
 
     /// <summary>A number of the contract as the person reads it (« 99 999 999 », « 0,01 »); written otherwise (« 1e3 »), as the contract writes it.</summary>
     private static Phrase NumberText(string written)

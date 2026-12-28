@@ -11,7 +11,7 @@ public sealed class ReadApiGuideUseCase(IKeptCatalogueGateway catalogue, IKeptAp
     public async Task<ApiGuideViewModel> HandleAsync(ReadApiGuideQuery query, CancellationToken cancellationToken)
     {
         var owner = await GuideReaders.OwnerForAsync(catalogue, authorization, query.Api, cancellationToken);
-        var guide = (await guides.OfAsync(query.Api, cancellationToken)).Named(query.Guide) ?? throw new ApiGuideNotFoundException(query.Api, query.Guide);
+        var guide = (await guides.OfAsync(query.Api, cancellationToken)).Called(query.Guide) ?? throw new ApiGuideNotFoundException(query.Api, query.Guide);
         return new ApiGuideViewModel(owner, GuideOutlineViewModel.Of(guide), guide.Text.Written);
     }
 }

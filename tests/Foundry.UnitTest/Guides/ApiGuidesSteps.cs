@@ -206,12 +206,4 @@ public sealed class ApiGuidesSteps : IDisposable
 
     private static CatalogueEntry Entry(string api, string version, ApiOwner owner) =>
         new(new ServedApi(ApiIdentity.Of(api, version), ApiProtocol.Rest), new ApiImport(owner, new ImportDate(null)));
-
-    /// <summary>The catalogue of the last pass, with the APIs their team made private.</summary>
-    private sealed class HidingCatalogue(IKeptCatalogueGateway kept, PrivateApis hidden) : IKeptCatalogueGateway
-    {
-        public Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) => kept.ReadAsync(cancellationToken);
-
-        public Task<PrivateApis> PrivateApisAsync(CancellationToken cancellationToken) => Task.FromResult(hidden);
-    }
 }

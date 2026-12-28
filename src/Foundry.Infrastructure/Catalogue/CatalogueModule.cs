@@ -386,6 +386,8 @@ public static class CatalogueModule
         // EP-002-S02: the context of an API for an agent, and the index of the catalogue that points to each one.
         services.TryAddSingleton<WriteApiContextUseCase>();
         services.TryAddSingleton<WriteChangesContextUseCase>();
+        services.TryAddSingleton<WriteGuidesContextUseCase>();
+        services.TryAddSingleton<WriteGuideContextUseCase>();
         services.TryAddSingleton<WriteCatalogueIndexUseCase>();
         services.TryAddSingleton<ReadProposedContractUseCase>();
         // EP-004-S02: the contract in force served to a typed client's generator, its only server the mock of the API as the

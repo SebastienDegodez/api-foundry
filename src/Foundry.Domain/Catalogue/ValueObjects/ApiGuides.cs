@@ -19,6 +19,9 @@ public sealed record ApiGuides(ValueList<ApiGuide> Guides, GuidesLeftOut LeftOut
     /// <summary>The guide of that file; none when the API has none.</summary>
     public ApiGuide? Named(string file) => Guides.FirstOrDefault(guide => guide.File.Name == file);
 
+    /// <summary>The guide a reader asks for by its file or, case ignored, by its title, the first of that title; none when the API has none.</summary>
+    public ApiGuide? Called(string name) => Named(name) ?? Guides.FirstOrDefault(guide => string.Equals(guide.Title, name, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>
     /// The files of this folder to read again: the guides among the first <see cref="Most"/>, unless they are kept already or known to
     /// be too long.
