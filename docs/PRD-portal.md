@@ -124,7 +124,7 @@ D'où viennent les données du catalogue, comment elles sont calculées et rafra
 | ID | Exigence |
 |---|---|
 | P1.1 | Le catalogue liste les API visibles par l'utilisateur, filtrables par « Toutes », « Mes API », « Sans propriétaire », protocole, état (écarts, sans contrat, contrat proposé) |
-| P1.2 | Chaque API montre son équipe (ou « Sans propriétaire », sans rien d'autre que son nom, sa version, son protocole et sa date d'import), sa version, ses écarts contrat / trafic (cassants et non cassants, par exemple « 0 écart contrat / trafic », ou « pas de trafic observé »), le nombre d'exemples vérifiés et le résumé de l'audit (nombre d'erreurs et d'avertissements, le détail reste à l'équipe propriétaire), chacun daté |
+| P1.2 | La carte d'une API montre son nom, son protocole, sa description, son équipe et sa version ; sa seule alerte est « changement cassant ». Le reste se lit à la demande, sur la page de l'API où chaque fait est daté, et côte à côte sous « Qualité » : ses écarts contrat / trafic (cassants et non cassants, par exemple « 0 écart contrat / trafic », ou « pas de trafic observé »), le nombre d'exemples vérifiés et le résumé de l'audit (nombre d'erreurs et d'avertissements, le détail reste à l'équipe propriétaire). Une API « Sans propriétaire » ne montre rien d'autre que son nom, sa version, son protocole et sa date d'import |
 | P1.3 | Une page d'opération montre champs, types, règles métier portées par le contrat, et pour chaque champ des comptes tirés du trafic de recette (nombre d'appels où il apparaît), jamais de valeur brute |
 | P1.4 | La page montre les exemples vérifiés, nominaux et d'erreur, avec la technique qui les a produits, la provenance des valeurs et qui les a relus |
 | P1.5 | La page donne l'adresse du mock Microcks de l'API ; un essai depuis la page vise le mock par défaut |
@@ -338,7 +338,7 @@ Par transition : A : la régénération donne le diff exact, la compilation la l
 
 ### Catalogue
 
-Chaque API avec son équipe, sa version, ses écarts contrat / trafic (par exemple « 0 écart contrat / trafic » et sa date), ses exemples vérifiés et le résumé de son audit ; à droite, les changements récents et les comptes du catalogue. Couvre P1.1, P1.2, P1.7.
+Une carte par API : son nom, son protocole, sa description, son équipe et sa version, avec une seule alerte, « changement cassant ». Aucun indicateur : les écarts, les exemples et l'audit se lisent sur la page de l'API et sous « Qualité », les changements récents sous « Changements ». Les filtres par protocole et par état s'ouvrent à la demande. Couvre P1.1, P1.2, P1.7.
 
 <img src="portal/maquettes/portal-catalogue.png" alt="Maquette du catalogue des API" width="880">
 
