@@ -7,7 +7,7 @@ using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Access;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 using Foundry.Infrastructure.Security;
 using Foundry.UnitTest.ApiChanges;
 using Reqnroll;

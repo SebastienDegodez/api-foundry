@@ -13,7 +13,7 @@ using System.Text.Json;
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.JsonTrees;
+using Foundry.Toolkit.JsonTrees;
 using Foundry.Infrastructure.Microcks;
 using Foundry.UnitTest.Authorization;
 using Reqnroll;

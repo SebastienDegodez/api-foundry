@@ -1,4 +1,4 @@
-using Foundry.Infrastructure.Settings;
+using Foundry.Toolkit.Settings;
 using Foundry.Infrastructure.Stores;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;

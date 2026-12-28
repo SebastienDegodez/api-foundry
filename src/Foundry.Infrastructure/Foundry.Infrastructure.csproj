@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="../Foundry.Application/Foundry.Application.csproj" />
     <ProjectReference Include="../Foundry.SharedKernel.Events/Foundry.SharedKernel.Events.csproj" />
+    <ProjectReference Include="../Foundry.Toolkit/Foundry.Toolkit.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Reads OpenAPI as a YAML node tree that keeps lines (docs/architecture/aot-dependencies.md: Native AOT without warning). -->
@@ -79,15 +80,4 @@
       <EmbeddedResource Include="@(MigrationFixes)" LogicalName="migration/fixes/%(Filename)%(Extension)" Type="Non-Resx" WithCulture="false" />
     </ItemGroup>
   </Target>
-  <!-- The message files of the host and of the command line, embedded under i18n/. -->
-  <ItemGroup>
-    <EmbeddedResource Include="Resources/i18n/messages.properties"
-                      LogicalName="i18n/messages.properties" />
-    <EmbeddedResource Include="Resources/i18n/messages_fr.properties"
-                      LogicalName="i18n/messages_fr.properties" />
-    <EmbeddedResource Include="Resources/i18n/cli-messages.properties"
-                      LogicalName="i18n/cli-messages.properties" />
-    <EmbeddedResource Include="Resources/i18n/cli-messages_fr.properties"
-                      LogicalName="i18n/cli-messages_fr.properties" />
-  </ItemGroup>
 </Project>

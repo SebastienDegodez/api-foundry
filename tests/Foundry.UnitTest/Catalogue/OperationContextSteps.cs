@@ -22,13 +22,14 @@ using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.Authorization;
 using Reqnroll;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Foundry.Infrastructure.Messages;
 
 namespace Foundry.UnitTest.Catalogue;
 

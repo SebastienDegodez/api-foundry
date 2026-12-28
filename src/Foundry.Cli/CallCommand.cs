@@ -2,8 +2,7 @@ using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
-using Foundry.Infrastructure.FoundryInstances;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 
@@ -19,7 +18,7 @@ namespace Foundry.Cli;
 /// (<see cref="ExitCode.CallUsage"/>, <see cref="ExitCode.CallDeclaredError"/>, <see cref="ExitCode.CallUnexpected"/>).
 /// Without an operation, <see cref="OperationsCommand"/> answers.
 /// </summary>
-internal sealed class CallCommand(TextWriter output, TextWriter errors, CliEnvironment environment, CommandFiles files, CommandModel model, ArgumentScan scan) : ICommandRun
+internal sealed class CallCommand(TextWriter output, TextWriter errors, CliEnvironment environment, CommandModel model, ArgumentScan scan) : ICommandRun
 {
     public MessageBundle Messages { get; } = MessageBundle.ForCommandLine(environment.Language(null));
 
@@ -59,7 +58,7 @@ internal sealed class CallCommand(TextWriter output, TextWriter errors, CliEnvir
 
     private async Task<(int Code, CallReport Report)> OnMockAsync(CallOperationQuery query, CancellationToken cancellation)
     {
-        using var foundry = FoundryConnection.Connected(environment, model, scan, files);
+        using var foundry = FoundryConnection.Connected(environment, model, scan);
         var called = await CatalogueModule.Calling(foundry).HandleAsync(query, cancellation);
         return (CodeOf(called), CallReport.Of(query, called));
     }
@@ -68,7 +67,7 @@ internal sealed class CallCommand(TextWriter output, TextWriter errors, CliEnvir
     private async Task<(int Code, CallReport Report)> OnRecetteAsync(CallOperationQuery query, CancellationToken cancellation)
     {
         var offered = RecetteSecrets.Offered(environment, query.Api);
-        using var foundry = FoundryConnection.Secured(environment, model, scan, files);
+        using var foundry = FoundryConnection.Secured(environment, model, scan);
         try
         {
             var called = await CatalogueModule.CallingRecette(foundry).HandleAsync(new CallRecetteOperationQuery(query, offered, scan.Flag(model.CallAllowWrite)), cancellation);

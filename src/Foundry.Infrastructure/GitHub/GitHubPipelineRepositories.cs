@@ -3,7 +3,6 @@ using Foundry.Application.Access;
 using Foundry.Domain.Access;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Forges;
-using Foundry.Infrastructure.JsonTrees;
 
 namespace Foundry.Infrastructure.GitHub;
 

@@ -1,5 +1,6 @@
 using Foundry.Application.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Infrastructure.Messages;
 

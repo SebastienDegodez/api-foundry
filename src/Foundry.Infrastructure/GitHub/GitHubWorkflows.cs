@@ -1,5 +1,5 @@
 using Foundry.Infrastructure.Forges;
-using Foundry.Infrastructure.Settings;
+using Foundry.Toolkit.Settings;
 using Microsoft.Extensions.Configuration;
 
 namespace Foundry.Infrastructure.GitHub;

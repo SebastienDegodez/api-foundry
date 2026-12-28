@@ -1,6 +1,6 @@
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Infrastructure.ContractAudits;
 

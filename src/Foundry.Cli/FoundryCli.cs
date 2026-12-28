@@ -1,8 +1,7 @@
 using System.CommandLine;
 using System.CommandLine.Parsing;
 using System.Reflection;
-using Foundry.Infrastructure.FoundryInstances;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 
@@ -80,18 +79,18 @@ internal static class FoundryCli
         : command == model.Audit ? new AuditCommand(output, environment, workingDirectory, model, scan)
         : command == model.Score ? new ScoreCommand(output, environment, workingDirectory, model, scan)
         : command == model.Traffic ? new TrafficCommand(output, environment, files, model, scan)
-        : command == model.Divergences ? new DivergencesCommand(output, environment, files, model, scan)
+        : command == model.Divergences ? new DivergencesCommand(output, environment, model, scan)
         : command == model.Workflows ? new WorkflowsCommand(output, environment, files, model, scan)
-        : command == model.Correction ? new CorrectionCommand(output, environment, files, model, scan)
-        : command == model.PullRequest ? new PullRequestCommand(output, environment, files, model, scan)
-        : command == model.ClientGenerate && scan.Flag(model.ClientProject) && scan.Value(model.ClientContract) is null ? new ClientProjectCommand(output, environment, files, model, scan, workingDirectory)
-        : command == model.ClientGenerate ? new ClientGenerateCommand(output, environment, files, model, scan, workingDirectory)
-        : command == model.Apis ? new ApisCommand(output, errors, environment, files, model, scan)
-        : command == model.Call && scan.Flag(model.CallSchema) ? new OperationSchemaCommand(output, environment, files, model, scan)
-        : command == model.Call && scan.Arguments.Count == 1 ? new OperationsCommand(output, errors, environment, files, model, scan)
-        : command == model.Call ? new CallCommand(output, errors, environment, files, model, scan)
+        : command == model.Correction ? new CorrectionCommand(output, environment, model, scan)
+        : command == model.PullRequest ? new PullRequestCommand(output, environment, model, scan)
+        : command == model.ClientGenerate && scan.Flag(model.ClientProject) && scan.Value(model.ClientContract) is null ? new ClientProjectCommand(output, environment, model, scan, workingDirectory)
+        : command == model.ClientGenerate ? new ClientGenerateCommand(output, environment, model, scan, workingDirectory)
+        : command == model.Apis ? new ApisCommand(output, errors, environment, model, scan)
+        : command == model.Call && scan.Flag(model.CallSchema) ? new OperationSchemaCommand(output, environment, model, scan)
+        : command == model.Call && scan.Arguments.Count == 1 ? new OperationsCommand(output, errors, environment, model, scan)
+        : command == model.Call ? new CallCommand(output, errors, environment, model, scan)
         : command == model.AgentDoc ? new AgentDocCommand(output, errors, environment, files, model, scan)
-        : command == model.Migrate ? new MigrateCommand(new MigrateCommand.Outputs(output, errors, files), environment, model, scan, workingDirectory)
+        : command == model.Migrate ? new MigrateCommand(new MigrateCommand.Outputs(output, errors), environment, model, scan, workingDirectory)
         : new ReviewCommand(output, environment, files, model, scan);
 
     /// <summary>The usage help of a command, in the language of <c>LANG</c>, the system's.</summary>

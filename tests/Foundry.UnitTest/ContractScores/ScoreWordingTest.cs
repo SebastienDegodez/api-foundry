@@ -1,7 +1,7 @@
 using Foundry.Domain.ContractScores;
 using Foundry.Domain.ContractScores.Grid;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.UnitTest.ContractScores;
 

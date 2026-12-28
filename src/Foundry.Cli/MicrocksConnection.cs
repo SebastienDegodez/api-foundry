@@ -1,6 +1,5 @@
 using Foundry.Application.Design;
 using Foundry.Infrastructure.Design;
-using Foundry.Infrastructure.Microcks;
 
 namespace Foundry.Cli;
 

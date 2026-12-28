@@ -19,7 +19,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 using Foundry.Infrastructure.Proposal;
 using Foundry.UnitTest.ContractCorrection;
 using Foundry.UnitTest.ContractFromTraffic;

@@ -1,10 +1,10 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Foundry.Api.Catalogue;
 using Foundry.Api.Shared;
 using Foundry.Application.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Messages;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 
 namespace Foundry.IntegrationTest.Api;
 

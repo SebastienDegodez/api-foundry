@@ -1,7 +1,7 @@
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
-using Foundry.Infrastructure.FoundryInstances;
+using Foundry.Toolkit.FoundryInstances;
 
 namespace Foundry.UnitTest.ClientGeneration;
 
@@ -112,7 +112,7 @@ public sealed class SdkReleaseFolderTests : IDisposable
     [InlineData("https://person:secret@acme.example/foundry(1)", "https://acme.example/foundry%281%29/#changes/Order%20API%2F2")]
     public void The_page_of_the_changes_of_an_API_holds_no_credential(string address, string page)
     {
-        using var foundry = FoundryInstance.At(address, null, null, "fr", new CommandFiles(folder));
+        using var foundry = FoundryInstance.At(address, null, null, "fr");
 
         Assert.Equal(page, foundry.ChangesPageOf("Order API/2"));
     }

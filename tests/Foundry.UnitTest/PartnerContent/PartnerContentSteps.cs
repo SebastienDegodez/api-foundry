@@ -11,6 +11,7 @@ using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Security;
 using Foundry.Infrastructure.TeamContext;
+using Foundry.Toolkit.Messages;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.PartnerChanges;

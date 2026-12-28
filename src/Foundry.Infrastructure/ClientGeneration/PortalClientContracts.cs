@@ -2,8 +2,8 @@ using Foundry.Application.ClientGeneration;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.FoundryInstances;
-using Foundry.Infrastructure.JsonTrees;
+using Foundry.Toolkit.FoundryInstances;
+using Foundry.Toolkit.JsonTrees;
 
 namespace Foundry.Infrastructure.ClientGeneration;
 

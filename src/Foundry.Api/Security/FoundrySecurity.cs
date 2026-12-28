@@ -6,7 +6,7 @@ using Foundry.Domain.Catalogue;
 using Foundry.Infrastructure.Access;
 using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.Security;
-using Foundry.Infrastructure.Settings;
+using Foundry.Toolkit.Settings;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;

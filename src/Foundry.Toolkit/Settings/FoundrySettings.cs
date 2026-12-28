@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using Microsoft.Extensions.Configuration;
 
-namespace Foundry.Infrastructure.Settings;
+namespace Foundry.Toolkit.Settings;
 
 /// <summary>
 /// Reads a setting (<c>foundry.otlp.http.port</c>) from the configuration: under its own key, its dots read as sections

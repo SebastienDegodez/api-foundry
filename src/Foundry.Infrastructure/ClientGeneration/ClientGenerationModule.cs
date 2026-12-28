@@ -17,9 +17,9 @@ using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.DomainEvents;
 using Foundry.Infrastructure.Forges;
 using Foundry.Application.TeamSpace.Published;
-using Foundry.Infrastructure.FoundryInstances;
+using Foundry.Toolkit.FoundryInstances;
 using Foundry.Infrastructure.GitHub;
-using Foundry.Infrastructure.Settings;
+using Foundry.Toolkit.Settings;
 using Foundry.Infrastructure.Stores;
 using Foundry.SharedKernel.Events;
 using Microsoft.Extensions.Configuration;
@@ -194,6 +194,9 @@ public static class ClientGenerationModule
 
     private static PlanApiClientUseCase Planning(IClientContractsGateway contracts, IClientGeneratorGateway kiota, string repository) =>
         new(new PinnedKiota(), kiota, contracts, new KiotaLockFiles(repository), new GoModFile(repository));
+
+    /// <summary>The first place of <paramref name="path"/>, from <paramref name="repository"/>, that is a link, even one to nothing: a file would be written where it leads.</summary>
+    public static string? LinkIn(string repository, string path) => KiotaClients.LinkIn(repository, path);
 
     /// <summary>Has this Kiota write the client of the plan in the repository at <paramref name="repository"/>.</summary>
     public static Task GenerateAsync(ApiClientPlanViewModel plan, IClientGeneratorGateway kiota, string repository, CancellationToken cancellationToken) =>

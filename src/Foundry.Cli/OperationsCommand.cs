@@ -1,8 +1,7 @@
 using Foundry.Application.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
-using Foundry.Infrastructure.FoundryInstances;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 
@@ -13,7 +12,7 @@ namespace Foundry.Cli;
 /// <see cref="ExitCode.CallUsage"/> for an API it does not call or a target that does not exist, <see cref="ExitCode.CallUnexpected"/> without an answer of the
 /// instance.
 /// </summary>
-internal sealed class OperationsCommand(TextWriter output, TextWriter errors, CliEnvironment environment, CommandFiles files, CommandModel model, ArgumentScan scan) : ICommandRun
+internal sealed class OperationsCommand(TextWriter output, TextWriter errors, CliEnvironment environment, CommandModel model, ArgumentScan scan) : ICommandRun
 {
     public MessageBundle Messages { get; } = MessageBundle.ForCommandLine(environment.Language(null));
 
@@ -35,7 +34,7 @@ internal sealed class OperationsCommand(TextWriter output, TextWriter errors, Cl
         try
         {
             CallTargetOption.Of(scan.Value(model.CallTarget));
-            using var foundry = FoundryConnection.Connected(environment, model, scan, files);
+            using var foundry = FoundryConnection.Connected(environment, model, scan);
             var listed = await CatalogueModule.ListingOperations(foundry).HandleAsync(new ListCallableOperationsQuery(new ApiName(api)), cancellation);
             return (ExitCode.Valid, OperationListReport.Of(api, listed));
         }

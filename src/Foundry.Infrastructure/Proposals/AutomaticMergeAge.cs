@@ -1,5 +1,5 @@
 using Foundry.Application.Shared;
-using Foundry.Infrastructure.Settings;
+using Foundry.Toolkit.Settings;
 using Microsoft.Extensions.Configuration;
 
 namespace Foundry.Infrastructure.Proposals;

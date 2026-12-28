@@ -1,7 +1,7 @@
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.FoundryInstances;
+using Foundry.Toolkit.FoundryInstances;
 
 namespace Foundry.Infrastructure.Catalogue;
 

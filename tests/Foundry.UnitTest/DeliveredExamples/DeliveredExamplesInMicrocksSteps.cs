@@ -9,7 +9,7 @@ using Foundry.Application.Proposal;
 using Foundry.Application.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 using Foundry.UnitTest.Authorization;
 using Reqnroll;
 

@@ -83,6 +83,7 @@ Vocabulary: Context Map (Evans, Vernon IDDD ch. 3).
 
 - Limit: with **a single assembly**, `internal` does not isolate one context from another. Only the namespace-based architecture tests (rule 8) guarantee it. One assembly per context would give compiler-enforced protection.
 - The public class that implements a Published query, in the upstream context's Application (e.g. `TrafficObservations`, `TeamSpaceSettings`), is public, not a `*UseCase`, has no entry point, and is registered with `TryAdd` by every module that needs it (the first registration wins).
+- What an adapter and an entry point both use, and no port describes, is in `Foundry.Toolkit`, public: the messages (`MessageBundle`), the settings (`FoundrySettings`), lenient JSON (`JsonTree`), the client of a Foundry instance (`FoundryInstance`). It holds no port, no adapter of a port and no business rule. What a single entry point uses stays in that entry point (`CommandFiles` in Cli, `HarUploadLimits` in Api).
 - Wiring in the Host: one `Add<Context>Module()` method per context.
 
 ## 8. Executable guardrails
@@ -99,7 +100,8 @@ Rules to maintain:
 - no Infrastructure adapter depends on a `*UseCase`, except composition roots (e.g. `ProposalModule`);
 - adapters reach another context only through its `Published` namespace (or `Shared`): the rule denies by default, every folder of `Foundry.Infrastructure` is mapped to a context or listed as technical (a new unlisted folder fails), a type of a technical folder takes its context from the Application ports it implements, and only the static classes of `IServiceCollection` extension methods (the composition roots) are exempt, whatever their name;
 - no use case in `Shared`;
-- `Foundry.Infrastructure` exposes only its modules (a static class named `*Module` with an `Add*Module` `IServiceCollection` extension method); every other type, nested ones included, is `internal`, no folder is exempt. The public types that remain are a measured known-gaps list that only shrinks;
+- `Foundry.Infrastructure` exposes only its modules (a static class named `*Module` with an `Add*Module` `IServiceCollection` extension method); every other type, nested ones included, is `internal`, no folder is exempt, no known gap;
+- `Foundry.Toolkit` uses no context of the domain, no other layer and no framework but the configuration abstractions (§7);
 - Application catches only exceptions of its own feature, of `Shared`, of the domain and of `System` (the exception handlers and the type tests of a `when` filter are read from the IL); Infrastructure is exempt, it is where another context's failure is translated;
 - `Published` depends only on the domain and itself, and contains no `*UseCase` and no domain entity; a published event implements `IDomainEvent` of `Foundry.SharedKernel.Events` (that interface alone: never the publisher), the one kernel besides the domain's it may reference;
 - a command handler (any public method of a use case taking one `*Command`) returns nothing (`void` or `Task`), and its command carries an identifier (`Guid` or a `*Id`; in the TeamSpace context `TeamSpaceId` is that identifier, §6). The architecture test counts `TeamSpaceId` only for a command whose namespace is `Foundry.Application.TeamSpace` or below; in every other context the team space alone does not count;

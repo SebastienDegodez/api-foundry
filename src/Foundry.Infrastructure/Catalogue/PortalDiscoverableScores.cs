@@ -1,8 +1,8 @@
 using System.Globalization;
 using Foundry.Application.Catalogue;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.FoundryInstances;
-using Foundry.Infrastructure.JsonTrees;
+using Foundry.Toolkit.FoundryInstances;
+using Foundry.Toolkit.JsonTrees;
 
 namespace Foundry.Infrastructure.Catalogue;
 

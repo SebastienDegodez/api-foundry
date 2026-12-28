@@ -1,8 +1,8 @@
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.FoundryInstances;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.FoundryInstances;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 

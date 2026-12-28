@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.JsonTrees;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.JsonTrees;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 

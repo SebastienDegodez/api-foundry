@@ -1,7 +1,7 @@
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Proposal;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Api.TeamSpace;
 

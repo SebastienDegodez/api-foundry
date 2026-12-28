@@ -6,9 +6,9 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.Messages;
 using Foundry.UnitTest.Authorization;
-using Foundry.UnitTest.PartnerChanges;
 using Foundry.UnitTest.Catalogue;
 using Foundry.UnitTest.ClientGeneration;
+using Foundry.UnitTest.PartnerChanges;
 
 namespace Foundry.UnitTest.PartnerOpenings;
 

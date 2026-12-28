@@ -1,4 +1,4 @@
-namespace Foundry.Infrastructure.Messages;
+namespace Foundry.Toolkit.Messages;
 
 /// <summary>A message the bundle does not have, where the command line cannot do without it.</summary>
 public sealed class MissingMessageException : Exception

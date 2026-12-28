@@ -51,6 +51,7 @@ internal static class HttpApi
         services.AddAiModule(configuration);
         services.AddHostedService(provider => new AiStartCheckService(AiModule.StartCheckOf(provider)));
         services.AddAiUseCases();
+        services.TryAddSingleton(_ => HarUploadLimits.From(configuration));
         services.AddSingleton<HarImports>();
         services.AddSingleton<ContractAppraisals>();
         // EP-014-S02: after the other compositions, so an adapter they register first wins (TryAdd).

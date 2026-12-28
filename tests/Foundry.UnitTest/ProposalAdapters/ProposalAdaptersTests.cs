@@ -3,6 +3,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.TeamContext;
+using Foundry.Toolkit.Messages;
 using Foundry.UnitTest.TeamContext;
 
 namespace Foundry.UnitTest.ProposalAdapters;

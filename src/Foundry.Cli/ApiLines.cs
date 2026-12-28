@@ -1,6 +1,6 @@
 using System.Globalization;
 using Foundry.Application.Catalogue;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 

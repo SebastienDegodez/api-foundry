@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace Foundry.Infrastructure.Messages;
+namespace Foundry.Toolkit.Messages;
 
 /// <summary>Reads a <c>.properties</c> file: <c>key=value</c> lines, comments, continuation lines and escapes.</summary>
 internal static class PropertiesFile

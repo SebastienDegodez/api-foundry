@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 
-namespace Foundry.Infrastructure.JsonTrees;
+namespace Foundry.Toolkit.JsonTrees;
 
 /// <summary>
 /// A JSON answer of Microcks or of a Foundry instance, read as a lenient tree: a missing or mistyped field is empty, never an error; an empty body

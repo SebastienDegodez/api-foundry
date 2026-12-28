@@ -1,6 +1,6 @@
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 

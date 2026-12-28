@@ -1,6 +1,5 @@
-using Foundry.Infrastructure.FoundryInstances;
-using Foundry.Infrastructure.JsonTrees;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.JsonTrees;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 
@@ -10,7 +9,7 @@ namespace Foundry.Cli;
 /// Exits <c>2</c> when a divergence is listed, so that a pipeline stops on it, <c>1</c> when none is but a contract could not
 /// be reached (nothing was compared for it), <c>0</c> otherwise: an API that diverges nowhere, or is not observed, has nothing listed.
 /// </summary>
-internal sealed class DivergencesCommand(TextWriter output, CliEnvironment environment, CommandFiles files, CommandModel model, ArgumentScan scan) : ICommandRun
+internal sealed class DivergencesCommand(TextWriter output, CliEnvironment environment, CommandModel model, ArgumentScan scan) : ICommandRun
 {
     public MessageBundle Messages { get; private set; } = MessageBundle.ForCommandLine(environment.Language(null));
 
@@ -19,7 +18,7 @@ internal sealed class DivergencesCommand(TextWriter output, CliEnvironment envir
         var language = environment.Language(scan.Value(model.Language));
         Messages = MessageBundle.ForCommandLine(language);
         var filter = ApiFilter.Of(scan.Value(model.Api));
-        using var foundry = FoundryConnection.Of(environment, model, scan, language, files);
+        using var foundry = FoundryConnection.Of(environment, model, scan, language);
         var list = await foundry.DivergencesAsync(cancellation);
         var divergences = list.Path("apis").Elements().Where(filter.Admits).ToList().Sum(Print);
         list.Path("unreached").Elements().ToList().ForEach(unreached => Line(Messages.Text("divergences.unreached", unreached.AsText())));

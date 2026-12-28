@@ -1,5 +1,5 @@
-using Foundry.Infrastructure.FoundryInstances;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.FoundryInstances;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 
@@ -24,13 +24,13 @@ internal sealed class WorkflowsCommand(TextWriter output, CliEnvironment environ
         {
             throw new UsageRefusedException("usage.workflows");
         }
-        using var foundry = FoundryConnection.Of(environment, model, scan, language, files);
+        using var foundry = FoundryConnection.Of(environment, model, scan, language);
         return fromTraffic ? await FromTrafficAsync(foundry, cancellation) : await ExamplesAsync(foundry, arazzo!, cancellation);
     }
 
     private async Task<int> FromTrafficAsync(FoundryInstance foundry, CancellationToken cancellation)
     {
-        var contract = scan.Value(model.WorkflowContract)!;
+        var contract = files.Sent(scan.Value(model.WorkflowContract)!);
         var header = scan.Value(model.Header);
         var preview = await foundry.TrafficWorkflowsAsync(contract, header, cancellation);
         preview.Path("workflows").Path("workflows").Elements().ToList().ForEach(found => Line(Messages.Text(
@@ -64,7 +64,7 @@ internal sealed class WorkflowsCommand(TextWriter output, CliEnvironment environ
 
     private async Task<int> ExamplesAsync(FoundryInstance foundry, string arazzo, CancellationToken cancellation)
     {
-        var answer = await foundry.ArazzoExamplesAsync(scan.Value(model.WorkflowContract)!, arazzo, cancellation);
+        var answer = await foundry.ArazzoExamplesAsync(files.Sent(scan.Value(model.WorkflowContract)!), files.Sent(arazzo), cancellation);
         answer.Path("examples").Path("workflows").Elements().ToList().ForEach(workflow =>
         {
             Line(Messages.Text("arazzo.workflow", workflow.Path("workflowId").AsText()));

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace Foundry.Infrastructure.Messages;
+namespace Foundry.Toolkit.Messages;
 
 /// <summary>
 /// The <c>MessageFormat</c> subset of the message files: <c>{n}</c>, <c>{n,number,#}</c>,

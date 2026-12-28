@@ -1,26 +1,21 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using Foundry.Infrastructure.ContractAudits;
-using Foundry.Infrastructure.FoundryInstances;
-using Foundry.Infrastructure.JsonTrees;
-using Foundry.Infrastructure.Messages;
-using Foundry.Infrastructure.Microcks;
+using Foundry.Toolkit.Addresses;
+using Foundry.Toolkit.FoundryInstances;
+using Foundry.Toolkit.JsonTrees;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.UnitTest.FoundryInstances;
 
 /// <summary>The HTTP client of a Foundry instance, against a loopback listener that records what it receives.</summary>
-public sealed class FoundryInstanceTests : IDisposable
+public sealed class FoundryInstanceTests
 {
-    private readonly string work = Directory.CreateTempSubdirectory("foundry-instance-").FullName;
-
-    public void Dispose() => Directory.Delete(work, true);
-
     [Fact]
     public void A_request_carries_the_language_the_token_and_the_team_space_and_encodes_the_proposal()
     {
         using var server = new Recorder(200, "{\"status\":\"OPEN\"}");
-        using var instance = FoundryInstance.At(server.Address, "tok", "team a", "fr", new CommandFiles(work));
+        using var instance = FoundryInstance.At(server.Address, "tok", "team a", "fr");
 
         var proposal = instance.Proposal("p 1/é");
 
@@ -36,7 +31,7 @@ public sealed class FoundryInstanceTests : IDisposable
     public async Task The_async_request_carries_the_language_the_token_and_the_team_space_and_encodes_the_proposal()
     {
         using var server = new Recorder(200, "{\"status\":\"OPEN\"}");
-        using var instance = FoundryInstance.At(server.Address, "tok", "team a", "fr", new CommandFiles(work));
+        using var instance = FoundryInstance.At(server.Address, "tok", "team a", "fr");
 
         var proposal = await instance.ProposalAsync("p 1/é", CancellationToken.None);
 
@@ -52,7 +47,7 @@ public sealed class FoundryInstanceTests : IDisposable
     public async Task An_async_decision_is_posted_as_a_json_object()
     {
         using var server = new Recorder(200, "{}");
-        using var instance = FoundryInstance.At(server.Address, null, null, "en", new CommandFiles(work));
+        using var instance = FoundryInstance.At(server.Address, null, null, "en");
 
         await instance.DecideAsync("p-1", "accept", [new("item", "3"), new("note", "ok \"é\"")], CancellationToken.None);
 
@@ -65,7 +60,7 @@ public sealed class FoundryInstanceTests : IDisposable
     public async Task An_async_refusal_is_a_FoundryRefusedException_with_its_reason()
     {
         using var server = new Recorder(409, "{\"reason\":\"closed\",\"detail\":\"done\"}");
-        using var instance = FoundryInstance.At(server.Address, null, null, "en", new CommandFiles(work));
+        using var instance = FoundryInstance.At(server.Address, null, null, "en");
 
         var refused = await Assert.ThrowsAsync<FoundryRefusedException>(() => instance.ApproveAsync("p-1", CancellationToken.None));
 
@@ -76,7 +71,7 @@ public sealed class FoundryInstanceTests : IDisposable
     public void A_decision_is_posted_as_a_json_object()
     {
         using var server = new Recorder(200, "{}");
-        using var instance = FoundryInstance.At(server.Address, null, null, "en", new CommandFiles(work));
+        using var instance = FoundryInstance.At(server.Address, null, null, "en");
 
         instance.Decide("p-1", "accept", [new("item", "3"), new("note", "ok \"é\"")]);
 
@@ -90,11 +85,10 @@ public sealed class FoundryInstanceTests : IDisposable
     [Fact]
     public void A_workflow_request_is_a_multipart_body_with_the_contract_file()
     {
-        File.WriteAllText(Path.Combine(work, "pets.yaml"), "openapi: 3.0.0");
         using var server = new Recorder(200, "{}");
-        using var instance = FoundryInstance.At(server.Address, null, null, "en", new CommandFiles(work));
+        using var instance = FoundryInstance.At(server.Address, null, null, "en");
 
-        instance.TrafficWorkflows("pets.yaml", "X-Trace");
+        instance.TrafficWorkflows(Pets, "X-Trace");
 
         var seen = server.Seen.Single();
         Assert.StartsWith("multipart/form-data; boundary=", seen.Headers["Content-Type"], StringComparison.Ordinal);
@@ -108,7 +102,7 @@ public sealed class FoundryInstanceTests : IDisposable
     public void An_answer_outside_2xx_is_a_refusal_with_the_reason_and_the_detail_of_its_problem()
     {
         using var server = new Recorder(409, "{\"title\":\"Conflict\",\"status\":409,\"detail\":\"Déjà approuvée\",\"reason\":\"ProposalAlreadyApproved\",\"parameters\":[\"p-1\"]}");
-        using var instance = FoundryInstance.At(server.Address, null, null, "fr", new CommandFiles(work));
+        using var instance = FoundryInstance.At(server.Address, null, null, "fr");
 
         var refusal = Assert.Throws<FoundryRefusedException>(() => instance.Approve("p-1"));
 
@@ -121,7 +115,7 @@ public sealed class FoundryInstanceTests : IDisposable
     public void A_redirect_is_a_refusal_and_is_not_followed()
     {
         using var server = new Recorder(302, string.Empty);
-        using var instance = FoundryInstance.At(server.Address, null, null, "en", new CommandFiles(work));
+        using var instance = FoundryInstance.At(server.Address, null, null, "en");
 
         Assert.Equal(302, Assert.Throws<FoundryRefusedException>(() => instance.Proposal("p-1")).Status);
         Assert.Single(server.Seen);
@@ -131,7 +125,7 @@ public sealed class FoundryInstanceTests : IDisposable
     public void An_address_nobody_listens_to_is_unreachable()
     {
         var port = Free();
-        using var instance = FoundryInstance.At("http://127.0.0.1:" + port, null, null, "en", new CommandFiles(work));
+        using var instance = FoundryInstance.At("http://127.0.0.1:" + port, null, null, "en");
 
         Assert.Throws<FoundryUnreachableException>(() => instance.Proposal("p-1"));
     }
@@ -140,12 +134,12 @@ public sealed class FoundryInstanceTests : IDisposable
     [InlineData("http://foundry.example.com")]
     [InlineData("ftp://localhost")]
     public void A_token_is_never_sent_over_plain_http_outside_the_loopback(string address) =>
-        Assert.Throws<ArgumentException>(() => FoundryInstance.At(address, "tok", null, "en", new CommandFiles(work)));
+        Assert.Throws<ArgumentException>(() => FoundryInstance.At(address, "tok", null, "en"));
 
     [Fact]
     public void A_token_with_a_control_character_is_refused_and_never_shown()
     {
-        var refusal = Assert.Throws<FoundryHeaderRefusedException>(() => FoundryInstance.At("https://foundry.example.com/", "a\r\nX-Evil: 1", null, "en", new CommandFiles(work)));
+        var refusal = Assert.Throws<FoundryHeaderRefusedException>(() => FoundryInstance.At("https://foundry.example.com/", "a\r\nX-Evil: 1", null, "en"));
 
         Assert.DoesNotContain("Evil", refusal.Message, StringComparison.Ordinal);
     }
@@ -153,7 +147,7 @@ public sealed class FoundryInstanceTests : IDisposable
     [Fact]
     public void A_team_space_with_a_control_character_is_refused_and_never_shown()
     {
-        var refusal = Assert.Throws<FoundryHeaderRefusedException>(() => FoundryInstance.At("https://foundry.example.com/", null, "t\r\nX-Evil: 2", "en", new CommandFiles(work)));
+        var refusal = Assert.Throws<FoundryHeaderRefusedException>(() => FoundryInstance.At("https://foundry.example.com/", null, "t\r\nX-Evil: 2", "en"));
 
         Assert.DoesNotContain("Evil", refusal.Message, StringComparison.Ordinal);
     }
@@ -181,16 +175,16 @@ public sealed class FoundryInstanceTests : IDisposable
     [InlineData("a\u0100b")]
     [InlineData("a\u20ACb")]
     public void A_token_that_is_no_HTTP_token_is_refused(string token) =>
-        Assert.Throws<FoundryHeaderRefusedException>(() => FoundryInstance.At("https://foundry.example.com/", token, null, "en", new CommandFiles(work)));
+        Assert.Throws<FoundryHeaderRefusedException>(() => FoundryInstance.At("https://foundry.example.com/", token, null, "en"));
 
     [Fact]
     public void A_tab_a_latin1_letter_and_U0085_are_sent_as_Latin1_like_Java()
     {
         using var server = new Recorder(200, "{}");
-        using var instance = FoundryInstance.At(server.Address, "a\tb", "t\u00E9", "en", new CommandFiles(work));
+        using var instance = FoundryInstance.At(server.Address, "a\tb", "t\u00E9", "en");
 
         instance.Proposal("p-1");
-        Assert.NotNull(FoundryInstance.At(server.Address, "a\u0085b", null, "en", new CommandFiles(work)));
+        Assert.NotNull(FoundryInstance.At(server.Address, "a\u0085b", null, "en"));
 
         var seen = server.Seen.Single();
         Assert.Equal("Bearer a\tb", seen.Headers["Authorization"]);
@@ -200,46 +194,14 @@ public sealed class FoundryInstanceTests : IDisposable
     [Fact]
     public void A_token_goes_over_https()
     {
-        using var instance = FoundryInstance.At("https://foundry.example.com/", "tok", null, "en", new CommandFiles(work));
+        using var instance = FoundryInstance.At("https://foundry.example.com/", "tok", null, "en");
 
         Assert.NotNull(instance);
     }
 
     [Fact]
     public void An_address_that_is_not_http_is_refused_even_without_a_token() =>
-        Assert.Throws<ArgumentException>(() => FoundryInstance.At("not an address", null, null, "en", new CommandFiles(work)));
-
-    [Fact]
-    public void Files_are_read_and_written_where_the_person_said()
-    {
-        var files = new CommandFiles(work);
-        files.WriteBytes("out.bin", [1, 2, 3]);
-
-        Assert.Equal(new byte[] { 1, 2, 3 }, files.ReadBytes("out.bin"));
-        Assert.Throws<FileRefusedException>(() => files.ReadText("missing.txt"));
-    }
-
-    [Fact]
-    public void A_file_that_is_not_utf8_is_refused_as_text()
-    {
-        File.WriteAllBytes(Path.Combine(work, "bad.txt"), [0xC3, 0x28]);
-
-        Assert.Throws<FileRefusedException>(() => new CommandFiles(work).ReadText("bad.txt"));
-    }
-
-    [Theory]
-    [InlineData("a/b.yaml", true)]
-    [InlineData("../b.yaml", false)]
-    [InlineData("a/../../b.yaml", false)]
-    [InlineData(".", false)]
-    public void A_file_name_that_leaves_the_directory_has_no_place(string file, bool inside) =>
-        Assert.Equal(inside, new CommandFiles(work).Under(null, file) is not null);
-
-    [Theory]
-    [InlineData("a/b/c.yaml", "c.yaml")]
-    [InlineData("c.yaml", "c.yaml")]
-    [InlineData("/", "null")]
-    public void The_file_name_is_the_last_segment(string file, string expected) => Assert.Equal(expected, CommandFiles.FileName(file));
+        Assert.Throws<ArgumentException>(() => FoundryInstance.At("not an address", null, null, "en"));
 
     [Theory]
     [InlineData("http://localhost:8080/x", "http", "localhost")]
@@ -296,9 +258,8 @@ public sealed class FoundryInstanceTests : IDisposable
     [InlineData("OpenCorrection", "POST /api/audits/correction/pull-request?contract=pets.yaml&digest=d1")]
     public async Task Each_async_exchange_sends_its_request_line_with_the_token_and_the_team_space(string operation, string line)
     {
-        WriteInputs();
         using var server = new Recorder(200, "{}");
-        using var instance = FoundryInstance.At(server.Address, "tok", "team a", "fr", new CommandFiles(work));
+        using var instance = FoundryInstance.At(server.Address, "tok", "team a", "fr");
 
         await Exchange(instance, operation, TestContext.Current.CancellationToken);
 
@@ -316,9 +277,8 @@ public sealed class FoundryInstanceTests : IDisposable
     [InlineData("ImportHar", "{\"log\":{}}")]
     public async Task Each_async_JSON_exchange_sends_its_body_as_JSON(string operation, string body)
     {
-        WriteInputs();
         using var server = new Recorder(200, "{}");
-        using var instance = FoundryInstance.At(server.Address, null, null, "en", new CommandFiles(work));
+        using var instance = FoundryInstance.At(server.Address, null, null, "en");
 
         await Exchange(instance, operation, TestContext.Current.CancellationToken);
 
@@ -330,12 +290,11 @@ public sealed class FoundryInstanceTests : IDisposable
     [Fact]
     public async Task The_async_workflow_requests_are_multipart_bodies_with_the_contract_and_its_inputs()
     {
-        WriteInputs();
         using var server = new Recorder(200, "{}");
-        using var instance = FoundryInstance.At(server.Address, null, null, "en", new CommandFiles(work));
+        using var instance = FoundryInstance.At(server.Address, null, null, "en");
 
-        await instance.TrafficWorkflowsAsync("pets.yaml", "X-Trace", TestContext.Current.CancellationToken);
-        await instance.ArazzoExamplesAsync("pets.yaml", "arazzo.yaml", TestContext.Current.CancellationToken);
+        await instance.TrafficWorkflowsAsync(Pets, "X-Trace", TestContext.Current.CancellationToken);
+        await instance.ArazzoExamplesAsync(Pets, Arazzo, TestContext.Current.CancellationToken);
 
         var (traffic, arazzo) = (server.Seen[0], server.Seen[1]);
         Assert.StartsWith("multipart/form-data; boundary=", traffic.Headers["Content-Type"], StringComparison.Ordinal);
@@ -351,11 +310,10 @@ public sealed class FoundryInstanceTests : IDisposable
     [Fact]
     public async Task The_async_workflow_file_is_sent_with_the_workflow_and_previewed_parts_and_answers_its_text()
     {
-        WriteInputs();
         using var server = new Recorder(200, "openapi: 3.0.0\n");
-        using var instance = FoundryInstance.At(server.Address, null, null, "en", new CommandFiles(work));
+        using var instance = FoundryInstance.At(server.Address, null, null, "en");
 
-        var text = await instance.TrafficWorkflowFileAsync("pets.yaml", "X-Trace", "wf-1", "prev-1", TestContext.Current.CancellationToken);
+        var text = await instance.TrafficWorkflowFileAsync(Pets, "X-Trace", "wf-1", "prev-1", TestContext.Current.CancellationToken);
 
         Assert.Equal("openapi: 3.0.0\n", text);
         var seen = server.Seen.Single();
@@ -367,7 +325,7 @@ public sealed class FoundryInstanceTests : IDisposable
     public async Task The_async_archive_answers_the_bytes_of_the_archive()
     {
         using var server = new Recorder(200, "PK-archive");
-        using var instance = FoundryInstance.At(server.Address, null, null, "en", new CommandFiles(work));
+        using var instance = FoundryInstance.At(server.Address, null, null, "en");
 
         var archive = await instance.ArchiveAsync("p-1", TestContext.Current.CancellationToken);
 
@@ -379,7 +337,7 @@ public sealed class FoundryInstanceTests : IDisposable
     public async Task The_async_description_answers_the_JSON_of_the_proposal_description()
     {
         using var server = new Recorder(200, "{\"title\":\"Add pets\"}");
-        using var instance = FoundryInstance.At(server.Address, null, null, "en", new CommandFiles(work));
+        using var instance = FoundryInstance.At(server.Address, null, null, "en");
 
         var description = await instance.DescriptionAsync("p-1", TestContext.Current.CancellationToken);
 
@@ -390,7 +348,7 @@ public sealed class FoundryInstanceTests : IDisposable
     public async Task The_async_read_of_a_page_instead_of_JSON_answers_no_tree()
     {
         using var server = new Recorder(200, "<html>");
-        using var instance = FoundryInstance.At(server.Address, null, null, "en", new CommandFiles(work));
+        using var instance = FoundryInstance.At(server.Address, null, null, "en");
 
         var preview = await instance.PreviewAsync("p-1", TestContext.Current.CancellationToken);
 
@@ -401,9 +359,8 @@ public sealed class FoundryInstanceTests : IDisposable
     [MemberData(nameof(Operations))]
     public async Task An_async_exchange_answered_outside_2xx_is_a_refusal_with_its_reason_and_detail(string operation)
     {
-        WriteInputs();
         using var server = new Recorder(409, "{\"reason\":\"closed\",\"detail\":\"done\"}");
-        using var instance = FoundryInstance.At(server.Address, null, null, "en", new CommandFiles(work));
+        using var instance = FoundryInstance.At(server.Address, null, null, "en");
 
         var refusal = await Assert.ThrowsAsync<FoundryRefusedException>(() => Exchange(instance, operation, TestContext.Current.CancellationToken));
 
@@ -416,8 +373,7 @@ public sealed class FoundryInstanceTests : IDisposable
     [MemberData(nameof(Operations))]
     public async Task An_async_exchange_with_no_answer_is_unreachable(string operation)
     {
-        WriteInputs();
-        using var instance = FoundryInstance.At("http://127.0.0.1:" + Free(), null, null, "en", new CommandFiles(work));
+        using var instance = FoundryInstance.At("http://127.0.0.1:" + Free(), null, null, "en");
 
         await Assert.ThrowsAsync<FoundryUnreachableException>(() => Exchange(instance, operation, TestContext.Current.CancellationToken));
     }
@@ -426,9 +382,8 @@ public sealed class FoundryInstanceTests : IDisposable
     [MemberData(nameof(Operations))]
     public async Task A_cancelled_async_exchange_is_a_cancellation_and_not_an_unreachable_instance(string operation)
     {
-        WriteInputs();
         using var server = new Recorder(200, "{}");
-        using var instance = FoundryInstance.At(server.Address, null, null, "en", new CommandFiles(work));
+        using var instance = FoundryInstance.At(server.Address, null, null, "en");
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
@@ -463,23 +418,19 @@ public sealed class FoundryInstanceTests : IDisposable
         "Description" => instance.DescriptionAsync("p-1", cancellation),
         "Describe" => instance.DescribeAsync("p-1", "T", "B", cancellation),
         "OpenPullRequest" => instance.OpenPullRequestAsync("p-1", "github", "o/r", "main", cancellation),
-        "ImportHar" => instance.ImportHarAsync("traffic.har", cancellation),
+        "ImportHar" => instance.ImportHarAsync("{\"log\":{}}"u8.ToArray(), cancellation),
         "Divergences" => instance.DivergencesAsync(cancellation),
-        "TrafficWorkflows" => instance.TrafficWorkflowsAsync("pets.yaml", "X-Trace", cancellation),
-        "TrafficWorkflowFile" => instance.TrafficWorkflowFileAsync("pets.yaml", "X-Trace", "wf-1", "prev-1", cancellation),
-        "ArazzoExamples" => instance.ArazzoExamplesAsync("pets.yaml", "arazzo.yaml", cancellation),
+        "TrafficWorkflows" => instance.TrafficWorkflowsAsync(Pets, "X-Trace", cancellation),
+        "TrafficWorkflowFile" => instance.TrafficWorkflowFileAsync(Pets, "X-Trace", "wf-1", "prev-1", cancellation),
+        "ArazzoExamples" => instance.ArazzoExamplesAsync(Pets, Arazzo, cancellation),
         "Correction" => instance.CorrectionAsync("pets.yaml", cancellation),
         "OpenCorrection" => instance.OpenCorrectionAsync("pets.yaml", "d1", cancellation),
         _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, "No such exchange"),
     };
 
-    /// <summary>The files the file-carrying exchanges read.</summary>
-    private void WriteInputs()
-    {
-        File.WriteAllText(Path.Combine(work, "pets.yaml"), "openapi: 3.0.0");
-        File.WriteAllText(Path.Combine(work, "arazzo.yaml"), "arazzo: 1.0.1");
-        File.WriteAllText(Path.Combine(work, "traffic.har"), "{\"log\":{}}");
-    }
+    private static readonly SentFile Pets = new("pets.yaml", "openapi: 3.0.0"u8.ToArray());
+
+    private static readonly SentFile Arazzo = new("arazzo.yaml", "arazzo: 1.0.1"u8.ToArray());
 
     private static int Free()
     {

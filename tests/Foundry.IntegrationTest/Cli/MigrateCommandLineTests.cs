@@ -4,7 +4,7 @@ using Foundry.Application.ClientGeneration;
 using Foundry.Cli;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Infrastructure.ClientGeneration;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.IntegrationTest.Cli;

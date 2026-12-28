@@ -2,8 +2,7 @@ using Foundry.Application.ClientGeneration;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
-using Foundry.Infrastructure.FoundryInstances;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 
@@ -20,7 +19,7 @@ namespace Foundry.Cli;
 /// With <c>--contract &lt;file or https address&gt;</c> (FR-401), the contract is read there, without a Foundry instance nor a token: its title
 /// names the client unless the API is given, its version is the one generated, and the command says which address the code calls.
 /// </summary>
-internal sealed class ClientGenerateCommand(TextWriter output, CliEnvironment environment, CommandFiles files, CommandModel model, ArgumentScan scan, string workingDirectory) : ICommandRun
+internal sealed class ClientGenerateCommand(TextWriter output, CliEnvironment environment, CommandModel model, ArgumentScan scan, string workingDirectory) : ICommandRun
 {
     /// <summary>What stands between a package and its version where its language declares it; none for .NET, whose packages the « SDK » tab gives.</summary>
     private static readonly Dictionary<ClientLanguage, string> VersionMarks = new()
@@ -49,7 +48,7 @@ internal sealed class ClientGenerateCommand(TextWriter output, CliEnvironment en
         }
         var language = ClientLanguage.Of(scan.Value(model.ClientLanguage)!); // a language not delivered is refused before the instance is even named
         var kiota = new KiotaLibrary();
-        using var foundry = held is null ? FoundryConnection.Of(environment, model, scan, environment.Language(null), files) : null;
+        using var foundry = held is null ? FoundryConnection.Of(environment, model, scan, environment.Language(null)) : null;
         var (planning, name) = foundry is not null
             ? (ClientGenerationModule.Planning(foundry, kiota, workingDirectory), new ApiName(scan.Argument!))
             : ClientGenerationModule.PlanningHeld((await ContractSources.Held(held!, workingDirectory).ReadAsync(cancellation)).Content, kiota, workingDirectory);
