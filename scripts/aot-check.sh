@@ -152,12 +152,13 @@ echo "Running foundry client generate without Kiota installed"
 dotnet build "$root/src/Foundry.Cli" -c Debug --nologo -v quiet
 clients() {
   local folder="$1" language; shift
-  for language in csharp python java; do
+  for language in csharp java python typescript go php ruby dart; do
     for operations in all one; do
       local place="$folder/$operations" options=()
       [[ "$operations" == all ]] || options=(--ops refunds.create)
       mkdir -p "$place"
       cp "$root/tests/Resources/reference/kiota-client/acme-payments-2.3.0.yaml" "$place/acme-payments.yaml"
+      echo "module github.com/acme/checkout" > "$place/go.mod"
       (cd "$place" && LANG=en_US.UTF-8 "$@" client generate --contract acme-payments.yaml --lang "$language" "${options[@]}" > "$folder/out.txt") \
         || { cat "$folder/out.txt"; exit 1; }
     done
@@ -165,6 +166,6 @@ clients() {
 }
 clients "$work/client-native" env PATH=/nowhere "$cli"
 clients "$work/client-runtime" dotnet "$root/src/Foundry.Cli/bin/Debug/net10.0/foundry.dll"
-[[ "$(find "$work/client-native" -name kiota-lock.json | wc -l)" -eq 6 ]] || { echo "Expected 6 clients"; exit 1; }
+[[ "$(find "$work/client-native" -name kiota-lock.json | wc -l)" -eq 16 ]] || { echo "Expected 16 clients"; exit 1; }
 diff -r "$work/client-native" "$work/client-runtime" || { echo "The native binary writes another client"; exit 1; }
-echo "Native foundry client generate: C#, Python and Java clients as the .NET runtime writes them"
+echo "Native foundry client generate: the clients of every language as the .NET runtime writes them"

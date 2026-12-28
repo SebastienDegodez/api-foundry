@@ -1,0 +1,43 @@
+{
+  "maturityLevel": "Preview",
+  "supportExperience": "Community",
+  "dependencies": [
+    {
+      "name": "microsoft_kiota_abstractions",
+      "version": "0.27.0",
+      "type": "Abstractions"
+    },
+    {
+      "name": "microsoft_kiota_faraday",
+      "version": "0.27.0",
+      "type": "Http"
+    },
+    {
+      "name": "microsoft_kiota_serialization_json",
+      "version": "0.27.0",
+      "type": "Serialization"
+    },
+    {
+      "name": "microsoft_kiota_serialization_text",
+      "version": "0.27.0",
+      "type": "Serialization"
+    },
+    {
+      "name": "microsoft_kiota_serialization_form",
+      "version": "0.27.0",
+      "type": "Serialization"
+    },
+    {
+      "name": "microsoft_kiota_serialization_multipart",
+      "version": "0.27.0",
+      "type": "Serialization"
+    },
+    {
+      "name": "microsoft_kiota_authentication_oauth",
+      "version": "0.27.0",
+      "type": "Authentication"
+    }
+  ],
+  "clientClassName": "",
+  "clientNamespaceName": ""
+}

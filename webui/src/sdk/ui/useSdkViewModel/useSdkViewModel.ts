@@ -1,10 +1,10 @@
-// The ViewModel of the « SDK » panel of an API (FR-401, FR-410, FR-411, EP-004-S02): the card of each language, « prêt » or
-// « non éprouvé », the first ready one chosen until the person takes another (EP-004-S20, EP-004-S22); the command that has
+// The ViewModel of the « SDK » panel of an API (FR-401, FR-410, FR-411, EP-004-S02): the card of each language, what
+// Kiota and Foundry say of it, the first one chosen until the person takes another; the command that has
 // Kiota generate the typed client in the person's repository and, beside it, the one of the operations used, an operation of
 // the API as example (EP-004-S04), each copied as it is with one click, the packages of Kiota to add to the project, the
 // call of the client aimed at the mock, where the client comes from and what is checked before release, with the date of the
-// last proof of Kiota, the dated audit and divergences of the API and how many of its verified examples were replayed against
-// the mock (EP-004-S03). The SDK repositories of the API with their state, and the initialisation of one by its owner team
+// last proof of Kiota, the dated audit and divergences of the API and how many of its examples were verified on
+// its mock (EP-004-S03). The SDK repositories of the API with their state, and the initialisation of one by its owner team
 // (EP-007), whose answer links the pull request; a refusal of it is shown and the repositories are read again, so that the tab
 // says where they stand now (already initialised, forge silent). The generator, the page of the API and its entry in the
 // catalogue are read each on its own: the generator failing is a refusal the shell shows, the page or the catalogue failing
@@ -15,7 +15,7 @@ import type { ApiPage, CatalogueApi, ClientGenerator, SdkRepository } from '../.
 import { exampleOperation } from '../../../shared/kernel/apiFacts';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { SdkGateway } from '../../application/SdkGateway';
-import { checkedLines, initialiseSdkRepository, originRows, readApiPage, readCatalogueEntry, readClientGenerator, readSdkRepositories, sdkLines, sdkRepositoryLines, verifiedLine, type OriginRow, type SdkLines, type SdkRepositoryLine, type VerifiedLine } from '../../application/sdk';
+import { checkedLines, chosenLanguage, initialiseSdkRepository, originRows, readApiPage, readCatalogueEntry, readClientGenerator, readSdkRepositories, sdkLines, sdkRepositoryLines, verifiedLine, type OriginRow, type SdkLines, type SdkRepositoryLine, type VerifiedLine } from '../../application/sdk';
 
 export type SdkViewModelInput = {
   api: SdkGateway;
@@ -32,7 +32,7 @@ export type SdkViewModel = {
   // Once the generator is read.
   lines: SdkLines | null;
   origin: OriginRow[];
-  // Once the entry of the API in the catalogue is read: how many verified examples were replayed against the mock.
+  // Once the entry of the API in the catalogue is read: how many of its examples were verified on its mock.
   verified: VerifiedLine | null;
   checked: string[];
   // The SDK repositories an administrator gave to Foundry for the API (EP-007): « .NET · à initialiser »; none before.
@@ -41,7 +41,7 @@ export type SdkViewModel = {
   initialising: boolean;
   // Initialises the repository of this language (owner team only): its line then links the pull request; a refusal is shown.
   initialise: (language: string) => void;
-  // Shows the commands of this language, one of those ready.
+  // Shows the commands of this language.
   choose: (language: string) => void;
   copied: boolean;
   // Copies one of the commands of the panel, as it is.
@@ -103,7 +103,7 @@ export function useSdkViewModel({ api, name, labels, onRefusal, copyText = clipb
     lines,
     origin: originRows(label, page?.version ?? null, generator, entry, asked),
     verified: entry && verifiedLine(label, entry),
-    checked: checkedLines(label, lines?.chosen ?? null),
+    checked: checkedLines(label, generator && chosenLanguage(generator, asked)),
     repositories: sdkRepositoryLines(label, repositories),
     initialising,
     initialise: language => {

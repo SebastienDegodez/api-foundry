@@ -6,7 +6,8 @@ namespace Foundry.IntegrationTest.ClientGeneration;
 /// <summary>
 /// The parts of the integration tests leave out every proof of Kiota (<c>Category=KiotaProof</c>, <c>Category=KiotaHostileProof</c>,
 /// test-part.sh) and the job « Kiota proof » runs those of one language (<c>Proves=python</c>): a proof that names no language
-/// delivered would run nowhere, and its silence would read as a success.
+/// delivered would run nowhere, and its silence would read as a success. A client that is only compiled
+/// (<c>Category=KiotaClient</c>, job « Kiota client », <c>Compiles=go</c>) is no proof: each language delivered has one or the other.
 /// </summary>
 public sealed class KiotaProofTraitsTests
 {
@@ -20,6 +21,12 @@ public sealed class KiotaProofTraitsTests
         Assert.Equal(
             [nameof(WithoutLanguage), nameof(WithAnEmptyLanguage), nameof(OnOneTest) + "." + nameof(OnOneTest.Proof)],
             RunNowhere([typeof(WithoutLanguage), typeof(WithAnEmptyLanguage), typeof(OnOneTest), typeof(InPython)]));
+
+    [Fact]
+    public void Each_language_delivered_is_proved_or_at_least_compiled() =>
+        Assert.Equal(ClientLanguage.Delivered.Select(language => language.Value).Order(StringComparer.Ordinal),
+            typeof(KiotaProofTraitsTests).Assembly.GetTypes().Where(type => type.DeclaringType != typeof(KiotaProofTraitsTests))
+                .SelectMany(type => TraitsOf(type, "Proves").Concat(TraitsOf(type, "Compiles"))).Distinct().Order(StringComparer.Ordinal));
 
     private static List<string> RunNowhere(IEnumerable<Type> types) =>
     [
