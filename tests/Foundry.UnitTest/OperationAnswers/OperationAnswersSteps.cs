@@ -38,11 +38,14 @@ public sealed class OperationAnswersSteps : IDisposable
     private readonly FileApiOperationsStore operations;
     private readonly FilePartnerDecisionJournal journal;
     private readonly FilePartnerCatalogueStore views;
+    private readonly PublishedContractTexts texts;
     private CatalogueOperationDescription described = new([]);
+    private string contract = string.Empty;
     private string? opened;
 
     public OperationAnswersSteps()
     {
+        texts = new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions()), NoEventOperations.Instance);
         operations = new FileApiOperationsStore(directory);
         journal = new FilePartnerDecisionJournal(directory);
         views = new FilePartnerCatalogueStore(directory);
@@ -51,15 +54,24 @@ public sealed class OperationAnswersSteps : IDisposable
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     [Given(@"^acme-payments 2\.3\.0, de payments-team, dont le contrat est :$")]
-    public async Task TheContract(string contract)
+    public async Task TheContract(string text)
     {
-        var texts = new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions()), NoEventOperations.Instance);
+        contract = text;
         await KeepAsync((await texts.OperationsAsync(contract, Stop))!);
         await sources.WriteAsync(InternalCatalogue.Of([
             new CatalogueEntry(new ServedApi(Payments, ApiProtocol.Rest), new ApiImport(ApiOwner.Of([Team]), new ImportDate(null))),
         ], clock.Now), Stop);
         await new DecidePartnerOpeningUseCase(sources, companies, journal, clock, SignedInUser.ManagerOf(Team.Value)).HandleAsync(
             new DecidePartnerOpeningCommand(new PartnerDecisionId(Guid.NewGuid()), new PartnerMove(new PartnerOpening(Payments.Name, LumenBank.Id), PartnerDecisionKind.Opening), new PartnerDecider("Inès")), Stop);
+    }
+
+    [Given("^le contrat de refunds.list répond (une liste|une liste sous « data »)$")]
+    public async Task TheListAnswers(string shape)
+    {
+        const string List = "{type: array, items: {$ref: '#/components/schemas/Refund'}}";
+        Assert.Contains(List, contract, StringComparison.Ordinal);
+        var answered = shape == "une liste" ? contract : contract.Replace(List, "{type: object, properties: {data: " + List + "}}", StringComparison.Ordinal);
+        await KeepAsync((await texts.OperationsAsync(answered, Stop))!);
     }
 
     [Given("^une passe faite avant que Foundry garde le contenu des réponses$")]
@@ -102,6 +114,13 @@ public sealed class OperationAnswersSteps : IDisposable
         var page = await LeasPageAsync();
         Assert.DoesNotContain(name, string.Join('\n', Answers(page.Answers).Select(Told)) + Markdown(page), StringComparison.OrdinalIgnoreCase);
         Assert.All(Answers(page.Answers), answer => Assert.NotEmpty(answer.Fields));
+    }
+
+    [Then(@"^Inès lit que (\d+) textes sont retirés$")]
+    public async Task InesReadsHowMany(int withheld)
+    {
+        var openings = await new ReadPartnerOpeningsUseCase(sources, PartnerContentOf.Of(operations), companies, journal, SignedInUser.ManagerOf(Team.Value)).HandleAsync(new ReadPartnerOpeningsQuery(Payments.Name), Stop);
+        Assert.Equal(withheld, openings.Withheld);
     }
 
     [Then("^la page de Léa et son Markdown disent les mêmes réponses que la page de Karim$")]
@@ -168,7 +187,7 @@ public sealed class OperationAnswersSteps : IDisposable
         return string.Join(Separator, new[]
         {
             field.Name, field.Type.Format is { } format ? type + ", " + format : type, field.Required ? "requis" : "facultatif",
-            rules.Values.Count > 0 ? "parmi " + string.Join(", ", rules.Values) : null, rules.Minimum is { } minimum ? $"de {minimum.Value} à {rules.Maximum!.Value}" : null,
+            rules.Pattern is { } pattern ? "au motif " + pattern : null, rules.Values.Count > 0 ? "parmi " + string.Join(", ", rules.Values) : null, rules.Minimum is { } minimum ? $"de {minimum.Value} à {rules.Maximum!.Value}" : null,
         }.OfType<string>());
     }
 }

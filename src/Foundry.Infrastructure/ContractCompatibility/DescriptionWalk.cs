@@ -6,7 +6,7 @@ namespace Foundry.Infrastructure.ContractCompatibility;
 
 /// <summary>
 /// One reading of the operations of a contract (FR-103): each operation of its paths, in the order of the contract, with the
-/// fields of its request, the statuses of its responses (FR-503) and the accesses that open it (FR-502). The parameters come first, those of the path item then those of the operation, one of the
+/// fields of its request, its responses with their fields (FR-503) and the accesses that open it (FR-502). The parameters come first, those of the path item then those of the operation, one of the
 /// operation replacing one of the path item of the same place and name; then the properties of the body of its first media
 /// type, a property of a property named <c>parent.child</c>, a property of the items of an array <c>parent[].child</c>. The
 /// walk follows the local references of <c>#/components/…</c> and the members of <c>allOf</c>; it leaves a reference to
@@ -83,41 +83,63 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
 
     /// <summary>
     /// A response and the fields of its first media type, each at the place <c>response 200</c> of its status (FR-602). It is said
-    /// unreadable, and has no field, when it is in another file, or once the fields of the responses are more than the budget: only
-    /// the fields of the requests keep a contract from being described.
+    /// unreadable, and has no field, when a part of it is in another file, when it cannot be read, or once the fields of the
+    /// responses are more than the budget: only the fields of the requests keep a contract from being described.
     /// </summary>
     private (DescribedAnswer Answer, List<DescribedField> Fields) Answer(string status, YamlNode declared)
     {
         following.Clear();
-        var response = Local(declared, "responses") ?? declared;
-        var described = new DescribedAnswer(status, null) { Description = Written(nodes.Child(response, "description")) };
-        var schema = BodyOf(response);
-        if (IsElsewhere(response) || IsElsewhere(Resolved(schema) ?? schema))
-        {
-            return (described with { Readable = false }, []);
-        }
-
-        if (!nodes.Entries(nodes.Child(response, "content")).Any())
-        {
-            return (described, []);
-        }
-
+        var unread = new DescribedAnswer(status, null) { Readable = false };
         try
         {
-            var type = Type(Resolved(schema));
-            var fields = type.Kind == Array
-                ? Properties("response " + status, "[].", Fact(Resolved(schema), "items", 0), 0)
-                : Properties("response " + status, string.Empty, schema, 0);
-            return (described with { Type = type }, fields);
+            if (Resolved(declared, "responses") is not { } response)
+            {
+                return (unread, []);
+            }
+
+            unread = unread with { Description = Written(nodes.Child(response, "description")) };
+            var described = unread with { Readable = true };
+            if (!MediaTypes(response).Any())
+            {
+                return (described, []);
+            }
+
+            var schema = BodyOf(response);
+            return IsWhollyHere(schema) ? (described with { Type = Type(Resolved(schema)) }, AnsweredFields("response " + status, schema)) : (unread, []);
         }
         catch (ContractNotReadableException)
         {
-            return (described with { Readable = false }, []);
+            return (unread, []);
         }
     }
 
-    /// <summary>Whether the node still refers to another one: to another file, or to nothing.</summary>
-    private bool IsElsewhere(YamlNode? node) => nodes.Text(node, "$ref") is not null;
+    /// <summary>The fields of the body of a response, those of one item when it is a list.</summary>
+    private List<DescribedField> AnsweredFields(string place, YamlNode? declared)
+    {
+        var schema = Resolved(declared);
+        return Kind(schema) == Array ? Properties(place, "[].", Fact(schema, "items", 0), 0) : Properties(place, string.Empty, declared, 0);
+    }
+
+    /// <summary>Whether the contract itself holds the schema, the members it combines and its items: none refers to another file, or to nothing.</summary>
+    private bool IsWhollyHere(YamlNode? declared)
+    {
+        var seen = new HashSet<YamlNode>(ReferenceEqualityComparer.Instance);
+        var parts = new Queue<YamlNode>(declared is null ? [] : [declared]);
+        while (parts.TryDequeue(out var part))
+        {
+            if (Resolved(part) is not { } schema)
+            {
+                return false;
+            }
+
+            if (seen.Add(schema))
+            {
+                ShapeNodes.Items(nodes.Child(schema, "allOf")).Concat(nodes.Child(schema, "items") is { } items ? [items] : []).ToList().ForEach(parts.Enqueue);
+            }
+        }
+
+        return true;
+    }
 
     /// <summary>The text a contract writes, trimmed, as written (never interpreted); none when it is not a text or is blank (EP-001-S18).</summary>
     private static string? Written(YamlNode? node) => ShapeNodes.Text(node)?.Trim() is { Length: > 0 } text ? text : null;
@@ -153,7 +175,11 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
 
     /// <summary>The schema of the first media type of a body.</summary>
     private YamlNode? BodyOf(YamlNode? declared) =>
-        nodes.Child(nodes.Entries(nodes.Child(declared, "content")).Select(media => media.Value).FirstOrDefault(), "schema");
+        nodes.Child(MediaTypes(declared).FirstOrDefault(), "schema");
+
+    /// <summary>What a body declares for each media type (<c>application/json</c>), its extensions left out.</summary>
+    private IEnumerable<YamlNode> MediaTypes(YamlNode? declared) =>
+        nodes.Entries(nodes.Child(declared, "content")).Where(media => media.Key.Contains('/', StringComparison.Ordinal)).Select(media => media.Value);
 
     /// <summary>The fields of the properties of the object a node declares, each followed by its own nested fields.</summary>
     private List<DescribedField> Properties(string place, string prefix, YamlNode? declared, int depth)
@@ -269,18 +295,18 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
 
     /// <summary>The members of <c>allOf</c>, read no deeper than <see cref="DepthLimit"/>: members that hold one another end there.</summary>
     private IEnumerable<YamlNode> Members(YamlNode? schema, int depth) =>
-        depth > DepthLimit ? [] : ShapeNodes.Items(nodes.Child(schema, "allOf")).Select(Resolved).OfType<YamlNode>();
+        depth > DepthLimit ? [] : ShapeNodes.Items(nodes.Child(schema, "allOf")).Select(member => Resolved(member)).OfType<YamlNode>();
 
     /// <summary>
-    /// The schema a node declares: the one its local reference names, along a chain of references no longer than
+    /// The schema, or the component of this kind, a node declares: the one its local reference names, along a chain of references no longer than
     /// <see cref="DepthLimit"/>; none for a reference to another file, one that names nothing, or a chain that loops.
     /// </summary>
-    private YamlNode? Resolved(YamlNode? declared)
+    private YamlNode? Resolved(YamlNode? declared, string kind = "schemas")
     {
         var schema = declared;
         for (var hops = 0; nodes.Text(schema, "$ref") is not null; hops++)
         {
-            schema = hops < DepthLimit ? Local(schema!, "schemas") : null;
+            schema = hops < DepthLimit ? Local(schema!, kind) : null;
         }
 
         return schema;

@@ -95,8 +95,8 @@ Rules:
 - **The fields of the responses.** The properties of the first media type of each response are described the same way, by
   status, within a budget of their own (100,000 fields for a contract), those of one item, named `[].child`, when the response
   is a list. Beside them, `Answers: list of DescribedAnswer` (`Status: text`, `Description: text?`, `Type: DescribedType?`,
-  `Readable: bool`), one per response declared: no `Type` for a response without content; not `Readable` for one that refers to
-  another file, is nested too deep or comes once the budget is spent. The other responses, and the request, are still described.
+  `Readable: bool`), one per response declared: no `Type` for a response without content; not `Readable` for one of which a part
+  is in another file, that writes a key twice, is nested too deep or comes once the budget is spent. The other responses, and the request, are still described.
 - **The type as the contract declares it.** `type` (the first one that is not `null` when it lists several), the type of the items of an array, `format`, and the unit of the extension `x-unit`: OpenAPI has no keyword for a unit. A schema without `type` that has properties is an object.
 - **The rules as the contract writes them.** `required` (of the parameter, or of the object holding the property), `enum`, `minimum` and `maximum` with `exclusiveMinimum` and `exclusiveMaximum` (a boolean in OpenAPI 3.0, a number in 3.1), `minLength`, `maxLength`, `pattern`, `minItems`, `maxItems`; a bound is kept as the text of the contract, never rounded.
 - **References.** A local reference (`#/components/…`) is followed, through `allOf` too; a reference to another file, or one that names nothing, leaves its field without type; a recursive schema is read once, the field that refers to it again keeping its type without nested fields. No example and no default value of the contract crosses the answer.

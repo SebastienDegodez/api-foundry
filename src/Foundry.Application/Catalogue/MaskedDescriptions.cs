@@ -13,6 +13,17 @@ internal static class MaskedDescriptions
         return described is null ? null : new MaskedDescription(described, entry.Examples, masks);
     }
 
+    /// <summary>The same for a view that shows no response: they are read only when something is masked, for the names they hide.</summary>
+    internal static async Task<MaskedDescription?> ReadRequestsAsync(IKeptApiOperationsGateway operations, CatalogueEntry entry, PartnerMasks masks, CancellationToken cancellationToken)
+    {
+        if (masks.Any())
+        {
+            return await ReadAsync(operations, entry, masks, cancellationToken);
+        }
+
+        return await operations.ReadAsync(entry.Api.Identity, cancellationToken) is { } described ? new MaskedDescription(described, entry.Examples, masks) : null;
+    }
+
     /// <summary>The operations of this API with their responses; none when no pass described it.</summary>
     internal static async Task<CatalogueOperationDescription?> DescribedAsync(IKeptApiOperationsGateway operations, ApiIdentity api, CancellationToken cancellationToken) =>
         await operations.ReadAsync(api, cancellationToken) is { } described

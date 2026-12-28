@@ -30,6 +30,36 @@ public sealed class UnreadableAnswersTest
         Assert.Equal(1110, operation.ResponseFields.Count);
     }
 
+    /// <summary>None of them keeps the contract from being described, nor is read in part as if it were whole.</summary>
+    [Theory]
+    [InlineData("{description: a, description: b, content: {application/json: {schema: {type: string}}}}")]
+    [InlineData("{description: a, content: {application/json: {schema: {type: string}}, application/json: {schema: {type: string}}}}")]
+    [InlineData("{description: a, content: {application/json: {schema: {type: object, type: object}}}}")]
+    [InlineData("{description: a, content: {application/json: {schema: {type: array, items: {$ref: 'other.yaml#/Refund'}}}}}")]
+    [InlineData("{description: a, content: {application/json: {schema: {allOf: [{$ref: 'other.yaml#/Refund'}, {properties: {a: {type: string}}}]}}}}")]
+    [InlineData("{$ref: '#/components/responses/Nothing'}")]
+    public void A_response_written_twice_or_partly_elsewhere_is_said_unreadable(string response)
+    {
+        var operation = Described("'200': " + response + "\n        '400': {description: Refused}");
+
+        Assert.Equal([("200", false), ("400", true)], operation.Answers.Select(answer => (answer.Status, answer.Readable)));
+        Assert.Empty(operation.ResponseFields);
+    }
+
+    [Theory]
+    [InlineData("{$ref: '#/components/responses/First'}")]
+    [InlineData("{description: Refund, content: {x-note: hi, application/json: {schema: {type: object, properties: {id: {type: string}}}}}}")]
+    [InlineData("{description: Refund, content: {application/json: {schema: {$ref: '#/components/schemas/Tree'}}}}")]
+    public void A_response_the_contract_holds_is_read_through_its_references_and_beside_its_extensions(string response)
+    {
+        var operation = Described("'200': " + response, "components:\n  responses:\n    First: {$ref: '#/components/responses/Second'}\n    Second: {description: Refund, content: {application/json: {schema: {$ref: '#/components/schemas/Refund'}}}}\n"
+            + "  schemas:\n    Refund: {type: object, properties: {id: {type: string}}}\n    Tree: {allOf: [{$ref: '#/components/schemas/Refund'}, {$ref: '#/components/schemas/Tree'}]}\n");
+
+        var answer = Assert.Single(operation.Answers);
+        Assert.True(answer.Readable);
+        Assert.Contains("id", operation.ResponseFields.Select(field => field.Name));
+    }
+
     private static DescribedOperation Described(string responses, string components = "") => Assert.Single(new YamlContractDescriptions().Operations(
         "openapi: 3.0.3\ninfo: {title: a, version: '1'}\npaths:\n  /a:\n    get:\n      responses:\n        " + responses + "\n" + components).Operations);
 }

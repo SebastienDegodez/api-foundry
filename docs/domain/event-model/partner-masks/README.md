@@ -118,6 +118,8 @@ Rules:
   by an extension (`/refunds.json`).
 - **The responses without what is masked.** The view of a company holds the responses of each operation but their masked
   fields, and but a description that would name one. The « public » view holds none of them.
+- **The rules of a field.** The values, the pattern, the format or the unit of a field a partner reads, of the request or of a
+  response, are left out whole when one of them names what is masked, as they are from the mock.
 - **Nothing of a payload.** No payload of an example is written in a view for the partners. A story that shows one to a partner removes
   each masked member from it, and does not show an example it cannot read.
 - **The « public » view too (A5.2).** A person of a partner company who is not signed in reads it as anyone does.

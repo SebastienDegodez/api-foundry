@@ -61,6 +61,8 @@ Feature: Karim lit les champs de chaque réponse d'une opération, avec leur typ
             properties:
               code: {type: string}
               message: {type: string}
+              field: {type: string, enum: [amount, riskScore]}
+              hint: {type: string, pattern: '^riskScore$'}
       """
 
   @AC-01 @AC-02 @walking-skeleton @happy-path
@@ -69,7 +71,7 @@ Feature: Karim lit les champs de chaque réponse d'une opération, avec leur typ
     Then les réponses de la page sont :
       | statut | description                         | contenu | champs                                                                                                                        |
       | 201    | Le remboursement                    | objet   | id · chaîne · requis, status · chaîne · requis · parmi pending, succeeded, failed, createdAt · chaîne, date-time · facultatif, riskScore · entier · facultatif · de 0 à 100 |
-      | 422    | Refusé après le calcul du riskScore | objet   | code · chaîne · requis, message · chaîne · facultatif                                                                          |
+      | 422    | Refusé après le calcul du riskScore | objet   | code · chaîne · requis, message · chaîne · facultatif, field · chaîne · facultatif · parmi amount, riskScore, hint · chaîne · facultatif · au motif ^riskScore$                                                                          |
 
   @AC-03
   Scenario: S2_Une liste montre les champs d'un de ses éléments
@@ -94,7 +96,7 @@ Feature: Karim lit les champs de chaque réponse d'une opération, avec leur typ
       | 206     | Des numéros    | Liste, chaque élément : entier                      |                                                       |
       | 400     | Ailleurs       | Foundry n'a pas pu lire cette réponse dans le contrat. |                                                       |
       | 404     |                | Foundry n'a pas pu lire cette réponse dans le contrat. |                                                       |
-      | 409     | Déjà remboursé | objet                                               | code · chaîne · requis, message · chaîne · facultatif |
+      | 409     | Déjà remboursé | objet                                               | code · chaîne · requis, message · chaîne · facultatif, field · chaîne · facultatif · parmi amount, riskScore, hint · chaîne · facultatif · au motif ^riskScore$ |
       | default | Vide           | Aucun contenu                                       |                                                       |
 
   @AC-04
@@ -131,3 +133,24 @@ Feature: Karim lit les champs de chaque réponse d'une opération, avec leur typ
     Given une passe faite avant que Foundry garde le contenu des réponses
     When Karim ouvre la page de refunds.create
     Then la page ne connaît pas encore les réponses, et le Markdown que lit son agent dit « Pas encore connues : la prochaine passe du catalogue les lit. »
+
+  @AC-05 @security
+  Scenario: S9_Une règle qui cite un champ masqué est retirée, et l'équipe lit combien de textes le sont
+    Given Inès, de payments-team, masque « riskScore » de la réponse 201 de « POST /refunds »
+    When Léa, de Lumen Bank, ouvre la page de refunds.create
+    Then la réponse 422 de la page de Léa montre « code, message, field, hint »
+    And riskScore n'apparaît ni sur la page de Léa ni dans son Markdown
+    And Inès lit que 5 textes sont retirés
+
+  @AC-05 @security
+  Scenario Outline: S10_Le masque d'un champ suit la liste que la version suivante met dans un objet, ou en sort
+    Given le contrat de refunds.list répond <avant>
+    And Inès, de payments-team, masque « <champ> » de la réponse 200 de « GET /refunds »
+    And le contrat de refunds.list répond <après>
+    When Léa, de Lumen Bank, ouvre la page de refunds.list
+    Then riskScore n'apparaît ni sur la page de Léa ni dans son Markdown
+
+    Examples:
+      | avant                 | champ            | après                 |
+      | une liste             | [].riskScore     | une liste sous « data » |
+      | une liste sous « data » | data[].riskScore | une liste             |
