@@ -40,8 +40,8 @@ test.describe('standalone page signed in by Foundry', () => {
 
     await expect(page.locator('meta[name="foundry-oidc-authority"]')).toHaveCount(1);
     await expect(page.getByRole('img', { name: 'Signed in as Nadia Platform' })).toBeVisible();
-    const kept = await page.evaluate(() => [...Object.keys(window.sessionStorage), ...Object.keys(window.localStorage), document.cookie].join(' '));
-    expect(kept).not.toMatch(/token|oidc/i);
+    const kept = await page.evaluate(() => [...Object.entries(window.sessionStorage), ...Object.entries(window.localStorage), document.cookie].flat().join(' '));
+    expect(kept).not.toMatch(/token|oidc|eyJ/i);
     expect(elsewhere).toEqual([]);
   });
 

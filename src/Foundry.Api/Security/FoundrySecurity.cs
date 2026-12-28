@@ -21,10 +21,10 @@ namespace Foundry.Api.Security;
 /// Stand-alone authentication with OIDC (PRD H12): every API call carries a bearer token of the issuer
 /// <c>FOUNDRY_OIDC_AUTH_SERVER_URL</c> (its keys found by OIDC discovery) for the audience <c>FOUNDRY_OIDC_AUDIENCE</c>
 /// (default <c>microcks-foundry</c>); the token's <c>groups</c> claim lists the caller's team spaces, read as roles. Without
-/// an issuer, no token is valid and every API call answers 401: tests give their own identities. The web page signs in
-/// itself (Authorization Code with PKCE) and sends the bearer token, unless <c>FOUNDRY_BFF_CLIENT_ID</c> turns on the
-/// server-side sign-in and its session cookie (<see cref="BrowserSession"/>), or <c>FOUNDRY_BFF_PROVIDER=github</c> the
-/// sign-in with GitHub (<see cref="GitHubSignIn"/>); bearer tokens stay accepted beside it, except from a browser,
+/// an issuer, no token is valid and every API call answers 401: tests give their own identities. The web page
+/// holds no token: <c>FOUNDRY_BFF_CLIENT_ID</c> turns on the server-side sign-in and its session cookie
+/// (<see cref="BrowserSession"/>), or <c>FOUNDRY_BFF_PROVIDER=github</c> the sign-in with GitHub
+/// (<see cref="GitHubSignIn"/>); bearer tokens stay accepted beside it, except from a browser,
 /// which uses its session, unless it calls from an origin of <c>FOUNDRY_HOST_ORIGINS</c> (Microcks embedding the element).
 /// A personal token (A6.1) is accepted beside them, by its own scheme (<see cref="PersonalTokenHandler"/>), on the routes of
 /// <see cref="PersonalTokenRoutes"/> alone.

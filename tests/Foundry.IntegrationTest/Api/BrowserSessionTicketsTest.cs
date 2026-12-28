@@ -67,6 +67,18 @@ public sealed class BrowserSessionTicketsTest
     }
 
     [Fact]
+    public async Task The_token_is_never_kept_past_its_session()
+    {
+        var (_, session) = await SignedInAsync();
+        session.ExpiresUtc = DateTimeOffset.UtcNow.AddMilliseconds(200);
+        await tickets.KeepMicrocksTokenAsync(session, "claire-token", Minute);
+
+        await Task.Delay(TimeSpan.FromMilliseconds(400), Cancellation);
+
+        Assert.Null(await tickets.MicrocksTokenOfAsync(session, Cancellation));
+    }
+
+    [Fact]
     public async Task A_token_the_key_ring_no_longer_opens_is_none()
     {
         var (key, session) = await SignedInAsync();

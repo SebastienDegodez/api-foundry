@@ -141,6 +141,21 @@ public sealed class MicrocksAsThePersonTest(SharedInfrastructure infrastructure)
         Assert.Contains(named, Assert.Throws<ArgumentException>(() => host.CreateClient()).Message, StringComparison.Ordinal);
     }
 
+    // Nobody signs in to the web page of this instance: the mistake is told all the same.
+    [Fact]
+    public void A_mistaken_setting_stops_an_instance_without_web_page_too()
+    {
+        using var host = new Host(new()
+        {
+            ["foundry:otlp:http:port"] = "0",
+            ["foundry:otlp:grpc:port"] = "0",
+            ["FOUNDRY_OIDC_AUTH_SERVER_URL"] = Realm("foundry"),
+            ["foundry:microcks:person-token"] = "both",
+        });
+
+        Assert.Contains("FOUNDRY_MICROCKS_PERSON_TOKEN", Assert.Throws<ArgumentException>(() => host.CreateClient()).Message, StringComparison.Ordinal);
+    }
+
     private async Task<MicrocksRelay> ProtectedMicrocksAsync() => new((await infrastructure.ProtectedMicrocksAsync(Cancellation)).GetHttpEndpoint());
 
     private static List<JsonWebToken> TokensOf(MicrocksRelay relay, string person) => [.. Tokens(relay).Where(token => NameIn(token) == person)];

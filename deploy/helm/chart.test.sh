@@ -175,7 +175,7 @@ output="$(render "${oidc[@]}" --set replicaCount=1)"
 if grep -q 'FOUNDRY_BFF_\|browser-session\|FOUNDRY_WEBUI_DIRECTORY' <<<"$output"; then
   fail "without a browser session the chart still renders one"
 else
-  pass "without a browser session, the web page signs in by itself (no FOUNDRY_BFF_*)"
+  pass "without a browser session, no web page is served (no FOUNDRY_BFF_*)"
 fi
 
 # The address of Foundry for the CI of the SDK repositories (EP-007): none, no CI reads a contract.

@@ -9,7 +9,7 @@ Use the Node version CI uses (`node-version` in `.github/workflows/ci.yml`).
 | Goal | Command |
 | --- | --- |
 | Install | `npm install` |
-| Dev server (`/api` goes to `FOUNDRY_API`, default `http://localhost:8080`) | `npm run dev` |
+| Dev server (`/api` and `/bff` go to `FOUNDRY_API`, default `http://localhost:8080`) | `npm run dev` |
 | Type check, lint (the clean-architecture guard of `eslint/`), tests | `npm run typecheck`, `npm run lint`, `npm test` |
 | Build | `npm run build` → `dist/` (page) and `dist/component/microcks-foundry.js` (element) |
 | End-to-end tests (Docker needed) | `npm run build && npm run e2e` |
