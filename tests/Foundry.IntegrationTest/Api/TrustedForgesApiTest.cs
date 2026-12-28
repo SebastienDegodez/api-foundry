@@ -138,7 +138,7 @@ public sealed class TrustedForgesApiTest(SharedInfrastructure infrastructure) : 
 
         Assert.Equal((HttpStatusCode.Forbidden, "NotAnAdministrator"), (ines, Proposals.Refusal(notAdministrator)));
         Assert.DoesNotContain("contoso", notAdministrator.GetRawText(), StringComparison.Ordinal);
-        Assert.Equal((HttpStatusCode.Forbidden, "WebSignInRequired"), (agent, Proposals.Refusal(byAgent)));
+        Assert.Equal((HttpStatusCode.Forbidden, "NotAnAdministrator"), (agent, Proposals.Refusal(byAgent)));
         Assert.Equal((HttpStatusCode.Forbidden, "WebSignInRequired"), (undated, Proposals.Refusal(notThePage)));
         Assert.Equal((HttpStatusCode.Forbidden, "PersonalTokenNotAccepted"), (token, Proposals.Refusal(byToken)));
         Assert.Equal(before + 2, asked); // who the issuer is, then its keys

@@ -115,7 +115,7 @@ public sealed class PersonalTokenPolicyApiTest : IDisposable
         var (_, kept, cache) = await host.AsAsync("nadia", HttpMethod.Get, Policy, Admins);
 
         Assert.Equal((HttpStatusCode.Forbidden, "NotAnAdministrator"), (karim, Proposals.Refusal(notAdministrator)));
-        Assert.Equal((HttpStatusCode.Forbidden, "WebSignInRequired"), (agent, Proposals.Refusal(byAgent)));
+        Assert.Equal((HttpStatusCode.Forbidden, "NotAnAdministrator"), (agent, Proposals.Refusal(byAgent)));
         Assert.Equal((HttpStatusCode.Forbidden, "PersonalTokenNotAccepted"), (bearer, Proposals.Refusal(byToken)));
         Assert.Equal(($$"""{"policy":{{Widest}},"decisions":[]}""", "no-store"), (kept.GetRawText(), cache));
     }

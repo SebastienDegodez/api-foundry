@@ -830,9 +830,13 @@ export type OperationTraffic = {
 };
 // The operations of the API observed, out of those of the version in force, dated as the traffic of an operation.
 export type ApiTraffic = { observed: number; operations: number; countedAt: string; ageMinutes: number; stale: boolean };
-// The request of a reviewed example as the trial sends it, read only (EP-001-S08): its verb, its path, its query string
+// The request of a reviewed example, which the trial starts from (EP-001-S08): its verb, its path, its query string
 // (empty when none), the headers it declares and its body as text (empty when none).
 export type ExampleRequest = { method: string; path: string; query: string; headers: Record<string, string>; body: string };
+// What the person changed in that request (P1.5): values of its path by their names, its whole query string, its body as text;
+// each absent when it stays as the example writes it.
+export type TrialParameter = { name: string; value: string };
+export type TrialChanges = { path?: Record<string, string>; query?: TrialParameter[]; body?: string };
 // A reviewed example that pre-fills the trial: its name, nominal or an error, the status of its response when known, its request.
 export type TryableExample = { example: string; kind: 'nominal' | 'error'; status: string | null; request: ExampleRequest };
 // The trial of an operation on the mock of its API (EP-001-S08, FR-104, FR-105): its one target, the address of the mock,

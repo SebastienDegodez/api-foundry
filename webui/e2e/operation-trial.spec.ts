@@ -9,7 +9,8 @@ import { expect, test } from './a11ylint';
 // refusal unsupported_currency (422), remboursement-en-dollars a bare 502, the mock of the API not answering. The
 // scenarios are tests/Foundry.UnitTest/Catalogue/operation-trial.feature; Foundry chooses the examples, keeps their
 // requests and relays them to the mock, so this journey checks that its answer reaches the panel as it is, that the
-// mock is the one target, shown as text, and that the panel takes no input. The mock serves English labels only: the
+// mock is the one target, shown as text. The values Karim writes (P1.5) are in own-values-trial.feature; here, the request that
+// leaves is read, then answered by the example it now equals. The mock serves English labels only: the
 // French wording « mock injoignable » is checked by tests/Foundry.IntegrationTest/Api/MessagesApiTest.cs and by the
 // binding of S4.
 
@@ -36,7 +37,7 @@ test.describe('the trial of an operation on its mock', () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
   });
 
-  test('S1_S2_Karim ne voit proposer que les exemples relus de refunds.create et le mock d\'acme-payments pour seule cible, sans rien à saisir', async ({ page }) => {
+  test('S1_S2_Karim ne voit proposer que les exemples relus de refunds.create et le mock d\'acme-payments pour seule cible, sans autre cible à saisir', async ({ page }) => {
     await openTrialOfRefunds(page);
 
     await expect(trial(page).locator('.target code')).toHaveText('https://microcks.acme.internal/rest/acme-payments/2.3.0');
@@ -46,7 +47,8 @@ test.describe('the trial of an operation on its mock', () => {
     const reviewed = (await operations(page).locator('section.examples').getByRole('tab').allInnerTexts()).map(tab => tab.split(' · ')[0]);
     expect(reviewed).toEqual(expect.arrayContaining(['remboursement-nominal', 'devise-inconnue', 'remboursement-en-dollars']));
     await expect(trial(page)).not.toContainText('remboursement-partiel');
-    await expect(trial(page).locator('input, textarea, select, [contenteditable]')).toHaveCount(0);
+    await expect(trial(page).getByRole('textbox')).toHaveCount(3);
+    await expect(trial(page).getByRole('group', { name: 'Body' }).getByRole('textbox')).toHaveCount(3);
     await expect(trial(page).locator('.choices button').first()).toHaveAttribute('aria-pressed', 'true');
     await expect(trial(page).locator('pre.request')).toHaveText('POST /refunds\nContent-Type: application/json\n\n{"paymentId":"pay_31Fz9c","amount":4990,"currency":"EUR"}');
   });
@@ -77,6 +79,39 @@ test.describe('the trial of an operation on its mock', () => {
     await expect(answer.locator('pre.body')).toHaveText('{"error":"unsupported_currency"}');
     await page.screenshot({ path: 'e2e-captures/operation-trial-dark.png', fullPage: true });
   });
+
+  for (const { theme, name } of [{ theme: 'paper', name: 'light' }, { theme: 'deep-ink', name: 'dark' }]) {
+    test(`Karim essaie refunds.create avec ses valeurs, lit ce que le contrat attend et revient à l'exemple (${name}, #1026 AC-01, AC-02, AC-03, AC-05)`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      const written: unknown[] = [];
+      await page.route('**/examples/remboursement-nominal/try', route => {
+        written.push(route.request().postDataJSON());
+        return route.continue({ url: route.request().url().replace('remboursement-nominal', 'devise-inconnue') });
+      });
+      await openTrialOfRefunds(page);
+      const panel = page.getByRole('region', { name: 'Try on the mock' });
+      const back = panel.getByRole('button', { name: 'Back to the example' });
+      await expect(back).toHaveCount(0);
+
+      await panel.getByRole('textbox', { name: 'currency' }).fill('XYZ');
+      await panel.getByRole('textbox', { name: 'amount' }).fill('abc');
+      await expect(panel.getByRole('textbox', { name: 'amount' })).toHaveAccessibleDescription('amount: an integer is expected');
+      await expect(panel.getByText('https://microcks.acme.internal/rest/acme-payments/2.3.0')).toBeVisible();
+      await panel.getByRole('button', { name: 'Try', exact: true }).click();
+
+      const answer = panel.getByRole('region', { name: 'Answer of the mock' });
+      await expect(answer.getByText('status 422')).toBeVisible();
+      await expect(answer.getByText('{"error":"unsupported_currency"}')).toBeVisible();
+      expect(written).toEqual([{ body: '{"paymentId":"pay_31Fz9c","amount":"abc","currency":"XYZ"}' }]);
+      await panel.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `e2e-captures/own-values-trial-${name}.png`, fullPage: true });
+
+      await back.click();
+      await expect(panel.getByRole('textbox', { name: 'amount' })).toHaveValue('4990');
+      await expect(panel.getByText('{"paymentId":"pay_31Fz9c","amount":4990,"currency":"EUR"}')).toBeVisible();
+      await expect(answer).toHaveCount(0);
+    });
+  }
 
   test('S4_Karim voit « mock injoignable » et aucune réponse inventée quand le mock d\'acme-payments ne répond pas', async ({ page }) => {
     await openTrialOfRefunds(page);

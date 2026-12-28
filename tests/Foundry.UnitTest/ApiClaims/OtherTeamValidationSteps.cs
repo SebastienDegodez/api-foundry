@@ -218,9 +218,13 @@ public sealed class OtherTeamValidationSteps : IDisposable, IDomainEventPublishe
         Assert.Null(refusal);
     }
 
-    [When(@"^(\S+) tente de désactiver l'option (depuis la page web|par un agent)$")]
-    public Task TryToDisable(string person, string way) =>
-        DecideAsync(way == "par un agent" ? IdentityOf(person, new Claim(ClaimsUserAuthorization.ConsentClaim, "checkout")) : IdentityOf(person), false);
+    [When(@"^(\S+) tente de désactiver l'option (depuis la page web|par un agent|sans adresse vérifiée)$")]
+    public Task TryToDisable(string person, string way) => DecideAsync(way switch
+    {
+        "par un agent" => IdentityOf(person, new Claim(ClaimsUserAuthorization.ConsentClaim, "checkout")),
+        "sans adresse vérifiée" => Unverified(IdentityOf(person)),
+        _ => IdentityOf(person),
+    }, false);
 
     [When(@"^Léa tente de lire l'option$")]
     public async Task TryToRead()
@@ -392,6 +396,14 @@ public sealed class OtherTeamValidationSteps : IDisposable, IDomainEventPublishe
             .. person == "Nadia" ? [new Claim(ClaimsUserAuthorization.GroupsClaim, Administrators)] : Array.Empty<Claim>(),
             .. groups.Where(held => held.Person == person).Select(held => new Claim(ClaimsUserAuthorization.GroupsClaim, held.Group)), .. more,
         ], "test", "preferred_username", ClaimsUserAuthorization.GroupsClaim));
+
+    /// <summary>The same person, whose provider does not say it verified their address.</summary>
+    private static ClaimsPrincipal Unverified(ClaimsPrincipal person)
+    {
+        var identity = (ClaimsIdentity)person.Identity!;
+        identity.RemoveClaim(identity.FindFirst(ClaimsUserAuthorization.EmailVerifiedClaim));
+        return person;
+    }
 
     /// <summary>The rights of Léa through something else than herself signed in to the web page.</summary>
     private ClaimsPrincipal LeaBy(string way) => way switch

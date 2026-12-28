@@ -96,12 +96,19 @@ public sealed class TokenRevocationSteps : IDisposable
         return OpenAsync(agent, space);
     }
 
-    private async Task OpenAsync(ClaimsPrincipal person, string space)
+    // Her identity does not say when the page read it.
+    [When(@"^(\S+), hors de la page web, ouvre les jetons de (.+)$")]
+    public Task OpensOutOfThePage(string person, string space) => OpenAsync(OnTheWebPage(person), space, readAt: null);
+
+    private Task OpenAsync(ClaimsPrincipal person, string space) => OpenAsync(person, space, clock.Now);
+
+    private async Task OpenAsync(ClaimsPrincipal person, string space, DateTimeOffset? readAt)
     {
+        PersonSignedIn signedIn = new(() => person, () => readAt, SignedInUser.MemberOf(), clock);
         var rights = await RightsOfAsync(person);
         refusal = await Record.ExceptionAsync(async () => issued = space == "l'instance"
-            ? await new ListInstanceTokensUseCase(second.Sources, SignedInAs(person), clock, rights).HandleAsync(Token)
-            : await new ListSpaceTokensUseCase(second.Sources, SignedInAs(person), clock, rights).HandleAsync(new ListSpaceTokensQuery(new TeamSpaceId(space)), Token));
+            ? await new ListInstanceTokensUseCase(second.Sources, signedIn, clock, rights).HandleAsync(Token)
+            : await new ListSpaceTokensUseCase(second.Sources, signedIn, clock, rights).HandleAsync(new ListSpaceTokensQuery(new TeamSpaceId(space)), Token));
     }
 
     [Given(@"^(?:que )?(\S+) révoque « ([^»]+) »$")]

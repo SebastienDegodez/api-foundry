@@ -1,8 +1,8 @@
 // The trial of an operation on the mock of its API (EP-001-S08, FR-104, FR-105) as pure functions: the mock is the only
-// target, the request of a reviewed example is shown read only and sent as it is, through Foundry, which relays it to the
-// mock and nowhere else; the answer of the mock is shown as it is, whatever its status, or « mock injoignable » and nothing
-// else. The panel makes up no answer and takes no input.
-import type { ExampleRequest, OperationTrial, TryableExample } from '../../shared/kernel/foundry';
+// target, the request of a reviewed example is sent as it is, or with the values the person changed (P1.5), through Foundry, which
+// relays it to the mock and nowhere else; the answer of the mock is shown as it is, whatever its status, or « mock injoignable » and nothing
+// else. The panel makes up no answer.
+import type { ExampleRequest, OperationTrial, TrialChanges, TryableExample } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import type { OperationsGateway } from './OperationsGateway';
 
@@ -10,8 +10,8 @@ import type { OperationsGateway } from './OperationsGateway';
 export type TrialOutcome = { kind: 'answer'; status: number; mediaType: string; body: string } | { kind: 'unreachable' };
 
 // Sends the request of the example to the mock of the API, through Foundry.
-export async function tryOnMock(gateway: Pick<OperationsGateway, 'tryExample'>, name: string, operation: string, example: string): Promise<TrialOutcome> {
-  const answer = await gateway.tryExample(name, operation, example);
+export async function tryOnMock(gateway: Pick<OperationsGateway, 'tryExample'>, name: string, operation: string, example: string, changes: TrialChanges | null = null): Promise<TrialOutcome> {
+  const answer = await gateway.tryExample(name, operation, example, ...(changes ? [changes] : []));
   return answer === 'unreachable' ? { kind: 'unreachable' } : { kind: 'answer', status: answer.status, mediaType: answer.mediaType, body: answer.body };
 }
 
@@ -30,8 +30,8 @@ export function trialChoices(label: Label, trial: OperationTrial): TrialChoice[]
   return trial.examples.map(example => ({ name: example.example, kind: kindText(label, example) }));
 }
 
-// The request of an example as the panel shows it, read only: « POST /refunds?mode=full », each header it declares
-// (« Content-Type: application/json »), then a blank line and its body, as the example writes them.
+// The request the panel sends, as it shows it: « POST /refunds?mode=full », each header it declares
+// (« Content-Type: application/json »), then a blank line and its body, as they leave.
 export function requestText(request: ExampleRequest): string {
   const target = `${request.method} ${request.path}${request.query ? `?${request.query}` : ''}`;
   const headers = Object.entries(request.headers).map(([name, value]) => `${name}: ${value}`);

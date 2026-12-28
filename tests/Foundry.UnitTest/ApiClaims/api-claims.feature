@@ -293,8 +293,10 @@ Fonctionnalité: Revendiquer une API sans propriétaire, l'administrateur tranch
       | qui   | réponse | moyen              | raison                                        |
       | Claire | valider | depuis la page web | elle n'administre pas l'instance              |
       | Claire | refuser | depuis la page web | elle n'administre pas l'instance              |
-      | Nadia | valider | par un agent       | il faut une personne connectée à la page web  |
-      | Nadia | refuser | par un agent       | il faut une personne connectée à la page web  |
+      | Nadia | valider | par un agent       | elle n'administre pas l'instance              |
+      | Nadia | refuser | par un agent       | elle n'administre pas l'instance              |
+      | Nadia | valider | sans adresse vérifiée | il faut une personne connectée à la page web |
+      | Nadia | refuser | sans adresse vérifiée | il faut une personne connectée à la page web |
 
   Scénario: Les revendications et leur état ne se lisent que par ceux qu'elles regardent
     Étant donné la revendication d'api-stock par Claire pour paiements

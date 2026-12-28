@@ -28,6 +28,7 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
   copied: false,
   contextCopied: false,
   trial: null,
+  contractOfTrial: null,
   trialOpen: false,
   groups: [
     { name: 'remboursements', operations: [{ operation: 'refunds.create', key: 'POST /refunds', group: 'remboursements', verb: 'POST', path: '/refunds' }] },
