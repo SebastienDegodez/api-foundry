@@ -7,10 +7,14 @@ namespace Foundry.UnitTest.ContractScores;
 
 /// <summary>
 /// A contract is hostile input: a short one whose references fan out, chain or repeat a long part is read in a time that follows
-/// its length, and never ends the process.
+/// its length, and never ends the process. The time is that of a clock, so nothing else runs meanwhile.
 /// </summary>
+[Collection(Name)]
+[CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class HostileEventContractsTest
 {
+    private const string Name = "Measured by a clock";
+
     /// <summary>Far above what each takes, far below what the quadratic or exponential reading of it would.</summary>
     private static readonly TimeSpan Bound = TimeSpan.FromSeconds(20);
 
