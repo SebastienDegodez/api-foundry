@@ -61,6 +61,17 @@ internal sealed class DiscoveryHost : FoundryHost
         Assert.Equal(HttpStatusCode.OK, chosen.StatusCode);
     }
 
+    /// <summary>The recette of acme-payments, declared by the team that owns it.</summary>
+    public async Task DeclareRecetteAsync(string address)
+    {
+        using var client = new HttpClient();
+        await SpaceAdministrators.NameAsync(client, "payments-team", Address);
+        using var declaration = ContractApiTest.Request(HttpMethod.Put, Address + "api/portal/apis/acme-payments/recette", "payments-team");
+        declaration.Content = JsonContent.Create(new Dictionary<string, string> { ["address"] = address });
+        using var declared = await client.SendAsync(declaration, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, declared.StatusCode);
+    }
+
     protected override string? Groups => "checkout-team,loyalty-team";
 
     protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>

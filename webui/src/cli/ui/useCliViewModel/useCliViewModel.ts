@@ -1,13 +1,14 @@
 // The ViewModel of the page « La CLI de vos API » (FR-501, FR-502): the API and the operation chosen, the command that
 // calls the operation on the mock of its API, copied as it is, and the answer it prints. The page opens on an API and an
-// operation with reviewed examples. A second command describes the operation as JSON. A refusal is shown by the shell; an answer is dropped when it is no longer the one asked
+// operation with reviewed examples. A second command describes the operation as JSON, and a third writes the sheets of the API for an agent. A refusal is shown by the shell; an answer is dropped when it is no longer the one asked
 // for (another API, another operation, a new gateway, or the end of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { ApiPage, CatalogueApi, OperationPage } from '../../../shared/kernel/foundry';
 import { namedOperations } from '../../../shared/kernel/apiFacts';
+import { agentDocCommand, firstApi } from '../../../shared/kernel/cliCommands';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { CliGateway } from '../../application/CliGateway';
-import { benefits, callExample, exitCodes, firstApi, origins, outputs, readApi, readCallableApis, readOperation, schemaCommand, type CallExample, type Fact, type MyApis } from '../../application/cli';
+import { benefits, callExample, exitCodes, origins, outputs, readApi, readCallableApis, readOperation, schemaCommand, type CallExample, type Fact, type MyApis } from '../../application/cli';
 
 export type CliViewModelInput = {
   api: CliGateway;
@@ -25,8 +26,8 @@ export type CliViewModelInput = {
 // null when the catalogue holds no example to write it from.
 export type CliCall = 'loading' | 'unread' | CallExample | null;
 
-// The command last copied: the call, or the description of the operation.
-export type Copied = 'call' | 'schema' | null;
+// The command last copied: the call, the description of the operation, or the sheets of the API.
+export type Copied = 'call' | 'schema' | 'agentDoc' | null;
 
 export type CliViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
@@ -40,9 +41,12 @@ export type CliViewModel = {
   call: CliCall;
   // The command that describes the operation chosen; null until one is.
   schema: string | null;
+  // The command that writes the sheets of the API chosen (P5.4); null until one is.
+  agentDoc: string | null;
   copied: Copied;
   copy: () => void;
   copySchema: () => void;
+  copyAgentDoc: () => void;
   benefits: Fact[];
   outputs: Fact[];
   exitCodes: Fact[];
@@ -134,6 +138,7 @@ export function useCliViewModel({ api, labels, onRefusal, onAgents, onTokens, co
   const waiting: CliCall = refused ? 'unread' : 'loading';
   const call: CliCall = read || nothingToRead ? callExample(chosenApi ?? '', read?.operation ?? null) : waiting;
   const schema = chosenApi && chosenOperation ? schemaCommand(chosenApi, chosenOperation) : null;
+  const agentDoc = chosenApi ? agentDocCommand(chosenApi) : null;
   const copyCommand = (command: string, which: Copied) => {
     const thisCall = showing.current;
     copyText(command).then(() => thisCall === showing.current && setCopied(which), error => onRefusal(refusalOf(error)));
@@ -148,6 +153,7 @@ export function useCliViewModel({ api, labels, onRefusal, onAgents, onTokens, co
     chooseOperation: setChosenOperation,
     call,
     schema,
+    agentDoc,
     copied,
     copy: () => {
       if (call && typeof call === 'object') {
@@ -157,6 +163,11 @@ export function useCliViewModel({ api, labels, onRefusal, onAgents, onTokens, co
     copySchema: () => {
       if (schema) {
         copyCommand(schema, 'schema');
+      }
+    },
+    copyAgentDoc: () => {
+      if (agentDoc) {
+        copyCommand(agentDoc, 'agentDoc');
       }
     },
     benefits: benefits(label),

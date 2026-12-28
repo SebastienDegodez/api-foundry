@@ -1,7 +1,9 @@
 // The page « La CLI de vos API » of the portal (FR-501, FR-502), in the order of its mock-up: the title and its sentence, the
-// terminal with a call of the operation chosen and its answer, « Copier », the command that describes the operation as JSON, then « Ce que la CLI apporte », « Lire la réponse »
+// terminal with a call of the operation chosen and its answer, « Copier », the command that describes the operation as JSON,
+// the one that writes the sheets of the API for an agent (P5.4), then « Ce que la CLI apporte », « Lire la réponse »
 // and « Codes de sortie » (FR-503), « D'où vient cette CLI » and how to create the token it signs in with (A6.1). The page
 // shows only what the command line does today.
+import { CliCommand } from '../CliCommand/CliCommand';
 import { CliFacts } from '../CliFacts/CliFacts';
 import type { CliViewModel } from '../useCliViewModel/useCliViewModel';
 
@@ -45,17 +47,12 @@ export const CliView = ({ viewModel: vm }: CliViewProps) => {
           </section>
           <p className="copied" role="status">{vm.copied === 'call' ? label('ui.cli.copied') : ''}</p>
           {vm.schema ? (
-            <section className="schema" aria-labelledby="cli-schema">
-              <h3 id="cli-schema">{label('ui.cli.schema')}</h3>
-              <p>{label('ui.cli.schema.text')}</p>
-              <div className="terminal">
-                <header>
-                  <p className="command"><span aria-hidden="true">$ </span><code>{vm.schema}</code></p>
-                  <button type="button" className="secondary small" onClick={vm.copySchema}>{label('ui.cli.schema.copy')}</button>
-                </header>
-              </div>
-              <p className="copied" role="status">{vm.copied === 'schema' ? label('ui.cli.schema.copied') : ''}</p>
-            </section>
+            <CliCommand id="cli-schema" title={label('ui.cli.schema')} text={label('ui.cli.schema.text')} command={vm.schema} copy={label('ui.cli.schema.copy')}
+              copied={vm.copied === 'schema' ? label('ui.cli.schema.copied') : null} onCopy={vm.copySchema} />
+          ) : null}
+          {vm.agentDoc ? (
+            <CliCommand id="cli-agent-doc" title={label('ui.cli.agentDoc')} text={label('ui.cli.agentDoc.text')} command={vm.agentDoc} copy={label('ui.cli.agentDoc.copy')}
+              copied={vm.copied === 'agentDoc' ? label('ui.cli.agentDoc.copied') : null} onCopy={vm.copyAgentDoc} />
           ) : null}
         </div>
         <aside aria-label={label('ui.cli.about')}>

@@ -67,9 +67,12 @@ test.describe('the page for agents', () => {
       await expect(rows.nth(5).getByRole('cell')).toHaveText(['get_contract_score', 'Reads the points of the contract of an API, for the agents and for the humans, with their status; and, for its owner team, what to correct to earn more.', 'read']);
       await expect(rows.nth(6).getByRole('cell')).toHaveText(['score_contract', 'Counts the points of a contract your agent has corrected, before you import it: the same grid and the same corrections. Nothing is kept.', 'read']);
       await expect(rows.nth(7).getByRole('cell')).toHaveText(['get_team_context', "Reads the dictionaries, the memory, the rules and the skills of the team space you connected the agent for, never another team's.", 'read']);
+      const cli = agents(page).getByRole('article', { name: 'The CLI of your APIs' });
+      await expect(cli.getByText(/^foundry agent-doc \S+$/)).toBeVisible();
+      await expect(cli.getByRole('button', { name: 'Copy the agent-doc command' })).toBeVisible();
       const text = await agents(page).innerText();
       expect(text).not.toMatch(/eyJ[A-Za-z0-9_-]+\./);
-      expect(text).not.toMatch(/secret/i);
+      expect(text.replace('No token nor secret is in it.', '')).not.toMatch(/secret/i);
       await expect(page.getByRole('navigation', { name: 'Screens' })).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
       await page.screenshot({ path: `e2e-captures/agents-${name}.png`, fullPage: true });

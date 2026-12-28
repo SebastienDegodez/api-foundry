@@ -98,6 +98,16 @@ set -e
   || { echo "Unexpected document of foundry call --schema (exit code $code): $document"; exit 1; }
 echo "Native foundry call --schema: JSON document written"
 
+# foundry agent-doc (P5.4) reads the list of the operations first: without an instance it is refused and writes no file.
+sheets="$(mktemp -d)"
+set +e
+refusal="$(cd "$sheets" && LC_ALL= LANG=en_US.UTF-8 "$cli" agent-doc acme-payments --foundry-url http://127.0.0.1:9 2>&1)"
+code=$?
+set -e
+[[ "$code" -eq 3 && -n "$refusal" && -z "$(ls -A "$sheets")" ]] \
+  || { echo "Unexpected refusal of foundry agent-doc (exit code $code): $refusal"; exit 1; }
+echo "Native foundry agent-doc: refused without an instance, no file written"
+
 # foundry apis --json and foundry call <api> --json (FR-501) have their own generated serializers.
 set +e
 document="$(LC_ALL= LANG=en_US.UTF-8 "$cli" apis --mine --json --foundry-url http://127.0.0.1:9 2>&1)"

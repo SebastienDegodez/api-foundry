@@ -13,7 +13,7 @@ const viewModel = (overrides: Partial<CliViewModel> = {}): CliViewModel => ({
   apis: ['acme-payments', 'acme-loyalty'], chosenApi: 'acme-payments', chooseApi: vi.fn(),
   operations: ['refunds.create', 'refunds.list'], chosenOperation: 'refunds.create', chooseOperation: vi.fn(),
   call: { command: 'foundry call acme-payments refunds.create pay_1', answer: '201 id rf_1 (mock)' },
-  schema: 'foundry call acme-payments refunds.create --schema', copied: null, copy: vi.fn(), copySchema: vi.fn(),
+  schema: 'foundry call acme-payments refunds.create --schema', copied: null, copy: vi.fn(), copySchema: vi.fn(), agentDoc: 'foundry agent-doc acme-payments', copyAgentDoc: vi.fn(),
   benefits: [{ name: 'Mock', value: 'the one target' }],
   outputs: [{ name: '--json', value: 'one document' }], exitCodes: [{ name: '2', value: 'declared error' }], origins: [{ name: 'Contracts', value: '2 APIs' }], onAgents: vi.fn(), onTokens: vi.fn(),
   ...overrides
@@ -69,6 +69,20 @@ describe('CliView', () => {
     expect(screen.queryByRole('region', { name: '[ui.cli.schema]' })).toBeNull();
   });
 
+  it('shows the command that writes the sheets of the API for an agent, and says it is copied (P5.4, AC-06)', () => {
+    const vm = viewModel({ copied: 'agentDoc' });
+    const { rerender } = render(<CliView viewModel={vm} />);
+
+    const sheets = within(screen.getByRole('region', { name: '[ui.cli.agentDoc]' }));
+    expect(sheets.getByText('foundry agent-doc acme-payments')).toBeTruthy();
+    fireEvent.click(sheets.getByRole('button', { name: '[ui.cli.agentDoc.copy]' }));
+    expect(vm.copyAgentDoc).toHaveBeenCalledOnce();
+    expect(sheets.getByRole('status').textContent).toBe('[ui.cli.agentDoc.copied]');
+
+    rerender(<CliView viewModel={viewModel({ agentDoc: null })} />);
+    expect(screen.queryByRole('region', { name: '[ui.cli.agentDoc]' })).toBeNull();
+  });
+
   it('chooses another API and another operation', () => {
     const vm = viewModel();
     render(<CliView viewModel={vm} />);
@@ -81,7 +95,7 @@ describe('CliView', () => {
 
   it('says the command is copied; says it is loading or has no example, without anything to copy', () => {
     const { rerender } = render(<CliView viewModel={viewModel({ copied: 'call' })} />);
-    expect(screen.getAllByRole('status').map(status => status.textContent)).toEqual(['[ui.cli.copied]', '']);
+    expect(screen.getAllByRole('status').map(status => status.textContent)).toEqual(['[ui.cli.copied]', '', '']);
 
     rerender(<CliView viewModel={viewModel({ call: 'loading', chosenOperation: null })} />);
     expect(within(terminal('[ui.cli.terminal]')).getByText('[ui.cli.loading]')).toBeTruthy();

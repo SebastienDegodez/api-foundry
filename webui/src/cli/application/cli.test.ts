@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CatalogueApi, ExampleRequest, OperationField, OperationPage } from '../../shared/kernel/foundry';
-import { answerLine, benefits, callExample, exitCodes, firstApi, origins, outputs, readApi, readCallableApis, schemaCommand } from './cli';
+import { answerLine, benefits, callExample, exitCodes, origins, outputs, readApi, readCallableApis, schemaCommand } from './cli';
+import { firstApi } from '../../shared/kernel/cliCommands';
 
 const field = (name: string, place = 'body', type: Partial<OperationField['type']> = {}): OperationField =>
   ({ name, place, required: false, type: { kind: 'string', items: null, format: null, unit: null, ...type }, rules: {} as OperationField['rules'] });

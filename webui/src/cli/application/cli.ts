@@ -3,6 +3,7 @@
 // the command line prints when the mock answers with that example. Nothing is invented: without such an example, no command.
 import type { ApiPage, Catalogue, CatalogueApi, ExampleRequest, OperationField, OperationPage } from '../../shared/kernel/foundry';
 import { exampleOperation } from '../../shared/kernel/apiFacts';
+import { callableApis } from '../../shared/kernel/cliCommands';
 import type { Label } from '../../shared/kernel/labels';
 import { shellWord } from '../../shared/kernel/shell';
 import type { CliGateway } from './CliGateway';
@@ -10,19 +11,13 @@ import type { CliGateway } from './CliGateway';
 // The APIs of the team spaces of the person, among those the command line calls: how many, and the spaces.
 export type MyApis = { count: number; teams: string[] };
 
-// The APIs the command line calls: REST, owned by a team, and those that are the person's. An API without owner is not called
-// (A4.2), so it is in neither.
+// The APIs the command line calls, and those of them that are the person's.
 export async function readCallableApis(gateway: Pick<CliGateway, 'catalogue'>): Promise<{ apis: CatalogueApi[]; mine: MyApis }> {
   const catalogue: Catalogue = await gateway.catalogue({ scope: 'all', protocol: null });
-  const apis = catalogue.apis.filter(api => api.protocol === 'REST' && api.owner.kind === 'team');
+  const apis = callableApis(catalogue);
   const teams = catalogue.myTeams ?? [];
   const spaces = new Set(teams);
   return { apis, mine: { count: apis.filter(api => api.owner.teams.some(team => spaces.has(team))).length, teams } };
-}
-
-// The API the page opens on: the first with reviewed examples, else the first.
-export function firstApi(apis: CatalogueApi[]): string | null {
-  return (apis.find(api => (api.examples?.reviewed ?? 0) > 0) ?? apis[0])?.name ?? null;
 }
 
 export async function readApi(gateway: Pick<CliGateway, 'apiPage'>, api: string): Promise<{ page: ApiPage; operation: string | null }> {

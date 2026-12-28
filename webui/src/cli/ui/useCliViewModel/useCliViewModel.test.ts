@@ -62,6 +62,18 @@ describe('useCliViewModel', () => {
     expect(copyText).toHaveBeenCalledExactlyOnceWith('foundry call acme-payments refunds.list --schema');
   });
 
+  it('copies the command that writes the sheets of the API chosen for an agent (P5.4, AC-06)', async () => {
+    const { result, copyText } = setup();
+    expect(result.current.agentDoc).toBeNull();
+    act(() => result.current.copyAgentDoc());
+    expect(copyText).not.toHaveBeenCalled();
+    await waitFor(() => expect(result.current.agentDoc).toBe('foundry agent-doc acme-payments'));
+
+    act(() => result.current.copyAgentDoc());
+    await waitFor(() => expect(result.current.copied).toBe('agentDoc'));
+    expect(copyText).toHaveBeenCalledExactlyOnceWith('foundry agent-doc acme-payments');
+  });
+
   it('drops the page of an API left for another one', async () => {
     let answerFirst: (page: ApiPage) => void = () => undefined;
     const first = new Promise<ApiPage>(resolve => { answerFirst = resolve; });

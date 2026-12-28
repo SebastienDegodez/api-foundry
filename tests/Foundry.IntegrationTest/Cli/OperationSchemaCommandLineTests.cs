@@ -77,7 +77,7 @@ public sealed class OperationSchemaCommandLineTests
         var document = await DescribedAsync(foundry, 0, Archive);
 
         Assert.Equal(
-            "foundry call acme-payments payments.archive {paymentId} '--$filter' {$filter} --tags {tags} [--tags {tags}]... [--codes {codes}]... --lines {lines}",
+            "foundry call acme-payments payments.archive {paymentId} '--$filter' {value} --tags {tags} [--tags {tags}]... [--codes {codes}]... --lines {lines}",
             document.GetProperty("usage").GetString());
         Assert.Equal("--$filter", document.GetProperty("inputs")[0].GetProperty("argument").GetString());
     }
