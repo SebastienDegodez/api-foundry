@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Access;
 
 /// <summary>
@@ -21,6 +23,9 @@ public sealed class TokenPolicies
 
     /// <summary>Every decision, the most recent first.</summary>
     public IReadOnlyList<TokenPolicyDecision> Journal() => [.. decisions.Reverse()];
+
+    /// <summary>The version of the policy that holds now.</summary>
+    public SettingVersion Version() => new(decisions.Count);
 
     /// <summary>The decision this change makes of the policy in force; none when it changes nothing.</summary>
     public TokenPolicyDecision? Decide(TokenPolicyChange change, RoleTrace trace)

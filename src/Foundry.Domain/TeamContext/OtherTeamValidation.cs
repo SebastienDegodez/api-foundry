@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.TeamContext;
 
 /// <summary>
@@ -21,6 +23,9 @@ public sealed class OtherTeamValidation
 
     /// <summary>Every decision, the most recent first.</summary>
     public IReadOnlyList<OtherTeamValidationDecision> Journal() => [.. decisions.Reverse()];
+
+    /// <summary>The version of what holds now.</summary>
+    public SettingVersion Version() => new(decisions.Count);
 
     /// <summary>The decision that leaves it so; none when it already is, or when nothing is said.</summary>
     public OtherTeamValidationDecision? Decide(bool? active, ApiAssignmentTrace trace) =>

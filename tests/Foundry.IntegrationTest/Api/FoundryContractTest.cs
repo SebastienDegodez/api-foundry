@@ -134,10 +134,12 @@ public sealed partial class FoundryContractTest(FoundryHost host) : IClassFixtur
 
     private static HttpRequestMessage Call(ServedOperation one, string? groups, HttpContent? body)
     {
-        var call = new HttpRequestMessage(new HttpMethod(one.Method), Parameter().Replace(one.Path, "one")) { Content = Contract.TakesABody(one.Method, one.Path) ? body : null };
+        var call = new HttpRequestMessage(new HttpMethod(one.Method), Parameter().Replace(one.Path, "one")) { Content = Contract.TakesABody(one.Method, one.Path) || Contract.AnswerOf(one.Method, one.Path, "415") is not null ? body : null };
         if (groups is not null)
         {
             call.Headers.Add(TestIdentity.Header, groups);
+            // A person for each call: one alone would ask more changes than a minute takes.
+            call.Headers.Add(TestIdentity.SubjectHeader, Guid.NewGuid().ToString());
         }
 
         return call;

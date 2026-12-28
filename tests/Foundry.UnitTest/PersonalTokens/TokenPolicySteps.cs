@@ -39,6 +39,7 @@ public sealed class TokenPolicySteps : IDisposable
     private readonly Replica second;
     private TokenFingerprint? token;
     private Exception? refusal;
+    private SettingVersion? read;
     private bool signsInDaily = true;
 
     public TokenPolicySteps() => (first, second) = (new Replica(directory), new Replica(directory));
@@ -93,6 +94,13 @@ public sealed class TokenPolicySteps : IDisposable
     [Given(@"^(?:que )?(Nadia|Thomas) (désactive|réactive) les jetons personnels$")]
     [When(@"^(Nadia|Thomas) (désactive|réactive) les jetons personnels$")]
     public Task Switches(string who, string how) => DecideAsync(who, new TypedTokenPolicy(how == "réactive", null, null));
+
+    [Given(@"^(?:que )?Nadia a lu les limites$")]
+    [When(@"^Nadia relit les limites$")]
+    public async Task HasRead() => read = (await ReadAsync("Nadia")).Version;
+
+    [When(@"^Nadia désactive les jetons personnels d'après ce qu'elle a lu$")]
+    public async Task ClosesFromWhatWasRead() => refusal = await Record.ExceptionAsync(() => DecideAsync("Nadia", new TypedTokenPolicy(false, null, null), read));
 
     [When(@"^Nadia tente de fixer la durée maximale à (\d+) jours$")]
     public async Task TriesDuration(int days) => refusal = await Record.ExceptionAsync(() => DecideAsync("Nadia", new TypedTokenPolicy(null, days, null)));
@@ -168,6 +176,7 @@ public sealed class TokenPolicySteps : IDisposable
     public void Refused(string why) => Assert.Equal(why, refusal switch
     {
         NotAnAdministratorException => "administrateur requis",
+        SettingChangedException => "limites changées depuis",
         WebSignInRequiredException => "connexion à la page requise",
         _ => refusal?.ToString() ?? "accepté",
     });
@@ -175,7 +184,7 @@ public sealed class TokenPolicySteps : IDisposable
     [Then(@"^rien n'est changé$")]
     public async Task NothingChanged()
     {
-        var (policy, decisions) = await ReadAsync("Nadia");
+        var (policy, decisions, _) = await ReadAsync("Nadia");
         Assert.Empty(decisions);
         Assert.Equal((true, 90, "Lecture, Génération, Proposition"), (policy.Open, policy.LongestDays, Named(policy)));
     }
@@ -188,10 +197,10 @@ public sealed class TokenPolicySteps : IDisposable
         ? French.Text(refused.Message, TokenDuration.Shortest, longest)
         : French.Text(Assert.IsAssignableFrom<Exception>(refused).Message);
 
-    private Task DecideAsync(string who, TypedTokenPolicy typed)
+    private Task DecideAsync(string who, TypedTokenPolicy typed, SettingVersion? read = null)
     {
         var caller = CallerOf(who);
-        return new DecideTokenPolicyUseCase(first.Policies, caller.SignedIn, clock, caller.Rights).HandleAsync(new DecideTokenPolicyCommand(new RoleDecisionId(Guid.NewGuid()), typed), Token);
+        return new DecideTokenPolicyUseCase(first.Policies, caller.SignedIn, clock, caller.Rights).HandleAsync(new DecideTokenPolicyCommand(new RoleDecisionId(Guid.NewGuid()), typed, read is null ? null : [read]), Token);
     }
 
     private Task<TokenPolicyJournalViewModel> ReadAsync(string who)

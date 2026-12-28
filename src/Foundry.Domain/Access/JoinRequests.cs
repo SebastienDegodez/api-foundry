@@ -61,7 +61,7 @@ public sealed class JoinRequests
     {
         RequireOutside(request.Wish);
         RequireNoneWaiting(request.Wish);
-        RequireFewSince(request.Wish.Person, trace.At.AddDays(-1));
+        RequireFewInTheDayBefore(trace.At, request.Wish.Person);
         return EntryOf(JoinStep.Asking, request, trace);
     }
 
@@ -98,11 +98,14 @@ public sealed class JoinRequests
         }
     }
 
-    private void RequireFewSince(PersonEmail person, DateTimeOffset since)
+    private void RequireFewInTheDayBefore(DateTimeOffset now, PersonEmail person)
     {
-        if (entries.Count(entry => entry.Change.Step is JoinStep.Asking && entry.Change.Request.Wish.Person == person && entry.Moment.Trace.At > since) >= MostInADay)
+        List<DateTimeOffset> asked = [.. entries
+            .Where(entry => entry.Change.Step is JoinStep.Asking && entry.Change.Request.Wish.Person == person && entry.Moment.Trace.At > now.AddDays(-1))
+            .Select(entry => entry.Moment.Trace.At).OrderDescending()];
+        if (asked.Count >= MostInADay)
         {
-            throw new TooManyJoinRequestsException();
+            throw new TooManyJoinRequestsException((int)Math.Ceiling((asked[MostInADay - 1].AddDays(1) - now).TotalSeconds));
         }
     }
 
