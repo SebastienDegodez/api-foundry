@@ -136,6 +136,7 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
     [InlineData("GET", "/api/portal/apis/acme-nowhere/context.md")]
     [InlineData("GET", "/llms.txt")]
     [InlineData("GET", "/api/portal/apis/acme-payments/client-contract")]
+    [InlineData("GET", "/api/portal/apis/acme-payments/contract")]
     [InlineData("GET", "/api/portal/apis/acme-payments/proposed-contract")]
     [InlineData("GET", "/api/portal/apis/acme-payments/changes")]
     [InlineData("GET", "/api/portal/apis/acme-payments/changes.md")]

@@ -43,6 +43,7 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
   exampleTabs: null,
   showExample: vi.fn(),
   showAllExamples: vi.fn(),
+  contract: null,
   microcksUrl: null,
   openTrial: vi.fn(),
   closeTrial: vi.fn(),
@@ -137,6 +138,14 @@ describe('OperationPageView', () => {
     expect(container.querySelector('aside .card.agent .copied')?.textContent).toBe('[ui.operations.context.copied]');
     rerender(<OperationPageView viewModel={viewModel()} />);
     expect(container.querySelector('.card.agent')).toBeNull();
+  });
+
+  it('gives the contract in force from the card of the API, once there is one', () => {
+    const { getByRole, queryByRole, rerender } = render(<OperationPageView viewModel={viewModel({ contract: 'http://foundry/contract' })} />);
+    const link = getByRole('link', { name: '[ui.api.contract.download]' }) as HTMLAnchorElement;
+    expect([link.href, link.dataset.download, link.hasAttribute('download')]).toEqual(['http://foundry/contract', '', true]);
+    rerender(<OperationPageView viewModel={viewModel()} />);
+    expect(queryByRole('link', { name: '[ui.api.contract.download]' })).toBeNull();
   });
 
   // EP-001-S08: « Essayer » on the card of the mock opens the panel of the trial, shown under the examples.

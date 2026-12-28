@@ -20,5 +20,8 @@ internal static class ContextAddress
     /// <summary>« /api/portal/apis/acme-payments/guides.md?title=01-premier-remboursement.md »: a guide by its file, which no other guide of the API has.</summary>
     public static string OfGuide(ApiName api, string file) => Apis + Segment(api.Value) + "/guides.md?title=" + Segment(file);
 
+    /// <summary>« /api/portal/apis/acme-payments/contract », the contract in force as a file.</summary>
+    public static string OfContract(ApiName api) => Apis + Segment(api.Value) + "/contract";
+
     private static string Segment(string name) => Uri.EscapeDataString(name);
 }

@@ -342,6 +342,7 @@ paths:
                       "ui.agents.tool.does": "What it does",
                       "ui.agents.tool.get_changes": "Reads what changed in an API since a version: each change with its classification, and the migration guide its owner team published.",
                       "ui.agents.tool.get_contract_score": "Reads the points of the contract of an API, for the agents and for the humans, with their status; and, for its owner team, what to correct to earn more.",
+                      "ui.agents.tool.get_guide": "Reads the guides a team wrote for its API: their list, or the text of one of them.",
                       "ui.agents.tool.get_operation": "Reads one operation of an API: its fields, their rules, its reviewed examples, the address of its mock and its traffic as dated counts.",
                       "ui.agents.tool.get_team_context": "Reads the dictionaries, the memory, the rules and the skills of the team space you connected the agent for, never another team's.",
                       "ui.agents.tool.name": "Tool",
@@ -356,6 +357,7 @@ paths:
                       "ui.agents.use.review": "human review",
                       "ui.ai.provider.copilot-cli": "GitHub Copilot CLI",
                       "ui.ai.provider.openai": "OpenAI-compatible endpoint",
+                      "ui.api.contract.download": "Download the contract",
                       "ui.api.examples.none": "No example delivered for this API yet.",
                       "ui.api.quality.accepted": "Accepted",
                       "ui.api.quality.audit": "Audit",
@@ -9509,6 +9511,7 @@ paths:
                   value:
                     {
                       "name": "acme-payments", "version": "2.3.0", "owner": {"kind": "team", "teams": ["payments-team"]},
+                      "downloadable": true,
                       "mockUrl": "https://microcks.acme.internal/rest/acme-payments/2.3.0", "verifiedAt": "2026-12-09T10:40:00Z", "stale": false,
                       "traffic": {"observed": 1, "operations": 2, "countedAt": "2026-12-09T08:30:00Z", "ageMinutes": 120, "stale": false},
                       "operations": [
@@ -9592,6 +9595,27 @@ paths:
                       "traffic": null, "operations": [], "operation": null, "protocol": "REST",
                       "audit": null, "divergences": null, "examples": []
                     }
+  /api/portal/apis/{name}/contract:
+    get:
+      operationId: contractInForce
+      summary: 'The contract in force of an API as a file, its text as Microcks imported it. One example: that of acme-payments, in YAML.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments:
+              value: acme-payments
+      responses:
+        '200':
+          description: The contract, as a file
+          content:
+            application/yaml:
+              schema: {type: string}
+              examples:
+                payments:
+                  value: "openapi: 3.0.3\ninfo: {title: acme-payments, version: 2.3.0}\npaths: {}\n"
   /api/portal/apis/{name}/operations/{operation}:
     get:
       operationId: operationPage
@@ -9631,6 +9655,7 @@ paths:
                   value:
                     {
                       "name": "acme-payments", "version": "2.3.0", "owner": {"kind": "team", "teams": ["payments-team"]},
+                      "downloadable": true,
                       "mockUrl": "https://microcks.acme.internal/rest/acme-payments/2.3.0", "verifiedAt": "2026-12-09T10:40:00Z", "stale": false,
                       "traffic": {"observed": 1, "operations": 2, "countedAt": "2026-12-09T08:30:00Z", "ageMinutes": 120, "stale": false},
                       "operations": [
@@ -9711,6 +9736,7 @@ paths:
                   value:
                     {
                       "name": "acme-payments", "version": "2.3.0", "owner": {"kind": "team", "teams": ["payments-team"]},
+                      "downloadable": true,
                       "mockUrl": "https://microcks.acme.internal/rest/acme-payments/2.3.0", "verifiedAt": "2026-12-09T10:40:00Z", "stale": false,
                       "traffic": {"observed": 1, "operations": 2, "countedAt": "2026-12-09T08:30:00Z", "ageMinutes": 120, "stale": false},
                       "operations": [
@@ -10105,7 +10131,7 @@ paths:
                 $ref: '#/components/schemas/AgentConnection'
               examples:
                 karim:
-                  value: {"address": "https://foundry.acme.local/mcp/api-foundry/catalogue", "teamContext": "checkout-team", "permissions": ["catalogue.read"], "tools": [{"name": "search_apis", "use": "read"}, {"name": "get_operation", "use": "read"}, {"name": "get_changes", "use": "read"}, {"name": "get_contract_score", "use": "read"}, {"name": "score_contract", "use": "read"}, {"name": "get_team_context", "use": "read"}], "alsoAvailable": ["llms.txt", "context.md"]}
+                  value: {"address": "https://foundry.acme.local/mcp/api-foundry/catalogue", "teamContext": "checkout-team", "permissions": ["catalogue.read"], "tools": [{"name": "search_apis", "use": "read"}, {"name": "get_operation", "use": "read"}, {"name": "get_changes", "use": "read"}, {"name": "get_guide", "use": "read"}, {"name": "get_contract_score", "use": "read"}, {"name": "score_contract", "use": "read"}, {"name": "get_team_context", "use": "read"}], "alsoAvailable": ["llms.txt", "context.md"]}
   /api/portal/search:
     get:
       operationId: searchCatalogue
@@ -13404,6 +13430,7 @@ components:
         divergences: {type: [object, 'null']}
         examples: {type: array, items: {type: object}}
         repository: {type: [string, 'null']}
+        downloadable: {type: boolean}
     CatalogueSearch:
       type: object
       required: [results, total]

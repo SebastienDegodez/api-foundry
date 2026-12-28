@@ -35,6 +35,10 @@ Texte du contrat :
 https://microcks.acme.internal/rest/acme-payments/2.3.0
 ```
 
+## Contrat en vigueur
+
+[Télécharger le contrat](/api/portal/apis/acme-payments/contract)
+
 ## Opérations
 
 Texte du contrat :

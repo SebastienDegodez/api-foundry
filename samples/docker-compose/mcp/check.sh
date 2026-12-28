@@ -120,6 +120,12 @@ context="$(json "d['result']['content'][0]['text']" < "$work/b" 2>/dev/null || t
 [[ "$status" == 200 && "$context" == *VersionNotKnown* && "$context" == *'"1.0"'* ]] && ok "get_changes: 0.1 is unknown, 1.0 is named" \
   || ko "get_changes since an unknown version: $status $(head -c 300 "$work/b")"
 
+# The guides the team wrote: the sample imports its contracts from files, so Claims API has none.
+status="$(rpc 10 tools/call '{"name":"get_guide","arguments":{"api":"Claims API"}}' "$session")"
+context="$(json "d['result']['content'][0]['text']" < "$work/b" 2>/dev/null || true)"
+[[ "$status" == 200 && "$context" == *"This API has no guide."* ]] && ok "get_guide: no guide of Claims API" \
+  || ko "get_guide: $status $(head -c 300 "$work/b")"
+
 # The points of a contract: the status an agent chooses an API by.
 status="$(rpc 8 tools/call '{"name":"get_contract_score","arguments":{"api":"Claims API"}}' "$session")"
 score="$(json "d['result']['content'][0]['text']" < "$work/b" 2>/dev/null || true)"

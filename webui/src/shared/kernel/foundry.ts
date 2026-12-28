@@ -906,6 +906,8 @@ export type ApiPage = {
   examples?: ApiOperationExamples[];
   // The bound repository that carries its contract (EP-001-S23); none when Foundry knows none.
   repository?: string | null;
+  // Whether its contract in force can be downloaded: never one only proposed.
+  downloadable?: boolean;
   // When Microcks imported it; with its name, its protocol and its version, all that is read of an API no team owns (A4.2).
   importedAt?: string | null;
 };

@@ -66,6 +66,34 @@ public sealed class ApiGuidesApiTest : IDisposable
         Assert.Equal(HttpStatusCode.Unauthorized, signedOut.StatusCode);
     }
 
+    [Fact]
+    public async Task An_agent_reads_the_guides_in_Markdown_from_the_list_the_title_and_the_context_of_the_API()
+    {
+        await using var replica = await SeededAsync("file");
+        await replica.Services.GetRequiredService<KeepApiGuidesUseCase>().HandleAsync(new KeepApiGuidesCommand(PassId.New()), Token);
+
+        var list = await MarkdownAsync(replica, Route + ".md");
+        var guide = await MarkdownAsync(replica, Route + ".md?title=%20premi%C3%A8re%20FACTURE%20");
+        var api = await MarkdownAsync(replica, "/api/portal/apis/api-facture/context.md");
+        using var signedOut = replica.CreateClient();
+        var context = await signedOut.GetAsync(new Uri(Route + ".md", UriKind.Relative), Token);
+
+        Assert.Contains("Première facture\n01-première.md\n", list, StringComparison.Ordinal);
+        Assert.Equal(list, await MarkdownAsync(replica, Route + ".md?title=%20"));
+        Assert.EndsWith("```text\n" + Text + "```\n", guide, StringComparison.Ordinal);
+        Assert.EndsWith(list[list.IndexOf("## Guides\n", StringComparison.Ordinal)..], api, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Unauthorized, context.StatusCode);
+    }
+
+    private static async Task<string> MarkdownAsync(AssignmentsReplica replica, string route)
+    {
+        using var client = replica.CreateClient();
+        using var request = Proposals.Request(HttpMethod.Get, route, "paiements");
+        using var response = await client.SendAsync(request, Token);
+        Assert.Equal((HttpStatusCode.OK, "text/markdown"), (response.StatusCode, response.Content.Headers.ContentType?.MediaType));
+        return await response.Content.ReadAsStringAsync(Token);
+    }
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private static void AssertJson(string expected, JsonElement actual)

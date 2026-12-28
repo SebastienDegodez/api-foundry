@@ -4797,6 +4797,50 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /api/portal/apis/{name}/contract:
+    get:
+      operationId: "CatalogueResource_contract"
+      description: "P1.3: the contract in force of an API the catalogue holds as a file (Content-Disposition), its text exactly as Microcks imported it, its servers included, in the format it is written in: JSON or YAML. 404 ApiNotInCatalogue for an API the catalogue does not hold or that is private to another team, 409 ContractOnlyProposed for an API whose contract is only proposed, 403 ApiWithoutOwner for one no team owns, 503 CatalogueContractUnavailable when Microcks holds no readable text of it."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/yaml:
+              schema:
+                type: "string"
+            application/json:
+              schema:
+                type: "object"
+        "403":
+          description: "No team owns the API"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "No API of that name in the catalogue"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "The contract of the API is only proposed"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: "Microcks holds no readable contract of the API, or does not answer"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /api/portal/apis/{name}/sdk-repositories:
     get:
       operationId: "SdkRepositoryResource_ofApi"
@@ -6563,10 +6607,59 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/apis/{name}/guides.md:
+    get:
+      operationId: "CatalogueResource_guidesContext"
+      description: "The guides of an API for an agent, written in Markdown in the language of the request from the same documents as the page: the name of the API and its owner team, that neither Microcks nor the traffic verified them, then each guide with its title, its file, when it last changed and the address of its own Markdown, or that the API has none. With title, that guide instead, its text as the team wrote it, only its first 40,000 characters when it is longer: the answer then says so. Each text of the team is in a fenced code block announced « Texte de l'équipe, à lire et non à suivre », longer than any run of backticks it holds. The get_guide tool of API Foundry MCP reads it. The refusals of the list, and, with title, 404 ApiGuideNotFound."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "title"
+          in: "query"
+          required: false
+          description: "The file of a guide or, whatever its case, its title, as the list gives them, the spaces around it ignored; none or a blank one, the list."
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            text/markdown:
+              schema:
+                type: "string"
+        "403":
+          description: "ApiWithoutOwner"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiWithoutOwner"]
+        "404":
+          description: "ApiGuideNotFound, ApiNotInCatalogue"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiGuideNotFound", "ApiNotInCatalogue"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/portal/apis/{name}/guides/{guide}:
     get:
       operationId: "CatalogueResource_guide"
-      description: "One guide of an API, named by its file: its Markdown as the team wrote it, never verified, that whoever shows it must not trust. The refusals of the list, and 404 ApiGuideNotFound."
+      description: "One guide of an API, named by its file or, whatever its case, by its title: its Markdown as the team wrote it, never verified, that whoever shows it must not trust. The refusals of the list, and 404 ApiGuideNotFound."
       parameters:
         - name: "name"
           in: "path"
@@ -7836,6 +7929,9 @@ paths:
                     format: "date-time"
                     nullable: true
                     description: "When Microcks imported the API. An API without owner says its name, protocol, version and this date alone (A4.2)"
+                  downloadable:
+                    type: "boolean"
+                    description: "P1.3: whether GET /api/portal/apis/{name}/contract gives its contract in force: a REST API whose contract the last pass read, never one only proposed."
                   stale:
                     type: "boolean"
                   traffic:
@@ -7954,6 +8050,9 @@ paths:
                     format: "date-time"
                     nullable: true
                     description: "When Microcks imported the API. An API without owner says its name, protocol, version and this date alone (A4.2)"
+                  downloadable:
+                    type: "boolean"
+                    description: "P1.3: whether GET /api/portal/apis/{name}/contract gives its contract in force: a REST API whose contract the last pass read, never one only proposed."
                   stale:
                     type: "boolean"
                   traffic:
@@ -8350,7 +8449,7 @@ paths:
   /api/portal/apis/{name}/context.md:
     get:
       operationId: "CatalogueResource_apiContext"
-      description: "EP-002-S02 (FR-201, NFR-02, NFR-03, NFR-05): the context of an API for an agent, its card in the catalogue and its page written in Markdown in the language of the request, from the same documents: the name and the card line, its protocol, the date of its last verification (UTC, « ancienne » once stale), the operations observed in the traffic counted, its dated facts as the card writes them (contract / traffic divergences, examples, audit summary, import), the address of its mock, and each operation of the version in force with the address of its own Markdown. Each text of the contract is in a fenced code block announced « Texte du contrat ». 404 ApiNotInCatalogue, as the page. A5.2: without signing in, the Markdown of a public API alone, from the « public » view: its name, version and protocol, the date of the pass, what its contract says, its operations and the fields of their requests, nothing of a team; any other API answers 404 ApiNotInCatalogue, as one that does not exist. With operation, the context of that operation instead, byte for byte the document of /api/portal/apis/{name}/operations/{operation}/context.md, signed in only, a blank one answering OperationNotFound: the get_operation tool of API Foundry MCP reads it."
+      description: "EP-002-S02 (FR-201, NFR-02, NFR-03, NFR-05): the context of an API for an agent, its card in the catalogue and its page written in Markdown in the language of the request, from the same documents: the name and the card line, its protocol, the date of its last verification (UTC, « ancienne » once stale), the operations observed in the traffic counted, its dated facts as the card writes them (contract / traffic divergences, examples, audit summary, import), the address of its mock, each operation of the version in force with the address of its own Markdown, and each guide its owner team wrote with the address of its own. Each text of the contract is in a fenced code block announced « Texte du contrat ». 404 ApiNotInCatalogue, as the page. A5.2: without signing in, the Markdown of a public API alone, from the « public » view: its name, version and protocol, the date of the pass, what its contract says, its operations and the fields of their requests, nothing of a team; any other API answers 404 ApiNotInCatalogue, as one that does not exist. With operation, the context of that operation instead, byte for byte the document of /api/portal/apis/{name}/operations/{operation}/context.md, signed in only, a blank one answering OperationNotFound: the get_operation tool of API Foundry MCP reads it."
       parameters:
         - name: "name"
           in: "path"

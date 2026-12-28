@@ -50,6 +50,8 @@ GET /api/portal/apis/{name}/score
 # The guides the owner team of that API wrote in its repository, none on the parity host, where any one of them is refused 404 ApiGuideNotFound.
 GET /api/portal/apis/{name}/guides
 GET /api/portal/apis/{name}/guides/{guide}
+# These guides in Markdown for an agent.
+GET /api/portal/apis/{name}/guides.md
 # What Foundry and Microcks add to that API.
 GET /api/portal/apis/{name}/contribution
 # The status of every API, on the cards of the catalogue.
@@ -109,6 +111,7 @@ GET /api/portal/apis/{name}/proposed-contract
 # EP-004-S02 (FR-401, FR-411): the contract in force of an API the parity host's catalogue holds, served to a typed
 # client's generator, and the generator Foundry pins with the packages of its client.
 GET /api/portal/apis/{name}/client-contract
+GET /api/portal/apis/{name}/contract
 GET /api/portal/client-generator
 # FR-603: the partner companies of the platform, one declared by an administrator, one refused, none changed nor withdrawn.
 GET /api/admin/partner-companies

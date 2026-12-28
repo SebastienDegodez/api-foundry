@@ -96,6 +96,8 @@ export type OperationPageViewModel = {
   // The facts of the card of the API (EP-001-S23): owner, contract, traffic, audit and last pass.
   cardFacts: CardFact[];
   mockUrl: string | null;
+  // Where its contract in force is downloaded; none when there is none to give.
+  contract: string | null;
   copied: boolean;
   // Once the context of the operation chosen is in the clipboard (EP-002-S01).
   contextCopied: boolean;
@@ -259,6 +261,7 @@ export function useOperationPageViewModel({
     contextCopied,
     trial: operation?.trial ?? null,
     trialOpen: trialOpen && Boolean(operation?.trial),
+    contract: shown?.downloadable ? api.contractUrl(name) : null,
     chosen,
     operation: view,
     notFound: notFound && refusalText(labels, notFound),
