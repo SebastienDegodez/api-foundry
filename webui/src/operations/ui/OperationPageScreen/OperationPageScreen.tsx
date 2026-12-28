@@ -21,8 +21,8 @@ export type OperationPageScreenProps = Omit<OperationPageViewModelInput, 'change
 
 export const OperationPageScreen = ({ changesPanel = null, sdkPanel = null, partnersPanel = null, visibilityPanel = null, recettePanel = null, scorePanel = null, claimPanels = null, guidesPanel = null, agentPanel = null, ...input }: OperationPageScreenProps) => {
   const viewModel = useOperationPageViewModel({ ...input, changes: changesPanel !== null, sdk: sdkPanel !== null, partners: partnersPanel !== null, guides: guidesPanel !== null, agent: agentPanel !== null });
-  const trialPanel = viewModel.trial && viewModel.operation ? (
-    <TryOnMockScreen key={viewModel.operation.name} api={input.api} name={input.name} operation={viewModel.operation.name}
+  const trialPanel = viewModel.trial && viewModel.operation && viewModel.contractOfTrial ? (
+    <TryOnMockScreen key={viewModel.operation.name} api={input.api} name={input.name} operation={viewModel.operation.name} contract={viewModel.contractOfTrial}
       trial={viewModel.trial} labels={input.labels} onClose={viewModel.closeTrial} />
   ) : null;
   return <OperationPageView viewModel={viewModel} trialPanel={trialPanel} changesPanel={changesPanel} sdkPanel={sdkPanel} partnersPanel={partnersPanel}

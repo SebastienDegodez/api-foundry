@@ -1,4 +1,4 @@
-import type { ApiPage, MockAnswer } from '../../shared/kernel/foundry';
+import type { ApiPage, MockAnswer, TrialChanges } from '../../shared/kernel/foundry';
 
 // What the page of an API and of its operations asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface OperationsGateway {
@@ -13,5 +13,5 @@ export interface OperationsGateway {
   // The trial of one of its reviewed examples on the mock of the API, relayed by Foundry to the mock and nowhere else
   // (EP-001-S08, FR-104, FR-105): the answer of the mock as it is, whatever its status, or « unreachable » when the mock
   // does not answer, an outcome of the trial and not a refusal; a refusal of Foundry is thrown as FoundryRefusal.
-  tryExample(name: string, operation: string, example: string): Promise<MockAnswer | 'unreachable'>;
+  tryExample(name: string, operation: string, example: string, changes?: TrialChanges): Promise<MockAnswer | 'unreachable'>;
 }

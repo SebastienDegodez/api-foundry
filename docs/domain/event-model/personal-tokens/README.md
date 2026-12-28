@@ -116,7 +116,7 @@ Trigger: `PATCH /api/admin/personal-token-policy`, from the Administration, « P
 | Reads | Ports | `IUserAuthorization.RequireAdministrator`, `IPersonSignedIn` | an administrator of the instance, signed in to the web page |
 | State change | Gateway | `ITokenPolicyJournalGateway.Record`, rule `TokenPolicies.Decide` | `TokenPolicyDecision`: the whole policy it leaves, the name of the administrator and when |
 | Outcome | Read Model | `TokenPolicyJournalViewModel` (`ReadTokenPolicy`) | the policy, and the decisions, the most recent first |
-| Refusal | Exception | `NotAnAdministrator`, `WebSignInRequired` (403) | anyone else; an agent, or an identity that does not come from the web page |
+| Refusal | Exception | `NotAnAdministrator`, `WebSignInRequired` (403) | anyone else, an agent included; an identity that does not come from the web page |
 | Refusal | Exception | `TokenDurationRefused`, `TokenPermissionUnreadable` (422) | the days are out of 1 to 90; the permission is none of the three |
 | Refusal | Exception | `PersonalTokensUnreadable` (503) | the decisions cannot be read: no token is accepted either |
 | Refusal | Exception | `TokenPolicyNotKept` (503) | the decision cannot be written: nothing changed, and the tokens still serve as before |
@@ -251,8 +251,8 @@ tokens »).
 | Reads | Ports | `IUserAuthorization`, `IPersonSignedIn` | the caller manages the members of the space, or administers the instance, and is signed in to the web page |
 | Reads | Port | `IIssuedTokenSources`, over `IPersonalTokenRepository.All`, `ITokenUsesGateway.LastOf`, `IPersonReadingsGateway.Find` | the tokens, their last use, the name of each person |
 | Outcome | Read Model | `IssuedTokensViewModel` | each token as its person reads it, and `Person`: their name when last read, else their identifier at the provider |
-| Refusal | Exception | `MembersManagementMissing`, `NotATeamSpaceMember`, `NotAnAdministrator` (403), `PersonalTokensUnreadable` (503) | the last one as soon as one token cannot be read: a list that hides one would mislead |
-| Refusal | Exception | `WebSignInRequired` (403) | the caller is an agent, which carries the groups of its person, or an identity that does not come from the web page |
+| Refusal | Exception | `MembersManagementMissing`, `NotATeamSpaceMember`, `NotAnAdministrator` (403), `PersonalTokensUnreadable` (503) | an agent is none of these, whoever connected it; the last one as soon as one token cannot be read: a list that hides one would mislead |
+| Refusal | Exception | `WebSignInRequired` (403) | the caller is an identity that does not come from the web page |
 
 The administrator of a space reads the tokens of that space alone, not those the same people have elsewhere.
 

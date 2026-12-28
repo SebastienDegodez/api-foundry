@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { accessText } from '../../../shared/kernel/accesses';
 import { answersView, type AnswersView } from '../../../shared/kernel/answers';
-import type { ApiPage, OperationTrial } from '../../../shared/kernel/foundry';
+import type { ApiPage, OperationPage, OperationTrial } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, techniqueLabel, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { OperationsGateway } from '../../application/OperationsGateway';
 import { openedPage } from '../../application/openedPage';
@@ -108,6 +108,8 @@ export type OperationPageViewModel = {
   // The trial of the operation chosen on the mock of its API, none when Foundry knows no Microcks (EP-001-S08), and whether
   // its panel is open.
   trial: OperationTrial | null;
+  // What the contract says of the request the trial sends: its verb and path, and its fields.
+  contractOfTrial: Pick<OperationPage, 'key' | 'fields'> | null;
   trialOpen: boolean;
   groups: OperationGroup[];
   // The operation chosen, once Foundry answered it.
@@ -267,6 +269,7 @@ export function useOperationPageViewModel({
     copied,
     contextCopied,
     trial: operation?.trial ?? null,
+    contractOfTrial: operation,
     trialOpen: trialOpen && Boolean(operation?.trial),
     contract: shown?.downloadable ? api.contractUrl(name) : null,
     chosen,
