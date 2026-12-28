@@ -70,6 +70,9 @@
     <!-- #618: the PostgreSQL schema of the same project, applied by Atlas with the URL of the connection Secret's file. -->
     <None Include="../../deploy/helm/foundry/schema/postgresql/schema.sql"
           Link="StateStorage/schema/postgresql/schema.sql" CopyToOutputDirectory="PreserveNewest" />
+    <!-- PRD-access A1.5: the policy of the web page, which the Playwright journeys run under too (webui/vite.config.ts). -->
+    <None Include="../Resources/reference/web-page/content-security-policy.txt"
+          Link="Simulations/reference/web-page/content-security-policy.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/reference/partner-mocks/*" Link="PartnerMocks/reference/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/keycloak/microcks-realm.json"
           Link="Simulations/keycloak/microcks-realm.json" CopyToOutputDirectory="PreserveNewest" />

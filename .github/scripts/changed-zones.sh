@@ -5,8 +5,8 @@
 #             image, its configuration and the front of the sample, which the tests of Mcp/ run) among them (build,
 #             tests, Native AOT)
 #   webui   - the React web UI and its scripts, the back-end dictionaries i18n-sync.test.mjs compares, and the page and
-#             context of reference the parity test of an operation reads (type-check, unit tests, build,
-#             Playwright)
+#             context of reference the parity test of an operation reads, and the policy of the web page the journeys
+#             run under (type-check, unit tests, build, Playwright)
 #   deploy  - what the "Install on kind" job deploys: the .NET host, its image and chart, the kind and compose samples
 #   mcp     - the API Foundry MCP image (deploy/mcp) and what it copies: the logo and the license
 #   kiota   - the proofs of Kiota in .NET, Python and Java (EP-004-S03, S09, S20, S22): the version pinned, the generation of
@@ -24,7 +24,7 @@ set -euo pipefail
 
 declare -A patterns=(
   [dotnet]='^(src/|tests/|schemas/|deploy/helm/foundry/schema/|Foundry[^/]*\.slnx$|Directory\.(Build|Packages)\.props$|global\.json$|\.editorconfig$|\.config/|stryker-config(\.[a-z]+)?\.json$|scripts/[^/]*\.sh$|scripts/mutation/|deploy/mcp/|docs/brand/lockup-light\.svg$|LICENSE$|samples/docker-compose/mcp/nginx\.conf$)'
-  [webui]='^(webui/|scripts/[^/]*\.mjs$|src/.*/(Resources/[^/]*\.resx|i18n/[^/]+\.(properties|json))$|tests/Resources/reference/operation-context/)'
+  [webui]='^(webui/|scripts/[^/]*\.mjs$|src/.*/(Resources/[^/]*\.resx|i18n/[^/]+\.(properties|json))$|tests/Resources/reference/(operation-context|web-page)/)'
   [deploy]='^(src/|deploy/(Dockerfile|helm/)|schemas/|\.config/(dotnet-tools\.json|kiota-binaries\.sha256)$|Directory\.(Build|Packages)\.props$|\.editorconfig$|global\.json$|samples/kind/|samples/docker-compose/(smoke\.sh$|keycloak/|contracts/|microcks/|team-spaces/|traffic/))'
   [mcp]='^(deploy/mcp/|docs/brand/lockup-light\.svg$|LICENSE$)'
   [kiota]='^(\.config/(dotnet-tools\.json|kiota-binaries\.sha256)$|Directory\.Packages\.props$|global\.json$|src/Foundry\.(Domain|Application|Infrastructure)/ClientGeneration/|src/Foundry\.Infrastructure/Resources/(kiota|sdk)/|src/Foundry\.Cli/ClientGenerateCommand\.cs$|tests/Resources/reference/(order-api-1\.3|kiota-proof|kiota-client)/|tests/Resources/openapi/hostile/codegen/|tests/Foundry\.IntegrationTest/ClientGeneration/)'
