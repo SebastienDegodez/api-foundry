@@ -45,7 +45,13 @@ Fonctionnalité: Un agent n'hérite pas des droits d'administration de la person
       | Inès, administratrice de l'espace payments-team |
       | Karim, à qui on a confié la gestion de cart-api |
 
-  Scénario: Un agent dont l'espace est mal écrit reste un agent
-    Étant donné Nadia, administratrice de l'instance par son groupe
+  Plan du scénario: Un agent dont l'espace est mal écrit reste un agent
+    Étant donné <personne>
     Et un agent autorisé pour « Pas Un Espace »
-    Alors son agent n'administre pas l'instance
+    Alors son agent <refus>
+
+    Exemples:
+      | personne                                          | refus                                      |
+      | Nadia, administratrice de l'instance par son groupe | n'administre pas l'instance                |
+      | Inès, administratrice de l'espace payments-team   | n'administre aucun espace                  |
+      | Karim, à qui on a confié la gestion de cart-api   | ne gère l'API cart-api pour aucun espace   |
