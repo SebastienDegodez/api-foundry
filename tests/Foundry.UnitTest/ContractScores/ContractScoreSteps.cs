@@ -228,7 +228,7 @@ public sealed partial class ContractScoreSteps : IDisposable
     {
         await sources.WriteAsync(InternalCatalogue.Of(entries, at), Stop);
         await new ProjectApiOperationsUseCase(
-            sources, new PublishedContractTexts(new HeldContracts(held), new ContractOperationsDescriptions(new YamlContractDescriptions()), new HeldContracts(held)), texts, sources, NoExampleRequests.Instance)
+            sources, new TextsWithEventContracts(new PublishedContractTexts(new HeldContracts(held), new ContractOperationsDescriptions(new YamlContractDescriptions()), new HeldContracts(held)), new HeldContracts(held)), texts, sources, NoExampleRequests.Instance)
             .HandleAsync(new ProjectApiOperationsCommand(PassId.New()), Stop);
     }
 
@@ -492,7 +492,7 @@ public sealed partial class ContractScoreSteps : IDisposable
         DateTimeOffset.ParseExact(day + " " + time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
 
     /// <summary>The contracts Microcks holds; none for one it does not give.</summary>
-    private sealed class HeldContracts(Dictionary<ApiIdentity, string> held) : IDesignImportedContractTexts, IDesignEventOperations
+    private sealed class HeldContracts(Dictionary<ApiIdentity, string> held) : IDesignImportedContractTexts, IDesignEventOperations, IDesignEventContracts
     {
         public ValueTask<PublishedImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
             ValueTask.FromResult(held.TryGetValue(api, out var text) ? new PublishedImportedContractText("contract.yaml", text) : null);
