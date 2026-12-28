@@ -6,7 +6,8 @@ namespace Foundry.Domain.Design;
 /// the designed value traced to the technique. A valid value takes the nominal response, an invalid value the
 /// declared validation error response. A field the algorithm finds nothing to vary is not covered; an invalid value
 /// without a declared validation error response gives no example, never an invented one, and the field is reported not
-/// covered when none of its values gives an example (E1.2).
+/// covered when none of its values gives an example (E1.2). A value that only stands for its partition gives none either when
+/// an earlier example already sends the same request: the mock would never serve a second one.
 /// </summary>
 public sealed record ConstraintExampleDesigner(ExampleLabel Label, IDesignAlgorithm Algorithm) : IExampleTechnique
 {
@@ -23,11 +24,16 @@ public sealed record ConstraintExampleDesigner(ExampleLabel Label, IDesignAlgori
         }
 
         ExampleDesign examples = ExampleDesign.Of(
-            [.. values.Select(value => operation.ExampleWith(Label, field, value, resolution)).OfType<Example>()]);
+            [.. values.Select(value => Example(operation, field, value, resolution)).OfType<Example>()]);
         bool uncovered = examples.Examples.IsEmpty()
             && values.Any(value => !value.Valid()) && !operation.DeclaresValidationError();
         return uncovered ? Gap(operation, field, GapReason.NoErrorResponse) : examples;
     }
+
+    private Example? Example(ContractOperation operation, NamedField field, DesignedValue value, ValueResolution resolution) =>
+        Algorithm.StandsForItsPartition(value)
+            ? operation.RepresentativeWith(Label, field, value, resolution)
+            : operation.ExampleWith(Label, field, value, resolution);
 
     private ExampleDesign Gap(ContractOperation operation, NamedField field, GapReason reason) =>
         new(new ExampleSet([]), [operation.Gap(Label, field.Field, reason)], []);

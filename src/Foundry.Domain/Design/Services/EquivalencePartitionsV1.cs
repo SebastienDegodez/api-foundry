@@ -35,6 +35,9 @@ public sealed class EquivalencePartitionsV1 : IDesignAlgorithm
         return partitions.Select(partition => partition(field)).FirstOrDefault(values => values.Count != 0) ?? [];
     }
 
+    /// <summary>A valid value stands for all the valid ones: another example with one of them covers the partition as well.</summary>
+    public bool StandsForItsPartition(DesignedValue value) => value.Valid();
+
     private static IReadOnlyList<DesignedValue> ByFormat(SchemaSpecification field) =>
         field.Format is { } format && Malformed.TryGetValue(format, out var malformed)
             ? Partitions(field.NominalValue(), ExampleValue.OfText(malformed))

@@ -10,7 +10,14 @@ internal sealed record ExampleContext(OperationKey Operation, ValueResolution Re
     /// its own when an earlier example of the operation sends the same request, so that the mock tells them apart (PRD §5).
     /// Each identifier the team gives that still names the resource of another example is noted <c>SharedIdentifier</c>.
     /// </summary>
-    internal Example? Designed(Func<ExampleValues, Example?> design)
+    internal Example? Designed(Func<ExampleValues, Example?> design) =>
+        Attempted(design) is { } attempt ? Noted(attempt.Example, attempt.Distinct) : null;
+
+    /// <summary>The same example, only when the mock tells it apart: none when an earlier example of the operation still sends its request.</summary>
+    internal Example? DesignedApart(Func<ExampleValues, Example?> design) =>
+        Attempted(design) is { Distinct: true } attempt ? Noted(attempt.Example, distinct: true) : null;
+
+    private (Example Example, bool Distinct)? Attempted(Func<ExampleValues, Example?> design)
     {
         if (design(new ExampleValues(Operation, Resolution)) is not { } example)
         {
@@ -19,11 +26,11 @@ internal sealed record ExampleContext(OperationKey Operation, ValueResolution Re
 
         if (Resolution.Send(Operation, example.Request()))
         {
-            return Noted(example, distinct: true);
+            return (example, true);
         }
 
         var alone = design(new ExampleValues(Operation, Resolution.Alone())) ?? example;
-        return Noted(alone, Resolution.Send(Operation, alone.Request()));
+        return (alone, Resolution.Send(Operation, alone.Request()));
     }
 
     private Example Noted(Example example, bool distinct) =>
