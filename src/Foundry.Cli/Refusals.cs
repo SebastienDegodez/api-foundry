@@ -70,6 +70,7 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
         ImportedApiNotFoundException notFound => messages.Text("ImportedApiNotFound", notFound.Api.DisplayName()),
         ClientGeneratorMissingException { Installed: null } missing => messages.Text("ClientGeneratorMissing", missing.Expected.Value),
         ClientGeneratorMissingException other => messages.Text("ClientGeneratorOtherVersion", other.Expected.Value, other.Installed!.Value),
+        GoModuleMissingException => messages.Text(GoModuleMissingException.Reason),
         ClientGenerationFailedException { ExitCode: 0 } empty => messages.Text("ClientGenerationEmpty", empty.Output.Trim()),
         ClientGenerationFailedException failed => messages.Text("ClientGenerationFailed", failed.ExitCode, failed.Output.Trim()),
         ClientNameUnderivableException underivable => messages.Text("ClientNameUnderivable", underivable.Api.Value),

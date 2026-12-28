@@ -9,11 +9,13 @@
 #             Playwright)
 #   deploy  - what the "Install on kind" job deploys: the .NET host, its image and chart, the kind and compose samples
 #   mcp     - the API Foundry MCP image (deploy/mcp) and what it copies: the logo and the license
-#   kiota   - the proofs of Kiota in .NET, Python and Java (EP-004-S03, S09, S20, S22): the version pinned, the generation of clients, the reference contract
-#             order-api-1.3 and its verified examples, the hostile contract of the generation, the proofs themselves; the
-#             .NET model of the SDK repositories (EP-007) and the contracts its proof initialises, the .NET and package
-#             versions the model pins (global.json, Directory.Packages.props), the SHA-256 of the Kiota binaries the image
-#             carries
+#   kiota   - the proofs of Kiota in .NET, Python and Java (EP-004-S03, S09, S20, S22): the version pinned, the generation of
+#             clients, the reference contract order-api-1.3 and its verified examples, the hostile contract of the
+#             generation, the proofs themselves; the .NET model of the SDK repositories (EP-007) and the contracts its proof
+#             initialises, the .NET and package versions the model pins (global.json, Directory.Packages.props), the SHA-256
+#             of the Kiota binaries the image carries
+#   clients - the clients in the other languages of Kiota, which the command line writes with the library it carries: all
+#             that kiota holds, that library, the texts of the command and what the tests run it with
 #   actions - the workflows and their scripts
 # A change of the CI itself (workflows, scripts) turns every zone on. Any doubt (no base, unknown event) => every zone on.
 # Usage: changed-zones.sh            (EVENT_NAME, BASE_SHA, BEFORE_SHA from the workflow)
@@ -28,7 +30,9 @@ declare -A patterns=(
   [kiota]='^(\.config/(dotnet-tools\.json|kiota-binaries\.sha256)$|Directory\.Packages\.props$|global\.json$|src/Foundry\.(Domain|Application|Infrastructure)/ClientGeneration/|src/Foundry\.Infrastructure/Resources/(kiota|sdk)/|src/Foundry\.Cli/ClientGenerateCommand\.cs$|tests/Resources/reference/(order-api-1\.3|kiota-proof|kiota-client)/|tests/Resources/openapi/hostile/codegen/|tests/Foundry\.IntegrationTest/ClientGeneration/)'
   [actions]='^\.github/'
 )
-zones=(dotnet webui deploy mcp kiota actions)
+patterns[clients]="${patterns[kiota]}|^(src/Foundry\.Cli/KiotaLibrary\.cs\$|src/Foundry\.Infrastructure/Resources/i18n/cli-messages[^/]*\$|tests/Foundry\.IntegrationTest/Cli/CliRun\.cs\$)"
+
+zones=(dotnet webui deploy mcp kiota clients actions)
 ci_itself='^\.github/(workflows/|scripts/)'
 
 output="${GITHUB_OUTPUT:-/dev/stdout}"

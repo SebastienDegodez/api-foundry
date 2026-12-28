@@ -29,7 +29,7 @@ expect "the last part leaves out what the listed parts run, nothing else" \
   "$(namespaces containers --filter-namespace)" "$(namespaces others --filter-not-namespace)"
 expect "the options go to dotnet test" "--coverage" "$(arguments unit --coverage | tail -1)"
 for part in containers others; do
-  expect "$part leaves the proofs of Kiota out" $'Category=KiotaHostileProof\nCategory=KiotaProof' \
+  expect "$part leaves the proofs of Kiota out" $'Category=KiotaClient\nCategory=KiotaHostileProof\nCategory=KiotaProof' \
     "$(arguments "$part" | grep '^Category' | sort)"
 done
 expect "every test project of the solution is in a part" \
@@ -37,9 +37,14 @@ expect "every test project of the solution is in a part" \
   "$( (arguments unit; arguments others) | grep '^tests/' | sort)"
 expect "ci.yml runs every part" "unit containers others" \
   "$(sed -n 's/^ *part: \[\(.*\)\]$/\1/p' "$scripts/../workflows/ci.yml" | tr -d ,)"
-expect "ci.yml proves Kiota in each language a proof is written for" \
-  "$(grep -rhoP 'Trait\("Proves", "\K[a-z]+' "$scripts/../../tests/Foundry.IntegrationTest" --include='*.cs' | sort -u)" \
-  "$(sed -n 's/^ *language: \[\(.*\)\]$/\1/p' "$scripts/../workflows/ci.yml" | tr -d , | tr ' ' '\n' | sort)"
+languages_of() {
+  sed -n "/^  $1:/,/^  [a-z-]*:\$/s/^ *language: \[\(.*\)\]\$/\1/p" "$scripts/../workflows/ci.yml" | tr -d , | tr ' ' '\n' | sort
+}
+languages_told() {
+  grep -rhoP "Trait\(\"$1\", \"\K[a-z]+" "$scripts/../../tests/Foundry.IntegrationTest" --include='*.cs' | sort -u
+}
+expect "ci.yml proves Kiota in each language a proof is written for" "$(languages_told Proves)" "$(languages_of kiota-proof)"
+expect "ci.yml compiles or loads the client of each other language" "$(languages_told Compiles)" "$(languages_of kiota-clients)"
 expect "an unknown part fails" "2" "$(arguments nothing > /dev/null 2>&1 && echo 0 || echo $?)"
 
 # --- tested-run.sh: only a green pull request run of ci.yml, of this repository, counts

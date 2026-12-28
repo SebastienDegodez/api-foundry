@@ -190,7 +190,7 @@ public static class ClientGenerationModule
     }
 
     private static PlanApiClientUseCase Planning(IClientContractsGateway contracts, IClientGeneratorGateway kiota, string repository) =>
-        new(new PinnedKiota(), kiota, contracts, new KiotaLockFiles(repository));
+        new(new PinnedKiota(), kiota, contracts, new KiotaLockFiles(repository), new GoModFile(repository));
 
     /// <summary>Has this Kiota write the client of the plan in the repository at <paramref name="repository"/>.</summary>
     public static Task GenerateAsync(ApiClientPlanViewModel plan, IClientGeneratorGateway kiota, string repository, CancellationToken cancellationToken) =>

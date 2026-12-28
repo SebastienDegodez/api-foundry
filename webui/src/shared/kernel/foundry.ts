@@ -791,6 +791,8 @@ export type OperationExample = {
   // Its request and its response as Microcks imported them from the example delivered, bodies as text (EP-001-S22); none
   // for one of the team's rule, or whose request the last pass did not keep.
   exchange?: ExampleExchange | null;
+  // Its address in the console of Microcks (P1.4), when the last pass read it there.
+  microcksUrl?: string;
 };
 export type ExampleExchange = { request: string; status: string | null; response: string | null };
 // Those a person reviewed, then apart those the team's rule accepted; never one whose pull request did not merge. Whether
@@ -841,6 +843,8 @@ export type OperationPage = {
   responses?: string[] | null;
   answers?: OperationAnswer[] | null;
   examples?: OperationExamples | null;
+  // The address of the operation in the console of Microcks (P1.4); none when Foundry knows no Microcks.
+  microcksUrl?: string;
   traffic?: OperationTraffic | null;
   trial?: OperationTrial | null;
   // The fields the version in force added to its request, with that version (EP-001-S23, FR-301); none when it added
@@ -878,9 +882,16 @@ export type SdkRepositories = { repositories: SdkRepository[] };
 // The commands that generate the client in a language, of the whole API and of the operations called alone: {api} and
 // {operation} stand for words the page writes as a shell reads them (EP-004-S20, EP-004-S22).
 export type ClientCommands = { client: string; operations: string };
-// A language of the client: its own proof, and no command while Foundry does not offer it, its Kiota not proved in it.
-export type ClientLanguage = { language: string; packages: ClientPackage[]; proof?: GeneratorProof | null; commands?: ClientCommands | null };
+// How far Kiota says it has brought a language.
+export type ClientMaturity = 'experimental' | 'preview' | 'stable';
+// A language a client is generated in, whether Foundry proved it or not: its packages and its commands.
+export type OfferedLanguage = { language: string; maturity: ClientMaturity; packages: ClientPackage[]; commands: ClientCommands };
+// The same with its own proof, none before the first one.
+export type ClientLanguage = OfferedLanguage & { proof?: GeneratorProof | null };
 export type ClientGenerator = { generator: string; version: string; languages: ClientLanguage[] };
+// GET /api/partner/client-generator (EP-006-S10): the same for a partner, told whether each language is proved, never the proof.
+export type PartnerClientLanguage = OfferedLanguage & { proved: boolean };
+export type PartnerClientGenerator = { generator: string; version: string; languages: PartnerClientLanguage[] };
 export type ApiPage = {
   name: string;
   version: string;

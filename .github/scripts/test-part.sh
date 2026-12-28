@@ -4,7 +4,7 @@
 #   containers    Foundry.IntegrationTest, the namespaces listed below: most of their tests share one Microcks, so they run
 #                 one after the other
 #   others        every other test of Foundry.IntegrationTest, so a new namespace is never left out
-# The proofs of Kiota are in no part: the job kiota-proof runs them.
+# The proofs of Kiota are in no part: the job kiota-proof runs them, and kiota-clients the clients only compiled.
 # Usage: bash .github/scripts/test-part.sh <part> [options of dotnet test]     (after a Release build of the solution)
 set -euo pipefail
 
@@ -19,7 +19,7 @@ filter() {
 }
 
 project=Foundry.IntegrationTest
-filters=(--filter-not-trait "Category=KiotaProof" --filter-not-trait "Category=KiotaHostileProof")
+filters=(--filter-not-trait "Category=KiotaProof" --filter-not-trait "Category=KiotaHostileProof" --filter-not-trait "Category=KiotaClient")
 case "$part" in
   unit) project=Foundry.UnitTest filters=() ;;
   containers) filter --filter-namespace "${containers[@]}" ;;

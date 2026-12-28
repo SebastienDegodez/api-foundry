@@ -118,6 +118,8 @@ export type OperationPageViewModel = {
   copyContext: () => void;
   // The tabs of the reviewed examples of the operation chosen, the example shown, and the way to show another or all (EP-001-S22).
   exampleTabs: ExampleTabsView | null;
+  // « Ouvrir dans Microcks »: the example shown there, else the operation; none without Microcks.
+  microcksUrl: string | null;
   showExample: (example: string) => void;
   showAllExamples: () => void;
   // Opens and closes the panel « Essayer » of the operation chosen (EP-001-S08).
@@ -141,6 +143,12 @@ function exampleTabs(reviewed: ExampleLine[], shownKey: string | null, all: bool
   }
   const tabs = all ? reviewed : reviewed.slice(0, EXAMPLE_TABS);
   return { tabs, more: reviewed.length - tabs.length, shown: tabs.find(line => line.key === shownKey) ?? tabs[0] ?? null };
+}
+
+// Where Microcks shows what the page shows: the example of the tab chosen, else the operation.
+function microcksAddress(operation: ApiPage['operation'], tabs: ExampleTabsView | null): string | null {
+  const example = operation?.examples?.reviewed.find(reviewed => reviewed.example === tabs?.shown?.key);
+  return example?.microcksUrl ?? operation?.microcksUrl ?? null;
 }
 
 // The tabs app/ gives a content for, beside those every page has.
@@ -242,6 +250,7 @@ export function useOperationPageViewModel({
   const operation = shown?.operation && shown.operation.operation === chosen && !notFound ? shown.operation : null;
   const technique: Technique = code => techniqueLabel(labels, code);
   const view = shown && operation && operationView(label, technique, shown, operation);
+  const reviewed = view && exampleTabs(view.examples.reviewed, shownExample, allExamples);
   return {
     ...(shown ? pageFacts(label, technique, shown) : UNREAD),
     label,
@@ -275,7 +284,8 @@ export function useOperationPageViewModel({
           .then(() => thisReading === reading.current && setContextCopied(true), error => onRefusal(refusalOf(error)));
       }
     },
-    exampleTabs: view && exampleTabs(view.examples.reviewed, shownExample, allExamples),
+    exampleTabs: reviewed,
+    microcksUrl: microcksAddress(operation, reviewed),
     showExample: setShownExample,
     showAllExamples: () => setAllExamples(true),
     openTrial: () => setTrialOpen(true),

@@ -1,13 +1,14 @@
 // « Vos outils » of the « Portail partenaires » (EP-006-S10, FR-601, FR-607, FR-401) as pure functions: for an API open to the company, or
-// one of its operations, the command that generates its typed client in each language Foundry has proven, the packages of Kiota
-// to add, and the licence of the contract. Foundry says which languages are offered; the page adds none.
-import type { ClientGenerator, PartnerApiPage } from '../../shared/kernel/foundry';
-import { commandOf, packagesOf, type ClientPackages } from '../../shared/kernel/clientCommands';
+// one of its operations, the command that generates its typed client in each language Kiota writes, what Kiota and
+// Foundry say of that language, the packages of Kiota to add, and the licence of the contract. Foundry says which languages are
+// offered; the page adds none.
+import type { PartnerApiPage, PartnerClientGenerator } from '../../shared/kernel/foundry';
+import { commandOf, mentionsOf, packagesOf, type ClientPackages, type LanguageMentions } from '../../shared/kernel/clientCommands';
 import { labelOf, refusalOf, type Label, type Labels } from '../../shared/kernel/labels';
 import type { PartnerPortalGateway } from './PartnersGateway';
 import { apiHash, operationHash, pageNotFound } from './partners';
 
-export type PartnerTools = { page: PartnerApiPage; generator: ClientGenerator };
+export type PartnerTools = { page: PartnerApiPage; generator: PartnerClientGenerator };
 
 // The API and the generator; none for an API not open to the company, or for an operation its page does not list: unknown and
 // masked alike.
@@ -29,10 +30,11 @@ export async function readPartnerTools(gateway: PartnerPortalGateway, name: stri
 
 export type PartnerTool = {
   language: string;
-  // « .NET ».
+  // « C# ».
   title: string;
+  mentions: LanguageMentions;
   command: string;
-  // The accessible names of the command and of its button: « Commande de génération (.NET) », « Copier la commande (.NET) ».
+  // The accessible names of the command and of its button: « Commande de génération (C#) », « Copier la commande (C#) ».
   commandName: string;
   copyLabel: string;
   packages: ClientPackages;
@@ -63,20 +65,18 @@ export function partnerToolsPage(labels: Labels, { page, generator }: PartnerToo
     title: label('ui.partnerPortal.tools.title', operation ?? page.name),
     intro: named ? label('ui.partnerPortal.tools.operation', named, page.name) : label('ui.partnerPortal.tools.api', page.name),
     signIn: label('ui.partnerPortal.tools.signIn'),
-    tools: generator.languages.flatMap(found => {
-      if (!found.commands) {
-        return [];
-      }
-      const title = label(`ui.sdk.language.${found.language}`);
-      return [{
+    tools: generator.languages.map(found => {
+      const title = label(`ui.sdk.code.${found.language}`);
+      return {
         language: found.language,
         title,
+        mentions: mentionsOf(label, found.maturity, found.proved),
         command: named ? commandOf(found.commands.operations, { api: page.name, operation: named }) : commandOf(found.commands.client, { api: page.name }),
         commandName: label('ui.partnerPortal.tools.of', label('ui.sdk.command'), title),
         copyLabel: label('ui.partnerPortal.tools.of', label('ui.sdk.copy'), title),
         packages: packagesOf(label, found),
         copyInstallLabel: label('ui.partnerPortal.tools.of', label('ui.sdk.copyInstall'), title)
-      }];
+      };
     }),
     license: page.license ? { text: label('ui.partnerPortal.tools.license', page.license.name), href: httpsOnly(page.license.url) } : null,
     back: operation === null

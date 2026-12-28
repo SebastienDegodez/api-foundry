@@ -95,6 +95,8 @@ public sealed class ReadApiOperationUseCase(
         var operation = described.FirstOrDefault(operation => operation.Name == name)
             ?? throw new OperationNotFoundException(query.Api, name) { Known = [.. described.Select(known => known.Name)] };
         var requests = await operations.ExampleRequestsOfAsync(entry.Api.Identity, cancellationToken);
+        var examples = OperationExamplesViewModel.Of(entry.Examples, new OperationKey(operation.Key), requests);
+        var console = mocks is null ? null : MicrocksPage.Of(mocks, entry.Api.Identity, new OperationKey(operation.Key));
         return new OperationPageViewModel(operation.Name, operation.Key, operation.Group, operation.Fields)
         {
             Description = operation.Description,
@@ -103,7 +105,8 @@ public sealed class ReadApiOperationUseCase(
             Security = operation.Security,
             SecurityOptional = operation.SecurityOptional,
             AwaitsMeanings = operation is { Responses: not null, MeaningsRead: false },
-            Examples = OperationExamplesViewModel.Of(entry.Examples, new OperationKey(operation.Key), requests),
+            Examples = console is null ? examples : examples.In(console),
+            MicrocksUrl = console?.Value,
             Trial = mocks is null ? null : Trial(entry, operation.Key, mocks, requests),
         };
     }

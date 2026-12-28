@@ -811,6 +811,8 @@ operations:
           version: 1.40.0
           languages:
             - language: csharp
+              maturity: stable
+              proved: true
               packages:
                 - name: Microsoft.Kiota.Bundle
                   version: 2.2.0
@@ -2650,6 +2652,7 @@ operations:
           version: 1.40.0
           languages:
             - language: csharp
+              maturity: stable
               packages:
                 - name: Microsoft.Kiota.Bundle
                   version: 2.2.0
@@ -2658,11 +2661,14 @@ operations:
                 client: "foundry client generate {api} --lang csharp"
                 operations: "foundry client generate {api} --ops {operation} --lang csharp"
             - language: python
+              maturity: stable
               packages:
                 - name: microsoft-kiota-bundle
                   version: 1.19.1
               proof: null
-              commands: null
+              commands:
+                client: "foundry client generate {api} --lang python"
+                operations: "foundry client generate {api} --ops {operation} --lang python"
   # EP-001-S15: the page of the proposed contract of a name the parity host's catalogue holds with a contract: empty.
   GET /api/portal/apis/{name}/proposed-contract:
     withContract:
