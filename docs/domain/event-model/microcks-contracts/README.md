@@ -1,6 +1,6 @@
 # Contracts imported in Microcks
 
-A person picks, as the input contract, an API Microcks has already imported, instead of uploading its contract. Foundry only reads Microcks, through a read-only service account: it never creates, changes or deletes anything there (PRD principle 5, §11 Innocuité).
+A person picks, as the input contract, an API Microcks has already imported, instead of uploading its contract. Foundry only reads Microcks, through a read-only service account or, when the instance is set so, with a token of the person who asks ([Reading Microcks as the person](../../../architecture/deployment.md#reading-microcks-as-the-person), PRD-access A1.5): it never creates, changes or deletes anything there (PRD principle 5, §11 Innocuité).
 
 Context: [Test design](../design.md). Tactical design: [design.md](../../../architecture/design.md) § Gateways (`IMicrocksContractsGateway`). PRD: E1.1, §11 Tests.
 
@@ -33,6 +33,7 @@ Rules:
 Refusals (none changes state or raises an event):
 
 - `MicrocksUnavailable`: Microcks does not answer within its timeout, answers an error, refuses the service account, or no Microcks is configured. HTTP 503, message « Microcks indisponible » (« Microcks unavailable »). Every other contract source stays usable: an uploaded file is inspected and generated from as before.
+- `MicrocksAccessRefused`: the person who asks reads Microcks with a token of their own, and Microcks or the identity provider refuses it. HTTP 403, « Microcks vous refuse l'accès ». The service account does not read in their place, and no listing goes on without Microcks as it does while Microcks is unavailable.
 
 Observed: `ImportedApis.Apis`; the `MicrocksUnavailable` refusal and its message.
 
@@ -56,7 +57,7 @@ Rules:
 
 Refusals (none changes state or raises an event):
 
-- `MicrocksUnavailable`: as above.
+- `MicrocksUnavailable`, `MicrocksAccessRefused`: as above.
 - `ImportedApiNotFound`: Microcks holds no REST API of that name and version. HTTP 404, message naming the API.
 - `ContractNotSupported`: the API has no OpenAPI contract in Microcks, or the contract is not OpenAPI 3.x ([contract inspection](../contract-inspection/README.md)).
 
@@ -68,3 +69,4 @@ Observed: `ContractOverview.Operations` of the chosen API; the proposal's API na
 | --- | --- |
 | List the APIs imported in Microcks | #29 AC-02, AC-03 |
 | Choose an imported API as the input contract | #29 AC-01, AC-03 |
+| Both, read as the person signed in | #1064 AC-01 to AC-06 |

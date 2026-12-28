@@ -117,7 +117,7 @@ public static class ProposalModule
             [Forge.GitHub] = provider.GetRequiredService<GitHubAccess>().Merges,
             [Forge.AzureDevOps] = provider.GetRequiredService<AzureDevOpsAccess>().Merges,
         }));
-        services.TryAddSingleton<IMicrocksContractsGateway>(provider => new ContractsWithoutDeleted(MicrocksOf(configuration), provider.GetRequiredService<IDeletedApis>()));
+        services.TryAddSingleton<IMicrocksContractsGateway>(provider => DesignModule.ShownContractsOf(provider, configuration));
         services.TryAddSingleton<IContractReaderGateway, OpenApiContractReader>();
         // The APIExamples file and the seeded draws, as the command line writes and draws them.
         services.TryAddSingleton<IApiExamplesWriterGateway, YamlApiExamplesWriter>();
@@ -294,25 +294,6 @@ public static class ProposalModule
         services.TryAddSingleton<InspectContractUseCase>();
     }
 
-    /// <summary>Microcks at <c>foundry.microcks.url</c>, read with its service account; without an address, none.</summary>
-    private static IMicrocksContractsGateway MicrocksOf(IConfiguration configuration)
-    {
-        if (FoundrySettings.Text(configuration, "foundry.microcks.url") is not { Length: > 0 } url)
-        {
-            return new NoMicrocks();
-        }
-
-        var tokenUrl = FoundrySettings.Text(configuration, "foundry.microcks.token-url") is { Length: > 0 } token ? new Uri(token) : null;
-        var account = MicrocksServiceAccount.WithSecretFile(tokenUrl, FoundrySettings.Text(configuration, "foundry.microcks.client-id") ?? "foundry-reader",
-            FoundrySettings.Text(configuration, "foundry.microcks.client-secret-path") is { Length: > 0 } secret ? secret : null);
-        return new MicrocksRestContracts(new Uri(url), FoundrySettings.Duration(configuration, "foundry.microcks.timeout", "2s"), account,
-            new ImporterRepositories(Address(configuration, "foundry.github.url", "https://api.github.com"), Address(configuration, "foundry.azure-devops.url", "https://dev.azure.com")),
-            new ConsoleImporterLog());
-    }
-
-    private static Uri Address(IConfiguration configuration, string name, string standard) =>
-        new(FoundrySettings.Text(configuration, name) is { Length: > 0 } address ? address : standard);
-
     /// <summary>A duration, see <see cref="FoundryDurations"/>.</summary>
     internal static TimeSpan Timeout(IConfiguration configuration, string name, string standard) =>
         FoundryDurations.Parse(FoundrySettings.Text(configuration, name) is { Length: > 0 } value ? value : standard);
@@ -341,9 +322,6 @@ public static class ProposalModule
             return new NoMicrocks();
         }
 
-        var tokenUrl = FoundrySettings.Text(configuration, "foundry.microcks.token-url") is { Length: > 0 } token ? new Uri(token) : null;
-        var account = MicrocksServiceAccount.WithSecretFile(tokenUrl, DesignModule.MicrocksClientIdOf(configuration),
-            FoundrySettings.Text(configuration, "foundry.microcks.client-secret-path") is { Length: > 0 } secret ? secret : null);
-        return new MicrocksRestExamples(new Uri(url), DesignModule.MicrocksTimeoutOf(configuration), account);
+        return new MicrocksRestExamples(new Uri(url), DesignModule.MicrocksTimeoutOf(configuration), DesignModule.MicrocksAccountOf(configuration));
     }
 }

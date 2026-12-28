@@ -118,6 +118,10 @@ export FOUNDRY_OIDC_AUTH_SERVER_URL=https://idp.example.com/realms/foundry
 export FOUNDRY_OIDC_AUDIENCE=microcks-foundry   # the default: tokens must name Foundry in aud (Keycloak: an Audience mapper)
 export FOUNDRY_TEAM_SPACES_DIRECTORY=/srv/foundry/team-spaces
 export FOUNDRY_DECISIONS_DIRECTORY=/var/lib/foundry/decisions   # the decision journal, writable
+# Optional: people signed in to the web page, by a client whose redirect URI is <address of the page>/bff/callback
+export FOUNDRY_BFF_CLIENT_ID=foundry-bff
+export FOUNDRY_BFF_CLIENT_KEY_FILE=/srv/foundry/bff-client.pem   # its RSA private key, the public half given to the provider
+export FOUNDRY_BFF_COOKIE_KEY_FILE=/srv/foundry/bff-cookie.key   # openssl rand -base64 64
 # Optional: Foundry as a module of Microcks' UI (E5.6): Microcks' exact origin (no *, no regex)
 export FOUNDRY_HOST_ORIGINS=http://localhost:8585
 # Optional: the APIs imported in Microcks as input contracts, read with a read-only service account
@@ -146,7 +150,7 @@ export FOUNDRY_AI_OPENAI_KEY_PATH=/srv/foundry/openai-key
 dotnet run --project src/Foundry.Api -c Release
 ```
 
-The web page then runs from `webui/` with `npm run dev`, which proxies `/api` to the host (`FOUNDRY_API`, default
+The web page then runs from `webui/` with `npm run dev`, which proxies `/api` and `/bff` to the host (`FOUNDRY_API`, default
 `http://localhost:8080`). For the whole stack on a laptop (Keycloak, Microcks, web page, smoke test), use
 [samples/docker-compose](samples/docker-compose/README.md).
 

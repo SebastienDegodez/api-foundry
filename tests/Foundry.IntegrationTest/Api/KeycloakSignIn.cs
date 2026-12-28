@@ -22,7 +22,7 @@ internal static partial class KeycloakSignIn
     public const string Client = "foundry-bff";
 
     private static readonly SemaphoreSlim Registration = new(1, 1);
-    private static readonly ConcurrentDictionary<string, string> Registered = new();
+    private static readonly ConcurrentDictionary<(string Realm, string Client), string> Registered = new();
 
     /// <summary>
     /// Signs <paramref name="user"/> in from <paramref name="login"/>, Keycloak answering at <paramref name="callback"/>: the page
@@ -35,10 +35,8 @@ internal static partial class KeycloakSignIn
         Assert.Equal(HttpStatusCode.Redirect, started.StatusCode);
         // Keycloak marks its cookies Secure, and the test reaches it over http: they are sent back by hand, as is.
         using var keycloak = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
-        using var page = await keycloak.GetAsync(started.Headers.Location, cancellation);
-        var form = await page.Content.ReadAsStringAsync(cancellation);
+        var form = await FormAsync(keycloak, started.Headers.Location!, cancellation);
         var action = WebUtility.HtmlDecode(FormAction().Match(form).Groups[1].Value);
-        keycloak.DefaultRequestHeaders.Add("Cookie", string.Join("; ", page.Headers.GetValues("Set-Cookie").Select(cookie => cookie.Split(';')[0])));
         using var credentials = new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["username"] = user,
@@ -58,26 +56,50 @@ internal static partial class KeycloakSignIn
         return (back.Headers.Location!.OriginalString, cookie);
     }
 
-    /// <summary>Gives the public half of <paramref name="key"/> to the client of <paramref name="realm"/>, once per key, through the admin API.</summary>
-    public static async Task RegisterAsync(SharedInfrastructure infrastructure, string realm, RSA key)
+    /// <summary>The page with the form of Keycloak, once the redirections it starts with are followed, every cookie it sets sent back from then on.</summary>
+    private static async Task<string> FormAsync(HttpClient keycloak, Uri address, CancellationToken cancellation)
+    {
+        var cookies = new Dictionary<string, string>();
+        while (true)
+        {
+            using var answer = await keycloak.GetAsync(address, cancellation);
+            foreach (var cookie in answer.Headers.TryGetValues("Set-Cookie", out var set) ? set : [])
+            {
+                cookies[cookie.Split('=')[0]] = cookie.Split(';')[0];
+            }
+
+            keycloak.DefaultRequestHeaders.Remove("Cookie");
+            keycloak.DefaultRequestHeaders.Add("Cookie", string.Join("; ", cookies.Values));
+            if (answer.StatusCode != HttpStatusCode.Redirect)
+            {
+                return await answer.Content.ReadAsStringAsync(cancellation);
+            }
+
+            address = new Uri(address, answer.Headers.Location!);
+        }
+    }
+
+    /// <summary>Gives the public half of <paramref name="key"/> to <paramref name="client"/> of <paramref name="realm"/>, once per key, through the admin API. A client holds
+    /// one key: test classes that run at the same time in one realm each have a client.</summary>
+    public static async Task RegisterAsync(SharedInfrastructure infrastructure, string realm, RSA key, string client = Client)
     {
         var cancellation = TestContext.Current.CancellationToken;
         var id = ClientKey.Of(key).Id;
         await Registration.WaitAsync(cancellation);
         try
         {
-            if (Registered.GetValueOrDefault(realm) == id)
+            if (Registered.GetValueOrDefault((realm, client)) == id)
             {
                 return;
             }
 
             using var admin = await AdminAsync(infrastructure);
-            var clients = await admin.GetFromJsonAsync<JsonArray>(new Uri($"admin/realms/{realm}/clients?clientId={Client}", UriKind.Relative), cancellation);
-            var client = clients![0]!.AsObject();
-            client["attributes"]!["jwks.string"] = Jwks(key);
-            using var update = await admin.PutAsJsonAsync(new Uri($"admin/realms/{realm}/clients/{client["id"]}", UriKind.Relative), client, cancellation);
+            var clients = await admin.GetFromJsonAsync<JsonArray>(new Uri($"admin/realms/{realm}/clients?clientId={client}", UriKind.Relative), cancellation);
+            var registered = clients![0]!.AsObject();
+            registered["attributes"]!["jwks.string"] = Jwks(key);
+            using var update = await admin.PutAsJsonAsync(new Uri($"admin/realms/{realm}/clients/{registered["id"]}", UriKind.Relative), registered, cancellation);
             update.EnsureSuccessStatusCode();
-            Registered[realm] = id;
+            Registered[(realm, client)] = id;
         }
         finally
         {

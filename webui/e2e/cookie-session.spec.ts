@@ -1,18 +1,9 @@
-import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { NADIA, signedInAs } from './signedInPage';
 
-// The session Foundry holds itself (PRD-access A1.5): the built page carries no OIDC meta tag, Foundry signs the person in
+// The session Foundry holds itself (PRD-access A1.5): Foundry signs the person in
 // on the server and keeps only an HttpOnly cookie. The page asks GET /bff/user who is signed in; here the browser answers
 // for Foundry (page.route), the API calls still go to the Microcks mock of e2e/foundry-api.yaml.
-
-const NADIA = { id: 'f1e2', name: 'Nadia Platform', email: 'nadia@example.org', groups: ['payments-team'], provider: 'oidc', logoutUrl: '/bff/logout?sid=42' };
-
-async function signedInAs(page: Page, person: object | null) {
-  await page.route('**/bff/user', route =>
-    person
-      ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(person) })
-      : route.fulfill({ status: 401, body: '' }));
-}
 
 test.describe('standalone page signed in by Foundry', () => {
   test.use({ locale: 'en-US' });
@@ -30,6 +21,28 @@ test.describe('standalone page signed in by Foundry', () => {
     expect(call.headers().authorization).toBeUndefined();
     await expect(page.getByRole('img', { name: 'Signed in as Nadia Platform' })).toHaveText('NP');
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  });
+
+  test('keeps no token in the browser, even on a page that still carries the tag of the former sign-in', async ({ page }) => {
+    await signedInAs(page, NADIA);
+    await page.route('**/', async route => {
+      const served = await route.fetch();
+      await route.fulfill({ response: served, body: (await served.text()).replace('<head>', '<head><meta name="foundry-oidc-authority" content="https://sso.example/realms/acme">') });
+    });
+    const elsewhere: string[] = [];
+    page.on('request', request => {
+      if (new URL(request.url()).hostname === 'sso.example') {
+        elsewhere.push(request.url());
+      }
+    });
+
+    await page.goto('/');
+
+    await expect(page.locator('meta[name="foundry-oidc-authority"]')).toHaveCount(1);
+    await expect(page.getByRole('img', { name: 'Signed in as Nadia Platform' })).toBeVisible();
+    const kept = await page.evaluate(() => [...Object.entries(window.sessionStorage), ...Object.entries(window.localStorage), document.cookie].flat().join(' '));
+    expect(kept).not.toMatch(/token|oidc|eyJ/i);
+    expect(elsewhere).toEqual([]);
   });
 
   test('sends a person no one signed in to the sign-in, back to the page and the review they came for', async ({ page }) => {

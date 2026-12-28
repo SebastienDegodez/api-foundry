@@ -511,6 +511,23 @@
         "consoleUrl": {
           "type": "string"
         },
+        "personToken": {
+          "description": "How a person of the web page reads Microcks with a token of their own (PRD-access A1.5); empty mode: the service account reads.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "",
+                "same-realm",
+                "separate-realms"
+              ]
+            },
+            "audience": {
+              "type": "string"
+            }
+          }
+        },
         "partnersUrl": {
           "type": "string",
           "pattern": "^$|^https?://[^\\s/?#@]+(/[^\\s?#]*)?$"

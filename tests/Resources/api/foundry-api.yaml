@@ -5951,7 +5951,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedInMicrocks"
         "503":
           description: "TeamRepositoriesUnreadable, MicrocksUnavailable"
           content:
@@ -6013,7 +6013,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedInMicrocks"
         "503":
           description: "MicrocksUnavailable"
           content:
@@ -6504,7 +6504,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedInMicrocks"
         "404":
           description: "No API of that name in the catalogue, no Microcks known, or no text of the version asked"
           content:
@@ -6549,7 +6549,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "No team owns the API"
+          description: "MicrocksAccessRefused, or: No team owns the API"
           content:
             application/problem+json:
               schema:
@@ -14972,6 +14972,12 @@ components:
             $ref: "#/components/schemas/Problem"
     NotAllowed:
       description: "The caller may not do it: the right of the team space that is missing, or the reason a personal token is refused (PersonalTokenNotAccepted, PersonalTokensClosed, TokenMayNotGenerate, TokenMayNotPropose). No content for a person of a partner company"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotAllowedInMicrocks:
+      description: "MicrocksAccessRefused: Microcks is read with the token of the person, and does not let them. Otherwise, as NotAllowed: the caller may not do it in Foundry"
       content:
         application/problem+json:
           schema:

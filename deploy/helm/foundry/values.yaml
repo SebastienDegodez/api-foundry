@@ -126,8 +126,8 @@ azureDevOps:
   tokenKey: token
 
 # Stand-alone authentication (PRD H12, story #32): Foundry is an OIDC client of the
-# organisation's provider. The web page signs in with the authorization-code flow,
-# the API takes bearer tokens; the token's `groups` claim lists the caller's team
+# organisation's provider. It signs people in to the web page (browserSession below),
+# and the API takes bearer tokens; the token's `groups` claim lists the caller's team
 # spaces. Only the probes (/q/health/*) answer without a token.
 oidc:
   # Issuer URL, reachable from the pods, for instance
@@ -137,18 +137,17 @@ oidc:
   # Audience every bearer token must name in its `aud` claim (E5.6): a token issued
   # for another client of the realm is refused (401). Integrated in Microcks, the
   # realm adds it to the tokens of Microcks' UI client with an Audience mapper.
-  # Keep it equal to clientId: the page's own sign-in checks it on the ID token too.
   audience: microcks-foundry
-  # Accepted for older values files, unused: the .NET host only checks
-  # bearer tokens (the web page signs in itself, with PKCE), so it has no client secret.
+  # Accepted for older values files, unused: Foundry has no client secret, it proves
+  # who it is with the private key of browserSession.
   existingSecret: ""
   clientSecretKey: client-secret
   # The session Foundry holds itself for the web page it serves: Foundry signs the
   # person in on the server and keeps only an HttpOnly cookie in the browser (the page
   # sees no token). Foundry is then a confidential client of the provider and proves
   # it with a signed assertion (private_key_jwt), its RSA private key read from an
-  # existing Secret; register the public key on that client. Empty clientId: the
-  # page signs in by itself, as before.
+  # existing Secret; register the public key on that client. Empty clientId: no
+  # web page is served, and the API takes bearer tokens alone.
   # With provider github, people sign in with GitHub instead (an OAuth app or a
   # GitHub App of the instance, its client secret read from the Secret); bearer
   # tokens of the CLI and the agents still need the provider above.
@@ -300,6 +299,18 @@ microcks:
   existingSecret: ""
   # Key of the Secret holding the client secret.
   clientSecretKey: client-secret
+  # How what a person of the web page is shown of Microcks is read with a token of
+  # their own (PRD-access A1.5), so that Microcks applies their rights. Empty: with
+  # the service account, as every pass Foundry runs by itself always is. Needs
+  # tokenUrl, oidc.browserSession and the clients docs/architecture/deployment.md
+  # describes.
+  personToken:
+    # same-realm: Microcks is in the realm people sign in at (RFC 8693).
+    # separate-realms: it has a realm of its own, that of tokenUrl (RFC 7523).
+    mode: ""
+    # same-realm: the client of Microcks in that realm; empty: microcks-app.
+    # separate-realms: the issuer of Microcks' realm, required.
+    audience: ""
   # Microcks console URL as the browser reaches it, for the links of the page and
   # the address of the mock of an API on the page of an operation.
   # Empty: no link to the test launcher; the address of the mock and the link

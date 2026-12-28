@@ -24,8 +24,13 @@ internal sealed class OwnedApis(IMicrocksContractsGateway microcks, ITeamHolding
         [.. (await ServedAsync(cancellationToken)).Where(owned => owned.Protocol == ImportedApiProtocol.Rest)];
 
     /// <summary>Every API the catalogue lists (REST, Events and GraphQL), owned by the same rule, each with its protocol (FR-101).</summary>
-    public async ValueTask<IReadOnlyList<OwnedApi>> ServedAsync(CancellationToken cancellationToken) =>
-        await OwnedAsync(await microcks.ServedApisAsync(cancellationToken), cancellationToken);
+    public async ValueTask<IReadOnlyList<OwnedApi>> ServedAsync(CancellationToken cancellationToken)
+    {
+        var (all, shown) = await ContractsWithoutDeleted.ServedOfAsync(microcks, cancellationToken);
+        var owned = await OwnedAsync(all, cancellationToken);
+        var identities = shown.Select(api => api.Api).ToHashSet();
+        return [.. owned.Where(api => identities.Contains(api.Api))];
+    }
 
     public async ValueTask<ApiOwner> OfImportedAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         OwnedApi.OfImported(await ImportedAsync(cancellationToken), api);
