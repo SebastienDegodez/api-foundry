@@ -1358,6 +1358,40 @@ paths:
                 $ref: "#/components/schemas/Problem"
       tags:
         - "client-generation"
+  /api/admin/identity-provider:
+    get:
+      operationId: "IdentityProviderResource_read"
+      summary: "Read the identity provider and what it sent"
+      description: "The identity provider, read only, and what it sent of the administrator of the instance who asks, at their sign-in or at the last renewal of their session: identifier, name, e-mail and groups, as received. Never a token, a secret or a key, and never another person. Never kept by a cache (Cache-Control: no-store). 403 NotAnAdministrator for anyone who does not administer the instance."
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityProvider"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        type: string
+                        description: "Why the call is refused"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
   /api/admin/trusted-forges:
     get:
       operationId: "TrustedForgeResource_list"
@@ -16718,6 +16752,56 @@ components:
                 type: "boolean"
                 description: "Whether the API was assigned, rather than its assignment withdrawn"
           description: "The decisions that led there, the most recent first"
+    IdentityProvider:
+      type: "object"
+      description: "The provider that gave the identity of the person, and the person as it names them."
+      required: ["provider", "person"]
+      properties:
+        provider:
+          type: "object"
+          description: "The provider Foundry signs people in with"
+          required: ["kind", "address", "organisations"]
+          properties:
+            kind:
+              type: "string"
+              description: "oidc for an OpenID Connect provider, github for GitHub or GitHub Enterprise Server"
+              enum: ["oidc", "github"]
+            address:
+              type: "string"
+              nullable: true
+              description: "The issuer of the identity, or the web address of GitHub; null when the identity names no issuer"
+              example: "https://id.acme.example/realms/acme"
+            organisations:
+              type: "array"
+              description: "The GitHub organisations whose members may sign in, by name; empty for an OpenID Connect provider"
+              items:
+                type: "string"
+                example: "acme"
+        person:
+          type: "object"
+          description: "What the provider sent of the administrator who asks"
+          required: ["id", "name", "email", "groups"]
+          properties:
+            id:
+              type: "string"
+              nullable: true
+              description: "The stable identifier the provider gives the person; null when it sent none"
+            name:
+              type: "string"
+              nullable: true
+              description: "Their name; null when the provider sent none"
+              example: "Nadia Platform"
+            email:
+              type: "string"
+              nullable: true
+              description: "Their e-mail address; null when the provider sent none"
+              example: "nadia@acme.example"
+            groups:
+              type: "array"
+              description: "The groups the provider sent, in its order; at GitHub, the teams of the admitted organisations, written organisation/team"
+              items:
+                type: "string"
+                example: "GRP-SEC-PAY-0042"
     TrustedForges:
       type: "object"
       description: "The organisations Foundry trusts, by name, each with its forge, its identifier, the address of its issuer, who declared it and when; and the decisions, the most recent first, each a declaration or a withdrawal."

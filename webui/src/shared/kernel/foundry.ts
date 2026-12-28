@@ -1573,6 +1573,11 @@ export type PersonalToken = {
   lastUseUnknown: boolean;
   revoked: { person: string; at: string } | null;
 };
+// The provider that gave the identity of the administrator who asks, and what it sent of them, null for what it did not (A1.7).
+export type IdentityProvider = {
+  provider: { kind: 'oidc' | 'github'; address: string | null; organisations: string[] };
+  person: { id: string | null; name: string | null; email: string | null; groups: string[] };
+};
 // The tokens of a team space or of the instance and whose each is, the most recent first, for who administers them (A6.4).
 export type IssuedTokens = { tokens: { person: string; token: PersonalToken }[] };
 // What the instance allows its personal tokens (A6.2): whether they are open, the days a new one lasts at most, and the permissions

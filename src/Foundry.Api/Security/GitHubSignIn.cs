@@ -53,7 +53,7 @@ internal static partial class GitHubSignIn
         var web = new Uri((setting("FOUNDRY_BFF_GITHUB_URL") ?? PublicGitHub).TrimEnd('/') + "/");
         var api = web.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ? new Uri("https://api.github.com/") : new Uri(web, "api/v3/");
         return new GitHubSettings(
-            client, secret, new Uri(web, "login/oauth/authorize").ToString(), new Uri(web, "login/oauth/access_token").ToString(), api,
+            client, secret, web.ToString(), new Uri(web, "login/oauth/authorize").ToString(), new Uri(web, "login/oauth/access_token").ToString(), api,
             new HashSet<string>(organisations, StringComparer.OrdinalIgnoreCase));
     }
 
@@ -202,4 +202,4 @@ internal static partial class GitHubSignIn
 
 /// <summary>Foundry's client at GitHub: its id and secret, GitHub's addresses and the organisations whose members may sign in.</summary>
 internal sealed record GitHubSettings(
-    string ClientId, string Secret, string AuthorizationEndpoint, string TokenEndpoint, Uri Api, IReadOnlySet<string> Organizations);
+    string ClientId, string Secret, string Web, string AuthorizationEndpoint, string TokenEndpoint, Uri Api, IReadOnlySet<string> Organizations);

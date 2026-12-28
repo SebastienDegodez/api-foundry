@@ -61,6 +61,7 @@ import type {
   CreatedPersonalToken,
   JoinableSpaces,
   JoinRequests,
+  IdentityProvider,
   IssuedTokens,
   PersonalTokenRequest,
   PersonalTokens,
@@ -381,6 +382,8 @@ export interface FoundryApi {
   closedApiClaims(api: string): Promise<ClosedApiClaims>;
   // The organisations of Azure DevOps whose pipelines Foundry trusts (EP-007), one declared by its name and its identifier, once its
   // issuer answered, and one withdrawn, by an administrator of the instance: each answers them as they now are.
+  // The identity provider and what it sent of the administrator of the instance who asks (A1.7).
+  identityProvider(): Promise<IdentityProvider>;
   trustedForges(): Promise<TrustedForges>;
   declareForge(name: string, organisation: string): Promise<TrustedForges>;
   withdrawForge(organisation: string): Promise<TrustedForges>;

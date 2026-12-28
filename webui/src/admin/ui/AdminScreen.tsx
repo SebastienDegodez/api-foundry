@@ -8,6 +8,7 @@ import { AdminView } from './AdminView';
 import { ApiAssignments } from './ApiAssignments/ApiAssignments';
 import { ApiClaims } from './ApiClaims/ApiClaims';
 import { ApiDeletions } from './ApiDeletions/ApiDeletions';
+import { IdentityProvider } from './IdentityProvider/IdentityProvider';
 import { OtherTeamValidation } from './OtherTeamValidation/OtherTeamValidation';
 import { PartnerCompanies } from './PartnerCompanies/PartnerCompanies';
 import { SandboxRepository } from './SandboxRepository/SandboxRepository';
@@ -18,6 +19,7 @@ import { useAdminViewModel, type AdminViewModelInput } from './useAdminViewModel
 import { useApiAssignmentsViewModel } from './useApiAssignmentsViewModel/useApiAssignmentsViewModel';
 import { useApiClaimsViewModel } from './useApiClaimsViewModel/useApiClaimsViewModel';
 import { useApiDeletionsViewModel } from './useApiDeletionsViewModel/useApiDeletionsViewModel';
+import { useIdentityProviderViewModel } from './useIdentityProviderViewModel/useIdentityProviderViewModel';
 import { useOtherTeamValidationViewModel } from './useOtherTeamValidationViewModel/useOtherTeamValidationViewModel';
 import { usePartnerCompaniesViewModel, type PartnerCompaniesViewModelInput } from './usePartnerCompaniesViewModel/usePartnerCompaniesViewModel';
 import { useSandboxRepositoryViewModel } from './useSandboxRepositoryViewModel/useSandboxRepositoryViewModel';
@@ -27,10 +29,13 @@ import { useTeamSpacesViewModel, type TeamSpacesViewModelInput } from './useTeam
 import { useTokenPolicyViewModel } from './useTokenPolicyViewModel/useTokenPolicyViewModel';
 import { useTrustedForgesViewModel } from './useTrustedForgesViewModel/useTrustedForgesViewModel';
 
-export type AdminScreenProps = AdminViewModelInput & Pick<PartnerCompaniesViewModelInput, 'saveFile'> & Pick<TeamSpacesViewModelInput, 'onNamed' | 'onMembers'>;
+export type AdminScreenProps = AdminViewModelInput & Pick<PartnerCompaniesViewModelInput, 'saveFile'> & Pick<TeamSpacesViewModelInput, 'onNamed' | 'onMembers'> & {
+  // Whether Foundry is shown inside Microcks, which then signs the person in.
+  inMicrocks?: boolean;
+};
 
 // Joins the ViewModels to their Views; the only place that knows both.
-export const AdminScreen = ({ saveFile, onNamed, onMembers, ...input }: AdminScreenProps) => {
+export const AdminScreen = ({ saveFile, onNamed, onMembers, inMicrocks = false, ...input }: AdminScreenProps) => {
   const partners = usePartnerCompaniesViewModel({ api: input.api, labels: input.labels, saveFile });
   const sandbox = useSandboxRepositoryViewModel({ api: input.api, labels: input.labels });
   const spaces = useTeamSpacesViewModel({ api: input.api, labels: input.labels, onNamed, onMembers, onRefusal: input.onRefusal });
@@ -53,6 +58,7 @@ export const AdminScreen = ({ saveFile, onNamed, onMembers, ...input }: AdminScr
       tell(claims, assignments, deletions, ...(spaces ? [spaces] : []));
     }
   });
+  const identity = useIdentityProviderViewModel({ api: input.api, labels: input.labels, inMicrocks });
   const forges = useTrustedForgesViewModel({ api: input.api, labels: input.labels });
   const policy = useTokenPolicyViewModel({ api: input.api, labels: input.labels });
   const { api, labels } = input;
@@ -69,6 +75,7 @@ export const AdminScreen = ({ saveFile, onNamed, onMembers, ...input }: AdminScr
   return (
     <AdminView viewModel={admin}>
       {spaces ? <TeamSpaces spaces={spaces} repositories={repositories} archives={archives} /> : null}
+      {identity ? <IdentityProvider identity={identity} /> : null}
       {claims.panel ? <ApiClaims panel={claims.panel}>{others ? <OtherTeamValidation others={others} /> : null}</ApiClaims> : null}
       {assignments.panel ? <ApiAssignments panel={assignments.panel} /> : null}
       {deletions.panel ? <ApiDeletions panel={deletions.panel} /> : null}
