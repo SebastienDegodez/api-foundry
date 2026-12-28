@@ -12,6 +12,7 @@ using Foundry.Infrastructure.ApiMetadata;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Plugin;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.PipelineGeneration;
 using Foundry.UnitTest.TeamSpace;
@@ -58,7 +59,7 @@ public sealed class ReferenceContractsReachTests
             new YamlApiExamplesWriter(), new SeededDrawSource(), AlgorithmCatalog.Of(new RegisteredAlgorithmDeclarations().Declared()));
         try
         {
-            return await new GeneratePipelineExamplesUseCase(reads, new YamlApiMetadataWriter(), new EmptyMetadataFolder()).GenerateAsync(
+            return await new GeneratePipelineExamplesUseCase(reads, new YamlApiMetadataWriter(), new EmptyMetadataFolder(), Contributor.OfTheTeam).GenerateAsync(
                 new GenerateExamplesQuery("reach", Team, new ContractDocument(Path.GetFileName(contract), File.ReadAllText(contract)),
                     [.. Techniques.Select(Technique.WithText)]),
                 TestContext.Current.CancellationToken);

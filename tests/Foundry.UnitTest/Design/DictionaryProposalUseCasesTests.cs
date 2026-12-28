@@ -35,7 +35,7 @@ public sealed class DictionaryProposalUseCasesTests
         var exchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         var dictionaries = new TeamDictionaryFiles(new TeamSpaceSettings(folder, new NoTeamAiChoices()));
         var discards = new TeamValueDiscards(new TeamSpaceDiscards(journal));
-        proposals = new ListDictionaryProposalsUseCase(exchanges, dictionaries, discards);
+        proposals = new ListDictionaryProposalsUseCase(exchanges, dictionaries, discards, Contributor.OfTheTeam);
     }
 
     [Fact]

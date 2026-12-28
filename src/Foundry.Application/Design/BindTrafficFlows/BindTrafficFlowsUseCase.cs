@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -13,22 +14,19 @@ namespace Foundry.Application.Design;
 /// beside; at most <see cref="TrafficFlowBindingsViewModel.Listed"/> unmatched flows and as many flows per API are listed,
 /// the others counted. An exchange without a service belongs to no flow. Observed names are compared as text, never run as
 /// a pattern. The exchanges a Collector exported without a service are counted apart: no rule binds them. Reads only.
+/// Only a member of the team space reads it (<see cref="NotATeamSpaceMemberException"/>).
 /// </summary>
-public sealed class BindTrafficFlowsUseCase(
-    ITeamContractSources teamContracts,
-    IContractReaderGateway contractReader,
-    IMicrocksContractsGateway microcks,
-    ITrafficMappings mappings,
-    IObservedExchanges observedExchanges)
+public sealed class BindTrafficFlowsUseCase(ITrafficDesignSources sources, IUserAuthorization user)
 {
     public async ValueTask<TrafficFlowBindingsViewModel> BindAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
-        var read = await TeamRestContracts.OfAsync(await teamContracts.OfAsync(teamSpaceId, cancellationToken), contractReader.ReadAsync, cancellationToken);
-        var labels = await TrafficFlows.LabelsOfAsync(microcks.ImportedApisAsync, cancellationToken);
-        var mapped = await mappings.OfAsync(teamSpaceId, cancellationToken);
+        user.RequireTeamMember(teamSpaceId);
+        var read = await TeamRestContracts.OfAsync(await sources.ContractsAsync(teamSpaceId, cancellationToken), sources.ReadAsync, cancellationToken);
+        var labels = await TrafficFlows.LabelsOfAsync(sources.ImportedApisAsync, cancellationToken);
+        var mapped = await sources.MappingsAsync(teamSpaceId, cancellationToken);
         var table = TrafficFlows.TableOf(teamSpaceId, read, labels, mapped.Flows);
         var byKey = new OrderedDictionary<string, Flow>(StringComparer.Ordinal);
-        var observed = await observedExchanges.ListAsync(teamSpaceId, cancellationToken);
+        var observed = await sources.ExchangesAsync(teamSpaceId, cancellationToken);
         foreach (var exchange in observed.Where(exchange => exchange.Service is not null))
         {
             Grouped(byKey, new FlowName(exchange.Service!), exchange);

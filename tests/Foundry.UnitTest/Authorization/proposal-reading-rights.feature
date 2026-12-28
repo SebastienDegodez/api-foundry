@@ -1,5 +1,5 @@
 # language: fr
-@proposal-reading-rights
+@reading-rights
 Fonctionnalité: Une lecture des propositions vérifie elle-même les droits de la personne
   Les propositions, les décisions et les pull requests d'une équipe restent fermées aux autres, quelle que soit la porte
   d'entrée : la lecture refuse une personne d'une autre équipe avant de lire quoi que ce soit.

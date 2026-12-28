@@ -46,7 +46,7 @@ public sealed class GenerateScenariosSteps
         var scenarioLinks = new ScenarioLinkSourcesReader(
             new TeamGherkinMappings(new TeamSpaceMappings(new NoMappings(), new NoTeamTrafficMappings())),
             new PreparedScenarios(scenarios));
-        check = new CheckScenarioFileUseCase(contractReader, scenarioLinks);
+        check = new CheckScenarioFileUseCase(contractReader, scenarioLinks, Contributor.OfTheTeam);
         var microcks = new InMemorySources();
         propose = ScenarioExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),

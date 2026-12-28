@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using static Foundry.Application.Design.AlgorithmListViewModel;
@@ -9,11 +10,13 @@ namespace Foundry.Application.Design;
 /// Foundry started adds, each on unless the team space's own configuration switched its identifier off (E1.12, §11
 /// Isolation). Only the algorithms of the techniques a person selects can be switched off; the others are always on, and a
 /// name that switches nothing off is reported, not ignored. It changes nothing.
+/// Only a member of the team space reads it (<see cref="NotATeamSpaceMemberException"/>).
 /// </summary>
-public sealed class ListAlgorithmsUseCase(AlgorithmCatalog catalog, IDisabledAlgorithms disabled)
+public sealed class ListAlgorithmsUseCase(AlgorithmCatalog catalog, IDisabledAlgorithms disabled, IUserAuthorization user)
 {
     public async Task<AlgorithmListViewModel> HandleAsync(ListAlgorithmsQuery query, CancellationToken cancellationToken)
     {
+        user.RequireTeamMember(query.TeamSpaceId);
         var off = await disabled.OfAsync(query.TeamSpaceId, cancellationToken);
         var builtIn = BuiltInAlgorithms.References();
         List<AlgorithmReference> references = [.. builtIn, .. catalog.Algorithms().Where(reference => !builtIn.Contains(reference))];

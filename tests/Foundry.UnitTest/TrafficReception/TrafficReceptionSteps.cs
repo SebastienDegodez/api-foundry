@@ -70,7 +70,7 @@ public sealed class TrafficReceptionSteps
         listObservedExchanges = new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic));
         summarizeReception = new SummarizeTrafficReceptionUseCase(traffic, traffic, traffic, traffic, Contributor.OfTheTeam);
         var trafficCandidates = TrafficProposalWiring.Sources(contracts, contractReader, traffic);
-        listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficCandidates);
+        listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficCandidates, Contributor.OfTheTeam);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
             trafficCandidates, written, new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())), new SeededDrawSource(), Contributor.OfTheTeam);
         retrieveProposal = new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam);

@@ -2,6 +2,7 @@ using Foundry.Application.Design;
 using Foundry.Infrastructure.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.TeamSpace;
 using static Foundry.Application.Design.AlgorithmListViewModel;
 using Foundry.Application.TeamSpace;
@@ -40,7 +41,7 @@ public sealed class ListAlgorithmsTests
             new(new BoundaryValuesV1(), new AlgorithmSource("core")),
             new(new EquivalencePartitionsV1(), new AlgorithmSource("core")),
         ];
-        return await new ListAlgorithmsUseCase(AlgorithmCatalog.Of([.. core, .. added]), new TeamDisabledAlgorithms(new TeamSpaceSettings(folder, new NoTeamAiChoices())))
+        return await new ListAlgorithmsUseCase(AlgorithmCatalog.Of([.. core, .. added]), new TeamDisabledAlgorithms(new TeamSpaceSettings(folder, new NoTeamAiChoices())), Contributor.OfTheTeam)
             .HandleAsync(new ListAlgorithmsQuery(Payments), TestContext.Current.CancellationToken);
     }
 
