@@ -7,7 +7,7 @@ internal static class ForgeAdministrator
 {
     /// <summary>
     /// The name of the administrator of the instance who signed in to the web page. Anyone else is refused before anything is read:
-    /// <see cref="NotAnAdministratorException"/>, or <see cref="WebSignInRequiredException"/> for a personal token or an agent with the rights of one.
+    /// <see cref="NotAnAdministratorException"/>, or <see cref="WebSignInRequiredException"/> for an administrator who is not on that page. An agent administers nothing.
     /// </summary>
     internal static string Of(IUserAuthorization authorization, IPersonSignedIn signedIn)
     {

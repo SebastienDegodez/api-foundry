@@ -54,8 +54,8 @@ Trigger: `POST /api/admin/trusted-forges`, body `{ "name": "contoso", "organisat
 | Reads | Port | `IPersonSignedIn` | the name of the person |
 | Reads | Port | `IForgeIssuersGateway.Require` (new) | the issuer of the organisation, and its keys |
 | State change | Journal | `IForgeTrustJournalGateway.Record` (new) | `ForgeTrustDecision` (new): the declaration, the organisation, who and when |
-| Refusal | Exception | `NotAnAdministrator` (403) | anyone who does not administer the instance, a person of a partner company included |
-| Refusal | Exception | `WebSignInRequired` (403) | an agent, or an identity that does not come from the web page; a personal token is refused before (`PersonalTokenNotAccepted`) |
+| Refusal | Exception | `NotAnAdministrator` (403) | anyone who does not administer the instance, a person of a partner company and an agent included |
+| Refusal | Exception | `WebSignInRequired` (403) | an identity that does not come from the web page; a personal token is refused before (`PersonalTokenNotAccepted`) |
 | Refusal | Exception | `ForgeOrganisationIdUnreadable`, `ForgeOrganisationNameUnreadable` (422, new) | the identifier is no GUID; the name is none Azure DevOps takes for an organisation |
 | Refusal | Exception | `ForgeOrganisationAlreadyDeclared` (409, new) | this identifier is declared, whatever the name; the refusal gives the one it has |
 | Refusal | Exception | `ForgeOrganisationNameTaken` (409, new) | another identifier has this name |

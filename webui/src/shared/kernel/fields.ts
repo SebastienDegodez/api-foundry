@@ -1,7 +1,7 @@
 // The fields of a request as the person reads them (FR-103), shared by the page of an operation of the internal portal and
 // that of the « Portail partenaires » (FR-607): the type of a field, a number of the contract and its rules, in the person's
 // language, never as the contract writes them (« entier », not « integer »).
-import type { FieldBound, FieldType, OperationField } from './foundry';
+import type { FieldBound, FieldRules, FieldType, OperationField } from './foundry';
 import type { Label } from './labels';
 
 // The kinds of the contract the page names; any other one, or none, is written « type non précisé ».
@@ -59,15 +59,22 @@ function countText(label: Label, key: string, least: number | null, most: number
   return most !== null ? [label(`${key}.atMost`, most)] : [];
 }
 
+// What the contract expects of one value: its values, its bounds, its length (« de 1 à 99 999 999 »).
+export function valueRules(label: Label, rules: FieldRules): string[] {
+  return [
+    ...(rules.values.length > 0 ? [label('ui.operations.rule.values', rules.values.join(', '))] : []),
+    ...boundsText(label, rules.minimum, rules.maximum),
+    ...countText(label, 'ui.operations.rule.length', rules.minLength, rules.maxLength)
+  ];
+}
+
 // The rules of a field, as the contract gives them: required or optional first, then its values, its bounds, its length,
 // its pattern and its number of items (« requis · de 1 à 99 999 999 »).
 export function ruleText(label: Label, field: OperationField): string {
   const rules = field.rules;
   return [
     label(field.required ? 'ui.operations.required' : 'ui.operations.optional'),
-    ...(rules.values.length > 0 ? [label('ui.operations.rule.values', rules.values.join(', '))] : []),
-    ...boundsText(label, rules.minimum, rules.maximum),
-    ...countText(label, 'ui.operations.rule.length', rules.minLength, rules.maxLength),
+    ...valueRules(label, rules),
     ...(rules.pattern ? [label('ui.operations.rule.pattern', rules.pattern)] : []),
     ...countText(label, 'ui.operations.rule.items', rules.minItems, rules.maxItems)
   ].join(label('ui.operations.separator'));

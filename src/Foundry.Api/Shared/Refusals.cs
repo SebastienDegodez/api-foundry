@@ -306,6 +306,8 @@ internal static class Refusals
         VersionNotKnownException refusal => (404, VersionNotKnownException.Reason, [refusal.Api.Value, refusal.Asked, .. refusal.Known]),
         OperationNotFoundException refusal => (404, OperationNotFoundException.Reason, [refusal.Api.Value, refusal.Operation, .. refusal.Known]),
         ExampleNotTryableException refusal => (404, ExampleNotTryableException.Reason, [refusal.Api.Value, refusal.Operation, refusal.Example]),
+        TrialValueRefusedException refusal => (422, TrialValueRefusedException.Reason, [refusal.Name]),
+        TrialBodyTooLongException => (413, TrialBodyTooLongException.Reason, [Text(TrialChanges.LongestKibibytes)]),
         MigrationGuideNotFoundException refusal => (404, MigrationGuideNotFoundException.Reason, [refusal.Api.Value, refusal.Guide]),
         MigrationGuideAlreadyReviewedException refusal => (409, MigrationGuideAlreadyReviewedException.Reason, [refusal.Api.Value, refusal.Guide]),
         ServiceEndVersionUnknownException refusal => (404, ServiceEndVersionUnknownException.Reason, [refusal.Api.Value, refusal.Version.Value]),

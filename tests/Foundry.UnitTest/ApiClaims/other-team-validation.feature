@@ -117,7 +117,8 @@ Fonctionnalité: Une personne d'une autre équipe valide une revendication
     Exemples:
       | qui   | moyen              | raison                                       |
       | Paul  | depuis la page web | il faut administrer l'instance               |
-      | Nadia | par un agent       | il faut une personne connectée à la page web |
+      | Nadia | par un agent       | il faut administrer l'instance               |
+      | Nadia | sans adresse vérifiée | il faut une personne connectée à la page web |
 
   Scénario: L'option ne se lit que par une administratrice de l'instance
     Quand Léa tente de lire l'option

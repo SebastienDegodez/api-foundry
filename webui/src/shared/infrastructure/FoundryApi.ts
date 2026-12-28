@@ -57,6 +57,7 @@ import type {
   MaskableParts,
   Messages,
   MockAnswer,
+  TrialChanges,
   MyTeamSpaces,
   CreatedPersonalToken,
   JoinableSpaces,
@@ -315,7 +316,7 @@ export interface FoundryApi {
   operationContext(name: string, operation: string): Promise<string>;
   // The trial of a reviewed example of one of its operations on the mock of the API, relayed by Foundry (EP-001-S08): the
   // answer of the mock as it is, or « unreachable » when the mock does not answer.
-  tryExample(name: string, operation: string, example: string): Promise<MockAnswer | 'unreachable'>;
+  tryExample(name: string, operation: string, example: string, changes?: TrialChanges): Promise<MockAnswer | 'unreachable'>;
   // The proposed contract of an API without contract, by its name, as the last pass of the projection kept it (FR-107).
   proposedApiContract(name: string): Promise<ProposedApiContract>;
   // The APIs, operations and fields of the catalogue whose name each word typed starts (FR-106).

@@ -1124,7 +1124,7 @@ paths:
     get:
       operationId: "TokenPolicyResource_read"
       summary: "Read what personal tokens may do"
-      description: "What the instance allows its personal tokens (whether they are open, the days a new one lasts at most, the permissions allowed), and the decisions that led there, the most recent first, for an administrator of the instance signed in to the web page. Until one decides: open, 90 days, the three permissions. Never kept by a cache (Cache-Control: no-store). 403 NotAnAdministrator for anyone else; 403 WebSignInRequired for an agent or an identity that does not come from the web page; 503 PersonalTokensUnreadable while they cannot be read: no personal token is accepted then."
+      description: "What the instance allows its personal tokens (whether they are open, the days a new one lasts at most, the permissions allowed), and the decisions that led there, the most recent first, for an administrator of the instance signed in to the web page. Until one decides: open, 90 days, the three permissions. Never kept by a cache (Cache-Control: no-store). 403 NotAnAdministrator for anyone else, an agent included; 403 WebSignInRequired for an identity that does not come from the web page; 503 PersonalTokensUnreadable while they cannot be read: no personal token is accepted then."
       security:
         - identityToken: []
         - browserSession: []
@@ -1291,7 +1291,7 @@ paths:
     get:
       operationId: "PersonalTokenResource_listAll"
       summary: "List every personal token of the instance"
-      description: "Every personal token of the instance and whose it is, the most recent first, never a token nor its fingerprint, for an administrator of the instance signed in to the web page. Never kept by a cache (Cache-Control: no-store). 403 NotAnAdministrator for anyone else; 403 WebSignInRequired for an agent or an identity that does not come from the web page; 503 PersonalTokensUnreadable while their storage cannot be read."
+      description: "Every personal token of the instance and whose it is, the most recent first, never a token nor its fingerprint, for an administrator of the instance signed in to the web page. Never kept by a cache (Cache-Control: no-store). 403 NotAnAdministrator for anyone else, an agent included; 403 WebSignInRequired for an identity that does not come from the web page; 503 PersonalTokensUnreadable while their storage cannot be read."
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PageSize"
@@ -1793,7 +1793,7 @@ paths:
     get:
       operationId: "TrustedForgeResource_list"
       summary: "List the Azure DevOps organisations trusted"
-      description: "The organisations of Azure DevOps whose pipelines Foundry trusts, by name, each with the address of its issuer, and the journal, the most recent decision first. A pipeline of theirs reads the contract its SDK is generated from, and nothing else. 403 NotAnAdministrator for anyone who does not administer the instance, 403 WebSignInRequired for an agent or an identity that does not come from the web page; 503 TrustedForgesUnreadable while the journal cannot be read: Foundry then trusts none."
+      description: "The organisations of Azure DevOps whose pipelines Foundry trusts, by name, each with the address of its issuer, and the journal, the most recent decision first. A pipeline of theirs reads the contract its SDK is generated from, and nothing else. 403 NotAnAdministrator for anyone who does not administer the instance, an agent included, 403 WebSignInRequired for an identity that does not come from the web page; 503 TrustedForgesUnreadable while the journal cannot be read: Foundry then trusts none."
       security:
         - identityToken: []
         - browserSession: []
@@ -2052,7 +2052,7 @@ paths:
     get:
       operationId: "TrustedPipelineResource_all"
       summary: "List the pipelines trusted for every API"
-      description: "The pipelines trusted to read the contract of every API, by API then by repository, the SDK repositories given to Foundry included, and the journal, the most recent decision first. Those of a private API the administrator is not told of, and of an API deleted from the catalogue, are left out. 403 NotAnAdministrator for anyone who does not administer the instance, 403 WebSignInRequired for an agent or an identity that does not come from the web page; 503 TrustedPipelinesUnreadable while the journal cannot be read: Foundry then trusts none."
+      description: "The pipelines trusted to read the contract of every API, by API then by repository, the SDK repositories given to Foundry included, and the journal, the most recent decision first. Those of a private API the administrator is not told of, and of an API deleted from the catalogue, are left out. 403 NotAnAdministrator for anyone who does not administer the instance, an agent included, 403 WebSignInRequired for an identity that does not come from the web page; 503 TrustedPipelinesUnreadable while the journal cannot be read: Foundry then trusts none."
       security:
         - identityToken: []
         - browserSession: []
@@ -14629,7 +14629,7 @@ paths:
                         type: "string"
                         format: uri
                       trial:
-                        description: "The trial of the operation on the mock of its API, null when Foundry knows no address of Microcks: its one target, the address of the mock, and the examples a person reviewed whose request the last pass kept, each with its request, read only."
+                        description: "The trial of the operation on the mock of its API, null when Foundry knows no address of Microcks: its one target, the address of the mock, and the examples a person reviewed whose request the last pass kept, each with its request, whose values the person may change."
                         type: ["object", "null"]
                         required: ["target", "examples"]
                         properties:
@@ -15211,7 +15211,7 @@ paths:
     post:
       operationId: "CatalogueResource_tryExample"
       summary: "Try an example on the mock"
-      description: "The trial of a reviewed example of an operation on the mock of its API, relayed by the server to the address of the mock the projection gives and nowhere else, no body: the answer of the mock as it is, whatever its status, its body as text. 404 ApiNotInCatalogue, OperationNotFound, ExampleNotTryable (an example the page does not offer for the trial) or MockAddressUnknown; a bare 502 when the mock does not answer."
+      description: "The trial of a reviewed example of an operation on the mock of its API, relayed by the server to the address of the mock the projection gives and nowhere else: the answer of the mock as it is, whatever its status, its body as text. 404 ApiNotInCatalogue, OperationNotFound, ExampleNotTryable (an example the page does not offer for the trial) or MockAddressUnknown; a bare 502 when the mock does not answer. The body, when there is one, holds the values the person changed in the request of the example, which Foundry neither keeps nor logs: never its verb, its headers nor the address of the mock. 422 TrialValueRefused, whose parameter names the value, for one the operation has no place for or that would leave its path; 413 TrialBodyTooLong past 256 KB."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -15231,6 +15231,36 @@ paths:
           required: true
           schema:
             type: "string"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                path:
+                  description: "The values changed of the parameters of the path, by their names, not escaped; the others stay as the example writes them."
+                  type: ["object", "null"]
+                  additionalProperties:
+                    type: "string"
+                query:
+                  description: "The whole query string, not escaped, in place of the one of the example, of parameters the example or the contract names; absent, that one."
+                  type: ["array", "null"]
+                  items:
+                    type: "object"
+                    required: ["name", "value"]
+                    properties:
+                      name:
+                        type: "string"
+                        description: "The name of the parameter"
+                      value:
+                        type: "string"
+                        description: "Its value, not escaped"
+                body:
+                  description: "The whole body as text, 256 KB at most, in place of the one of the example, which must have one; absent, that one."
+                  type: ["string", "null"]
+            example:
+              body: "{\"paymentId\":\"pay_31Fz9c\",\"amount\":4990,\"currency\":\"XYZ\"}"
       security:
         - identityToken: []
         - browserSession: []
@@ -15257,6 +15287,8 @@ paths:
                 status: 201
                 mediaType: "application/json"
                 body: "{\"id\":\"rf_1042\",\"status\":\"pending\"}"
+        "400":
+          $ref: "#/components/responses/Unreadable"
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -15275,6 +15307,36 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "The operation CatalogueResource_catalogue of acme-payments offers no trial of the example remboursement-nominal", reason: "ExampleNotTryable", parameters: ["acme-payments", "CatalogueResource_catalogue", "remboursement-nominal"]}
+        "413":
+          description: "TrialBodyTooLong"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TrialBodyTooLong"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Payload Too Large", status: 413, detail: "The body is longer than 256 KB: nothing was sent", reason: "TrialBodyTooLong", parameters: ["256"]}
+        "415":
+          $ref: "#/components/responses/OtherContentType"
+        "422":
+          description: "TrialValueRefused"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TrialValueRefused"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Unprocessable Entity", status: 422, detail: "The value of \"cible\" cannot be sent with this example: nothing was sent", reason: "TrialValueRefused", parameters: ["cible"]}
         "502":
           description: "The mock does not answer: no body"
       tags:

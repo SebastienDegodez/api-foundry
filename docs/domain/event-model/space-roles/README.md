@@ -143,6 +143,9 @@ Rules:
   `Foundry-Team-Space` header of every request, downloads included.
 - **A reader reads why before they try.** The web page keeps the actions that change the team space shown and disabled, each
   described by the right missing; Foundry refuses them all the same.
+- **An agent never administers.** Connected by a person, it carries `foundry_space` in its token: it reads and changes what a contributor does,
+  and manages neither a space, nor an API, nor the instance, whoever connected it. A provider that leaves that claim out of the token of an
+  agent makes it the person themselves.
 - **The administrators' group of the instance is never a team space**, whatever its role.
 - **A journal of the roles that cannot be read fails every request that asks a right in a team space** (500): no right is
   guessed. The roles are awaited five seconds at most. The Settings screen still says that the database does not answer.
@@ -159,7 +162,7 @@ identity provider says, in the identity of the request:
 
 Rules:
 
-- **Never a partner, never a personal token**, whatever the group or the address they carry.
+- **Never a partner, a personal token nor an agent**, whatever the group or the address they carry.
 - **Nobody withdraws them from the Administration.** A member of the group leaves with the group, at the provider; a person named leaves
   when the configuration no longer names them, at the next start. An address given to someone else makes them an administrator: remove it
   when the person leaves.
@@ -175,3 +178,7 @@ Rules:
 | Never a partner, never a personal token | A2.1 | #1075 AC-04 |
 | Nothing withdraws a person named from the Administration | A2.1 | #1075 AC-05 |
 | A value that is no address stops the start | A2.1 | #1075 AC-06 |
+| The agent of an administrator does not administer the instance | principle 5 | #1089 AC-01 |
+| An agent does not administer a space | principle 5 | #1089 AC-02 |
+| An agent does not manage an API | principle 5 | #1089 AC-03 |
+| An agent keeps what a contributor does | principle 5 | #1089 AC-04 |
