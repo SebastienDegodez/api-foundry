@@ -91,6 +91,10 @@
               "pattern": null,
               "minItems": null,
               "maxItems": null
+            },
+            "meaning": {
+              "description": "Le remboursement est en attente tant que la banque ne l'a pas confirmé.",
+              "example": "pending"
             }
           },
           {
@@ -201,6 +205,9 @@
           "pattern": null,
           "minItems": null,
           "maxItems": null
+        },
+        "meaning": {
+          "description": "Montant à rembourser.\nJamais plus que le paiement."
         }
       },
       {
@@ -226,6 +233,10 @@
           "pattern": null,
           "minItems": null,
           "maxItems": null
+        },
+        "meaning": {
+          "default": "EUR",
+          "example": "USD"
         }
       },
       {
@@ -247,6 +258,9 @@
           "pattern": null,
           "minItems": null,
           "maxItems": null
+        },
+        "meaning": {
+          "deprecated": true
         }
       }
     ],

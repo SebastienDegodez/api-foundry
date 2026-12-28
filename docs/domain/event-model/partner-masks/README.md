@@ -163,5 +163,5 @@ Once texts are withheld, it says how many. The « Journal des décisions » hold
 | --- | --- |
 | Mask a part of an API, or lift the mask | #595 AC-01; Q1, Q2, Q3, Q4 |
 | Read what may be masked in an operation | #595 AC-01; Q2 |
-| Write the views without what is masked | #595 AC-02, AC-04, AC-05; Q4, Q5; #1023 AC-05 |
+| Write the views without what is masked | #595 AC-02, AC-04, AC-05; Q4, Q5; #1030 AC-05; #1023 AC-05 |
 | Search the partner portal | #595 AC-03, AC-05; Q5 |

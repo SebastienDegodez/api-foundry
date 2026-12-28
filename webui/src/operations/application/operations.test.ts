@@ -117,8 +117,8 @@ describe('operations', () => {
   it('names a parameter by where it is sent, a field of the body by its name alone', () => {
     expect(fieldRows(label, [field({ name: 'paymentId', place: 'path', required: true, type: type({ kind: 'string' }) }), field({ name: 'reason', type: type({ kind: 'string' }) })]))
       .toEqual([
-        { key: 'path paymentId', name: 'paymentId', place: 'ui.operations.place.path', type: 'ui.operations.type.string', rule: 'ui.operations.required', seen: null, added: null },
-        { key: 'body reason', name: 'reason', place: null, type: 'ui.operations.type.string', rule: 'ui.operations.optional', seen: null, added: null }
+        { key: 'path paymentId', name: 'paymentId', place: 'ui.operations.place.path', type: 'ui.operations.type.string', rule: 'ui.operations.required', seen: null, added: null, meaning: { deprecated: null, description: null, values: [] } },
+        { key: 'body reason', name: 'reason', place: null, type: 'ui.operations.type.string', rule: 'ui.operations.optional', seen: null, added: null, meaning: { deprecated: null, description: null, values: [] } }
       ]);
   });
 

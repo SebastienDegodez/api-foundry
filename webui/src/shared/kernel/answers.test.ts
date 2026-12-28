@@ -13,7 +13,7 @@ const contentOf = (more: Partial<OperationAnswer>) => answersView(label, { answe
 describe('answersView', () => {
   it('writes each response with its description, its content and its fields', () => {
     expect(answersView(label, { answers: [answer('201', { description: 'Created' })] })).toEqual({
-      note: null, lines: [{ status: '201', description: 'Created', content: 'type.object', opened: true, rows: [{ name: 'id', type: 'type.string', rule: 'required' }] }]
+      note: null, lines: [{ status: '201', description: 'Created', content: 'type.object', opened: true, rows: [{ name: 'id', type: 'type.string', rule: 'required', meaning: { deprecated: null, description: null, values: [] } }] }]
     });
   });
 

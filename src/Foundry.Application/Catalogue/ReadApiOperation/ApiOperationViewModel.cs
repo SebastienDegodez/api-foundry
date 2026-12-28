@@ -76,6 +76,9 @@ public sealed record OperationPageViewModel(string Operation, string Key, string
     /// <summary>Whether the operation also opens without any of these accesses.</summary>
     public bool SecurityOptional { get; init; }
 
+    /// <summary>Whether what the contract says of its fields is still to be read, by the next pass: it was kept before Foundry read it.</summary>
+    public bool AwaitsMeanings { get; init; }
+
     /// <summary>Its examples delivered by a merged pull request: reviewed, then apart those the team's rule accepted (FR-104).</summary>
     public OperationExamplesViewModel Examples { get; init; } = OperationExamplesViewModel.None;
 

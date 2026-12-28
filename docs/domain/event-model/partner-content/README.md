@@ -106,5 +106,5 @@ agent », which shows the same page in Markdown, read with the session of the pa
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Write the open part into the view of each company | #594 AC-01, AC-02, AC-05; Q2, Q3, Q4; FR-607 (no example of the traffic) |
-| Read the open part of an API | #594 AC-01, AC-02, AC-05; Q1, Q3; #1023 AC-05; #1024 Q3 |
+| Read the open part of an API | #594 AC-01, AC-02, AC-05; Q1, Q3; #1023 AC-05; #1030 AC-05; #1024 Q3 |
 | Write the open part for an agent | #594 AC-03, AC-04; Q1 |

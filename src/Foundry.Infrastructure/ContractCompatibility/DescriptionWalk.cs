@@ -12,7 +12,7 @@ namespace Foundry.Infrastructure.ContractCompatibility;
 /// walk follows the local references of <c>#/components/…</c> and the members of <c>allOf</c>; it leaves a reference to
 /// another file as it is, a field without type, and reads a recursive schema once: the field that refers to it again has
 /// its type but no nested field. A walk past its budget of fields, or nested deeper than <see cref="DepthLimit"/>, is
-/// refused as too large. No example nor default value of the contract is read.
+/// refused as too large. What the contract says of each field is read beside it (<see cref="FieldMeanings"/>).
 /// </summary>
 internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budget)
 {
@@ -28,11 +28,16 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
     /// <summary>The methods of a path item, in the order the shape of a contract reads them.</summary>
     private static readonly string[] Methods = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
 
+    /// <summary>The characters of the texts of a field that weigh as much as one more field: a long text a schema repeats counts each time.</summary>
+    private const int CharactersPerField = 1000;
+
     private readonly List<string> following = [];
     private long fields;
 
     /// <summary>The walk of the fields of the responses, on a budget of its own: too many of them never refuse the contract.</summary>
     private DescriptionWalk? answers;
+
+    private FieldMeanings? meanings;
 
     public ContractDescription Description() =>
         new([.. nodes.Entries(nodes.Child(root, "paths"))
@@ -156,7 +161,7 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
         }
 
         return [.. declared.Select(parameter =>
-            Field(parameter.Key.Name, parameter.Key.Place, Resolved(nodes.Child(parameter.Value, "schema")), ShapeNodes.IsTrue(nodes.Child(parameter.Value, "required"))))];
+            Field(parameter.Key.Name, parameter.Key.Place, nodes.Child(parameter.Value, "schema"), ShapeNodes.IsTrue(nodes.Child(parameter.Value, "required")), parameter.Value))];
     }
 
     private void Declare(OrderedDictionary<(string Place, string Name), YamlNode> declared, YamlNode parameter)
@@ -217,20 +222,23 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
     private List<DescribedField> Nested(string place, string name, YamlNode declared, bool required, int depth)
     {
         var schema = Resolved(declared);
-        var field = Field(name, place, schema, required);
+        var field = Field(name, place, declared, required);
         return field.Type.Kind == Array
             ? [field, .. Properties(place, name + "[].", Fact(schema, "items", 0), depth)]
             : [field, .. Properties(place, name + ".", declared, depth)];
     }
 
-    private DescribedField Field(string name, string place, YamlNode? schema, bool required)
+    private DescribedField Field(string name, string place, YamlNode? declared, bool required, YamlNode? parameter = null)
     {
-        if (++fields > budget)
+        var schema = Resolved(declared);
+        var meaning = (meanings ??= new FieldMeanings(nodes, (node, key) => Fact(node, key, 0), example => Resolved(example, "examples"))).Of(parameter, declared, schema);
+        fields += 1 + ((meaning?.Description?.Length ?? 0) + (meaning?.Default?.Length ?? 0) + (meaning?.Example?.Length ?? 0)) / CharactersPerField;
+        if (fields > budget)
         {
             throw new ContractNotReadableException(ContractNotReadableReason.TooLarge);
         }
 
-        return new DescribedField(name, place, Type(schema), required, Rules(schema));
+        return new DescribedField(name, place, Type(schema), required, Rules(schema)) { Meaning = meaning };
     }
 
     private DescribedType Type(YamlNode? schema)

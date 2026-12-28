@@ -44,9 +44,9 @@ public sealed class OperationContextParityTest
         [
             new("paymentId", "body", new("string", null, null, null), true, NoRule),
             new("amount", "body", new("integer", null, null, "centimes"), true,
-                NoRule with { Minimum = new CatalogueBound("1", false), Maximum = new CatalogueBound("99999999", false) }),
-            new("currency", "body", new("string", null, null, null), true, NoRule with { Values = ["EUR", "USD", "GBP"] }),
-            new("reason", "body", new("string", null, null, null), false, NoRule with { MaxLength = 140 }),
+                NoRule with { Minimum = new CatalogueBound("1", false), Maximum = new CatalogueBound("99999999", false) }) { Meaning = new() { Description = "Montant à rembourser.\nJamais plus que le paiement." } },
+            new("currency", "body", new("string", null, null, null), true, NoRule with { Values = ["EUR", "USD", "GBP"] }) { Meaning = new() { Default = "EUR", Example = "USD" } },
+            new("reason", "body", new("string", null, null, null), false, NoRule with { MaxLength = 140 }) { Meaning = new() { Deprecated = true } },
         ])
         {
             Description = "Rembourse tout ou partie d'un paiement.",
@@ -56,7 +56,10 @@ public sealed class OperationContextParityTest
                 new("201", true, new("object", null, null, null),
                 [
                     new("refundId", "response 201", new("string", null, null, null), true, NoRule),
-                    new("status", "response 201", new("string", null, null, null), true, NoRule with { Values = ["pending", "succeeded", "failed"] }),
+                    new("status", "response 201", new("string", null, null, null), true, NoRule with { Values = ["pending", "succeeded", "failed"] })
+                    {
+                        Meaning = new() { Description = "Le remboursement est en attente tant que la banque ne l'a pas confirmé.", Example = "pending" },
+                    },
                     new("createdAt", "response 201", new("string", null, "date-time", null), false, NoRule),
                 ]) { Description = "Le remboursement créé" },
                 new("422", true, new("array", "object", null, null), [new("code", "response 422", new("string", null, null, null), true, NoRule)]),

@@ -76,6 +76,7 @@ internal sealed class PublishedContractTexts(IDesignImportedContractTexts texts,
             Responses = operation.Responses,
             Security = operation.Security,
             SecurityOptional = operation.SecurityOptional,
+            MeaningsRead = true,
             CombinedParameters = CombinedParameters(operation.Fields),
         };
 
@@ -83,7 +84,15 @@ internal sealed class PublishedContractTexts(IDesignImportedContractTexts texts,
         fields.Where(field => field.Type.Combined && field.Place is ("path" or "query")).Select(field => field.Name).ToList() is { Count: > 0 } combined ? combined : null;
 
     private static CatalogueField Field(DescribedField field) =>
-        new(field.Name, field.Place, Type(field.Type), field.Required, Rules(field.Rules));
+        new(field.Name, field.Place, Type(field.Type), field.Required, Rules(field.Rules)) { Meaning = Meaning(field.Meaning) };
+
+    private static CatalogueFieldMeaning? Meaning(DescribedMeaning? meaning) => meaning is null ? null : new()
+    {
+        Description = meaning.Description,
+        Default = meaning.Default,
+        Example = meaning.Example,
+        Deprecated = meaning.Deprecated,
+    };
 
     private static CatalogueFieldType Type(DescribedType type) => new(type.Kind, type.Items, type.Format, type.Unit);
 

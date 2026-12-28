@@ -4,8 +4,11 @@
 // 2027-01-05 »; « Markdown pour un agent », the same page in Markdown, shown once asked with the link to download it.
 // « Page introuvable » for an operation unknown or of an API not open, without its name. Every expression is a field of
 // the ViewModel.
+import { Fragment } from 'react';
 import { AccessLine } from '../../../shared/AccessLine/AccessLine';
 import { AnswerList } from '../../../shared/AnswerList/AnswerList';
+import { FieldMeaning } from '../../../shared/FieldMeaning/FieldMeaning';
+import { FieldName } from '../../../shared/FieldName/FieldName';
 import type { PartnerOperationViewModel } from '../usePartnerOperationViewModel/usePartnerOperationViewModel';
 import '../PartnerPortalView/PartnerPortalView.css';
 
@@ -45,14 +48,17 @@ export const PartnerOperationView = ({ viewModel: vm }: PartnerOperationViewProp
               </thead>
               <tbody>
                 {vm.page.fields.map(row => (
-                  <tr key={row.key}>
-                    <th scope="row">
-                      <code>{row.name}</code>
-                      {row.place ? <span className="place">{row.place}</span> : null}
-                    </th>
-                    <td>{row.type}</td>
-                    <td>{row.rule}</td>
-                  </tr>
+                  <Fragment key={row.key}>
+                    <tr>
+                      <th scope="row">
+                        <FieldName name={row.name} deprecated={row.meaning.deprecated} />
+                        {row.place ? <span className="place">{row.place}</span> : null}
+                      </th>
+                      <td>{row.type}</td>
+                      <td>{row.rule}</td>
+                    </tr>
+                    <FieldMeaning label={vm.label} meaning={row.meaning} columns={3} />
+                  </Fragment>
                 ))}
               </tbody>
             </table>

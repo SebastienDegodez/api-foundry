@@ -3,8 +3,9 @@
 import { fieldTypeText, ruleText } from './fields';
 import type { FieldType, OperationAnswer } from './foundry';
 import type { Label } from './labels';
+import { meaningView, type MeaningView } from './meanings';
 
-export type AnswerRow = { name: string; type: string; rule: string };
+export type AnswerRow = { name: string; type: string; rule: string; meaning: MeaningView };
 export type AnswerLine = {
   status: string;
   description: string | null;
@@ -39,7 +40,7 @@ export function answersView(label: Label, operation: { answers?: OperationAnswer
       status: answer.status,
       description: answer.description || null,
       content: contentText(label, answer.readable, answer.type),
-      rows: answer.fields.map(field => ({ name: field.name, type: fieldTypeText(label, field.type), rule: ruleText(label, field) })),
+      rows: answer.fields.map(field => ({ name: field.name, type: fieldTypeText(label, field.type), rule: ruleText(label, field), meaning: meaningView(label, field) })),
       opened: answer === first
     })),
     note: operation.answers.length === 0 ? label('ui.operations.answers.none') : null

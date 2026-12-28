@@ -116,6 +116,10 @@ public sealed record CatalogueOperation(string Key, string? Id, string? Group, I
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool SecurityOptional { get; init; }
 
+    /// <summary>Whether the last pass read what the contract says of each field (<see cref="CatalogueField.Meaning"/>); not said by a document kept before it was.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool MeaningsRead { get; init; }
+
     /// <summary>
     /// The parameters of its path and of its query whose type the contract combines from several schemas or types, which the client Kiota
     /// generates may type otherwise; none when there is none, or when the document was kept before it was said. Never part of
@@ -145,7 +149,42 @@ public sealed record CatalogueOperation(string Key, string? Id, string? Group, I
 /// for one of the items of an array), where it is sent (<c>path</c>, <c>query</c>, <c>header</c> <c>body</c>, or
 /// <c>response 201</c> for one of a response), its type, whether it is required, and the rules the contract gives it.
 /// </summary>
-public sealed record CatalogueField(string Name, string Place, CatalogueFieldType Type, bool Required, CatalogueFieldRules Rules);
+public sealed record CatalogueField(string Name, string Place, CatalogueFieldType Type, bool Required, CatalogueFieldRules Rules)
+{
+    /// <summary>What else the contract says of the field; none when it says nothing, or when the document was kept before it was read.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CatalogueFieldMeaning? Meaning { get; init; }
+}
+
+/// <summary>
+/// What the contract says of a field to whoever fills or reads it (P1.3), each as written and none when it says nothing: its
+/// description, its default value and its example, which is no example a person reviewed, and whether it is deprecated.
+/// </summary>
+public sealed record CatalogueFieldMeaning
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Description { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Default { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Example { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Deprecated { get; init; }
+
+    /// <summary>Its texts, those that may name what may not be read.</summary>
+    internal IEnumerable<string?> Texts() => [Description, Default, Example];
+
+    /// <summary>The same without the texts <paramref name="hidden"/> tells; none once nothing is left to say.</summary>
+    internal CatalogueFieldMeaning? Without(Predicate<string> hidden)
+    {
+        string? Left(string? text) => text is not null && hidden(text) ? null : text;
+        var left = this with { Description = Left(Description), Default = Left(Default), Example = Left(Example) };
+        return left.Deprecated || left.Texts().Any(text => text is not null) ? left : null;
+    }
+}
 
 /// <summary>
 /// The type of a field as the contract declares it: its kind (<c>string</c>, <c>integer</c>, <c>number</c>, <c>boolean</c>,

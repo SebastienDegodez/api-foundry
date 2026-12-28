@@ -6,7 +6,7 @@ import { AnswerList } from './AnswerList';
 afterEach(cleanup);
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join(' ');
-const rows = [{ name: 'id', type: 'chaîne', rule: 'requis' }];
+const rows = [{ name: 'id', type: 'chaîne', rule: 'requis', meaning: { deprecated: null, description: null, values: [] } }];
 const shown = (answers: AnswersView) => render(<><h4 id="title">Réponses</h4><AnswerList label={label} labelledBy="title" operation="POST /refunds" answers={answers} /></>);
 
 describe('AnswerList', () => {

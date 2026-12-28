@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import type { OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
 import { AccessLine } from '../../../shared/AccessLine/AccessLine';
 import { AnswerList } from '../../../shared/AnswerList/AnswerList';
+import { FieldMeaning } from '../../../shared/FieldMeaning/FieldMeaning';
+import { FieldName } from '../../../shared/FieldName/FieldName';
 import { ApiMenuItem } from '../ApiMenuItem/ApiMenuItem';
 import { ExampleItems } from '../ExampleItems/ExampleItems';
 import { ExampleTabs } from '../ExampleTabs/ExampleTabs';
@@ -56,6 +58,7 @@ export const ApiOperationsTab = ({ vm, trialPanel, recettePanel = null }: { vm: 
                 <p className="divergences">{vm.operation.divergences}</p>
               </header>
               {vm.operation.traffic ? <p className={vm.operation.trafficStale ? 'traffic stale' : 'traffic'}>{vm.operation.traffic}</p> : null}
+              {vm.operation.awaitsMeanings ? <p className="empty">{label('ui.operations.meaning.unknown')}</p> : null}
               {vm.operation.rows.length === 0 ? <p className="empty">{label('ui.operations.noField')}</p> : (
                 <table>
                   <thead>
@@ -68,16 +71,19 @@ export const ApiOperationsTab = ({ vm, trialPanel, recettePanel = null }: { vm: 
                   </thead>
                   <tbody>
                     {vm.operation.rows.map(row => (
-                      <tr key={row.key}>
-                        <th scope="row">
-                          <code>{row.name}</code>
-                          {row.place ? <span className="place">{row.place}</span> : null}
-                          {row.added ? <span className="added">{row.added}</span> : null}
-                        </th>
-                        <td className="type">{row.type}</td>
-                        <td className="rule">{row.rule}</td>
-                        {row.seen === null ? null : <td className="seen">{row.seen}</td>}
-                      </tr>
+                      <Fragment key={row.key}>
+                        <tr>
+                          <th scope="row">
+                            <FieldName name={row.name} deprecated={row.meaning.deprecated} />
+                            {row.place ? <span className="place">{row.place}</span> : null}
+                            {row.added ? <span className="added">{row.added}</span> : null}
+                          </th>
+                          <td className="type">{row.type}</td>
+                          <td className="rule">{row.rule}</td>
+                          {row.seen === null ? null : <td className="seen">{row.seen}</td>}
+                        </tr>
+                        <FieldMeaning label={label} meaning={row.meaning} columns={vm.operation?.seenColumn ? 4 : 3} />
+                      </Fragment>
                     ))}
                   </tbody>
                 </table>

@@ -1,6 +1,9 @@
+import { Fragment } from 'react';
 import type { AnswersView } from '../kernel/answers';
 import type { Label } from '../kernel/labels';
 import { AnswerHeading } from '../AnswerHeading/AnswerHeading';
+import { FieldMeaning } from '../FieldMeaning/FieldMeaning';
+import { FieldName } from '../FieldName/FieldName';
 import './AnswerList.css';
 
 export type AnswerListProps = {
@@ -31,11 +34,14 @@ export const AnswerList = ({ label, labelledBy, operation, answers }: AnswerList
               </thead>
               <tbody>
                 {line.rows.map(row => (
-                  <tr key={row.name}>
-                    <th scope="row"><code>{row.name}</code></th>
-                    <td className="type">{row.type}</td>
-                    <td className="rule">{row.rule}</td>
-                  </tr>
+                  <Fragment key={row.name}>
+                    <tr>
+                      <th scope="row"><FieldName name={row.name} deprecated={row.meaning.deprecated} /></th>
+                      <td className="type">{row.type}</td>
+                      <td className="rule">{row.rule}</td>
+                    </tr>
+                    <FieldMeaning label={label} meaning={row.meaning} columns={3} />
+                  </Fragment>
                 ))}
               </tbody>
             </table>

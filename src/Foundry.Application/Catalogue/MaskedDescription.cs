@@ -76,7 +76,7 @@ internal sealed class MaskedDescription
 
     /// <summary>
     /// How many texts no partner reads because they name what is masked: the description and the licence of the API, the descriptions of its operations and of their
-    /// responses, the accesses that open them, what the rules of their fields write, their groups, and the examples of these by their name. The owner team alone is told: a common word masks many.
+    /// responses, the accesses that open them, what their fields write beside their names, their groups, and the examples of these by their name. The owner team alone is told: a common word masks many.
     /// </summary>
     internal int Withheld(PartnerExamples examples)
     {
@@ -149,12 +149,13 @@ internal sealed class MaskedDescription
 
     /// <summary>What the contract writes of a field beside its name, its values as one text: one that names what is masked hides them all.</summary>
     private static IEnumerable<string?> TextsOf(CatalogueField field) =>
-        [field.Rules.Values.Count > 0 ? string.Join('\n', field.Rules.Values) : null, field.Rules.Pattern, field.Type.Format, field.Type.Unit];
+        [field.Rules.Values.Count > 0 ? string.Join('\n', field.Rules.Values) : null, field.Rules.Pattern, field.Type.Format, field.Type.Unit, .. field.Meaning?.Texts() ?? []];
 
     private static CatalogueField Untold(MaskedNames told, CatalogueField field) => field with
     {
         Type = field.Type with { Format = Untold(told, field.Type.Format), Unit = Untold(told, field.Type.Unit) },
         Rules = field.Rules with { Values = field.Rules.Values.Any(told.ToldBy) ? [] : field.Rules.Values, Pattern = Untold(told, field.Rules.Pattern) },
+        Meaning = field.Meaning?.Without(told.ToldBy),
     };
 
     private static string? Untold(MaskedNames told, string? text) => text is not null && told.ToldBy(text) ? null : text;
