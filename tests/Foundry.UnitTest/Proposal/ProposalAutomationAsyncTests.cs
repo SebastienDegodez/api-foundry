@@ -72,7 +72,7 @@ public sealed class ProposalAutomationAsyncTests
     {
         InMemoryProposalRepository proposals = new();
         await new SubmitProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(Command(), TestContext.Current.CancellationToken);
-        RetrieveWithdrawalUseCase retrieve = new(proposals);
+        RetrieveWithdrawalUseCase retrieve = new(proposals, Contributor.OfTheTeam);
         CancellationToken token = TestContext.Current.CancellationToken;
 
         Assert.Equal(Submitted, await retrieve.HandleAsync(new RetrieveWithdrawalQuery(Payments, Submitted), token));

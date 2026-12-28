@@ -4,6 +4,7 @@ using Foundry.Application.ContractAudits;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.PipelineGeneration;
 
@@ -31,12 +32,12 @@ internal static class PipelineRun
     {
         var overview = ContractOverviewViewModel.Of(read);
         var proposal = new ProposalId(proposalId);
-        var coverage = await new ReportOperationCoverageUseCase(proposals)
+        var coverage = await new ReportOperationCoverageUseCase(proposals, Contributor.OfTheTeam)
             .HandleAsync(new ReportOperationCoverageQuery(proposal, teamSpace, overview.Operations), cancellationToken);
-        var verdict = await new CheckDeliveryUseCase(proposals, deliveries).HandleAsync(new CheckDeliveryQuery(proposalId, teamSpace), cancellationToken);
-        var notes = await new ReportValueNotesUseCase(proposals).HandleAsync(new ReportValueNotesQuery(proposal, teamSpace), cancellationToken);
+        var verdict = await new CheckDeliveryUseCase(proposals, deliveries, Contributor.OfTheTeam).HandleAsync(new CheckDeliveryQuery(proposalId, teamSpace), cancellationToken);
+        var notes = await new ReportValueNotesUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new ReportValueNotesQuery(proposal, teamSpace), cancellationToken);
         var export = verdict.Deliverable
-            ? await new ExportDeliveryUseCase(proposals, deliveries, archiveWriter).HandleAsync(new ExportDeliveryQuery(proposal, teamSpace), cancellationToken)
+            ? await new ExportDeliveryUseCase(proposals, deliveries, archiveWriter, Contributor.OfTheTeam).HandleAsync(new ExportDeliveryQuery(proposal, teamSpace), cancellationToken)
             : null;
         return new PipelineRunReport(coverage, verdict, notes, export, new ListUndeclaredErrorsUseCase(outlines).List(contract.Content));
     }

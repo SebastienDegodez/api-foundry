@@ -90,10 +90,10 @@ public sealed class CoverageSteps
     public async Task ClaireOpensTheCoverage()
     {
         await Submit();
-        contract = await new RetrieveSourceContractUseCase(proposals).HandleAsync(new RetrieveSourceContractQuery(Proposal, Payments), TestContext.Current.CancellationToken);
-        coverage = await new ReportOperationCoverageUseCase(proposals)
+        contract = await new RetrieveSourceContractUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new RetrieveSourceContractQuery(Proposal, Payments), TestContext.Current.CancellationToken);
+        coverage = await new ReportOperationCoverageUseCase(proposals, Contributor.OfTheTeam)
             .HandleAsync(new ReportOperationCoverageQuery(Proposal, Payments, [.. operations]), TestContext.Current.CancellationToken);
-        scenarios = await new ReportScenarioTracesUseCase(proposals).HandleAsync(new ReportScenarioTracesQuery(Proposal, Payments), TestContext.Current.CancellationToken);
+        scenarios = await new ReportScenarioTracesUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new ReportScenarioTracesQuery(Proposal, Payments), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^la couverture de « ([^»]+) » affiche (\d+) opérations sur (\d+)$")]

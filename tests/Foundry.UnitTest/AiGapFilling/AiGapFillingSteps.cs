@@ -9,6 +9,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.AiProviderAdministration;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
@@ -42,8 +43,8 @@ public sealed class AiGapFillingSteps
             .WritingWith(new ListingWriter())
             .WithAi(aiChoices, engine, new InMemoryAiUsageJournal())
             .Build();
-        retrieveProposal = new RetrieveProposalUseCase(proposals);
-        previewDelivery = new PreviewDeliveryUseCase(proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()));
+        retrieveProposal = new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam);
+        previewDelivery = new PreviewDeliveryUseCase(proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()), Contributor.OfTheTeam);
     }
 
     [Given(@"^l'espace ([a-z-]+) a la graine (\d+) et autorise l'IA « ([^»]+) »$")]

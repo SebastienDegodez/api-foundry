@@ -11,6 +11,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
@@ -94,7 +95,7 @@ public sealed class MicrocksContractsSteps
     public async Task TheGenerationStartsFromTheChosenContract()
     {
         await generateExamples.HandleAsync(new GenerateExamplesQuery(Proposal, PaymentsTeam, chosen!), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
-        var review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(new ProposalId(Proposal), PaymentsTeam), TestContext.Current.CancellationToken);
+        var review = await new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new RetrieveProposalQuery(new ProposalId(Proposal), PaymentsTeam), TestContext.Current.CancellationToken);
         Assert.Equal(OrderApi, review.Subject.Api);
         Assert.Equal(OrderOperations, review.Items.Select(item => item.Key.Operation).Distinct());
     }

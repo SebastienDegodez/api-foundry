@@ -53,9 +53,9 @@ public sealed class ReviewDecisionsSteps
         correctItem = new CorrectItemUseCase(proposals.ToChange(), proposals, journal,
             new CorrectionSourcesDouble(clock, new ExampleEditing(new NoFindings(), examples)), new CorrectionEvents());
         approveProposal = new ApproveProposalUseCase(proposals.ToChange(), proposals, DeliveryGates.Sources(examples, new ScriptedDeliveryChecks()));
-        retrieveProposal = new RetrieveProposalUseCase(proposals);
-        listDecisions = new ListDecisionsUseCase(journal, proposals);
-        downloadArchive = new DownloadExamplesArchiveUseCase(proposals, new JoinedLines());
+        retrieveProposal = new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam);
+        listDecisions = new ListDecisionsUseCase(journal, proposals, Contributor.OfTheTeam);
+        downloadArchive = new DownloadExamplesArchiveUseCase(proposals, new JoinedLines(), Contributor.OfTheTeam);
     }
 
     // S1_Claire accepte « Millefeuille found » en un clic

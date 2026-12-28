@@ -110,7 +110,7 @@ public sealed class AiProviderAdministrationSteps
     {
         teamSpace = new TeamSpaceId(space);
         await generateExamples.HandleAsync(new GenerateExamplesQuery(Proposal, teamSpace, AiContracts.Document(contract!)), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
-        review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(new ProposalId(Proposal), teamSpace), TestContext.Current.CancellationToken);
+        review = await new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new RetrieveProposalQuery(new ProposalId(Proposal), teamSpace), TestContext.Current.CancellationToken);
     }
 
     [When(@"^un membre de ([a-z-]+) ouvre les moteurs$")]

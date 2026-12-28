@@ -11,6 +11,7 @@ using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Domain.Traffic;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.ContractCorrection;
 using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.NominalExamples;
@@ -114,7 +115,7 @@ public sealed class TrafficWorkflowEdgesTests
     [Fact]
     public async Task ADownloadOfAWorkflowNoPreviewGaveIsOutdated()
     {
-        var download = new DownloadTrafficWorkflowUseCase(composition, new ScriptedDeliveryChecks());
+        var download = new DownloadTrafficWorkflowUseCase(composition, new ScriptedDeliveryChecks(), Contributor.OfTheTeam);
 
         var outdated = await Assert.ThrowsAsync<ScenarioWorkflowOutdatedException>(async () => await download.DownloadAsync(
             new DownloadTrafficWorkflowQuery(Team, Contract, new CorrelationView("", true), "traffic-createorder", new string('0', 64)), TestContext.Current.CancellationToken));
@@ -132,7 +133,7 @@ public sealed class TrafficWorkflowEdgesTests
         var checks = new ScriptedDeliveryChecks();
         checks.Finds(DeliveryCheck.ArazzoValid, new CheckFinding(FindingReason.SchemaViolation, workflow.File, "steps"));
 
-        var blocked = await Assert.ThrowsAsync<DeliveryBlockedException>(async () => await new DownloadTrafficWorkflowUseCase(composition, checks).DownloadAsync(
+        var blocked = await Assert.ThrowsAsync<DeliveryBlockedException>(async () => await new DownloadTrafficWorkflowUseCase(composition, checks, Contributor.OfTheTeam).DownloadAsync(
             new DownloadTrafficWorkflowQuery(Team, Contract, correlation, workflow.WorkflowId, ContentDigest.Of(workflow.Document).Value), TestContext.Current.CancellationToken));
         Assert.Equal([DeliveryCheck.ArazzoValid], blocked.Failed().Select(result => result.Check));
     }

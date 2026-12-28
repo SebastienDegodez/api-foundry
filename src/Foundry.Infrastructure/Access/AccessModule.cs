@@ -122,7 +122,7 @@ public static class AccessModule
     {
         services.TryAddSingleton<IExistingSpaces>(provider => new ExistingSpaces(
             provider.GetRequiredService<IKeptRolesGateway>(), provider.GetRequiredService<IKeptApiRightsGateway>(), provider.GetRequiredService<IDeclaredTeamSpaces>(),
-            provider.GetRequiredService<IStateSpaces>(), UserAuthorizationModule.AdministratorsGroupOf(configuration),
+            provider.GetRequiredService<IStateSpaces>(), InstanceAdministrators.Of(configuration).Group,
             reason => Console.Error.WriteLine("team spaces of a source not listed: " + reason)));
         services.AddGivenSpaceNames(configuration);
         services.TryAddSingleton<IKnownTeamSpaces>(provider => new KnownTeamSpaces(

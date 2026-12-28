@@ -179,10 +179,10 @@ public sealed class ProposedContractsTests
             .HandleAsync(new AcceptProposedContractCommand(teamSpace, new ProposedContractId(id), Ines), TestContext.Current.CancellationToken);
 
     private async Task<ProposedContractViewModel> Retrieve(TeamSpaceId teamSpace, string id) =>
-        await new RetrieveProposedContractUseCase(proposedContracts).HandleAsync(new RetrieveProposedContractQuery(teamSpace, id), TestContext.Current.CancellationToken);
+        await new RetrieveProposedContractUseCase(proposedContracts, Contributor.OfTheTeam).HandleAsync(new RetrieveProposedContractQuery(teamSpace, id), TestContext.Current.CancellationToken);
 
     private async Task<ValueList<ProposedContractSummary>> List() =>
-        (await new ListProposedContractsUseCase(proposedContracts).HandleAsync(new ListProposedContractsQuery(Payments), TestContext.Current.CancellationToken)).Contracts;
+        (await new ListProposedContractsUseCase(proposedContracts, Contributor.OfTheTeam).HandleAsync(new ListProposedContractsQuery(Payments), TestContext.Current.CancellationToken)).Contracts;
 
     private static DateTimeOffset At(string instant) => DateTimeOffset.Parse(instant, CultureInfo.InvariantCulture);
 }

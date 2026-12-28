@@ -4,6 +4,7 @@ using Foundry.Application.Proposal;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.NominalExamples;
 using Aggregate = Foundry.Domain.Proposal.Proposal;
 
@@ -53,7 +54,7 @@ public sealed class AcceptanceDefaultsTests
         proposals.Save(Aggregate.Submit(Pastry, Payments, new ProposedDelivery(Content, null),
             [ReviewItem.Pending(new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("pastries")), new Provenance("nominal"))], [], []));
 
-        var review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Pastry, Payments), TestContext.Current.CancellationToken);
+        var review = await new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new RetrieveProposalQuery(Pastry, Payments), TestContext.Current.CancellationToken);
 
         Assert.Equal((0.80m, false, false), (review.Threshold, review.ThresholdInvalid, review.AutomaticAcceptance));
     }

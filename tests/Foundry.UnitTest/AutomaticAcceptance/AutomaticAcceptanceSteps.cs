@@ -65,7 +65,7 @@ public sealed class AutomaticAcceptanceSteps
         submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.HandleAsync, ISubmissionLog.Silent, Contributor.OfTheTeam);
         cancel = new CancelAutomaticAcceptanceUseCase(proposals.ToChange(), proposals,
             new DecisionJournals(journal, clock, new NoAutomaticMergeLog()), filter, new ProposalLocks());
-        withdrawals = new RetrieveWithdrawalUseCase(proposals);
+        withdrawals = new RetrieveWithdrawalUseCase(proposals, Contributor.OfTheTeam);
     }
 
     [Given(@"^il est (\d{2}:\d{2})$")]
@@ -281,7 +281,7 @@ public sealed class AutomaticAcceptanceSteps
     }
 
     private async Task<ProposalReviewViewModel> Review(ProposalId id) =>
-        await RetrieveProposalUseCase.WithAcceptance(proposals, rules).HandleAsync(new RetrieveProposalQuery(id, team!), TestContext.Current.CancellationToken);
+        await RetrieveProposalUseCase.WithAcceptance(proposals, rules, Contributor.OfTheTeam).HandleAsync(new RetrieveProposalQuery(id, team!), TestContext.Current.CancellationToken);
 
     private async Task<ProposalReviewViewModel.Item> Item(string example) =>
         (await Review(proposal!)).Items.First(item => item.Key == Key(example));

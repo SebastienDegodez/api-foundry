@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -11,14 +12,17 @@ namespace Foundry.Application.Proposal;
 /// the traffic, the addition of those links that Contract governance proposes to the contract, its line diff and the
 /// SHA-256 of the patched contract. A link whose target has no plain <c>operationId</c> cannot be written and is refused.
 /// Nothing is kept: the downloads compose again from the same uploads and compare the digest.
+/// Only a member of the team space reads it (<see cref="NotATeamSpaceMemberException"/>).
 /// </summary>
 public sealed class PreviewScenarioWorkflowsUseCase(
     IScenarioWorkflowComposition composition,
     IAsyncDeliveryChecks checks,
-    IContractLinkProposals links)
+    IContractLinkProposals links,
+    IUserAuthorization user)
 {
     public async ValueTask<ScenarioWorkflowsPreview> PreviewAsync(PreviewScenarioWorkflowsQuery query, CancellationToken cancellationToken)
     {
+        user.RequireTeamMember(query.TeamSpaceId);
         var workflows = await composition.ScenarioAsync(query.TeamSpaceId, query.Contract, query.Features, cancellationToken);
         var built = workflows.Workflows.Where(workflow => workflow.Built).ToList();
         var reports = await checks.CheckEachAsync([.. built.Select(workflow => new WorkflowDelivery(workflow, query.Contract).Candidate())], cancellationToken);

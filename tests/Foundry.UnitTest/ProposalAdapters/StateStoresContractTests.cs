@@ -6,6 +6,7 @@ using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Stores;
+using Foundry.UnitTest.Authorization;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -483,7 +484,7 @@ public abstract class StateStoresContractTests : IDisposable
     }
 
     private static async Task<string> StoredProposalOf(Aggregate proposal) =>
-        (await new RetrieveProposalUseCase(new OneProposal(proposal)).HandleAsync(new RetrieveProposalQuery(new ProposalId("any"), Payments), TestContext.Current.CancellationToken)).ProposalId.Value;
+        (await new RetrieveProposalUseCase(new OneProposal(proposal), Contributor.OfTheTeam).HandleAsync(new RetrieveProposalQuery(new ProposalId("any"), Payments), TestContext.Current.CancellationToken)).ProposalId.Value;
 
     private static Aggregate Proposal(string id, TeamSpaceId teamSpace) =>
         Aggregate.Submit(
@@ -513,7 +514,7 @@ public abstract class StateStoresContractTests : IDisposable
     private static string IdOf(string flow) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Document(flow))));
 
     protected static async Task<ProposedContractViewModel> ViewOf(ProposedContract contract) =>
-        await new RetrieveProposedContractUseCase(new OneProposedContract(contract)).HandleAsync(new RetrieveProposedContractQuery(Payments, "any"), TestContext.Current.CancellationToken);
+        await new RetrieveProposedContractUseCase(new OneProposedContract(contract), Contributor.OfTheTeam).HandleAsync(new RetrieveProposedContractQuery(Payments, "any"), TestContext.Current.CancellationToken);
 
     private static ProposalItemDecided Decided(string item, Verdict verdict, DateTimeOffset at) =>
         new(new DecidedItem(new ProposalId("proposal-1"), new ReviewItemKey(new OperationKey("POST /payments"), new ItemName(item))),

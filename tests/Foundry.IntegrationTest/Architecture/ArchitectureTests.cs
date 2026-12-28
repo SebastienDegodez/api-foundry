@@ -259,10 +259,11 @@ public sealed class ArchitectureTests
     /// A use case that acts for a team space checks the user's right to it through <c>IUserAuthorization</c>: the route filter
     /// of the API may refuse earlier, never instead of it (src/AGENTS.md section 11). Known gaps, the use cases written before
     /// the rule: each leaves the list when it is next changed; a new use case never joins it.
+    /// The ones that act for no user are no gap (<see cref="UseCaseKnownGaps.ActingForNoUser"/>).
     /// </summary>
     [Fact]
     public void Use_cases_of_a_team_space_check_the_user_s_rights() =>
-        Assert.Empty(UseCasesNotCheckingTheUser(UseCaseKnownGaps.NotCheckingTheUser));
+        Assert.Empty(UseCasesNotCheckingTheUser([.. UseCaseKnownGaps.NotCheckingTheUser, .. UseCaseKnownGaps.ActingForNoUser]));
 
     private static string[] UseCasesNotCheckingTheUser(string[] knownGaps) =>
         Rules.UseCasesOfATeamSpaceNotCheckingTheUser(Layer.Application, typeof(Foundry.Domain.SharedKernel.TeamSpaceId).FullName!,
@@ -283,6 +284,7 @@ public sealed class ArchitectureTests
         Assert.Empty((string[])[
             .. Rules.StaleGaps(gaps => Rules.UseCasesTakingAUseCase(Layer.Application, gaps), UseCaseKnownGaps.TakingAUseCase),
             .. Rules.StaleGaps(UseCasesNotCheckingTheUser, UseCaseKnownGaps.NotCheckingTheUser),
+            .. Rules.StaleGaps(UseCasesNotCheckingTheUser, UseCaseKnownGaps.ActingForNoUser),
             .. Rules.StaleGaps(gaps => Rules.UseCasesOverTheParameterBound(Layer.Application, 5, gaps), UseCaseKnownGaps.OverTheParameterBound),
             .. Rules.StaleGaps(gaps => CoreLayers.SelectMany(layer => Rules.ClassesOverTheConstructorBound(layer, 6, gaps)).ToArray(),
                 UseCaseKnownGaps.ConstructorsOverSixParameters),

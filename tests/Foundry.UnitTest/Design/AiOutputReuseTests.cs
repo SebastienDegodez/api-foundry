@@ -7,6 +7,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.UnitTest.AiGapFilling;
 using Foundry.UnitTest.AiOutputReuse;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
 
@@ -53,7 +54,7 @@ public sealed class AiOutputReuseTests
 
         Assert.Empty(engine.Questions());
         Assert.Equal(0, store.Reads);
-        Assert.Single((await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(new ProposalId(Proposal), Claims), TestContext.Current.CancellationToken)).Items);
+        Assert.Single((await new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new RetrieveProposalQuery(new ProposalId(Proposal), Claims), TestContext.Current.CancellationToken)).Items);
     }
 
     [Fact]
@@ -117,7 +118,7 @@ public sealed class AiOutputReuseTests
     private async Task<ValueProvenance> Value(OperationKey operation, string field)
     {
         var path = "request.body." + field;
-        return (await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(new ProposalId(Proposal), Claims), TestContext.Current.CancellationToken))
+        return (await new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new RetrieveProposalQuery(new ProposalId(Proposal), Claims), TestContext.Current.CancellationToken))
             .Items.Where(item => item.Key.Operation == operation)
             .SelectMany(item => item.Values)
             .First(traced => traced.Path == path);

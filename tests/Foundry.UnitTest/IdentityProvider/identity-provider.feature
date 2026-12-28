@@ -41,10 +41,10 @@ Fonctionnalité: Voir le fournisseur d'identité et ce qu'il envoie
     Quand Nadia lit le fournisseur d'identité
     Alors elle lit un fournisseur « oidc » à l'adresse https://id.acme.example/realms/microcks, sans organisation
 
-  # AC-04 : l'administrateur se reconnaît aujourd'hui à son groupe ; ce cas l'admet par un autre moyen.
+  # AC-04
   Scénario: Le fournisseur n'envoie aucun groupe
     Étant donné Nadia connectée par le fournisseur OIDC https://id.acme.example/realms/acme avec les groupes « »
-    Et que Nadia administre l'instance sans passer par un groupe
+    Et que la configuration nomme Nadia administratrice par son e-mail, que le fournisseur a vérifié
     Quand Nadia lit le fournisseur d'identité
     Alors elle ne lit aucun groupe
 

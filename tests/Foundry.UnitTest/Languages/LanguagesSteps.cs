@@ -55,8 +55,8 @@ public sealed class LanguagesSteps
             new SeededDrawSource());
         acceptItem = new AcceptItemUseCase(proposals.ToChange(), proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         approveProposal = new ApproveProposalUseCase(proposals.ToChange(), proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()));
-        retrieveProposal = new RetrieveProposalUseCase(proposals);
-        preparePullRequestDescription = new PreparePullRequestDescriptionUseCase(proposals, DeliveryGates.Sources(pullRequestLanguages));
+        retrieveProposal = new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam);
+        preparePullRequestDescription = new PreparePullRequestDescriptionUseCase(proposals, DeliveryGates.Sources(pullRequestLanguages), Contributor.OfTheTeam);
     }
 
     // S1_Karim prépare une description de PR dans la langue de son équipe

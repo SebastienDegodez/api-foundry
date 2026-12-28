@@ -18,13 +18,19 @@ namespace Foundry.Infrastructure.Security;
 /// administrator is told by their e-mail address (<c>email</c>, Q3), whatever its case, unless the issuer says that it did
 /// not verify it (<c>email_verified</c>). An identity Foundry marked a partner's when it validated it
 /// (<see cref="PartnerClaim"/>) stays one whatever the companies known are: once its company is known no more, it belongs to
-/// none and has no right, it never becomes an internal one. An identity Foundry built from a personal token (<see cref="PersonalTokenIdentity"/>,
+/// none and has no right, it never becomes an internal one. Who administers the instance is told by <paramref name="administrators"/> (A2.1). An identity Foundry built from a personal token (<see cref="PersonalTokenIdentity"/>,
 /// A6.1) has the rights of its person bounded by the limits of the token, in every answer of this class: one team space, its permission, and
 /// never the administration of a space, of an API nor of the instance.
 /// </summary>
 internal sealed class ClaimsUserAuthorization(
-    Func<ClaimsPrincipal> currentUser, string administratorsGroup, Func<PartnerCompanies> partners, Func<InstanceRights> rights) : IUserAuthorization
+    Func<ClaimsPrincipal> currentUser, InstanceAdministrators administrators, Func<PartnerCompanies> partners, Func<InstanceRights> rights) : IUserAuthorization
 {
+    /// <summary>The rights of the user in an instance that names its administrators by their group alone.</summary>
+    internal ClaimsUserAuthorization(Func<ClaimsPrincipal> currentUser, string administratorsGroup, Func<PartnerCompanies> partners, Func<InstanceRights> rights)
+        : this(currentUser, new InstanceAdministrators(administratorsGroup, []), partners, rights)
+    {
+    }
+
     /// <summary>The claim of the user's groups: their team spaces, and the administrators' group.</summary>
     public const string GroupsClaim = "groups";
 
@@ -56,7 +62,7 @@ internal sealed class ClaimsUserAuthorization(
 
     public IReadOnlyList<TeamSpaceId> AdministeredTeamSpaces() => IsAPartner() ? [] : WithoutAdministrators(Held().Roles.ManageableSpaces);
 
-    public bool AdministersTheInstance() => Limits() is null && !IsAPartner() && Groups().Contains(administratorsGroup, StringComparer.Ordinal);
+    public bool AdministersTheInstance() => Limits() is null && !IsAPartner() && administrators.Include(currentUser());
 
     public TeamSpaceId? ConsentedTeamSpace() =>
         !IsAPartner() && currentUser().FindFirst(ConsentClaim)?.Value is { } space && TeamSpaceId.IsTeamSpace(space) ? new TeamSpaceId(space) : null;
@@ -156,11 +162,12 @@ internal sealed class ClaimsUserAuthorization(
     internal static IReadOnlyList<RoleHolder> HoldersOf(ClaimsPrincipal user) =>
         [.. user.FindAll(GroupsClaim).Select(claim => GroupName.Named(claim.Value)).OfType<RoleHolder>(), .. VerifiedAddress(user)];
 
-    private static IEnumerable<RoleHolder> VerifiedAddress(ClaimsPrincipal user) =>
+    /// <summary>The address of an identity whose issuer says it verified it; none otherwise, one it leaves unsaid included.</summary>
+    internal static IEnumerable<PersonEmail> VerifiedAddress(ClaimsPrincipal user) =>
         bool.TryParse(user.FindFirst(EmailVerifiedClaim)?.Value, out var verified) && verified
         && PersonEmail.Named(user.FindFirst(EmailClaim)?.Value) is { } address ? [address] : [];
 
-    private List<TeamSpaceId> WithoutAdministrators(IEnumerable<TeamSpaceId> spaces) => [.. spaces.Where(space => space.Value != administratorsGroup)];
+    private List<TeamSpaceId> WithoutAdministrators(IEnumerable<TeamSpaceId> spaces) => [.. spaces.Where(space => space.Value != administrators.Group)];
 
     private IEnumerable<string> Groups() => currentUser().FindAll(GroupsClaim).Select(claim => claim.Value);
 }

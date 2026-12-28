@@ -229,7 +229,7 @@ public sealed class ArazzoExamplesSteps
     public async Task NewExamplesProposed(int count, string technique)
     {
         Assert.True(completed!.Submitted, "une proposition est soumise");
-        var review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Proposal, PaymentsTeam), TestContext.Current.CancellationToken);
+        var review = await new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new RetrieveProposalQuery(Proposal, PaymentsTeam), TestContext.Current.CancellationToken);
         Assert.Equal(count, review.Items.Count);
         foreach (var item in review.Items)
         {

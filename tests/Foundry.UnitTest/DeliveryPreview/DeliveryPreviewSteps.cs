@@ -80,11 +80,11 @@ public sealed class DeliveryPreviewSteps
         // payments-team writes its pull requests in French (prLanguage: fr).
         var gate = DeliveryGates.Sources(DeliveryGates.KeepFiles, Language.French, checks);
         approveProposal = new ApproveProposalUseCase(proposals.ToChange(), unitOfWork, gate);
-        retrieveProposal = new RetrieveProposalUseCase(proposals);
-        downloadArchive = new DownloadExamplesArchiveUseCase(proposals, new RecordingArchiveWriter(packed));
-        previewDelivery = new PreviewDeliveryUseCase(proposals, gate);
-        checkDelivery = new CheckDeliveryUseCase(proposals, gate);
-        prepareDescription = new PreparePullRequestDescriptionUseCase(proposals, DeliveryGates.Sources(new French()));
+        retrieveProposal = new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam);
+        downloadArchive = new DownloadExamplesArchiveUseCase(proposals, new RecordingArchiveWriter(packed), Contributor.OfTheTeam);
+        previewDelivery = new PreviewDeliveryUseCase(proposals, gate, Contributor.OfTheTeam);
+        checkDelivery = new CheckDeliveryUseCase(proposals, gate, Contributor.OfTheTeam);
+        prepareDescription = new PreparePullRequestDescriptionUseCase(proposals, DeliveryGates.Sources(new French()), Contributor.OfTheTeam);
         editDescription = new EditPullRequestDescriptionUseCase(proposals.ToChange(), unitOfWork);
     }
 
