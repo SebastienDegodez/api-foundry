@@ -1,6 +1,6 @@
 namespace Foundry.Domain.ContractScores;
 
-/// <summary>How ready a contract is for an audience, the least ready first. The best one is « Agentic native » for the agents, « Exemplary » for the humans.</summary>
+/// <summary>How ready a contract is for an audience, the least ready first. Each audience names its own on its <see cref="ReadinessScale"/>.</summary>
 public enum ReadinessLevel
 {
     NotReady,
@@ -22,15 +22,6 @@ public sealed record ReachedLevel(ReadinessLevel Given, IReadOnlyList<ReadinessL
 /// <summary>The status of a contract for an audience: the level it reaches, or the one it keeps for a while since the grid changed.</summary>
 public sealed record Readiness(ReachedLevel Reached, Grace? Grace)
 {
-    private static readonly (int Percent, ReadinessLevel Level)[] Thresholds =
-    [
-        (90, ReadinessLevel.Best),
-        (75, ReadinessLevel.Ready),
-        (60, ReadinessLevel.AlmostReady),
-        (40, ReadinessLevel.Basic),
-        (0, ReadinessLevel.NotReady),
-    ];
-
     /// <summary>The level shown: the one kept, while there is one.</summary>
     public ReadinessLevel Level => Grace?.Level ?? Reached.Level;
 
@@ -39,9 +30,16 @@ public sealed record Readiness(ReachedLevel Reached, Grace? Grace)
         [.. Reached.Met.Where(limit => limit.Highest < Reached.Given || limit.Highest < Level).Select(limit => limit.Reason)];
 
     /// <summary>The points this total lacks for the level shown: none once it has them, when only a limit is in the way.</summary>
-    internal int MissingFrom(Points total) => total.MissingFor(Thresholds.Single(threshold => threshold.Level == Level).Percent);
+    internal int MissingFrom(Points total) => total.MissingFor(ReadinessScale.LeastPercentOf(Level));
 
-    /// <summary>The status these points give, under the limits of the contract.</summary>
-    internal static Readiness Of(Points total, IEnumerable<ReadinessLimit> limits) =>
-        new(new ReachedLevel(Thresholds.First(threshold => total.Percent() >= threshold.Percent).Level, [.. limits]), null);
+    /// <summary>The status these points give on the scale of the audience, under the limits of the contract.</summary>
+    internal static Readiness Of(Points total, ReadinessScale scale, IEnumerable<ReadinessLimit> limits) =>
+        new(new ReachedLevel(scale.LevelOf(total), [.. limits]), null);
+
+    /// <summary>This readiness, kept with the levels of another scale, on this one: a level it does not have is the one under it, and a grace that keeps nothing more is over.</summary>
+    public Readiness On(ReadinessScale scale)
+    {
+        var reached = Reached with { Given = scale.Nearest(Reached.Given) };
+        return new(reached, Grace is not null && scale.Nearest(Grace.Level) > reached.Level ? Grace with { Level = scale.Nearest(Grace.Level) } : null);
+    }
 }

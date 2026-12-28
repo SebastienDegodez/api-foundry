@@ -103,7 +103,7 @@ export type CatalogueRow = {
   contribution: string | null;
 };
 
-// « Agents », « Agentic native · 93 % », « Agentic native, à confirmer · 83 % » while the status is only kept for a while.
+// « Agents », « Agent-native · 93 % », « Agent-native, à confirmer · 83 % » while the status is only kept for a while.
 export type ScoreLine = { audience: ScoreAudience; name: string; status: string };
 
 export type ScoreAudience = 'agents' | 'humans';

@@ -46,13 +46,13 @@ public sealed class ContractScoreApiTest : IDisposable
         var (listed, statuses) = await replica.SendAsync(HttpMethod.Get, "/api/portal/scores", "checkout");
 
         Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.NoContent), (before, owner, other, unknown));
-        Assert.Equal(("1.0.0", """{"earned":10,"possible":65,"percent":15,"status":"not-ready","limits":[],"families":[{"family":"understand","earned":5,"possible":25},{"family":"call","earned":5,"possible":20},{"family":"recover","earned":0,"possible":10},{"family":"secure","earned":0,"possible":10}],"criteria":[{"criterion":"described-operations","family":"understand","earned":0,"possible":10},{"criterion":"unique-identifiers","family":"understand","earned":5,"possible":5},{"criterion":"described-success","family":"call","earned":0,"possible":10},{"criterion":"complete-address","family":"call","earned":0,"possible":5},{"criterion":"methods-as-defined","family":"call","earned":5,"possible":5},{"criterion":"stable-errors","family":"recover","earned":0,"possible":10},{"criterion":"declared-access","family":"secure","earned":0,"possible":10},{"criterion":"standard-schemas","family":"understand","earned":0,"possible":5},{"criterion":"explained-operations","family":"understand","earned":0,"possible":5}],"grace":null}"""),
+        Assert.Equal(("1.0.0", """{"earned":10,"possible":65,"percent":15,"status":"human-only","limits":[],"families":[{"family":"understand","earned":5,"possible":25},{"family":"call","earned":5,"possible":20},{"family":"recover","earned":0,"possible":10},{"family":"secure","earned":0,"possible":10}],"criteria":[{"criterion":"described-operations","family":"understand","earned":0,"possible":10},{"criterion":"unique-identifiers","family":"understand","earned":5,"possible":5},{"criterion":"described-success","family":"call","earned":0,"possible":10},{"criterion":"complete-address","family":"call","earned":0,"possible":5},{"criterion":"methods-as-defined","family":"call","earned":5,"possible":5},{"criterion":"stable-errors","family":"recover","earned":0,"possible":10},{"criterion":"declared-access","family":"secure","earned":0,"possible":10},{"criterion":"standard-schemas","family":"understand","earned":0,"possible":5},{"criterion":"explained-operations","family":"understand","earned":0,"possible":5}],"grace":null}"""),
             (detailed.GetProperty("version").GetString(), detailed.GetProperty("agents").GetRawText()));
-        Assert.Equal(("""{"earned":10,"possible":65,"percent":15,"status":"not-ready","limits":[],"families":[{"family":"understand","earned":5,"possible":25},{"family":"call","earned":5,"possible":20},{"family":"recover","earned":0,"possible":10},{"family":"secure","earned":0,"possible":10}],"criteria":null,"grace":null}""", """{"earned":15,"possible":73,"percent":20,"status":"not-ready","limits":[],"families":[{"family":"understand","earned":0,"possible":34},{"family":"call","earned":15,"possible":25},{"family":"secure","earned":0,"possible":10},{"family":"follow","earned":0,"possible":4}],"criteria":null,"grace":null}"""),
+        Assert.Equal(("""{"earned":10,"possible":65,"percent":15,"status":"human-only","limits":[],"families":[{"family":"understand","earned":5,"possible":25},{"family":"call","earned":5,"possible":20},{"family":"recover","earned":0,"possible":10},{"family":"secure","earned":0,"possible":10}],"criteria":null,"grace":null}""", """{"earned":15,"possible":73,"percent":20,"status":"not-ready","limits":[],"families":[{"family":"understand","earned":0,"possible":34},{"family":"call","earned":15,"possible":25},{"family":"secure","earned":0,"possible":10},{"family":"follow","earned":0,"possible":4}],"criteria":null,"grace":null}"""),
             (totals.GetProperty("agents").GetRawText(), totals.GetProperty("humans").GetRawText()));
         Assert.Equal(("""{"criterion":"described-operations","agents":10,"humans":15,"count":1,"places":["GET /soldes"]}""", "null"),
             (detailed.GetProperty("improvements")[0].GetRawText(), totals.GetProperty("improvements").GetRawText()));
-        Assert.Equal((HttpStatusCode.OK, """{"scores":[{"api":"api-paiement","agents":{"percent":15,"status":"not-ready","keptUntil":null},"humans":{"percent":20,"status":"not-ready","keptUntil":null},"contribution":null}]}"""),
+        Assert.Equal((HttpStatusCode.OK, """{"scores":[{"api":"api-paiement","agents":{"percent":15,"status":"human-only","keptUntil":null},"humans":{"percent":20,"status":"not-ready","keptUntil":null},"contribution":null}]}"""),
             (listed, statuses.GetRawText()));
     }
 
@@ -103,7 +103,7 @@ public sealed class ContractScoreApiTest : IDisposable
         var (unknown, none) = await replica.SendAsync(HttpMethod.Get, Tool + "?api=api-inconnue", "checkout");
 
         Assert.All(unscored.GetProperty("results").EnumerateArray(), result => Assert.Equal("null", result.GetProperty("score").GetRawText()));
-        Assert.Equal("""{"agents":{"percent":15,"status":"not-ready","keptUntil":null},"humans":{"percent":20,"status":"not-ready","keptUntil":null},"contribution":null}""",
+        Assert.Equal("""{"agents":{"percent":15,"status":"human-only","keptUntil":null},"humans":{"percent":20,"status":"not-ready","keptUntil":null},"contribution":null}""",
             found.GetProperty("results")[0].GetProperty("score").GetRawText());
         Assert.Equal(page.GetRawText(), owner.GetProperty("score").GetRawText());
         Assert.Equal(("null", "null"), (other.GetProperty("score").GetProperty("improvements").GetRawText(), other.GetProperty("score").GetProperty("agents").GetProperty("criteria").GetRawText()));
@@ -136,7 +136,7 @@ public sealed class ContractScoreApiTest : IDisposable
         Assert.Equal((null, null), (Told("unique-identifiers", "expected"), Told("unique-identifiers", "example")));
         Assert.Equal(owner.GetProperty("score").GetProperty("improvements")[0].GetProperty("criterion").GetString(),
             owner.GetProperty("explained").GetProperty("criteria")[0].GetProperty("criterion").GetString());
-        const string Limits = """[{"limit":"encrypted-calls","text":"A server is in clear http: “Basic” at best."}]""";
+        const string Limits = """[{"limit":"encrypted-calls","text":"A server is in clear http: “Machine-readable” at best for the agents, “Basic” for the humans."}]""";
         Assert.Equal(Limits, owner.GetProperty("explained").GetProperty("limits").GetRawText());
         Assert.Equal($$"""{"limits":{{Limits}},"criteria":null,"overloads":null}""", other.GetProperty("explained").GetRawText());
         using var client = replica.CreateClient();

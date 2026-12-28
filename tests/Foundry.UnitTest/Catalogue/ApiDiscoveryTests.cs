@@ -48,7 +48,7 @@ public sealed class ApiDiscoveryTests
     public async Task An_api_shows_its_divergences_and_its_status_only_when_a_team_owns_it()
     {
         var divergences = new DiscoveredDivergencesViewModel(1, 2, 3, DateTimeOffset.UnixEpoch);
-        var score = new DiscoveredScoreViewModel(new(84, "ready", null), new(62, "almost-ready", null));
+        var score = new DiscoveredScoreViewModel(new(84, "agent-ready", null), new(62, "almost-ready", null));
         DiscoveredApiViewModel[] served =
         [
             new(ApiIdentity.Of("checkout-api", "1.8.0"), new CataloguedApi(Checkout, ApiProtocol.Events), null, divergences),

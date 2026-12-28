@@ -11,7 +11,7 @@
       "required": ["percent", "status", "keptUntil"],
       "properties": {
         "percent": { "type": "integer", "description": "The share of the points earned, out of 100." },
-        "status": { "type": "string", "description": "not-ready, basic, almost-ready, ready, then agentic-native for the agents or exemplary for the humans." },
+        "status": { "type": "string", "description": "human-only, machine-readable, agent-ready, then agent-native for the agents; not-ready, basic, almost-ready, ready, then exemplary for the humans." },
         "keptUntil": { "type": ["string", "null"], "format": "date-time", "description": "Until when the status is only kept since the grid changed; null when the contract reaches it." }
       }
     }

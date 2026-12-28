@@ -324,11 +324,14 @@ public sealed partial class ContractScoreSteps : IDisposable
     [Then("^aucun statut n'est à confirmer$")]
     public void NoGrace() => Assert.Equal((null, null), (Read.Agents.Grace, Read.Humans.Grace));
 
-    [Then(@"^le statut de (.+ API) pour les humains est à confirmer jusqu'au (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2}), celui pour les agents aussi$")]
-    public void BothToConfirm(string api, string day, string time)
+    [Then("^le statut pour les agents n'est pas à confirmer$")]
+    public void NoGraceForTheAgents() => Assert.Null(Read.Agents.Grace);
+
+    [Then(@"^le statut de (.+ API) est à confirmer jusqu'au (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2}) pour les (agents|humains) seuls$")]
+    public void ToConfirm(string api, string day, string time, string audience)
     {
         var score = Assert.Single(Assert.IsType<ContractScoresViewModel>(list).Scores, score => score.Api == api);
-        Assert.Equal((At(day, time), At(day, time)), (score.Agents.KeptUntil, score.Humans.KeptUntil));
+        Assert.Equal(audience == "agents" ? (At(day, time), null) : (null, At(day, time)), (score.Agents.KeptUntil, score.Humans.KeptUntil));
     }
 
     [Then(@"^la note est celle de la version (\S+), calculée le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]

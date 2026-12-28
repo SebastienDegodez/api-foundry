@@ -25,9 +25,9 @@ public sealed record AudienceScore(IReadOnlyList<CriterionPoints> Criteria, Read
 
     private bool LostSince(AudienceScore before) => Total().AreUnder(before.Total()) || Readiness.Reached.Level < before.Readiness.Reached.Level;
 
-    /// <summary>The score these points give, under the limits of the contract.</summary>
-    internal static AudienceScore Of(IReadOnlyList<CriterionPoints> criteria, IEnumerable<ReadinessLimit> limits) =>
-        new(criteria, Readiness.Of(TotalOf(criteria), limits));
+    /// <summary>The score these points give on the scale of the audience, under the limits of the contract.</summary>
+    internal static AudienceScore Of(IReadOnlyList<CriterionPoints> criteria, ReadinessScale scale, IEnumerable<ReadinessLimit> limits) =>
+        new(criteria, Readiness.Of(TotalOf(criteria), scale, limits));
 
     /// <summary>The points on this criterion; none on one it does not hold.</summary>
     internal Points On(string criterion) => Criteria.FirstOrDefault(points => points.Criterion == criterion)?.Points ?? Points.None;

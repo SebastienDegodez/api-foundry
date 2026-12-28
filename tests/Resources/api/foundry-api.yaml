@@ -10959,7 +10959,8 @@ components:
           nullable: true
     ReadinessStatus:
       type: "string"
-      enum: ["not-ready", "basic", "almost-ready", "ready", "agentic-native", "exemplary"]
+      description: "For the agents: human-only, machine-readable, agent-ready, then agent-native. For the humans: not-ready, basic, almost-ready, ready, then exemplary."
+      enum: ["human-only", "machine-readable", "agent-ready", "agent-native", "not-ready", "basic", "almost-ready", "ready", "exemplary"]
     ScoreMove:
       type: "object"
       description: "Why the points moved: when, the version scored then, the one cause, and what moved for each audience. The criteria are for the owner team alone (null for anyone else)."

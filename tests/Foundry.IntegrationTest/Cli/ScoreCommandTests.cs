@@ -14,7 +14,7 @@ public sealed class ScoreCommandTests
 
         Assert.Equal((ExitCode.Valid, string.Empty), (run.ExitCode, run.Errors));
         Assert.StartsWith("""
-            Agents: 67 / 149, 44%, Basic
+            Agents: 67 / 149, 44%, Machine-readable
             Humans: 63 / 132, 47%, Basic
             To correct, what brings the most points first:
               Add 8 examples that match the contract (+10 agents, +20 humans)
@@ -34,7 +34,7 @@ public sealed class ScoreCommandTests
     {
         var run = await CliRun.In(CliRun.French, "score", Contract);
 
-        Assert.StartsWith("Agents : 67 / 149, 44 %, Base\nHumains : 63 / 132, 47 %, Base\nÀ corriger, ce qui rapporte le plus de points d'abord :\n", run.Output, StringComparison.Ordinal);
+        Assert.StartsWith("Agents : 67 / 149, 44 %, Machine-readable\nHumains : 63 / 132, 47 %, Base\nÀ corriger, ce qui rapporte le plus de points d'abord :\n", run.Output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public sealed class ScoreCommandTests
             var clear = await CliRun.In(folder.FullName, CliRun.English, "score", "clear.yaml");
 
             Assert.Equal(2, whole.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length);
-            Assert.Contains("\nA server is in clear http: “Basic” at best.\nTo correct", clear.Output, StringComparison.Ordinal);
+            Assert.Contains("\nA server is in clear http: “Machine-readable” at best for the agents, “Basic” for the humans.\nTo correct", clear.Output, StringComparison.Ordinal);
         }
         finally
         {
@@ -66,7 +66,7 @@ public sealed class ScoreCommandTests
         var document = await PublishedDocument.ReadAsync("contract-score", run.Output);
 
         Assert.Equal((ExitCode.Valid, string.Empty), (run.ExitCode, run.Errors));
-        Assert.Equal(("basic", 67, 63), (document.GetProperty("agents").GetProperty("status").GetString(), document.GetProperty("agents").GetProperty("earned").GetInt32(), document.GetProperty("humans").GetProperty("earned").GetInt32()));
+        Assert.Equal(("machine-readable", 67, 63), (document.GetProperty("agents").GetProperty("status").GetString(), document.GetProperty("agents").GetProperty("earned").GetInt32(), document.GetProperty("humans").GetProperty("earned").GetInt32()));
         Assert.Equal(("conforming-examples", 8, 8), (document.GetProperty("improvements")[0].GetProperty("criterion").GetString(), document.GetProperty("improvements")[0].GetProperty("count").GetInt32(), document.GetProperty("improvements")[0].GetProperty("places").GetArrayLength()));
     }
 

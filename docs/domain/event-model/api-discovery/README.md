@@ -34,7 +34,7 @@ Rules:
 - **The status of the contract** is the one of the portal ([points of a contract](../contract-score/README.md)): for the agents on the line, for the agents and for the humans in the JSON document, « à confirmer » while it is only kept. None for an API without points, or when the instance does not give them within five seconds: the list is written without them.
 - **Nothing tells that an API is hidden.** The instance leaves it out before it counts; the command line counts the lines it shows.
 
-`checkout-api v1.8.0 · REST · checkout-team · agents : prête, 84 % · 0 écart contrat / trafic · vu le 2026-12-09 à 10:20 UTC`
+`checkout-api v1.8.0 · REST · checkout-team · agents : Agent-ready, 84 % · 0 écart contrat / trafic · vu le 2026-12-09 à 10:20 UTC`
 
 | Exit code | `outcome` | When |
 | --- | --- | --- |

@@ -56,7 +56,7 @@ const labels = {
   'ui.score.status': '{0} · {1} %',
   'ui.contribution.card': '+{0} avec Foundry et Microcks',
   'ui.score.status.toConfirm': '{0}, à confirmer',
-  'ui.score.status.agentic-native': 'Agentic native',
+  'ui.score.status.agent-native': 'Agent-native',
   'ui.score.status.ready': 'Prête',
   'ui.score.status.basic': 'Base',
   'ui.catalogue.reliability.trafficConfronted': 'Contrats confrontés au trafic',
@@ -247,15 +247,15 @@ describe('useCatalogueViewModel', () => {
   const team = (name: string): Catalogue['apis'][number] => ({ name, version: '1.0.0', protocol: 'REST', owner: { kind: 'team', teams: ['a-team'] }, importedAt: null });
   const scored = none({ apis: ['acme-geo', 'acme-loyalty', 'acme-orders', 'acme-stock'].map(team) });
   const scores: ApiScore[] = [
-    { api: 'acme-loyalty', agents: { percent: 51, status: 'basic' }, humans: { percent: 90, status: 'ready', keptUntil: '2027-01-26T12:00:00Z' } },
-    { api: 'acme-orders', agents: { percent: 93, status: 'agentic-native' }, humans: { percent: 84, status: 'ready' }, contribution: { earned: 0, possible: 45 } }
+    { api: 'acme-loyalty', agents: { percent: 51, status: 'machine-readable' }, humans: { percent: 90, status: 'ready', keptUntil: '2027-01-26T12:00:00Z' } },
+    { api: 'acme-orders', agents: { percent: 93, status: 'agent-native' }, humans: { percent: 84, status: 'ready' }, contribution: { earned: 0, possible: 45 } }
   ];
   const names = (hook: ReturnType<typeof setup>) => hook.result.current.rows?.map(row => row.name);
 
   it('writes both statuses of each API that has points, and what Foundry adds once counted, and none for the others', async () => {
     const hook = setup({ catalogue: async () => scored, contractScores: async () => scores });
     await waitFor(() => expect(hook.result.current.rows?.[2]?.scores).toEqual([
-      { audience: 'agents', name: 'Agents', status: 'Agentic native · 93 %' }, { audience: 'humans', name: 'Humains', status: 'Prête · 84 %' }]));
+      { audience: 'agents', name: 'Agents', status: 'Agent-native · 93 %' }, { audience: 'humans', name: 'Humains', status: 'Prête · 84 %' }]));
     expect(hook.result.current.rows?.[0]?.scores).toEqual([]);
     expect(hook.result.current.rows?.[1]?.scores[1]?.status).toBe('Prête, à confirmer · 90 %');
     expect(hook.result.current.rows?.map(row => row.contribution)).toEqual([null, null, '+0 avec Foundry et Microcks', null]);

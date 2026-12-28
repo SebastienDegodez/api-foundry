@@ -8,6 +8,7 @@ import { useContractScoreViewModel, type ContractScoreViewModelInput } from './u
 
 const labels = {
   'ui.score.status': '{0} · {1} %',
+  'ui.score.status.human-only': 'Human-only',
   'ui.score.status.not-ready': 'Pas prête',
   'ui.score.status.basic': 'Base',
   'ui.score.limit.broken-reference': 'Une référence ne mène à rien.',
@@ -61,7 +62,7 @@ const HUMANS = { audience: 'humans' as const, name: 'Humains' };
 
 const totals: ContractScore = {
   version: '1.0', scoredAt: '2026-12-27T12:00:00Z',
-  agents: { earned: 11, possible: 55, percent: 20, status: 'not-ready', limits: ['broken-reference', 'encrypted-calls'], families: [{ family: 'understand', earned: 11, possible: 55 }], criteria: null },
+  agents: { earned: 11, possible: 55, percent: 20, status: 'human-only', limits: ['broken-reference', 'encrypted-calls'], families: [{ family: 'understand', earned: 11, possible: 55 }], criteria: null },
   humans: { earned: 25, possible: 60, percent: 41, status: 'basic', limits: [], families: [{ family: 'understand', earned: 23, possible: 56 }, { family: 'follow', earned: 2, possible: 4 }], criteria: null },
   improvements: null,
   moves: []
@@ -116,7 +117,7 @@ describe('useContractScoreViewModel', () => {
     await waitFor(() => expect(hook.result.current.score).not.toBeNull());
     expect(hook.result.current.score).toEqual({
       standings: [
-        { ...AGENTS, status: 'Pas prête', share: '20 % · 11 / 55', width: '20%' },
+        { ...AGENTS, status: 'Human-only', share: '20 % · 11 / 55', width: '20%' },
         { ...HUMANS, status: 'Base', share: '41 % · 25 / 60', width: '41%' }
       ],
       reasons: [{ text: 'Une référence ne mène à rien.', audiences: [AGENTS] }, { text: 'Un serveur est en http.', audiences: [AGENTS] }],
