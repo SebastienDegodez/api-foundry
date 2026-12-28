@@ -114,6 +114,8 @@ test.describe('the page of the command line', () => {
 
       await cli.getByRole('button', { name: 'Back to For agents' }).click();
       await expect(page.getByRole('heading', { level: 2, name: 'Connect an AI agent' })).toBeVisible();
+      // This page reads the catalogue again: let that read end before the test does, or its route fails on a disposed answer.
+      await page.unrouteAll({ behavior: 'wait' });
     });
   }
 });
