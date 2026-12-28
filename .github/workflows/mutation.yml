@@ -214,6 +214,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          tested="$(cat StrykerOutput/main/sha.txt 2>/dev/null || true)"
+          bash .github/scripts/mutation-base.sh "$tested" # a run started again keeps an old merge
           base="$(git rev-parse HEAD^1)"
           git -c core.quotePath=false diff --name-only --no-renames "$base" HEAD > StrykerOutput/changed.txt # a rename = deleted + added; an accented path unquoted
           if grep -qE '^(src/Foundry\.(Domain|Application)/.*\.cs|tests/Foundry\.UnitTest/.*\.(cs|feature))$' StrykerOutput/changed.txt; then
@@ -221,7 +223,6 @@ jobs:
           else
             mutate=false
           fi
-          tested="$(cat StrykerOutput/main/sha.txt 2>/dev/null || true)"
           if [ -n "$tested" ] && [ -f StrykerOutput/main/mutation-report.json ] && git merge-base --is-ancestor "$tested" "$base"; then
             merge=true
             if [ "$mutate" = true ] && [ "$tested" != "$base" ]; then

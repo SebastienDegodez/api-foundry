@@ -122,4 +122,37 @@ commit "feat: second"
 echo v0.2.0 > "$stubs/next"
 expect "the alphas of another version do not count" "v0.2.0-alpha.1" "$(release_tag true)"
 
+# --- mutation-base.sh: the pull request follows the report of main
+# main: 1 - 2 - 3; the pull request starts from 1 and was merged into 2.
+repository="$stubs/repository"
+inside() { git -C "$repository" -c user.name=t -c user.email=t@localhost "$@"; }
+written() {
+  local file="$1" text="$2"
+  echo "$text" > "$repository/$file"; inside add . ; inside commit --quiet -m "$text"; inside rev-parse HEAD
+}
+git init --quiet --initial-branch=main "$repository"
+inside config commit.gpgsign false
+first="$(written main.txt 1)"
+second="$(written main.txt 2)"
+third="$(written main.txt 3)"
+inside checkout --quiet -b change "$first"
+change="$(written change.txt change)"
+merged_into() {
+  local commit="$1"
+  inside checkout --quiet --detach "$commit"; inside merge --quiet --no-ff --no-edit change
+}
+based() { (cd "$repository" && bash "$scripts/mutation-base.sh" "$1" > /dev/null 2>&1; echo "$? $(git rev-parse HEAD^1)"); }
+
+merged_into "$second"
+expect "a report of the base changes nothing" "0 $second" "$(based "$second")"
+expect "an earlier report changes nothing" "0 $second" "$(based "$first")"
+expect "no report changes nothing" "0 $second" "$(based "")"
+expect "an unknown report changes nothing" "0 $second" "$(based 0123456789012345678901234567890123456789)"
+expect "a later report becomes the base" "0 $third" "$(based "$third")"
+expect "the change is still there" "$change" "$(inside rev-parse HEAD^2)"
+inside checkout --quiet --detach "$third"
+conflicting="$(written change.txt other)"
+merged_into "$second"
+expect "a conflict with main fails" "1" "$(based "$conflicting" | cut -d' ' -f1)"
+
 exit "$((failures > 0))"
