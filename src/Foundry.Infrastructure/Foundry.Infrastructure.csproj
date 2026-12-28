@@ -49,13 +49,11 @@
     <EmbeddedResource Include="Resources/schema/arazzo-1.0-schema-2024-08-01.json"
                       LogicalName="schema/arazzo-1.0-schema-2024-08-01.json" />
   </ItemGroup>
-  <!-- The client generator Foundry pins (Kiota, in the configuration of its tools) and the packages of its .NET client, as
-       `kiota info` lists them in JSON for csharp, python and java at that version (EP-004-S02). -->
+  <!-- The client generator Foundry pins (Kiota, in the configuration of its tools) and the maturity and packages of its client, as
+       `kiota info` gives them in JSON for each language at that version (EP-004-S02). -->
   <ItemGroup>
     <EmbeddedResource Include="../../.config/dotnet-tools.json" LogicalName="kiota/dotnet-tools.json" />
-    <EmbeddedResource Include="Resources/kiota/csharp.json" LogicalName="kiota/csharp.json" />
-    <EmbeddedResource Include="Resources/kiota/python.json" LogicalName="kiota/python.json" />
-    <EmbeddedResource Include="Resources/kiota/java.json" LogicalName="kiota/java.json" />
+    <EmbeddedResource Include="Resources/kiota/*.json" LogicalName="kiota/%(Filename).json" />
     <!-- The last proof of Kiota in each language the CI kept on the branch memory, one folder each, put here by the build of the image; absent elsewhere (EP-004-S03). -->
     <EmbeddedResource Include="Resources/kiota/proof/**/proof.json" LogicalName="kiota/proof/%(RecursiveDir)proof.json" />
   </ItemGroup>

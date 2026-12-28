@@ -1,8 +1,8 @@
 namespace Foundry.Domain.ClientGeneration;
 
 /// <summary>
-/// The language a typed client of an API is generated in (FR-410): <c>csharp</c> (.NET), <c>python</c> and <c>java</c> are
-/// delivered; any other is refused with <see cref="ClientLanguageNotAvailableException"/>. Written as Kiota names it
+/// The language a typed client of an API is generated in (FR-410): <see cref="Delivered"/>, each language Kiota writes a client
+/// in; any other is refused with <see cref="ClientLanguageNotAvailableException"/>. Written as Kiota names it
 /// (<c>-l csharp</c>), compared without regard to case. The SDK repositories (EP-007) serve .NET alone (<see cref="OfSdk"/>).
 /// </summary>
 public sealed record ClientLanguage
@@ -19,20 +19,24 @@ public sealed record ClientLanguage
     /// <summary>The stack of the SDK of that language, as its branch and its button name it: <c>dotnet</c> (EP-007).</summary>
     public string Stack { get; }
 
-    /// <summary>
-    /// Whether the portal offers the client of that language with this proof of the version pinned, or without any (FR-410,
-    /// FR-411): Python and Java only once proved. .NET was offered before its first proof, which is shown beside it.
-    /// </summary>
-    public bool IsOfferedWith(GeneratorProof? proof) => proof is not null || this == CSharp;
-
     public static ClientLanguage CSharp { get; } = new("csharp", "dotnet");
-
-    public static ClientLanguage Python { get; } = new("python", "python");
 
     public static ClientLanguage Java { get; } = new("java", "java");
 
-    /// <summary>The languages a client is generated in, .NET first.</summary>
-    public static IReadOnlyList<ClientLanguage> Delivered { get; } = [CSharp, Python, Java];
+    public static ClientLanguage Python { get; } = new("python", "python");
+
+    public static ClientLanguage TypeScript { get; } = new("typescript", "typescript");
+
+    public static ClientLanguage Go { get; } = new("go", "go");
+
+    public static ClientLanguage Php { get; } = new("php", "php");
+
+    public static ClientLanguage Ruby { get; } = new("ruby", "ruby");
+
+    public static ClientLanguage Dart { get; } = new("dart", "dart");
+
+    /// <summary>The languages a client is generated in, in the order the portal shows them: .NET first.</summary>
+    public static IReadOnlyList<ClientLanguage> Delivered { get; } = [CSharp, Java, Python, TypeScript, Go, Php, Ruby, Dart];
 
     /// <summary>The language of a client this text names; refused when it is not one delivered.</summary>
     public static ClientLanguage Of(string text) => Among(Delivered, text);

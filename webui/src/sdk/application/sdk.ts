@@ -1,14 +1,13 @@
 // The « SDK » panel of an API (FR-401, FR-410, FR-411, EP-004-S02) as pure functions: one card per language delivered,
-// « prêt » once its client is proven against the mock in Foundry's CI, « non éprouvé » and without any command before
-// (EP-004-S20, EP-004-S22); for the language chosen, the command that has Kiota generate the typed client in the person's
+// which says how far Kiota has brought it and whether Foundry proved its client against the mock; for the language chosen, the command that has Kiota generate the typed client in the person's
 // repository, as Foundry answers it, copied as it is; the packages of Kiota to add to the project, the same for every API;
 // in .NET, a call of the generated client, aimed at the mock by default; where the client comes from and what is checked
 // before release. No package of an API is published: the code is generated in the person's repository and reviewed there.
-import type { ApiPage, CatalogueApi, ClientCommands, ClientGenerator, ClientLanguage, GeneratorProof, SdkRepository } from '../../shared/kernel/foundry';
+import type { ApiPage, CatalogueApi, ClientGenerator, ClientLanguage, GeneratorProof, SdkRepository } from '../../shared/kernel/foundry';
 import { auditText, countText, divergencesText } from '../../shared/kernel/apiFacts';
 import { dayAndTime } from '../../shared/kernel/written';
 import type { Label } from '../../shared/kernel/labels';
-import { commandOf, packagesOf, type ClientPackages } from '../../shared/kernel/clientCommands';
+import { commandOf, mentionsOf, packagesOf, type ClientPackages, type LanguageMentions } from '../../shared/kernel/clientCommands';
 import { DOTNET } from '../../shared/kernel/shell';
 import type { SdkGateway } from './SdkGateway';
 
@@ -35,8 +34,8 @@ export function clientName(api: string): string {
   return /^\d/.test(words) ? `Api${words}` : words;
 }
 
-// A card of the panel: chosen among those ready; not proved, it says so and offers nothing.
-export type SdkCard = { language: string; title: string; ready: boolean; state: string; line: string };
+// A card of the panel: the name of its language, and what is said of it.
+export type SdkCard = { language: string; title: string; mentions: LanguageMentions };
 
 // What a person copies for the language chosen.
 export type SdkCall = {
@@ -53,26 +52,14 @@ export type SdkCall = {
 
 export type SdkLines = {
   cards: SdkCard[];
-  // The language whose card is chosen; none when none is ready.
+  // The language whose card is chosen; none when Foundry offers none.
   chosen: string | null;
   call: SdkCall | null;
 };
 
-function languageTitle(label: Label, language: string): string {
-  return label(`ui.sdk.language.${language}`);
-}
-
-// A language is ready once Foundry answers its commands.
-type ReadyLanguage = ClientLanguage & { commands: ClientCommands };
-
-function isReady(language: ClientLanguage): language is ReadyLanguage {
-  return Boolean(language.commands);
-}
-
-// The language chosen: the one the person took while it is ready, else the first ready one.
-export function chosenLanguage(generator: ClientGenerator, asked: string | null): ReadyLanguage | null {
-  const ready = generator.languages.filter(isReady);
-  return ready.find(found => found.language === asked) ?? ready[0] ?? null;
+// The language chosen: the one the person took, else the first one.
+export function chosenLanguage({ languages }: ClientGenerator, asked: string | null): ClientLanguage | null {
+  return languages.find(found => found.language === asked) ?? languages[0] ?? null;
 }
 
 function dotnetCall(label: Label, api: string, mockUrl: string | null): string {
@@ -89,7 +76,7 @@ function dotnetCall(label: Label, api: string, mockUrl: string | null): string {
 // The API the panel is about: its name, the address of its mock and one of its operations, as example.
 export type SdkApi = { name: string; mockUrl: string | null; operation: string | null };
 
-function callOf(label: Label, { name, mockUrl, operation }: SdkApi, chosen: ReadyLanguage): SdkCall {
+function callOf(label: Label, { name, mockUrl, operation }: SdkApi, chosen: ClientLanguage): SdkCall {
   return {
     title: label('ui.sdk.snippet.title', name, label(`ui.sdk.code.${chosen.language}`)),
     command: commandOf(chosen.commands.client, { api: name }),
@@ -103,12 +90,10 @@ function callOf(label: Label, { name, mockUrl, operation }: SdkApi, chosen: Read
 export function sdkLines(label: Label, api: SdkApi, generator: ClientGenerator, asked: string | null = null): SdkLines {
   const chosen = chosenLanguage(generator, asked);
   return {
-    cards: generator.languages.map(({ language, commands }) => ({
+    cards: generator.languages.map(({ language, maturity, proof }) => ({
       language,
-      title: languageTitle(label, language),
-      ready: Boolean(commands),
-      state: label(commands ? 'ui.sdk.ready' : 'ui.sdk.notProved'),
-      line: label(commands ? 'ui.sdk.card' : 'ui.sdk.notProved.card', generator.generator, generator.version),
+      title: label(`ui.sdk.code.${language}`),
+      mentions: mentionsOf(label, maturity, Boolean(proof)),
     })),
     chosen: chosen?.language ?? null,
     call: chosen && callOf(label, api, chosen),
@@ -148,8 +133,8 @@ function proofText(label: Label, proof: GeneratorProof | null | undefined): stri
   return proof.stale ? label('ui.sdk.origin.proofStale', proved) : proved;
 }
 
-// « Vérifié » (EP-004-S03 AC-04, AC-05): how many verified examples of the API were replayed against the mock, reviewed by
-// a person and their last test in Microcks passed; « 0 exemple vérifié » is shown and flagged « non vérifié », never hidden.
+// « Vérifié » (EP-004-S03 AC-04, AC-05): how many examples of the API were verified on its mock, whatever the client, reviewed by
+// a person and their last test in Microcks passed; « 0 exemple » is shown and flagged « non vérifié », never hidden.
 export type VerifiedLine = { text: string; unverified: string | null };
 
 export function verifiedLine(label: Label, entry: CatalogueApi): VerifiedLine {
@@ -157,14 +142,23 @@ export function verifiedLine(label: Label, entry: CatalogueApi): VerifiedLine {
   return { text: countText(label, 'ui.sdk.verified', verified), unverified: verified === 0 ? label('ui.sdk.unverified') : null };
 }
 
-// What Foundry checks in each language before it offers it, then what a breaking change and the person's review ask.
-const CHECKED: Record<string, string[]> = {
-  python: ['ui.sdk.checked.python', 'ui.sdk.checked.breaking.python'],
-  java: ['ui.sdk.checked.java', 'ui.sdk.checked.breaking'],
+// What the proof of Foundry covers in each language that has one.
+const PROVED: Record<string, string> = {
+  csharp: 'ui.sdk.checked.aot',
+  python: 'ui.sdk.checked.python',
+  java: 'ui.sdk.checked.java',
 };
+// The languages whose compiler lists the calls a breaking change touches.
+const COMPILED = [DOTNET, 'java', 'typescript', 'go', 'dart'];
 
-export function checkedLines(label: Label, language: string | null): string[] {
-  return [...(CHECKED[language ?? DOTNET] ?? ['ui.sdk.checked.aot', 'ui.sdk.checked.breaking']), 'ui.sdk.checked.review'].map(key => label(key));
+// What Foundry proved of the client in the language chosen, that it has not proved it otherwise, then what a breaking change
+// and the person's review ask.
+export function checkedLines(label: Label, chosen: ClientLanguage | null): string[] {
+  const of = chosen ? [
+    (chosen.proof && PROVED[chosen.language]) || 'ui.sdk.checked.notProved',
+    COMPILED.includes(chosen.language) ? 'ui.sdk.checked.breaking' : 'ui.sdk.checked.breaking.uncompiled',
+  ] : [];
+  return [...of, 'ui.sdk.checked.review'].map(key => label(key));
 }
 
 // The SDK repositories of the API (EP-007), read on their own: a failure leaves the rest of the panel.
@@ -192,7 +186,7 @@ const IN_REVIEW = ['initializing', 'regenerationInReview'];
 export function sdkRepositoryLines(label: Label, repositories: SdkRepository[]): SdkRepositoryLine[] {
   return repositories.map(row => ({
     key: `${row.forge} ${row.repository}`,
-    text: label('ui.sdk.repository.line', languageTitle(label, row.language), label(`ui.sdk.state.${row.state}`, ...[row.contract, row.regeneration].filter(Boolean))),
+    text: label('ui.sdk.repository.line', label(`ui.sdk.language.${row.language}`), label(`ui.sdk.state.${row.state}`, ...[row.contract, row.regeneration].filter(Boolean))),
     repository: row.repository,
     address: row.address ?? null,
     pullRequest: IN_REVIEW.includes(row.state) ? row.pullRequest ?? null : null,

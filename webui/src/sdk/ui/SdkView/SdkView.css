@@ -28,15 +28,20 @@
   }
   .cards {
     list-style: none;
-    margin: 0;
+    margin: 0 0 1.25em;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(14em, 1fr));
-    gap: 1em;
+    grid-template-columns: repeat(auto-fill, minmax(13em, 1fr));
+    gap: 0.8em;
   }
   /* The whole card chooses its language: the button that names it covers it. */
-  .language.ready {
+  .language {
     position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.8em;
+    margin: 0;
+    padding: 0.8em 1em;
   }
   .language .choose {
     padding: 0;
@@ -67,26 +72,8 @@
     outline: 3px solid var(--primary);
     outline-offset: 2px;
   }
-  .language p {
-    margin: 0;
-  }
-  .language .head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-  }
-  .language .state {
-    color: var(--warning);
-    font-weight: 600;
-    font-size: 0.85em;
-  }
-  .language.ready .state {
-    color: var(--accepted);
-  }
-  .language .line {
-    margin-top: 0.3em;
-    color: var(--muted);
-    font-size: 0.9em;
+  .language .logo {
+    flex: none;
   }
   aside .card h4 {
     margin: 0 0 0.7em;

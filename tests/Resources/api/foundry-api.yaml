@@ -5344,7 +5344,7 @@ paths:
   /api/portal/client-generator:
     get:
       operationId: "CatalogueResource_clientGenerator"
-      description: "EP-004-S02 (FR-411): the client generator Foundry pins (Kiota and its version) and, for each language delivered, the packages its client needs, as kiota info lists them at that version, the same for every API, the last successful proof of that version on the reference contract (EP-004-S03, FR-404) and the commands to copy (FR-410)."
+      description: "EP-004-S02 (FR-411): the client generator Foundry pins (Kiota and its version) and, for each language delivered, how far Kiota says it has brought it and the packages its client needs, as kiota info gives them at that version, the same for every API, the last successful proof of that version on the reference contract (EP-004-S03, FR-404) and the commands to copy, where {api} and {operation} stand for the name of the API and the operationId, given whether the language is proved or not (FR-410)."
       responses:
         "200":
           description: "OK"
@@ -5362,10 +5362,13 @@ paths:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["language", "packages"]
+                      required: ["language", "maturity", "packages", "commands"]
                       properties:
                         language:
                           type: "string"
+                        maturity:
+                          type: "string"
+                          enum: ["experimental", "preview", "stable"]
                         packages:
                           type: "array"
                           items:
@@ -5390,8 +5393,8 @@ paths:
                             stale:
                               type: "boolean"
                         commands:
-                          description: "FR-410, FR-411: the commands to copy, where {api} and {operation} stand for the name of the API and the operationId; null while the version pinned is not proved in that language, except in .NET (no type: the validator of Microcks refuses null for a nullable object)."
-                          nullable: true
+                          type: "object"
+                          required: ["client", "operations"]
                           properties:
                             client:
                               type: "string"
@@ -7613,7 +7616,7 @@ paths:
   /api/partner/client-generator:
     get:
       operationId: "PartnerResource_clientGenerator"
-      description: "EP-006-S10 (FR-411): the client generator Foundry pins and, for each language proved, the packages its client needs and the commands to copy, where {api} and {operation} stand for the name of the API and the operationId. A language not proved is left out, and no proof is told. The same for everyone signed in."
+      description: "EP-006-S10 (FR-411): the client generator Foundry pins and, for each language delivered, how far Kiota says it has brought it, whether Foundry proved its client against a mock, the packages it needs and the commands to copy, where {api} and {operation} stand for the name of the API and the operationId. The proof itself is not told. The same for everyone signed in."
       responses:
         "200":
           description: "OK"
@@ -7632,11 +7635,16 @@ paths:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["language", "packages", "commands"]
+                      required: ["language", "maturity", "proved", "packages", "commands"]
                       additionalProperties: false
                       properties:
                         language:
                           type: "string"
+                        maturity:
+                          type: "string"
+                          enum: ["experimental", "preview", "stable"]
+                        proved:
+                          type: "boolean"
                         packages:
                           type: "array"
                           items:

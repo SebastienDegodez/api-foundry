@@ -7,9 +7,9 @@ const viewModel = (overrides: Partial<SdkViewModel> = {}): SdkViewModel => ({
   label: key => `[${key}]`,
   lines: {
     cards: [
-      { language: 'csharp', title: '.NET', ready: true, state: 'prêt', line: 'Généré par Kiota 1.40.0 dans votre dépôt' },
-      { language: 'python', title: 'Python', ready: true, state: 'prêt', line: 'Généré par Kiota 1.40.0 dans votre dépôt' },
-      { language: 'java', title: 'Java', ready: false, state: 'non éprouvé', line: 'Kiota 1.40.0 n\'est pas encore éprouvé dans ce langage' },
+      { language: 'csharp', title: 'C#', mentions: { maturity: null, proof: 'Éprouvé par Foundry', proved: true } },
+      { language: 'python', title: 'Python', mentions: { maturity: null, proof: 'Éprouvé par Foundry', proved: true } },
+      { language: 'dart', title: 'Dart', mentions: { maturity: 'Expérimental chez Kiota', proof: 'Pas encore éprouvé par Foundry', proved: false } },
     ],
     chosen: 'csharp',
     call: {
@@ -35,14 +35,14 @@ const viewModel = (overrides: Partial<SdkViewModel> = {}): SdkViewModel => ({
 afterEach(cleanup);
 
 describe('SdkView', () => {
-  it('shows the .NET card ready and chosen, the command with its button, the packages and the call of the client (AC-05)', () => {
+  it('shows the card of .NET chosen, the command with its button, the packages and the call of the client (AC-05)', () => {
     const vm = viewModel();
     render(<SdkView viewModel={vm} />);
 
     expect(screen.getByRole('heading', { name: '[ui.sdk.title]' })).toBeTruthy();
     const cards = screen.getByRole('list', { name: '[ui.sdk.languages]' });
-    expect(within(cards).getAllByRole('listitem')[0]?.textContent).toBe('.NET prêtGénéré par Kiota 1.40.0 dans votre dépôt');
-    expect(within(cards).getByRole('button', { name: '.NET', pressed: true })).toBeTruthy();
+    expect(within(cards).getAllByRole('listitem')[0]?.textContent).toBe('C#Éprouvé par Foundry');
+    expect(within(cards).getByRole('button', { name: 'C#', pressed: true })).toBeTruthy();
     const snippet = screen.getByRole('article', { name: 'Appeler acme-payments en C#' });
     const command = within(snippet).getByRole('group', { name: '[ui.sdk.command]' });
     expect(within(command).getByRole('code').textContent).toBe('foundry client generate acme-payments --lang csharp');
@@ -73,21 +73,24 @@ describe('SdkView', () => {
     expect(screen.queryByRole('button', { name: '[ui.sdk.copyOps]' })).toBeNull();
   });
 
-  it('lets the person choose another language that is ready (EP-004-S20, EP-004-S22 AC-02)', () => {
+  it('lets the person choose another language (EP-004-S20, EP-004-S22 AC-02)', () => {
     const vm = viewModel();
     render(<SdkView viewModel={vm} />);
     fireEvent.click(screen.getByRole('button', { name: 'Python', pressed: false }));
     expect(vm.choose).toHaveBeenCalledWith('python');
   });
 
-  it('says a language is not proved and gives nothing to choose in it (EP-004-S20, EP-004-S22 AC-01)', () => {
-    render(<SdkView viewModel={viewModel()} />);
-    const java = within(screen.getByRole('list', { name: '[ui.sdk.languages]' })).getAllByRole('listitem')[2]!;
-    expect(java.textContent).toBe('Java non éprouvéKiota 1.40.0 n\'est pas encore éprouvé dans ce langage');
-    expect(within(java).queryByRole('button')).toBeNull();
+  it('says of a language what Kiota and Foundry say of it, and still lets the person choose it (AC-03, AC-04)', () => {
+    const vm = viewModel();
+    render(<SdkView viewModel={vm} />);
+    const dart = within(within(screen.getByRole('list', { name: '[ui.sdk.languages]' })).getAllByRole('listitem')[2]!);
+    expect(dart.getByText('Expérimental chez Kiota')).toBeTruthy();
+    expect(dart.getByText('Pas encore éprouvé par Foundry')).toBeTruthy();
+    fireEvent.click(dart.getByRole('button', { name: 'Dart' }));
+    expect(vm.choose).toHaveBeenCalledWith('dart');
   });
 
-  it('shows no command while no language is ready', () => {
+  it('shows no command while Foundry offers no language', () => {
     const { lines } = viewModel();
     render(<SdkView viewModel={viewModel({ lines: { ...lines!, chosen: null, call: null } })} />);
     expect(screen.queryByRole('article')).toBeNull();
@@ -120,17 +123,17 @@ describe('SdkView', () => {
     expect(within(checked).getByRole('listitem').textContent).toBe('Publié en Native AOT sans avertissement');
   });
 
-  it('counts the verified examples replayed against the mock (EP-004-S03 AC-04)', () => {
-    render(<SdkView viewModel={viewModel({ verified: { text: '7 exemples vérifiés rejoués contre le mock', unverified: null } })} />);
+  it('counts the examples of the API verified on its mock (EP-004-S03 AC-04)', () => {
+    render(<SdkView viewModel={viewModel({ verified: { text: '7 exemples de l\'API vérifiés sur son mock', unverified: null } })} />);
     const checked = screen.getByRole('region', { name: '[ui.sdk.checked.title]' });
-    expect(within(checked).getByText('7 exemples vérifiés rejoués contre le mock')).toBeTruthy();
+    expect(within(checked).getByText('7 exemples de l\'API vérifiés sur son mock')).toBeTruthy();
     expect(within(checked).queryByText('non vérifié')).toBeNull();
   });
 
   it('flags an API without verified example as not verified, instead of hiding the panel (EP-004-S03 AC-05)', () => {
-    render(<SdkView viewModel={viewModel({ verified: { text: '0 exemple vérifié rejoué contre le mock', unverified: 'non vérifié' } })} />);
+    render(<SdkView viewModel={viewModel({ verified: { text: '0 exemple de l\'API vérifié sur son mock', unverified: 'non vérifié' } })} />);
     const checked = screen.getByRole('region', { name: '[ui.sdk.checked.title]' });
-    expect(within(checked).getByText('0 exemple vérifié rejoué contre le mock', { exact: false })).toBeTruthy();
+    expect(within(checked).getByText('0 exemple de l\'API vérifié sur son mock', { exact: false })).toBeTruthy();
     expect(within(checked).getByText('non vérifié').tagName).toBe('STRONG');
   });
 

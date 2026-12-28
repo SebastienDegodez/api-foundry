@@ -8,14 +8,12 @@ internal sealed record PythonClientNaming : PackageClientNaming
 {
     public override string Root => "src/generated";
 
-    protected override string Separator => "_";
+    protected override string Joined(IReadOnlyList<string> words) => string.Join('_', words);
 
     /// <summary>Kiota writes the code of such a package in a folder <c>_</c> of it.</summary>
-    protected override IReadOnlySet<string> Reserved { get; } = new HashSet<string>
-    {
-        "and", "as", "assert", "async", "await", "break", "class", "continue", "def", "del", "dict", "elif", "else", "except", "false", "finally", "for", "from",
-        "global", "if", "import", "in", "is", "lambda", "list", "none", "nonlocal", "not", "or", "pass", "property", "raise", "return", "true", "try", "while", "with", "yield",
-    };
+    protected override string Reserved =>
+        "and as assert async await break class continue def del dict elif else except false finally for from global if import in is " +
+        "lambda list none nonlocal not or pass property raise return true try while with yield";
 
     /// <summary>
     /// The path of the package, <c>src.generated.acme_payments</c>: Kiota removes the namespace it is given wherever it finds it in

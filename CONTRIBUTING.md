@@ -12,6 +12,7 @@ Changes should preserve the dependency direction described in [ARCHITECTURE.md](
   The proofs of Kiota on order-api-1.3 and on the hostile contract (their own Microcks; Native AOT for .NET, a
   container of each language for Python and Java) run apart, in the CI job « Kiota proof » of each language:
   `dotnet test --project tests/Foundry.IntegrationTest -c Release --filter-trait "Proves=python"` (or `csharp`, `java`);
+  the clients of the other languages, only compiled or loaded, in the job « Kiota client »: `--filter-trait "Compiles=go"`;
   the .NET job leaves them out.
 
 Activate the repository's Git hooks once after checkout:

@@ -19,6 +19,7 @@ using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Proposal;
 using Foundry.Application.Traffic.Published;
+using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.TeamContext;
@@ -234,5 +235,7 @@ internal static class FoundryJson
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ApiClaimOutcome>(JsonNamingPolicy.CamelCase));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ApiRight>(JsonNamingPolicy.CamelCase));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<RoleHolderKind>(JsonNamingPolicy.CamelCase));
+            // How far Kiota has brought a language: experimental, preview, stable.
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ClientMaturity>(JsonNamingPolicy.CamelCase));
         });
 }

@@ -7,7 +7,7 @@ import { expect, test } from './a11ylint';
 // company, is proven by tests/Foundry.IntegrationTest. The mock refuses the partner portal to the person signed in: the
 // catalogue Léa reads is Foundry's answer rewritten in the browser. The mock serves English labels only.
 //
-//   @AC-04 the command of refunds.create ready to copy, the packages of Kiota, the licence, no command for a language not proven
+//   @AC-04 the command of refunds.create ready to copy, the packages of Kiota, the licence, what Kiota and Foundry say of each language
 
 const PAYMENTS = { name: 'acme-payments', version: '2.3.0', verifiedAt: '2026-12-10T10:01:00Z' };
 const COMMAND = 'foundry client generate acme-payments --ops refunds.create --lang csharp';
@@ -30,15 +30,19 @@ test.describe('the tools of a partner developer', () => {
       await page.getByRole('link', { name: 'Your tools' }).click();
 
       await expect(page.getByRole('heading', { level: 2, name: 'Your tools · refunds.create' })).toBeVisible();
-      const dotnet = page.getByRole('region', { name: '.NET' });
-      await expect(dotnet.getByRole('group', { name: 'Generation command (.NET)' })).toContainText(COMMAND);
+      const dotnet = page.getByRole('region', { name: 'C#' });
+      await expect(dotnet.getByRole('group', { name: 'Generation command (C#)' })).toContainText(COMMAND);
       await expect(dotnet.getByRole('list').getByRole('listitem').filter({ hasText: 'Microsoft.Kiota.Bundle 2.2.0' })).toHaveCount(1);
       await expect(page.getByRole('link', { name: 'Licence: Conditions partenaires Acme' })).toHaveAttribute('href', 'https://acme.example/conditions-partenaires');
       await expect(page.getByRole('region', { name: 'Python' })).toContainText('--ops refunds.create --lang python');
-      await expect(page.getByRole('region', { name: 'Java' })).toHaveCount(0);
+      await expect(dotnet.getByText('Proved by Foundry', { exact: true })).toBeVisible();
+      const typescript = page.getByRole('region', { name: 'TypeScript' });
+      await expect(typescript.getByText('Preview in Kiota')).toBeVisible();
+      await expect(typescript.getByText('Not proved by Foundry yet')).toBeVisible();
+      await expect(typescript).toContainText('--ops refunds.create --lang typescript');
       await expect(page.getByText(/payments-team|payments-platform/)).toHaveCount(0);
 
-      await dotnet.getByRole('button', { name: 'Copy the command (.NET)' }).click();
+      await dotnet.getByRole('button', { name: 'Copy the command (C#)' }).click();
       await expect(page.getByRole('status')).toHaveText('Command copied');
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(COMMAND);
       await page.screenshot({ path: `e2e-captures/partner-tools-${name}.png`, fullPage: true });
