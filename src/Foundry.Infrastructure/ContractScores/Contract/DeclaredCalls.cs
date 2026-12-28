@@ -76,12 +76,19 @@ internal sealed partial class DeclaredCalls
     private ReadOperation Read(PathOperation found)
     {
         var operation = found.Operation;
-        var parameters = (found.Item.Parameters ?? []).Concat(operation.Parameters ?? []).Where(parameter => parameter?.In is not ParameterLocation.Path).Where(parameter => parameter?.Name is not null).Select(parameter => new CallParameter(parameter.Name!, DeclaredLoads.Maximum(parameter)));
         return new ReadOperation(
-            new OperationInput(loads.Sent(operation.RequestBody), [.. parameters]),
+            new OperationInput(loads.Sent(operation.RequestBody), [.. Parameters(found)]),
             new OperationStanding(DeclaredAccess.Of(operation, api), operation.Deprecated),
             new DeclaredAnswers([.. (operation.Responses ?? []).Where(response => response.Value is not null).Select(Answer)]));
     }
+
+    /// <summary>The parameters of an operation, those of the path aside; one it declares again replaces the one all the operations of the path share.</summary>
+    private static IEnumerable<CallParameter> Parameters(PathOperation found) =>
+        from parameter in (found.Operation.Parameters ?? []).Concat(found.Item.Parameters ?? []).Where(parameter => parameter is not null).DistinctBy(parameter => (parameter.Name, parameter.In))
+        where parameter.In is not ParameterLocation.Path
+        let name = parameter.Name
+        where name is not null
+        select new CallParameter(name, DeclaredLoads.Maximum(parameter));
 
     private DeclaredAnswer Answer(KeyValuePair<string, IOpenApiResponse> response) => new(
         new AnswerStatus(response.Key),

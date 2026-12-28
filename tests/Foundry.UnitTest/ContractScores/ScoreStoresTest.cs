@@ -157,6 +157,21 @@ public sealed class ScoreStoresTest : IDisposable
     }
 
     [Fact]
+    public async Task A_document_written_before_the_alerts_were_kept_is_read_without_any()
+    {
+        await Store("file").WriteAsync(ScoreHistory.StartedBy(Score("Claims", 26)), Stop);
+        var file = Assert.Single(Directory.GetFiles(folder, "*.json", SearchOption.AllDirectories));
+        var document = System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(file, Stop))!.AsObject();
+        Assert.True(document.Remove("overloads"));
+        await File.WriteAllTextAsync(file, document.ToJsonString(), Stop);
+
+        var advice = (await Store("file").OfAsync(new ApiName("Claims"), Stop))!.Last.Appraisal.Advice;
+
+        Assert.Empty(advice.Overloads);
+        Assert.Single(advice.Improvements);
+    }
+
+    [Fact]
     public async Task A_link_in_the_folder_of_the_scores_is_told_and_hides_no_other()
     {
         await Store("file").WriteAsync(ScoreHistory.StartedBy(Score("Claims", 26)), Stop);

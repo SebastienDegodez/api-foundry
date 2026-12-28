@@ -26,7 +26,8 @@ describe('overloadLines', () => {
   it.each([
     ['a maximum to lower', list('GET /a', 25, 1000, 100), 'load.row.many 25 21', 'load.fix.lower-maximum 1000 100'],
     ['a row of one token', list('GET /a', 1, null, 100), 'load.row.one 1 21', 'load.fix.write-maximum 100'],
-    ['a single row too long', list('GET /a', 12000, null, null), 'load.row.alone 12000', 'load.fix.alone']
+    ['a single row too long', list('GET /a', 12000, null, null), 'load.row.alone 12000', 'load.fix.alone'],
+    ['a single row too long under a maximum', list('GET /a', 12000, 5, null), 'load.row.alone 12000', 'load.fix.aloneBounded']
   ])('tells what to do with %s', (_, operation, weight, fix) => {
     expect(overloadLines(label, [{ correction: 'lower-maximum', count: 1, operations: [operation] }])[0]?.operations).toEqual([{ operation: 'GET /a', weight, fix }]);
   });

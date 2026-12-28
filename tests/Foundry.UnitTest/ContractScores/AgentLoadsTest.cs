@@ -27,7 +27,7 @@ public sealed class AgentLoadsTest
         Assert.Equal(heavy ? new SentBody(1, levels) : null, Sent(Nested(levels)));
 
     [Theory]
-    [InlineData("allOf: [{0}, {1}, {{ required: [f0] }}]", 160)]
+    [InlineData("allOf: [{0}, {1}, {{ required: [f0] }}], properties: {{ own: {{ type: string }} }}", 102)] // The 59 are among the 101.
     [InlineData("oneOf: [{0}, {1}]", 101)]
     [InlineData("anyOf: [{1}, {0}, {{ type: 'null' }}]", 101)]
     [InlineData("type: array, items: {0}", 101)]
@@ -48,6 +48,11 @@ public sealed class AgentLoadsTest
     [InlineData("type: array, items: {0}", "{ name: $top, in: query, schema: { type: integer, maximum: 9 } }", false)]
     [InlineData("type: array, items: {0}", "{ name: Page-Size, in: query, schema: { type: integer, exclusiveMaximum: 9 } }", false)]
     [InlineData("type: array, items: {0}", "{ name: limit, in: query, schema: { type: integer, enum: [10, 20] } }", false)]
+    [InlineData("type: array, items: {0}", "{ name: 'page[limit]', in: query, schema: { description: The rows, allOf: [{ type: integer, maximum: 9 }] } }", false)]
+    [InlineData("type: array, items: {0}", "{ name: take, in: query, schema: { type: integer, maximum: 9 } }", false)]
+    [InlineData("type: array, items: {0}", "{ name: size, in: query, schema: { type: integer, maximum: 9 } }", true)]
+    [InlineData("type: array, items: {0}", "{ name: page, in: query, schema: { type: integer } }, { name: size, in: query, schema: { type: integer, maximum: 9 } }", false)]
+    [InlineData("allOf: [{{ allOf: [{{ type: object, properties: {{ rows: {{ type: array, items: {0} }} }} }}] }}]", "", true)]
     [InlineData("type: object, properties: {{ rows: {{ type: array, items: {0} }}, total: {{ type: integer }} }}", "", true)]
     [InlineData("type: object, properties: {{ rows: {{ type: array, maxItems: 5, items: {0} }} }}", "", false)]
     [InlineData("allOf: [{{ type: object, properties: {{ next: {{ type: string }} }} }}, {{ type: object, properties: {{ rows: {{ type: array, items: {0} }} }} }}]", "", true)]
@@ -56,6 +61,28 @@ public sealed class AgentLoadsTest
     [InlineData("type: object, properties: {{ name: {{ type: string }} }}", "", false)]
     public void A_list_without_a_maximum_is_told(string schema, string parameter, bool told) =>
         Assert.Equal(told ? ["write-maximum"] : [], Corrections(Get("/rows", string.Format(null, schema, Row), parameter)));
+
+    [Fact]
+    public void A_maximum_beyond_any_number_is_a_maximum() =>
+        Assert.Equal(["lower-maximum"], Corrections(Get("/rows", "type: array, items: " + Row, "{ name: limit, in: query, schema: { type: integer, maximum: 1.0e+30 } }")));
+
+    // OpenAPI: a parameter the operation declares again replaces the one of its path.
+    [Theory]
+    [InlineData("maximum: 9", "maximum: 100000", "lower-maximum")]
+    [InlineData("maximum: 9", "minimum: 1", "write-maximum")]
+    [InlineData("maximum: 100000", "maximum: 9", null)]
+    public void The_parameter_of_the_operation_replaces_the_one_of_its_path(string ofPath, string ofOperation, string? told) => Assert.Equal(
+        told is null ? [] : [told],
+        Corrections($"/rows: {{ parameters: [{{ name: limit, in: query, schema: {{ type: integer, {ofPath} }} }}], get: {{ parameters: [{{ name: limit, in: query, schema: {{ type: integer, {ofOperation} }} }}], responses: {{ '200': {{ content: {{ application/json: {{ schema: {{ type: array, items: {Row} }} }} }} }} }} }} }}"));
+
+    // The flat choice has more fields, the other one too many levels: a caller may take either.
+    [Fact]
+    public void What_is_too_deep_is_told_beside_a_flatter_choice()
+    {
+        Assert.Equal(new SentBody(2, 6), Sent($"{{ oneOf: [{Nested(6)}, {ObjectOf(2)}] }}"));
+        Assert.Equal(new SentBody(2, 6), Heavy(
+            $"post: {{ requestBody: {{ content: {{ application/json: {{ schema: {Nested(6)} }}, application/xml: {{ schema: {ObjectOf(2)} }} }} }}, responses: {{ '201': {{}} }} }}").Sent);
+    }
 
     [Fact]
     public void One_resource_and_its_lines_are_not_a_list()
@@ -123,6 +150,7 @@ public sealed class AgentLoadsTest
     [InlineData("type: array, items: {}", "[éééééééééééééé]", 4)] // As it is sent, never escaped.
     [InlineData("type: array, items: {}", "[null]", 1)]
     [InlineData("type: array, items: {}", "[]", 5)] // Nothing to weigh: the schema tells.
+    [InlineData("type: object, properties: { rows: { type: array, example: [{ name: abcdefghij }], items: { type: object, properties: { name: { type: string } } } } }", "{}", 6)]
     [InlineData("type: object, properties: { total: { type: integer }, rows: { type: array, items: { type: object, properties: { name: { type: string } } } } }", "{ total: 1, rows: [{ name: abcdefghij }] }", 6)]
     public void A_row_weighs_what_the_example_shows(string schema, string example, int tokens) =>
         Assert.Equal(tokens, Read(Get("/rows", schema, example: example)).RowTokens);
@@ -153,15 +181,27 @@ public sealed class AgentLoadsTest
         "{ $ref: '#/components/schemas/Node' }",
         $"Node: {{ type: object, properties: {{ next: {{ $ref: '#/components/schemas/Node' }}, all: {ObjectOf(101)} }} }}"));
 
+    // Read from either side, an order and its customer hold one another once.
+    [Fact]
+    public void Two_schemas_that_hold_one_another_weigh_the_same_whichever_is_read_first()
+    {
+        var schemas = $"Order: {{ type: object, properties: {{ customer: {{ $ref: '#/components/schemas/Customer' }}, all: {ObjectOf(60)} }} }}, Customer: {{ type: object, properties: {{ orders: {{ type: array, items: {{ $ref: '#/components/schemas/Order' }} }}, all: {ObjectOf(50)} }} }}";
+        static string Post(string path, string schema) => $"/{path}: {{ post: {{ requestBody: {{ content: {{ application/json: {{ schema: {{ $ref: '#/components/schemas/{schema}' }} }} }} }}, responses: {{ '201': {{}} }} }} }}";
+
+        Assert.Equal([110, 110], Assert.Single(Lines(Post("a", "Order") + ", " + Post("b", "Customer"), schemas)).Where.First.Select(one => one.Load.Sent!.Fields));
+    }
+
     // Each schema holds the next one twice: 2^40 fields, if they were all read.
     [Fact]
     public void A_trapped_contract_is_weighed_in_no_time()
     {
         var schemas = string.Join(", ", Enumerable.Range(0, 40).Select(link =>
             $"a{link}: {{ type: object, properties: {{ l: {{ $ref: '#/components/schemas/a{link + 1}' }}, r: {{ $ref: '#/components/schemas/a{link + 1}' }} }} }}")) + ", a40: { type: string }";
+        var paths = string.Join(", ", Enumerable.Range(0, 100).Select(path =>
+            $"/rows{path}: {{ post: {{ requestBody: {{ content: {{ application/json: {{ schema: {{ type: object, properties: {{ x: {{ $ref: '#/components/schemas/a0' }} }} }} }} }} }}, responses: {{ '201': {{}} }} }} }}"));
         var watch = Stopwatch.StartNew();
 
-        Assert.NotNull(Sent("{ $ref: '#/components/schemas/a0' }", schemas));
+        Assert.Equal(100, Assert.Single(Lines(paths, schemas)).Where.Count);
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), $"It took {watch.Elapsed}.");
     }
 

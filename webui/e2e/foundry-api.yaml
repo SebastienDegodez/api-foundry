@@ -2521,6 +2521,7 @@ paths:
                       "ui.score.load.fields.many": "{0} fields",
                       "ui.score.load.fields.one": "1 field",
                       "ui.score.load.fix.alone": "Remove fields from the row, then write its maximum.",
+                      "ui.score.load.fix.aloneBounded": "Remove fields from the row: a lower maximum is not enough.",
                       "ui.score.load.fix.lower-maximum": "The contract allows {0} rows: lower it, to {1} for instance.",
                       "ui.score.load.fix.write-maximum": "Write a maximum per page, {0} for instance.",
                       "ui.score.load.levels.many": "{0} levels",

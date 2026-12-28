@@ -13,18 +13,24 @@ internal static class AgentLoads
     internal const string WriteMaximum = "write-maximum";
     internal const string LowerMaximum = "lower-maximum";
 
-    internal static IReadOnlyList<Overload> TooHeavy(CallableOperations operations)
-    {
-        var sent = operations.All.Select(operation => (operation.Place, Body: operation.Call().Input.Body)).Where(one => one.Body?.IsTooHeavy() is true)
-            .OrderByDescending(one => one.Body!.Fields).ThenByDescending(one => one.Body!.Levels);
-        var lists = operations.All.Select(operation => (operation.Place, List: operation.ReadsAList())).Where(one => one.List is not null)
-            .OrderByDescending(one => one.List!.Tokens()).ToList();
-        (string Correction, IEnumerable<HeavyOperation> Operations)[] lines =
-        [
-            (LightenSends, sent.Select(one => new HeavyOperation(one.Place.Written(), new OperationLoad(one.Body, null)))),
-            (WriteMaximum, lists.Where(one => one.List!.HasNoMaximum()).Select(one => new HeavyOperation(one.Place.Written(), new OperationLoad(null, one.List)))),
-            (LowerMaximum, lists.Where(one => one.List!.HasTooLongPages()).Select(one => new HeavyOperation(one.Place.Written(), new OperationLoad(null, one.List)))),
-        ];
-        return [.. lines.Select(line => new Overload(line.Correction, HeavyOperations.Of([.. line.Operations]))).Where(line => line.Where.Count > 0)];
-    }
+    internal static IReadOnlyList<Overload> TooHeavy(CallableOperations operations) =>
+    [
+        .. Line(LightenSends, operations.All.SelectMany(HeavySend).OrderByDescending(heavy => heavy.Load.Sent?.Fields).ThenByDescending(heavy => heavy.Load.Sent?.Levels)),
+        .. Line(WriteMaximum, Lists(operations, list => list.HasNoMaximum())),
+        .. Line(LowerMaximum, Lists(operations, list => list.HasTooLongPages())),
+    ];
+
+    private static IEnumerable<HeavyOperation> HeavySend(CallableOperation operation) =>
+        operation.Call().Input.Body is { } body && body.IsTooHeavy() ? [new HeavyOperation(operation.Place.Written(), new OperationLoad(body, null))] : [];
+
+    private static IEnumerable<HeavyOperation> Lists(CallableOperations operations, Func<ReadList, bool> tooHeavy) => operations.All
+        .SelectMany(operation => HeavyList(operation, tooHeavy))
+        .OrderByDescending(heavy => heavy.Load.Read?.Tokens());
+
+    private static IEnumerable<HeavyOperation> HeavyList(CallableOperation operation, Func<ReadList, bool> tooHeavy) =>
+        operation.ReadsAList() is { } list && tooHeavy(list) ? [new HeavyOperation(operation.Place.Written(), new OperationLoad(null, list))] : [];
+
+    /// <summary>The line of a correction; none when no operation needs it.</summary>
+    private static IEnumerable<Overload> Line(string correction, IEnumerable<HeavyOperation> operations) =>
+        HeavyOperations.Of([.. operations]) is { Count: > 0 } where ? [new Overload(correction, where)] : [];
 }

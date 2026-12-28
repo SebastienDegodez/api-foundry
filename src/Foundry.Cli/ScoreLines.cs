@@ -60,7 +60,7 @@ internal sealed class ScoreLines(MessageBundle messages, MessageBundle page)
         { Received: { SuggestedMaximum: { } suggested } list } => page.Text("ui.score.load.row." + (list.RowTokens == 1 ? "one" : "many"), list.RowTokens, list.TooManyRows) + " " + (list.Maximum is { } most
             ? page.Text("ui.score.load.fix.lower-maximum", most, suggested)
             : page.Text("ui.score.load.fix.write-maximum", suggested)),
-        { Received: { } list } => page.Text("ui.score.load.row.alone", list.RowTokens) + " " + page.Text("ui.score.load.fix.alone"),
+        { Received: { } list } => page.Text("ui.score.load.row.alone", list.RowTokens) + " " + page.Text("ui.score.load.fix.alone" + (list.Maximum is null ? string.Empty : "Bounded")),
         _ => string.Empty,
     };
 

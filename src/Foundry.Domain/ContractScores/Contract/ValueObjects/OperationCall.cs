@@ -39,13 +39,20 @@ public sealed record OperationCall(OperationRoute Route, OperationInput Input)
 public sealed record OperationInput(SentBody? Body, IReadOnlyList<CallParameter> Parameters)
 {
     /// <summary>The usual names of the number of rows of a page.</summary>
-    private static readonly string[] Sizes = ["pagesize", "perpage", "limit", "top", "size", "maxresults", "first", "count"];
+    private static readonly string[] Sizes = ["pagesize", "maxpagesize", "perpage", "itemsperpage", "limit", "pagelimit", "top", "take", "maxresults"];
+
+    /// <summary>Those that may as well filter: a size of shoe. They tell the one of a page only beside what moves in the list.</summary>
+    private static readonly string[] MaybeSizes = ["size", "count", "first"];
+
+    private static readonly string[] Moves = ["page", "pagenumber", "pagetoken", "cursor", "after", "offset", "skip"];
 
     /// <summary>Whether it has a parameter of one of these names, whatever its case and its punctuation (<c>page_size</c>, <c>$top</c>).</summary>
     internal bool HasOneOf(params IEnumerable<string> names) => Parameters.Select(parameter => parameter.Bare()).Intersect(names).Any();
 
     /// <summary>How many rows a page of a list holds at most, what holds them having this maximum: the smallest the contract writes, none when it writes none.</summary>
-    internal int? MostRows(int? held) => Parameters.Where(parameter => Sizes.Contains(parameter.Bare())).Select(parameter => parameter.Maximum).Append(held).Min();
+    internal int? MostRows(int? held) => Parameters.Where(TellsTheSize).Select(parameter => parameter.Maximum).Append(held).Min();
+
+    private bool TellsTheSize(CallParameter parameter) => Sizes.Contains(parameter.Bare()) || (MaybeSizes.Contains(parameter.Bare()) && HasOneOf(Moves));
 }
 
 /// <summary>A parameter of an operation: its name, and the largest number it takes, none when the contract writes none.</summary>

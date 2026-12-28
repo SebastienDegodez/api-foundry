@@ -21,16 +21,16 @@ public sealed record RowsHolder(bool IsAnObject, int? Maximum);
 public sealed record ReadList(int RowTokens, int? Maximum)
 {
     /// <summary>The tokens of an answer beyond which the study of the grid measured that agents answer worse.</summary>
-    public const int PageTokens = 10_000;
+    private const int PageTokens = 10_000;
 
     /// <summary>The usual sizes of a page, the largest first.</summary>
-    private static readonly int[] UsualSizes = [100, 50, 20, 10, 5, 2, 1];
+    private static readonly int?[] UsualSizes = [100, 50, 20, 10, 5, 2, 1];
 
     /// <summary>The first number of rows that weighs too much.</summary>
     public int TooManyRows() => (PageTokens / RowTokens) + 1;
 
     /// <summary>The largest usual size of a page that does not weigh too much; none when a single row does.</summary>
-    public int? SuggestedMaximum() => UsualSizes.Where(size => size < TooManyRows()).Select(size => (int?)size).FirstOrDefault();
+    public int? SuggestedMaximum() => UsualSizes.FirstOrDefault(size => size < TooManyRows());
 
     /// <summary>Whether nothing tells how many rows a page holds.</summary>
     internal bool HasNoMaximum() => Maximum is null;

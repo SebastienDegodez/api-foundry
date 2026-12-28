@@ -98,7 +98,8 @@ public sealed class ScoreCommandTests
     {
         const string List = "{ get: { responses: { '200': { content: { application/json: { schema: { type: array, items: ROW } } } } } } }";
         var paths = Enumerable.Range(0, 6).Select(path => $"  /n{path}: " + List.Replace("ROW", "{ type: integer }", StringComparison.Ordinal))
-            .Append("  /long: " + List.Replace("ROW", "{ type: string, example: " + new string('a', 40_000) + " }", StringComparison.Ordinal));
+            .Append("  /long: " + List.Replace("ROW", "{ type: string, example: " + new string('a', 40_000) + " }", StringComparison.Ordinal))
+            .Append("  /bounded: " + List.Replace("array, items: ROW", "array, maxItems: 5, items: { type: string, example: " + new string('a', 40_000) + " }", StringComparison.Ordinal));
         var folder = Directory.CreateTempSubdirectory("foundry-score-");
         try
         {
@@ -108,7 +109,8 @@ public sealed class ScoreCommandTests
 
             Assert.Contains("GET /long\n      About 10,001 tokens per row: a single one exceeds 10,000 tokens. Remove fields from the row, then write its maximum.\n", run.Output, StringComparison.Ordinal);
             Assert.Contains("GET /n0\n      About 1 token per row: 10,001 rows exceed 10,000 tokens. Write a maximum per page, 100 for instance.\n", run.Output, StringComparison.Ordinal);
-            Assert.EndsWith("    and 2 more\n", run.Output, StringComparison.Ordinal);
+            Assert.Contains("GET /bounded\n      About 10,001 tokens per row: a single one exceeds 10,000 tokens. Remove fields from the row: a lower maximum is not enough.\n", run.Output, StringComparison.Ordinal);
+            Assert.Contains("    and 2 more\n", run.Output, StringComparison.Ordinal);
         }
         finally
         {

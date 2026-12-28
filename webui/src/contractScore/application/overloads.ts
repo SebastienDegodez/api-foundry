@@ -40,7 +40,7 @@ function heavyLine(label: Label, { operation, sent, received }: HeavyOperation):
 
 function listLine(label: Label, { rowTokens, tooManyRows, maximum, suggestedMaximum }: ReceivedList): Omit<HeavyLine, 'operation'> {
   if (suggestedMaximum === null) {
-    return { weight: label(`${LOAD}.row.alone`, rowTokens), fix: label(`${LOAD}.fix.alone`) };
+    return { weight: label(`${LOAD}.row.alone`, rowTokens), fix: label(`${LOAD}.fix.${maximum === null ? 'alone' : 'aloneBounded'}`) };
   }
   return {
     weight: label(`${LOAD}.row.${rowTokens === 1 ? 'one' : 'many'}`, rowTokens, tooManyRows),
