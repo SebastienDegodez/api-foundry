@@ -35,8 +35,9 @@ echo "Stryker.NET $(cd "$root" && dotnet tool list --local | awk '$1 == "dotnet-
 
 # list_tests <file>: the tests of Foundry.UnitTest, as JSON, from its folder.
 list_tests() {
+  local file="$1"
   dotnet build --configuration Release --verbosity quiet
-  ./bin/Release/net10.0/Foundry.UnitTest -list full/json -preEnumerateTheories > "$1"
+  ./bin/Release/net10.0/Foundry.UnitTest -list full/json -preEnumerateTheories > "$file"
 }
 
 case "$mode" in
