@@ -1,0 +1,6 @@
+/* A guide shown as written: its long lines folded, as its code is when it is laid out. */
+.guide-as-written {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

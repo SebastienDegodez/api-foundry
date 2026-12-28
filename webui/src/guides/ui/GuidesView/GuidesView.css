@@ -1,0 +1,73 @@
+/* The tab « Guides »: the titles on the left in the colours of the menu of the operations, the guide opened as a text to read,
+   on the page itself, no wider than a comfortable line. */
+@scope (#guides) {
+  .left-out {
+    max-width: 70ch;
+    margin-bottom: 1.5em;
+    padding: 0.9em 1.2em;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--soft);
+  }
+  .left-out h3 {
+    margin: 0;
+    font-size: 1em;
+  }
+  .left-out p {
+    margin: 0.4em 0 0;
+    overflow-wrap: anywhere;
+  }
+  .listed {
+    display: grid;
+    grid-template-columns: minmax(12em, 17em) minmax(0, 1fr);
+    gap: 1.5em 2.5em;
+    align-items: start;
+  }
+  nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  nav button {
+    width: 100%;
+    padding: 0.5em 0.6em;
+    font: inherit;
+    text-align: left;
+    color: var(--ink);
+    background: none;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  nav button:hover {
+    background: var(--soft);
+  }
+  nav button[aria-current='page'] {
+    font-weight: 600;
+    color: var(--primary);
+    background: var(--selected);
+  }
+  article {
+    max-width: 70ch;
+    min-width: 0;
+  }
+  .origin,
+  .reading {
+    margin: 0 0 1.5em;
+    color: var(--muted);
+  }
+  .origin {
+    padding-bottom: 0.9em;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.93em;
+  }
+  .changed {
+    white-space: nowrap;
+  }
+  @media (max-width: 900px) {
+    .listed {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

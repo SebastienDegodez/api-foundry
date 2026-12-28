@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Foundry.Application.ClientGeneration;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
@@ -16,7 +15,7 @@ namespace Foundry.Infrastructure.AzureDevOps;
 /// repository the identity does not see or may not read is read as none; a token Azure DevOps refuses as a whole says nothing of a repository:
 /// it is <see cref="SdkRepositoryForgeUnavailableException"/>, as no answer is.
 /// </summary>
-internal sealed partial class AzureDevOpsSdkContracts(AzureDevOpsApi api) : ISdkContractForge
+internal sealed class AzureDevOpsSdkContracts(AzureDevOpsApi api) : ISdkContractForge
 {
     /// <summary>The parameters of the pipeline that name the contract to regenerate from.</summary>
     public const string RepositoryParameter = "contractRepository";
@@ -26,11 +25,9 @@ internal sealed partial class AzureDevOpsSdkContracts(AzureDevOpsApi api) : ISdk
     /// <summary>The commits looked at for the version Microcks imported: a contract that changed more since is found at the next one.</summary>
     private const string Recent = "10";
 
-    private const string Tags = "refs/tags/";
-
     public Task<IReadOnlyList<ContractCommit>> CommitsOfAsync(ContractSource source, string? revision, CancellationToken cancellationToken) => ReadAsync<IReadOnlyList<ContractCommit>>(async () =>
     {
-        var listed = await api.GetAsync(PathOf(source.Repository) + "/commits?searchCriteria.itemPath=" + ItemOf(source) + On(revision) + "&searchCriteria.$top=" + Recent, cancellationToken).ConfigureAwait(false);
+        var listed = await api.GetAsync(PathOf(source.Repository) + "/commits?searchCriteria.itemPath=" + ItemOf(source) + AzureDevOpsRevision.On("searchCriteria.itemVersion", revision) + "&searchCriteria.$top=" + Recent, cancellationToken).ConfigureAwait(false);
         return Held(listed) ? [.. listed.SucceededBody().Path("value").Elements().Select(commit => new ContractCommit(commit.Path("commitId").AsText()))] : [];
     });
 
@@ -88,24 +85,6 @@ internal sealed partial class AzureDevOpsSdkContracts(AzureDevOpsApi api) : ISdk
 
     private static string ItemOf(ContractSource source) => Uri.EscapeDataString("/" + source.Path.Value);
 
-    /// <summary>The tag, the commit or the branch the commits are read on; the default branch when none is named.</summary>
-    private static string On(string? revision)
-    {
-        if (revision is null)
-        {
-            return string.Empty;
-        }
-
-        if (revision.StartsWith(Tags, StringComparison.Ordinal))
-        {
-            return VersionOf("tag", revision[Tags.Length..]);
-        }
-
-        return VersionOf(Commit().IsMatch(revision) ? "commit" : "branch", revision);
-    }
-
-    private static string VersionOf(string kind, string name) => "&searchCriteria.itemVersion.versionType=" + kind + "&searchCriteria.itemVersion.version=" + Uri.EscapeDataString(name);
-
     /// <summary>Whether there is something to read: not when Azure DevOps finds no such repository, file, branch or commit (400, 404), nor when the identity may not read the code (403).</summary>
     private static bool Held(AzureDevOpsAnswer answer) => !answer.Is(400) && !answer.Is(403) && !answer.Is(404);
 
@@ -120,7 +99,4 @@ internal sealed partial class AzureDevOpsSdkContracts(AzureDevOpsApi api) : ISdk
             throw new SdkRepositoryForgeUnavailableException(Forge.AzureDevOps, unreadable);
         }
     }
-
-    [GeneratedRegex(@"^[0-9a-f]{40}\z")]
-    private static partial Regex Commit();
 }

@@ -45,13 +45,16 @@ internal sealed class AzureDevOpsApi
     public Task<AzureDevOpsAnswer> PatchAsync(string path, JsonNode body, CancellationToken cancellation) =>
         SendAsync(HttpMethod.Patch, path, body, cancellation);
 
-    /// <summary>The very bytes of a file (<c>Accept: application/octet-stream</c>), with an answer that tells how the read went and has no body.</summary>
-    public async Task<(AzureDevOpsAnswer Answer, byte[] Bytes)> GetBytesAsync(string path, CancellationToken cancellation)
+    /// <summary>The very bytes of a file, whole.</summary>
+    public Task<(AzureDevOpsAnswer Answer, byte[] Bytes)> GetBytesAsync(string path, CancellationToken cancellation) => GetBytesAsync(path, long.MaxValue, cancellation);
+
+    /// <summary>The very bytes of a file (<c>Accept: application/octet-stream</c>), its first <paramref name="most"/> when it is longer, with an answer that tells how the read went and has no body.</summary>
+    public async Task<(AzureDevOpsAnswer Answer, byte[] Bytes)> GetBytesAsync(string path, long most, CancellationToken cancellation)
     {
         using var request = Request(HttpMethod.Get, path, null, "application/octet-stream");
         try
         {
-            var (status, bytes) = await http.SendForBytesAsync(request, cancellation).ConfigureAwait(false);
+            var (status, bytes) = await http.SendForBytesAsync(request, most, cancellation).ConfigureAwait(false);
             return (new AzureDevOpsAnswer(status, JsonTree.Missing), bytes);
         }
         catch (Exception unreachable) when (ForgeHttp.Unanswered(unreachable) && !cancellation.IsCancellationRequested)

@@ -297,6 +297,7 @@ internal static class Refusals
         PreviewDigestMissingException => (400, PreviewDigestMissingException.Reason, []),
 
         // The catalogue: the page of an API and of one of its operations (FR-103).
+        ApiGuideNotFoundException refusal => (404, ApiGuideNotFoundException.Reason, [refusal.Api.Value, refusal.Guide]),
         ApiNotInCatalogueException refusal => (404, ApiNotInCatalogueException.Reason, [refusal.Api.Value]),
         VersionNotKnownException refusal => (404, VersionNotKnownException.Reason, [refusal.Api.Value, refusal.Asked, .. refusal.Known]),
         OperationNotFoundException refusal => (404, OperationNotFoundException.Reason, [refusal.Api.Value, refusal.Operation, .. refusal.Known]),
