@@ -63,21 +63,15 @@ public sealed partial record ContractOperation(OperationKey Operation, Operation
 
     /// <summary>
     /// The example of a designed value of one field, labelled and named after it, the value traced to the label's
-    /// technique, its other values resolved in the order of PRD §9; none when the operation declares no response for it.
+    /// technique, its other values resolved in the order of PRD §9; none when the operation declares no response for it, nor
+    /// when an earlier example already sends the same request.
     /// </summary>
-    internal Example? ExampleWith(ExampleLabel label, NamedField field, DesignedValue value, ValueResolution resolution) =>
-        new ExampleContext(Operation, resolution).Designed(With(label, field, value));
-
-    /// <summary>The same example, when no earlier example of the operation sends the same request: that one would stand for the value already.</summary>
-    internal Example? RepresentativeWith(ExampleLabel label, NamedField field, DesignedValue value, ValueResolution resolution) =>
-        new ExampleContext(Operation, resolution).DesignedApart(With(label, field, value));
-
-    private Func<ExampleValues, Example?> With(ExampleLabel label, NamedField field, DesignedValue value)
+    internal Example? ExampleWith(ExampleLabel label, NamedField field, DesignedValue value, ValueResolution resolution)
     {
         ExampleKey key = new(Operation, ExampleName.Of(label, field.Name, value.CaseName));
-        return values => Specification.ExchangeWith(field.Field, value, value.SetBy(label), values) is { } exchange
+        return new ExampleContext(Operation, resolution).DesignedApart(values => Specification.ExchangeWith(field.Field, value, value.SetBy(label), values) is { } exchange
             ? new Example(key, label, exchange, values.Traces())
-            : null;
+            : null);
     }
 
     /// <summary>
@@ -133,8 +127,6 @@ public sealed partial record ContractOperation(OperationKey Operation, Operation
 
     internal CoverageGap Gap(ExampleLabel label, RequestField field, GapReason reason) =>
         new(Operation, field.Path.Text(), label, reason);
-
-    internal bool DeclaresValidationError() => Specification.DeclaresValidationError();
 
     internal ValueList<RequestField> Fields() => Specification.Fields();
 

@@ -89,6 +89,15 @@ set -e
   || { echo "Unexpected document of foundry call --json (exit code $code): $document"; exit 1; }
 echo "Native foundry call: JSON document written"
 
+# foundry call --schema (P5.3) has its own generated serializer.
+set +e
+document="$(LC_ALL= LANG=en_US.UTF-8 "$cli" call acme-payments refunds.create --schema --foundry-url http://127.0.0.1:9 2>&1)"
+code=$?
+set -e
+[[ "$code" -eq 3 && "$document" == '{"schemaVersion":1,"outcome":"unavailable","api":"acme-payments","operation":"refunds.create","version":null,'*'"refusal":{"reason":"FoundryUnreachable",'* ]] \
+  || { echo "Unexpected document of foundry call --schema (exit code $code): $document"; exit 1; }
+echo "Native foundry call --schema: JSON document written"
+
 # foundry apis --json and foundry call <api> --json (FR-501) have their own generated serializers.
 set +e
 document="$(LC_ALL= LANG=en_US.UTF-8 "$cli" apis --mine --json --foundry-url http://127.0.0.1:9 2>&1)"

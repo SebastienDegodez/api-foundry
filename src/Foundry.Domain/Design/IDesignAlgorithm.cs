@@ -11,10 +11,4 @@ public interface IDesignAlgorithm
     AlgorithmReference Reference { get; }
 
     IReadOnlyList<DesignedValue> Values(SchemaSpecification field);
-
-    /// <summary>
-    /// Whether the value is only one among those that would do as well, so that an example already sending the same request
-    /// covers it; no by default: a boundary is a value of its own.
-    /// </summary>
-    bool StandsForItsPartition(DesignedValue value) => false;
 }

@@ -127,3 +127,27 @@ Feature: Rendre atteignable chaque exemple généré dans le mock Microcks
     Given le fichier « apis/contract-quotes/contract-quotes.metadata.yaml » de Karim fixe à la main le dispatcher de « GET /contracts/{contractId} », « GET /holders/{holderId} », « POST /contracts/quotes » et « GET /contracts »
     When le pipeline de Karim lance la génération et la fusionne dans « apis/contract-quotes/contract-quotes.examples.yaml »
     Then la fusion n'a aucun dispatcher nouveau à écrire dans « apis/contract-quotes/contract-quotes.metadata.yaml »
+
+  @AC-05 @edge-case
+  Scenario Outline: S14_L'exemple nominal de Karim ne prend pas une valeur limite
+    Given le contrat de Karim déclare quarante listes dont le paramètre « size » va de <minimum> à <maximum>, sans exemple
+    When le pipeline de Karim lance la génération
+    Then le rapport ne signale aucun exemple qu'aucune requête n'atteint
+    And chaque liste a les exemples « nominal », « boundary.values size <minimum> » et « boundary.values size <maximum> »
+
+    Examples:
+      | minimum | maximum |
+      | 1       | 30      |
+      | 1       | 3       |
+
+  @AC-05 @edge-case
+  Scenario Outline: S15_Karim n'obtient pas deux fois l'exemple d'une plage trop petite pour les distinguer
+    Given le contrat de Karim déclare quarante listes dont le paramètre « size » va de <minimum> à <maximum>, sans exemple
+    When le pipeline de Karim lance la génération
+    Then le rapport ne signale aucun exemple qu'aucune requête n'atteint
+    And chaque liste a <exemples> exemples, un par valeur de « size »
+
+    Examples:
+      | minimum | maximum | exemples |
+      | 1       | 2       | 2        |
+      | 1       | 1       | 1        |

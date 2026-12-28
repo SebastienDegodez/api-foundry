@@ -3,7 +3,7 @@
 // API is in memory, but for the merge into the API's APIMetadata file (PlanMetadataMerge, the query the CLI sends after the
 // export with --merge-into), whose folder is a temporary one read by the real adapters. The CLI integration tests print the
 // reports, the one for a machine included, and write the files; MicrocksDispatchersTests calls the mock.
-// Scenario names start with their number (S1_…S13_).
+// Scenario names start with their number (S1_…S15_).
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 using Foundry.Application.Design;
@@ -80,6 +80,25 @@ public sealed partial class PipelineDispatchersSteps : IDisposable
         var directory = Directory.CreateDirectory(InRepository(folder)).FullName;
         Assert.Empty(Directory.GetFiles(directory, "*.metadata.yaml"));
     }
+
+    // S14_L'exemple nominal de Karim ne prend pas une valeur limite: forty draws, so that some fall on a bound
+    [Given(@"^le contrat de Karim déclare quarante listes dont le paramètre « size » va de (\d+) à (\d+), sans exemple$")]
+    public void TheContractDeclaresLists(string minimum, string maximum) =>
+        contract = "openapi: 3.0.3\ninfo: {title: Lists, version: \"1.0\"}\npaths:\n" + string.Concat(Enumerable.Range(1, 40).Select(number => $$"""
+              /list-{{number}}:
+                get:
+                  parameters:
+                    - name: size
+                      in: query
+                      schema: {type: integer, minimum: {{minimum}}, maximum: {{maximum}} }
+                  responses:
+                    "200":
+                      description: ok
+                      content:
+                        application/json:
+                          schema: {type: string, example: ok}
+
+            """));
 
     [When("le pipeline de Karim lance la génération")]
     public async Task KarimsPipelineRunsTheGeneration() => generated = await GenerateAsync(metadataFolder);
@@ -174,6 +193,15 @@ public sealed partial class PipelineDispatchersSteps : IDisposable
         Assert.Empty(generated.Dispatchers.Unreachable);
     }
 
+    [Then(@"^chaque liste a les exemples « ([^»]+) », « ([^»]+) » et « ([^»]+) »$")]
+    public void EachListHasTheExamples(string first, string second, string third) =>
+        Assert.All(ExamplesByList(), examples => Assert.Equal([first, second, third], examples));
+
+    // S15_Karim n'obtient pas deux fois l'exemple d'une plage trop petite pour les distinguer
+    [Then(@"^chaque liste a (\d+) exemples, un par valeur de « size »$")]
+    public void EachListHasOneExamplePerValue(int count) =>
+        Assert.All(ExamplesByList(), examples => Assert.Equal(count, examples.Count));
+
     // S6_Le rapport de Karim donne en clair la règle déduite
     [Then(@"^le rapport donne la règle déduite de « ([^»]+) », à relire :$")]
     public void TheReportDescribesTheRule(string operation, string rule) =>
@@ -244,6 +272,14 @@ public sealed partial class PipelineDispatchersSteps : IDisposable
             .GenerateAsync(
                 new GenerateExamplesQuery("proposal-dispatchers", TeamSpace, new ContractDocument("contract-quotes.yaml", contract), techniques),
                 TestContext.Current.CancellationToken);
+    }
+
+    private List<List<string>> ExamplesByList()
+    {
+        Assert.NotNull(generated);
+        var lists = generated.Draft.Items.GroupBy(item => item.Operation.Value, item => item.ItemName).Select(items => items.ToList()).ToList();
+        Assert.Equal(40, lists.Count);
+        return lists;
     }
 
     private string InRepository(string path) => Path.Combine(repository, path);

@@ -234,6 +234,28 @@ public sealed class FormatGeneratorsTests
         }
     }
 
+    [Theory]
+    [InlineData("integer", "1", false, "3", false, new[] { "2" })]
+    [InlineData("integer", "0", true, "4", true, new[] { "2" })]
+    [InlineData("integer", "1", false, null, false, new string[0])]
+    [InlineData("integer", null, false, "9", false, new string[0])]
+    [InlineData("integer", "1", false, "2", false, new[] { "1", "2" })]
+    [InlineData("integer", "7", false, "7", false, new[] { "7" })]
+    public void ANumberIsNoBoundaryValueWhenItsRangeHoldsAnother(string type, string? minimum, bool exclusiveMinimum, string? maximum, bool exclusiveMaximum, string[] drawn)
+    {
+        var range = new NumericRange(Bound(minimum, exclusiveMinimum), Bound(maximum, exclusiveMaximum));
+        var values = Enumerable.Range(0, Seeds).Select(seed => Generate(SeedOf(seed), ValueLanguage.French, "size", Number(type, range))!.Value).ToHashSet();
+
+        if (drawn.Length > 0)
+        {
+            Assert.Equal(drawn, values.Select(value => value.Json).Order(StringComparer.Ordinal));
+        }
+        else
+        {
+            Assert.DoesNotContain(values, value => range.BoundaryValues().Any(boundary => boundary.Value().Equals(value)));
+        }
+    }
+
     [Fact]
     public void ANumberWithoutBoundsSpansOneHundredStepsFromOne()
     {

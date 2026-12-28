@@ -28,7 +28,7 @@ describe('useCliViewModel', () => {
     expect(result.current.operations).toEqual(['refunds.create', 'refunds.list']);
 
     act(() => result.current.copy());
-    await waitFor(() => expect(result.current.copied).toBe(true));
+    await waitFor(() => expect(result.current.copied).toBe('call'));
     expect(copyText).toHaveBeenCalledWith('foundry call acme-payments refunds.create --paymentId pay_31Fz9c --amount 4990 --currency EUR');
   });
 
@@ -36,16 +36,30 @@ describe('useCliViewModel', () => {
     const { result, copyText } = setup();
     await waitFor(() => expect(result.current.call).toHaveProperty('command'));
     act(() => result.current.copy());
-    await waitFor(() => expect(result.current.copied).toBe(true));
+    await waitFor(() => expect(result.current.copied).toBe('call'));
 
     act(() => result.current.chooseOperation('refunds.list'));
     await waitFor(() => expect(result.current.call).toBeNull());
-    expect(result.current.copied).toBe(false);
+    expect(result.current.copied).toBeNull();
     act(() => result.current.copy());
     expect(copyText).toHaveBeenCalledOnce();
 
     act(() => result.current.chooseApi('acme-loyalty'));
     await waitFor(() => expect(result.current.call).toHaveProperty('command', 'foundry call acme-loyalty refunds.create --paymentId pay_31Fz9c --amount 4990 --currency EUR'));
+  });
+
+  it('copies the command that describes the operation, with or without an example, and says which one was copied (AC-05)', async () => {
+    const { result, copyText } = setup();
+    expect(result.current.schema).toBeNull();
+    act(() => result.current.copySchema());
+    expect(copyText).not.toHaveBeenCalled();
+    await waitFor(() => expect(result.current.schema).toBe('foundry call acme-payments refunds.create --schema'));
+
+    act(() => result.current.chooseOperation('refunds.list'));
+    await waitFor(() => expect(result.current.call).toBeNull());
+    act(() => result.current.copySchema());
+    await waitFor(() => expect(result.current.copied).toBe('schema'));
+    expect(copyText).toHaveBeenCalledExactlyOnceWith('foundry call acme-payments refunds.list --schema');
   });
 
   it('drops the page of an API left for another one', async () => {

@@ -10,14 +10,17 @@ internal sealed record ExampleContext(OperationKey Operation, ValueResolution Re
     /// its own when an earlier example of the operation sends the same request, so that the mock tells them apart (PRD §5).
     /// Each identifier the team gives that still names the resource of another example is noted <c>SharedIdentifier</c>.
     /// </summary>
-    internal Example? Designed(Func<ExampleValues, Example?> design) =>
-        Attempted(design) is { } attempt ? Noted(attempt.Example, attempt.Distinct) : null;
+    internal Example? Designed(Func<ExampleValues, Example?> design) => Sent(design)?.Example;
 
-    /// <summary>The same example, only when the mock tells it apart: none when an earlier example of the operation still sends its request.</summary>
+    /// <summary>
+    /// The same example, for a technique that varies one value; none when an earlier example of the operation still sends the
+    /// same request: the mock would never serve it.
+    /// </summary>
     internal Example? DesignedApart(Func<ExampleValues, Example?> design) =>
-        Attempted(design) is { Distinct: true } attempt ? Noted(attempt.Example, distinct: true) : null;
+        Sent(design) is { Distinct: true } sent ? sent.Example : null;
 
-    private (Example Example, bool Distinct)? Attempted(Func<ExampleValues, Example?> design)
+    /// <summary>The example, its request kept, and whether no earlier example of the operation sends the same one.</summary>
+    private (Example Example, bool Distinct)? Sent(Func<ExampleValues, Example?> design)
     {
         if (design(new ExampleValues(Operation, Resolution)) is not { } example)
         {
@@ -26,11 +29,12 @@ internal sealed record ExampleContext(OperationKey Operation, ValueResolution Re
 
         if (Resolution.Send(Operation, example.Request()))
         {
-            return (example, true);
+            return (Noted(example, distinct: true), true);
         }
 
         var alone = design(new ExampleValues(Operation, Resolution.Alone())) ?? example;
-        return (alone, Resolution.Send(Operation, alone.Request()));
+        var distinct = Resolution.Send(Operation, alone.Request());
+        return (Noted(alone, distinct), distinct);
     }
 
     private Example Noted(Example example, bool distinct) =>

@@ -51,6 +51,9 @@ public sealed class CallableFields
         return [.. Settable().Select(field => new OperationArgument(field.Spot, IsAwaited(field, nothing)))];
     }
 
+    /// <summary>Whether the field is an array of plain values, typed once per item.</summary>
+    internal bool IsRepeated(CallableSpot spot) => named.Any(field => field.Spot == spot && field.Rule.Type.Kind.IsListOfPlainValues());
+
     /// <summary>The values given to the fields of this place, in the order of the contract.</summary>
     internal ValueList<CallMember> Filled(CallPlace place, CallArguments arguments) =>
         [.. named.Where(field => field.Spot.Place == place).SelectMany(field => field.Filled(arguments.TextsOf(field.Spot.Name)))];

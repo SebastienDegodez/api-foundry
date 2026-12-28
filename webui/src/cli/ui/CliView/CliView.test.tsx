@@ -13,7 +13,7 @@ const viewModel = (overrides: Partial<CliViewModel> = {}): CliViewModel => ({
   apis: ['acme-payments', 'acme-loyalty'], chosenApi: 'acme-payments', chooseApi: vi.fn(),
   operations: ['refunds.create', 'refunds.list'], chosenOperation: 'refunds.create', chooseOperation: vi.fn(),
   call: { command: 'foundry call acme-payments refunds.create pay_1', answer: '201 id rf_1 (mock)' },
-  copied: false, copy: vi.fn(),
+  schema: 'foundry call acme-payments refunds.create --schema', copied: null, copy: vi.fn(), copySchema: vi.fn(),
   benefits: [{ name: 'Mock', value: 'the one target' }],
   outputs: [{ name: '--json', value: 'one document' }], exitCodes: [{ name: '2', value: 'declared error' }], origins: [{ name: 'Contracts', value: '2 APIs' }], onAgents: vi.fn(), onTokens: vi.fn(),
   ...overrides
@@ -55,6 +55,20 @@ describe('CliView', () => {
     expect(origin.getAllByRole('definition').at(-1)?.textContent).toContain(announced);
   });
 
+  it('shows the command that describes the operation, even without an example, and says it is copied (AC-05)', () => {
+    const vm = viewModel({ call: null, copied: 'schema' });
+    const { rerender } = render(<CliView viewModel={vm} />);
+
+    const schema = within(screen.getByRole('region', { name: '[ui.cli.schema]' }));
+    expect(schema.getByText('foundry call acme-payments refunds.create --schema')).toBeTruthy();
+    fireEvent.click(schema.getByRole('button', { name: '[ui.cli.schema.copy]' }));
+    expect(vm.copySchema).toHaveBeenCalledOnce();
+    expect(schema.getByRole('status').textContent).toBe('[ui.cli.schema.copied]');
+
+    rerender(<CliView viewModel={viewModel({ schema: null })} />);
+    expect(screen.queryByRole('region', { name: '[ui.cli.schema]' })).toBeNull();
+  });
+
   it('chooses another API and another operation', () => {
     const vm = viewModel();
     render(<CliView viewModel={vm} />);
@@ -66,8 +80,8 @@ describe('CliView', () => {
   });
 
   it('says the command is copied; says it is loading or has no example, without anything to copy', () => {
-    const { rerender } = render(<CliView viewModel={viewModel({ copied: true })} />);
-    expect(screen.getByRole('status').textContent).toBe('[ui.cli.copied]');
+    const { rerender } = render(<CliView viewModel={viewModel({ copied: 'call' })} />);
+    expect(screen.getAllByRole('status').map(status => status.textContent)).toEqual(['[ui.cli.copied]', '']);
 
     rerender(<CliView viewModel={viewModel({ call: 'loading', chosenOperation: null })} />);
     expect(within(terminal('[ui.cli.terminal]')).getByText('[ui.cli.loading]')).toBeTruthy();
