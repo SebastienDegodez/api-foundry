@@ -64,7 +64,7 @@ public sealed partial class PathPatternsSteps
             contracts,
             new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())),
             observedExchanges,
-            decisions));
+            decisions), Contributor.OfTheTeam);
     }
 
     [Given(@"^Order API 1\.3, avec « GET /orders/\{orderId\} », importée dans Microcks$")]

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.IntegrationTest.Api;
 using Foundry.IntegrationTest.Cli;
@@ -25,14 +26,17 @@ internal sealed partial class SdkRegenerationRun : SdkRepositoryRuns, IAsyncDisp
     private string State => Path.Combine(folder.FullName, "forge");
 
     /// <summary>The SDK repository initialised on acme-payments 2.3.0, which has no refunds.list yet.</summary>
-    public static async Task<SdkRegenerationRun> InitialisedAsync()
+    public static Task<SdkRegenerationRun> InitialisedAsync() => InitialisedAsync(ClientLanguage.CSharp);
+
+    /// <summary>The same, in this language.</summary>
+    public static async Task<SdkRegenerationRun> InitialisedAsync(ClientLanguage language)
     {
         var port = FreePort();
         var address = "http://127.0.0.1:" + port.ToString(CultureInfo.InvariantCulture);
         var forge = await EnterpriseServer.StartAsync(Token);
-        var foundry = await new SdkContractHost(forge, address).SeededAsync(Token);
+        var foundry = await new SdkContractHost(forge, address) { Language = language }.SeededAsync(Token);
         foundry.Listening(port);
-        var run = new SdkRegenerationRun(forge, foundry, address);
+        var run = new SdkRegenerationRun(forge, foundry, address) { Project = SdkProject.Of(new SdkTarget(new ApiName("acme-payments"), language)) };
         Directory.CreateDirectory(run.State);
         await run.InitialiseAsync(new RepositoryName(Forge.GitHub, EnterpriseServer.SdkRepository), new Uri(forge.Address));
         await run.WriteToolAsync("gh", await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "ClientGeneration", "forge-gh.py"), Token));

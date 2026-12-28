@@ -228,7 +228,7 @@ public sealed class SpaceRepositoriesSteps : IDisposable
     public async Task TeamFolderFails(string space)
     {
         var files = new FileSystemTeamFolder(folders);
-        await Assert.ThrowsAsync<TeamRepositoriesUnreadableException>(() => new RetrieveTeamFolderUseCase(files, files, new TeamRepositoryReads(files, Journal()))
+        await Assert.ThrowsAsync<TeamRepositoriesUnreadableException>(() => new RetrieveTeamFolderUseCase(files, files, new TeamRepositoryReads(files, Journal()), Contributor.OfTheTeam)
             .HandleAsync(new RetrieveTeamFolderQuery(new TeamSpaceId(space)), Token));
     }
 
@@ -278,7 +278,7 @@ public sealed class SpaceRepositoriesSteps : IDisposable
     private async Task<string> ListedTextAsync(string space) => string.Join(", ",
         (await ListAsync(Nadia(), space)).Repositories.Select(one => one.Configured ? $"{one.Repository} · {French.Text("ui.admin.spaces.repositories.configured")}" : one.Repository));
 
-    private Task<FoundContractsViewModel> FindAsync(string space, string repository) => new FindRepositoryContractsUseCase(new OneContract(), Journal())
+    private Task<FoundContractsViewModel> FindAsync(string space, string repository) => new FindRepositoryContractsUseCase(new OneContract(), Journal(), Contributor.OfTheTeam)
         .FindAsync(new FindRepositoryContractsQuery(new TeamSpaceId(space), RepositoryBranch.Of(Forge.GitHub, repository, "main"), new ContractFilePattern("**/*.yaml")), Token).AsTask();
 
     private ValueTask<KnownTeamNames?> NamesAsync() => new TeamSpaceNames(new FileSystemTeamNames(folders), Journal()).KnownAsync(Token);

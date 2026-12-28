@@ -106,8 +106,8 @@ public sealed class DotnetSdkTemplateTests
     public void A_Foundry_without_a_public_address_leaves_it_to_the_variable_of_the_repository()
     {
         var settings = SdkRegenerationSettings.Of(null);
-        var files = DotnetSdkTemplate.CreatedOnce(SdkProject.Of(new ApiName("acme-ledger")),
-            new SdkContract(ApiIdentity.Of("acme-ledger", "1.0.0"), System.IO.File.ReadAllText(Path.Combine(Contracts, "acme-ledger-1.0.0.yaml"))), Forge.GitHub, new PinnedKiota(), settings);
+        var files = SdkTemplate.CreatedOnce(new SdkTemplate(SdkProject.Of(new SdkTarget(new ApiName("acme-ledger"), ClientLanguage.CSharp)),
+            new SdkContract(ApiIdentity.Of("acme-ledger", "1.0.0"), System.IO.File.ReadAllText(Path.Combine(Contracts, "acme-ledger-1.0.0.yaml"))), new PinnedKiota(), settings), Forge.GitHub);
 
         Assert.Contains("FOUNDRY_URL: ${{ vars.FOUNDRY_URL || '' }}", File(files, ".github/workflows/regenerate.yml"), StringComparison.Ordinal);
         Assert.Matches(@"^\d+\.\d+\.\d+", settings.Version);
@@ -179,8 +179,8 @@ public sealed class DotnetSdkTemplateTests
     private static SdkFiles Created(string api, string version, string contract) => Created(api, version, contract, Forge.GitHub);
 
     private static SdkFiles Created(string api, string version, string contract, Forge forge) =>
-        DotnetSdkTemplate.CreatedOnce(SdkProject.Of(new ApiName(api)),
-            new SdkContract(ApiIdentity.Of(api, version), System.IO.File.ReadAllText(Path.Combine(Contracts, contract))), forge, new PinnedKiota(), Foundry);
+        SdkTemplate.CreatedOnce(new SdkTemplate(SdkProject.Of(new SdkTarget(new ApiName(api), ClientLanguage.CSharp)),
+            new SdkContract(ApiIdentity.Of(api, version), System.IO.File.ReadAllText(Path.Combine(Contracts, contract))), new PinnedKiota(), Foundry), forge);
 
     private static string File(SdkFiles files, string path) => Assert.Single(files.All, file => file.Path == path).Content;
 }

@@ -1,8 +1,8 @@
 # Foundry inside Microcks
 
-The web component `<microcks-foundry>` opens from the navigation of Microcks, inside Microcks' page: it works with the session the person already has in Microcks, follows Microcks' theme, Paper or Deep Ink, and speaks Microcks' language (E5.6 = FR-506, §11 Langues = NFR-008, PO answer H12 of 2026-11-15). The element itself never offers a language or colour choice (PO decisions of 2026-12-04, which replace the answer H11 of 2026-11-15 « the person's preference, even inside Microcks »; PRD §14 still states H11 until its owner updates it). Standalone, with no Microcks around it, the Foundry shell, the page around the element (`index.html`), owns both choices and passes them to the element through its `lang` and `theme` attributes; inside Microcks, the element inherits both from Microcks.
+The web component `<microcks-foundry>` is made to open from the navigation of Microcks, inside Microcks' page: it works with the session the person already has in Microcks, follows Microcks' theme, Paper or Deep Ink, and speaks Microcks' language (E5.6 = FR-506, §11 Langues = NFR-008, PO answer H12 of 2026-11-15). The element itself never offers a language or colour choice (PO decisions of 2026-12-04, which replace the answer H11 of 2026-11-15 « the person's preference, even inside Microcks »; PRD §14 still states H11 until its owner updates it). Standalone, with no Microcks around it, the Foundry shell, the page around the element (`index.html`), owns both choices and passes them to the element through its `lang` and `theme` attributes; inside Microcks, the element inherits both from Microcks.
 
-Contexts: Proposal and decision gains one query, `SummarizeOpenProposals` (what waits for a decision over every proposal of a team space not yet approved), and its repository reads every proposal of a team space (`IProposalRepository.AllIn`, P-I4). The rest belongs to the entry point `Foundry.Api` (the web component, its Microcks extension and the HTTP resources), which reads what existing queries answer: `RetrieveTeamSettings` ([team space](../team-space/README.md)), `ListDecisions` ([decision journal](../decision-journal/README.md)), `ListImportedApis` ([contracts imported in Microcks](../microcks-contracts/README.md)), `RetrieveProposal` and `DownloadExamplesArchive` ([proposal review](../proposal-review/README.md)). PRD: E5.6, §11 Langues, §19 Vue d'ensemble (intégrée à Microcks). Tested against the Microcks (uber image) and Keycloak images the integration tests pin.
+Contexts: Proposal and decision gains one query, `SummarizeOpenProposals` (what waits for a decision over every proposal of a team space not yet approved), and its repository reads every proposal of a team space (`IProposalRepository.AllIn`, P-I4). The rest belongs to the entry point `Foundry.Api` (the web component and the HTTP resources), which reads what existing queries answer: `RetrieveTeamSettings` ([team space](../team-space/README.md)), `ListDecisions` ([decision journal](../decision-journal/README.md)), `ListImportedApis` ([contracts imported in Microcks](../microcks-contracts/README.md)), `RetrieveProposal` and `DownloadExamplesArchive` ([proposal review](../proposal-review/README.md)). PRD: E5.6, §11 Langues, §19 Vue d'ensemble (intégrée à Microcks). Tested against the Microcks (uber image) and Keycloak images the integration tests pin.
 
 ```mermaid
 timeline
@@ -22,7 +22,7 @@ timeline
 
 ## Host contract
 
-What a host page gives the element, and what the element takes from it. Microcks has no extension point that loads a module from another application: Foundry ships its own Microcks extension, `component/microcks-extension.js` ([Install the Microcks extension](#install-the-microcks-extension)), which adds the « Foundry » navigation entry, loads `component/microcks-foundry.js` from Foundry and mounts the element with `base` and `host="microcks"`.
+What a host page gives the element, and what the element takes from it. Microcks cannot load a module from another application yet, so a team uses Foundry standalone. This contract is what the element (`component/microcks-foundry.js`) already honours once a host page mounts it with `base` and `host="microcks"`.
 
 | Concern | The host gives | The element does |
 | --- | --- | --- |
@@ -38,20 +38,9 @@ Without a host (stand-alone, §19 « Foundry autonome », zones 1 and 2), the el
 
 Foundry's side of the contract:
 
-- The module and the Microcks extension are public static files (`/component/*`, code without data).
+- The module is a public static file (`/component/*`, code without data).
 - The HTTP endpoints accept the bearer tokens of the realm Microcks signs in with (`FOUNDRY_OIDC_AUTH_SERVER_URL` = Microcks' realm), only when their `aud` claim names Foundry (`FOUNDRY_OIDC_AUDIENCE`, default `microcks-foundry`): a token issued for another client of the realm is refused (`401`). The realm therefore gives Microcks' UI client `microcks-app-js` two mappers: an *Audience* mapper adding `microcks-foundry` to its access tokens, and a *Group Membership* mapper writing the `groups` claim of [team space](../team-space/README.md) (full path off).
 - Foundry answers the cross-origin calls of the exact origins listed in `FOUNDRY_HOST_ORIGINS` (comma-separated, no `*`, no regular expression), without credentials (a bearer token, never a cookie), and exposes `Content-Disposition`. Unset, no other origin may call it.
-
-## Install the Microcks extension
-
-Microcks' page must load one script from Foundry, after its own: `<script type="module" src="https://foundry.example.com/component/microcks-extension.js"></script>`. Either:
-
-- a reverse proxy in front of Microcks rewrites its `index.html` (NGINX: `sub_filter '</body>' '<script type="module" src="https://foundry.example.com/component/microcks-extension.js"></script></body>'; sub_filter_once on;`), or
-- a Microcks image built `FROM` the official one replaces its `index.html` with one that names the script.
-
-If Microcks is served with a Content Security Policy, it must allow Foundry's origin for scripts and calls: `Content-Security-Policy: script-src 'self' https://foundry.example.com; connect-src 'self' https://foundry.example.com <Keycloak origin>`. `style-src` must keep `'unsafe-inline'`: the element's shadow styles are inline.
-
-Then set `FOUNDRY_HOST_ORIGINS` to Microcks' origin, point Foundry's OIDC at Microcks' realm and add the two mappers above. The extension derives Foundry's address from its own URL, adds the entry each time Microcks draws its navigation, and gives the content area back to Microcks when another entry is clicked.
 
 ## Open Foundry from Microcks
 

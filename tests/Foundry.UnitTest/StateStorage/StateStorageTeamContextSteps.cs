@@ -59,7 +59,7 @@ public sealed partial class StateStorageSteps
     public async Task TheMemoryProposesOnly(string teamSpace, string field, string value, string discardedField, string discardedValue)
     {
         var context = StartTeamContext(settings);
-        var proposed = (await new RetrieveTeamMemoryUseCase(context.Memory, context.Folder).HandleAsync(new RetrieveTeamMemoryQuery(new TeamSpaceId(teamSpace)), CancellationToken.None)).Proposed;
+        var proposed = (await new RetrieveTeamMemoryUseCase(context.Memory, context.Folder, Contributor.OfTheTeam).HandleAsync(new RetrieveTeamMemoryQuery(new TeamSpaceId(teamSpace)), CancellationToken.None)).Proposed;
 
         Assert.Equal([field + " = " + value], proposed.Select(shown => shown.Field + " = " + shown.Value));
         Assert.DoesNotContain(discardedField + " = " + discardedValue, proposed.Select(shown => shown.Field + " = " + shown.Value));
@@ -152,7 +152,7 @@ public sealed partial class StateStorageSteps
     /// <summary>What the team space reads of that state: through its use case, or as the generation reads the AI outputs.</summary>
     private static async Task<string> ContextReadingOfAsync(string state, TeamContextAndAi context, TeamSpaceId teamSpace) => state switch
     {
-        "la mémoire" => JsonSerializer.Serialize(await new RetrieveTeamMemoryUseCase(context.Memory, context.Folder).HandleAsync(new RetrieveTeamMemoryQuery(teamSpace), CancellationToken.None))
+        "la mémoire" => JsonSerializer.Serialize(await new RetrieveTeamMemoryUseCase(context.Memory, context.Folder, Contributor.OfTheTeam).HandleAsync(new RetrieveTeamMemoryQuery(teamSpace), CancellationToken.None))
             + "\ndiscarded " + string.Join(", ", (await context.Memory.MemoryAsync(teamSpace, CancellationToken.None)).Discarded().Select(value => value.Field.Name + " = " + value.Value.Text)),
         "l'usage de l'IA" => JsonSerializer.Serialize(await new ListAiUsageUseCase(context.Usage, Authorization.SignedInUser.Administrator()).ListAsync(new ListAiUsageQuery(UsageSince), CancellationToken.None)),
         _ => string.Join('\n', (await context.Outputs.WrittenAsync(teamSpace, OpenAi, ApiIdentity.Of("acme-payments", "2.3.0"), CancellationToken.None)).Operations.SelectMany(operation =>

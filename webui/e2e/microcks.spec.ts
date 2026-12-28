@@ -40,7 +40,7 @@ async function until(url: string) {
   throw new Error(`${url} did not answer`);
 }
 
-// What microcks-extension.js does for Microcks 1.x, on the navigation and the content area of the v2 shell
+// Stands in for Microcks, which cannot load the component yet, on the navigation and the content area of the v2 shell
 // (deep-ink AppShell: <nav class="sidenav"> and <main id="main">): a « Foundry » entry, and on a click the element
 // takes the place of the page, with Foundry's address and host="microcks".
 async function mountFoundry(page: Page, foundry: string) {

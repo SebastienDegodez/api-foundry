@@ -116,6 +116,21 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
         Assert.Equal((HttpStatusCode.Conflict, "SdkRepositoryAlreadyGiven"), (second, Proposals.Refusal(refusal)));
     }
 
+    [Fact]
+    public async Task A_repository_of_Azure_Repos_is_refused_for_Python_in_its_own_words()
+    {
+        using var host = new SdkHost(infrastructure);
+        using var client = host.CreateClient();
+        var request = Proposals.Request(HttpMethod.Put, "/api/admin/sdk-repositories/acme-payments/python", Administrator, new { forge = "azure-devops", repository = "contoso/Payments/acme-payments-sdk-python" });
+        request.Headers.AcceptLanguage.Clear();
+        request.Headers.AcceptLanguage.ParseAdd("fr");
+
+        var (status, refusal) = await Proposals.SendAsync(client, request);
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "SdkLanguageNotOnForge", "Foundry ne tient pas encore de dépôt SDK Python sur Azure DevOps : donnez un dépôt GitHub"),
+            (status, Proposals.Refusal(refusal), refusal.GetProperty("detail").GetString()));
+    }
+
     [Theory]
     [InlineData("https://tfs.acme.example/tfs", null, "Foundry ne lit pas de dépôt SDK sur Azure DevOps Server", "SdkRepositoryForgeNotServed")]
     [InlineData(null, AzureDevOpsSimulation.ExpiredToken, "Azure DevOps refuse le jeton de Foundry : il a expiré, a été révoqué, ou n'a pas la portée qui lit le code. Remplacez le jeton de l'instance, puis recommencez", "SdkForgeTokenRefused")]
@@ -178,7 +193,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
     }
 
     [Theory]
-    [InlineData("python", "{\"repository\":\"payments-team/acme-payments-sdk-dotnet\"}", "ClientLanguageNotAvailable")]
+    [InlineData("go", "{\"repository\":\"payments-team/acme-payments-sdk-dotnet\"}", "ClientLanguageNotAvailable")]
     [InlineData("csharp", "{\"forge\":\"gitlab\",\"repository\":\"payments-team/acme-payments-sdk-dotnet\"}", "RepositoryLocationInvalid")]
     [InlineData("csharp", "{\"repository\":\"acme-payments-sdk-dotnet\"}", "RepositoryLocationInvalid")]
     public async Task A_language_not_delivered_or_a_repository_that_is_none_is_refused(string language, string body, string reason)
@@ -317,15 +332,15 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
         Assert.Equal(["acme-payments", ".NET"], refusal.GetProperty("parameters").EnumerateArray().Select(parameter => parameter.GetString()));
     }
 
-    // A client is generated in Python, an SDK repository is not.
+    // A client is generated in Go, an SDK repository is not.
     [Fact]
-    public async Task No_SDK_repository_is_initialised_in_Python()
+    public async Task No_SDK_repository_is_initialised_in_a_language_Foundry_holds_none_in()
     {
         using var host = new SdkHost(infrastructure);
         await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
 
-        var (status, refusal) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Post, Initialisation.Replace("/csharp/", "/python/", StringComparison.Ordinal)));
+        var (status, refusal) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Post, Initialisation.Replace("/csharp/", "/go/", StringComparison.Ordinal)));
 
         Assert.Equal((HttpStatusCode.BadRequest, "ClientLanguageNotAvailable"), (status, Proposals.Refusal(refusal)));
     }

@@ -1,12 +1,20 @@
+import { readFileSync } from 'node:fs';
+
 import react from '@vitejs/plugin-react';
 import type { ProxyOptions } from 'vite';
 import { defineConfig } from 'vitest/config';
+
+// The policy Foundry serves the page with (src/Foundry.Api/Security/BrowserProtection.cs), which a test of Foundry holds to
+// this file: the Playwright journeys run under it, so that a screen it would break fails there first. Read by the preview
+// only: the image builds the page from webui/ alone.
+const pagePolicy = () =>
+  readFileSync(new URL('../tests/Resources/reference/web-page/content-security-policy.txt', import.meta.url), 'utf8').trim();
 
 // Two builds (npm run build):
 //  1. the standalone shell: index.html and its bundle, in dist/;
 //  2. `--mode component`: the custom element <microcks-foundry> alone, one ES file with its CSS inlined, in
 //     dist/component/microcks-foundry.js, for a host page such as Microcks.
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, isPreview }) => {
   // /api, and /bff which signs people in, go to FOUNDRY_API (default http://localhost:8080). The Playwright run sets FOUNDRY_API_MOCK to the
   // mock endpoint of Microcks (http://host:port/rest/<API>/<version>): /api/x then goes to <endpoint>/api/x.
   const mock = process.env.FOUNDRY_API_MOCK;
@@ -27,7 +35,7 @@ export default defineConfig(({ mode }) => {
     publicDir: component ? false : 'public',
     define: component ? { 'process.env.NODE_ENV': JSON.stringify('production') } : {},
     server: { proxy },
-    preview: { proxy },
+    preview: { proxy, headers: isPreview ? { 'Content-Security-Policy': pagePolicy(), 'X-Content-Type-Options': 'nosniff' } : {} },
     build: component
       ? {
           outDir: 'dist/component',

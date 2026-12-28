@@ -6,6 +6,7 @@ using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Design;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.TeamSpace;
 using Reqnroll;
 using static Foundry.Application.Design.AlgorithmListViewModel;
@@ -55,7 +56,7 @@ public sealed class AlgorithmCatalogueSteps
 
     [When(@"^Karim ouvre Contexte dans « (.*)»$")]
     public async Task KarimOpensContext(string teamSpace) =>
-        listed = await new ListAlgorithmsUseCase(AlgorithmCatalog.Of(declared), new TeamDisabledAlgorithms(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())))
+        listed = await new ListAlgorithmsUseCase(AlgorithmCatalog.Of(declared), new TeamDisabledAlgorithms(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), Contributor.OfTheTeam)
             .HandleAsync(new ListAlgorithmsQuery(new TeamSpaceId(teamSpace.Trim())), TestContext.Current.CancellationToken);
 
     [Then(@"la zone des algorithmes liste :")]

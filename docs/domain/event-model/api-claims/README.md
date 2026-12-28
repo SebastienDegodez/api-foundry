@@ -168,7 +168,8 @@ Rules:
 
 `PATCH /api/admin/api-claim-validation`, body `{ "active": false }` (`DecideOtherTeamValidation`), under the claims of the Administration.
 The option is active until an administrator decides. Each change is an `OtherTeamValidationDecision` (new): who, when and what; deciding what
-already holds records nothing. A decision holds the lock of the claims: once it is recorded, no validation by another team follows.
+already holds records nothing. `GET` and `PATCH` give the version of the option in `ETag`; a `PATCH` that names it in `If-Match` is refused
+(`SettingChanged`, 412) once someone else decided. A decision holds the lock of the claims: once it is recorded, no validation by another team follows.
 
 ## Limits
 

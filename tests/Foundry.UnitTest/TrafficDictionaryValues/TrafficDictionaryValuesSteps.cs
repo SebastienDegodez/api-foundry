@@ -61,7 +61,7 @@ public sealed class TrafficDictionaryValuesSteps
         var exchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         var dictionaries = new TeamDictionaryFiles(new TeamSpaceSettings(folder, new NoTeamAiChoices()));
         var discards = new TeamValueDiscards(new TeamSpaceDiscards(journal));
-        listProposals = new ListDictionaryProposalsUseCase(exchanges, dictionaries, discards);
+        listProposals = new ListDictionaryProposalsUseCase(exchanges, dictionaries, discards, Contributor.OfTheTeam);
         discard = new DiscardTeamValueUseCase(journal, Contributor.OfTheTeam);
         ITeamFolderRevisionSources revise = new TeamFolderRevisionSources(new TeamSpaceFolderTexts(folder), new TeamSpaceMemory(folder, journal));
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording(), Contributor.OfTheTeam);

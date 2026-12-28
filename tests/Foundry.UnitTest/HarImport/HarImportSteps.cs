@@ -64,9 +64,9 @@ public sealed class HarImportSteps
             new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), contracts, contracts, contracts);
         servedHosts = new ServedHostsOfDesign(teamContracts, servers);
         importHarFile = ImportingAs(SignedInUser.MemberOf(PaymentsTeam.Value));
-        listObservedExchanges = new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic));
+        listObservedExchanges = new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic), Contributor.OfTheTeam);
         trafficSources = TrafficProposalWiring.Sources(contracts, contractReader, traffic);
-        listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficSources);
+        listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficSources, Contributor.OfTheTeam);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
             trafficSources, new WrittenExamples(),
             new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())), new SeededDrawSource(), Contributor.OfTheTeam);

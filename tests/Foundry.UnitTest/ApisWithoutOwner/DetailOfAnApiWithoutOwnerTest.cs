@@ -127,7 +127,7 @@ public sealed class DetailOfAnApiWithoutOwnerTest
 
     private static Func<IKeptCatalogueGateway, Task> Asked(string asked) => Reads.GetValueOrDefault(asked) ?? Decisions[asked];
 
-    private static ReadConsumerNoticesUseCase Reading(Notices notices, IKeptCatalogueGateway kept) => new(new NoticesOfOwnedApis(notices, new UnownedApis(kept)));
+    private static ReadConsumerNoticesUseCase Reading(Notices notices, IKeptCatalogueGateway kept) => new(new NoticesOfOwnedApis(notices, new UnownedApis(kept)), Contributor.OfTheTeam);
 
     private static PartnerOpening Opening() => new(StockApi.Name, new PartnerCompanyId("lumen-bank"));
 

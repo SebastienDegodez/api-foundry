@@ -17,6 +17,7 @@ using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Draws;
 using Foundry.Infrastructure.OpenApi;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.DesignAdapters;
@@ -144,7 +145,7 @@ public sealed class ProblemDetailsErrorsSteps
         var proposals = new InMemoryProposalRepository();
         var reads = new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             new OpenApiContractReader(), written, new DigestDrawSource(), AlgorithmCatalog.Of([]));
-        generated = await new GeneratePipelineExamplesUseCase(reads, new YamlApiMetadataWriter(), new EmptyMetadataFolder())
+        generated = await new GeneratePipelineExamplesUseCase(reads, new YamlApiMetadataWriter(), new EmptyMetadataFolder(), Contributor.OfTheTeam)
             .GenerateAsync(new GenerateExamplesQuery("proposal", TeamSpace, Contract()), TestContext.Current.CancellationToken);
         var read = await new ValueTask<PipelineExamples>(generated).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         return await PipelineRun.ReportAsync(

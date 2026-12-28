@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.ContractAudits;
 using Foundry.Domain.SharedKernel;
 using static Foundry.Application.ContractAudits.ContractSourceListViewModel;
@@ -11,15 +12,18 @@ namespace Foundry.Application.ContractAudits;
 /// (<c>ITeamSpacePrimarySources</c>) being primary when both sources hold that version, every version its own row, the other
 /// secondary and compared with it by <c>diff.classifier v1</c>. A contract Foundry cannot outline is left out. Reads only:
 /// nothing is written anywhere, the secondary is never changed.
+/// Only a member of the team space reads it (<see cref="NotATeamSpaceMemberException"/>).
 /// </summary>
 public sealed class ListContractSourcesUseCase(
     ITeamContracts contracts,
     IContractOutlines outlines,
     IPrimarySources primary,
-    IContractShapes shapes)
+    IContractShapes shapes,
+    IUserAuthorization user)
 {
     public async Task<ContractSourceListViewModel> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
+        user.RequireTeamMember(teamSpaceId);
         var listed = await contracts.OfAsync(teamSpaceId, cancellationToken);
         var designated = (await primary.OfAsync(teamSpaceId, cancellationToken)).Identifier;
         var byApi = new OrderedDictionary<ApiIdentity, List<Copy>>();

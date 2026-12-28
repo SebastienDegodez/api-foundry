@@ -3,7 +3,7 @@ namespace Foundry.Domain.ClientGeneration;
 /// <summary>
 /// The language a typed client of an API is generated in (FR-410): <see cref="Delivered"/>, each language Kiota writes a client
 /// in; any other is refused with <see cref="ClientLanguageNotAvailableException"/>. Written as Kiota names it
-/// (<c>-l csharp</c>), compared without regard to case. The SDK repositories (EP-007) serve .NET alone (<see cref="OfSdk"/>).
+/// (<c>-l csharp</c>), compared without regard to case. The SDK repositories (EP-007) serve some of them (<see cref="OfSdk"/>).
 /// </summary>
 public sealed record ClientLanguage
 {
@@ -42,7 +42,7 @@ public sealed record ClientLanguage
     public static ClientLanguage Of(string text) => Among(Delivered, text);
 
     /// <summary>The language of an SDK repository this text names; refused when Foundry holds no SDK repository in it.</summary>
-    public static ClientLanguage OfSdk(string text) => Among([CSharp], text);
+    public static ClientLanguage OfSdk(string text) => Among(SdkLayout.Languages, text);
 
     private static ClientLanguage Among(IReadOnlyList<ClientLanguage> delivered, string text)
     {

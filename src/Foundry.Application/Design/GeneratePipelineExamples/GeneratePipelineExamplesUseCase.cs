@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.Proposal.Published;
 using Foundry.Domain.Design;
 
@@ -15,11 +16,13 @@ namespace Foundry.Application.Design;
 /// deduces from the examples that no APIMetadata file of the API's folder fixes yet, and answers what it did with them; the
 /// entry point merges that file into the API's own (<c>PlanMetadataMerge</c>), which it never overwrites.
 /// </para>
+/// Only a member of the team space reads it (<see cref="NotATeamSpaceMemberException"/>).
 /// </summary>
-public sealed class GeneratePipelineExamplesUseCase(IExampleGenerationReads reads, IApiMetadataWriterGateway metadataWriter, IApiMetadataFolderGateway metadataFolder)
+public sealed class GeneratePipelineExamplesUseCase(IExampleGenerationReads reads, IApiMetadataWriterGateway metadataWriter, IApiMetadataFolderGateway metadataFolder, IUserAuthorization user)
 {
     public async ValueTask<PipelineExamples> GenerateAsync(GenerateExamplesQuery query, CancellationToken cancellationToken)
     {
+        user.RequireTeamMember(query.TeamSpaceId);
         var contract = await reads.ReadAsync(query.Contract, cancellationToken);
         var settings = await reads.SettingsAsync(query.TeamSpaceId, cancellationToken);
         var draws = reads.Draws();

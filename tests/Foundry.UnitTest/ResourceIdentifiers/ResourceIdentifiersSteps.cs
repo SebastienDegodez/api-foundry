@@ -11,6 +11,7 @@ using Foundry.Infrastructure.ApiMetadata;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Plugin;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.ScenarioWorkflows;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.PipelineGeneration;
@@ -133,7 +134,7 @@ public sealed partial class ResourceIdentifiersSteps : IDisposable
         var reads = new ExampleGenerationReads(
             new TeamGenerationSettings(new TeamSpaceSettings(team, new NoTeamAiChoices())), new OpenApiContractReader(),
             kept, new SeededDrawSource(), AlgorithmCatalog.Of(new RegisteredAlgorithmDeclarations().Declared()));
-        return await new GeneratePipelineExamplesUseCase(reads, new YamlApiMetadataWriter(), apiFolder).GenerateAsync(
+        return await new GeneratePipelineExamplesUseCase(reads, new YamlApiMetadataWriter(), apiFolder, Contributor.OfTheTeam).GenerateAsync(
             new GenerateExamplesQuery("resource-identifiers", Team, new ContractDocument(file, contract), [.. techniques]),
             TestContext.Current.CancellationToken);
     }

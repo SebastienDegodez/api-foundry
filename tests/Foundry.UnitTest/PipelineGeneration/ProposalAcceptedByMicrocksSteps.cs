@@ -11,6 +11,7 @@ using Foundry.Infrastructure.ContractAudits;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
 using Foundry.Application.Design;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Design;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
@@ -285,7 +286,7 @@ public sealed class ProposalAcceptedByMicrocksSteps
         var reads = new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             new OpenApiContractReader(), new Writer(writtenInstead), new DigestDrawSource(), AlgorithmCatalog.Of(new NoAlgorithms().Declared()));
         var proposalName = "proposal-" + runs.Count;
-        var read = await new GeneratePipelineExamplesUseCase(reads, new YamlApiMetadataWriter(), new EmptyMetadataFolder())
+        var read = await new GeneratePipelineExamplesUseCase(reads, new YamlApiMetadataWriter(), new EmptyMetadataFolder(), Contributor.OfTheTeam)
             .GenerateAsync(new GenerateExamplesQuery(proposalName, TeamSpace, Contract()), TestContext.Current.CancellationToken)
             .SubmittedIn(proposals, TestContext.Current.CancellationToken);
         return await PipelineRun.ReportAsync(

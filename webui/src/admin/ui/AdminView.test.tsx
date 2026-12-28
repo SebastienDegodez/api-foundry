@@ -89,13 +89,14 @@ describe('AdminView', () => {
     rows: [{ key: 'github payments-team/acme-payments-sdk-dotnet', api: 'acme-payments', language: '.NET', repository: 'payments-team/acme-payments-sdk-dotnet', state: 'à initialiser' }],
     empty: null, apis: ['acme-orders', 'acme-payments'], api: 'acme-payments', repository: 'payments-team/acme-payments-sdk-java', giving: false, refusal: null,
     forges: [{ value: 'github', name: 'GitHub' }, { value: 'azure-devops', name: 'Azure DevOps' }], forge: 'github', example: 'payments-team/x', chooseForge: vi.fn(),
+    languages: [{ value: 'csharp', name: '.NET' }, { value: 'python', name: 'Python' }], language: 'csharp', field: 'Dépôt SDK .NET', noLanguage: null, chooseLanguage: vi.fn(),
     chooseApi: vi.fn(), typeRepository: vi.fn(), give: vi.fn(event => event.preventDefault()), ...overrides
   });
 
   it('offers no SDK repository setting until Foundry lets the person read them (EP-007 AC-04)', () => {
     render(<AdminView viewModel={viewModel()} />);
     expect(screen.queryByRole('region', { name: '[ui.admin.sdk.title]' })).toBeNull();
-    expect(screen.queryByLabelText('[ui.admin.sdk.field.csharp]')).toBeNull();
+    expect(screen.queryByLabelText('Dépôt SDK .NET')).toBeNull();
   });
 
   it('lists the SDK repositories given and gives one for the API chosen (EP-007 AC-01)', () => {
@@ -107,11 +108,21 @@ describe('AdminView', () => {
     expect(zone.chooseApi).toHaveBeenCalledWith('acme-orders');
     fireEvent.change(within(region).getByRole('combobox', { name: '[ui.setup.contracts.forge]' }), { target: { value: 'azure-devops' } });
     expect(zone.chooseForge).toHaveBeenCalledWith('azure-devops');
-    fireEvent.change(within(region).getByRole('textbox', { name: '[ui.admin.sdk.field.csharp]' }), { target: { value: 'payments-team/x' } });
+    fireEvent.change(within(region).getByRole('combobox', { name: '[ui.admin.sdk.language]' }), { target: { value: 'python' } });
+    expect(zone.chooseLanguage).toHaveBeenCalledWith('python');
+    fireEvent.change(within(region).getByRole('textbox', { name: 'Dépôt SDK .NET' }), { target: { value: 'payments-team/x' } });
     expect(zone.typeRepository).toHaveBeenCalledWith('payments-team/x');
     fireEvent.click(within(region).getByRole('button', { name: '[ui.admin.sdk.give]' }));
     expect(zone.give).toHaveBeenCalledTimes(1);
     expect(within(region).queryByRole('alert')).toBeNull();
+  });
+
+  it('gives none, and says why, on an instance that offers no language of an SDK repository (AC-05)', () => {
+    render(<AdminView viewModel={viewModel({ sdk: sdk({ languages: [], noLanguage: 'Aucun langage' }) })} />);
+    const region = screen.getByRole('region', { name: '[ui.admin.sdk.title]' });
+    expect(within(region).getByText('Aucun langage')).toBeTruthy();
+    expect(within(region).getByRole('table')).toBeTruthy();
+    expect(within(region).queryByRole('button', { name: '[ui.admin.sdk.give]' })).toBeNull();
   });
 
   it('writes the refusal of a gift, says when none is given, and gives nothing without a repository or while giving', () => {

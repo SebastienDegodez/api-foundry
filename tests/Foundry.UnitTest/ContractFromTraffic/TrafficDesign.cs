@@ -45,7 +45,7 @@ internal sealed class TrafficDesign
         var divergences = new TrafficDesignSourceReader(teamContracts, contractReader, sources, mappings, observedExchanges, patterns);
         Confirm = new ConfirmPathPatternUseCase(pathPatterns, patterns, patterns, SignedInUser.MemberOf("payments-team", "orders-team"));
         Consolidate = new TrafficContractConsolidation(new TrafficContractsOfDesign(divergences, pathPatterns, new YamlGeneratedDocuments()));
-        BindFlows = new BindTrafficFlowsUseCase(teamContracts, contractReader, sources, mappings, observedExchanges);
+        BindFlows = new BindTrafficFlowsUseCase(divergences, Contributor.OfTheTeam);
     }
 
     public ConfirmPathPatternUseCase Confirm { get; }

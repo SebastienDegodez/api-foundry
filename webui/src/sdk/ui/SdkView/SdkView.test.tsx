@@ -160,18 +160,22 @@ describe('SdkView', () => {
     expect(within(region).queryByRole('button')).toBeNull();
   });
 
-  it('offers the owner team to initialise the repository, with the logo of .NET, disabled while Foundry opens its pull request (EP-007 AC-01, AC-05)', () => {
+  it('offers the owner team to initialise the repository, named after its language, disabled while Foundry opens its pull request (EP-007 AC-01, AC-05)', () => {
     const line = { key: 'github payments-team/acme-payments-sdk-dotnet', text: '.NET · à initialiser', repository: 'payments-team/acme-payments-sdk-dotnet',
       address: null, pullRequest: null, initialise: 'csharp' };
-    const vm = viewModel({ repositories: [line] });
+    const python = { ...line, key: 'github payments-team/acme-payments-sdk-python', text: 'Python · à initialiser', repository: 'payments-team/acme-payments-sdk-python', initialise: 'python' };
+    const label = (key: string, ...parameters: unknown[]) => `[${[key, ...parameters].join(' ')}]`;
+    const vm = viewModel({ repositories: [line, python], label });
     const { rerender } = render(<SdkView viewModel={vm} />);
     const region = screen.getByRole('region', { name: '[ui.sdk.repository.title]' });
 
-    fireEvent.click(within(region).getByRole('button', { name: '[ui.sdk.repository.initialise]' }));
+    fireEvent.click(within(region).getByRole('button', { name: '[ui.sdk.repository.initialise [ui.sdk.language.csharp]]' }));
 
     expect(vm.initialise).toHaveBeenCalledWith('csharp');
-    rerender(<SdkView viewModel={viewModel({ repositories: [line], initialising: true })} />);
-    expect((within(screen.getByRole('region', { name: '[ui.sdk.repository.title]' })).getByRole('button', { name: '[ui.sdk.repository.initialise]' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(region).getByRole('button', { name: '[ui.sdk.repository.initialise [ui.sdk.language.python]]' }));
+    expect(vm.initialise).toHaveBeenLastCalledWith('python');
+    rerender(<SdkView viewModel={viewModel({ repositories: [line], label, initialising: true })} />);
+    expect((within(screen.getByRole('region', { name: '[ui.sdk.repository.title]' })).getByRole('button', { name: '[ui.sdk.repository.initialise [ui.sdk.language.csharp]]' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('links the pull request of the initialisation while it is open, and offers no second one (EP-007 AC-01, AC-03)', () => {

@@ -19,6 +19,7 @@ using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Plugin;
 using Foundry.Infrastructure.Proposals;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.TeamSpace;
 using Reqnroll;
@@ -268,7 +269,7 @@ public sealed partial class PipelineDispatchersSteps : IDisposable
         var reads = new ExampleGenerationReads(
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), new OpenApiContractReader(),
             new YamlApiExamplesWriter(), new SeededDrawSource(), AlgorithmCatalog.Of(new RegisteredAlgorithmDeclarations().Declared()));
-        return await new GeneratePipelineExamplesUseCase(reads, DesignModule.ApiMetadataWriter(), folder)
+        return await new GeneratePipelineExamplesUseCase(reads, DesignModule.ApiMetadataWriter(), folder, Contributor.OfTheTeam)
             .GenerateAsync(
                 new GenerateExamplesQuery("proposal-dispatchers", TeamSpace, new ContractDocument("contract-quotes.yaml", contract), techniques),
                 TestContext.Current.CancellationToken);
