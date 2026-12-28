@@ -1184,6 +1184,9 @@ paths:
     get:
       operationId: "IdentityProviderResource_read"
       description: "A1.7: the identity provider, read only, and what it sent of the administrator of the instance who asks, at their sign-in or at the last renewal of their session: identifier, name, e-mail and groups, as received. Never a token, a secret or a key, and never another person. Never kept by a cache (Cache-Control: no-store). 403 NotAnAdministrator for anyone who does not administer the instance."
+      security:
+        - identityToken: []
+        - browserSession: []
       responses:
         "200":
           description: "OK"
@@ -1191,6 +1194,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/IdentityProvider"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
         "403":
           description: "NotAnAdministrator"
           content:
