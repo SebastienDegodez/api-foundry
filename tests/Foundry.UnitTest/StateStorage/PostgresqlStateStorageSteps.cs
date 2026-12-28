@@ -57,7 +57,7 @@ public sealed class PostgresqlStateStorageSteps : IDisposable
         {
             replicas[name] = new Replica(
                 new AcceptProposedContractUseCase(sharedContracts, sharedJournal, decisionClock, Contributor.OfTheTeam),
-                new ListProposedContractsUseCase(sharedContracts));
+                new ListProposedContractsUseCase(sharedContracts, Contributor.OfTheTeam));
         }
     }
 
@@ -106,8 +106,8 @@ public sealed class PostgresqlStateStorageSteps : IDisposable
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         await using var provider = new ServiceCollection().AddSingleton(TimeProvider.System).AddStateStorageModule(configuration).BuildServiceProvider();
         var proposedContracts = provider.GetRequiredService<IProposedContractRepository>();
-        await new ListProposedContractsUseCase(proposedContracts).HandleAsync(new ListProposedContractsQuery(team), TestContext.Current.CancellationToken);
-        await new ListDecisionsUseCase(provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IProposalRepository>())
+        await new ListProposedContractsUseCase(proposedContracts, Contributor.OfTheTeam).HandleAsync(new ListProposedContractsQuery(team), TestContext.Current.CancellationToken);
+        await new ListDecisionsUseCase(provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IProposalRepository>(), Contributor.OfTheTeam)
             .HandleAsync(ListDecisionsQuery.Of(team), TestContext.Current.CancellationToken);
     }
 

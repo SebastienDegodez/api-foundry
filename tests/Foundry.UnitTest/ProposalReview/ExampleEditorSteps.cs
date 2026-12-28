@@ -43,13 +43,13 @@ public sealed class ExampleEditorSteps
 
     public ExampleEditorSteps()
     {
-        validate = new ValidateEditedValueUseCase(proposals, contract);
+        validate = new ValidateEditedValueUseCase(proposals, contract, Contributor.OfTheTeam);
         correctItem = new CorrectItemUseCase(proposals.ToChange(), proposals, journal,
             new CorrectionSourcesDouble(clock, new ExampleEditing(contract, examples)),
             new CorrectionEvents(new RememberProposalCorrectionHandler(memory)));
         acceptItem = new AcceptItemUseCase(proposals.ToChange(), proposals, journal, clock);
-        retrieveProposal = new RetrieveProposalUseCase(proposals);
-        listDecisions = new ListDecisionsUseCase(journal, proposals);
+        retrieveProposal = new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam);
+        listDecisions = new ListDecisionsUseCase(journal, proposals, Contributor.OfTheTeam);
     }
 
     [Given(@"^l'éditeur ouvre « ([^»]+) » de « ([^»]+) », en attente, avec « ([^»]+) » à « ([^»]+) », « ([^»]+) » à « ([^»]+) » et « ([^»]+) » à « ([^»]+) »$")]

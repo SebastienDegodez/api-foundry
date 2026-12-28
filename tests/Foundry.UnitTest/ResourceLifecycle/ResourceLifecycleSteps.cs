@@ -8,6 +8,7 @@ using Foundry.Infrastructure.Proposals;
 // answer; Claire's declared transitions are ClaireTransitions. The swagger-parser readers, the file-system reader of
 // transitions.yaml and the YAML writer are proven by the infrastructure and app tests. Scenario names start with their number
 // (S1_, S2_).
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.ContractCorrection;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -139,7 +140,7 @@ public sealed partial class ResourceLifecycleSteps
     [Then(@"^chaque exemple produit cite « ([^»]+) »$")]
     public async Task EachExampleCites(string algorithm)
     {
-        var review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Proposal, PaymentsTeam), TestContext.Current.CancellationToken);
+        var review = await new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new RetrieveProposalQuery(Proposal, PaymentsTeam), TestContext.Current.CancellationToken);
         Assert.Equal(written!.Stream().Count(), review.Items.Count);
         foreach (var item in review.Items)
         {

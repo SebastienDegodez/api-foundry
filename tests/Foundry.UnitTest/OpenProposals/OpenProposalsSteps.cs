@@ -33,7 +33,7 @@ public sealed class OpenProposalsSteps
         acceptItem = new AcceptItemUseCase(proposals.ToChange(), proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         approveProposal = new ApproveProposalUseCase(proposals.ToChange(), proposals,
             DeliveryGates.Sources(new LineRejectionFilter(), new ScriptedDeliveryChecks()));
-        summarize = new SummarizeOpenProposalsUseCase(proposals);
+        summarize = new SummarizeOpenProposalsUseCase(proposals, Contributor.OfTheTeam);
     }
 
     // S1_Claire voit les exemples en attente de toutes les propositions ouvertes de son espace

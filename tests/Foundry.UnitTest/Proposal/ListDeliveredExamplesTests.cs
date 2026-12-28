@@ -2,6 +2,7 @@ using System.Globalization;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.DeliveredExamples;
 
 namespace Foundry.UnitTest.Proposal;
@@ -29,7 +30,7 @@ public sealed class ListDeliveredExamplesTests
         Open("497", "2026-12-15T09:00:00Z");
         Open("488", "2026-12-11T09:00:00Z");
 
-        var read = await new ListDeliveredExamplesUseCase(journal, new InMemoryMicrocksReadings(), TimeSpan.FromDays(7), TimeProvider.System).HandleAsync(new ListDeliveredExamplesQuery(Payments), TestContext.Current.CancellationToken);
+        var read = await new ListDeliveredExamplesUseCase(journal, new InMemoryMicrocksReadings(), TimeSpan.FromDays(7), TimeProvider.System, Contributor.OfTheTeam).HandleAsync(new ListDeliveredExamplesQuery(Payments), TestContext.Current.CancellationToken);
 
         Assert.Equal(["497", "488", "482"], read.Entries.Select(entry => entry.PullRequest.Number));
     }
@@ -75,7 +76,7 @@ public sealed class ListDeliveredExamplesTests
     }
 
     private async Task<DeliveredExamplesViewModel> ListAt(DateTimeOffset now) =>
-        await new ListDeliveredExamplesUseCase(journal, readings, Threshold, new FixedTime(now)).HandleAsync(new ListDeliveredExamplesQuery(Payments), TestContext.Current.CancellationToken);
+        await new ListDeliveredExamplesUseCase(journal, readings, Threshold, new FixedTime(now), Contributor.OfTheTeam).HandleAsync(new ListDeliveredExamplesQuery(Payments), TestContext.Current.CancellationToken);
 
     private sealed class FixedTime(DateTimeOffset now) : TimeProvider
     {

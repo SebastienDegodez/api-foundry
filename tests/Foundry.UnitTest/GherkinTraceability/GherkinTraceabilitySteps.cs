@@ -8,6 +8,7 @@ using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
@@ -53,7 +54,7 @@ public sealed class GherkinTraceabilitySteps
             new SeededDrawSource(),
             new AdmittingOwnedApis());
         trace = new TraceScenariosUseCase(contractReader, scenarioLinks);
-        retrieveProposal = new RetrieveProposalUseCase(proposals);
+        retrieveProposal = new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam);
     }
 
     [Given(@"^l'équipe de Claire a la graine (\d+)$")]

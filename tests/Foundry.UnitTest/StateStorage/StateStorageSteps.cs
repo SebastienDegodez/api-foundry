@@ -365,10 +365,10 @@ public sealed partial class StateStorageSteps : IDisposable
         return new Foundry(proposals, proposedContracts,
             new AcceptProposedContractUseCase(proposedContracts, journal, decisionClock, Contributor.OfTheTeam),
             new RejectProposedContractUseCase(proposedContracts, journal, decisionClock, Contributor.OfTheTeam),
-            new ListProposedContractsUseCase(proposedContracts),
-            new ListDecisionsUseCase(journal, proposals),
+            new ListProposedContractsUseCase(proposedContracts, Contributor.OfTheTeam),
+            new ListDecisionsUseCase(journal, proposals, Contributor.OfTheTeam),
             new ForgetExpiredProposalsUseCase(retentions, provider.GetRequiredService<IKeptProposalsGateway>(), clock),
-            RetrieveProposalUseCase.WithAcceptance(proposals, ITeamAcceptanceRules.Denied));
+            RetrieveProposalUseCase.WithAcceptance(proposals, ITeamAcceptanceRules.Denied, Contributor.OfTheTeam));
     }
 
     /// <summary>The contract proposed from the traffic of that flow, kept: its id is the digest of its document.</summary>

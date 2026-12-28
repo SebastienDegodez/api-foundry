@@ -141,5 +141,5 @@ public sealed class ReaderRightsSteps : IDisposable
         .HandleAsync(new DecideSpaceRoleCommand(new RoleDecisionId(Guid.NewGuid()), Payments, new RoleChoice((RoleHolder?)PersonEmail.Named(group) ?? GroupName.Named(group)!, role), "Thomas"), Token);
 
     private async Task<bool> DecidedAsync() =>
-        (await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(AcmePayments, Payments), Token)).Items.Single().Decision == Decision.Accepted;
+        (await new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new RetrieveProposalQuery(AcmePayments, Payments), Token)).Items.Single().Decision == Decision.Accepted;
 }

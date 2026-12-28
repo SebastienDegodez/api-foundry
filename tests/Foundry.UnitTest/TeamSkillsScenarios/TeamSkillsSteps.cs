@@ -13,6 +13,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.UnitTest.AiGapFilling;
 using Foundry.UnitTest.AiProviderAdministration;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
@@ -48,7 +49,7 @@ public sealed class TeamSkillsSteps
             .WithAi(aiChoices, engine, journal)
             .WithSkills(skillFiles)
             .Build();
-        retrieveProposal = new RetrieveProposalUseCase(proposals);
+        retrieveProposal = new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam);
         listSkills = new ListTeamSkillsUseCase(skillFiles);
     }
 

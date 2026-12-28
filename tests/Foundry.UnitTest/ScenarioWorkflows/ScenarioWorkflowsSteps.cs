@@ -8,6 +8,7 @@ using Foundry.Infrastructure.Proposals;
 // ownership rule, is the in-memory InMemorySources; the document is written by FlatWorkflowDocuments, one line per scalar; the
 // format checks pass (ScriptedDeliveryChecks). The swagger-parser reader, the YAML writer and the Arazzo schema check are
 // proven by the infrastructure tests and the walking skeleton. Scenario names start with their number (S1_, S2_).
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.ContractCorrection;
 using Foundry.UnitTest.DeliveryPreview;
 using System.Globalization;
@@ -64,9 +65,9 @@ public sealed class ScenarioWorkflowsSteps
             features,
             TeamInputs.Of(PaymentsTeam, links, new InMemoryTeamFolder(), traffic, mappings),
             new FlatWorkflowDocuments()));
-        preview = new PreviewScenarioWorkflowsUseCase(composition, checks, new GovernedContractLinks(new ContractLinkAnswers(sources)));
-        download = new DownloadScenarioWorkflowUseCase(composition, checks);
-        contractDownload = new DownloadContractLinksUseCase(composition, new GovernedContractLinks(new ContractLinkAnswers(sources)));
+        preview = new PreviewScenarioWorkflowsUseCase(composition, checks, new GovernedContractLinks(new ContractLinkAnswers(sources)), Contributor.OfTheTeam);
+        download = new DownloadScenarioWorkflowUseCase(composition, checks, Contributor.OfTheTeam);
+        contractDownload = new DownloadContractLinksUseCase(composition, new GovernedContractLinks(new ContractLinkAnswers(sources)), Contributor.OfTheTeam);
         contractReader.Prepare(
             ContractFile,
             ContractMother.RestContract(OrderApiIdentity.DisplayName(), [new OperationKey("POST /orders"), new OperationKey("GET /orders/{orderId}")]));

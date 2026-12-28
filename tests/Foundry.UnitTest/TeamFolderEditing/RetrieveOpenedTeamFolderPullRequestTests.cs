@@ -58,7 +58,7 @@ public sealed class RetrieveOpenedTeamFolderPullRequestTests
                 new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())), new English(), Contributor.OfTheTeam),
             TeamFolderReads.Of(folder), new Wording(), forge, events);
 
-    private RetrieveOpenedTeamFolderPullRequestUseCase Retrieve() => new(TeamFolderReads.Of(folder), forge);
+    private RetrieveOpenedTeamFolderPullRequestUseCase Retrieve() => new(TeamFolderReads.Of(folder), forge, Contributor.OfTheTeam);
 
     private sealed class NoOwners : IInstanceBindings
     {
