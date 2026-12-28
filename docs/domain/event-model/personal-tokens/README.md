@@ -170,7 +170,7 @@ so does every change (`RequireChange`).
 
 | Routes | Token needed |
 | --- | --- |
-| Catalogue, statuses of the contracts, operations, changes, contract for a client or an SDK, recette address | Reading |
+| Catalogue, statuses of the contracts, operations, changes, languages of the typed clients, contract for a client or an SDK, recette address | Reading |
 | A proposal: its content, archive, description, preview, checks, automatic merge | Reading |
 | Divergences, preview of a correction, workflows built from the traffic | Reading |
 | Generation from files, scenarios, a repository or Microcks; examples of an Arazzo; candidates of the traffic; import of a HAR file | Generation |

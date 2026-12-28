@@ -32,3 +32,5 @@ developer. The first run builds the container.
 - Each language of Kiota has its card and its command: take the one of your project, with its `--lang`. A released image
   carries the proofs of .NET, Python and Java; the image this sample builds from the code carries none, so every card says
   « Not proved by Foundry yet ».
+- Your company supports only some of them? Start the stack with `FOUNDRY_CLIENTS_LANGUAGES=csharp,typescript`: the tab shows
+  these two, and the command refuses the others.

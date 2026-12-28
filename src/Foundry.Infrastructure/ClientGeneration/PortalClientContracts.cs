@@ -12,12 +12,14 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// contract its catalogue serves to them, in force or at the version a lock fixes
 /// (<c>GET /api/portal/apis/{name}/client-contract[?version=]</c>, EP-004-S02 Q6, EP-004-S04 Q1), and reads its operations
 /// with the published reader of Contract governance: each one with its <c>operationId</c>, if any, its path and its method
-/// (EP-004-S04 Q3). To a person of a partner company, whom the portal refuses, it is the contract open to their company
+/// (EP-004-S04 Q3), after the languages it offers (<c>GET /api/portal/client-generator</c>, FR-410). To a person of a partner company, whom the portal refuses, it is the contract open to their company
 /// (<c>GET /api/partner/apis/{name}/client-contract</c>, EP-006-S10). None when the instance no longer serves that version; any other refusal passes as it is (<see cref="FoundryRefusedException"/>), in the person's language.
 /// </summary>
 internal sealed class PortalClientContracts(FoundryInstance foundry, IContractOperations reader) : IClientContractsGateway
 {
     private const int Forbidden = 403;
+    private const int NotFound = 404;
+    private const string RouteClosedToToken = "PersonalTokenNotAccepted";
     private const string VersionNotServed = "ContractVersionNotServed";
 
     public async Task<ServedClientContract?> ServedAsync(ApiName api, ApiVersion? version, CancellationToken cancellationToken)
@@ -25,7 +27,9 @@ internal sealed class PortalClientContracts(FoundryInstance foundry, IContractOp
         ArgumentNullException.ThrowIfNull(api);
         try
         {
-            var served = await ContractAsync(api.Value, version?.Value, cancellationToken);
+            var served = await AskedAsync(
+                () => foundry.ClientContractAsync(api.Value, version?.Value, cancellationToken),
+                () => foundry.PartnerClientContractAsync(api.Value, version?.Value, cancellationToken));
             var content = served.Path("content").AsText();
             return new ServedClientContract(
                 new ApiIdentity(new ApiName(served.Path("name").AsText()), new ApiVersion(served.Path("version").AsText())),
@@ -39,18 +43,42 @@ internal sealed class PortalClientContracts(FoundryInstance foundry, IContractOp
     }
 
     /// <summary>
-    /// The contract the portal of the platform serves, or, when it refuses the person, without a reason, as it does a person of another company, the one open to
-    /// their partner company: the instance alone knows by their token who they are. A refusal with its reason is for a person it knows.
+    /// The languages of the generator the « SDK » tab shows; one this command line does not know, as a newer instance may offer, is
+    /// left out, and an instance that names none it knows refuses none. Nor does an instance older than the choice of the languages: it
+    /// tells no maturity of them (those it lists are the ones it could show), keeps that route from a personal token, or has no such route.
     /// </summary>
-    private async Task<JsonTree> ContractAsync(string api, string? version, CancellationToken cancellationToken)
+    public async Task<OfferedLanguages> OfferedAsync(CancellationToken cancellationToken)
     {
         try
         {
-            return await foundry.ClientContractAsync(api, version, cancellationToken);
+            return OfferedBy(await AskedAsync(() => foundry.ClientGeneratorAsync(cancellationToken), () => foundry.PartnerClientGeneratorAsync(cancellationToken)));
+        }
+        catch (FoundryRefusedException refused) when (refused is { Status: NotFound } or { Reason: RouteClosedToToken })
+        {
+            return OfferedLanguages.All;
+        }
+    }
+
+    private static OfferedLanguages OfferedBy(JsonTree generator)
+    {
+        string[] known = [.. generator.Path("languages").Elements().Where(offered => !offered.Path("maturity").IsMissing).Select(offered => offered.Path("language").AsText())
+            .Where(name => ClientLanguage.Delivered.Any(language => language.Value == name))];
+        return known.Length == 0 ? OfferedLanguages.All : OfferedLanguages.Of(known);
+    }
+
+    /// <summary>
+    /// What the portal of the platform answers, or, when it refuses the person, without a reason, as it does a person of another company, what
+    /// the portal of the partners does: the instance alone knows by their token who they are. A refusal with its reason is for a person it knows.
+    /// </summary>
+    private static async Task<JsonTree> AskedAsync(Func<Task<JsonTree>> platform, Func<Task<JsonTree>> partners)
+    {
+        try
+        {
+            return await platform();
         }
         catch (FoundryRefusedException refused) when (refused is { Status: Forbidden, Reason: "" })
         {
-            return await foundry.PartnerClientContractAsync(api, version, cancellationToken);
+            return await partners();
         }
     }
 

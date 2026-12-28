@@ -1,3 +1,4 @@
+using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.ClientGeneration;
@@ -10,6 +11,9 @@ namespace Foundry.Application.ClientGeneration;
 /// </summary>
 public interface IClientContractsGateway
 {
+    /// <summary>The languages the instance offers a client of these contracts in; every one without an instance.</summary>
+    Task<OfferedLanguages> OfferedAsync(CancellationToken cancellationToken);
+
     /// <summary>
     /// The contract in force, or the one of <paramref name="version"/> when one is given, the version a lock fixes
     /// (EP-004-S04); none for a version the catalogue no longer serves.

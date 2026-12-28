@@ -42,7 +42,7 @@ public sealed class SdkContractRefusalsTests
     }
 
     private static CatalogueSdkSources Sources(Uri? mocks, string? text) =>
-        new(new OwnedContracts(new Kept(), new Texts(text), new YamlMockServedContracts(), mocks), new PinnedKiota(), new NoKiota());
+        new(new OwnedContracts(new Kept(), new Texts(text), new YamlMockServedContracts(), mocks), new PinnedKiota(), new NoKiota(), OfferedLanguages.All);
 
     private sealed class Kept : IKeptCatalogueGateway
     {

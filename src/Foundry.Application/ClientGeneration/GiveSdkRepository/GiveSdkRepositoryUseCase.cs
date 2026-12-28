@@ -9,13 +9,14 @@ namespace Foundry.Application.ClientGeneration;
 /// written, and is recorded under that name. The repositories already given decide first
 /// (<c>SdkRepositories.Admits</c>): one repository serves one API in one language, the same gift made again
 /// records nothing, unless the pipeline of the repository was revoked: it is then trusted again, whatever the repository holds by now, with who gave it again and when.
+/// A new one is in a language the instance offers (<see cref="ClientLanguageNotOfferedException"/>); those already given stay.
 /// Then the forge, as Foundry's application: refused when the application is not installed on the repository
 /// (<see cref="SdkRepositoryNotReachableException"/>), when it lacks a right the initialisation needs, each one named
 /// (<c>ForgeRights.RequireSdkRights</c>), when the repository holds more than a README, a LICENSE and a <c>.gitignore</c>
 /// (<c>RepositoryRoot.RequireOnlyStarterFiles</c>). Nothing is recorded on a refusal; the gift is recorded
 /// with who made it and when. Foundry never creates a repository.
 /// </summary>
-public sealed class GiveSdkRepositoryUseCase(IUserAuthorization authorization, ISdkRepositoryForgesGateway forges, ISdkRepositoryWriterGateway repositories, ISdkPipelineRevocations revocations, TimeProvider clock)
+public sealed class GiveSdkRepositoryUseCase(IUserAuthorization authorization, ISdkRepositoryForgesGateway forges, ISdkRepositoryWriterGateway repositories, ISdkGiftSources sources, TimeProvider clock)
 {
     public async Task HandleAsync(GiveSdkRepositoryCommand command, CancellationToken cancellationToken)
     {
@@ -30,6 +31,7 @@ public sealed class GiveSdkRepositoryUseCase(IUserAuthorization authorization, I
             return;
         }
 
+        sources.Offered().Require(gift.Target.Language);
         var rights = await forges.RightsOnAsync(gift.Repository, cancellationToken) ?? throw new SdkRepositoryNotReachableException(gift.Repository);
         rights.RequireSdkRights();
         (await forges.RootOfAsync(gift.Repository, cancellationToken)).RequireOnlyStarterFiles();
@@ -40,7 +42,7 @@ public sealed class GiveSdkRepositoryUseCase(IUserAuthorization authorization, I
     /// <summary>The repository already kept, given again: its pipeline is trusted again from this gift on when it was revoked; else nothing changes.</summary>
     private async Task RestoreAsync(SdkRepositoryId id, SdkRepository kept, SdkRepository again, CancellationToken cancellationToken)
     {
-        if (await revocations.IsRevokedAsync(kept, cancellationToken))
+        if (await sources.IsRevokedAsync(kept, cancellationToken))
         {
             using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
             await repositories.GiveAgainAsync(id, again, budget.Token);

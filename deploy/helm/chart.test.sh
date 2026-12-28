@@ -254,6 +254,22 @@ for address in sandbox.acme.example ftp://sandbox.acme.example 'https://lea:secr
   refuses "microcks.partnersUrl $address" "microcks/partnersUrl" "${partners[@]}" --set-string "microcks.partnersUrl=$address"
 done
 
+# The languages the typed clients are offered in (FR-410)
+output="$(render "${partners[@]}")" || fail "no clients.languages: $output"
+if grep -q 'FOUNDRY_CLIENTS_LANGUAGES' <<<"$output"; then
+  fail "a list of languages is given to Foundry though none was chosen"
+else
+  pass "without clients.languages, Foundry offers every language"
+fi
+output="$(render "${partners[@]}" --set 'clients.languages={typescript,csharp}')" || fail "clients.languages: $output"
+if grep -A1 'FOUNDRY_CLIENTS_LANGUAGES' <<<"$output" | grep -q 'value: "typescript,csharp"'; then
+  pass "clients.languages is given to Foundry, in its order"
+else
+  fail "clients.languages is not given to Foundry"
+fi
+refuses "a language Kiota does not write" "clients/languages" "${partners[@]}" --set 'clients.languages={csharp,cobol}'
+refuses "an empty list of languages" "clients/languages" "${partners[@]}" --set-json 'clients.languages=[]'
+
 if (( failures > 0 )); then
   echo "$failures chart test(s) failed"; exit 1
 fi

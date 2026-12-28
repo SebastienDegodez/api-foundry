@@ -356,7 +356,7 @@ public sealed class SdkInitialisationSteps : IDisposable
 
     private CatalogueSdkSources Sources() =>
         new(new OwnedContracts(new Kept(Catalogue()), new MicrocksTexts(), new YamlMockServedContracts(), Mocks),
-            new PinnedKiota(), installed);
+            new PinnedKiota(), installed, OfferedLanguages.All);
 
     private ForgeSdkInitialisations Initialisations() =>
         new(new Dictionary<Forge, ISdkRepositoryForge> { [Forge.GitHub] = forge, [Forge.AzureDevOps] = forge }, new FrenchTeams(), new Uri("https://github.com/"));

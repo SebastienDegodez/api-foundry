@@ -1998,6 +1998,7 @@ paths:
                       "ui.refusal.ClientFolderLinked": "{0} is a link: Kiota would write the client where it leads; nothing was written",
                       "ui.refusal.ClientGenerationFailed": "Kiota stopped with the exit code {0}: nothing was written",
                       "ui.refusal.ClientGeneratorMissing": "Kiota {0} is not installed beside Foundry: nothing was written",
+                      "ui.refusal.ClientLanguageNotOffered": "{0} is not offered here. Languages offered: {1}",
                       "ui.refusal.ContextManagementMissing": "You do not manage the settings of {0}: the right « Team context: Manage » is missing, an administrator of the space or of the instance can give it to you",
                       "ui.refusal.DeletedApiReadByPartners": "Read by {0}, who will no longer have access to it",
                       "ui.refusal.DeletedApisUnreadable": "Foundry no longer knows which APIs are deleted: the journal of the deletions cannot be read, so it shows none. An operator must repair it",

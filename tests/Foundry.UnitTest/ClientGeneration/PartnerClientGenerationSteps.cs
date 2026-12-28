@@ -441,6 +441,8 @@ public sealed class PartnerClientGenerationSteps : IDisposable
     /// <summary>The Foundry instance, answering a person of Lumen Bank as its endpoint does, none for a version it does not serve.</summary>
     private sealed class PartnerInstance(ReadPartnerClientContractUseCase read) : IClientContractsGateway
     {
+        public Task<OfferedLanguages> OfferedAsync(CancellationToken cancellationToken) => Task.FromResult(OfferedLanguages.All);
+
         public async Task<ServedClientContract?> ServedAsync(ApiName api, ApiVersion? version, CancellationToken cancellationToken)
         {
             try
