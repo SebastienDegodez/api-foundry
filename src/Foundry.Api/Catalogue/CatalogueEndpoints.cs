@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using System.Text;
 using Foundry.Api.Security;
 using Foundry.Api.Shared;
@@ -30,8 +31,8 @@ namespace Foundry.Api.Catalogue;
 /// team space asked: the APIs, operations and fields of the catalogue whose name each word typed starts (FR-106).
 /// <c>GET /api/portal/apis/{name}/operations/{operation}/context.md</c>: the context of an operation for an agent, its page
 /// written in Markdown (<c>text/markdown</c>) in the language of the request (FR-201, NFR-05).
-/// <c>POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try</c>, signed in, no team space asked, no
-/// body: the trial of a reviewed example on the mock of the API, <c>{ status, mediaType, body }</c> as the mock answered, or
+/// <c>POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try</c>, signed in, no team space asked:
+/// the trial of a reviewed example on the mock of the API, with the values the person changed when there is a body (P1.5), <c>{ status, mediaType, body }</c> as the mock answered, or
 /// a bare 502 when the mock does not answer (FR-104, FR-105).
 /// </summary>
 internal static class CatalogueEndpoints
@@ -62,17 +63,18 @@ internal static class CatalogueEndpoints
         // EP-001-S08: the trial of a reviewed example of an operation on the mock of its API, relayed by the server to the
         // mock and nowhere else (FR-104, FR-105): the answer of the mock as it is, whatever its status, in its envelope; a
         // mock that does not answer is a bare 502, no answer invented. A query: it changes nothing in Foundry.
-        api.MapPost("/portal/apis/{name}/operations/{operation}/examples/{example}/try", async Task<IResult> (string name, string operation, string example, TryExampleOnMockUseCase trying, CancellationToken cancellationToken) =>
+        // The body, when there is one, holds the values the person changed (P1.5), which Foundry neither keeps nor logs.
+        api.MapPost("/portal/apis/{name}/operations/{operation}/examples/{example}/try", async Task<IResult> (string name, string operation, string example, TrialChangesRequest? changes, TryExampleOnMockUseCase trying, CancellationToken cancellationToken) =>
         {
             try
             {
-                return TypedResults.Ok(await trying.HandleAsync(new TryExampleOnMockQuery(new ApiName(name), OperationSegment.Of(operation), example), cancellationToken));
+                return TypedResults.Ok(await trying.HandleAsync(new TryExampleOnMockQuery(new ApiName(name), OperationSegment.Of(operation), example) { Changes = changes?.ToChanges() }, cancellationToken));
             }
             catch (MockUnreachableException)
             {
                 return TypedResults.StatusCode(StatusCodes.Status502BadGateway);
             }
-        });
+        }).WithMetadata(new RequestSizeLimitAttribute(TrialChangesRequest.Largest));
         // EP-001-S05: the APIs, operations and fields whose name a word typed starts, as the last pass kept them (FR-106, NFR-02).
         api.MapGet("/portal/search", async (string? q, SearchCatalogueUseCase search, ReadContractScoresUseCase scores, CancellationToken cancellationToken) =>
         {

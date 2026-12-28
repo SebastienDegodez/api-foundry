@@ -4,7 +4,7 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// The trial of an operation on the mock of its API (FR-104, FR-105, EP-001-S08): its one target, the address of the mock
-/// of the API, and the examples that pre-fill it, each with its request, read only.
+/// of the API, and the examples that pre-fill it, each with its request, whose values the person may change (P1.5).
 /// </summary>
 public sealed record OperationTrialViewModel(string Target, IReadOnlyList<TryableExampleViewModel> Examples)
 {

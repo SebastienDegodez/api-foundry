@@ -9,7 +9,7 @@ describe('the trial of an operation on its mock', () => {
     ['the refund rf_1042, « pending »', aMockAnswer()],
     ['the error « unsupported_currency », as it is', aMockAnswer({ status: 422, body: '{"error":"unsupported_currency"}' })]
   ])('gives the answer of the mock as it is: %s', async (_, answer) => {
-    const asked: string[][] = [];
+    const asked: unknown[][] = [];
     const outcome = await tryOnMock({ tryExample: async (...names) => { asked.push(names); return answer; } }, 'acme-payments', 'refunds.create', 'remboursement-nominal');
     expect(outcome).toEqual({ kind: 'answer', ...answer });
     expect(asked).toEqual([['acme-payments', 'refunds.create', 'remboursement-nominal']]);
