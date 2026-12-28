@@ -7,6 +7,8 @@ namespace Foundry.Domain.Catalogue;
 /// </summary>
 public sealed record FieldSpot(string Place, string Path)
 {
+    private const string OfItems = "[].";
+
     /// <summary>Its own name, the last of its path: <c>email</c> for <c>customer.email</c>, <c>tags[]</c> for the items of <c>tags</c>.</summary>
     internal string Name() => Path[(Path.LastIndexOf('.') + 1)..];
 
@@ -15,11 +17,17 @@ public sealed record FieldSpot(string Place, string Path)
 
     /// <summary>
     /// Whether this field, no longer in its place, may now be the other one: in the request still, or in a response still, by the
-    /// same path, or by one that ends with it: <c>note</c> of the body, then <c>note</c> of the query or <c>details.note</c>.
+    /// same path, or by one that ends with it: <c>note</c> of the body, then <c>note</c> of the query or <c>details.note</c>;
+    /// <c>[].note</c> of a list, then <c>data[].note</c> once the list is in an object.
     /// </summary>
     internal bool MayHaveMovedTo(FieldSpot other) =>
         (MaskableField.StatusOf(Place) is null) == (MaskableField.StatusOf(other.Place) is null)
-        && (Path == other.Path || Path.EndsWith("." + other.Path, StringComparison.Ordinal) || other.Path.EndsWith("." + Path, StringComparison.Ordinal));
+        && (EndsWith(other) || other.EndsWith(this));
+
+    /// <summary>Whether its path ends with the other one, whether the body is a list or not.</summary>
+    private bool EndsWith(FieldSpot other) => ("." + Path).EndsWith("." + other.InItsBody(), StringComparison.Ordinal);
+
+    private string InItsBody() => Path.StartsWith(OfItems, StringComparison.Ordinal) ? Path[OfItems.Length..] : Path;
 
     private bool IsUnder(string path) =>
         path.StartsWith(Path + ".", StringComparison.Ordinal) || path.StartsWith(Path + "[]", StringComparison.Ordinal);

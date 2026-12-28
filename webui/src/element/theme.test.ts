@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { elementCss, shadowTheme } from './theme';
 
 // The first sheet rooted neither under .foundry (the frame, the picker) nor on a component the screens share is a screen's.
-const FIRST_SCREEN = /@scope \((?!\.foundry|span\.api-chip|dialog\.confirmation-window|\.issued-tokens|\.token-table)/;
+const FIRST_SCREEN = /@scope \((?!\.foundry|span\.api-chip|dialog\.confirmation-window|\.issued-tokens|\.token-table|\.answer-list)/;
 
 describe('shadowTheme', () => {
   it('turns the element selectors into :host and leaves the page rules to the page', () => {

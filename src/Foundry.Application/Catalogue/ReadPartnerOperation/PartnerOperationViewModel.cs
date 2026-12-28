@@ -6,7 +6,7 @@ namespace Foundry.Application.Catalogue;
 /// <summary>
 /// The page of an operation at the « Portail partenaires » (FR-607, FR-104, principle 7), as the view of the company holds
 /// it: the API (its name, its version, the date it was verified), the operation (how the page names it, its key, its group,
-/// what the contract says of it), the fields of its request with their type and rules, and its verified examples. Nothing
+/// what the contract says of it), the fields of its request and of its responses with their type and rules, and its verified examples. Nothing
 /// else: no owner team, no repository, no traffic, no divergence, no audit, no reviewer, no provenance.
 /// </summary>
 public sealed record PartnerOperationViewModel(
@@ -22,12 +22,16 @@ public sealed record PartnerOperationViewModel(
     /// <summary>What the contract says of the operation, as written; none when it says nothing.</summary>
     public string? Description { get; init; }
 
-    /// <summary>The page of this operation of this API open to the company, with its verified examples among those of the API.</summary>
-    public static PartnerOperationViewModel Of(PartnerApi api, CatalogueOperation operation, PartnerExamples examples) => new(
+    /// <summary>What each of its responses carries; none while its view was written before it was.</summary>
+    public IReadOnlyList<OperationAnswerViewModel>? Answers { get; init; }
+
+    /// <summary>The page of this operation of this API open to the company, with its responses and its verified examples among those of the API.</summary>
+    public static PartnerOperationViewModel Of(PartnerApi api, CatalogueOperation operation, PartnerApiContent content) => new(
         api.Api.Name.Value, api.Api.Version.Value, api.VerifiedAt, operation.Name, operation.Key, operation.Group, operation.Fields,
-        [.. examples.For(new OperationKey(operation.Key)).Select(PartnerExampleViewModel.Of)])
+        [.. content.Examples.For(new OperationKey(operation.Key)).Select(PartnerExampleViewModel.Of)])
     {
         Description = operation.Description,
+        Answers = OperationAnswerViewModel.Of(operation, content.Contract.Answers),
     };
 }
 
