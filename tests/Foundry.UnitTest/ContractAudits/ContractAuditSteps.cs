@@ -79,9 +79,9 @@ public sealed class ContractAuditSteps
                 sources, sources);
         auditSources = new AuditContractSourceReader(owned, new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, choices);
         auditContracts = new AuditContractsUseCase(auditSources, new StoppedClock(), sources, sources, SignedInUser.MemberOf(PaymentsTeam.Value, ClaimsTeam.Value));
-        listContractAudits = new ListContractAuditsUseCase(owned);
-        listAuditRules = new ListAuditRulesUseCase(choices);
-        retrieveContractAudit = new RetrieveContractAuditUseCase(owned);
+        listContractAudits = new ListContractAuditsUseCase(owned, Contributor.OfTheTeam);
+        listAuditRules = new ListAuditRulesUseCase(choices, Contributor.OfTheTeam);
+        retrieveContractAudit = new RetrieveContractAuditUseCase(owned, Contributor.OfTheTeam);
     }
 
     [Given(@"Order API 1.3 importée dans Microcks, dont POST \/orders référence « #\/components\/schemas\/Adress », un schéma inexistant")]

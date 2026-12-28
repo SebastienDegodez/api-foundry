@@ -118,8 +118,8 @@ Rules:
   team space for no person: the automatic acceptance and the automatic merge, which apply the rule the team wrote.
 - **Previewing a contract from the traffic keeps the document shown**, for any member, a reader included: the traffic alone decides
   what it says, and only a contributor accepts it.
-- **Some readings rely on the API alone:** those `UseCaseKnownGaps.NotCheckingTheUser` lists do not check the member yet; the API
-  chooses the team space of the request among the person's own.
+- **A reading refuses too.** Each use case that reads a team space asks that the person belongs to it before it reads anything; the
+  API only chooses the team space of the request among the person's own.
 - **An API is managed by an administrator of the space that owns it**, or by someone given this very API ([rights on a single API](../api-rights/README.md)). Its visibility, its recette address and the end of a version
   ask the right « API: Manage », which adds to the ownership of the API and never replaces it: administering another space, or the
   instance, does not give it, and making an API public asks for an administrator of the instance too. A member of the owner

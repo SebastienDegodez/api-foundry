@@ -257,8 +257,7 @@ public sealed class ArchitectureTests
 
     /// <summary>
     /// A use case that acts for a team space checks the user's right to it through <c>IUserAuthorization</c>: the route filter
-    /// of the API may refuse earlier, never instead of it (src/AGENTS.md section 11). Known gaps, the use cases written before
-    /// the rule: each leaves the list when it is next changed; a new use case never joins it.
+    /// of the API may refuse earlier, never instead of it (src/AGENTS.md section 11), without known gap.
     /// The ones that act for no user are no gap (<see cref="UseCaseKnownGaps.ActingForNoUser"/>).
     /// </summary>
     [Fact]

@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using static Foundry.Application.TeamSpace.TeamFolderOverviewViewModel;
@@ -11,14 +12,17 @@ namespace Foundry.Application.TeamSpace;
 /// its settings and bound to it by an administrator (<see cref="ITeamRepositoryReads"/>).
 /// While the repositories of the team spaces cannot be read, the whole answer is refused rather than given with none, which
 /// would read as a team space that reaches no repository (A2.8).
+/// Only a member of the team space reads it (<see cref="NotATeamSpaceMemberException"/>).
 /// </summary>
 public sealed class RetrieveTeamFolderUseCase(
     ITeamFolderGateway teamFolder,
     ITeamFolderFilesGateway files,
-    ITeamRepositoryReads reads)
+    ITeamRepositoryReads reads,
+    IUserAuthorization user)
 {
     public async Task<TeamFolderOverviewViewModel> HandleAsync(RetrieveTeamFolderQuery query, CancellationToken cancellationToken)
     {
+        user.RequireTeamMember(query.TeamSpaceId);
         var teamSpaceId = query.TeamSpaceId;
         var dictionaries = new List<EditableDictionary>();
         foreach (var name in await teamFolder.DictionariesAsync(teamSpaceId, cancellationToken))
