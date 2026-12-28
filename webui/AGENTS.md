@@ -31,7 +31,7 @@
 - Import `test` and `expect` of a journey from `e2e/a11ylint.ts`, never from `@playwright/test`: each test ends with the RGAA check of the page it leaves (`@a11ylint/core`), whose findings fail the test and go to `a11ylint-report/audit.md`. Accept a finding only in its `KNOWN` list, with its reason.
 - In a new test, find elements by role and accessible name (`getByRole`, `getByLabel`, `getByText`), never by CSS or test id; when no query fits, fix the markup.
 - Give each mocked endpoint one example, unless the spec needs a dispatch (say so in the contract).
-- The journeys run under the `Content-Security-Policy` Foundry serves the page with (`tests/Resources/reference/web-page/`): a script or style address, an image or a call of another site is refused there. Go through Foundry rather than widen the policy.
+- The journeys run under the `Content-Security-Policy` Foundry serves the page with (`tests/Resources/reference/web-page/`): a style written in the markup, or anything of another site (a script, an image, a call), is refused there. Go through Foundry rather than widen the policy.
 - Regenerate the `/api/messages` example with `node e2e/messages-example.mjs` after a label change.
 - Check multipart bodies in the adapter tests: Playwright does not report them.
 - Capture each screen light and dark into `e2e-captures/`; never commit a screenshot (`e2e-captures/`, `test-results/`, `playwright-report/` are ignored).
