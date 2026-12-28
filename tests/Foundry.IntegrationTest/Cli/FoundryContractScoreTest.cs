@@ -9,8 +9,8 @@ namespace Foundry.IntegrationTest.Cli;
 /// </summary>
 public sealed class FoundryContractScoreTest
 {
-    private const int LeastForAgents = 120;
-    private const int LeastForHumans = 108;
+    private const int LeastForAgents = 130;
+    private const int LeastForHumans = 128;
 
     [Fact]
     public async Task The_points_of_the_contract_of_Foundry_never_go_down()
