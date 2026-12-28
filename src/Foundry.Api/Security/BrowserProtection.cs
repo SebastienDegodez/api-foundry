@@ -1,7 +1,7 @@
 namespace Foundry.Api.Security;
 
 /// <summary>
-/// What every answer of Foundry tells the browser (PRD-access A1.5), its refusals and the files of the web page included.
+/// What Foundry tells the browser with every request it handles (PRD-access A1.5), its refusals and the files of the web page included.
 /// <c>Content-Security-Policy</c>: the page runs, loads and calls nothing but Foundry, so that a text someone typed never
 /// runs as a script, even if a screen let it through. Styles written in the page stay allowed: <c>index.html</c> holds some.
 /// <c>X-Content-Type-Options</c>: a file is read as the type it is served with, so that a contract or an answer never
