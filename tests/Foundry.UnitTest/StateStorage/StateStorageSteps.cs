@@ -86,6 +86,7 @@ public sealed partial class StateStorageSteps : IDisposable
         ["les demandes pour rejoindre un espace"] = "space_join_requests",
         ["les forges de confiance"] = "trusted_forge_decisions",
         ["les pipelines de confiance"] = "trusted_pipeline_decisions",
+        ["les créations demandées avec une clé"] = "repeatable_calls",
         ["les limites des jetons personnels"] = "personal_token_policy_decisions",
         ["les clés de la session du navigateur"] = "browser_session_keys",
         ["les sessions du navigateur"] = "browser_sessions",

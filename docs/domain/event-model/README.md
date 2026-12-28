@@ -93,6 +93,7 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Claim an API without owner](api-claims/README.md) | Team context, Access, Catalogue, entry point |
 | [Delete an API from the catalogue](api-deletion/README.md) | Catalogue, Team context, Access, entry point |
 | [Personal token for the command line](personal-tokens/README.md) | Access, Shared (security), entry points |
+| [Ask again for a creation without making it twice](repeatable-calls/README.md) | Access, entry point |
 | [Ask to join a team space](join-requests/README.md) | Access, entry point |
 | [Identity provider](identity-provider/README.md) | Access, entry point |
 | [Trusted forges](trusted-forges/README.md) | Access, entry point |

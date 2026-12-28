@@ -209,6 +209,10 @@ internal static class Refusals
         PersonalTokenAsleepException => (401, PersonalTokenAsleepException.Reason, []),
         PersonalTokenNotAcceptedException => (403, PersonalTokenNotAcceptedException.Reason, []),
         TokenPermissionMissingException missing => (403, missing.Message, []),
+        // The creations asked with an idempotency key.
+        IdempotencyKeyReusedException => (422, IdempotencyKeyReusedException.Reason, []),
+        FirstCallRunningException => (409, FirstCallRunningException.Reason, []),
+        SecretShownOnceException => (409, SecretShownOnceException.Reason, []),
         // The requests to join a team space (A2.10, A2.11).
         AddressNotVerifiedException => (403, AddressNotVerifiedException.Reason, []),
         AlreadyInTeamSpaceException refusal => (409, AlreadyInTeamSpaceException.Reason, [refusal.Space.Value]),

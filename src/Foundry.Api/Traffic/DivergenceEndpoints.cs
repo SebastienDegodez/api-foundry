@@ -58,7 +58,7 @@ internal static class DivergenceEndpoints
             var opened = await services.GetRequiredService<RetrieveOpenedContractUpdateUseCase>()
                 .HandleAsync(new RetrieveOpenedContractUpdateQuery(asking.TeamSpace, id), context.RequestAborted);
             return TypedResults.Created(opened.Address, new OpenedPullRequestView(opened.Address.ToString(), opened.Branch.Value));
-        });
+        }).TakesAnIdempotencyKey();
         return api;
     }
 

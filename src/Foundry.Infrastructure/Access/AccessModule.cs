@@ -77,7 +77,22 @@ public static class AccessModule
         services.TryAddSingleton<ListInstanceTokensUseCase>();
         services.TryAddSingleton<RecordTokenUseUseCase>();
         services.TryAddSingleton<RefreshPersonReadingUseCase>();
+        AddRepeatableCalls(services, configuration);
         return services;
+    }
+
+    /// <summary>The creations asked with an idempotency key, where every replica finds their first answer.</summary>
+    private static void AddRepeatableCalls(IServiceCollection services, IConfiguration configuration)
+    {
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<IRepeatableCallRepository>(provider => new DatabaseRepeatableCalls(provider.GetRequiredService<IStateDatabase>(), provider.GetRequiredService<TimeProvider>()));
+        }
+
+        services.TryAddSingleton<IRepeatableCallRepository>(provider => new FileRepeatableCalls(StoresModule.DecisionsDirectoryOf(configuration), provider.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton<ReadFirstAnswerUseCase>();
+        services.TryAddSingleton<StartRepeatableCallUseCase>();
+        services.TryAddSingleton<EndRepeatableCallUseCase>();
     }
 
     /// <summary>What the instance allows its personal tokens (A6.2): decided, read by the administrators, and asked at each call.</summary>

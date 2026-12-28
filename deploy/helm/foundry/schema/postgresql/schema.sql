@@ -7,7 +7,7 @@
 -- The version of this schema, one per dialect: the default of its only column, so that the schema alone carries it, no
 -- row needed. Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version bigint NOT NULL DEFAULT 40
+  version bigint NOT NULL DEFAULT 41
 );
 
 -- One proposal per row (EP-008-S06): the JSON document the file mode writes, as text (jsonb would rewrite it), and the
@@ -540,4 +540,13 @@ CREATE TABLE space_archive_decisions (
   position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   id text NOT NULL UNIQUE,
   line text NOT NULL
+);
+
+-- The creations asked with an idempotency key (#1052), shared by every replica: one row per key, named by a print that tells neither the
+-- person nor the key, the JSON document the file mode writes (the print of what was asked, where the call stands and its answer, never one
+-- that held a secret) and the instant it is forgotten, in milliseconds since 1970.
+CREATE TABLE repeatable_calls (
+  id text NOT NULL PRIMARY KEY,
+  document text NOT NULL,
+  expires_at bigint NOT NULL
 );
