@@ -214,9 +214,9 @@ public static class ProposalModule
     private static void AddReview(IServiceCollection services)
     {
         services.TryAddSingleton(provider => RetrieveProposalUseCase.WithAcceptance(
-            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<ITeamAcceptanceRules>()));
+            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<ITeamAcceptanceRules>(), provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton(provider => new SummarizeOpenProposalsUseCase(
-            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IConfidenceThresholds>()));
+            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IConfidenceThresholds>(), provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton<IProposalAccess, ProposalAccess>();
         services.TryAddSingleton<AcceptItemUseCase>();
         services.TryAddSingleton<RejectItemUseCase>();
@@ -238,7 +238,7 @@ public static class ProposalModule
         // EP-001-S12: each entry with the last reading of Microcks, stale beyond the threshold of the catalogue (one setting).
         services.TryAddSingleton(provider => new ListDeliveredExamplesUseCase(provider.GetRequiredService<IKeptDeliveredExamplesGateway>(),
             provider.GetRequiredService<IKeptMicrocksReadingsGateway>(), provider.GetRequiredService<StalenessThreshold>().Duration,
-            provider.GetRequiredService<TimeProvider>()));
+            provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton<ListProposedContractsUseCase>();
         services.TryAddSingleton<RetrieveProposedContractUseCase>();
         services.TryAddSingleton<RetrieveWithdrawalUseCase>();

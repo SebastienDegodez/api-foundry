@@ -83,7 +83,7 @@ public sealed class AiProposalAnswersTests
         await new SubmitProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(draft.ToSubmission(), TestContext.Current.CancellationToken);
 
     private async Task<ValueProvenance> Value(string proposal) =>
-        (await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(new ProposalId(proposal), Claims), TestContext.Current.CancellationToken))
+        (await new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new RetrieveProposalQuery(new ProposalId(proposal), Claims), TestContext.Current.CancellationToken))
             .Items.Where(item => item.Key.Operation == ClaimsAiContracts.Declare)
             .SelectMany(item => item.Values)
             .First(traced => traced.Path == "request.body.amount");

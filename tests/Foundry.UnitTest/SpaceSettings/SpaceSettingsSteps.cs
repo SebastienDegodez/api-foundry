@@ -64,7 +64,7 @@ public sealed class SpaceSettingsSteps
                 new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new FixedOwners(new RepositoryOwners(bindings)))),
                 new FrenchPullRequests(), Administrator),
             revise, new FrenchTeamFolderWording(), forge, new PublishedEvents());
-        retrieveOpened = new RetrieveOpenedTeamFolderPullRequestUseCase(revise, forge);
+        retrieveOpened = new RetrieveOpenedTeamFolderPullRequestUseCase(revise, forge, Contributor.OfTheTeam);
     }
 
     [Given(@"^la configuration de l'espace de Karim avec la langue « ([^»]+) » et une rétention de (\d+) jours$")]

@@ -13,7 +13,7 @@ internal static class UseCaseKnownGaps
 
     /// <summary>
     /// The use cases that read for a team space and do not check the user's right to it yet (src/AGENTS.md section 11): only
-    /// the API checks it, when it chooses the team space of the request. None changes anything, but those of <see cref="ActingForNoUser"/>. Each leaves the list when it is next changed.
+    /// the API checks it, when it chooses the team space of the request. None changes anything. Each leaves the list when it is next changed.
     /// </summary>
     public static readonly string[] NotCheckingTheUser =
     [
@@ -39,37 +39,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Design.RetrieveChangeableImportedContractUseCase",
         "Foundry.Application.Design.RetrieveRepositoryContractUseCase",
         "Foundry.Application.Design.TraceScenariosUseCase",
-        "Foundry.Application.Proposal.AcceptAutomaticallyUseCase",
-        "Foundry.Application.Proposal.CheckDeliveryUseCase",
-        "Foundry.Application.Proposal.DownloadContractLinksUseCase",
-        "Foundry.Application.Proposal.DownloadExamplesArchiveUseCase",
-        "Foundry.Application.Proposal.DownloadScenarioWorkflowUseCase",
-        "Foundry.Application.Proposal.DownloadTrafficContractUseCase",
-        "Foundry.Application.Proposal.DownloadTrafficWorkflowUseCase",
-        "Foundry.Application.Proposal.ExportDeliveryUseCase",
-        "Foundry.Application.Proposal.ListContractChangesUseCase",
-        "Foundry.Application.Proposal.ListDecisionsUseCase",
-        "Foundry.Application.Proposal.ListDeliveredExamplesUseCase",
-        "Foundry.Application.Proposal.ListProposedContractsUseCase",
-        "Foundry.Application.Proposal.MergeAutomaticallyUseCase",
-        "Foundry.Application.Proposal.PreparePullRequestDescriptionUseCase",
-        "Foundry.Application.Proposal.PreviewDeliveryUseCase",
-        "Foundry.Application.Proposal.PreviewScenarioWorkflowsUseCase",
-        "Foundry.Application.Proposal.PreviewTrafficWorkflowsUseCase",
-        "Foundry.Application.Proposal.ReportOperationCoverageUseCase",
-        "Foundry.Application.Proposal.ReportScenarioTracesUseCase",
-        "Foundry.Application.Proposal.ReportValueNotesUseCase",
-        "Foundry.Application.Proposal.RetrieveAutomaticMergeUseCase",
-        "Foundry.Application.Proposal.RetrieveOpenedContractCorrectionUseCase",
-        "Foundry.Application.Proposal.RetrieveOpenedContractUpdateUseCase",
-        "Foundry.Application.Proposal.RetrieveOpenedPullRequestUseCase",
-        "Foundry.Application.Proposal.RetrieveOpenedTeamFolderPullRequestUseCase",
-        "Foundry.Application.Proposal.RetrieveProposalUseCase",
-        "Foundry.Application.Proposal.RetrieveProposedContractUseCase",
-        "Foundry.Application.Proposal.RetrieveSourceContractUseCase",
-        "Foundry.Application.Proposal.RetrieveWithdrawalUseCase",
-        "Foundry.Application.Proposal.SummarizeOpenProposalsUseCase",
-        "Foundry.Application.Proposal.ValidateEditedValueUseCase",
         "Foundry.Application.TeamSpace.FindRepositoryContractsUseCase",
         "Foundry.Application.TeamSpace.ListDictionariesUseCase",
         "Foundry.Application.TeamSpace.ListTeamSkillsUseCase",

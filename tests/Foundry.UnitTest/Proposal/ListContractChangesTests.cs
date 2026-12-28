@@ -1,6 +1,7 @@
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.DecisionJournal;
 
 namespace Foundry.UnitTest.Proposal;
@@ -12,7 +13,7 @@ public sealed class ListContractChangesTests
     private readonly InMemoryContractChangeJournal journal = new();
     private readonly ListContractChangesUseCase list;
 
-    public ListContractChangesTests() => list = new ListContractChangesUseCase(journal);
+    public ListContractChangesTests() => list = new ListContractChangesUseCase(journal, Contributor.OfTheTeam);
 
     [Fact]
     public async Task ListsTheMostRecentOpeningFirstByTheTimeItWasOpenedAt()

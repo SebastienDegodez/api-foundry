@@ -10,6 +10,7 @@ using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.DeclaredErrors;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
@@ -45,7 +46,7 @@ public sealed class BoundariesPartitionsSteps
 
     public BoundariesPartitionsSteps()
     {
-        retrieveProposal = new RetrieveProposalUseCase(proposals);
+        retrieveProposal = new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam);
     }
 
     // S1_Claire obtient chaque borne du prix et la valeur juste à l'extérieur

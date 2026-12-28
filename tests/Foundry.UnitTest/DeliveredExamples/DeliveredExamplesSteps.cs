@@ -96,7 +96,7 @@ public sealed class DeliveredExamplesSteps
         retentions.Set(new TeamSpaceId(teamSpace), days);
         SetClocks(date);
         await new ForgetExpiredProposalsUseCase(retentions, proposals, time).HandleAsync(new ForgetExpiredProposalsCommand(PassId.New()), TestContext.Current.CancellationToken);
-        await Assert.ThrowsAsync<ProposalNotFoundException>(() => new RetrieveProposalUseCase(proposals)
+        await Assert.ThrowsAsync<ProposalNotFoundException>(() => new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam)
             .HandleAsync(new RetrieveProposalQuery(proposalOf[example], team), TestContext.Current.CancellationToken));
     }
 
@@ -177,7 +177,7 @@ public sealed class DeliveredExamplesSteps
     public async Task TheTeamSpaceShowsNeither(string teamSpace, string first, string second)
     {
         Assert.Equal(team, new TeamSpaceId(teamSpace));
-        var read = await new ListDeliveredExamplesUseCase(deliveries, new InMemoryMicrocksReadings(), TimeSpan.FromDays(7), time).HandleAsync(new ListDeliveredExamplesQuery(team), TestContext.Current.CancellationToken);
+        var read = await new ListDeliveredExamplesUseCase(deliveries, new InMemoryMicrocksReadings(), TimeSpan.FromDays(7), time, Contributor.OfTheTeam).HandleAsync(new ListDeliveredExamplesQuery(team), TestContext.Current.CancellationToken);
         Assert.NotEmpty(read.Entries);
         string text = read.ToString() + string.Join("\n", await Space(teamSpace));
         Assert.DoesNotContain(first, text, StringComparison.Ordinal);
@@ -218,7 +218,7 @@ public sealed class DeliveredExamplesSteps
     private async Task<List<ExampleRendering>> Space(string teamSpace)
     {
         Assert.Equal(team, new TeamSpaceId(teamSpace));
-        return [.. (await new ListDeliveredExamplesUseCase(deliveries, new InMemoryMicrocksReadings(), TimeSpan.FromDays(7), time).HandleAsync(new ListDeliveredExamplesQuery(team), TestContext.Current.CancellationToken)).Entries.Select(Rendered)];
+        return [.. (await new ListDeliveredExamplesUseCase(deliveries, new InMemoryMicrocksReadings(), TimeSpan.FromDays(7), time, Contributor.OfTheTeam).HandleAsync(new ListDeliveredExamplesQuery(team), TestContext.Current.CancellationToken)).Entries.Select(Rendered)];
     }
 
     private async Task<ExampleRendering> EntryOf(string example) =>

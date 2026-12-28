@@ -39,8 +39,8 @@ public sealed class DecisionJournalSteps
         acceptItem = new AcceptItemUseCase(proposals.ToChange(), proposals, journal, clock);
         rejectItem = new RejectItemUseCase(proposals.ToChange(), proposals, journal, clock);
         approveProposal = new ApproveProposalUseCase(proposals.ToChange(), proposals, DeliveryGates.Sources(new LineRejectionFilter(), new ScriptedDeliveryChecks()));
-        listDecisions = new ListDecisionsUseCase(journal, proposals);
-        downloadArchive = new DownloadExamplesArchiveUseCase(proposals, new JoiningArchiveWriter());
+        listDecisions = new ListDecisionsUseCase(journal, proposals, Contributor.OfTheTeam);
+        downloadArchive = new DownloadExamplesArchiveUseCase(proposals, new JoiningArchiveWriter(), Contributor.OfTheTeam);
     }
 
     // S1_Claire voit dans le journal le rejet de Karim avec son motif

@@ -40,7 +40,7 @@ internal static class TraceDoubles
 
     /// <summary>The query reading back the pull request a proposal opened, from that decision journal.</summary>
     internal static RetrieveOpenedPullRequestUseCase RetrieveOpenedPullRequest(IProposalRepository proposals, IDecisionJournalGateway journal) =>
-        new(proposals, new OpenedPullRequestSources(journal));
+        new(proposals, new OpenedPullRequestSources(journal), Contributor.OfTheTeam);
 
     /// <summary>A contract changes log that keeps nothing.</summary>
     internal static IContractChangeLog SilentContractChangeLog() => new SilentContractLog();

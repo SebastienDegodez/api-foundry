@@ -42,6 +42,7 @@
     <Compile Include="../Foundry.UnitTest/StateStorage/FollowedApiStoresContractTests.cs" Link="StateStorage/FollowedApiStoresContractTests.cs" />
     <Compile Include="../Foundry.UnitTest/StateStorage/TeamContextAndAiStoresContractTests.cs" Link="StateStorage/TeamContextAndAiStoresContractTests.cs" />
     <Compile Include="../Foundry.UnitTest/StateStorage/ConsumerNoticesStoresContractTests.cs" Link="StateStorage/ConsumerNoticesStoresContractTests.cs" />
+    <Compile Include="../Foundry.UnitTest/Authorization/Contributor.cs" Link="StateStorage/Contributor.cs" />
     <Compile Include="../Foundry.UnitTest/PartnerMocks/MockTrialExamples.cs" Link="Containers/MockTrialExamples.cs" />
     <Compile Include="../Foundry.UnitTest/Catalogue/NoEventOperations.cs" Link="Containers/NoEventOperations.cs" />
   </ItemGroup>

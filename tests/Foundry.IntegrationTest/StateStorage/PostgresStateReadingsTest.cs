@@ -8,6 +8,7 @@ using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.Traffic;
 using Foundry.Infrastructure.Stores;
+using Foundry.UnitTest.Authorization;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -137,10 +138,10 @@ public sealed class PostgresStateReadingsTest(PostgresServer postgres) : IClassF
         return new Foundry(proposals, proposedContracts,
             new AcceptProposedContractUseCase(proposedContracts, journal, decisionClock, Users.MemberOf(team.Value)),
             new RejectProposedContractUseCase(proposedContracts, journal, decisionClock, Users.MemberOf(team.Value)),
-            new ListProposedContractsUseCase(proposedContracts),
-            new RetrieveProposedContractUseCase(proposedContracts),
-            new ListDecisionsUseCase(journal, proposals),
-            RetrieveProposalUseCase.WithAcceptance(proposals, ITeamAcceptanceRules.Denied));
+            new ListProposedContractsUseCase(proposedContracts, Contributor.OfTheTeam),
+            new RetrieveProposedContractUseCase(proposedContracts, Contributor.OfTheTeam),
+            new ListDecisionsUseCase(journal, proposals, Contributor.OfTheTeam),
+            RetrieveProposalUseCase.WithAcceptance(proposals, ITeamAcceptanceRules.Denied, Contributor.OfTheTeam));
     }
 
     private async Task SubmitAt(Foundry foundry, string id, DateTimeOffset submittedAt)

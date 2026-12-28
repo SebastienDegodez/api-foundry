@@ -28,7 +28,7 @@ public sealed class ReportValueNotesTests
             Item("declared-error-404", new NoteDraft("response.body.code", "DeducedValueToReview")),
             Item("declared-error-400"));
 
-        var report = await new ReportValueNotesUseCase(proposals).HandleAsync(new ReportValueNotesQuery(Proposal, Claims), TestContext.Current.CancellationToken);
+        var report = await new ReportValueNotesUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new ReportValueNotesQuery(Proposal, Claims), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             [("nominal", "response.body.type", "RequiredValueToComplete"), ("nominal", "response.body.claimId", "GenericPlaceholder"), ("declared-error-404", "response.body.code", "DeducedValueToReview")],
@@ -42,7 +42,7 @@ public sealed class ReportValueNotesTests
         await new RejectItemUseCase(proposals.ToChange(), proposals, new InMemoryDecisionJournal(), new FixedDecisionClock()).HandleAsync(
             new RejectItemCommand(Proposal, Claims, new ReviewItemKey(OpenItems, new ItemName("nominal")), new Reviewer("Claire"), new DecisionReason("doublon")), TestContext.Current.CancellationToken);
 
-        var report = await new ReportValueNotesUseCase(proposals).HandleAsync(new ReportValueNotesQuery(Proposal, Claims), TestContext.Current.CancellationToken);
+        var report = await new ReportValueNotesUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new ReportValueNotesQuery(Proposal, Claims), TestContext.Current.CancellationToken);
 
         Assert.Equal(["declared-error-404"], report.Notes.Select(line => line.Item.ItemName.Value));
     }
@@ -50,7 +50,7 @@ public sealed class ReportValueNotesTests
     [Fact]
     public async Task AnUnknownProposalIsNotFound()
     {
-        await Assert.ThrowsAsync<ProposalNotFoundException>(async () => await new ReportValueNotesUseCase(proposals).HandleAsync(new ReportValueNotesQuery(Proposal, Claims), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ProposalNotFoundException>(async () => await new ReportValueNotesUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new ReportValueNotesQuery(Proposal, Claims), TestContext.Current.CancellationToken));
     }
 
     private static ReviewItemDraft Item(string name, params NoteDraft[] notes) =>

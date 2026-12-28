@@ -10,6 +10,7 @@ using Foundry.Application.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Messages;
+using Foundry.UnitTest.Authorization;
 using Reqnroll;
 
 namespace Foundry.UnitTest.DeliveredExamples;
@@ -93,7 +94,7 @@ public sealed class DeliveredExamplesInMicrocksSteps
     public async Task InesOpensTheDeliveredExamples(string date, string hour)
     {
         time.Set(At(date, hour));
-        shown = await new ListDeliveredExamplesUseCase(journal, readings, staleAfter, time).HandleAsync(new ListDeliveredExamplesQuery(Team), TestContext.Current.CancellationToken);
+        shown = await new ListDeliveredExamplesUseCase(journal, readings, staleAfter, time, Contributor.OfTheTeam).HandleAsync(new ListDeliveredExamplesQuery(Team), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^« ([^»]+) » porte « (.+) »$")]

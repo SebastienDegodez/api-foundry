@@ -84,7 +84,7 @@ public sealed class ContractFromTrafficSteps
         var checks = new ScriptedDeliveryChecks();
         var proposedContracts = new InMemoryProposedContractStore();
         preview = new PreviewTrafficContractUseCase(new TrafficContractConsolidation(consolidate), checks, proposedContracts, new FixedDecisionClock(), Authorization.Contributor.OfTheTeam);
-        download = new DownloadTrafficContractUseCase(proposedContracts, checks, new TrafficContractConsolidation(consolidate));
+        download = new DownloadTrafficContractUseCase(proposedContracts, checks, new TrafficContractConsolidation(consolidate), Contributor.OfTheTeam);
     }
 
     [Given(@"^Order API 1\.3, avec « POST /orders », importée dans Microcks avec le label « foundry-service-name=orders-svc »$")]

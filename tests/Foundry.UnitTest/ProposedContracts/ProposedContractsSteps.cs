@@ -206,7 +206,7 @@ public sealed class ProposedContractsSteps
     public async Task TheDecisionJournalKeeps(string teamSpace, string decision, string date, string time, string flowName)
     {
         Assert.Equal(team, new TeamSpaceId(teamSpace));
-        var entry = Assert.Single((await new ListDecisionsUseCase(journal, proposals).HandleAsync(ListDecisionsQuery.On(team, new ProposalId(ProposedId(flowName))), TestContext.Current.CancellationToken)).Entries);
+        var entry = Assert.Single((await new ListDecisionsUseCase(journal, proposals, Contributor.OfTheTeam).HandleAsync(ListDecisionsQuery.On(team, new ProposalId(ProposedId(flowName))), TestContext.Current.CancellationToken)).Entries);
         Assert.Equal(Verdicts[decision], entry.Decision);
         Assert.Equal(Ines, entry.Reviewer);
         Assert.Equal(At(date, time), entry.DecidedAt);
@@ -290,8 +290,8 @@ public sealed class ProposedContractsSteps
         return new Foundry(
             design.Confirm,
             new PreviewTrafficContractUseCase(design.Consolidate, checks, proposedContracts, clock, SignedInUser.MemberOf(team.Value)),
-            new ListProposedContractsUseCase(proposedContracts),
-            new RetrieveProposedContractUseCase(proposedContracts),
+            new ListProposedContractsUseCase(proposedContracts, Contributor.OfTheTeam),
+            new RetrieveProposedContractUseCase(proposedContracts, Contributor.OfTheTeam),
             new AcceptProposedContractUseCase(proposedContracts, journal, clock, SignedInUser.MemberOf(team.Value)),
             new RejectProposedContractUseCase(proposedContracts, journal, clock, SignedInUser.MemberOf(team.Value)),
             design.BindFlows);

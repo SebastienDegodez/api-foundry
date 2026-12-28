@@ -133,8 +133,8 @@ public sealed partial class StateStorageSteps
     /// <summary>What the team space reads of that state, through its list use case.</summary>
     private async Task<string> ReadingOf(string state, Stores stores, TeamSpaceId teamSpace) => state switch
     {
-        "les changements de contrat" => Json(await new ListContractChangesUseCase(stores.ContractChanges).HandleAsync(new ListContractChangesQuery(teamSpace), TestContext.Current.CancellationToken)),
-        "les exemples livrés" => Json(await new ListDeliveredExamplesUseCase(stores.DeliveredExamples, stores.MicrocksReadings, TimeSpan.FromHours(1), clock)
+        "les changements de contrat" => Json(await new ListContractChangesUseCase(stores.ContractChanges, Contributor.OfTheTeam).HandleAsync(new ListContractChangesQuery(teamSpace), TestContext.Current.CancellationToken)),
+        "les exemples livrés" => Json(await new ListDeliveredExamplesUseCase(stores.DeliveredExamples, stores.MicrocksReadings, TimeSpan.FromHours(1), clock, Contributor.OfTheTeam)
             .HandleAsync(new ListDeliveredExamplesQuery(teamSpace), TestContext.Current.CancellationToken)),
         "les décisions de chemins" => PathDecisionsReading(await PathPatternsOver(stores.PathDecisions).ListAsync(teamSpace, TestContext.Current.CancellationToken)),
         _ => await AuditsReading(stores.Audits, teamSpace),

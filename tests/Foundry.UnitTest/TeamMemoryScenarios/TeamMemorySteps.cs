@@ -67,7 +67,7 @@ public sealed class TeamMemorySteps
             new OpenTeamFolderSources(access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())),
                 new FrenchPullRequests(), Contributor.OfTheTeam),
             revise, new FrenchTeamFolderWording(), forge, new PublishedEvents());
-        retrieveOpened = new RetrieveOpenedTeamFolderPullRequestUseCase(revise, forge);
+        retrieveOpened = new RetrieveOpenedTeamFolderPullRequestUseCase(revise, forge, Contributor.OfTheTeam);
         generateExamples = ContractExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(folder, new NoTeamAiChoices())),
             contractReader,
@@ -140,7 +140,7 @@ public sealed class TeamMemorySteps
     public async Task ClaireGeneratesTheExamplesOfApiCustomers()
     {
         await generateExamples.HandleAsync(new GenerateExamplesQuery("memory-1", ClaireTeam, CustomerContracts.Document(CustomerContracts.Customers())), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
-        review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(new ProposalId("memory-1"), ClaireTeam), TestContext.Current.CancellationToken);
+        review = await new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new RetrieveProposalQuery(new ProposalId("memory-1"), ClaireTeam), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^la valeur « ([^»]+) » de « ([^»]+) » est proposée à la promotion avec (\d+) confirmations$")]
