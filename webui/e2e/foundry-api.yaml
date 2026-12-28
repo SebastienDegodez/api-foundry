@@ -2421,7 +2421,7 @@ paths:
                       "ui.score.criterion.unique-identifiers": "Operations with a unique identifier",
                       "ui.score.criterion.written-dates": "Dates with their format",
                       "ui.score.expected.acting-for-a-person": "A security scheme has the authorizationCode flow. Asked only of an API with OAuth 2.0. Declare it only if the API offers it.",
-                      "ui.score.expected.agent-card": "The agent card beside the contract is valid. Counted only for an API that has one.",
+                      "ui.score.expected.agent-card": "The agent card, agent-card.json beside the contract, is valid. Counted only for an API that has one.",
                       "ui.score.expected.announced-end": "Each deprecated operation has a Deprecation or Sunset header on one of its responses.",
                       "ui.score.expected.asyncapi-3": "The document says asyncapi: 3.0.0 or later.",
                       "ui.score.expected.broker-access": "Each server has a security that names declared schemes, or an empty list when it is open. A security on every operation counts too.",

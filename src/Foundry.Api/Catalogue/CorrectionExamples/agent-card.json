@@ -1,0 +1,14 @@
+{
+  "name": "Claims agent",
+  "description": "Declares a claim and tells where it stands.",
+  "version": "1.0.0",
+  "supportedInterfaces": [
+    { "url": "https://claims.example.com/agent", "protocolBinding": "JSONRPC", "protocolVersion": "1.0" }
+  ],
+  "capabilities": {},
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["application/json"],
+  "skills": [
+    { "id": "declare-a-claim", "name": "Declare a claim", "description": "Creates a claim from what happened, and gives its number.", "tags": ["claim"] }
+  ]
+}
