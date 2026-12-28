@@ -36,8 +36,12 @@ internal sealed partial record SdkTemplate(SdkProject Project, SdkContract Contr
     internal const string KiotaTool = "microsoft.openapi.kiota";
 
     /// <summary>The files created once of the project of the SDK of this contract, on this forge.</summary>
-    public static SdkFiles CreatedOnce(SdkTemplate template, Forge forge) =>
-        template.Project.Language == ClientLanguage.Python ? PythonSdkTemplate.CreatedOnce(template) : DotnetSdkTemplate.CreatedOnce(template, forge);
+    public static SdkFiles CreatedOnce(SdkTemplate template, Forge forge) => template.Project.Language.Stack switch
+    {
+        "python" => PythonSdkTemplate.CreatedOnce(template),
+        "java" => JavaSdkTemplate.CreatedOnce(template),
+        _ => DotnetSdkTemplate.CreatedOnce(template, forge),
+    };
 
     /// <summary>The Kiota the CI of the repository runs, and the .NET it runs on.</summary>
     public IEnumerable<SdkFile> Toolchain() =>
@@ -69,6 +73,7 @@ internal sealed partial record SdkTemplate(SdkProject Project, SdkContract Contr
             ["Generated"] = Project.Generated,
             ["Custom"] = Project.Custom,
             ["ContractFile"] = Project.ContractFile,
+            ["Contract"] = Project.Contract,
             ["KiotaVersion"] = Pinned.Generator().Version.Value,
             ["MicrocksImage"] = MicrocksImage,
             // Written between the quotes of an expression of the workflow, or of a variable of the pipeline.

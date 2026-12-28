@@ -4,8 +4,8 @@ namespace Foundry.Domain.ClientGeneration;
 
 /// <summary>
 /// The project of the SDK of an API in its own repository (PRD of the portal P4.10, EP-007), in a language, which names and places it
-/// (<see cref="SdkLayout"/>): <c>AcmePayments.Client</c> in .NET, <c>acme_payments_client</c> in Python, its code in the folder of that name
-/// under <c>src/</c>: what Kiota writes in one of its folders, what the team writes in another. The client class keeps the name of the client
+/// (<see cref="SdkLayout"/>): <c>AcmePayments.Client</c> in .NET, <c>acme_payments_client</c> in Python, <c>acmepayments.client</c> in Java, its code in a folder
+/// of its own under <c>src/</c>: what Kiota writes in one of its folders, what the team writes in another. The client class keeps the name of the client
 /// (« AcmePaymentsClient »). The contract of the repository is
 /// <c>contract/acme-payments.yaml</c>: the runs of letters and digits of the name of the API, in lower case, joined by
 /// hyphens, so that no name a contract declares writes elsewhere in the repository.
@@ -31,10 +31,10 @@ public sealed partial record SdkProject
     /// <summary>The class of the client: <c>AcmePaymentsClient</c>.</summary>
     public string ClassName => Client.ClassName;
 
-    /// <summary>The folder of the project: <c>src/AcmePayments.Client</c>, <c>src/acme_payments_client</c>.</summary>
-    public string Folder => "src/" + Value;
+    /// <summary>The folder of the project: <c>src/AcmePayments.Client</c>, <c>src/acme_payments_client</c>, <c>src/main/java/acmepayments/client</c>.</summary>
+    public string Folder => Layout.FolderOf(Value);
 
-    /// <summary>The file of the project, which states the version of the SDK: <c>src/AcmePayments.Client/AcmePayments.Client.csproj</c>, <c>pyproject.toml</c>.</summary>
+    /// <summary>The file of the project, which states the version of the SDK: <c>src/AcmePayments.Client/AcmePayments.Client.csproj</c>, <c>pyproject.toml</c>, <c>pom.xml</c>.</summary>
     public string File => Layout.FileOf(Value, Folder);
 
     /// <summary>The folder Kiota writes, which only a generation changes: <c>src/AcmePayments.Client/Generated</c>, <c>src/acme_payments_client/generated</c>.</summary>

@@ -8,7 +8,7 @@ Feature: Initialiser le dépôt SDK d'une API par un bouton
   la branche foundry/init-sdk-dotnet. Une PR déjà ouverte n'est jamais ouverte une seconde fois ; une fois mergée, le dépôt
   est autonome. Seule l'équipe propriétaire de l'API initialise son dépôt SDK. L'onglet lie toujours le dépôt sur sa forge,
   même quand la forge ne dit pas où il en est. En Python, le même parcours propose un paquet décrit par pyproject.toml, que pip
-  installe et teste seul.
+  installe et teste seul ; en Java, une librairie décrite par pom.xml, que Maven compile et teste.
 
   Background:
     Given l'API acme-payments en version 2.3.0, avec 14 opérations, propriété de payments-team
@@ -142,3 +142,24 @@ Feature: Initialiser le dépôt SDK d'une API par un bouton
     And la CI du dépôt porte le contrôle « Code généré intact », qui ne fait que lire le dépôt
     And il régénère src/acme_payments_client/generated/ depuis contract/acme-payments.yaml avec les options que Foundry a données à Kiota
     And il indique src/acme_payments_client/custom/ pour les ajouts de l'équipe
+
+  @AC-06 @java @happy-path
+  Scenario: S16_Inès initialise le dépôt Java et une PR propose le SDK complet
+    Given payments-team/acme-payments-sdk-java donné comme dépôt SDK Java d'acme-payments
+    When Inès, membre de payments-team, initialise le dépôt SDK Java d'acme-payments
+    Then une PR « Initialiser le SDK Java d'acme-payments 2.3.0 » est ouverte dans payments-team/acme-payments-sdk-java depuis la branche foundry/init-sdk-java
+    And elle contient src/main/java/acmepayments/client/generated/ que Kiota écrit en Java sous l'espace de noms acmepayments.client.generated
+    And elle contient src/main/java/acmepayments/client/custom/README.md, pom.xml, src/test/java/acmepayments/client/MockTest.java, .github/workflows/ci.yml, .github/workflows/regenerate.yml, README.md, CHANGELOG.md et .foundry/manifest.json
+    And elle ne contient aucun projet .NET
+    And le manifeste classe src/main/java/acmepayments/client/generated/ et contract/acme-payments.yaml en « généré » et les autres fichiers en « créé une fois »
+    And Dependabot propose ensemble les versions mineures et correctives des librairies com.microsoft.kiota du client Java, jamais une majeure
+
+  @AC-06 @java @happy-path
+  Scenario: S17_La CI du dépôt Java compile le client par Maven, l'essaie sur le mock et porte le contrôle « Code généré intact »
+    Given payments-team/acme-payments-sdk-java donné comme dépôt SDK Java d'acme-payments
+    When Inès, membre de payments-team, initialise le dépôt SDK Java d'acme-payments
+    Then la CI du dépôt compile le client et lance son test par Maven, sur Java 8 et 21
+    And le test Java appelle payments().byPaymentId("pay_31Fz9c").refunds().post(sentBody) sur le mock et attend 201
+    And la CI du dépôt porte le contrôle « Code généré intact », qui ne fait que lire le dépôt
+    And il régénère src/main/java/acmepayments/client/generated/ depuis contract/acme-payments.yaml avec les options que Foundry a données à Kiota
+    And il indique src/main/java/acmepayments/client/custom/ pour les ajouts de l'équipe

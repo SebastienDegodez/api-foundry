@@ -9,6 +9,7 @@ internal abstract record SdkLayout
     private static readonly Dictionary<ClientLanguage, Func<SdkLayout>> Layouts = new()
     {
         [ClientLanguage.CSharp] = () => new DotNetSdkLayout(),
+        [ClientLanguage.Java] = () => new JavaSdkLayout(),
         [ClientLanguage.Python] = () => new PythonSdkLayout(),
     };
 
@@ -18,8 +19,11 @@ internal abstract record SdkLayout
     /// <summary>The layout of this language; a language without one is refused, never laid out as another.</summary>
     public static SdkLayout Of(ClientLanguage language) => Layouts[language]();
 
-    /// <summary>The name of the project, which is that of its folder under <c>src/</c>.</summary>
+    /// <summary>The name of the project, that of the folder or of the package of its code.</summary>
     public abstract string NameOf(ClientName client);
+
+    /// <summary>The folder of the code of this project, from the root of the repository.</summary>
+    public virtual string FolderOf(string project) => "src/" + project;
 
     /// <summary>The namespace Kiota is given for the code of this project.</summary>
     public abstract string NamespaceOf(string project);

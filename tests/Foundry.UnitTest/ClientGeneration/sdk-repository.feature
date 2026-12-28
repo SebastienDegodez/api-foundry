@@ -135,16 +135,26 @@ Feature: Donner à Foundry le dépôt SDK d'une API, créé par l'administrateur
     When Thomas donne payments-team/acme-payments-sdk-dotnet comme dépôt SDK .NET d'acme-payments une heure plus tard
     Then les pipelines de confiance montrent payments-team/acme-payments-sdk-dotnet pour acme-payments, ajouté par Thomas une heure plus tôt
 
-  @AC-01 @python @happy-path
-  Scenario: Thomas donne un second dépôt, pour Python, à côté de celui de .NET
+  @AC-01 @python @java @happy-path
+  Scenario Outline: Thomas donne un second dépôt, pour <langage>, à côté de celui de .NET
     Given le dépôt vide payments-team/acme-payments-sdk-dotnet, où l'application de Foundry est installée avec contents, pull_requests et workflows en écriture
     And payments-team/acme-payments-sdk-dotnet enregistré comme dépôt SDK .NET d'acme-payments
-    And le dépôt vide payments-team/acme-payments-sdk-python, où l'application de Foundry est installée avec contents, pull_requests et workflows en écriture
-    When Thomas donne payments-team/acme-payments-sdk-python comme dépôt SDK Python d'acme-payments
-    Then l'onglet « SDK » d'acme-payments montre aussi Python à initialiser dans payments-team/acme-payments-sdk-python
+    And le dépôt vide payments-team/acme-payments-sdk-<suffixe>, où l'application de Foundry est installée avec contents, pull_requests et workflows en écriture
+    When Thomas donne payments-team/acme-payments-sdk-<suffixe> comme dépôt SDK <langage> d'acme-payments
+    Then l'onglet « SDK » d'acme-payments montre aussi <langage> à initialiser dans payments-team/acme-payments-sdk-<suffixe>
 
-  @AC-01 @python @azure-devops @error-case
-  Scenario: Un dépôt Azure Repos est refusé pour Python, avant toute question à Azure DevOps
-    When Thomas donne le dépôt Azure Repos contoso/payments/acme-payments-sdk-python comme dépôt SDK Python d'acme-payments
-    Then Foundry refuse : pas encore de dépôt SDK Python sur Azure DevOps
+    Examples:
+      | langage | suffixe |
+      | Python  | python  |
+      | Java    | java    |
+
+  @AC-01 @python @java @azure-devops @error-case
+  Scenario Outline: Un dépôt Azure Repos est refusé pour <langage>, avant toute question à Azure DevOps
+    When Thomas donne le dépôt Azure Repos contoso/payments/acme-payments-sdk-<suffixe> comme dépôt SDK <langage> d'acme-payments
+    Then Foundry refuse : pas encore de dépôt SDK <langage> sur Azure DevOps
     And rien n'est enregistré
+
+    Examples:
+      | langage | suffixe |
+      | Python  | python  |
+      | Java    | java    |

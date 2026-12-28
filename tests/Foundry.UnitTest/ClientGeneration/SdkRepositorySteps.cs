@@ -121,27 +121,27 @@ public sealed class SdkRepositorySteps : IDisposable
         listing = await Record.ExceptionAsync(() => new ListSdkRepositoriesUseCase(ines, Store).HandleAsync(new ListSdkRepositoriesQuery(), TestContext.Current.CancellationToken));
     }
 
-    [When(@"^Thomas donne ([\w/.-]+) comme dépôt SDK Python d'([\w-]+)$")]
-    public async Task ThomasGivesInPython(string repository, string api) =>
-        refusal = await Record.ExceptionAsync(() => GiveAsync(SignedInUser.Administrator(), Named(repository), new SdkTarget(new ApiName(api), ClientLanguage.Python)));
+    [When(@"^Thomas donne ([\w/.-]+) comme dépôt SDK (Python|Java) d'([\w-]+)$")]
+    public async Task ThomasGivesInAnotherLanguage(string repository, string language, string api) =>
+        refusal = await Record.ExceptionAsync(() => GiveAsync(SignedInUser.Administrator(), Named(repository), new SdkTarget(new ApiName(api), SdkLanguages.Named(language))));
 
-    [When(@"^Thomas donne le dépôt Azure Repos ([\w/.-]+) comme dépôt SDK Python d'([\w-]+)$")]
-    public async Task ThomasGivesAnAzureRepositoryInPython(string repository, string api) =>
-        refusal = await Record.ExceptionAsync(() => GiveAsync(SignedInUser.Administrator(), new RepositoryName(Forge.AzureDevOps, repository), new SdkTarget(new ApiName(api), ClientLanguage.Python)));
+    [When(@"^Thomas donne le dépôt Azure Repos ([\w/.-]+) comme dépôt SDK (Python|Java) d'([\w-]+)$")]
+    public async Task ThomasGivesAnAzureRepositoryInAnotherLanguage(string repository, string language, string api) =>
+        refusal = await Record.ExceptionAsync(() => GiveAsync(SignedInUser.Administrator(), new RepositoryName(Forge.AzureDevOps, repository), new SdkTarget(new ApiName(api), SdkLanguages.Named(language))));
 
-    [Then(@"^l'onglet « SDK » d'([\w-]+) montre aussi Python à initialiser dans ([\w/.-]+)$")]
-    public async Task TheSdkTabShowsPythonToo(string api, string repository)
+    [Then(@"^l'onglet « SDK » d'([\w-]+) montre aussi (Python|Java) à initialiser dans ([\w/.-]+)$")]
+    public async Task TheSdkTabShowsTheOtherLanguageToo(string api, string language, string repository)
     {
         Assert.Null(refusal);
-        Assert.Equal([("csharp", SdkRepositoryViewModel.ToInitialize), ("python", SdkRepositoryViewModel.ToInitialize)], (await ReadAsync(api)).Select(shown => (shown.Language, shown.State)));
+        Assert.Equal([("csharp", SdkRepositoryViewModel.ToInitialize), (SdkLanguages.Named(language).Value, SdkRepositoryViewModel.ToInitialize)], (await ReadAsync(api)).Select(shown => (shown.Language, shown.State)));
         Assert.Equal(repository, (await ReadAsync(api))[1].Repository);
     }
 
-    [Then(@"^Foundry refuse : pas encore de dépôt SDK Python sur Azure DevOps$")]
-    public void RefusedOnThatForge()
+    [Then(@"^Foundry refuse : pas encore de dépôt SDK (Python|Java) sur Azure DevOps$")]
+    public void RefusedOnThatForge(string language)
     {
         var refused = Assert.IsType<SdkLanguageNotOnForgeException>(refusal);
-        Assert.Equal((ClientLanguage.Python, Forge.AzureDevOps), (refused.Language, refused.Forge));
+        Assert.Equal((SdkLanguages.Named(language), Forge.AzureDevOps), (refused.Language, refused.Forge));
         Assert.Empty(forge.Calls);
     }
 

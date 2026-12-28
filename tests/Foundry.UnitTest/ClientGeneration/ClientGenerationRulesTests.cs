@@ -18,14 +18,14 @@ public sealed class ClientGenerationRulesTests
     // A client is generated in every language of Kiota, an SDK repository (EP-007) is not.
     [Theory]
     [InlineData("python", true, true)]
-    [InlineData("java", true, false)]
+    [InlineData("java", true, true)]
     [InlineData(" CSharp ", true, true)]
     [InlineData("go", true, false)]
     [InlineData("cobol", false, false)]
     public void An_SDK_repository_is_not_given_in_every_language_a_client_is_generated_in(string language, bool client, bool sdk)
     {
         Assert.Equal(client ? null : ["csharp", "java", "python", "typescript", "go", "php", "ruby", "dart"], DeliveredInstead(() => ClientLanguage.Of(language)));
-        Assert.Equal(sdk ? null : ["csharp", "python"], DeliveredInstead(() => ClientLanguage.OfSdk(language)));
+        Assert.Equal(sdk ? null : ["csharp", "java", "python"], DeliveredInstead(() => ClientLanguage.OfSdk(language)));
     }
 
     // A language delivered without a naming of its own would write in the folder of another.

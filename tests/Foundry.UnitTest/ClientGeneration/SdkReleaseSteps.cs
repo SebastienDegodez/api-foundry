@@ -89,16 +89,19 @@ public sealed class SdkReleaseSteps : IDisposable
         Write(Clone, Changelog, Read(Changelog).Replace("## 1.0.0", "## 1.3.0\n\n- Écrit par l'équipe\n\n## 1.0.0", StringComparison.Ordinal));
     }
 
-    [Given(@"^ce SDK est en Python$")]
-    public Task TheSdkIsInPython()
+    [Given(@"^ce SDK est en (Python|Java)$")]
+    public Task TheSdkIsIn(string language)
     {
         Directory.Delete(Clone, recursive: true);
-        Project = SdkProject.Of(new SdkTarget(new ApiName("acme-payments"), ClientLanguage.Python));
+        Project = SdkProject.Of(new SdkTarget(new ApiName("acme-payments"), SdkLanguages.Named(language)));
         return TheSdk();
     }
 
     [Given(@"^le projet Python dont la version est dynamique$")]
     public void TheVersionIsDynamic() => Write(Clone, Project.File, Read(Project.File).Replace(Stated("1.3.0"), "dynamic = [\"version\"]", StringComparison.Ordinal));
+
+    [Given(@"^le projet Java dont la version est une propriété$")]
+    public void TheVersionIsAProperty() => Write(Clone, Project.File, Read(Project.File).Replace(Stated("1.3.0"), "<version>${revision}</version>", StringComparison.Ordinal));
 
     [Given(@"^le contrat ([\d.]+) en vigueur, qui ajoute refunds\.list$")]
     public void AddsRefundsList(string version) => instance.Serves(version, contract => contract.Replace("  /refunds:\n", "  /refunds:\n" + RefundsList, StringComparison.Ordinal));
@@ -255,7 +258,12 @@ public sealed class SdkReleaseSteps : IDisposable
     }
 
     /// <summary>How the file of the project states this version.</summary>
-    private string Stated(string version) => Project.Language == ClientLanguage.Python ? "version = \"" + version + "\"" : "<Version>" + version + "</Version>";
+    private string Stated(string version) => Project.Language.Stack switch
+    {
+        "java" => "<version>" + version + "</version>",
+        "python" => "version = \"" + version + "\"",
+        _ => "<Version>" + version + "</Version>",
+    };
 
     private void AssertLineEndsKept(string file)
     {
@@ -327,11 +335,17 @@ public sealed class SdkReleaseSteps : IDisposable
     private static async Task GenerateAsync(ApiClientPlanViewModel generation, string repository, CancellationToken cancellationToken)
     {
         var generated = Directory.CreateDirectory(Path.Combine(repository, generation.Folder)).FullName;
-        var python = generation.Language == ClientLanguage.Python.Value;
+        // A description is a comment, the address of the mock a line of its own: neither is a change of the code.
+        var (extension, before, after, address) = generation.Language switch
+        {
+            "java" => (".java", "/**\n * ", "\n */\n    // ", "        requestAdapter.setBaseUrl(\"{0}\");"),
+            "python" => (".py", "\"\"\"\n", "\n\"\"\"\n    # ", "            self.request_adapter.base_url = \"{0}\""),
+            _ => (".cs", "/// ", "\n/// ", "    RequestAdapter.BaseUrl = \"{0}\";"),
+        };
         var code = generation.Contract.Split('\n').Where(line => !line.Contains("version:", StringComparison.Ordinal))
-            .Select(line => line.Contains("description:", StringComparison.Ordinal) ? python ? "\"\"\"\n" + line + "\n\"\"\"\n    # " + line : "/// " + line : line)
-            .Append((python ? "            self.request_adapter.base_url" : "    RequestAdapter.BaseUrl") + " = \"http://microcks.acme.internal/" + generation.Api.Version.Value + "\"" + (python ? string.Empty : ";"));
-        await File.WriteAllTextAsync(Path.Combine(generated, generation.ClassName + (python ? ".py" : ".cs")), string.Join('\n', code), cancellationToken);
+            .Select(line => line.Contains("description:", StringComparison.Ordinal) ? before + line + after + line : line)
+            .Append(address.Replace("{0}", "http://microcks.acme.internal/" + generation.Api.Version.Value, StringComparison.Ordinal));
+        await File.WriteAllTextAsync(Path.Combine(generated, generation.ClassName + extension), string.Join('\n', code), cancellationToken);
     }
 
     private sealed class InstalledKiota : IInstalledClientGeneratorGateway

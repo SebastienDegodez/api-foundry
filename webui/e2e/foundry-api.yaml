@@ -2814,6 +2814,7 @@ paths:
                       "ui.sdk.copyInstall": "Copy the install command",
                       "ui.sdk.copyOps": "Copy the command with --ops",
                       "ui.sdk.language.csharp": ".NET",
+                      "ui.sdk.language.java": "Java",
                       "ui.sdk.language.python": "Python",
                       "ui.sdk.languages": "Languages of the typed client",
                       "ui.sdk.maturity.experimental": "Experimental in Kiota",

@@ -14,6 +14,8 @@ internal abstract class KiotaSyntax
 
     public static KiotaSyntax Python { get; } = new PythonKiotaSyntax();
 
+    public static KiotaSyntax Java { get; } = new JavaKiotaSyntax();
+
     /// <summary>The request builder of a literal segment: <c>.Payments</c>, <c>.payments</c>.</summary>
     public abstract string? Segment(string segment);
 

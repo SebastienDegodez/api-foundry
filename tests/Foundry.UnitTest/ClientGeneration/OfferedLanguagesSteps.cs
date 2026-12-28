@@ -35,7 +35,7 @@ public sealed class OfferedLanguagesSteps
     [Given(@"^Nadia règle la liste des langages sur « ([^»]*) »$")]
     public void TheListIs(string list) => settings["FOUNDRY_CLIENTS_LANGUAGES"] = list;
 
-    [Given(@"^le dépôt SDK (\.NET|Python) d'acme-payments est donné à Foundry$")]
+    [Given(@"^le dépôt SDK (\.NET|Python|Java) d'acme-payments est donné à Foundry$")]
     public void TheRepositoryIsGiven(string language)
     {
         given = In(language);
@@ -61,7 +61,7 @@ public sealed class OfferedLanguagesSteps
     [When(@"^Nadia démarre Foundry$")]
     public void NadiaStartsFoundry() => refusal = Record.Exception(() => Offered);
 
-    [When(@"^Nadia donne le dépôt SDK (\.NET|Python) d'acme-payments$")]
+    [When(@"^Nadia donne le dépôt SDK (\.NET|Python|Java) d'acme-payments$")]
     public Task NadiaGivesTheRepository(string language)
     {
         given = In(language);
@@ -69,7 +69,7 @@ public sealed class OfferedLanguagesSteps
             .HandleAsync(new GiveSdkRepositoryCommand(new SdkRepositoryId(Guid.NewGuid()), given, "Nadia"), token));
     }
 
-    [When(@"^Lina initialise le dépôt SDK (\.NET|Python) d'acme-payments$")]
+    [When(@"^Lina initialise le dépôt SDK (\.NET|Python|Java) d'acme-payments$")]
     public Task LinaInitialisesTheRepository(string language)
     {
         TheRepositoryIsGiven(language);

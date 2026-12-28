@@ -16,6 +16,10 @@ internal interface ISdkStatedVersion
 internal static class SdkStatedVersions
 {
     /// <summary>The version this file of the project states; none when the team manages it, or when the text is no such file.</summary>
-    public static ISdkStatedVersion? Of(SdkProject project, string text) =>
-        project.Language == ClientLanguage.Python ? PyprojectVersion.Of(text) : SdkProjectVersion.Of(text);
+    public static ISdkStatedVersion? Of(SdkProject project, string text) => project.Language.Stack switch
+    {
+        "python" => PyprojectVersion.Of(text),
+        "java" => PomVersion.Of(text),
+        _ => SdkProjectVersion.Of(text),
+    };
 }
