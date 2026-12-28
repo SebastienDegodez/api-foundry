@@ -53,10 +53,10 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
 
 const refunds = {
   name: 'refunds.create', key: 'POST /refunds', verb: 'POST', path: '/refunds', group: 'remboursements', rows: [
-    { key: 'path paymentId', name: 'paymentId', place: 'chemin', type: 'chaîne', rule: 'requis', seen: null, added: null },
-    { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999', seen: null, added: null }
+    { key: 'path paymentId', name: 'paymentId', place: 'chemin', type: 'chaîne', rule: 'requis', seen: null, added: null, meaning: { deprecated: null, description: null, values: [] } },
+    { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999', seen: null, added: null, meaning: { deprecated: null, description: null, values: [] } }
   ],
-  answers: null, access: null, mockSkipsAccess: false, divergences: '0 écart contrat / trafic · vérifié il y a 2 h',
+  answers: null, access: null, mockSkipsAccess: false, awaitsMeanings: false, divergences: '0 écart contrat / trafic · vérifié il y a 2 h',
   examples: { title: '[ui.operations.examples]', subtitle: null, reviewed: [], automatic: [] },
   traffic: null,
   trafficStale: false,
@@ -123,6 +123,13 @@ describe('OperationPageView', () => {
 
   // EP-002-S01 (FR-206, AC-01, AC-maquette): in the right column, under the card of the API and the mock, the dark card
   // « Pour votre agent IA » says what it copies, then its button copies the context of the operation chosen, and says so.
+  it('says that the next pass reads what the contract says of the fields, as long as they wait for it', () => {
+    const { queryByText, rerender } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: { ...refunds, awaitsMeanings: true } })} />);
+    expect(queryByText('[ui.operations.meaning.unknown]')).not.toBeNull();
+    rerender(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds })} />);
+    expect(queryByText('[ui.operations.meaning.unknown]')).toBeNull();
+  });
+
   it('offers, in the card for an agent under the mock, to copy the context of the operation chosen, and says once it is copied', () => {
     const copyContext = vi.fn();
     const { container, rerender } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds, copyContext })} />);
@@ -337,7 +344,7 @@ describe('OperationPageView', () => {
   });
 
   it('says an operation has no field, and names an operation without id by its verb and path alone', () => {
-    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'GET /health', operation: { name: 'GET /health', key: 'GET /health', verb: 'GET', path: '/health', group: null, description: null, rows: [], access: null, mockSkipsAccess: false, answers: null, examples: { title: '[ui.operations.examples]', subtitle: null, reviewed: [], automatic: [] }, traffic: null, trafficStale: false, seenColumn: false, consumers: null, divergences: 'pas de trafic observé' } })} />);
+    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'GET /health', operation: { name: 'GET /health', key: 'GET /health', verb: 'GET', path: '/health', group: null, description: null, rows: [], access: null, mockSkipsAccess: false, awaitsMeanings: false, answers: null, examples: { title: '[ui.operations.examples]', subtitle: null, reviewed: [], automatic: [] }, traffic: null, trafficStale: false, seenColumn: false, consumers: null, divergences: 'pas de trafic observé' } })} />);
     expect(container.querySelector('.operation .empty')?.textContent).toBe('[ui.operations.noField]');
     expect(container.querySelector('header.title .name')).toBeNull();
     expect(container.querySelector('nav.crumbs')?.textContent).toBe('[ui.operations.catalogue] › acme-payments');

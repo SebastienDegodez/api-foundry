@@ -70,7 +70,29 @@ public sealed record DescribedAnswer(string Status, DescribedType? Type)
 /// for one of the items of an array), where it is sent (<c>path</c>, <c>query</c>, <c>header</c> or <c>body</c>), or the
 /// response that carries it (<c>response 200</c>), its type, whether it is required, and the rules the contract gives it.
 /// </summary>
-public sealed record DescribedField(string Name, string Place, DescribedType Type, bool Required, DescribedRules Rules);
+public sealed record DescribedField(string Name, string Place, DescribedType Type, bool Required, DescribedRules Rules)
+{
+    /// <summary>What else the contract says of it; none when it says nothing.</summary>
+    public DescribedMeaning? Meaning { get; init; }
+}
+
+/// <summary>
+/// What a contract says of a field to whoever fills or reads it, each as written and none when it says nothing: its description, its
+/// default value and its example, a list or an object as compact JSON, and whether it is deprecated.
+/// </summary>
+public sealed record DescribedMeaning
+{
+    /// <summary>The contract says nothing.</summary>
+    public static DescribedMeaning None { get; } = new();
+
+    public string? Description { get; init; }
+
+    public string? Default { get; init; }
+
+    public string? Example { get; init; }
+
+    public bool Deprecated { get; init; }
+}
 
 /// <summary>
 /// The type of a field as the contract declares it: its kind (<c>string</c>, <c>integer</c>, <c>number</c>, <c>boolean</c>,

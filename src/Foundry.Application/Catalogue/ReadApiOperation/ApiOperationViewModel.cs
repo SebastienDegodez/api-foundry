@@ -82,6 +82,9 @@ public sealed record OperationPageViewModel(string Operation, string Key, string
     /// <summary>Whether the operation also opens without any of these accesses.</summary>
     public bool SecurityOptional { get; init; }
 
+    /// <summary>Whether what the contract says of its fields is still to be read, by the next pass: it was kept before Foundry read it.</summary>
+    public bool AwaitsMeanings { get; init; }
+
     /// <summary>The address of the operation in the console of Microcks (P1.4); none when Foundry knows no Microcks.</summary>
     public string? MicrocksUrl { get; init; }
 

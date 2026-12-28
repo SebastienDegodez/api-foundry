@@ -7561,7 +7561,7 @@ paths:
   /api/partner/apis/{name}/operations/{operation}:
     get:
       operationId: "PartnerResource_operation"
-      description: "FR-607, FR-104 (NFR-02, Q2): the page of an operation of an API open to the company of the caller, read in the document of the company alone: the API (name, version, date it was verified), the operation (its operationId else its verb and path, its key, its group, its description), the fields of its request and of each of its responses with their type and rules, and its verified examples (reviewed and replayed with success in Microcks), each with its technique, the status of its response and the instant the owner team last reviewed it, never who. Nothing of a team: no owner, repository, traffic, divergence, audit or provenance. 404 PageNotFound, without parameter, for an API not open, one that exists nowhere or an operation its contract does not describe. 403 NotAPartner for anyone else."
+      description: "FR-607, FR-104 (NFR-02, Q2): the page of an operation of an API open to the company of the caller, read in the document of the company alone: the API (name, version, date it was verified), the operation (its operationId else its verb and path, its key, its group, its description), the fields of its request and of each of its responses with their type, their rules and what the contract says of them, and its verified examples (reviewed and replayed with success in Microcks), each with its technique, the status of its response and the instant the owner team last reviewed it, never who. Nothing of a team: no owner, repository, traffic, divergence, audit or provenance. 404 PageNotFound, without parameter, for an API not open, one that exists nowhere or an operation its contract does not describe. 403 NotAPartner for anyone else."
       parameters:
         - name: "name"
           in: "path"
@@ -8066,6 +8066,9 @@ paths:
                       securityOptional:
                         description: "FR-103: whether the operation also opens without any of these accesses: the contract lists one that asks for nothing."
                         type: "boolean"
+                      awaitsMeanings:
+                        description: "FR-103: true while the meanings of the fields wait for a pass that reads them; left out once they were read, or when the operation was never read."
+                        type: "boolean"
                       responses:
                         description: "FR-503: the statuses of the responses the contract declares for the operation, as written (a code, a range as 4XX, or default), in the order of the contract; null before a pass kept them."
                         type: "array"
@@ -8301,6 +8304,8 @@ paths:
                                   nullable: true
                             required:
                               type: "boolean"
+                            meaning:
+                              $ref: "#/components/schemas/ContractFieldMeaning"
                             rules:
                               type: "object"
                               required: ["values", "minimum", "maximum", "minLength", "maxLength", "pattern", "minItems", "maxItems"]
@@ -8436,7 +8441,7 @@ paths:
   /api/portal/apis/{name}/operations/{operation}/context.md:
     get:
       operationId: "CatalogueResource_operationContext"
-      description: "EP-002-S01 (FR-201, NFR-02, NFR-03, NFR-05): the context of an operation for an agent, its page written in Markdown in the language of the request, from the same document as the page: the card of the API, the date of its last verification (UTC, « ancienne » once stale), the address of its mock, the operation, its description, the fields of its request and of each of its responses with their type and rules, and its examples reviewed and delivered, each with its request and response unless the origin of one of their values is not open to an agent (the traffic, what a team keeps for itself, an origin that hides the first one, an unknown one) or the answer would pass 40,000 characters: the first examples are then given in full, the others by name, and their number said. Each text of the contract is in a fenced code block announced « Texte du contrat », longer than any run of backticks it holds. 404 ApiNotInCatalogue, also for an API that has no contract in force yet, or OperationNotFound, whose parameters name the API, the operation asked, then the operations of the API."
+      description: "EP-002-S01 (FR-201, NFR-02, NFR-03, NFR-05): the context of an operation for an agent, its page written in Markdown in the language of the request, from the same document as the page: the card of the API, the date of its last verification (UTC, « ancienne » once stale), the address of its mock, the operation, its description, the fields of its request and of each of its responses with their type, their rules and what the contract says of them, and its examples reviewed and delivered, each with its request and response unless the origin of one of their values is not open to an agent (the traffic, what a team keeps for itself, an origin that hides the first one, an unknown one) or the answer would pass 40,000 characters: the first examples are then given in full, the others by name, and their number said. Each text of the contract is in a fenced code block announced « Texte du contrat », longer than any run of backticks it holds. 404 ApiNotInCatalogue, also for an API that has no contract in force yet, or OperationNotFound, whose parameters name the API, the operation asked, then the operations of the API."
       parameters:
         - name: "name"
           in: "path"
@@ -11228,6 +11233,8 @@ components:
                 $ref: "#/components/schemas/ContractFieldType"
               required:
                 type: "boolean"
+              meaning:
+                $ref: "#/components/schemas/ContractFieldMeaning"
               rules:
                 type: "object"
                 required: ["values", "minimum", "maximum", "minLength", "maxLength", "pattern", "minItems", "maxItems"]
@@ -11276,6 +11283,19 @@ components:
                     type: "integer"
                     format: "int32"
                     nullable: true
+    ContractFieldMeaning:
+      type: "object"
+      description: "FR-103: what the contract says of a field beside its type and its rules, each left out when it says nothing: its description, its default value and its example as text (JSON when it is a list or an object), and that it is deprecated. The whole is left out when it says none of them."
+      additionalProperties: false
+      properties:
+        description:
+          type: "string"
+        default:
+          type: "string"
+        example:
+          type: "string"
+        deprecated:
+          type: "boolean"
     ContractFieldType:
       type: "object"
       description: "FR-103: the type the contract gives: its kind, the kind of its items for an array, its format and its unit; each null when it gives none."
@@ -11358,6 +11378,8 @@ components:
                     nullable: true
               required:
                 type: "boolean"
+              meaning:
+                $ref: "#/components/schemas/ContractFieldMeaning"
               rules:
                 type: "object"
                 required: ["values", "minimum", "maximum", "minLength", "maxLength", "pattern", "minItems", "maxItems"]

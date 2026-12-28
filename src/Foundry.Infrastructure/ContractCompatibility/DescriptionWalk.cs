@@ -12,7 +12,7 @@ namespace Foundry.Infrastructure.ContractCompatibility;
 /// walk follows the local references of <c>#/components/…</c> and the members of <c>allOf</c>; it leaves a reference to
 /// another file as it is, a field without type, and reads a recursive schema once: the field that refers to it again has
 /// its type but no nested field. A walk past its budget of fields, or nested deeper than <see cref="DepthLimit"/>, is
-/// refused as too large. No example nor default value of the contract is read.
+/// refused as too large. What the contract says of each field is read beside it (<see cref="FieldMeanings"/>).
 /// </summary>
 internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budget)
 {
@@ -33,6 +33,8 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
 
     /// <summary>The walk of the fields of the responses, on a budget of its own: too many of them never refuse the contract.</summary>
     private DescriptionWalk? answers;
+
+    private FieldMeanings? meanings;
 
     public ContractDescription Description() =>
         new([.. nodes.Entries(nodes.Child(root, "paths"))
@@ -149,25 +151,24 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
     /// <summary>The parameters of the path item, then of the operation, one per place and name, the operation's last.</summary>
     private List<DescribedField> Parameters(YamlNode item, YamlNode operation)
     {
-        var declared = new OrderedDictionary<(string Place, string Name), YamlNode>();
-        foreach (var parameter in ShapeNodes.Items(nodes.Child(item, "parameters")).Concat(ShapeNodes.Items(nodes.Child(operation, "parameters"))).Select(Parameter))
+        var declared = new OrderedDictionary<(string Place, string Name), (YamlNode Declared, YamlNode Parameter)>();
+        foreach (var parameter in ShapeNodes.Items(nodes.Child(item, "parameters")).Concat(ShapeNodes.Items(nodes.Child(operation, "parameters"))))
         {
             Declare(declared, parameter);
         }
 
         return [.. declared.Select(parameter =>
-            Field(parameter.Key.Name, parameter.Key.Place, Resolved(nodes.Child(parameter.Value, "schema")), ShapeNodes.IsTrue(nodes.Child(parameter.Value, "required"))))];
+            Field(parameter.Key.Name, parameter.Key.Place, nodes.Child(parameter.Value.Parameter, "schema"), ShapeNodes.IsTrue(nodes.Child(parameter.Value.Parameter, "required")), parameter.Value.Declared, parameter.Value.Parameter))];
     }
 
-    private void Declare(OrderedDictionary<(string Place, string Name), YamlNode> declared, YamlNode parameter)
+    private void Declare(OrderedDictionary<(string Place, string Name), (YamlNode Declared, YamlNode Parameter)> declared, YamlNode written)
     {
+        var parameter = Local(written, "parameters") ?? written;
         if (nodes.Text(parameter, "in") is { } place && nodes.Text(parameter, "name") is { } name)
         {
-            declared[(place, name)] = parameter;
+            declared[(place, name)] = (written, parameter);
         }
     }
-
-    private YamlNode Parameter(YamlNode declared) => Local(declared, "parameters") ?? declared;
 
     private List<DescribedField> RequestBody(YamlNode? declared)
     {
@@ -217,20 +218,22 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
     private List<DescribedField> Nested(string place, string name, YamlNode declared, bool required, int depth)
     {
         var schema = Resolved(declared);
-        var field = Field(name, place, schema, required);
+        var field = Field(name, place, declared, required);
         return field.Type.Kind == Array
             ? [field, .. Properties(place, name + "[].", Fact(schema, "items", 0), depth)]
             : [field, .. Properties(place, name + ".", declared, depth)];
     }
 
-    private DescribedField Field(string name, string place, YamlNode? schema, bool required)
+    private DescribedField Field(string name, string place, YamlNode? declared, bool required, params YamlNode?[] parameter)
     {
+        var schema = Resolved(declared);
+        var meaning = (meanings ??= new FieldMeanings(nodes, (node, key) => Fact(node, key, 0), example => Resolved(example, "examples"))).Of([.. parameter, declared], schema);
         if (++fields > budget)
         {
             throw new ContractNotReadableException(ContractNotReadableReason.TooLarge);
         }
 
-        return new DescribedField(name, place, Type(schema), required, Rules(schema));
+        return new DescribedField(name, place, Type(schema), required, Rules(schema)) { Meaning = meaning };
     }
 
     private DescribedType Type(YamlNode? schema)

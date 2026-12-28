@@ -765,7 +765,9 @@ export type FieldRules = {
   maxItems: number | null;
 };
 export type FieldType = { kind: string | null; items: string | null; format: string | null; unit: string | null };
-export type OperationField = { name: string; place: string; type: FieldType; required: boolean; rules: FieldRules };
+export type OperationField = { name: string; place: string; type: FieldType; required: boolean; rules: FieldRules; meaning?: FieldMeaning };
+// What the contract says of a field beside them, each as written and left out when it says nothing.
+export type FieldMeaning = { description?: string; default?: string; example?: string; deprecated?: boolean };
 // What a response of an operation carries: its status as the contract writes it, what the contract says of it, whether Foundry
 // could read it, the type of its content, null for a response without content, and its fields, those of one item for a list.
 export type OperationAnswer = { status: string; readable: boolean; type: FieldType | null; fields: OperationField[]; description: string | null };
@@ -835,6 +837,8 @@ export type OperationPage = {
   // The accesses that open it (« http bearer »), any of them, and whether it also opens without any; null before the pass that reads them.
   security?: string[] | null;
   securityOptional?: boolean;
+  // What the contract says of its fields waits for the next pass.
+  awaitsMeanings?: boolean;
   // The statuses of the responses the contract declares, then what each carries; null before the pass that reads it.
   responses?: string[] | null;
   answers?: OperationAnswer[] | null;

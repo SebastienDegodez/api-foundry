@@ -92,6 +92,11 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
             context.Paragraph(say(OperationContextWords.OperationTraffic(traffic)));
         }
 
+        if (operation.AwaitsMeanings)
+        {
+            context.Paragraph(say(Phrase.Label("ui.operations.meaning.unknown")));
+        }
+
         context.Contracts([.. operation.Fields.Select(field => SaidLines(say, OperationContextWords.Field(field, operation.Traffic)))], say(Phrase.Label("ui.operations.noField")));
         if (operation.Answers is { } answers)
         {

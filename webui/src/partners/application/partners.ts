@@ -5,6 +5,7 @@ import type { PartnerApi, PartnerApiPage, PartnerCatalogue, PartnerCompanyOpenin
 import { accessText } from '../../shared/kernel/accesses';
 import { answersView, type AnswersView } from '../../shared/kernel/answers';
 import { fieldTypeText, ruleText } from '../../shared/kernel/fields';
+import { meaningView, type MeaningView } from '../../shared/kernel/meanings';
 import { labelOf, type Label, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { dayAndTime, dayInUtc } from '../../shared/kernel/written';
 import type { PartnerOpeningsGateway, PartnerPortalGateway } from './PartnersGateway';
@@ -149,7 +150,7 @@ export function partnerOperationLinks(api: PartnerApiPage): PartnerOperationLink
 
 // A field of the request as the partner reads it: its name, where a parameter is sent, its type and its rules; never
 // what the traffic says of it.
-export type PartnerFieldRow = { key: string; name: string; place: string | null; type: string; rule: string };
+export type PartnerFieldRow = { key: string; name: string; place: string | null; type: string; rule: string; meaning: MeaningView };
 
 export function partnerFieldRows(label: Label, operation: PartnerOperation): PartnerFieldRow[] {
   return operation.fields.map(field => ({
@@ -157,7 +158,8 @@ export function partnerFieldRows(label: Label, operation: PartnerOperation): Par
     name: field.name,
     place: field.place === 'body' ? null : label(`ui.operations.place.${field.place}`),
     type: fieldTypeText(label, field.type),
-    rule: ruleText(label, field)
+    rule: ruleText(label, field),
+    meaning: meaningView(label, field)
   }));
 }
 

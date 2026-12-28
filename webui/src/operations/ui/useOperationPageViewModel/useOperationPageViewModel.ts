@@ -62,6 +62,8 @@ export type OperationView = {
   // The mock answers without the access the operation asks for: the page says so beside its address.
   mockSkipsAccess: boolean;
   rows: FieldRow[];
+  // What the contract says of its fields waits for the next pass.
+  awaitsMeanings: boolean;
   // Its responses with their fields; none while Foundry knows none of them.
   answers: AnswersView | null;
   // Its contract / traffic divergences, dated, on the card of its fields (EP-001-S23); never a verdict.
@@ -193,6 +195,7 @@ function operationView(label: Label, technique: Technique, page: ApiPage, operat
   return {
     name: operation.operation, key: operation.key, ...verbAndPath(operation.key), group: operation.group, description: operation.description || null,
     rows: fieldRows(label, operation.fields, operation.traffic, operation.added),
+    awaitsMeanings: operation.awaitsMeanings ?? false,
     access: accessText(label, operation), mockSkipsAccess: !!operation.security?.length,
     answers: answersView(label, operation),
     divergences: operationDivergencesText(label, page, operation),

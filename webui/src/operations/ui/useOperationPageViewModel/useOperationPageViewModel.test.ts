@@ -171,8 +171,8 @@ describe('useOperationPageViewModel', () => {
     expect(operationPage).toHaveBeenCalledWith('acme-payments', 'refunds.create');
     expect(hook.result.current.chosen).toBe('refunds.create');
     expect(hook.result.current.operation).toEqual({ name: 'refunds.create', key: 'POST /refunds', verb: 'POST', path: '/refunds', group: 'remboursements', description: null, rows: [
-      { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999', seen: null, added: null }],
-      answers: null, access: null, mockSkipsAccess: false, divergences: 'pas de trafic observé',
+      { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999', seen: null, added: null, meaning: { deprecated: null, description: null, values: [] } }],
+      answers: null, access: null, mockSkipsAccess: false, awaitsMeanings: false, divergences: 'pas de trafic observé',
       examples: {
         title: 'Exemples relus et livrés',
         subtitle: null,

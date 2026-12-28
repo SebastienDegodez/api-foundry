@@ -93,6 +93,10 @@ internal sealed record OperationPageView(
     /// <summary>Whether the operation also opens without any of these accesses: the contract lists one that asks for nothing.</summary>
     public bool SecurityOptional { get; init; }
 
+    /// <summary>Whether what the contract says of its fields waits for the next pass; left out once it was read.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AwaitsMeanings { get; init; }
+
     /// <summary>The address of the operation in the console of Microcks (P1.4); left out when Foundry knows no Microcks.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? MicrocksUrl { get; init; }
@@ -109,7 +113,7 @@ internal sealed record OperationPageView(
     public static OperationPageView Of(OperationPageViewModel operation) =>
         new(operation.Operation, operation.Key, operation.Group, operation.Fields, operation.Examples,
             operation.Traffic is { } traffic ? OperationTrafficView.Of(traffic) : null)
-        { Description = operation.Description, Responses = operation.Responses, Answers = operation.Answers, Security = operation.Security, SecurityOptional = operation.SecurityOptional, MicrocksUrl = operation.MicrocksUrl, Trial = operation.Trial, Added = operation.Added };
+        { Description = operation.Description, Responses = operation.Responses, Answers = operation.Answers, Security = operation.Security, SecurityOptional = operation.SecurityOptional, AwaitsMeanings = operation.AwaitsMeanings, MicrocksUrl = operation.MicrocksUrl, Trial = operation.Trial, Added = operation.Added };
 }
 
 /// <summary>The operations of the API observed, out of those of the version in force, dated, their age in whole minutes, as JSON.</summary>
