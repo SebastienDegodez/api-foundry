@@ -107,7 +107,7 @@ Rules:
   partner after the interval and the duration of a pass, unless every writing fails, or the interval is zero.
 - **A text that names it is left out whole.** The description of the API or of an operation, a group, or an example whose
   name writes the name of a masked operation (its `operationId`, its path, its channel), of a masked field, of a field only
-  a masked operation holds, or of a masked example, is not shown: cutting a part of it would tell that something was. A name
+  a masked operation holds, or of a masked example, is not shown, nor are the accesses of an operation once one names it: cutting a part of it would tell that something was. A name
   still visible to the partner in that place tells nothing.
 - **In any usual form; when in doubt, left out.** A name is read by its letters and its digits alone, whatever their case,
   what separates its words, and what escapes them in an address, in HTML or in Markdown: `internalNote`, `internal_note`,

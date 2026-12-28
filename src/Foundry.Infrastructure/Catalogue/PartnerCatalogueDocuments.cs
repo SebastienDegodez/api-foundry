@@ -94,6 +94,8 @@ internal static class PartnerCatalogueDocuments
                 example.Trace.ReviewedAt is { } at ? StoreFiles.InstantText(at) : null))])
         {
             Description = operation.Description,
+            Security = operation.Security,
+            SecurityOptional = operation.SecurityOptional,
             Answers = StoredAnswersOf(operation, content.Contract.Answers),
         };
 
@@ -107,6 +109,8 @@ internal static class PartnerCatalogueDocuments
         new CatalogueOperationDescription([.. api.Operations!.Select(operation => new CatalogueOperation(operation.Key, operation.Id, operation.Group, operation.Fields)
         {
             Description = operation.Description,
+            Security = operation.Security,
+            SecurityOptional = operation.SecurityOptional,
         })])
         {
             Description = api.Description,
@@ -196,6 +200,13 @@ internal sealed record StoredPartnerOperation(string Key, string? Id, string? Gr
     /// <summary>What each of its responses carries, but what is masked; none in a document written before it was.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<StoredPartnerAnswer>? Answers { get; init; }
+
+    /// <summary>The accesses that open it, but those that would name what is masked; none in a document written before they were.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? Security { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SecurityOptional { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Description { get; init; }

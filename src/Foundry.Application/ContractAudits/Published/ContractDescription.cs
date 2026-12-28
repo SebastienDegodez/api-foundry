@@ -38,6 +38,9 @@ public sealed record DescribedOperation(string Key, string? Id, string? Group, I
     /// </summary>
     public IReadOnlyList<string> Security { get; init; } = [];
 
+    /// <summary>Whether the operation also opens without any of these accesses: its <c>security</c> lists one that asks for nothing.</summary>
+    public bool SecurityOptional { get; init; }
+
     /// <summary>What each response it declares carries, in the order of the contract; the fields of each are among <see cref="ResponseFields"/>.</summary>
     public IReadOnlyList<DescribedAnswer> Answers { get; init; } = [];
 

@@ -22,6 +22,11 @@ public sealed class WritePartnerOperationContextUseCase(IOperationContextWording
         context.Paragraph(Say(PartnerContextWords.Verified(page.VerifiedAt)));
         context.Heading(2, Say(Phrase.Label("operation.context.operation")));
         context.Contract(Named(page));
+        if (page.Security is not null)
+        {
+            AccessesMarkdown.Write(context, Say, page.Security, page.SecurityOptional);
+        }
+
         context.Heading(2, Say(Phrase.Label("operation.context.fields")));
         context.Contracts([.. page.Fields.Select(field => Said(Say, OperationContextWords.Field(field, null)))], Say(Phrase.Label("ui.operations.noField")));
         if (page.Answers is { } answers)

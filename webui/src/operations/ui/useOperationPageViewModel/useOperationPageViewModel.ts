@@ -9,6 +9,7 @@
 // shell. An answer is dropped when it is no longer the one asked for (another API or operation, a new gateway, or the end
 // of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { accessText } from '../../../shared/kernel/accesses';
 import { answersView, type AnswersView } from '../../../shared/kernel/answers';
 import type { ApiPage, OperationTrial } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, techniqueLabel, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
@@ -56,6 +57,10 @@ export type OperationView = {
   group: string | null;
   // What the contract says of the operation, as written and never interpreted; none when it says nothing (EP-001-S18).
   description: string | null;
+  // The authentication it asks for, in words; none when Foundry never knows it.
+  access: string | null;
+  // The mock answers without the access the operation asks for: the page says so beside its address.
+  mockSkipsAccess: boolean;
   rows: FieldRow[];
   // Its responses with their fields; none while Foundry knows none of them.
   answers: AnswersView | null;
@@ -178,6 +183,7 @@ function operationView(label: Label, technique: Technique, page: ApiPage, operat
   return {
     name: operation.operation, key: operation.key, ...verbAndPath(operation.key), group: operation.group, description: operation.description || null,
     rows: fieldRows(label, operation.fields, operation.traffic, operation.added),
+    access: accessText(label, operation), mockSkipsAccess: !!operation.security?.length,
     answers: answersView(label, operation),
     divergences: operationDivergencesText(label, page, operation),
     examples: exampleLines(label, technique, operation.examples),

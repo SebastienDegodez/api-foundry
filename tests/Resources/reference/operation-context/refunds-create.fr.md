@@ -23,6 +23,8 @@ Texte du contrat :
 https://microcks.acme.internal/rest/acme-payments/2.3.0
 ```
 
+Le mock ne vérifie pas l'authentification.
+
 ## Opération
 
 Texte du contrat :
@@ -39,6 +41,14 @@ Texte du contrat :
 
 ```text
 Rembourse tout ou partie d'un paiement.
+```
+
+## Authentification
+
+Texte du contrat :
+
+```text
+Jeton porteur (en-tête Authorization)
 ```
 
 ## Champs

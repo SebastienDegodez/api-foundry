@@ -153,6 +153,7 @@
       }
     ],
     "security": ["http bearer"],
+    "securityOptional": false,
     "fields": [
       {
         "name": "paymentId",

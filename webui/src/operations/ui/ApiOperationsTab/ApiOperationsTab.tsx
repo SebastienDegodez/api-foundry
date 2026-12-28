@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
+import { AccessLine } from '../../../shared/AccessLine/AccessLine';
 import { AnswerList } from '../../../shared/AnswerList/AnswerList';
 import { ApiMenuItem } from '../ApiMenuItem/ApiMenuItem';
 import { ExampleItems } from '../ExampleItems/ExampleItems';
@@ -38,6 +39,7 @@ export const ApiOperationsTab = ({ vm, trialPanel, recettePanel = null }: { vm: 
           </header>
         ) : null}
         {vm.operation?.description ? <p className="description">{vm.operation.description}</p> : null}
+        {vm.operation?.access ? <AccessLine label={label} access={vm.operation.access} /> : null}
         {vm.notFound ? (
           <p className="not-found" role="alert">
             {vm.notFound}{' · '}
@@ -138,6 +140,7 @@ export const ApiOperationsTab = ({ vm, trialPanel, recettePanel = null }: { vm: 
                   <code>{vm.mockUrl}</code>
                   <button type="button" className="secondary small" onClick={vm.copy}>{label('ui.operations.copy')}</button>
                 </p>
+                {vm.operation?.mockSkipsAccess ? <p className="unchecked">{label('ui.operations.access.mock')}</p> : null}
                 {vm.copied ? <p className="copied" role="status">{label('ui.operations.copied')}</p> : null}
                 {vm.trial ? (
                   <button type="button" className="primary small try" aria-expanded={vm.trialOpen} onClick={vm.openTrial}>{label('ui.operations.try.open')}</button>

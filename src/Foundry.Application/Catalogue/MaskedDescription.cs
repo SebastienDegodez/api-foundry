@@ -76,7 +76,7 @@ internal sealed class MaskedDescription
 
     /// <summary>
     /// How many texts no partner reads because they name what is masked: the description and the licence of the API, the descriptions of its operations and of their
-    /// responses, what the rules of their fields write, their groups, and the examples of these by their name. The owner team alone is told: a common word masks many.
+    /// responses, the accesses that open them, what the rules of their fields write, their groups, and the examples of these by their name. The owner team alone is told: a common word masks many.
     /// </summary>
     internal int Withheld(PartnerExamples examples)
     {
@@ -85,6 +85,7 @@ internal sealed class MaskedDescription
         return Told([described.Description, described.License?.Text, .. operations.Select(operation => operation.Description)], [view.Description, view.License?.Text, .. view.Operations.Select(operation => operation.Description)])
             + Told(shown.SelectMany(operation => AnswersOf(operation.Maskable)).Select(answer => answer.Body?.Description), view.Answers.Select(answer => answer.Body?.Description))
             + Told(shown.SelectMany(operation => FieldsLeftIn(operation.Operation, operation.Maskable)).SelectMany(TextsOf), view.Operations.SelectMany(operation => operation.Fields).Concat(view.Answers.SelectMany(answer => answer.Body?.Fields ?? [])).SelectMany(TextsOf))
+            + operations.Count(operation => operation.Security is not null) - view.Operations.Count(operation => operation.Security is not null)
             + Told(operations.Select(operation => operation.Group).Distinct(), view.Operations.Select(operation => operation.Group).Distinct())
             + shown.Sum(operation => LeftOf(operation.Maskable, examples).Count()) - Shown(examples).All.Count;
     }
@@ -114,6 +115,7 @@ internal sealed class MaskedDescription
         return operation with
         {
             Group = Untold(told, operation.Group),
+            Security = operation.Security?.Any(told.ToldBy) is true ? null : operation.Security,
             Fields = [.. LeftBy(about, operation.Fields).Select(field => Untold(told, field))],
             Description = Untold(told, operation.Description),
         };
