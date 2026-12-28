@@ -10,7 +10,4 @@ internal sealed class NoEventOperations : IDesignEventOperations
 
     public ValueTask<IReadOnlyList<string>> OperationsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         ValueTask.FromResult<IReadOnlyList<string>>([]);
-
-    public ValueTask<PublishedImportedContractText?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        ValueTask.FromResult<PublishedImportedContractText?>(null);
 }

@@ -13,7 +13,7 @@ namespace Foundry.Infrastructure.Microcks;
 /// one, and an operation without a name, give none. Its contract is its <c>ASYNC_API_SPEC</c> resource, the main artifact
 /// first (<c>GET /api/resources/service/{id}</c>).
 /// </summary>
-internal sealed class MicrocksRestEventOperations(MicrocksReads reads) : IMicrocksEventOperationsGateway
+internal sealed class MicrocksRestEventOperations(MicrocksReads reads) : IMicrocksEventOperationsGateway, IMicrocksEventContractsGateway
 {
     private const string Events = "EVENT";
     private const string AsyncApi = "ASYNC_API_SPEC";
