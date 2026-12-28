@@ -348,7 +348,7 @@ public sealed class CallCommandLineTests
         Assert.StartsWith(refusal + "\nUsage: foundry call ", run.Errors, StringComparison.Ordinal);
     }
 
-    // 0 says that the mock answered: a word the contract may take for its own never answers in place of the call.
+    // 0 says that the mock answered, but with --schema: a word the contract may take for its own never answers in place of the call.
     [Theory]
     [InlineData("--version", "3")]
     [InlineData("-V")]

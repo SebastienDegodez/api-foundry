@@ -170,6 +170,9 @@ internal sealed class CommandModel
     /// <summary>The option a write outside the mock needs (FR-506), which the list of the operations names too.</summary>
     public const string AllowWrite = "--allow-write";
 
+    /// <summary>The option that describes an operation instead of calling it (P5.3).</summary>
+    public const string Schema = "--schema";
+
     public CommandModel()
     {
         var root = new RootCommand("foundry");
@@ -270,7 +273,9 @@ internal sealed class CommandModel
         // Its values are not choices of the model, whose refusal repeats what was written: CallTargetOption reads them.
         CallTarget = Text(["--target"], CallTargetOption.Mock + "|" + CallTargetOption.Recette, "option.call-target");
         CallAllowWrite = new OptionModel([AllowWrite], null, "option.call-allow-write", OptionKind.Flag, false) { Allows = true };
-        Call = Add("call", Root, "foundry.call.usage.description", [CallJson, CallTarget, CallAllowWrite, FoundryUrl, TeamSpaceId])
+        // P5.3: what the operation takes and gives, without calling it.
+        CallSchema = new OptionModel([Schema], null, "option.call-schema", OptionKind.Flag, false);
+        Call = Add("call", Root, "foundry.call.usage.description", [CallJson, CallSchema, CallTarget, CallAllowWrite, FoundryUrl, TeamSpaceId])
             .WithParameter("<api>", "parameter.api")
             .WithOptionalParameter("<operation>", "parameter.operation")
             .WithContractArguments("[<value>...] [--<field> <value>...]", "parameter.contract-arguments", ExitCode.CallUsage);
@@ -392,6 +397,9 @@ internal sealed class CommandModel
 
     /// <summary><c>call</c>: the answer, or the list of the operations, as one JSON document (FR-503).</summary>
     public OptionModel CallJson { get; }
+
+    /// <summary><c>call</c>: what the operation takes and gives as one JSON document, without calling it (P5.3).</summary>
+    public OptionModel CallSchema { get; }
 
     public OptionModel CallTarget { get; }
 

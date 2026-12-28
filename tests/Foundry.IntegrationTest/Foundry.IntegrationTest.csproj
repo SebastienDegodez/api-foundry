@@ -193,6 +193,7 @@
     <None Include="../../schemas/api-list.v1.json" Link="Cli/api-list.v1.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../schemas/partner-company.v1.json" Link="Cli/partner-company.v1.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../schemas/operation-list.v1.json" Link="Cli/operation-list.v1.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../schemas/operation-schema.v1.json" Link="Cli/operation-schema.v1.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../schemas/migration-calls.v1.json" Link="Cli/migration-calls.v1.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/reference/client-migration/**/*" Link="Cli/client-migration/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../schemas/generate-report.v1.json" Link="Cli/examples-merge/generate-report.v1.json" CopyToOutputDirectory="PreserveNewest" />
