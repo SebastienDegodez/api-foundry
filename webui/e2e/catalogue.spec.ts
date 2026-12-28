@@ -191,16 +191,18 @@ test.describe('the filters of the catalogue and its last verification', () => {
   });
 });
 
-// On a phone, the pages of the portal hold in the width of the screen; on a wide one, the cards of a row have the same width.
+// On a phone and on a tablet, the pages of the portal hold in the width of the screen; on a wide one, the cards of a row have the same width.
 test.describe('the width of the pages of the portal', () => {
   const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
   for (const hash of ['#catalogue', '#changes', '#quality']) {
-    test(`${hash} holds in the width of a phone`, async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
+    test(`${hash} holds in the width of a phone and of a tablet`, async ({ page }) => {
       await page.goto(`/${hash}`);
       await expect(page.getByRole('button', { name: /acme-orders/ }).first()).toBeVisible();
-      expect(await overflow(page)).toBe(0);
+      for (const width of [390, 768, 900, 1010]) {
+        await page.setViewportSize({ width, height: 844 });
+        expect(await overflow(page), `at ${width} px`).toBe(0);
+      }
     });
   }
 

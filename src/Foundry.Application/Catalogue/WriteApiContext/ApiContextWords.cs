@@ -4,7 +4,7 @@ using System.Globalization;
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
-/// The words of the card of an API in the catalogue, chosen as the card chooses them (webui <c>catalogue.ts</c>) and not yet
+/// The words of the card of an API in the catalogue, chosen as the page of the API chooses them (webui <c>apiFacts.ts</c>) and not yet
 /// said in a language (<see cref="Phrase"/>): its protocol, its contract / traffic divergences and its audit for a REST API,
 /// its examples reviewed and delivered or verified, the review of its proposed contract, and when Microcks imported it, each
 /// with its date. Only the hours differ: the card writes the person's time, the context UTC, said so; and the divergences,

@@ -173,6 +173,6 @@ async function tabAwaiting(page: Page) {
     return route.fulfill({ json: tab(confirmed, false, [decision(confirmed ? 'opening' : 'dismissal')]) });
   });
   await page.goto('/#catalogue');
-  await page.getByTitle('Page of acme-payments', { exact: true }).click();
+  await page.locator('#catalogue').getByRole('button', { name: 'acme-payments', exact: true }).click();
   await page.getByRole('tab', { name: 'Partners', exact: true }).click();
 }

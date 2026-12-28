@@ -33,6 +33,7 @@ describe('ApiCard', () => {
   it('shows the description of the API as plain text, and nothing without one', () => {
     const { shown } = card({ description: '<b>Paiements</b> et remboursements' });
     expect(within(shown).getByText('<b>Paiements</b> et remboursements')).toBeTruthy();
+    expect(within(shown).getByRole('button', { name: 'acme-payments' }).title).toBe('<b>Paiements</b> et remboursements');
     cleanup();
     expect(card().shown.querySelector('.description')).toBeNull();
   });

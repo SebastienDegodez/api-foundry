@@ -42,7 +42,7 @@
     outline: 2px solid var(--primary);
     outline-offset: 1px;
   }
-  @media (max-width: 760px) {
+  @media (max-width: 1000px) {
     nav.portal ul {
       flex-wrap: wrap;
       margin-left: 0;

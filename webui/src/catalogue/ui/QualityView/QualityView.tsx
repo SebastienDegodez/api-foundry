@@ -1,5 +1,5 @@
 // « Qualité », a page of the portal (FR-102, FR-104, NFR-03): the date of the last verification, what Foundry counted over the
-// whole catalogue, then a table that compares the APIs, each opening the tab « Qualité » of its page, where every fact is dated.
+// whole catalogue, then a table that compares the APIs, each opening the tab « Qualité » of its page, where the audit and the divergences are dated.
 import type { QualityOrder } from '../../application/quality';
 import type { QualityViewModel } from '../useQualityViewModel/useQualityViewModel';
 

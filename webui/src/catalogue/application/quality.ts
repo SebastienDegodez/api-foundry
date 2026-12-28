@@ -3,7 +3,7 @@ import type { Label } from '../../shared/kernel/labels';
 import { countText } from '../../shared/kernel/apiFacts';
 import { dayAndTime } from '../../shared/kernel/written';
 // « Qualité », the APIs of the catalogue side by side (FR-102, FR-104), as pure functions: the short facts that compare them.
-// Each dated fact is on the page of its API, which the row opens. Every count is Foundry's.
+// The audit and the divergences are dated on the page of its API, which the row opens. Every count is Foundry's.
 
 const OPENAPI_PROTOCOL = 'REST';
 

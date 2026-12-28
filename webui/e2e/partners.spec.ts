@@ -30,7 +30,7 @@ const PAYMENTS = { name: 'acme-payments', version: '2.3.0', verifiedAt: '2026-12
 
 async function openPartnersOfPayments(page: Page) {
   await page.goto('/#catalogue');
-  await page.getByTitle('Page of acme-payments', { exact: true }).click();
+  await page.locator('#catalogue').getByRole('button', { name: 'acme-payments', exact: true }).click();
   await page.getByRole('tab', { name: 'Partners', exact: true }).click();
   await expect(partners(page).getByRole('heading', { name: 'Partner openings' })).toBeVisible();
 }

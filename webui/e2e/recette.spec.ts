@@ -23,7 +23,7 @@ const recette = (page: Page) => page.getByRole('region', { name: 'Recette' });
 
 async function openPageOf(page: Page, name: string) {
   await page.goto('/#catalogue');
-  await page.getByTitle(`Page of ${name}`, { exact: true }).click();
+  await page.locator('#catalogue').getByRole('button', { name, exact: true }).click();
   await expect(recette(page)).toBeVisible();
 }
 
