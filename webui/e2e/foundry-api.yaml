@@ -1555,6 +1555,7 @@ paths:
                       "ui.operations.number.decimal": ".",
                       "ui.operations.number.group": ",",
                       "ui.operations.of": "Operations of {0}",
+                      "ui.operations.openInMicrocks": "Open in Microcks",
                       "ui.operations.optional": "optional",
                       "ui.operations.place.cookie": "cookie",
                       "ui.operations.place.header": "header",
@@ -9645,7 +9646,7 @@ paths:
                         ]
                       },
                       "examples": [],
-                      "operation": {"operation": "refunds.create", "key": "POST /refunds", "group": "remboursements", "description": "Rembourse tout ou partie d'un paiement capturé. Le montant cumulé des remboursements ne peut pas dépasser le montant du paiement.",
+                      "operation": {"operation": "refunds.create", "key": "POST /refunds", "microcksUrl": "https://microcks.acme.internal/#/services/acme-payments:2.3.0?operation=POST%20%2Frefunds", "group": "remboursements", "description": "Rembourse tout ou partie d'un paiement capturé. Le montant cumulé des remboursements ne peut pas dépasser le montant du paiement.",
                         "traffic": {"observed": true, "calls": 1284, "countedAt": "2026-12-09T08:30:00Z", "ageMinutes": 120, "stale": false,
                           "fields": [{"name": "paymentId", "calls": 1284}, {"name": "amount", "calls": 1284}, {"name": "currency", "calls": 0}, {"name": "reason", "calls": 1102}],
                           "consumers": [{"service": "checkout-service", "calls": 972}, {"service": "orders-service", "calls": 272}], "unidentified": 40},
@@ -9669,7 +9670,7 @@ paths:
                         ],
                         "examples": {
                           "reviewed": [
-                            {"example": "remboursement-total", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
+                            {"example": "remboursement-total", "microcksUrl": "https://microcks.acme.internal/#/services/acme-payments:2.3.0?operation=POST%20%2Frefunds&exchange=remboursement-total", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
                              "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:12:00Z", "deliveredAt": "2026-12-08T16:30:00Z",
                              "verified": true, "lastTest": {"outcome": "passed", "at": "2026-12-09T06:10:00Z"},
                              "exchange": {"request": "{\n  \"paymentId\": \"pay_31Fz9c\",\n  \"amount\": 12990,\n  \"currency\": \"EUR\"\n}", "status": "201", "response": "{\n  \"id\": \"rf_1041\",\n  \"amount\": 12990,\n  \"status\": \"pending\"\n}"}},
@@ -9681,7 +9682,7 @@ paths:
                              "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:16:00Z", "deliveredAt": "2026-12-08T16:30:00Z",
                              "verified": true, "lastTest": {"outcome": "passed", "at": "2026-12-09T06:10:00Z"},
                              "exchange": {"request": "{\n  \"paymentId\": \"pay_31Fz9c\",\n  \"amount\": 4990,\n  \"currency\": \"EUR\"\n}", "status": "201", "response": "{\n  \"id\": \"rf_1042\",\n  \"amount\": 4990,\n  \"status\": \"pending\"\n}"}},
-                            {"example": "devise-inconnue", "kind": "error", "status": "422", "technique": "declared-error", "origins": ["technique"],
+                            {"example": "devise-inconnue", "microcksUrl": "https://microcks.acme.internal/#/services/acme-payments:2.3.0?operation=POST%20%2Frefunds&exchange=devise-inconnue", "kind": "error", "status": "422", "technique": "declared-error", "origins": ["technique"],
                              "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:18:00Z", "deliveredAt": "2026-12-08T16:30:00Z",
                              "verified": false, "lastTest": null,
                              "exchange": {"request": "{\n  \"paymentId\": \"pay_31Fz9c\",\n  \"amount\": 4990,\n  \"currency\": \"XYZ\"\n}", "status": "422", "response": "{\n  \"error\": \"unsupported_currency\"\n}"}},

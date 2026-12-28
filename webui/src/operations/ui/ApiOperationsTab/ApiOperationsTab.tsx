@@ -145,6 +145,7 @@ export const ApiOperationsTab = ({ vm, trialPanel, recettePanel = null }: { vm: 
                 {vm.trial ? (
                   <button type="button" className="primary small try" aria-expanded={vm.trialOpen} onClick={vm.openTrial}>{label('ui.operations.try.open')}</button>
                 ) : null}
+                {vm.microcksUrl ? <a className="secondary small microcks" href={vm.microcksUrl} target="_blank" rel="noopener noreferrer">{label('ui.operations.openInMicrocks')}</a> : null}
               </>
             ) : <p className="none">{label('ui.operations.noMock')}</p>}
           </section>
