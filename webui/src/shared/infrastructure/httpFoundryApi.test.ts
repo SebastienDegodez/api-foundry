@@ -43,6 +43,25 @@ describe('the HTTP adapter of Foundry', () => {
     expect(calls[0]?.headers).toEqual({ Accept: 'application/json, application/problem+json', 'Accept-Language': 'fr', Authorization: 'Bearer abc' });
   });
 
+  it('reads every page of a list that comes by pages, as one answer in the order of the pages', async () => {
+    const asked: string[] = [];
+    const tokensOf: Record<string, string[]> = { '': ['a', 'b'], '?page=2': ['c', 'd'], '?page=3': ['e'] };
+    const paged = (async (url: string) => {
+      asked.push(url);
+      const query = url.slice('/api/my-tokens'.length);
+      return { ok: true, status: 200, json: async () => ({ tokens: tokensOf[query], groupsReadAt: null, page: { number: 1, size: 2, total: 5 } }) };
+    }) as unknown as typeof fetch;
+    const tokens = await httpFoundryApi({ base: '', language: () => 'en', fetch: paged }).personalTokens();
+    expect(tokens).toEqual({ tokens: ['a', 'b', 'c', 'd', 'e'], groupsReadAt: null });
+    expect(asked).toEqual(['/api/my-tokens', '/api/my-tokens?page=2', '/api/my-tokens?page=3']);
+  });
+
+  it.each([0, 30])('asks one page alone when it holds the whole list (%i rows)', async total => {
+    const calls: Call[] = [];
+    await httpFoundryApi({ base: '', language: () => 'en', fetch: fakeFetch(200, { notices: [], page: { number: 1, size: 30, total } }, calls) }).consumerNotices();
+    expect(calls).toHaveLength(1);
+  });
+
   it("sends no bearer without a token, but X-CSRF, so that Foundry's session cookie signs the call in", async () => {
     const calls: Call[] = [];
     await httpFoundryApi({ base: '', language: () => 'en', fetch: fakeFetch(200, {}, calls) }).messages();

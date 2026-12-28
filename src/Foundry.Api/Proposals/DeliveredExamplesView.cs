@@ -1,3 +1,4 @@
+using Foundry.Api.Shared;
 using Foundry.Application.Proposal;
 
 namespace Foundry.Api.Proposals;
@@ -10,7 +11,7 @@ namespace Foundry.Api.Proposals;
 /// Microcks held of it (<c>null</c> before the first reading); with the date of that reading (<c>null</c> before the
 /// first one) and whether it is stale (NFR-03).
 /// </summary>
-internal sealed record DeliveredExamplesView(IReadOnlyList<DeliveredExamplesView.DeliveredEntryView> Entries, string? MicrocksReadAt, bool Stale)
+internal sealed record DeliveredExamplesView(IReadOnlyList<DeliveredExamplesView.DeliveredEntryView> Entries, string? MicrocksReadAt, bool Stale, PageView Page)
 {
     internal sealed record DeliveredEntryView(
         string Api,
@@ -39,11 +40,14 @@ internal sealed record DeliveredExamplesView(IReadOnlyList<DeliveredExamplesView
     /// <summary>The last test of an example: its outcome and when it was launched.</summary>
     internal sealed record LastTestView(string Outcome, string At);
 
-    public static DeliveredExamplesView Of(DeliveredExamplesViewModel journal) => new(
-        [.. journal.Entries.Select(entry => new DeliveredEntryView(entry.Api, entry.Version, entry.Operation, entry.Example, entry.Technique,
+    public static DeliveredExamplesView Of(DeliveredExamplesViewModel journal, Paging paging)
+    {
+        var (rows, page) = paging.Cut(journal.Entries);
+        return new([.. rows.Select(entry => new DeliveredEntryView(entry.Api, entry.Version, entry.Operation, entry.Example, entry.Technique,
             [.. entry.Origins], entry.ReviewedBy, DecisionHistoryView.InstantText(entry.OpenedAt),
             new DeliveredPullRequestView(entry.PullRequest.Address, entry.PullRequest.Number), entry.State, entry.Delivered, MicrocksOf(entry.Microcks)))],
-        journal.MicrocksReadAt is { } readAt ? DecisionHistoryView.InstantText(readAt) : null, journal.Stale);
+        journal.MicrocksReadAt is { } readAt ? DecisionHistoryView.InstantText(readAt) : null, journal.Stale, page);
+    }
 
     private static ExampleInMicrocksView? MicrocksOf(ExampleInMicrocksViewModel? microcks) => microcks is null
         ? null

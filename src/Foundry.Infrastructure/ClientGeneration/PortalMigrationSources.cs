@@ -22,9 +22,26 @@ internal sealed class PortalMigrationSources(FoundryInstance foundry, IContractO
     public async Task<MigrationComparisons> ComparisonsOfAsync(ApiName api, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(api);
-        var page = await foundry.ApiChangesAsync(api.Value, cancellationToken);
-        return new MigrationComparisons([.. List(page.Path("comparisons")).Where(comparison => Text(comparison, "currentVersion") != Text(comparison, "proposedVersion"))
+        return new MigrationComparisons([.. (await EveryComparisonAsync(api, cancellationToken)).Where(comparison => Text(comparison, "currentVersion") != Text(comparison, "proposedVersion"))
             .Select(comparison => Comparison(api, comparison))]);
+    }
+
+    /// <summary>The comparisons of every page; an older Foundry answers them all at once, without a page. A page without a row is the last, whatever its total.</summary>
+    private async Task<List<JsonTree>> EveryComparisonAsync(ApiName api, CancellationToken cancellationToken)
+    {
+        List<JsonTree> comparisons = [];
+        var number = 0;
+        JsonTree page;
+        do
+        {
+            var answer = await foundry.ApiChangesAsync(api.Value, ++number, cancellationToken);
+            var rows = List(answer.Path("comparisons")).ToList();
+            comparisons.AddRange(rows);
+            page = rows.Count > 0 ? answer.Path("page") : JsonTree.Missing;
+        }
+        while (page.Path("size").AsLong(0) is > 0 and var size && number * size < page.Path("total").AsLong(0));
+
+        return comparisons;
     }
 
     public async Task<ServedClientContract> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken)

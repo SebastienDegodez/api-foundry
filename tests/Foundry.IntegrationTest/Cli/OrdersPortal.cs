@@ -50,7 +50,7 @@ internal static class OrdersPortal
     }
 
     private static string Page(VersionComparisonViewModel comparison) =>
-        JsonSerializer.Serialize(ApiChangesView.Of(new ApiChangesViewModel([comparison])), FoundryJsonContext.Default.ApiChangesView);
+        JsonSerializer.Serialize(ApiChangesView.Of(new ApiChangesViewModel([comparison]), new Paging(1, Paging.Most)), FoundryJsonContext.Default.ApiChangesView);
 
     private static string NameOf(string key) => key switch
     {

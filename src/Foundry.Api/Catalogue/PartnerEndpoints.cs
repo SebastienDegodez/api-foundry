@@ -74,8 +74,8 @@ internal static class PartnerEndpoints
                 new ReadPartnerClientContractQuery(new ApiName(name)) { Version = string.IsNullOrWhiteSpace(version) ? null : new ApiVersion(version) }, cancellationToken)));
         partner.MapGet("/client-generator", (ReadClientGeneratorUseCase read) => PartnerClientGeneratorView.Of(read.Handle(new ReadClientGeneratorQuery())));
         // EP-006-S13 (FR-609, FR-607): the breaking changes of an API open to the company whose migration guide is published.
-        partner.MapGet("/apis/{name}/changes", async (string name, ReadPartnerChangesUseCase read, CancellationToken cancellationToken) =>
-            await read.HandleAsync(new ReadPartnerChangesQuery(name), cancellationToken));
+        partner.MapGet("/apis/{name}/changes", async (string name, Paging paging, ReadPartnerChangesUseCase read, CancellationToken cancellationToken) =>
+            PartnerChangesPageView.Of(await read.HandleAsync(new ReadPartnerChangesQuery(name), cancellationToken), paging));
         // EP-006-S02 (FR-607, FR-104, FR-201, FR-202, Q1): the page of an operation open to the company, its Markdown at
         // « {operation}.md » (a segment with a literal wins over a bare one), and the index of the portal, all read from the
         // document of the company alone; the Markdown and the index in the language of the request. An operation without

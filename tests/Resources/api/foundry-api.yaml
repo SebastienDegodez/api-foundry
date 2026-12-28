@@ -719,13 +719,29 @@ paths:
     get:
       operationId: "PersonalTokenResource_listAll"
       description: "A6.4: every personal token of the instance and whose it is, the most recent first, never a token nor its fingerprint, for an administrator of the instance signed in to the web page. Never kept by a cache (Cache-Control: no-store). 403 NotAnAdministrator for anyone else; 403 WebSignInRequired for an agent or an identity that does not come from the web page; 503 PersonalTokensUnreadable while their storage cannot be read."
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       responses:
         "200":
           description: "OK"
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/IssuedTokens"
+                allOf:
+                  - $ref: "#/components/schemas/IssuedTokens"
+                  - $ref: "#/components/schemas/Paged"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
         "403":
           description: "NotAnAdministrator, WebSignInRequired"
           content:
@@ -2344,13 +2360,29 @@ paths:
     get:
       operationId: "PersonalTokenResource_list"
       description: "A6.1: the personal tokens of the person signed in to the web page, theirs alone, the most recent first, never a token nor its fingerprint, when their groups were last read (null before the first token), and what the instance allows its tokens. Never kept by a cache (Cache-Control: no-store). 403 WebSignInRequired for a personal token, an agent or an identity that does not come from the web page; 403 NotAnInternalUser for a person of a partner company; 503 PersonalTokensUnreadable while their storage cannot be read."
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       responses:
         "200":
           description: "OK"
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/PersonalTokens"
+                allOf:
+                  - $ref: "#/components/schemas/PersonalTokens"
+                  - $ref: "#/components/schemas/Paged"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
         "403":
           description: "NotAnInternalUser, WebSignInRequired"
           content:
@@ -3338,13 +3370,17 @@ paths:
           required: true
           schema:
             type: "string"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       responses:
         "200":
           description: "OK"
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/IssuedTokens"
+                allOf:
+                  - $ref: "#/components/schemas/IssuedTokens"
+                  - $ref: "#/components/schemas/Paged"
         "400":
           description: "MalformedRequest"
           content:
@@ -3701,6 +3737,9 @@ paths:
   /api/audits:
     get:
       operationId: "AuditResource_list"
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       responses:
         "200":
           description: "OK"
@@ -3708,8 +3747,10 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["ruleset", "disabledRules", "contracts", "unreached", "unreadable"]
+                required: ["ruleset", "disabledRules", "contracts", "unreached", "unreadable", "page"]
                 properties:
+                  page:
+                    $ref: "#/components/schemas/PageOfList"
                   ruleset:
                     type: "string"
                   disabledRules:
@@ -3750,6 +3791,17 @@ paths:
                     type: "array"
                     items:
                       type: "string"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
         default:
           description: "Error answered by the host"
       tags:
@@ -4191,6 +4243,9 @@ paths:
   /api/delivered-examples:
     get:
       operationId: "DeliveredExampleResource_list"
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       responses:
         "200":
           description: "OK"
@@ -4198,8 +4253,10 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["entries", "microcksReadAt", "stale"]
+                required: ["entries", "microcksReadAt", "stale", "page"]
                 properties:
+                  page:
+                    $ref: "#/components/schemas/PageOfList"
                   microcksReadAt:
                     type: "string"
                     nullable: true
@@ -4264,6 +4321,17 @@ paths:
                             laterVersion:
                               type: "string"
                               nullable: true
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
         default:
           description: "Error answered by the host"
       tags:
@@ -5855,6 +5923,8 @@ paths:
           required: true
           schema:
             type: "string"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       responses:
         "200":
           description: "OK"
@@ -5862,8 +5932,10 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["comparisons", "firstVersion", "importedAt", "verifiedAt", "stale"]
+                required: ["comparisons", "firstVersion", "importedAt", "verifiedAt", "stale", "page"]
                 properties:
+                  page:
+                    $ref: "#/components/schemas/PageOfList"
                   firstVersion:
                     type: "boolean"
                   importedAt:
@@ -6041,6 +6113,17 @@ paths:
                                           nullable: true
                                         stale:
                                           type: "boolean"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
         default:
           description: "Error answered by the host"
       tags:
@@ -6049,6 +6132,9 @@ paths:
     get:
       operationId: "CatalogueResource_consumerNotices"
       description: "EP-003-S06 (FR-303, NFR-02): the notices kept in the team space of the caller, the most recent first: each version a pull request still open proposes that breaks an operation a service of the team calls, dated by the comparison, with each such operation and the services of the team that call it. Names and a date only: no number of calls, no value, nothing of the owner team."
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       responses:
         "200":
           description: "OK"
@@ -6056,8 +6142,10 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["notices"]
+                required: ["notices", "page"]
                 properties:
+                  page:
+                    $ref: "#/components/schemas/PageOfList"
                   notices:
                     type: "array"
                     items:
@@ -6089,6 +6177,17 @@ paths:
                                 type: "string"
                                 nullable: true
                                 description: "EP-003-S07: the team space when it is told of the operation by its subscription only, no service of it seen calling it; null otherwise."
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
         default:
           description: "Error answered by the host"
       tags:
@@ -6319,6 +6418,8 @@ paths:
           required: true
           schema:
             type: "string"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       responses:
         "200":
           description: "OK"
@@ -6326,12 +6427,25 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["guides"]
+                required: ["guides", "page"]
                 properties:
+                  page:
+                    $ref: "#/components/schemas/PageOfList"
                   guides:
                     type: "array"
                     items:
                       $ref: "#/components/schemas/MigrationGuide"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
         default:
           description: "Error answered by the host"
       tags:
@@ -6346,13 +6460,28 @@ paths:
           required: true
           schema:
             type: "string"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       responses:
         "200":
           description: "OK"
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/MigrationGuidesReview"
+                allOf:
+                  - $ref: "#/components/schemas/MigrationGuidesReview"
+                  - $ref: "#/components/schemas/Paged"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
         default:
           description: "Error answered by the host"
       tags:
@@ -7626,13 +7755,28 @@ paths:
           required: true
           schema:
             type: "string"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       responses:
         "200":
           description: "OK"
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/PartnerChanges"
+                allOf:
+                  - $ref: "#/components/schemas/PartnerChanges"
+                  - $ref: "#/components/schemas/Paged"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
         "403":
           description: "NotAPartner"
           content:
@@ -10556,7 +10700,44 @@ paths:
       tags:
         - "design"
 components:
+  parameters:
+    Page:
+      name: "page"
+      in: "query"
+      description: "The page asked, the first when absent; one past the last holds no row."
+      schema:
+        type: "integer"
+        minimum: 1
+        default: 1
+      example: 2
+    PageSize:
+      name: "size"
+      in: "query"
+      description: "The rows of a page, at most."
+      schema:
+        type: "integer"
+        minimum: 1
+        maximum: 30
+        default: 30
+      example: 20
   schemas:
+    Paged:
+      type: "object"
+      required: ["page"]
+      properties:
+        page:
+          $ref: "#/components/schemas/PageOfList"
+    PageOfList:
+      type: "object"
+      description: "Where the page stands in its list: its number, the rows it holds at most, and the rows of the whole list. Ask the next page while number × size is less than total."
+      required: ["number", "size", "total"]
+      properties:
+        number:
+          type: "integer"
+        size:
+          type: "integer"
+        total:
+          type: "integer"
     ApiRecette:
       type: "object"
       description: "FR-502: the recette address of an API (null when none is declared), the owner team the caller manages the API for (null for anyone else), the former owner team whose address is no longer in force (null without one), and the decisions, the most recent first."

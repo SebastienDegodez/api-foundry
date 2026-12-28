@@ -55,7 +55,7 @@ public sealed class ChangesContextParityTest
     [Fact]
     public void The_Changes_page_of_acme_orders_is_answered_as_the_JSON_of_reference()
     {
-        var answered = JsonNode.Parse(JsonSerializer.Serialize(ApiChangesView.Of(Page), FoundryJsonContext.Default.ApiChangesView));
+        var answered = JsonNode.Parse(JsonSerializer.Serialize(ApiChangesView.Of(Page, new Paging(1, Paging.Most)), FoundryJsonContext.Default.ApiChangesView));
 
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(File.ReadAllText(Path.Combine(Reference, "acme-orders.changes.json"))), answered), answered?.ToJsonString());
     }
@@ -96,7 +96,7 @@ public sealed class ChangesContextParityTest
     [Fact]
     public void The_page_of_acme_payments_and_its_Markdown_since_a_version_are_those_of_reference()
     {
-        var answered = JsonNode.Parse(JsonSerializer.Serialize(ApiChangesView.Of(Payments), FoundryJsonContext.Default.ApiChangesView));
+        var answered = JsonNode.Parse(JsonSerializer.Serialize(ApiChangesView.Of(Payments, new Paging(1, Paging.Most)), FoundryJsonContext.Default.ApiChangesView));
         var since = Written(Payments with { Since = new ChangesSinceViewModel("2.3.0", "3.0.0", true, []) }, "acme-payments");
 
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(File.ReadAllText(Path.Combine(Reference, "acme-payments.changes.json"))), answered), answered?.ToJsonString());

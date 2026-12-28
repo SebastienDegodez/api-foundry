@@ -1998,6 +1998,10 @@ operations:
         status: 200
         mediaType: application/json
         body:
+          page:
+            number: 1
+            size: 30
+            total: 0
           tokens: []
           groupsReadAt: null
           policy:
@@ -2093,6 +2097,10 @@ operations:
         status: 200
         mediaType: application/json
         body:
+          page:
+            number: 1
+            size: 30
+            total: 1
           tokens:
             - person: karim
               token:
@@ -2118,6 +2126,10 @@ operations:
         status: 200
         mediaType: application/json
         body:
+          page:
+            number: 1
+            size: 30
+            total: 1
           tokens:
             - person: karim
               token:
@@ -2992,6 +3004,10 @@ operations:
         status: 200
         mediaType: application/json
         body:
+          page:
+            number: 1
+            size: 30
+            total: 1
           comparisons:
             - currentVersion: 2.4.1
               proposedVersion: 3.0.0
@@ -3048,6 +3064,10 @@ operations:
         status: 200
         mediaType: application/json
         body:
+          page:
+            number: 1
+            size: 30
+            total: 0
           notices: []
   # EP-003-S07 (FR-303): the subscriptions of the teams to an API the parity host's catalogue holds, which no comparison
   # changes: no operation, and those of payments-team; subscriptions-unreadable-team, whose subscriptions file does not
@@ -3146,6 +3166,10 @@ operations:
         status: 200
         mediaType: application/json
         body:
+          page:
+            number: 1
+            size: 30
+            total: 1
           guides:
             - id: 3f9c2a71b04e8d15
               currentVersion: 2.4.1
@@ -3178,6 +3202,10 @@ operations:
         status: 200
         mediaType: application/json
         body:
+          page:
+            number: 1
+            size: 30
+            total: 1
           team: payments-team
           guides:
             - id: 9d41e07a6c2b53f8
@@ -3577,6 +3605,10 @@ operations:
         status: 200
         mediaType: application/json
         body:
+          page:
+            number: 1
+            size: 30
+            total: 1
           ruleset: payments-team v3
           disabledRules:
             - audit.naming v1
@@ -3703,6 +3735,10 @@ operations:
         status: 200
         mediaType: application/json
         body:
+          page:
+            number: 1
+            size: 30
+            total: 0
           entries: []
           microcksReadAt: null
           stale: false

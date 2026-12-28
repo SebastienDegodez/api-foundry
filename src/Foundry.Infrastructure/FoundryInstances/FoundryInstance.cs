@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -304,9 +305,9 @@ public sealed class FoundryInstance : IDisposable
     public async Task<JsonTree> ApiOperationsAsync(string api, CancellationToken cancellation) =>
         Json(await SendAsync(Get("/api/portal/apis/" + Encoded(api) + "/operations"), cancellation));
 
-    /// <summary>The « Changements » page of an API: the comparisons of its versions the portal keeps, each change with its verdict (FR-301, FR-505).</summary>
-    public async Task<JsonTree> ApiChangesAsync(string api, CancellationToken cancellation) =>
-        Json(await SendAsync(Get("/api/portal/apis/" + Encoded(api) + "/changes"), cancellation));
+    /// <summary>The « Changements » page of an API: the comparisons of its versions the portal keeps, each change with its verdict (FR-301, FR-505); a page of them, the first when 1.</summary>
+    public async Task<JsonTree> ApiChangesAsync(string api, int page, CancellationToken cancellation) =>
+        Json(await SendAsync(Get("/api/portal/apis/" + Encoded(api) + "/changes" + (page > 1 ? "?page=" + page.ToString(CultureInfo.InvariantCulture) : string.Empty)), cancellation));
 
     public void Dispose() => client.Dispose();
 
