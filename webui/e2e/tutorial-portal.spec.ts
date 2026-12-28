@@ -20,6 +20,7 @@ const launch = async (page: Page, region: 'This page' | 'Main journeys', choice:
 const openPayments = async (page: Page) => {
   await page.goto('/#catalogue');
   await page.getByRole('button', { name: 'acme-payments', exact: true }).first().click();
+  await page.getByRole('tab', { name: 'Changes', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'v2.4.1 → v3.0.0' })).toBeVisible();
 };
 
@@ -39,11 +40,22 @@ test.describe('the tutorial on the pages of the portal', () => {
     await expect(heading(page)).toHaveText('Search');
     await zones(page).getByRole('button', { name: /Filters$/ }).click();
     await expect(heading(page)).toHaveText('Filters');
-    await expect(card(page)).toContainText('Step 5 of 9');
-    await zones(page).getByRole('button', { name: /Catalogue reliability$/ }).click();
-    await expect(heading(page)).toHaveText('Catalogue reliability');
+    await expect(card(page)).toContainText('Step 4 of 6');
+    await zones(page).getByRole('button', { name: /API cards$/ }).click();
+    await expect(heading(page)).toHaveText('API cards');
     await page.keyboard.press('Escape');
     await expect(card(page)).toHaveCount(0);
+  });
+
+  test('walks « Quality » from the launcher of the top bar of the portal', async ({ page }) => {
+    await page.goto('/#quality');
+    await expect(page.getByRole('heading', { level: 2, name: 'Quality of the APIs' })).toBeVisible();
+    await launch(page, 'This page', /Tour of Quality/);
+    await zones(page).getByRole('button', { name: /Catalogue reliability$/ }).click();
+    await expect(heading(page)).toHaveText('Catalogue reliability');
+    await next(page).click();
+    await expect(heading(page)).toHaveText('Compare the APIs');
+    await page.keyboard.press('Escape');
   });
 
   test('opens on the page of an API the tab that holds the zone of the step', async ({ page }) => {
@@ -94,6 +106,7 @@ test.describe('the tutorial on the pages of the portal', () => {
       await page.screenshot({ path: `e2e-captures/tutorial-portal-catalogue-${theme}.png` });
       await page.keyboard.press('Escape');
       await page.getByRole('button', { name: 'acme-payments', exact: true }).first().click();
+      await page.getByRole('tab', { name: 'Changes', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'v2.4.1 → v3.0.0' })).toBeVisible();
       await launch(page, 'This page', /Tour of the page of an API/);
       await zones(page).getByRole('button', { name: /Replayed impact$/ }).click();

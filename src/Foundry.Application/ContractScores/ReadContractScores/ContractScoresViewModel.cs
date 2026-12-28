@@ -7,7 +7,7 @@ namespace Foundry.Application.ContractScores;
 public sealed record ContractScoresViewModel(IReadOnlyList<ApiScoreViewModel> Scores);
 
 /// <summary>
-/// What a card of the catalogue shows of an API: the status of its contract for the agents and for the humans, never its points, and
+/// What the page « Qualité » of the catalogue shows of an API: the status of its contract for the agents and for the humans, never its points, and
 /// what Foundry and Microcks add beside it, as the last pass counted it; none while no pass did.
 /// </summary>
 public sealed record ApiScoreViewModel(string Api, AudienceStatusViewModel Agents, AudienceStatusViewModel Humans, PointsViewModel? Contribution)

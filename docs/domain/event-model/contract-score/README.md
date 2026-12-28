@@ -15,7 +15,7 @@ timeline
     RestartScoring : the owner team has a scoring that failed tried again
   section Query
     ReadContractScore : the « Qualité » tab of the page of an API
-    ReadContractScores : the cards of the catalogue
+    ReadContractScores : the APIs side by side under « Qualité »
     ReadContribution : what Foundry and Microcks add, under these points
     ReadScoring : whether these points are those of the last contract
   section Read Model
@@ -72,7 +72,7 @@ flowchart LR
   kept -->|30 days| falls
 ```
 
-- **The points move at once, the status waits thirty days** (`Grace`). The page and the card say « à confirmer »; the page adds the last day
+- **The points move at once, the status waits thirty days** (`Grace`). The page and « Qualité » say « à confirmer »; the page adds the last day
   and what it takes to keep it: the points that lack, the limits to lift, or both.
 - **What the contract loses is lost at once**, a point being enough: the delay covers the change of the grid alone.
 - **Another change of the grid does not extend the delay** of a status already kept.
@@ -190,10 +190,11 @@ Trigger: `GET /api/portal/scores`, read by the page « Catalogue » beside the c
 | Refusal | Exception | `NotAnInternalUser` (403) | a partner |
 | Outcome | Read Model | `ContractScoresViewModel` | per API: `Agents` and `Humans`, each its `Status`, its `Percent` and `KeptUntil`; never the points; `Contribution` (`Earned`, `Possible`), what Foundry and Microcks add |
 
-- **A card shows « Agent-native · 93 % » for the agents and « Prête · 84 % » for the humans**, and nothing for an API without points.
+- **« Qualité », the page that compares the APIs of the catalogue, shows « Agent-native · 93 % » for the agents and « Prête · 84 % » for the humans**,
+  and a dash for an API without points. The cards of the catalogue show no points.
 - **The order by points follows the share**, as the points possible differ from a contract to another: the best first, by name for the same
   share, the APIs without points last. The page sorts: the catalogue does not know the points, so that neither context asks the other in return.
-- **The catalogue never waits for them**: without an answer, the cards show no status and the order by points is not offered.
+- **« Qualité » never waits for them**: without an answer, it shows no status and the order by points is not offered.
 
 ## Read the points of a contract before its import
 
@@ -220,7 +221,7 @@ Trigger: an agent gives the text it has just corrected (tool `score_contract`, `
 
 ## Read the points from an agent or a terminal
 
-No query of its own, but for the contract not imported: those of the page and of the cards, at other addresses, with the rights of the person each time.
+No query of its own, but for the contract not imported: those of the page and of « Qualité », at other addresses, with the rights of the person each time.
 
 | Who asks | What it calls | What it receives |
 | --- | --- | --- |
@@ -312,9 +313,9 @@ criteria, numbers, and the names of the first places to improve; never a descrip
 - During a rolling upgrade, or after going back to a former version, a replica of that version forgets the last comparison with the traffic and the
   changes told: the traffic of the window is compared again at the next pass; an older result is lost,
   and the history then tells a fall of what is added.
-- The tab « Qualité » does not show the moves of what Foundry and Microcks add yet, nor does the card of the catalogue show its total: an agent and
+- The tab « Qualité » does not show the moves of what Foundry and Microcks add yet, nor does « Qualité » show its total beside the APIs: an agent and
   the HTTP API read both, a terminal does not. This total follows a contract just imported at the next pass.
-- The card gives what the last pass counted; the page counts when it is read, and may be ahead of it.
+- `GET /api/portal/scores` gives what the last pass counted; the page counts when it is read, and may be ahead of it.
 - A need added to its grid later would move the total as if Foundry or Microcks had: it will have to tell its own cause.
 
 ## Traceability
@@ -351,7 +352,7 @@ never the conformity of an implementation (principle 7).
 | The examples lead to Generate, and count in what Foundry brings | none | #976 AC-02 |
 | An expected error not declared leads to the audit | none | #976 AC-03 |
 | Another team does not read how to earn points | A4.2, A5.2 | #976 AC-04 |
-| Each card of the catalogue shows both statuses | none | #977 AC-01 |
+| « Qualité » shows both statuses of each API | none | #977 AC-01 |
 | The catalogue is sorted by the points, the APIs without points last | none | #977 AC-02 |
 | An API without owner shows no status | A4.2 | #977 AC-03 |
 | A rise tells its date, its cause and its criteria | none | #978 AC-01 |
@@ -392,7 +393,7 @@ never the conformity of an implementation (principle 7).
 | `foundry score` gives the points of a file, in lines or as one JSON document | none | #1007 AC-04 |
 | The company reads what Foundry and Microcks add, apart from the points of the contract | none | #980 AC-01 |
 | Reviewed, delivered and imported examples raise it, not the points of the contract | FR-104 | #980 AC-02 |
-| Its rises and falls are kept with their date, on the page of the API and for an agent; its total is on the card of the catalogue | none | #980 AC-02 |
+| Its rises and falls are kept with their date, on the page of the API and for an agent; its total is with the points of the APIs | none | #980 AC-02 |
 | An example the rule of a team accepted is not a reviewed one | FR-104 | #980 AC-03 |
 | Observed traffic whose every gap is accepted or corrected gives ten points at the end of the pass | FR-102 | #981 AC-01 |
 | An API with one version only is counted out of 40 | FR-301 | #981 AC-02 |

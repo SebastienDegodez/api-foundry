@@ -13,7 +13,7 @@ namespace Foundry.Api.Catalogue;
 /// Reading counts nothing: a contract is scored after its import (<see cref="RunScoringsUseCase"/>).
 /// <c>GET /api/portal/apis/{name}/scoring</c>: whether this score is the one of the last contract; 204 when there is nothing to tell.
 /// <c>POST /api/portal/apis/{name}/scoring/restart</c>: the owner team has a scoring that failed tried again; 204 whatever it changed.
-/// <c>GET /api/portal/scores</c>: the status of every API whose score the user reads, for the cards of the catalogue.
+/// <c>GET /api/portal/scores</c>: the status of every API whose score the user reads, for the page « Qualité » of the catalogue.
 /// <c>GET /api/portal/agents/contract-score?api=</c>: the same score, for the tool get_contract_score of API Foundry MCP, which calls it
 /// on behalf of the person who connected the agent: always a document, whose <c>score</c> is <c>null</c> when there is none to read,
 /// with its codes put in words and, apart, what Foundry and Microcks add (<see cref="AgentContractScoreView"/>).

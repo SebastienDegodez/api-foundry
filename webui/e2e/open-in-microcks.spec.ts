@@ -20,7 +20,7 @@ test.describe('an operation opened in Microcks', () => {
   test('S1_S2_Karim ouvre refunds.create dans Microcks sur l\'exemple qu\'il a choisi', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto('/#catalogue');
-    await page.locator('#catalogue .api-card', { has: page.getByRole('heading', { name: 'acme-payments', exact: true }) }).getByRole('button', { name: /Operations/ }).click();
+    await page.locator('#catalogue .api-card', { has: page.getByRole('heading', { name: 'acme-payments', exact: true }) }).getByRole('heading').getByRole('button').click();
     await page.getByRole('navigation', { name: /acme-payments/ }).getByRole('button', { name: 'POST /refunds' }).click();
 
     const link = page.getByRole('link', { name: 'Open in Microcks' });

@@ -1,38 +1,12 @@
-/* The catalogue page as the mock-up draws it: a large title, its intro and the date of the last verification, then the
-   filters and the cards of the APIs, three a row on a wide screen, with the « Changements récents » panel on their right;
-   under them on a narrow screen. */
-@scope (#catalogue) to (.api-card, .filters, #recent-changes, #catalogue-reliability) {
+/* The catalogue page: a large title and what Foundry counted, then the filters and the cards of the APIs, three a row on a
+   wide screen, one on a phone. */
+@scope (#catalogue) to (.api-card, .filters, .claims-to-validate) {
+  :scope {
+    max-width: 74em;
+    margin-inline: auto;
+  }
   .zone-header {
-    margin-bottom: 1.2em;
-  }
-  /* The title, with the order of the APIs on its right as the mock-up draws it (EP-001-S19). */
-  .zone-header .heading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.6em 1em;
-  }
-  .zone-header .sort {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .zone-header .sort select {
-    padding: 0.35em 0.6em;
-    font: inherit;
-    font-weight: 600;
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 6px;
-  }
-  /* « 24 API · 6 équipes »: what Foundry counted, in the ink of the page. */
-  .zone-header p.counts {
-    color: var(--ink);
-    font-weight: 600;
+    margin-bottom: 1.4em;
   }
   .zone-header h2 {
     margin: 0;
@@ -43,58 +17,23 @@
     margin: 0.3em 0 0;
     color: var(--muted);
   }
-  .zone-header p.verified {
-    margin-top: 0.2em;
-    font-size: 0.9em;
-  }
   /* « ancienne »: the warning colour of the theme, AA on the page in Paper (5.8:1) and Deep Ink (6.8:1). */
-  .zone-header p.verified.stale {
+  .zone-header p.stale {
     color: var(--warning);
     font-weight: 600;
   }
-  /* The index of the catalogue for an agent (EP-002-S02): a quiet link under the date, in the primary colour, AA in both themes. */
-  .zone-header p.agents {
-    margin-top: 0.2em;
-    font-size: 0.9em;
-  }
-  .zone-header p.agents a {
-    color: var(--primary);
-  }
-  .columns {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(16em, 22em);
-    gap: 1.5em;
-    align-items: start;
-  }
-  @media (max-width: 900px) {
-    .columns {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-  .apis {
-    min-width: 0;
-  }
-  /* « Changements récents », then « Fiabilité du catalogue » under it (EP-001-S20). */
-  .side {
-    display: flex;
-    flex-direction: column;
-    gap: 1.2em;
-    min-width: 0;
-  }
   .cards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(16em, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(19em, 100%), 1fr));
     gap: 1em;
     margin: 0;
     padding: 0;
     list-style: none;
   }
+  /* Each card, whose own style is its own, fills its place. */
   .cards > li {
-    display: flex;
-    min-width: 0;
-  }
-  .cards > li > * {
-    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
   .empty {
     color: var(--muted);

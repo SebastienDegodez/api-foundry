@@ -1,11 +1,11 @@
 // The ViewModel of « Changements », a page of the portal (EP-001-S17, FR-301, NFR-03), standalone only: the recent changes
-// the catalogue already reads, each comparison Foundry kept, the most recent first, whatever the filters, and from each
+// of the catalogue, each comparison Foundry kept, the most recent first, then the divergences no team accepted, and from each
 // line the « Changements » page of its API. Read only: the page reads what the last pass of the projection kept. A refusal
 // is shown by the shell; an answer is dropped once the page is closed.
 import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import type { Catalogue } from '../../../shared/kernel/foundry';
 import type { CatalogueGateway } from '../../application/CatalogueGateway';
-import { recentChangeLines, type RecentChangeLine } from '../../application/catalogue';
+import { recentChangeLines, recentDivergenceLines, type RecentChangeLine, type RecentDivergenceLine } from '../../application/catalogue';
 import { changeText } from '../../../shared/kernel/changes';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 
@@ -23,7 +23,9 @@ export type RecentChangesViewModel = {
   panel: string;
   // Once the catalogue is read.
   lines: RecentChangeLine[] | null;
-  // When Foundry kept no comparison.
+  // The divergences no team accepted, the most recently seen first (EP-001-S21); none before the catalogue is read.
+  divergences: RecentDivergenceLine[] | null;
+  // When Foundry kept neither comparison nor divergence.
   empty: string | null;
   openChanges: (api: string) => void;
 };
@@ -48,7 +50,8 @@ export function useRecentChangesViewModel({ api, labels, onRefusal, onChanges }:
     title: label('ui.tab.changes'),
     panel: label('ui.catalogue.recent.title'),
     lines: catalogue && recentChangeLines(label, catalogue.recentChanges, change => changeText(labels, change)),
-    empty: catalogue && catalogue.recentChanges.length === 0 ? label('ui.catalogue.recent.empty') : null,
+    divergences: catalogue && recentDivergenceLines(label, catalogue.recentDivergences),
+    empty: catalogue && catalogue.recentChanges.length === 0 && (catalogue.recentDivergences ?? []).length === 0 ? label('ui.catalogue.recent.empty') : null,
     openChanges: onChanges
   };
 }

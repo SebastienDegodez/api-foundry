@@ -29,6 +29,7 @@ const merged = (page: Page) => answered(page, comparison => ({ ...comparison, st
 async function openChangesOfPayments(page: Page) {
   await page.goto('/#catalogue');
   await page.getByRole('button', { name: 'acme-payments', exact: true }).first().click();
+  await page.getByRole('tab', { name: 'Changes', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'v2.4.1 → v3.0.0' })).toBeVisible();
 }
 

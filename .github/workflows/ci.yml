@@ -213,6 +213,14 @@ jobs:
         run: npm run e2e:browser
       - name: End-to-end tests on a Microcks-mocked API
         run: npm run e2e
+      - name: Keep the video and the page of a failed journey
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-failures
+          path: webui/test-results
+          if-no-files-found: ignore
+          retention-days: 7
       - name: RGAA audit of the journeys in the job summary
         if: ${{ !cancelled() }}
         run: |

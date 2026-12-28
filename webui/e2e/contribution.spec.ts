@@ -14,7 +14,7 @@ const points = (page: Page) => page.getByRole('region', { name: 'Contract points
 
 async function openQualityOf(page: Page, name: string) {
   await page.goto('/#catalogue');
-  await page.getByTitle(`Operations of ${name}`, { exact: true }).click();
+  await page.locator('#catalogue').getByRole('button', { name, exact: true }).click();
   await page.getByRole('tab', { name: 'Quality' }).click();
   await expect(page.getByRole('region', { name: 'Audit' })).toBeVisible();
 }

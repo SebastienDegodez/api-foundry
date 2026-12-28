@@ -21,7 +21,7 @@ const trial = (page: Page) => operations(page).locator('section.trial');
 // Karim opens the page of refunds.create, then the panel « Try » from the card of the mock.
 async function openTrialOfRefunds(page: Page) {
   await page.goto('/#catalogue');
-  await row(page, 'acme-payments').locator('button.operations').click();
+  await row(page, 'acme-payments').getByRole('heading').getByRole('button').click();
   await operations(page).locator('.sidebar').getByRole('button', { name: 'POST /refunds' }).click();
   const open = operations(page).locator('.mock').getByRole('button', { name: 'Try', exact: true });
   await expect(open).toHaveAttribute('aria-expanded', 'false');

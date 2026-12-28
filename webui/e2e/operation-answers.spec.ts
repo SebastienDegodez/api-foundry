@@ -21,7 +21,7 @@ test.describe('the responses of an operation', () => {
   test('S1_S3_Karim lit les champs de la réponse 201, ouvre la 422, et lit que la 204 n\'a pas de contenu', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto('/#catalogue');
-    await page.locator('#catalogue .api-card', { has: page.getByRole('heading', { name: 'acme-payments', exact: true }) }).getByRole('button', { name: /Operations/ }).click();
+    await page.locator('#catalogue .api-card', { has: page.getByRole('heading', { name: 'acme-payments', exact: true }) }).getByRole('heading').getByRole('button').click();
     await page.getByRole('navigation', { name: /acme-payments/ }).getByRole('button', { name: 'POST /refunds' }).click();
 
     const created = responses(page).getByRole('table', { name: 'Fields of the response 201' });

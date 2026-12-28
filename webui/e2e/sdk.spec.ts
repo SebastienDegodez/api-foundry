@@ -21,7 +21,7 @@ const sdk = (page: Page) => page.getByRole('region', { name: 'SDK', exact: true 
 
 async function openPageOfPayments(page: Page, first = 'C#') {
   await page.goto('/#catalogue');
-  await page.getByTitle('Operations of acme-payments', { exact: true }).click();
+  await page.locator('#catalogue').getByRole('button', { name: 'acme-payments', exact: true }).click();
   await page.getByRole('tab', { name: 'SDK', exact: true }).click();
   await expect(sdk(page).getByRole('heading', { name: `Call acme-payments in ${first}` })).toBeVisible();
 }

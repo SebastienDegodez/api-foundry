@@ -66,6 +66,12 @@
     height: 2.25rem;
     width: auto;
   }
+  /* The entries of the portal and the search do not hold in one line on a tablet. */
+  @media (max-width: 1000px) {
+    .portal > :scope {
+      flex-wrap: wrap;
+    }
+  }
   @media (max-width: 760px) {
     .standalone > :scope {
       flex-wrap: wrap;

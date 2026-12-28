@@ -22,7 +22,7 @@ const apiPage = (page: Page) => page.getByRole('region', { name: 'acme-payments'
 
 const open = async (page: Page, name: string) => {
   await page.goto('/#catalogue');
-  await card(page, name).getByRole('button', { name: /Operations/ }).click();
+  await card(page, name).getByRole('heading').getByRole('button').click();
 };
 
 const capture = async (page: Page, name: string) => {
