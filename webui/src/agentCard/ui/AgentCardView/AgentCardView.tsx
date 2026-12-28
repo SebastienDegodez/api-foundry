@@ -33,7 +33,7 @@ export const AgentCardView = ({ viewModel: { label, card, refused } }: { viewMod
         <h4 id="agent-card-addresses">{label('ui.agent.addresses')}</h4>
         <ul aria-labelledby="agent-card-addresses">
           {card.addresses.map(address => (
-            <li key={`${address.protocol} ${address.url}`}><code>{address.url}</code> <span className="protocol">{label('ui.agent.protocol', address.protocol, address.protocolVersion)}</span></li>
+            <li key={`${address.protocol} ${address.protocolVersion} ${address.url}`}><code>{address.url}</code> <span className="protocol">{label('ui.agent.protocol', address.protocol, address.protocolVersion)}</span></li>
           ))}
         </ul>
         <h4 id="agent-card-authentication">{label('ui.agent.authentication')}</h4>

@@ -49,7 +49,7 @@ describe('AgentCardScreen', () => {
   });
 
   it('has a sentence for everything Foundry expects and every means of authentication', () => {
-    const expected = ['json', 'shorterFile', 'text', 'object', 'filledList', 'uniqueIdentifier', 'definedScheme'] as const;
+    const expected = ['json', 'shorterFile', 'text', 'object', 'list', 'filledList', 'uniqueIdentifier', 'definedScheme'] as const;
     const kinds = ['apiKey', 'http', 'oauth2', 'openIdConnect', 'mutualTls', 'other'] as const;
     const { container } = shown({
       card: { ...card, authentication: kinds.map(kind => ({ name: kind, kind, detail: null })) }, refused: { file: 'agent-card.json', faults: expected.map(expectation => ({ place: 'skills', expected: expectation })) }

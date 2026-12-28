@@ -34,6 +34,14 @@ public sealed class AgentCardPlacesTest
     }
 
     [Fact]
+    public async Task Two_APIs_share_a_folder_whatever_the_branch_each_is_read_on()
+    {
+        var orders = Served("orders", "1.0.0") with { ContractFiles = [new PublishedContractFile(Repository, "apis/orders.yaml", null)] };
+
+        Assert.All((await PlacesAsync(Served("claims", "1.0.0", "apis/claims.yaml"), orders)).Values, place => Assert.True(place.Name.FolderShared));
+    }
+
+    [Fact]
     public async Task An_API_without_contract_on_a_forge_Foundry_reads_has_no_place() =>
         Assert.Empty(await PlacesAsync(
             Served("claims", "1.0.0"),

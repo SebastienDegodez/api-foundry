@@ -35,7 +35,7 @@ Feature: Lina montre qu'un agent sert son API, et comment le joindre
     When Karim, de checkout-team, ouvre la page de claims
     Then il lit l'agent « Agent sinistres », version « 1.0.0 », « Déclare un sinistre et suit son avancement. », modifié le 2026-12-20, de sinistres-team
     And il lit les compétences :
-      | identifiant          | nom                  | description                                                 | mots-clés             |
+      | identifiant          | nom                  | description                                                  | mots-clés             |
       | declarer-un-sinistre | Déclarer un sinistre | Crée une déclaration à partir d'un récit en langage courant. | sinistre, déclaration |
     And il lit les adresses :
       | adresse                             | protocole | version |
@@ -51,12 +51,16 @@ Feature: Lina montre qu'un agent sert son API, et comment le joindre
     Then il lit l'authentification « acces », <genre>, « <détail> »
 
     Examples:
-      | moyen                                                                                    | genre     | détail                      |
-      | {"apiKeySecurityScheme": {"location": "header", "name": "X-Api-Key"}}                    | ApiKey    | X-Api-Key (header)          |
-      | {"httpAuthSecurityScheme": {"scheme": "Bearer"}}                                         | Http      | Bearer                      |
-      | {"oauth2SecurityScheme": {"flows": {}, "oauth2MetadataUrl": "https://login.example.com"}} | OAuth2    | https://login.example.com   |
-      | {"mtlsSecurityScheme": {}}                                                               | MutualTls |                             |
-      | {"unAutreMoyen": {}}                                                                     | Unknown   |                             |
+      | moyen                                                                                                       | genre     | détail                          |
+      | {"apiKeySecurityScheme": {"location": "header", "name": "X-Api-Key"}}                                       | ApiKey    | X-Api-Key (header)              |
+      | {"httpAuthSecurityScheme": {"scheme": "Bearer"}}                                                            | Http      | Bearer                          |
+      | {"oauth2SecurityScheme": {"flows": {}, "oauth2MetadataUrl": "https://login.example.com"}}                   | OAuth2    | https://login.example.com       |
+      | {"apiKeySecurityScheme": {"name": "X-Api-Key"}}                                                             | ApiKey    | X-Api-Key                       |
+      | {"apiKeySecurityScheme": {}}                                                                                | ApiKey    |                                 |
+      | {"oauth2SecurityScheme": {"flows": {"clientCredentials": {"tokenUrl": "https://login.example.com/token"}}}} | OAuth2    | https://login.example.com/token |
+      | {"oauth2SecurityScheme": {"flows": {}}}                                                                     | OAuth2    |                                 |
+      | {"mtlsSecurityScheme": {}}                                                                                  | MutualTls |                                 |
+      | {"unAutreMoyen": {}}                                                                                        | Unknown   |                                 |
 
   @AC-01 @edge
   Scenario: S3_Une carte qui ne demande aucune authentification le laisse lire
@@ -116,18 +120,21 @@ Feature: Lina montre qu'un agent sert son API, et comment le joindre
       | supportedInterfaces | [{"url": "a.example.com:443", "protocolBinding": "GRPC"}]     | supportedInterfaces[0].protocolVersion | Text    |
 
     Examples: les champs d'une compétence
-      | champ  | valeur                                                                                                                                  | endroit               | attendu          |
-      | skills | [{"name": "A", "description": "a", "tags": ["a"]}]                                                                                      | skills[0].id          | Text             |
-      | skills | [{"id": "a", "description": "a", "tags": ["a"]}]                                                                                        | skills[0].name        | Text             |
-      | skills | [{"id": "a", "name": "A", "tags": ["a"]}]                                                                                               | skills[0].description | Text             |
-      | skills | [{"id": "a", "name": "A", "description": "a"}]                                                                                          | skills[0].tags        | FilledList       |
-      | skills | [{"id": "a", "name": "A", "description": "a", "tags": [1]}]                                                                             | skills[0].tags[0]     | Text             |
+      | champ  | valeur                                                                                                                     | endroit               | attendu          |
+      | skills | [{"name": "A", "description": "a", "tags": ["a"]}]                                                                         | skills[0].id          | Text             |
+      | skills | [{"id": "a", "description": "a", "tags": ["a"]}]                                                                           | skills[0].name        | Text             |
+      | skills | [{"id": "a", "name": "A", "tags": ["a"]}]                                                                                  | skills[0].description | Text             |
+      | skills | [{"id": "a", "name": "A", "description": "a"}]                                                                             | skills[0].tags        | FilledList       |
+      | skills | [{"id": "a", "name": "A", "description": "a", "tags": [1]}]                                                                | skills[0].tags[0]     | Text             |
       | skills | [{"id": "a", "name": "A", "description": "a", "tags": ["a"]}, {"id": "a", "name": "B", "description": "b", "tags": ["b"]}] | skills[1].id          | UniqueIdentifier |
 
     Examples: l'authentification exigée est définie dans la carte
-      | champ                | valeur                                                                                                                                         | endroit                                              | attendu       |
-      | securityRequirements | [{"schemes": {"inconnu": {"list": []}}}]                                                                                                       | securityRequirements[0].schemes.inconnu              | DefinedScheme |
-      | securityRequirements | [{"inconnu": []}]                                                                                                                              | securityRequirements[0].schemes                      | Structure     |
+      | champ                | valeur                                                                                                                | endroit                                           | attendu       |
+      | securityRequirements | {"schemes": {"inconnu": {"list": []}}}                                                                                | securityRequirements                              | List          |
+      | securityRequirements | "inconnu"                                                                                                             | securityRequirements                              | List          |
+      | skills               | [{"id": "a", "name": "A", "description": "a", "tags": ["a"], "securityRequirements": {}}]                             | skills[0].securityRequirements                    | List          |
+      | securityRequirements | [{"schemes": {"inconnu": {"list": []}}}]                                                                              | securityRequirements[0].schemes.inconnu           | DefinedScheme |
+      | securityRequirements | [{"inconnu": []}]                                                                                                     | securityRequirements[0].schemes                   | Structure     |
       | skills               | [{"id": "a", "name": "A", "description": "a", "tags": ["a"], "securityRequirements": [{"schemes": {"inconnu": {}}}]}] | skills[0].securityRequirements[0].schemes.inconnu | DefinedScheme |
 
   @AC-02 @edge
@@ -139,11 +146,11 @@ Feature: Lina montre qu'un agent sert son API, et comment le joindre
     And elle ne lit rien à corriger
 
     Examples:
-      | champ                | valeur          |
+      | champ                | valeur           |
       | unChampDemain        | {"a": [1, true]} |
-      | securityRequirements | [{}]            |
-      | capabilities         | {}              |
-      | securitySchemes      | {}              |
+      | securityRequirements | [{}]             |
+      | capabilities         | {}               |
+      | securitySchemes      | {}               |
 
   @AC-02 @edge
   Scenario: S8_Un fichier qui n'est pas du JSON dit la ligne où sa lecture s'arrête

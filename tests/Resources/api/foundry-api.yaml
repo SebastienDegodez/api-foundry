@@ -21096,7 +21096,7 @@ components:
                 description: "The path of the field; the number of the line for a file that is not JSON; empty for the whole file"
               expected:
                 type: "string"
-                enum: ["json", "shorterFile", "text", "object", "filledList", "uniqueIdentifier", "definedScheme"]
+                enum: ["json", "shorterFile", "text", "object", "list", "filledList", "uniqueIdentifier", "definedScheme"]
                 description: "What Foundry expects there"
           description: "Each place to correct"
     ApiGuides:

@@ -23,7 +23,7 @@ public sealed record AgentCard(CardValue Declared)
     /// <summary>The means to prove who one is; none when the card asks for none.</summary>
     public IReadOnlyList<AgentScheme> Schemes => [.. Card.Field("securitySchemes").Fields().Select(scheme => new AgentScheme(scheme.Name, scheme.Field))];
 
-    private CardField Card => new(string.Empty, Declared);
+    private CardField Card => new(CardPlace.Whole, Declared);
 
     /// <summary>The first places to correct, in the order of the rules; none when the card may be published.</summary>
     public ValueList<CardFault> Faults() => [.. AgentCardForm.FaultsOf(Card)];

@@ -22,5 +22,25 @@ public sealed class AgentCardReaderTest
     public void A_repeated_field_keeps_its_last_value() => Assert.Equal("b", Reader.Read("""{"name":"a","name":"b"}""").Name);
 
     [Fact]
+    public void A_repeated_means_of_authentication_is_shown_once_as_last_written()
+    {
+        var scheme = Assert.Single(Reader.Read("""{"securitySchemes":{"a":{"mtlsSecurityScheme":{}},"a":{"httpAuthSecurityScheme":{"scheme":"Bearer"}}}}""").Schemes);
+        Assert.Equal(("a", AgentSchemeKind.Http), (scheme.Name, scheme.Kind));
+    }
+
+    /// <summary>Writing the place of each field of such a card once took gigabytes at each reading of the page.</summary>
+    [Fact]
+    public void A_long_name_over_thousands_of_fields_costs_no_more_than_the_file()
+    {
+        var card = Reader.Read("{\"securitySchemes\":{\"" + new string('a', 50_000) + "\":{" + string.Join(',', Enumerable.Repeat("\"b\":1", 10_000)) + "}}}");
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        var scheme = Assert.Single(card.Schemes);
+        Assert.Equal((AgentSchemeKind.Unknown, string.Empty), (scheme.Kind, scheme.Detail));
+
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 10_000_000);
+    }
+
+    [Fact]
     public void A_card_too_deep_to_read_is_not_JSON() => Assert.Equal(CardExpectation.Json, Assert.Single(Reader.Read(new string('[', 5000)).Faults()).Expected);
 }

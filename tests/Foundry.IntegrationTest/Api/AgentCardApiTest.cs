@@ -1,11 +1,10 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Foundry.Application.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
 using Foundry.IntegrationTest.Cli;
 using Foundry.IntegrationTest.Forges;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Foundry.IntegrationTest.Api;
 
@@ -87,8 +86,8 @@ public sealed class AgentCardApiTest : IDisposable
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    private static Task PassAsync(AssignmentsReplica replica) =>
-        replica.Services.GetRequiredService<KeepAgentCardsUseCase>().HandleAsync(new KeepAgentCardsCommand(PassId.New()), Token);
+    /// <summary>The pass the host runs, whole.</summary>
+    private static Task PassAsync(AssignmentsReplica replica) => CatalogueModule.ProjectionPassOf(replica.Services)(PassId.New(), Token);
 
     private static void AssertJson(string expected, JsonElement actual)
     {

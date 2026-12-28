@@ -21,6 +21,9 @@ public enum CardExpectation
     /// <summary>An object, maybe empty.</summary>
     Structure,
 
+    /// <summary>A list, maybe empty.</summary>
+    List,
+
     /// <summary>A list with one element at least.</summary>
     FilledList,
 

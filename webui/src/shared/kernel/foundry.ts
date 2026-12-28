@@ -746,7 +746,7 @@ export type AgentScheme = { name: string; kind: 'apiKey' | 'http' | 'oauth2' | '
 export type AgentCard = {
   name: string; description: string; version: string; skills: AgentSkill[]; addresses: AgentAddress[]; authentication: AgentScheme[]; changedAt: string | null;
 };
-export type AgentCardFault = { place: string; expected: 'json' | 'shorterFile' | 'text' | 'object' | 'filledList' | 'uniqueIdentifier' | 'definedScheme' };
+export type AgentCardFault = { place: string; expected: 'json' | 'shorterFile' | 'text' | 'object' | 'list' | 'filledList' | 'uniqueIdentifier' | 'definedScheme' };
 export type RefusedAgentCard = { file: string; faults: AgentCardFault[] };
 export type ApiAgentCard = { owner: CatalogueOwner; card: AgentCard | null; refused: RefusedAgentCard | null };
 // GET /api/portal/apis/{name}/contribution: what Foundry and Microcks add to the API, apart from the points of its contract;

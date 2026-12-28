@@ -63,6 +63,7 @@ internal sealed record RefusedAgentCardView(string File, IReadOnlyList<AgentCard
         CardExpectation.ShorterFile => "shorterFile",
         CardExpectation.Text => "text",
         CardExpectation.Structure => "object",
+        CardExpectation.List => "list",
         CardExpectation.FilledList => "filledList",
         CardExpectation.UniqueIdentifier => "uniqueIdentifier",
         _ => "definedScheme",
