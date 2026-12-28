@@ -195,9 +195,13 @@ test.describe('the filters of the catalogue and its last verification', () => {
 test.describe('the width of the pages of the portal', () => {
   const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-  for (const hash of ['#catalogue', '#changes', '#quality']) {
+  const TITLES = { '#catalogue': 'API catalogue', '#changes': 'Changes', '#quality': 'Quality of the APIs' };
+
+  for (const [hash, title] of Object.entries(TITLES)) {
     test(`${hash} holds in the width of a phone and of a tablet`, async ({ page }) => {
       await page.goto(`/${hash}`);
+      // Until Foundry gives its labels, a page shows their keys, wider than what it says: measure it once it speaks.
+      await expect(page.getByRole('heading', { level: 2, name: title, exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: /acme-orders/ }).first()).toBeVisible();
       for (const width of [390, 768, 900, 1010]) {
         await page.setViewportSize({ width, height: 844 });
