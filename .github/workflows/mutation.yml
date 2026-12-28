@@ -113,8 +113,8 @@ jobs:
         job: ${{ fromJSON(needs.plan.outputs.parts) }}
     env:
       # Per-test coverage capture: each test host's heap grows until the runner (16 GB) is nearly full, and the two hosts
-      # (concurrency 2) starve it ("lost communication", "shutdown signal"). 0x14 (hexadecimal) = 20 % of the memory per .NET process.
-      DOTNET_GCHeapHardLimitPercent: '0x14'
+      # (concurrency 2) starve it ("lost communication", "shutdown signal"). 0x1E (hexadecimal) = 30 % of the memory per .NET process.
+      DOTNET_GCHeapHardLimitPercent: '0x1E'
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

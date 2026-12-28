@@ -22,7 +22,7 @@ from merge import files_of, identity, united
 from paths import inside, repository_path
 
 PROJECTS = ("Foundry.Domain", "Foundry.Application")
-COUNT = 4
+COUNT = 8  # with 4, the process reached its memory limit: a test cut then counts as covering every mutant
 PARTS = range(1, COUNT + 1)
 VERDICTS = ("Killed", "Timeout", "RuntimeError", "Survived", "NoCoverage")  # the first that a part gives wins
 
