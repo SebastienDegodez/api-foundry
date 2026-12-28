@@ -58,8 +58,8 @@ export const SDK_LANGUAGES: Record<string, Record<string, string>> = {
 // the instance has not said, as Foundry refuses the others itself.
 export function sdkLanguages(generator: ClientGenerator | null, given: SdkRepository[], api: string): string[] {
   const languages = Object.keys(SDK_LANGUAGES);
-  const kept = [...generator?.languages ?? [], ...given.filter(repository => repository.api === api)].map(row => row.language);
-  return generator ? languages.filter(language => kept.includes(language)) : languages;
+  const kept = new Set([...generator?.languages ?? [], ...given.filter(repository => repository.api === api)].map(row => row.language));
+  return generator ? languages.filter(language => kept.has(language)) : languages;
 }
 
 // The one chosen while it is among those offered, else the first of them.

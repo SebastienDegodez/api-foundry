@@ -13,7 +13,7 @@ internal abstract record SdkLayout
     };
 
     /// <summary>The languages with a layout, in the order the portal shows them.</summary>
-    public static IReadOnlyList<ClientLanguage> Languages => [.. ClientLanguage.Delivered.Where(Layouts.ContainsKey)];
+    public static IReadOnlyList<ClientLanguage> Languages { get; } = [.. ClientLanguage.Delivered.Where(Layouts.ContainsKey)];
 
     /// <summary>The layout of this language; a language without one is refused, never laid out as another.</summary>
     public static SdkLayout Of(ClientLanguage language) => Layouts[language]();

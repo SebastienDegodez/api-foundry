@@ -23,7 +23,7 @@ internal static class PythonSdkTemplate
         var values = template.ValuesFor(Forge.GitHub, ValuesOf(template));
         return new SdkFiles(
         [
-            new SdkFile(project.File, template.Render("pyproject.toml", values)),
+            new SdkFile(project.File, template.Render("pyproject.toml.txt", values)),
             new SdkFile(project.Folder + "/__init__.py", template.Render("package.txt", values)),
             new SdkFile(project.Custom + "/README.md", template.Render("Custom-README.md", values)),
             new SdkFile(project.Contract, template.Contract.Content),
@@ -67,7 +67,7 @@ internal static class PythonSdkTemplate
     /// <summary>The test of the nominal call of the contract on its mock; the JSON of an example holds no quote of its own that would close the string.</summary>
     private static string Test(NominalCall call, SdkProject project)
     {
-        var (body, argument) = call.Body is { Model: { } model }
+        var (body, argument) = call.Body is { Model: not null }
             ? ($"    body = parsed(r'''{call.Body.Json}''', Body)\n", "body")
             : (string.Empty, string.Empty);
         return $$"""
