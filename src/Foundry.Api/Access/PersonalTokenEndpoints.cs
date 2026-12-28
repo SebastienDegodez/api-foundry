@@ -32,7 +32,7 @@ internal static class PersonalTokenEndpoints
                 lifetime.ApplicationStopping);
             var created = await list.HandleAsync(context.RequestAborted);
             return TypedResults.Created((string?)null, new CreatedPersonalTokenView(token.Reveal(), created.Tokens, created.GroupsReadAt, created.Policy));
-        });
+        }).TakesAnIdempotencyKey(showsASecret: true);
         Unkept(api.MapGroup("/admin/team-spaces/{space}/personal-tokens")).MapGet("", async (string space, Paging paging, ListSpaceTokensUseCase list, CancellationToken cancellationToken) =>
             IssuedTokensPageView.Of(await list.HandleAsync(new ListSpaceTokensQuery(AccessRequests.SpaceOf(space)), cancellationToken), paging));
         Unkept(api.MapAdministration()).MapGet("/personal-tokens", async (Paging paging, ListInstanceTokensUseCase list, CancellationToken cancellationToken) =>

@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.RegularExpressions;
 using Foundry.Api.Security;
+using Foundry.Api.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -51,6 +52,20 @@ public sealed partial class FoundryContractTest(FoundryHost host) : IClassFixtur
         var declared = Served().Where(one => Contract.AnswerOf(one.Method, one.Path, "415") is not null).Select(one => $"{one.Method} {one.Path}: 415");
 
         AssertNone(declared.Except(refusing));
+    }
+
+    [Fact]
+    public void The_operations_that_create_are_those_that_take_an_idempotency_key_and_tell_its_refusals()
+    {
+        var untold = Served().Where(one =>
+        {
+            var takesAKey = one.Route.Metadata.GetMetadata<RepeatableCreation>() is not null;
+            return takesAKey != Contract.TakesTheHeader(one.Method, one.Path, RepeatableCreation.Header)
+                || takesAKey != (Contract.AnswerOf(one.Method, one.Path, "201") is not null)
+                || (takesAKey && (Contract.AnswerOf(one.Method, one.Path, "409") is null || Contract.AnswerOf(one.Method, one.Path, "422") is null));
+        });
+
+        AssertNone(untold.Select(one => $"{one.Method} {one.Path}"));
     }
 
     /// <summary>Fails with every operation left, each on its line.</summary>

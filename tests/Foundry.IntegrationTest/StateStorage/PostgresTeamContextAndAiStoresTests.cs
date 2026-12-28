@@ -29,7 +29,7 @@ public sealed class PostgresTeamContextAndAiStoresTests(PostgresServer postgres)
     /// </summary>
     private const string StateTables =
         "ai_calls,ai_outputs,api_assignment_decisions,api_claims,api_contributions,api_deletion_decisions,api_guides,api_operations,api_recette_decisions,api_right_decisions,api_visibility_decisions,automatic_merges,browser_session_keys,browser_sessions,catalogue,catalogue_passes,consumer_notices,contract_audits,contract_changes,contract_scores,decisions,delivered_examples,"
-        + "divergence_decisions,foundry_schema,microcks_readings,migration_guide_reviews,other_team_validation_decisions,partner_catalogues,partner_companies,partner_decisions,partner_mocks,path_decisions,personal_token_people,personal_token_policy_decisions,personal_tokens,proposals,proposed_contracts,public_catalogue,replica_traffic_counts,"
+        + "divergence_decisions,foundry_schema,microcks_readings,migration_guide_reviews,other_team_validation_decisions,partner_catalogues,partner_companies,partner_decisions,partner_mocks,path_decisions,personal_token_people,personal_token_policy_decisions,personal_tokens,proposals,proposed_contracts,public_catalogue,repeatable_calls,replica_traffic_counts,"
         + "sandbox_repositories,scoring_tasks,sdk_contracts,sdk_repositories,service_end_announcements,space_archive_decisions,space_join_requests,space_role_decisions,summed_traffic_counts,team_memory,team_repository_decisions,team_setups,team_space_decisions,trusted_forge_decisions,trusted_pipeline_decisions,undescribed_contracts";
 
     private string database = "";
