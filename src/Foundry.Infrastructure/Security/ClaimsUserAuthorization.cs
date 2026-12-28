@@ -20,7 +20,8 @@ namespace Foundry.Infrastructure.Security;
 /// (<see cref="PartnerClaim"/>) stays one whatever the companies known are: once its company is known no more, it belongs to
 /// none and has no right, it never becomes an internal one. Who administers the instance is told by <paramref name="administrators"/> (A2.1). An identity Foundry built from a personal token (<see cref="PersonalTokenIdentity"/>,
 /// A6.1) has the rights of its person bounded by the limits of the token, in every answer of this class: one team space, its permission, and
-/// never the administration of a space, of an API nor of the instance.
+/// never the administration of a space, of an API nor of the instance. An agent (an identity that carries <see cref="ConsentClaim"/>, whatever
+/// its value) has the rights of the person who connected it, less that administration: it is never given as a side effect.
 /// </summary>
 internal sealed class ClaimsUserAuthorization(
     Func<ClaimsPrincipal> currentUser, InstanceAdministrators administrators, Func<PartnerCompanies> partners, Func<InstanceRights> rights) : IUserAuthorization
@@ -58,11 +59,11 @@ internal sealed class ClaimsUserAuthorization(
     public IReadOnlyList<ApiName> ApisGivenToChange(TeamSpaceId teamSpaceId) =>
         TeamSpaces().Contains(teamSpaceId) ? Held().ApisGivenToChange(teamSpaceId) : [];
 
-    public IReadOnlyList<TeamSpaceId> ManageableTeamSpaces(ApiName api) => IsAPartner() ? [] : WithoutAdministrators(Held().SpacesManaging(api));
+    public IReadOnlyList<TeamSpaceId> ManageableTeamSpaces(ApiName api) => IsAPartner() || IsAnAgent() ? [] : WithoutAdministrators(Held().SpacesManaging(api));
 
-    public IReadOnlyList<TeamSpaceId> AdministeredTeamSpaces() => IsAPartner() ? [] : WithoutAdministrators(Held().Roles.ManageableSpaces);
+    public IReadOnlyList<TeamSpaceId> AdministeredTeamSpaces() => IsAPartner() || IsAnAgent() ? [] : WithoutAdministrators(Held().Roles.ManageableSpaces);
 
-    public bool AdministersTheInstance() => Limits() is null && !IsAPartner() && administrators.Include(currentUser());
+    public bool AdministersTheInstance() => Limits() is null && !IsAPartner() && !IsAnAgent() && administrators.Include(currentUser());
 
     public TeamSpaceId? ConsentedTeamSpace() =>
         !IsAPartner() && currentUser().FindFirst(ConsentClaim)?.Value is { } space && TeamSpaceId.IsTeamSpace(space) ? new TeamSpaceId(space) : null;
@@ -136,6 +137,11 @@ internal sealed class ClaimsUserAuthorization(
 
     /// <summary>Whether the identity is a partner's, by its mark or by its issuer: never an internal one, whatever is known of its company.</summary>
     private bool IsAPartner() => MarkedPartner(currentUser()) is not null || FederatedByIssuer() is not null;
+
+    /// <summary>Whether the identity is that of an agent a person connected, even when the space it names is none.</summary>
+    internal static bool IsAnAgent(ClaimsPrincipal user) => user.HasClaim(claim => claim.Type == ConsentClaim);
+
+    private bool IsAnAgent() => IsAnAgent(currentUser());
 
     /// <summary>The company of the identity: the one whose federated issuer issued it, unless Foundry marked it another one's; none for an internal identity.</summary>
     private FederatedCompany? IssuingPartner() =>

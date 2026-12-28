@@ -67,6 +67,15 @@ Fonctionnalité: Voir ses jetons personnels, leur dernier usage, et les révoque
 
   Plan du scénario: Un agent ne lit aucun jeton, même autorisé par une administratrice
     Quand l'agent de Nadia ouvre les jetons de <espace>
+    Alors la liste est refusée car cette personne <raison>
+
+    Exemples:
+      | espace     | raison                       |
+      | checkout   | n'est pas membre de l'espace |
+      | l'instance | n'administre pas l'instance  |
+
+  Plan du scénario: Hors de la page web, une administratrice ne lit aucun jeton
+    Quand Nadia, hors de la page web, ouvre les jetons de <espace>
     Alors la liste est refusée car elle se lit sur la page web
 
     Exemples:

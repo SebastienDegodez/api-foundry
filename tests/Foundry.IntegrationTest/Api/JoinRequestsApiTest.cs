@@ -113,13 +113,13 @@ public sealed class JoinRequestsApiTest : IDisposable
         var (undated, notThePage) = await SendAsync(host, "ines", HttpMethod.Post, route, prepare: request => request.Headers.Remove(TestIdentity.IssuedAtHeader));
         var (service, byService) = await SendAsync(host, null, HttpMethod.Post, route, groups: Administrators);
         var (_, waiting) = await SendAsync(host, "ines", HttpMethod.Get, Answers);
-        var (roles, _) = await SendAsync(host, "ines", HttpMethod.Put, "/api/admin/team-spaces/paiements/roles", karim, prepare: request => request.Headers.Add(TestIdentity.AgentSpaceHeader, "paiements"));
+        var (roles, noRoleGiven) = await SendAsync(host, "ines", HttpMethod.Put, "/api/admin/team-spaces/paiements/roles", karim, prepare: request => request.Headers.Add(TestIdentity.AgentSpaceHeader, "paiements"));
 
         Assert.Equal((HttpStatusCode.Forbidden, "WebSignInRequired"), (agent, Proposals.Refusal(byAgent)));
         Assert.Equal((HttpStatusCode.Forbidden, "WebSignInRequired"), (undated, Proposals.Refusal(notThePage)));
         Assert.Equal((HttpStatusCode.Forbidden, "AddressNotVerified"), (service, Proposals.Refusal(byService)));
         Assert.Equal(1, waiting.GetProperty("requests").GetArrayLength());
-        Assert.Equal(HttpStatusCode.OK, roles);
+        Assert.Equal((HttpStatusCode.Forbidden, "MembersManagementMissing"), (roles, Proposals.Refusal(noRoleGiven)));
     }
 
     [Fact]
