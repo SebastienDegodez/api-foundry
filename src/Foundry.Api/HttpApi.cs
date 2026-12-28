@@ -120,6 +120,7 @@ internal static class HttpApi
             .MapContractScore()
             .MapContribution()
             .MapApiGuides()
+            .MapAgentCards()
             .MapRecette()
             .MapPartnerOpenings()
             .MapPartnerMocks()

@@ -79,6 +79,7 @@ public sealed partial class StateStorageSteps : IDisposable
         ["les contrats illisibles à noter"] = "undescribed_contracts",
         ["les apports de Foundry et Microcks"] = "api_contributions",
         ["les guides des API"] = "api_guides",
+        ["les cartes des agents"] = "agent_cards",
         ["les archivages des espaces"] = "space_archive_decisions",
         ["les décisions sur les espaces"] = "team_space_decisions",
         ["les jetons personnels"] = "personal_tokens",

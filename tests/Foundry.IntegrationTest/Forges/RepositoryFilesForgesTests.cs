@@ -12,21 +12,21 @@ using Foundry.IntegrationTest.Cli;
 namespace Foundry.IntegrationTest.Forges;
 
 /// <summary>
-/// The guides the teams write beside their contracts, read on both forges (PRD of the portal, §12) against the answers a test holds (<see cref="LocalAnswers"/>):
+/// What the teams write beside their contracts, their guides and the cards of their agents, read on both forges (PRD of the portal, §12) against the answers a test holds (<see cref="LocalAnswers"/>):
 /// the files of the folder, the text of one and the date of its last change, by reads alone, with the rights Foundry has already.
 /// </summary>
-public sealed class GuideForgesTests : IDisposable
+public sealed class RepositoryFilesForgesTests : IDisposable
 {
     private const string Commit = "3f9c2a10b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6";
     private const string Written = "# Premier remboursement\r\n\r\nCréez un paiement.\r\n";
     private const string AzureRepository = "/contoso/payments/_apis/git/repositories/acme-payments";
 
-    private static readonly GuideFile Guide = new("01 premier.md", new GuideContent(new BlobId("aa11"), 48));
+    private static readonly RepositoryFile Guide = new("01 premier.md", new RepositoryContent(new BlobId("aa11"), 48));
 
     private readonly Dictionary<string, (int Status, string Body)> held = [];
     private readonly LocalAnswers server;
 
-    public GuideForgesTests() => server = new LocalAnswers(target => held.GetValueOrDefault(target, (404, "{}")));
+    public RepositoryFilesForgesTests() => server = new LocalAnswers(target => held.GetValueOrDefault(target, (404, "{}")));
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -44,12 +44,33 @@ public sealed class GuideForgesTests : IDisposable
         held["/repos/acme/payments/commits?path=apis%2Fmy%20payments%2Fguides%2F01%20premier.md" + dated + "&per_page=1"] = (200, """[{"commit":{"author":{"date":"2026-12-01T08:00:00Z"},"committer":{"date":"2026-12-20T09:30:00+01:00"}}}]""");
         var folder = OnGitHub("apis/my payments/guides", revision);
 
-        Assert.Equal([Guide, new GuideFile("schema.png", new GuideContent(new BlobId("cc33"), 9))], await GitHub().FilesInAsync(folder, Token));
-        Assert.Equal(new GuideText(Written, new DateTimeOffset(2026, 12, 20, 8, 30, 0, TimeSpan.Zero)), await GitHub().TextOfAsync(folder, Guide, Token));
+        Assert.Equal([Guide, new RepositoryFile("schema.png", new RepositoryContent(new BlobId("cc33"), 9))], await GitHub().FilesInAsync(folder, Token));
+        Assert.Equal(new RepositoryText(Written, new DateTimeOffset(2026, 12, 20, 8, 30, 0, TimeSpan.Zero)), await GitHub().TextOfAsync(folder, Guide, Token));
         var asked = server.Requests.Where(request => request.Line.StartsWith("POST", StringComparison.Ordinal)).Select(request => JsonNode.Parse(request.Body)!).ToList();
         Assert.Equal(2, asked.Count);
         Assert.All(asked, token => Assert.Equal("""{"contents":"read"}""", token["permissions"]!.ToJsonString()));
         Assert.All(server.Requests.Except(server.Requests.Where(request => request.Line.Contains("/app/installations/", StringComparison.Ordinal))), read => Assert.StartsWith("GET ", read.Line, StringComparison.Ordinal));
+    }
+
+    // The card of an agent is beside a contract that may be at the root of its repository.
+    [Fact]
+    public async Task The_root_of_a_repository_is_a_folder_on_both_forges()
+    {
+        Installed();
+        held["/repos/acme/payments/contents/"] = (200, """[{"type":"file","name":"agent-card.json","sha":"aa11","size":2}]""");
+        held["/repos/acme/payments/git/blobs/aa11"] = (200, """{"encoding":"base64","content":"e30="}""");
+        held["/repos/acme/payments/commits?path=agent-card.json&per_page=1"] = (200, """[{"commit":{"committer":{"date":"2026-12-20T09:00:00Z"}}}]""");
+        Azure(AzureRepository + "/items?scopePath=%2F&recursionLevel=OneLevel", (200, """{"value":[{"objectId":"aa11","gitObjectType":"blob","path":"/agent-card.json"}]}"""));
+        Azure(AzureRepository + "/items?path=%2Fagent-card.json&$format=octetStream", (200, "{}"));
+        Azure(AzureRepository + "/commits?searchCriteria.itemPath=%2Fagent-card.json&searchCriteria.$top=1", (200, """{"value":[{"committer":{"date":"2026-12-20T09:00:00Z"}}]}"""));
+        var written = new RepositoryText("{}", new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero));
+
+        foreach (var (forge, root) in new[] { (GitHub(), OnGitHub(string.Empty)), (AzureDevOps(), OnAzure(string.Empty)) })
+        {
+            var card = Assert.Single(await forge.FilesInAsync(root, Token));
+            Assert.Equal("agent-card.json", card.Name);
+            Assert.Equal(written, await forge.TextOfAsync(root, card, Token));
+        }
     }
 
     [Theory]
@@ -83,7 +104,7 @@ public sealed class GuideForgesTests : IDisposable
         Installed();
         held["/repos/acme/payments/git/blobs/aa11"] = (200, JsonSerializer.Serialize(new { encoding = "base64", content = Lines(Encoding.UTF8.GetBytes(Written)) }));
 
-        Assert.Equal(new GuideText(Written, null), await GitHub().TextOfAsync(OnGitHub("guides"), Guide, Token));
+        Assert.Equal(new RepositoryText(Written, null), await GitHub().TextOfAsync(OnGitHub("guides"), Guide, Token));
     }
 
     [Theory]
@@ -112,10 +133,10 @@ public sealed class GuideForgesTests : IDisposable
         Azure(AzureRepository + "/items?path=%2Fapis%2Fguides%2F01%20premier.md" + On("versionDescriptor") + "&$format=octetStream", (200, '\uFEFF' + Written));
         Azure(AzureRepository + "/commits?searchCriteria.itemPath=%2Fapis%2Fguides%2F01%20premier.md" + On("searchCriteria.itemVersion") + "&searchCriteria.$top=1", (200, """{"value":[{"committer":{"date":"2026-12-20T08:30:00Z"}}]}"""));
         var folder = OnAzure("apis/guides", revision);
-        var listed = Guide with { Content = new GuideContent(new BlobId("aa11"), null) };
+        var listed = Guide with { Content = new RepositoryContent(new BlobId("aa11"), null) };
 
         Assert.Equal([listed], await AzureDevOps().FilesInAsync(folder, Token));
-        Assert.Equal(new GuideText(Written, new DateTimeOffset(2026, 12, 20, 8, 30, 0, TimeSpan.Zero)), await AzureDevOps().TextOfAsync(folder, listed, Token));
+        Assert.Equal(new RepositoryText(Written, new DateTimeOffset(2026, 12, 20, 8, 30, 0, TimeSpan.Zero)), await AzureDevOps().TextOfAsync(folder, listed, Token));
         Assert.All(server.Requests, read => Assert.StartsWith("GET ", read.Line, StringComparison.Ordinal));
     }
 
@@ -152,12 +173,12 @@ public sealed class GuideForgesTests : IDisposable
 
         var read = await AzureDevOps().TextOfAsync(OnAzure("guides"), Guide, Token);
 
-        Assert.InRange(read!.Written.Length, (ApiGuides.LongestKilobytes * 1024) + 1, (ApiGuides.LongestKilobytes + 1) * 1024);
+        Assert.InRange(read!.Written.Length, (RepositoryText.LongestKilobytes * 1024) + 1, (RepositoryText.LongestKilobytes + 1) * 1024);
     }
 
-    private static GuideFolder OnGitHub(string path, string? revision = null) => new(new RepositoryName(Forge.GitHub, "acme/payments"), path, revision);
+    private static RepositoryFolder OnGitHub(string path, string? revision = null) => new(new RepositoryName(Forge.GitHub, "acme/payments"), path, revision);
 
-    private static GuideFolder OnAzure(string path, string? revision = null) => new(new RepositoryName(Forge.AzureDevOps, "contoso/payments/acme-payments"), path, revision);
+    private static RepositoryFolder OnAzure(string path, string? revision = null) => new(new RepositoryName(Forge.AzureDevOps, "contoso/payments/acme-payments"), path, revision);
 
     private static byte[] Marked(string text) => [0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes(text)];
 
@@ -172,8 +193,8 @@ public sealed class GuideForgesTests : IDisposable
     /// <summary>The answer to a read of Azure DevOps, which names the version of its API.</summary>
     private void Azure(string target, (int Status, string Body) answer) => held[target + "&api-version=7.1"] = answer;
 
-    private IGuideForge GitHub() => GitHubAccess.Of(new Uri(server.Address), TimeSpan.FromSeconds(5), GitHubAppKey.FromFile(GitHubSimulation.AppId, GitHubAppKeys.Pkcs1File())).Guides!;
+    private IRepositoryFilesForge GitHub() => GitHubAccess.Of(new Uri(server.Address), TimeSpan.FromSeconds(5), GitHubAppKey.FromFile(GitHubSimulation.AppId, GitHubAppKeys.Pkcs1File())).BesideContracts!;
 
-    private IGuideForge AzureDevOps() =>
-        AzureDevOpsAccess.Of(new Uri(server.Address), TimeSpan.FromSeconds(5), AzureDevOpsToken.FromFile(AzureDevOpsSimulation.TokenFile(AzureDevOpsSimulation.WriteToken), "pat")).Guides!;
+    private IRepositoryFilesForge AzureDevOps() =>
+        AzureDevOpsAccess.Of(new Uri(server.Address), TimeSpan.FromSeconds(5), AzureDevOpsToken.FromFile(AzureDevOpsSimulation.TokenFile(AzureDevOpsSimulation.WriteToken), "pat")).BesideContracts!;
 }

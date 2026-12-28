@@ -6,30 +6,30 @@ using Foundry.Infrastructure.Forges;
 namespace Foundry.Infrastructure.AzureDevOps;
 
 /// <summary>
-/// The guides of the APIs on Azure Repos, read with Foundry's token (« Code (Read) »): the files of the folder
+/// What the teams write beside their contracts on Azure Repos, read with Foundry's token (« Code (Read) »): the files of the folder
 /// (<c>GET …/items?scopePath=/{folder}&amp;recursionLevel=OneLevel</c>), which tells no size, the bytes of one
 /// (<c>GET …/items?path=…</c>), and the date of the last commit that changed it (<c>GET …/commits?searchCriteria.itemPath=…&amp;searchCriteria.$top=1</c>).
 /// </summary>
-internal sealed class AzureDevOpsGuides(AzureDevOpsApi api) : IGuideForge
+internal sealed class AzureDevOpsRepositoryFiles(AzureDevOpsApi api) : IRepositoryFilesForge
 {
     private const string Descriptor = "versionDescriptor";
 
     /// <summary>Enough of a file to tell that it is too long, its mark of UTF-8 and its last cut letter put aside: a file of any size is never read whole.</summary>
-    private const long MostBytes = (ApiGuides.LongestKilobytes + 1) * 1024L;
+    private const long MostBytes = (RepositoryText.LongestKilobytes + 1) * 1024L;
 
-    public Task<IReadOnlyList<GuideFile>> FilesInAsync(GuideFolder folder, CancellationToken cancellationToken) => ReadAsync<IReadOnlyList<GuideFile>>(folder, async repository =>
+    public Task<IReadOnlyList<RepositoryFile>> FilesInAsync(RepositoryFolder folder, CancellationToken cancellationToken) => ReadAsync<IReadOnlyList<RepositoryFile>>(folder, async repository =>
     {
         var listed = await api.GetAsync(repository + "/items?scopePath=" + Item(folder.Path) + "&recursionLevel=OneLevel" + AzureDevOpsRevision.On(Descriptor, folder.Revision), cancellationToken).ConfigureAwait(false);
         return Missing(listed)
             ? []
             : [.. listed.SucceededBody().Path("value").Elements()
                 .Where(entry => entry.Path("gitObjectType").AsText(string.Empty) == "blob")
-                .Select(entry => new GuideFile(NameIn(entry.Path("path").AsText()), new GuideContent(new BlobId(entry.Path("objectId").AsText()), null)))];
+                .Select(entry => new RepositoryFile(NameIn(entry.Path("path").AsText()), new RepositoryContent(new BlobId(entry.Path("objectId").AsText()), null)))];
     }, []);
 
-    public Task<GuideText?> TextOfAsync(GuideFolder folder, GuideFile file, CancellationToken cancellationToken) => ReadAsync<GuideText?>(folder, async repository =>
+    public Task<RepositoryText?> TextOfAsync(RepositoryFolder folder, RepositoryFile file, CancellationToken cancellationToken) => ReadAsync<RepositoryText?>(folder, async repository =>
     {
-        var path = Item(folder.Path + "/" + file.Name);
+        var path = Item(folder.PathOf(file));
         var (answer, bytes) = await api.GetBytesAsync(repository + "/items?path=" + path + AzureDevOpsRevision.On(Descriptor, folder.Revision) + "&$format=octetStream", MostBytes, cancellationToken).ConfigureAwait(false);
         if (Missing(answer))
         {
@@ -38,7 +38,7 @@ internal sealed class AzureDevOpsGuides(AzureDevOpsApi api) : IGuideForge
 
         answer.SucceededBody();
         var commits = await api.GetAsync(repository + "/commits?searchCriteria.itemPath=" + path + AzureDevOpsRevision.On("searchCriteria.itemVersion", folder.Revision) + "&searchCriteria.$top=1", cancellationToken).ConfigureAwait(false);
-        return ForgeGuideTexts.Of(bytes, commits.SucceededBody().Path("value").Path(0).Path("committer").Path("date"));
+        return ForgeFileTexts.Of(bytes, commits.SucceededBody().Path("value").Path(0).Path("committer").Path("date"));
     }, null);
 
     private static string Item(string path) => Uri.EscapeDataString("/" + path);
@@ -48,7 +48,7 @@ internal sealed class AzureDevOpsGuides(AzureDevOpsApi api) : IGuideForge
     /// <summary>Whether Azure DevOps finds no such repository, folder, file or revision (400, 404).</summary>
     private static bool Missing(AzureDevOpsAnswer answer) => answer.Is(400) || answer.Is(404);
 
-    private static async Task<T> ReadAsync<T>(GuideFolder folder, Func<string, Task<T>> exchange, T nothing)
+    private static async Task<T> ReadAsync<T>(RepositoryFolder folder, Func<string, Task<T>> exchange, T nothing)
     {
         try
         {

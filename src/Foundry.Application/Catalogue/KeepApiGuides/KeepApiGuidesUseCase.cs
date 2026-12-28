@@ -35,7 +35,7 @@ public sealed class KeepApiGuidesUseCase(ICatalogueStoreGateway catalogue, IGuid
     }
 
     /// <summary>Keeps the guides of this API, and gives what stopped their reading; none when they were read whole.</summary>
-    private async Task<CatalogueRepositoryUnavailableException?> KeepAsync(ApiName api, GuideFolder? folder, CancellationToken cancellationToken)
+    private async Task<CatalogueRepositoryUnavailableException?> KeepAsync(ApiName api, RepositoryFolder? folder, CancellationToken cancellationToken)
     {
         var kept = await guides.OfAsync(api, cancellationToken);
         var (next, stopped) = folder is null ? (ApiGuides.None, null) : await ReadAsync(folder, kept, cancellationToken);
@@ -48,9 +48,9 @@ public sealed class KeepApiGuidesUseCase(ICatalogueStoreGateway catalogue, IGuid
         return stopped;
     }
 
-    private async Task<(ApiGuides Guides, CatalogueRepositoryUnavailableException? Stopped)> ReadAsync(GuideFolder folder, ApiGuides kept, CancellationToken cancellationToken)
+    private async Task<(ApiGuides Guides, CatalogueRepositoryUnavailableException? Stopped)> ReadAsync(RepositoryFolder folder, ApiGuides kept, CancellationToken cancellationToken)
     {
-        IReadOnlyList<GuideFile> files;
+        IReadOnlyList<RepositoryFile> files;
         try
         {
             files = await folders.FilesInAsync(folder, cancellationToken);
@@ -65,7 +65,7 @@ public sealed class KeepApiGuidesUseCase(ICatalogueStoreGateway catalogue, IGuid
     }
 
     /// <summary>The guides of these files, up to the first the repository did not answer for.</summary>
-    private async Task<(IReadOnlyList<ApiGuide> Read, CatalogueRepositoryUnavailableException? Stopped)> TextsAsync(GuideFolder folder, IReadOnlyList<GuideFile> files, CancellationToken cancellationToken)
+    private async Task<(IReadOnlyList<ApiGuide> Read, CatalogueRepositoryUnavailableException? Stopped)> TextsAsync(RepositoryFolder folder, IReadOnlyList<RepositoryFile> files, CancellationToken cancellationToken)
     {
         var read = new List<ApiGuide>();
         try
