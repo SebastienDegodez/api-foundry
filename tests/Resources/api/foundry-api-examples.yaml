@@ -2718,6 +2718,8 @@ operations:
               use: read
             - name: get_changes
               use: read
+            - name: get_guide
+              use: read
             - name: get_contract_score
               use: read
             - name: score_contract
@@ -3316,7 +3318,21 @@ operations:
           owner: {kind: team, teams: [payments-team]}
           guides: []
           leftOut: null
-  GET /api/portal/apis/{name}/guides/{guide}:
+  GET /api/portal/apis/{name}/guides.md:
+    none:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: text/markdown
+      response:
+        status: 200
+        mediaType: text/markdown
+        body: |
+          # Guides of an API for an agent
+
+          This API has no guide.
+  GET /api/portal/apis/{name}/guides/{guide}/text:
     unknown:
       request:
         parameters:

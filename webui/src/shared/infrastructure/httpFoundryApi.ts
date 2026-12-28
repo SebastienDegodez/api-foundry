@@ -335,7 +335,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
       return answer.earned === undefined ? null : answer as Contribution;
     },
     apiGuides: name => ask<ApiGuides>(`/api/portal/apis/${encodeURIComponent(name)}/guides`),
-    apiGuide: (name, guide) => ask<ApiGuide>(`/api/portal/apis/${encodeURIComponent(name)}/guides/${encodeURIComponent(guide)}`),
+    apiGuide: (name, guide) => ask<ApiGuide>(`/api/portal/apis/${encodeURIComponent(name)}/guides/${encodeURIComponent(guide)}/text`),
     contractScores: async () => (await ask<{ scores: ApiScore[] }>('/api/portal/scores')).scores,
     apiVisibility: name => ask<ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`),
     chooseVisibility: (name, visibility) =>

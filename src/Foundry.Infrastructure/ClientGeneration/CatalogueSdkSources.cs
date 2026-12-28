@@ -10,9 +10,9 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// team and the contract in force of the API through the catalogue's published query <see cref="IOwnedContracts"/>, its
 /// refusals told as those of the client generation (<see cref="SdkContractNotInForceException"/>,
 /// <see cref="SdkContractUnreadableException"/>), the Kiota Foundry pins (<see cref="IPinnedClientGenerator"/>) and the
-/// version of the Kiota the instance runs. Decides nothing.
+/// version of the Kiota the instance runs, the languages it offers. Decides nothing.
 /// </summary>
-internal sealed class CatalogueSdkSources(IOwnedContracts contracts, IPinnedClientGenerator pinned, IInstalledClientGeneratorGateway installed) : ISdkInitialisationSources
+internal sealed class CatalogueSdkSources(IOwnedContracts contracts, IPinnedClientGenerator pinned, IInstalledClientGeneratorGateway installed, OfferedLanguages offered) : ISdkInitialisationSources
 {
     public Task<TeamSpaceId?> OwnerTeamOfAsync(ApiName api, IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken) =>
         contracts.OwnerTeamOfAsync(api, teams, cancellationToken);
@@ -33,6 +33,8 @@ internal sealed class CatalogueSdkSources(IOwnedContracts contracts, IPinnedClie
             throw new SdkContractUnreadableException(refused.Api);
         }
     }
+
+    public OfferedLanguages Offered() => offered;
 
     public PinnedGenerator Generator() => pinned.Generator();
 

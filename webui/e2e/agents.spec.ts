@@ -10,7 +10,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 //     When il ouvre « Pour les agents » depuis la barre du haut
 //     Then la page affiche l'adresse d'API Foundry MCP, à copier, et la connexion par flux d'autorisation
 //     And elle liste les accès de l'agent : « Team context: checkout-team » et « catalogue reading »
-//     And elle liste les outils search_apis, get_operation, get_changes, get_contract_score, score_contract et get_team_context, en lecture, et ce qui est aussi disponible
+//     And elle liste les outils search_apis, get_operation, get_changes, get_guide, get_contract_score, score_contract et get_team_context, en lecture, et ce qui est aussi disponible
 //     And aucun jeton ni secret n'est affiché
 //
 // The mock serves English labels only. The captures go to e2e-captures/, in Paper and Deep Ink.
@@ -57,15 +57,16 @@ test.describe('the page for agents', () => {
         'Markdown context of each API, on its page'
       ]);
       const tools = agents(page).getByRole('article', { name: 'Tools exposed to the agent' });
-      await expect(tools.getByText('6 tools · read only unless stated')).toBeVisible();
+      await expect(tools.getByText('7 tools · read only unless stated')).toBeVisible();
       const rows = tools.getByRole('table').getByRole('row');
-      await expect(rows).toHaveCount(7);
+      await expect(rows).toHaveCount(8);
       await expect(rows.nth(1).getByRole('cell')).toHaveText(['search_apis', 'Finds an API of the catalogue by need, field or team, with its team, its version, the status of its contract and its dated contract / traffic divergences.', 'read']);
       await expect(rows.nth(2).getByRole('cell')).toHaveText(['get_operation', 'Reads one operation of an API: its fields, their rules, its reviewed examples, the address of its mock and its traffic as dated counts.', 'read']);
       await expect(rows.nth(3).getByRole('cell')).toHaveText(['get_changes', 'Reads what changed in an API since a version: each change with its classification, and the migration guide its owner team published.', 'read']);
-      await expect(rows.nth(4).getByRole('cell')).toHaveText(['get_contract_score', 'Reads the points of the contract of an API, for the agents and for the humans, with their status; and, for its owner team, what to correct to earn more.', 'read']);
-      await expect(rows.nth(5).getByRole('cell')).toHaveText(['score_contract', 'Counts the points of a contract your agent has corrected, before you import it: the same grid and the same corrections. Nothing is kept.', 'read']);
-      await expect(rows.nth(6).getByRole('cell')).toHaveText(['get_team_context', "Reads the dictionaries, the memory, the rules and the skills of the team space you connected the agent for, never another team's.", 'read']);
+      await expect(rows.nth(4).getByRole('cell')).toHaveText(['get_guide', 'Reads the guides a team wrote for its API: their list, or the text of one of them.', 'read']);
+      await expect(rows.nth(5).getByRole('cell')).toHaveText(['get_contract_score', 'Reads the points of the contract of an API, for the agents and for the humans, with their status; and, for its owner team, what to correct to earn more.', 'read']);
+      await expect(rows.nth(6).getByRole('cell')).toHaveText(['score_contract', 'Counts the points of a contract your agent has corrected, before you import it: the same grid and the same corrections. Nothing is kept.', 'read']);
+      await expect(rows.nth(7).getByRole('cell')).toHaveText(['get_team_context', "Reads the dictionaries, the memory, the rules and the skills of the team space you connected the agent for, never another team's.", 'read']);
       const text = await agents(page).innerText();
       expect(text).not.toMatch(/eyJ[A-Za-z0-9_-]+\./);
       expect(text).not.toMatch(/secret/i);

@@ -19,11 +19,11 @@ import { expect, test } from './a11ylint';
 
 const sdk = (page: Page) => page.getByRole('region', { name: 'SDK', exact: true });
 
-async function openPageOfPayments(page: Page) {
+async function openPageOfPayments(page: Page, first = 'C#') {
   await page.goto('/#catalogue');
   await page.getByTitle('Operations of acme-payments', { exact: true }).click();
   await page.getByRole('tab', { name: 'SDK', exact: true }).click();
-  await expect(sdk(page).getByRole('heading', { name: 'Call acme-payments in C#' })).toBeVisible();
+  await expect(sdk(page).getByRole('heading', { name: `Call acme-payments in ${first}` })).toBeVisible();
 }
 
 const THEMES = [
@@ -172,6 +172,25 @@ test.describe('the SDK panel of an API', () => {
         await sdk(page).screenshot({ path: `e2e-captures/sdk-${language}-${name}.png` });
       });
     }
+  }
+
+  for (const { theme, name } of THEMES) {
+    test(`Karim ne voit que les langages de l'entreprise, dans leur ordre (AC-02) (${name})`, async ({ page }) => {
+      await page.route('**/api/portal/client-generator', async route => {
+        const response = await route.fetch();
+        const generator = await response.json();
+        const languages = ['typescript', 'csharp'].map(offered => generator.languages.find((found: { language: string }) => found.language === offered));
+        await route.fulfill({ response, json: { ...generator, languages } });
+      });
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      await openPageOfPayments(page, 'TypeScript');
+
+      const languages = sdk(page).getByRole('list', { name: 'Languages of the typed client' });
+      await expect(languages.getByRole('button')).toHaveText(['TypeScript', 'C#']);
+      await expect(languages.getByRole('button', { pressed: true })).toHaveText('TypeScript');
+      await expect(sdk(page).getByRole('group', { name: 'Generation command', exact: true }).getByRole('code')).toHaveText('foundry client generate acme-payments --lang typescript');
+      await sdk(page).screenshot({ path: `e2e-captures/sdk-offered-${name}.png` });
+    });
   }
 
   test('Karim copie la commande de génération telle quelle', async ({ page, context }) => {

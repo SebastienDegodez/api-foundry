@@ -177,6 +177,8 @@ public sealed class ApiClientGenerationSteps
     /// <summary>The Foundry instance, answering the contract of an API as its endpoint does, through the use case behind it.</summary>
     private sealed class CatalogueInstance(Func<ReadClientContractUseCase> read) : IClientContractsGateway
     {
+        public Task<OfferedLanguages> OfferedAsync(CancellationToken cancellationToken) => Task.FromResult(OfferedLanguages.All);
+
         public int Asked { get; private set; }
 
         public async Task<ServedClientContract?> ServedAsync(ApiName api, ApiVersion? version, CancellationToken cancellationToken)

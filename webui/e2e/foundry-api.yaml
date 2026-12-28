@@ -342,6 +342,7 @@ paths:
                       "ui.agents.tool.does": "What it does",
                       "ui.agents.tool.get_changes": "Reads what changed in an API since a version: each change with its classification, and the migration guide its owner team published.",
                       "ui.agents.tool.get_contract_score": "Reads the points of the contract of an API, for the agents and for the humans, with their status; and, for its owner team, what to correct to earn more.",
+                      "ui.agents.tool.get_guide": "Reads the guides a team wrote for its API: their list, or the text of one of them.",
                       "ui.agents.tool.get_operation": "Reads one operation of an API: its fields, their rules, its reviewed examples, the address of its mock and its traffic as dated counts.",
                       "ui.agents.tool.get_team_context": "Reads the dictionaries, the memory, the rules and the skills of the team space you connected the agent for, never another team's.",
                       "ui.agents.tool.name": "Tool",
@@ -2012,6 +2013,7 @@ paths:
                       "ui.refusal.ClientFolderLinked": "{0} is a link: Kiota would write the client where it leads; nothing was written",
                       "ui.refusal.ClientGenerationFailed": "Kiota stopped with the exit code {0}: nothing was written",
                       "ui.refusal.ClientGeneratorMissing": "Kiota {0} is not installed beside Foundry: nothing was written",
+                      "ui.refusal.ClientLanguageNotOffered": "{0} is not offered here. Languages offered: {1}",
                       "ui.refusal.ContextManagementMissing": "You do not manage the settings of {0}: the right « Team context: Manage » is missing, an administrator of the space or of the instance can give it to you",
                       "ui.refusal.DeletedApiReadByPartners": "Read by {0}, who will no longer have access to it",
                       "ui.refusal.DeletedApisUnreadable": "Foundry no longer knows which APIs are deleted: the journal of the deletions cannot be read, so it shows none. An operator must repair it",
@@ -9160,7 +9162,7 @@ paths:
                   value: {"owner": {"kind": "team", "teams": ["payments-team"]}, "guides": [{"name": "01-first-refund.md", "title": "First refund", "changedAt": "2026-12-20T09:00:00Z"}, {"name": "02-partial-refund.md", "title": "Partial refund", "changedAt": "2026-12-22T09:00:00Z"}], "leftOut": {"tooLong": ["03-every-case.md"], "tooMany": 0, "most": 50, "longestKilobytes": 200}}
                 orders:
                   value: {"owner": {"kind": "team", "teams": ["checkout-team"]}, "guides": [], "leftOut": null}
-  /api/portal/apis/{name}/guides/{guide}:
+  /api/portal/apis/{name}/guides/{guide}/text:
     get:
       operationId: apiGuide
       summary: 'One guide of an API, by the name of its file, its Markdown as the team wrote it. Two examples, both of acme-payments; the first one holds a script.'
@@ -10153,7 +10155,7 @@ paths:
                 $ref: '#/components/schemas/AgentConnection'
               examples:
                 karim:
-                  value: {"address": "https://foundry.acme.local/mcp/api-foundry/catalogue", "teamContext": "checkout-team", "permissions": ["catalogue.read"], "tools": [{"name": "search_apis", "use": "read"}, {"name": "get_operation", "use": "read"}, {"name": "get_changes", "use": "read"}, {"name": "get_contract_score", "use": "read"}, {"name": "score_contract", "use": "read"}, {"name": "get_team_context", "use": "read"}], "alsoAvailable": ["llms.txt", "context.md"]}
+                  value: {"address": "https://foundry.acme.local/mcp/api-foundry/catalogue", "teamContext": "checkout-team", "permissions": ["catalogue.read"], "tools": [{"name": "search_apis", "use": "read"}, {"name": "get_operation", "use": "read"}, {"name": "get_changes", "use": "read"}, {"name": "get_guide", "use": "read"}, {"name": "get_contract_score", "use": "read"}, {"name": "score_contract", "use": "read"}, {"name": "get_team_context", "use": "read"}], "alsoAvailable": ["llms.txt", "context.md"]}
   /api/portal/search:
     get:
       operationId: searchCatalogue

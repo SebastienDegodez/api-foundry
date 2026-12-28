@@ -41,9 +41,11 @@ public static class ClientGenerationModule
     {
         services.TryAddSingleton<IPinnedClientGenerator, PinnedKiota>();
         services.TryAddSingleton<IGeneratorProofs, PublishedKiotaProof>();
+        services.TryAddSingleton(_ => OfferedLanguagesSetting.Of(configuration));
         services.TryAddSingleton(provider => new ReadClientGeneratorUseCase(
             provider.GetRequiredService<IPinnedClientGenerator>(),
             provider.GetRequiredService<IGeneratorProofs>(),
+            provider.GetRequiredService<OfferedLanguages>(),
             FoundrySettings.Duration(configuration, CatalogueModule.StaleAfter, CatalogueModule.StandardStaleAfter),
             provider.GetRequiredService<TimeProvider>()));
         // EP-007: the SDK repositories the administrators give to Foundry, kept in the files of the instance or its database,
@@ -65,7 +67,7 @@ public static class ClientGenerationModule
         var path = Environment.GetEnvironmentVariable("PATH");
         var kiota = new KiotaOnPath(path);
         services.TryAddSingleton<ISdkInitialisationSources>(provider => new CatalogueSdkSources(
-            provider.GetRequiredService<IOwnedContracts>(), provider.GetRequiredService<IPinnedClientGenerator>(), kiota));
+            provider.GetRequiredService<IOwnedContracts>(), provider.GetRequiredService<IPinnedClientGenerator>(), kiota, provider.GetRequiredService<OfferedLanguages>()));
         services.TryAddSingleton<ISdkApiOwners>(provider => provider.GetRequiredService<ISdkInitialisationSources>());
         services.TryAddSingleton<ISdkProjectsGateway>(provider => new KiotaSdkProjects((plan, repository, token) => GenerateAsync(plan, path, repository, token), provider.GetRequiredService<IPinnedClientGenerator>(),
             SdkRegenerationSettings.Of(GitHubWorkflows.AddressOf(configuration))));
@@ -80,13 +82,14 @@ public static class ClientGenerationModule
             provider.GetRequiredService<ForgeSdkInitialisations>(), provider.GetRequiredService<KeptSdkRepositoryStates>()));
         services.TryAddSingleton<InitialiseSdkRepositoryUseCase>();
         services.AddSdkRegeneration(configuration);
+        services.TryAddSingleton<ISdkGiftSources>(provider => new SdkGiftSources(provider.GetRequiredService<OfferedLanguages>(), provider.GetRequiredService<ISdkPipelineRevocations>()));
         services.TryAddSingleton<GiveSdkRepositoryUseCase>();
         services.TryAddSingleton(provider => new ListSdkRepositoriesUseCase(provider.GetRequiredService<IUserAuthorization>(),
             new SdkRepositoriesWithoutDeleted(provider.GetRequiredService<ISdkRepositoriesGateway>(), provider.GetRequiredService<IDeletedApis>())));
         // The tab alone reads the states kept for a few minutes; the commands and the regeneration ask the forge.
         services.TryAddSingleton(provider => new ReadApiSdkRepositoriesUseCase(
             provider.GetRequiredService<ISdkRepositoriesGateway>(), provider.GetRequiredService<ISdkApiSightingsGateway>(), provider.GetRequiredService<IUserAuthorization>(),
-            provider.GetRequiredService<KeptSdkRepositoryStates>(), provider.GetRequiredService<ISdkApiOwners>()));
+            provider.GetRequiredService<KeptSdkRepositoryStates>(), provider.GetRequiredService<ISdkInitialisationSources>()));
         return services;
     }
 

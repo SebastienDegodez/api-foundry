@@ -2,10 +2,10 @@ using Foundry.Domain.ClientGeneration;
 
 namespace Foundry.Application.ClientGeneration;
 
-/// <summary>The client generator pinned, its version, and what the « SDK » tab shows of each language delivered, .NET first.</summary>
+/// <summary>The client generator pinned, its version, and what the « SDK » tab shows of each language the instance offers, in their order.</summary>
 public sealed record ClientGeneratorViewModel(string Generator, string Version, IReadOnlyList<ClientLanguageViewModel> Languages);
 
-/// <summary>A language delivered, as Kiota names it, and the packages a project adds to build its client, the same for every API.</summary>
+/// <summary>A language offered, as Kiota names it, and the packages a project adds to build its client, the same for every API.</summary>
 /// <param name="Maturity">How far Kiota says it has brought that language.</param>
 /// <param name="Commands">The commands to copy, whether the language is proved or not.</param>
 public sealed record ClientLanguageViewModel(string Language, ClientMaturity Maturity, IReadOnlyList<ClientPackage> Packages, ClientCommandsViewModel Commands)

@@ -340,6 +340,13 @@ catalogue:
   # instance publishes no address.
   mcpAddress: ""
 
+# The typed clients of the APIs (FR-410). Every language of Kiota is offered; `languages` replaces them, for the whole
+# instance, by yours, in the order the portal shows them. The command line connected to the instance follows the same list.
+#   clients:
+#     languages: [csharp, typescript]
+# Among csharp, java, python, typescript, go, php, ruby and dart; another one, or an empty list, is refused.
+clients: {}
+
 traffic:
   # The queue between the reception of exports and their keeping, in spans
   # (PRD E2.1, §11 Scalabilité), in the replica's memory: one team space holds

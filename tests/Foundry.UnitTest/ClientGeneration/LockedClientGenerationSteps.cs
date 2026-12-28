@@ -316,6 +316,8 @@ public sealed class LockedClientGenerationSteps : IDisposable
     /// </summary>
     private sealed class CatalogueInstance(Func<ReadClientContractUseCase> read) : IClientContractsGateway
     {
+        public Task<OfferedLanguages> OfferedAsync(CancellationToken cancellationToken) => Task.FromResult(OfferedLanguages.All);
+
         public async Task<ServedClientContract?> ServedAsync(ApiName api, ApiVersion? version, CancellationToken cancellationToken)
         {
             try

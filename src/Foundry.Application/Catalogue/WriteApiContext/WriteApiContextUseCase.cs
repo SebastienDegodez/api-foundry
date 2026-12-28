@@ -8,7 +8,7 @@ namespace Foundry.Application.Catalogue;
 /// the name and the card line, its protocol, the date of its last verification (« ancienne » once stale), the operations
 /// observed in the traffic counted; then its dated facts as the card says them (divergences, examples, audit, import or
 /// proposed contract, <see cref="ApiContextWords"/>); the address of its mock; that of its contract in force as a file, when it can be downloaded; and each operation of the version in force,
-/// with the address of its own Markdown (<see cref="ContextAddress"/>, EP-002-S01). It writes what the card and the page hold
+/// with the address of its own Markdown (<see cref="ContextAddress"/>, EP-002-S01); then the guides of its owner team, each with the address of its own. It writes what the card and the page hold
 /// and nothing else: nothing private to a team, no value of the traffic, nothing read elsewhere. Of an API no team owns it writes the name, the card line, the protocol and the import date, and stops there (A4.2). Each text that comes from
 /// the contract is in a block announced as such (<see cref="ContractTextBlock"/>); the hours are written in UTC.
 /// </summary>
@@ -64,6 +64,7 @@ public sealed class WriteApiContextUseCase(IOperationContextWording wording)
         }
 
         WriteOperations(context, Say, page);
+        GuidesMarkdown.WriteList(context, Say, page.Api.Name, query.Guides);
         return context.Text();
     }
 

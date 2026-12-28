@@ -63,12 +63,12 @@ public sealed class ClientGenerationRulesTests
     {
         var pinned = new PinnedKiota();
 
-        var generator = new ReadClientGeneratorUseCase(pinned, new PublishedKiotaProof(_ => null), TimeSpan.FromDays(7), TimeProvider.System).Handle(new ReadClientGeneratorQuery());
+        var generator = new ReadClientGeneratorUseCase(pinned, new PublishedKiotaProof(_ => null), OfferedLanguages.All, TimeSpan.FromDays(7), TimeProvider.System).Handle(new ReadClientGeneratorQuery());
 
         Assert.Equal(("Kiota", pinned.Generator().Version.Value), (generator.Generator, generator.Version));
         Assert.Equal(ClientLanguage.Delivered.Select(language => language.Value), generator.Languages.Select(language => language.Language));
         Assert.All(generator.Languages, language => Assert.Equal(pinned.PackagesOf(ClientLanguage.Of(language.Language)), language.Packages));
-        Assert.Throws<ArgumentNullException>(() => new ReadClientGeneratorUseCase(pinned, new PublishedKiotaProof(_ => null), TimeSpan.FromDays(7), TimeProvider.System).Handle(null!));
+        Assert.Throws<ArgumentNullException>(() => new ReadClientGeneratorUseCase(pinned, new PublishedKiotaProof(_ => null), OfferedLanguages.All, TimeSpan.FromDays(7), TimeProvider.System).Handle(null!));
     }
 
     [Theory]

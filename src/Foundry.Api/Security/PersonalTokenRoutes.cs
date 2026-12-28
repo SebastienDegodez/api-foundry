@@ -15,6 +15,7 @@ internal static class PersonalTokenRoutes
     private static readonly Dictionary<string, TokenAbility> Opened = new(StringComparer.Ordinal)
     {
         ["GET /api/portal/catalogue"] = TokenAbility.Reading,
+        ["GET /api/portal/client-generator"] = TokenAbility.Reading,
         ["GET /api/portal/scores"] = TokenAbility.Reading,
         ["GET /api/portal/apis/{name}/operations"] = TokenAbility.Reading,
         ["GET /api/portal/apis/{name}/operations/{operation}"] = TokenAbility.Reading,

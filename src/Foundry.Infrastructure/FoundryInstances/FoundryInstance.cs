@@ -246,6 +246,12 @@ public sealed class FoundryInstance : IDisposable
     public async Task<JsonTree> ClientContractAsync(string api, string? version, CancellationToken cancellation) =>
         Json(await SendAsync(Get(ClientContractPath("/api/portal/apis/", api, version)), cancellation));
 
+    /// <summary>The generator of the typed clients and the languages the instance offers, as the « SDK » tab reads them (FR-411): <c>{ generator, version, languages }</c>.</summary>
+    public async Task<JsonTree> ClientGeneratorAsync(CancellationToken cancellation) => Json(await SendAsync(Get("/api/portal/client-generator"), cancellation));
+
+    /// <summary>The same, as « Vos outils » reads them for a person of a partner company (FR-607).</summary>
+    public async Task<JsonTree> PartnerClientGeneratorAsync(CancellationToken cancellation) => Json(await SendAsync(Get("/api/partner/client-generator"), cancellation));
+
     /// <summary>
     /// The contract of an API open to the partner company of the person, in the same form, its only server the mock of that
     /// company (FR-601, EP-006-S10).
