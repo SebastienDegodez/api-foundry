@@ -1,11 +1,11 @@
 @sdk-repository
-Feature: Donner à Foundry le dépôt SDK .NET d'une API, créé par l'administrateur
+Feature: Donner à Foundry le dépôt SDK d'une API, créé par l'administrateur
 
   Thomas, administrateur d'API Foundry, crée lui-même sur sa forge le dépôt qui accueillera le SDK d'une API, y installe
   l'application GitHub de Foundry, puis le donne à Foundry pour cette API et ce langage. Foundry ne crée jamais de dépôt :
   il vérifie que son application y est installée avec contents, pull_requests et workflows en écriture, et que le dépôt ne
   contient rien d'autre qu'un README, une LICENSE et un .gitignore, et le refuse sinon en nommant ce qui manque ou ce qui
-  est en trop. Un dépôt ne sert qu'à une API et un langage.
+  est en trop. Un dépôt ne sert qu'à une API et un langage. Sur Azure DevOps, Foundry ne tient que des dépôts SDK .NET.
 
   @AC-01 @walking-skeleton @happy-path
   Scenario: S1_Thomas donne un dépôt vide qu'il a créé, Foundry l'enregistre pour acme-payments et .NET
@@ -134,3 +134,17 @@ Feature: Donner à Foundry le dépôt SDK .NET d'une API, créé par l'administr
     And payments-team/acme-payments-sdk-dotnet enregistré comme dépôt SDK .NET d'acme-payments
     When Thomas donne payments-team/acme-payments-sdk-dotnet comme dépôt SDK .NET d'acme-payments une heure plus tard
     Then les pipelines de confiance montrent payments-team/acme-payments-sdk-dotnet pour acme-payments, ajouté par Thomas une heure plus tôt
+
+  @AC-01 @python @happy-path
+  Scenario: Thomas donne un second dépôt, pour Python, à côté de celui de .NET
+    Given le dépôt vide payments-team/acme-payments-sdk-dotnet, où l'application de Foundry est installée avec contents, pull_requests et workflows en écriture
+    And payments-team/acme-payments-sdk-dotnet enregistré comme dépôt SDK .NET d'acme-payments
+    And le dépôt vide payments-team/acme-payments-sdk-python, où l'application de Foundry est installée avec contents, pull_requests et workflows en écriture
+    When Thomas donne payments-team/acme-payments-sdk-python comme dépôt SDK Python d'acme-payments
+    Then l'onglet « SDK » d'acme-payments montre aussi Python à initialiser dans payments-team/acme-payments-sdk-python
+
+  @AC-01 @python @azure-devops @error-case
+  Scenario: Un dépôt Azure Repos est refusé pour Python, avant toute question à Azure DevOps
+    When Thomas donne le dépôt Azure Repos contoso/payments/acme-payments-sdk-python comme dépôt SDK Python d'acme-payments
+    Then Foundry refuse : pas encore de dépôt SDK Python sur Azure DevOps
+    And rien n'est enregistré

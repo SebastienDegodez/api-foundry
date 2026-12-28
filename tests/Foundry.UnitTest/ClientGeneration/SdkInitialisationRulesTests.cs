@@ -12,7 +12,7 @@ public sealed class SdkInitialisationRulesTests
 {
     private static readonly SdkTarget Payments = new(new ApiName("acme-payments"), ClientLanguage.CSharp);
     private static readonly RepositoryName Dotnet = new(Forge.GitHub, "payments-team/acme-payments-sdk-dotnet");
-    private static readonly SdkProject Project = SdkProject.Of(new ApiName("acme-payments"));
+    private static readonly SdkProject Project = SdkProject.Of(new SdkTarget(new ApiName("acme-payments"), ClientLanguage.CSharp));
 
     [Fact]
     public void The_project_of_an_API_is_named_after_its_client()
@@ -78,7 +78,7 @@ public sealed class SdkInitialisationRulesTests
     [InlineData("Acme Payments_v2", "contract/acme-payments-v2.yaml")]
     [InlineData("../../.github/workflows/evil", "contract/github-workflows-evil.yaml")]
     public void The_contract_of_the_repository_is_named_after_the_API_with_letters_digits_and_hyphens_only(string api, string contract) =>
-        Assert.Equal(contract, SdkProject.Of(new ApiName(api)).Contract);
+        Assert.Equal(contract, SdkProject.Of(new SdkTarget(new ApiName(api), ClientLanguage.CSharp)).Contract);
 
     [Fact]
     public void The_repository_that_serves_a_target_is_the_one_given_for_its_API_and_language()

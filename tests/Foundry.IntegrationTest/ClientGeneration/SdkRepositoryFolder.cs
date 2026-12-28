@@ -13,7 +13,7 @@ namespace Foundry.IntegrationTest.ClientGeneration;
 /// code written by the pinned Kiota of the PATH, and the steps of its own CI, run by bash as GitHub Actions, or Azure Pipelines, runs
 /// them.
 /// </summary>
-internal sealed class SdkRepositoryFolder(Forge forge) : IDisposable
+internal sealed class SdkRepositoryFolder(Forge forge, ClientLanguage? language = null) : IDisposable
 {
     private const string Commit = "git add --all --force && git -c user.name=Lucas -c user.email=lucas@acme.example commit --quiet --no-verify --message change";
 
@@ -21,7 +21,13 @@ internal sealed class SdkRepositoryFolder(Forge forge) : IDisposable
 
     private readonly DirectoryInfo folder = Directory.CreateTempSubdirectory("foundry-sdk-repository-");
 
-    public void Dispose() => folder.Delete(recursive: true);
+    private readonly PythonOfTheCi python = new();
+
+    public void Dispose()
+    {
+        folder.Delete(recursive: true);
+        python.Dispose();
+    }
 
     /// <summary>The place in the folder of this file of the repository.</summary>
     public string Place(string path) => Path.Combine(folder.FullName, path);
@@ -34,7 +40,7 @@ internal sealed class SdkRepositoryFolder(Forge forge) : IDisposable
     /// <summary>The files of the pull request of the initialisation of this contract, written in the folder.</summary>
     public async Task<SdkFiles> InitialisedAsync(SdkContract contract, CancellationToken token)
     {
-        var project = SdkProject.Of(contract.Api.Name);
+        var project = SdkProject.Of(new SdkTarget(contract.Api.Name, language ?? ClientLanguage.CSharp));
         var projects = new KiotaSdkProjects((plan, repository, cancellation) => ClientGenerationModule.GenerateAsync(plan, Environment.GetEnvironmentVariable("PATH"), repository, cancellation),
             new PinnedKiota());
         var files = (await projects.GeneratedAsync(project, contract, token)).And(projects.CreatedOnce(project, contract, forge));
@@ -97,10 +103,11 @@ internal sealed class SdkRepositoryFolder(Forge forge) : IDisposable
     public Task<ProcessRun> RunAsync(string command, CancellationToken token) => RunAsync(new CiStep(command, []), token);
 
     /// <summary>A step of the CI, run by bash in the folder with its variables and the dotnet of these tests.</summary>
-    public Task<ProcessRun> RunAsync(CiStep step, CancellationToken token)
+    public async Task<ProcessRun> RunAsync(CiStep step, CancellationToken token)
     {
+        var interpreter = language == ClientLanguage.Python ? await python.PathAsync(token) : string.Empty;
         var dotnet = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") is { Length: > 0 } host ? Path.GetDirectoryName(host) + ":" : string.Empty;
-        return ToolRestores.RunAsync(step.Command, () => ProcessRun.Of("env", [$"PATH={dotnet}{Environment.GetEnvironmentVariable("PATH")}", "MSBUILDDISABLENODEREUSE=1", .. step.Variables, "bash", "-e", "-c", step.Command],
+        return await ToolRestores.RunAsync(step.Command, () => ProcessRun.Of("env", [$"PATH={interpreter}{dotnet}{Environment.GetEnvironmentVariable("PATH")}", "MSBUILDDISABLENODEREUSE=1", .. step.Variables, "bash", "-e", "-c", step.Command],
             folder.FullName, Bound, token), token);
     }
 

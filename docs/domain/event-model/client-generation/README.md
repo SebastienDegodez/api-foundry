@@ -22,9 +22,9 @@ timeline
   section Portal
     SDK panel : one card per language, its logo, its maturity, proved or not, the command, the packages, where the client comes from, the proof, the verified examples
   section SDK repository
-    Initialise : the owner team, the pinned Kiota in the image, the .NET model, its CI, its manifest : one pull request from foundry/init-sdk-dotnet
+    Initialise : the owner team, the pinned Kiota in the image, the model of its language, .NET or Python, its CI, its manifest : one pull request from foundry/init-sdk-dotnet, or -python
     Merged : the repository is the team's, autonomous on the contract it was initialised on
-    Regenerate : a new version in force, one event to the CI of the repository, or its nightly check : one pull request from foundry/regenerate-sdk-dotnet, the CI started on it
+    Regenerate : a new version in force, one event to the CI of the repository, or its nightly check : one pull request from foundry/regenerate-sdk-dotnet, or -python, the CI started on it
     Up to date or late : the contract of the default branch against the one in force, the pull request of regeneration if open
 ```
 
@@ -260,7 +260,7 @@ Rules:
 - **For the whole instance.** One list, for every team and for the partner companies; every language of Kiota when it is not set.
 - **It replaces, it does not add.** The « SDK » tab and « Vos outils » show the languages of the list alone, in its order, the first one chosen.
 - **A list that cannot be used stops the start.** A language Foundry does not deliver, or a list that names none, is told with the possible languages.
-- **Without `csharp`, no new .NET SDK repository.** A repository is neither given nor initialised any more (`ClientLanguageNotOffered`, 409), and the tab shows no button; a repository initialised before goes on being regenerated, and one whose pipeline was revoked can be given again.
+- **Without its language, no new SDK repository.** Without `csharp`, no .NET one; without `python`, no Python one. The Administration screen no longer offers the language, a repository is neither given nor initialised any more (`ClientLanguageNotOffered`, 409), and the tab shows no button; a repository initialised before goes on being regenerated, and one whose pipeline was revoked can be given again.
 - **Nobody else is stopped.** A command line older than this list generates as before; an instance older than it, with or without the route that tells its languages, refuses no language to a newer command line; and a command line that runs on a contract the person holds, without an instance, keeps every language.
 
 Observed: with `csharp, typescript`, the tab of acme-payments shows C# then TypeScript, and `foundry client generate acme-payments --lang php` writes nothing; with `csharp, cobol`, Foundry stops: « foundry.clients.languages: cobol is no language Foundry writes a client in. Possible languages: csharp, java, python, typescript, go, php, ruby, dart ».
@@ -340,7 +340,7 @@ Context: ClientGeneration, entry points (the Administration screen, the HTTP API
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `GiveSdkRepository` (`PUT /api/admin/sdk-repositories/{name}/{language}`) | the API, the language (`csharp`), the forge (GitHub by default), the repository `owner/name`, or `organization/project/name` on Azure DevOps |
+| Trigger | Command | `GiveSdkRepository` (`PUT /api/admin/sdk-repositories/{name}/{language}`) | the API, the language (`csharp` or `python`), the forge (GitHub by default), the repository `owner/name`, or `organization/project/name` on Azure DevOps |
 | Reads | Query | the installation of the App on the repository, or the rights Azure DevOps evaluates for Foundry's identity; the top level of its default branch | the rights held, the names at the root |
 | Outcome | Event | an SDK repository recorded | the API, the language, the forge, the repository |
 | Reads | Query | `ListSdkRepositories` (`GET /api/admin/sdk-repositories`), `ReadApiSdkRepositories` (`GET /api/portal/apis/{name}/sdk-repositories`) | each repository with its state « to initialise » |
@@ -354,15 +354,16 @@ Rules:
 - **A repository empty of code.** Only README, LICENSE (any extension) and `.gitignore` are accepted at the root; any other file or folder is refused, listing the names in excess.
 - **One repository, one API and one language.** A repository already given to another API or language is refused naming its holder; an API and language that already have another repository keep it; giving the same repository again changes nothing, unless its [pipeline was revoked](../trusted-pipelines/README.md#the-sdk-repositories): it is then trusted again. Names are compared as the forges do, regardless of case; Azure DevOps also answers to an id: the repository is recorded under the names it answers, so that neither gives it twice.
 - **Forges.** The port is forge-neutral and routed by forge: GitHub and Azure DevOps answer, each when Foundry has an identity there; another forge, and an Azure DevOps Server, are refused as not served (`SdkRepositoryForgeNotServed`, 422).
+- **.NET and Python, .NET alone on Azure DevOps.** Another language is refused (`ClientLanguageNotAvailable`, 400), and so is Python on Azure DevOps, before Azure DevOps is asked anything (`SdkLanguageNotOnForge`, 422). The Administration screen offers for each language the forges that serve it, and among the languages those the instance offers.
 - **The « SDK » tab.** The page of an API lists its SDK repositories, « .NET · to initialise » with the repository, readable by anyone who reads the page; an API private to another team (A5.2) shows none, as one that does not exist.
 
 ## Initialise an SDK repository
 
-Context: ClientGeneration, Catalogue (the owner team of the API and its contract in force, through its published `IOwnedContracts`), entry points (the « SDK » tab, the HTTP API). Trigger: a member of the team that owns the API clicks « Initialiser le dépôt » on a repository « to initialise ».
+Context: ClientGeneration, Catalogue (the owner team of the API and its contract in force, through its published `IOwnedContracts`), entry points (the « SDK » tab, the HTTP API). Trigger: a member of the team that owns the API clicks « Initialiser le dépôt .NET », or « Python », on a repository « to initialise ».
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `InitialiseSdkRepository` (`POST /api/portal/apis/{name}/sdk-repositories/{language}/initialisation`) | its id, the API, the language (`csharp`) |
+| Trigger | Command | `InitialiseSdkRepository` (`POST /api/portal/apis/{name}/sdk-repositories/{language}/initialisation`) | its id, the API, the language (`csharp` or `python`) |
 | Reads | Query | the owner team of the API, the repository given for the API and the language, its state on the forge (the manifest `.foundry/manifest.json` of its default branch, the pull request open from `foundry/init-sdk-dotnet`), the Kiota installed, the contract in force | the team, the repository, its state, the version of Kiota, the contract aimed at the mock |
 | Outcome | Event | an initialisation pull request opened | the repository, the branch `foundry/init-sdk-dotnet`, the title « Initialiser le SDK .NET d'acme-payments 2.3.0 », the files: the code Kiota wrote in `src/AcmePayments.Client/Generated/` with its `kiota-lock.json`, the files created once (`Custom/`, the project, its tests, `contract/acme-payments.yaml`, `.github/workflows/ci.yml`, `.github/workflows/regenerate.yml`, or `azure-pipelines.yml` and `azure-pipelines-regenerate.yml` on Azure DevOps, `global.json`, `.config/dotnet-tools.json`, README, CHANGELOG) and the manifest |
 | Reads | Query | `ReadApiSdkRepositories` (`GET /api/portal/apis/{name}/sdk-repositories`) | each repository with its state and its address on the forge: « to initialise » (initialisable by the owner team), « initialising » with the link to the pull request, then [whether its code is up to date](#tell-whether-an-sdk-is-up-to-date), « unknown » when the forge tells nothing of it |
@@ -383,6 +384,25 @@ Rules:
 - **Autonomous once merged.** The manifest on the default branch holds the contract; the tab tells [whether its code is up to date](#tell-whether-an-sdk-is-up-to-date) and no longer offers the button; a new initialisation is refused (`SdkRepositoryAlreadyInitialised`, 409).
 - **The link is always there.** The tab links each repository on its forge in a new window, announced as such; a forge that does not answer, or an App not installed, shows the repository « état inconnu » with its link, the other repositories unaffected, and refuses the initialisation (`SdkRepositoryStateUnknown`, 503). After a refusal the tab reads the repositories again.
 - **A repository given first.** An API without a repository in the language is refused naming it (`SdkRepositoryNotGiven`, 404).
+
+### In Python
+
+The same command, the same rules, the same regeneration. What differs, for acme-payments:
+
+| | .NET | Python |
+| --- | --- | --- |
+| Project | `src/AcmePayments.Client/AcmePayments.Client.csproj` | `pyproject.toml`: the package `acme_payments_client`, built by setuptools, which pip installs |
+| Generated, the team's | `Generated/`, `Custom/` in `src/AcmePayments.Client/` | `generated/`, `custom/` in `src/acme_payments_client/`, whose `__init__.py`, created once, exports `AcmePaymentsClient` |
+| Tests | `tests/AcmePayments.Client.Tests/` | `tests/test_mock.py`: every module of the client imported, then the nominal call on the mock |
+| CI | Native AOT, then the tests | `pip install ".[test]"`, then `pytest`, on the oldest Python the libraries of Kiota support and on a recent one |
+| Version a regeneration raises | `<Version>` | `version` of `[project]`; one declared `dynamic`, or not spelled as three numbers and a mark, is the team's |
+| Packages | the versions Kiota lists | at least the versions Kiota lists, below their next major one |
+| Branches | `foundry/init-sdk-dotnet`, `foundry/regenerate-sdk-dotnet` | `foundry/init-sdk-python`, `foundry/regenerate-sdk-python` |
+
+- **What does not depend on the language is written once.** `regenerate.yml`, the check « Code généré intact » and the changelog come from the same templates (`sdk/shared`); a language brings its project, its tests and its CI (`sdk/dotnet`, `sdk/python`) and where they go (`SdkLayout`).
+- **Kiota stays a .NET tool.** The CI of a Python repository installs .NET to run the Kiota of `.config/dotnet-tools.json`; the client, its build and its tests need none.
+- **A call sure to exist.** The test calls the nominal example only when Foundry knows how Kiota names each step in Python: plain words, a text or a whole number in the path. Otherwise it checks that the client is aimed at the mock.
+- **A break that Python does not see.** Python compiles nothing: code of the team that names a class or a module gone fails the import, a field renamed fails only a test that reads it.
 
 ## Regenerate an SDK repository
 
@@ -481,6 +501,7 @@ Rules:
 | Show the SDK panel | #565 AC-05; #567 AC-05 (the command of the operations used); #566 AC-01, AC-02 (the proof of the version pinned only), AC-03 (audit, divergences, proof, dated), AC-04, AC-05 (verified examples, « non vérifié »), Q2; #580 AC-01, #584 AC-01 (« non éprouvé », no command), AC-02 (« prêt », the packages, the command to copy), AC-03 (the command copied writes the code of refunds.create); #1031 AC-01 (the eight languages, in order), AC-03 (the maturity Kiota tells), AC-04 (not proved, said, the command given) |
 | Give an SDK repository | #789 AC-01 (recorded, « .NET · à initialiser » in the « SDK » tab, no repository created), AC-02 (a missing right named, nothing recorded), AC-03 (one repository serves one API and one language), AC-04 (not offered to a person who is not an administrator), Q1 (README, LICENSE and .gitignore alone, the names in excess listed); #795 AC-01 (a repository of Azure Repos recorded, « .NET · à initialiser »), AC-03 (the right to write code missing named, nothing recorded) |
 | Initialise an SDK repository | #790 AC-01 (one pull request, the code Kiota wrote, the files created once, the manifest, the link in the tab), AC-02 (the CI of the model: Native AOT, the tests on a Microcks started by Testcontainers), AC-03 (a second click opens none), AC-04 (autonomous once merged, on its contract), AC-05 (the owner team alone; 403 for anyone else), Q1 (Kiota in the image), Q2 (no Microcks of the instance, no token), Q3 (.NET and Kiota pinned at Foundry's versions), Q4 (`foundry/init-sdk-dotnet`); #791 AC-01 (a generated file changed, added or removed is named, `Custom/` proposed), AC-02 (the code of `Custom/` passes), AC-03 (the lock changed is named), Q1 (the contract of the repository, no call to Foundry); #795 AC-02 (the pull request with `azure-pipelines.yml`, its pipeline created and run on the branch before any merge) |
+| Hold an SDK repository in Python | #1067 AC-01 (the button of its language, one pull request: the client, the project, the tests, the CI), AC-02 (pip, then the tests on a Microcks started by Testcontainers), AC-03 (a generated file changed by hand fails the CI, named), AC-04 (one pull request for a new version: the code, the changelog, the version), AC-05 (not offered on an instance without Python), Q1 (`pyproject.toml` and pip), Q3 (GitHub alone) |
 | Regenerate an SDK repository of Azure DevOps | #904 AC-01 (one pull request, the generated code, the contract, the manifest, the version and its entry alone), AC-02 (a contract kept on Azure Repos, at the commit that declares the version), AC-03 (the nightly check catches a lost start up), AC-04 (the token of another repository refused), AC-05 (the organisation withdrawn, refused at the next call) |
 | Regenerate an SDK repository | #792 AC-01 (a new version in force starts the CI, one pull request, the generated code, and the contract it is generated from), AC-02 (`Custom/` and the files created once untouched), AC-03 (the nightly check catches a lost event up, opens nothing when up to date), AC-04 (a pull request still open is updated, the commits of the team kept), AC-05 (the CI runs on the pull request and names the file the contract breaks), Q3 (the token of another repository, of another branch or event, or an expired one, refused); #793 AC-01 (an operation added: the minor number, its entry at the head), AC-02 (a breaking change: the major number, the change quoted, the link to its published guide), AC-03 (descriptions alone: the patch), AC-04 (a guide not published yet: « guide de migration à venir ») |
 | Tell whether an SDK is up to date | #794 AC-01 (up to date on the contract in force), AC-02 (the regeneration in review, linked), AC-03 (a repository Foundry cannot read: « état inconnu », the rest of the page shown), AC-04 and Q1 (late without a pull request: the regeneration expected) |

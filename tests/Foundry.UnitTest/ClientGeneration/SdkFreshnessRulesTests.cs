@@ -81,7 +81,7 @@ public sealed class SdkFreshnessRulesTests
     public void The_branch_of_the_regeneration_is_the_one_its_pipeline_opens_the_pull_request_from(string forge, string pipeline)
     {
         var contract = new SdkContract(ApiIdentity.Of("acme-payments", "2.4.0"), "openapi: 3.0.3\n");
-        var files = new KiotaSdkProjects((_, _, _) => Task.CompletedTask, new PinnedKiota()).CreatedOnce(SdkProject.Of(contract.Api.Name), contract, Forge.Named(forge));
+        var files = new KiotaSdkProjects((_, _, _) => Task.CompletedTask, new PinnedKiota()).CreatedOnce(SdkProject.Of(new SdkTarget(contract.Api.Name, ClientLanguage.CSharp)), contract, Forge.Named(forge));
 
         Assert.Contains("BRANCH: " + SdkRegenerationBranch.Of(ClientLanguage.CSharp).Value + "\n",
             Assert.Single(files.All, file => file.Path == pipeline).Content, StringComparison.Ordinal);

@@ -17,11 +17,11 @@ internal sealed class SdkCheckoutFolder(string repository) : ISdkCheckoutGateway
 {
     public async Task<SdkCheckout> ReadAsync(CancellationToken cancellationToken)
     {
-        var tools = SdkManifestJson.Parsed(await TextOfAsync(DotnetSdkTemplate.ToolsPath, cancellationToken).ConfigureAwait(false));
-        var kiota = SdkManifestJson.TextOf(((tools?["tools"] as JsonObject)?[DotnetSdkTemplate.KiotaTool] as JsonObject)?["version"]);
+        var tools = SdkManifestJson.Parsed(await TextOfAsync(SdkTemplate.ToolsPath, cancellationToken).ConfigureAwait(false));
+        var kiota = SdkManifestJson.TextOf(((tools?["tools"] as JsonObject)?[SdkTemplate.KiotaTool] as JsonObject)?["version"]);
         if (string.IsNullOrWhiteSpace(kiota))
         {
-            throw new SdkManifestUnreadableException(DotnetSdkTemplate.ToolsPath);
+            throw new SdkManifestUnreadableException(SdkTemplate.ToolsPath);
         }
 
         var (held, language) = SdkManifestJson.HeldOf(await TextOfAsync(SdkManifestJson.Path, cancellationToken).ConfigureAwait(false))
@@ -39,7 +39,7 @@ internal sealed class SdkCheckoutFolder(string repository) : ISdkCheckoutGateway
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(generated);
         var (contract, release) = (plan.Contract, plan.Release);
-        var project = SdkProject.Of(contract.Api.Name);
+        var project = plan.Plan.Project;
         RequireNoLink(project.Generated, project.Contract, SdkManifestJson.Path, project.File, SdkProject.Changelog);
         var held = await TextOfAsync(SdkManifestJson.Path, cancellationToken).ConfigureAwait(false);
         var copy = new SdkWorkingCopy(repository, proposed);
@@ -64,9 +64,8 @@ internal sealed class SdkCheckoutFolder(string repository) : ISdkCheckoutGateway
     }
 
     /// <summary>Writes the team's files of the pull request still open, without the version nor the entry of a regeneration: the main branch is already generated from the contract in force.</summary>
-    public async Task WithdrawAsync(ApiName api, SdkVersions versions, string proposed, CancellationToken cancellationToken)
+    public async Task WithdrawAsync(SdkProject project, SdkVersions versions, string proposed, CancellationToken cancellationToken)
     {
-        var project = SdkProject.Of(api);
         RequireNoLink(project.File, SdkProject.Changelog);
         await WriteAsync(await new SdkReleaseWriting(new SdkWorkingCopy(repository, proposed), project).WithdrawnAsync(versions, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
     }
@@ -105,12 +104,12 @@ internal sealed class SdkCheckoutFolder(string repository) : ISdkCheckoutGateway
     /// <summary>What is generated, compared with what the repository holds, before it is replaced.</summary>
     private async Task<SdkGeneration> ComparedAsync(SdkGeneratedPlan plan, string manifest, SdkFiles generated, CancellationToken cancellationToken)
     {
-        var project = SdkProject.Of(plan.Contract.Api.Name);
+        var project = plan.Plan.Project;
         var contract = Path.Combine(repository, project.Contract);
         var kiota = GeneratorVersion.Of(plan.Plan.GeneratorVersion);
         return new SdkGeneration(
             !File.Exists(contract) || await File.ReadAllTextAsync(contract, cancellationToken).ConfigureAwait(false) != plan.Contract.Content,
-            !CodeOf(await HeldAsync(project, cancellationToken).ConfigureAwait(false)).SetEquals(CodeOf(generated.All)),
+            !SdkCode.Of(project.Language, await HeldAsync(project, cancellationToken).ConfigureAwait(false)).SetEquals(SdkCode.Of(project.Language, generated.All)),
             SdkManifestJson.HeldOf(manifest)?.Held.Generator == kiota ? null : kiota);
     }
 
@@ -125,15 +124,6 @@ internal sealed class SdkCheckoutFolder(string repository) : ISdkCheckoutGateway
 
         return held;
     }
-
-    /// <summary>The code of the C# files among these, without its documentation comments, its line ends nor the address of the mock, which names the version of the contract.</summary>
-    private static HashSet<SdkFile> CodeOf(IEnumerable<SdkFile> files) =>
-    [
-        .. files.Where(file => file.Path.EndsWith(".cs", StringComparison.Ordinal)).Select(file => file with
-        {
-            Content = string.Join('\n', file.Content.Split('\n').Select(line => line.Trim()).Where(line => !line.StartsWith("///", StringComparison.Ordinal) && !line.StartsWith("RequestAdapter.BaseUrl = \"", StringComparison.Ordinal))),
-        }),
-    ];
 
     private async Task<string> TextOfAsync(string file, CancellationToken cancellationToken)
     {

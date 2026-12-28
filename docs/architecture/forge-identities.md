@@ -128,6 +128,7 @@ Foundry checks these permissions, and those of the repository, when the administ
 
 Two limits:
 
+- Azure DevOps holds SDK repositories in .NET alone; the ones in Python are on GitHub.
 - Azure DevOps Services (`https://dev.azure.com`) alone holds SDK repositories: an Azure DevOps Server has no agent hosted by Microsoft. Foundry refuses to be given one there, naming *Azure DevOps Server*.
 - The names of the organization, of the project and of the repository hold unaccented letters, digits, `.`, `_` and `-` only: a project named with a space or an accent is refused. Rename it, or put the SDK repository in another project.
 

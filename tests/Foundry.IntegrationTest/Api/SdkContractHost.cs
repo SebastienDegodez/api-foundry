@@ -20,6 +20,9 @@ internal sealed class SdkContractHost(EnterpriseServer forge, string? publicAddr
     /// <summary>The address of this Foundry, the audience of the tokens it accepts.</summary>
     public const string Foundry = "https://foundry.acme.example";
 
+    /// <summary>The language of the SDK of acme-payments.</summary>
+    public ClientLanguage Language { get; init; } = ClientLanguage.CSharp;
+
     private readonly DirectoryInfo decisions = Directory.CreateTempSubdirectory("foundry-sdk-contracts-");
 
     protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
@@ -54,7 +57,7 @@ internal sealed class SdkContractHost(EnterpriseServer forge, string? publicAddr
             new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-ledger", "1.0.0"), ApiProtocol.Rest), owner),
         ], new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero)), cancellationToken);
         await new FileSdkRepositories(decisions.FullName).RecordAsync(new SdkRepositoryId(Guid.NewGuid()),
-            new SdkRepository(new SdkTarget(new ApiName("acme-payments"), ClientLanguage.CSharp), new RepositoryName(Forge.GitHub, EnterpriseServer.SdkRepository)), cancellationToken);
+            new SdkRepository(new SdkTarget(new ApiName("acme-payments"), Language), new RepositoryName(Forge.GitHub, EnterpriseServer.SdkRepository)), cancellationToken);
         return this;
     }
 
@@ -70,7 +73,7 @@ internal sealed class SdkContractHost(EnterpriseServer forge, string? publicAddr
         forge.Files[(EnterpriseServer.ContractRepository, commit, EnterpriseServer.ContractPath)] = contract;
         var folder = decisions.CreateSubdirectory(".client-generation").FullName;
         await File.AppendAllTextAsync(Path.Combine(folder, "sdk-contracts.jsonl"),
-            $$"""{"id":"{{Guid.NewGuid():N}}","api":"acme-payments","language":"csharp","version":"{{version}}","forge":"github","repository":"{{EnterpriseServer.ContractRepository}}","path":"{{EnterpriseServer.ContractPath}}","commit":"{{commit}}","sdkRepository":"812734","at":"2026-12-20T09:00:00Z"}""" + "\n", cancellationToken);
+            $$"""{"id":"{{Guid.NewGuid():N}}","api":"acme-payments","language":"{{Language.Value}}","version":"{{version}}","forge":"github","repository":"{{EnterpriseServer.ContractRepository}}","path":"{{EnterpriseServer.ContractPath}}","commit":"{{commit}}","sdkRepository":"812734","at":"2026-12-20T09:00:00Z"}""" + "\n", cancellationToken);
     }
 
     /// <summary>The comparison of acme-payments 2.4.0, merged, removed refundId and status from the answer of refunds.create; the team published the guide of refundId.</summary>

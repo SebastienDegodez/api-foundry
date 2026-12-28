@@ -1,0 +1,21 @@
+# Created once by API Foundry: the next versions of the Python packages and of the actions, proposed to the team.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # The packages the generated code runs on: it goes on working with a later minor or patch version; a major one goes with
+      # a regeneration, by hand.
+      - dependency-name: "microsoft-kiota-*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      # One pull request for the packages of Kiota, which go together.
+      kiota-runtime:
+        patterns:
+          - "microsoft-kiota-*"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

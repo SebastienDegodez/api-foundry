@@ -63,27 +63,31 @@ Feature: Choisir par configuration les langages proposés pour les clients typé
       | ,     |
 
   @Q3 @error-path
-  Scenario Outline: S7_Sans csharp dans la liste, aucun nouveau dépôt SDK .NET
+  Scenario Outline: S7_Sans son langage dans la liste, aucun nouveau dépôt SDK
     Given Nadia règle la liste des langages sur « typescript »
-    When <personne> <geste> le dépôt SDK .NET d'acme-payments
-    Then Foundry refuse : « csharp n'est pas proposé ici. Langages proposés : typescript »
+    When <personne> <geste> le dépôt SDK <langage> d'acme-payments
+    Then Foundry refuse : « <nommé> n'est pas proposé ici. Langages proposés : typescript »
 
     Examples:
-      | personne | geste       |
-      | Nadia    | donne       |
-      | Lina     | initialise  |
+      | personne | geste       | langage | nommé  |
+      | Nadia    | donne       | .NET    | csharp |
+      | Lina     | initialise  | .NET    | csharp |
+      | Nadia    | donne       | Python  | python |
+      | Lina     | initialise  | Python  | python |
 
   @Q3 @edge-case
-  Scenario Outline: S8_L'onglet ne propose d'initialiser le dépôt que si csharp est dans la liste
+  Scenario Outline: S8_L'onglet ne propose d'initialiser le dépôt que si son langage est dans la liste
     Given Nadia règle la liste des langages sur « <liste> »
-    And le dépôt SDK .NET d'acme-payments est donné à Foundry
+    And le dépôt SDK <langage> d'acme-payments est donné à Foundry
     When Lina de payments-team ouvre l'onglet « SDK » d'acme-payments
     Then l'onglet montre le dépôt, <bouton>
 
     Examples:
-      | liste              | bouton                        |
-      | typescript, csharp | avec de quoi l'initialiser    |
-      | typescript         | sans de quoi l'initialiser    |
+      | liste              | langage | bouton                        |
+      | typescript, csharp | .NET    | avec de quoi l'initialiser    |
+      | typescript         | .NET    | sans de quoi l'initialiser    |
+      | csharp, python     | Python  | avec de quoi l'initialiser    |
+      | csharp             | Python  | sans de quoi l'initialiser    |
 
   @Q3 @happy-path
   Scenario: S9_Sans csharp dans la liste, un dépôt déjà donné dont le pipeline fut retiré reprend sa confiance

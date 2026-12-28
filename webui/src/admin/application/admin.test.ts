@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callTime, credentialText, enabledFor, providerRows, refusedField, sandboxLine, SDK_LANGUAGE, sdkApis, sdkRows } from './admin';
+import { callTime, credentialText, enabledFor, providerRows, refusedField, sandboxLine, chosenAmong, sdkApis, sdkLanguages, sdkRows } from './admin';
 import { labelOf } from '../../shared/kernel/labels';
 
 const labels = {
@@ -56,7 +56,15 @@ describe('the SDK repositories of the Administration (EP-007)', () => {
   it('offers each API of the catalogue once, by name', () => {
     const api = (name: string) => ({ name } as never);
     expect(sdkApis({ apis: [api('acme-payments'), api('acme-orders'), api('acme-payments')] } as never)).toEqual(['acme-orders', 'acme-payments']);
-    expect(SDK_LANGUAGE).toBe('csharp');
+  });
+
+  it('gives a repository in the languages it knows that the instance offers, in every one while it has not said (AC-05)', () => {
+    const offering = (...languages: string[]) => ({ generator: 'Kiota', version: '1.40.0', languages: languages.map(language => ({ language })) }) as never;
+    expect(sdkLanguages(null)).toEqual(['csharp', 'python']);
+    expect(sdkLanguages(offering('python', 'go', 'csharp'))).toEqual(['csharp', 'python']);
+    expect(sdkLanguages(offering('csharp'))).toEqual(['csharp']);
+    expect(sdkLanguages(offering('go'))).toEqual([]);
+    expect([chosenAmong(['a', 'b'], 'b'), chosenAmong(['a', 'b'], 'c'), chosenAmong([], 'c')]).toEqual(['b', 'a', '']);
   });
 });
 

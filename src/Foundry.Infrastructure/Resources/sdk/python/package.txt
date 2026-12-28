@@ -1,0 +1,4 @@
+# The client of {{Api|line}}. Created once by API Foundry: export here what your consumers import.
+from .generated.{{ClientModule}} import {{ClassName}}
+
+__all__ = ["{{ClassName}}"]

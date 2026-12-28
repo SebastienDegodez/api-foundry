@@ -1,0 +1,27 @@
+# The client of {{Api|line}}: the code Kiota writes in {{Generated}}/ and the team's own in {{Custom}}/.
+# Created once by API Foundry: the team's from now on, but for the version, which a regeneration raises.
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "{{Distribution}}"
+# A regeneration by API Foundry raises it, from the changes of the contract.
+version = "{{SdkVersion}}"
+description = "The Python client of {{Api|toml}}, written by Kiota."
+readme = "README.md"
+requires-python = ">={{OldestPython}}"
+dependencies = [
+{{KiotaPackages}}]
+
+[project.optional-dependencies]
+test = [
+    "pytest=={{PytestVersion}}",
+    "testcontainers=={{TestcontainersVersion}}",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

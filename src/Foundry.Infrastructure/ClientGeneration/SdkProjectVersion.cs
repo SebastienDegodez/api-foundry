@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// expression, several of them, a package that reads it in git, a file the project imports) is the team's to manage: there is none
 /// to read nor to write. Only the version is ever replaced, every other character of the text kept.
 /// </summary>
-internal sealed class SdkProjectVersion
+internal sealed class SdkProjectVersion : ISdkStatedVersion
 {
     private const string Property = "Version";
     private const string Group = "PropertyGroup";

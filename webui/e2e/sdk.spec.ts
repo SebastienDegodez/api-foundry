@@ -78,7 +78,7 @@ test.describe('the SDK panel of an API', () => {
       await expect(checked.getByText('3 examples of the API verified on its mock')).toBeVisible();
       // EP-007 AC-01: the .NET SDK repository an administrator gave to Foundry, to initialise, offered to its owner team.
       const repository = sdk(page).getByRole('region', { name: 'SDK repository' });
-      await expect(repository.getByRole('listitem')).toHaveText('.NET · to initialise payments-team/acme-payments-sdk-dotnet (new window)Initialise the repository');
+      await expect(repository.getByRole('listitem')).toHaveText('.NET · to initialise payments-team/acme-payments-sdk-dotnet (new window)Initialise the .NET repository');
       await expect(repository.getByRole('link', { name: 'payments-team/acme-payments-sdk-dotnet (new window)' }))
         .toHaveAttribute('href', 'https://github.com/payments-team/acme-payments-sdk-dotnet');
       await expect(checked.getByText('not verified')).toHaveCount(0);
@@ -216,6 +216,26 @@ test.describe('the SDK panel of an API', () => {
   });
 
   for (const { theme, name } of THEMES) {
+    test(`Inès voit un bouton par langage et initialise le dépôt SDK Python d'acme-payments (AC-01) (${name})`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      const given = (language: string, stack: string) => ({ api: 'acme-payments', language, forge: 'github', repository: `payments-team/acme-payments-sdk-${stack}`,
+        address: `https://github.com/payments-team/acme-payments-sdk-${stack}`, state: 'toInitialize', initializable: true });
+      const [dotnet, python] = [given('csharp', 'dotnet'), given('python', 'python')];
+      await page.route('**/api/portal/apis/acme-payments/sdk-repositories', route => route.fulfill({ json: { repositories: [dotnet, python] } }));
+      await page.route('**/api/portal/apis/acme-payments/sdk-repositories/python/**', route => route.fulfill({
+        json: { repositories: [dotnet, { ...python, state: 'initializing', initializable: false, pullRequest: `${python.address}/pull/1` }] }
+      }));
+      await openPageOfPayments(page);
+      const repository = sdk(page).getByRole('region', { name: 'SDK repository' });
+      await expect(repository.getByRole('button', { name: 'Initialise the .NET repository' })).toBeVisible();
+      await repository.scrollIntoViewIfNeeded();
+      await repository.screenshot({ path: `e2e-captures/sdk-repository-python-${name}.png` });
+
+      await repository.getByRole('button', { name: 'Initialise the Python repository' }).click();
+
+      await expect(repository.getByRole('listitem').nth(1)).toHaveText('Python · initialising payments-team/acme-payments-sdk-python (new window)See the pull request (new window)');
+    });
+
     test(`Lina de payments-team initialise le dépôt SDK .NET d'acme-payments : l'onglet lie la pull request ouverte (EP-007 AC-01, AC-03) (${name})`, async ({ page }) => {
       await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
       await openPageOfPayments(page);
@@ -223,11 +243,11 @@ test.describe('the SDK panel of an API', () => {
       await repository.scrollIntoViewIfNeeded();
       await repository.screenshot({ path: `e2e-captures/sdk-repository-to-initialise-${name}.png` });
 
-      await repository.getByRole('button', { name: 'Initialise the repository' }).click();
+      await repository.getByRole('button', { name: 'Initialise the .NET repository' }).click();
 
       await expect(repository.getByRole('listitem')).toHaveText('.NET · initialising payments-team/acme-payments-sdk-dotnet (new window)See the pull request (new window)');
       await expect(repository.getByRole('link', { name: 'See the pull request (new window)' })).toHaveAttribute('href', 'https://github.com/payments-team/acme-payments-sdk-dotnet/pull/1');
-      await expect(repository.getByRole('button', { name: 'Initialise the repository' })).toHaveCount(0);
+      await expect(repository.getByRole('button', { name: 'Initialise the .NET repository' })).toHaveCount(0);
       await repository.screenshot({ path: `e2e-captures/sdk-repository-initializing-${name}.png` });
     });
   }

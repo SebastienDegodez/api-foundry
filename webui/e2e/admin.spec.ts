@@ -152,6 +152,28 @@ test.describe('standalone Administration', () => {
     });
   }
 
+  for (const [theme, picker] of [['light', 'paper'], ['dark', 'deep-ink']] as const) {
+    test(`Thomas chooses Python for the SDK repository he gives, on GitHub alone (${theme})`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), picker);
+      const repository = 'payments-team/acme-payments-sdk-python';
+      let asked = '';
+      await page.route('**/api/admin/sdk-repositories/**', route => {
+        asked = new URL(route.request().url()).pathname;
+        return route.fulfill({ json: { repositories: [{ api: 'acme-payments', language: 'python', forge: 'github', repository, state: 'toInitialize' }] } });
+      });
+      await page.goto('/#admin');
+      const zone = sdkZone(page);
+      await zone.getByRole('combobox', { name: 'API' }).selectOption('acme-payments');
+      await zone.getByRole('combobox', { name: 'Language' }).selectOption('Python');
+      await expect(zone.getByRole('combobox', { name: 'Forge' }).getByRole('option')).toHaveText(['GitHub']);
+      await zone.getByRole('textbox', { name: 'Python SDK repository' }).fill(repository);
+      await zone.screenshot({ path: `e2e-captures/admin-sdk-repositories-python-${theme}.png` });
+      await zone.getByRole('button', { name: 'Give to Foundry' }).click();
+      await expect(zone.getByRole('row').nth(1)).toHaveText(`acme-paymentsPython${repository}to initialise`);
+      expect(asked).toBe('/api/admin/sdk-repositories/acme-payments/python');
+    });
+  }
+
   // EP-006-S04: the sandbox repository. The mock declares none at first, and answers the declaration of acme-org/sandbox.
   const sandboxZone = (page: Page) => page.getByRole('region', { name: 'Sandbox repository' });
 

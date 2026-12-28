@@ -52,7 +52,6 @@ public sealed class SdkReleaseSteps : IDisposable
 
         """;
 
-    private static readonly SdkProject Project = SdkProject.Of(new ApiName("acme-payments"));
 
     private readonly string root = Directory.CreateTempSubdirectory("foundry-sdk-release-").FullName;
     private readonly Instance instance = new(FirstContract);
@@ -60,6 +59,8 @@ public sealed class SdkReleaseSteps : IDisposable
     private Dictionary<string, byte[]> main = [];
 
     private string? announced;
+
+    private SdkProject Project { get; set; } = SdkProject.Of(new SdkTarget(new ApiName("acme-payments"), ClientLanguage.CSharp));
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -75,7 +76,7 @@ public sealed class SdkReleaseSteps : IDisposable
         var contract = instance.Contract;
         var projects = new KiotaSdkProjects(GenerateAsync, new PinnedKiota());
         var files = (await projects.GeneratedAsync(Project, contract, Token)).And(projects.CreatedOnce(Project, contract, Forge.GitHub));
-        var target = new SdkTarget(contract.Api.Name, ClientLanguage.CSharp);
+        var target = new SdkTarget(contract.Api.Name, Project.Language);
         var initialisation = new SdkInitialisation(
             new SdkRepository(target, new RepositoryName(Forge.GitHub, "payments-team/acme-payments-sdk-dotnet")),
             new SdkManifest(new SdkBuild(contract.Api, new PinnedKiota().Generator().Version), files));
@@ -84,9 +85,20 @@ public sealed class SdkReleaseSteps : IDisposable
             Write(Clone, file.Path, file.Content);
         }
 
-        Write(Clone, Project.File, Read(Project.File).Replace("<Version>1.0.0<", "<Version>1.3.0<", StringComparison.Ordinal));
+        Write(Clone, Project.File, Read(Project.File).Replace(Stated("1.0.0"), Stated("1.3.0"), StringComparison.Ordinal));
         Write(Clone, Changelog, Read(Changelog).Replace("## 1.0.0", "## 1.3.0\n\n- Écrit par l'équipe\n\n## 1.0.0", StringComparison.Ordinal));
     }
+
+    [Given(@"^ce SDK est en Python$")]
+    public Task TheSdkIsInPython()
+    {
+        Directory.Delete(Clone, recursive: true);
+        Project = SdkProject.Of(new SdkTarget(new ApiName("acme-payments"), ClientLanguage.Python));
+        return TheSdk();
+    }
+
+    [Given(@"^le projet Python dont la version est dynamique$")]
+    public void TheVersionIsDynamic() => Write(Clone, Project.File, Read(Project.File).Replace(Stated("1.3.0"), "dynamic = [\"version\"]", StringComparison.Ordinal));
 
     [Given(@"^le contrat ([\d.]+) en vigueur, qui ajoute refunds\.list$")]
     public void AddsRefundsList(string version) => instance.Serves(version, contract => contract.Replace("  /refunds:\n", "  /refunds:\n" + RefundsList, StringComparison.Ordinal));
@@ -136,7 +148,7 @@ public sealed class SdkReleaseSteps : IDisposable
     public void TheTeamAdds(string line) => Edit(Changelog, "- Ajouté : `refunds.list`\n", "- Ajouté : `refunds.list`\n" + line + "\n");
 
     [Given(@"^l'équipe a mis sur la PR la version ([\d.]+)$")]
-    public void TheTeamChooses(string version) => Edit(Project.File, "<Version>1.4.0<", "<Version>" + version + "<");
+    public void TheTeamChooses(string version) => Edit(Project.File, Stated("1.4.0"), Stated(version));
 
     [Given(@"^l'équipe a remplacé la version ([\d.]+) de la PR par ([\d.]+)$")]
     public void TheTeamLowers(string deduced, string version) => Edit(Project.File, "<Version>" + deduced + "<", "<Version>" + version + "<");
@@ -182,7 +194,7 @@ public sealed class SdkReleaseSteps : IDisposable
     [Then(@"^le projet est en version ([\w.-]+)$")]
     public void TheProjectIsAt(string version)
     {
-        Assert.Contains("<Version>" + version + "</Version>", Read(Project.File), StringComparison.Ordinal);
+        Assert.Contains(Stated(version), Read(Project.File), StringComparison.Ordinal);
         AssertLineEndsKept(Project.File);
     }
 
@@ -190,7 +202,7 @@ public sealed class SdkReleaseSteps : IDisposable
     public void ThePullRequestNames(string version)
     {
         Assert.Equal(version, announced);
-        Assert.Contains("<Version>" + version + "</Version>", Read(Project.File), StringComparison.Ordinal);
+        Assert.Contains(Stated(version), Read(Project.File), StringComparison.Ordinal);
     }
 
     [Then(@"^le projet n'a pas changé$")]
@@ -241,6 +253,9 @@ public sealed class SdkReleaseSteps : IDisposable
         string[] written = [Project.File, Changelog, SdkManifestJson.Path, Project.Contract];
         Assert.All(Files(), file => Assert.True(Project.IsGenerated(file.Key) || written.Contains(file.Key) || main[file.Key].SequenceEqual(file.Value), file.Key));
     }
+
+    /// <summary>How the file of the project states this version.</summary>
+    private string Stated(string version) => Project.Language == ClientLanguage.Python ? "version = \"" + version + "\"" : "<Version>" + version + "</Version>";
 
     private void AssertLineEndsKept(string file)
     {
@@ -312,10 +327,11 @@ public sealed class SdkReleaseSteps : IDisposable
     private static async Task GenerateAsync(ApiClientPlanViewModel generation, string repository, CancellationToken cancellationToken)
     {
         var generated = Directory.CreateDirectory(Path.Combine(repository, generation.Folder)).FullName;
+        var python = generation.Language == ClientLanguage.Python.Value;
         var code = generation.Contract.Split('\n').Where(line => !line.Contains("version:", StringComparison.Ordinal))
-            .Select(line => line.Contains("description:", StringComparison.Ordinal) ? "/// " + line : line)
-            .Append("    RequestAdapter.BaseUrl = \"http://microcks.acme.internal/" + generation.Api.Version.Value + "\";");
-        await File.WriteAllTextAsync(Path.Combine(generated, generation.ClassName + ".cs"), string.Join('\n', code), cancellationToken);
+            .Select(line => line.Contains("description:", StringComparison.Ordinal) ? python ? "\"\"\"\n" + line + "\n\"\"\"" : "/// " + line : line)
+            .Append((python ? "            self.request_adapter.base_url" : "    RequestAdapter.BaseUrl") + " = \"http://microcks.acme.internal/" + generation.Api.Version.Value + "\"" + (python ? string.Empty : ";"));
+        await File.WriteAllTextAsync(Path.Combine(generated, generation.ClassName + (python ? ".py" : ".cs")), string.Join('\n', code), cancellationToken);
     }
 
     private sealed class InstalledKiota : IInstalledClientGeneratorGateway

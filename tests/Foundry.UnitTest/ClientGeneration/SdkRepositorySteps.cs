@@ -121,6 +121,30 @@ public sealed class SdkRepositorySteps : IDisposable
         listing = await Record.ExceptionAsync(() => new ListSdkRepositoriesUseCase(ines, Store).HandleAsync(new ListSdkRepositoriesQuery(), TestContext.Current.CancellationToken));
     }
 
+    [When(@"^Thomas donne ([\w/.-]+) comme dépôt SDK Python d'([\w-]+)$")]
+    public async Task ThomasGivesInPython(string repository, string api) =>
+        refusal = await Record.ExceptionAsync(() => GiveAsync(SignedInUser.Administrator(), Named(repository), new SdkTarget(new ApiName(api), ClientLanguage.Python)));
+
+    [When(@"^Thomas donne le dépôt Azure Repos ([\w/.-]+) comme dépôt SDK Python d'([\w-]+)$")]
+    public async Task ThomasGivesAnAzureRepositoryInPython(string repository, string api) =>
+        refusal = await Record.ExceptionAsync(() => GiveAsync(SignedInUser.Administrator(), new RepositoryName(Forge.AzureDevOps, repository), new SdkTarget(new ApiName(api), ClientLanguage.Python)));
+
+    [Then(@"^l'onglet « SDK » d'([\w-]+) montre aussi Python à initialiser dans ([\w/.-]+)$")]
+    public async Task TheSdkTabShowsPythonToo(string api, string repository)
+    {
+        Assert.Null(refusal);
+        Assert.Equal([("csharp", SdkRepositoryViewModel.ToInitialize), ("python", SdkRepositoryViewModel.ToInitialize)], (await ReadAsync(api)).Select(shown => (shown.Language, shown.State)));
+        Assert.Equal(repository, (await ReadAsync(api))[1].Repository);
+    }
+
+    [Then(@"^Foundry refuse : pas encore de dépôt SDK Python sur Azure DevOps$")]
+    public void RefusedOnThatForge()
+    {
+        var refused = Assert.IsType<SdkLanguageNotOnForgeException>(refusal);
+        Assert.Equal((ClientLanguage.Python, Forge.AzureDevOps), (refused.Language, refused.Forge));
+        Assert.Empty(forge.Calls);
+    }
+
     [Then(@"^le dépôt ([\w/.-]+) est enregistré pour ([\w-]+) et \.NET$")]
     public async Task IsRecorded(string repository, string api)
     {
@@ -179,9 +203,11 @@ public sealed class SdkRepositorySteps : IDisposable
 
     private Task GiveAsync(IUserAuthorization user, string repository, string api) => GiveAsync(user, Named(repository), api);
 
-    private Task GiveAsync(IUserAuthorization user, RepositoryName repository, string api) =>
+    private Task GiveAsync(IUserAuthorization user, RepositoryName repository, string api) => GiveAsync(user, repository, new SdkTarget(new ApiName(api), ClientLanguage.CSharp));
+
+    private Task GiveAsync(IUserAuthorization user, RepositoryName repository, SdkTarget target) =>
         new GiveSdkRepositoryUseCase(user, forge, Store, new SdkGiftSources(OfferedLanguages.All, Revocations), clock).HandleAsync(
-            new GiveSdkRepositoryCommand(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(new SdkTarget(new ApiName(api), ClientLanguage.CSharp), repository), "Thomas"),
+            new GiveSdkRepositoryCommand(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(target, repository), "Thomas"),
             TestContext.Current.CancellationToken);
 
     private Task<IReadOnlyList<SdkRepositoryViewModel>> ReadAsync(string api) =>

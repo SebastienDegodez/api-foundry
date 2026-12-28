@@ -181,7 +181,7 @@ internal static class Refusals
     }
 
     /// <summary>A language as a person names it: <c>csharp</c> is .NET.</summary>
-    private static string LanguageName(ClientLanguage language) => language == ClientLanguage.CSharp ? ".NET" : language.Value;
+    private static string LanguageName(ClientLanguage language) => language == ClientLanguage.CSharp ? ".NET" : char.ToUpperInvariant(language.Value[0]) + language.Value[1..];
 
     private static RefusalAnswer Answer(int status, string reason, object[] parameters, Language language) =>
         new(Refusal.Of(status, reason, MessageBundle.For(language).Text(reason, parameters), [.. parameters.Select(Text)]));
@@ -327,6 +327,7 @@ internal static class Refusals
             [refusal.Target.Api.Value, LanguageName(refusal.Target.Language), refusal.Repository.Value]),
         SdkRepositoryNotReachableException refusal => (422, refusal.Code, [refusal.Repository.Value]),
         SdkPipelineRefusedException refusal => (422, SdkPipelineRefusedException.Reason, [refusal.Repository.Value]),
+        SdkLanguageNotOnForgeException refusal => (422, SdkLanguageNotOnForgeException.Reason, [LanguageName(refusal.Language), refusal.Forge.DisplayName]),
         SdkRepositoryForgeNotServedException refusal => (422, SdkRepositoryForgeNotServedException.Reason, [refusal.Named]),
         SdkForgeTokenRefusedException refusal => (422, SdkForgeTokenRefusedException.Reason, [refusal.Forge.DisplayName]),
         SdkInitialisationOvertakenException refusal => (409, SdkInitialisationOvertakenException.Reason, [refusal.Repository.Value]),
