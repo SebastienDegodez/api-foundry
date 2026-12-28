@@ -8,7 +8,8 @@ namespace Foundry.Api.Security;
 /// <summary>
 /// When the identity of a person signed in to the web page was read (A6.1), the date their personal tokens rely on: the sign-in or the last
 /// renewal of the session, or, without the server-side session, the day their provider issued the token of the page (<c>iat</c>).
-/// With the session on, a bearer token is not the web page: it gives none.
+/// With the session on, a bearer token is not the web page: it gives none. Without it, only the token of a client the instance names as that of a
+/// page does (<c>FOUNDRY_OIDC_PERSON_CLIENTS</c>): any other is a program's (<c>PersonSignedIn</c>).
 /// </summary>
 internal static partial class IdentityReading
 {

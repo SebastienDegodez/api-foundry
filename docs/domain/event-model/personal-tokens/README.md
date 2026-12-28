@@ -99,8 +99,8 @@ reading is kept: nothing is written when it falls asleep or wakes.
 - **Signed in means confirmed by the provider**: a sign-in to the web page, or the renewal of its session, which the provider may refuse.
   With the sign-in of GitHub, it is each time Foundry reads the person again there. Opening a page with a session not renewed changes nothing.
 - **No token keeps itself awake**: a call made with a personal token, or by an agent, is no reading of the person.
-- **Without the server-side session, every token of the provider the person sends to Foundry counts**, at the date it was issued: a
-  script that signs in to the provider in their name keeps their personal tokens awake.
+- **Without the server-side session, every token the person sends to Foundry from a page whose client the instance names (`FOUNDRY_OIDC_PERSON_CLIENTS`) counts**, at
+  the date it was issued. The token of any other client, a script's among them, keeps no personal token awake.
 - **A reading that is missing or damaged wakes nothing**: the token is refused (`PersonalTokenRefused`, or 503 when it is damaged). The lists do
   not say that it sleeps, since Foundry does not know it.
 - **The date is in the storage**, so every replica gives the same answer. A sleeping token can still be revoked.
@@ -273,7 +273,7 @@ The groups of a person are known only when they sign in, so their tokens rely on
 - **The most recent reading wins**, whatever the order the replicas write them in. It is kept only for a person who has a token: a
   reading made before their first token is kept when that session next opens the page, and then wins over the older one the token was
   created with.
-- **Without the server-side session, every token of the provider the person sends to Foundry is a reading**, whatever its client. One
+- **Without the server-side session, every token the person sends to Foundry from a page whose client the instance names (`FOUNDRY_OIDC_PERSON_CLIENTS`) is a reading**, and no other. One
   without the `groups` claim leaves their personal tokens only the roles given to their address, until the page is opened again.
 - **The person is their issuer and identifier**, never their name: a renamed person keeps their tokens. Under another issuer or
   identifier it is another person, who does not see the former tokens; an administrator does. With the sign-in of GitHub, which names no issuer, the address

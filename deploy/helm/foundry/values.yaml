@@ -140,8 +140,9 @@ oidc:
   audience: microcks-foundry
   # A bearer token never administers Foundry, whoever it names: an agent may hold it. The
   # clients listed here are those of a page where the person acts themselves, and keep
-  # their administration: integrated in Microcks, its UI client (microcks-app-js). Never
-  # list the client of the agents.
+  # their administration, their personal tokens and their requests to join a space:
+  # integrated in Microcks, its UI client (microcks-app-js). Never list the client of the
+  # agents.
   personClients: []
   # Accepted for older values files, unused: Foundry has no client secret, it proves
   # who it is with the private key of browserSession.

@@ -84,19 +84,14 @@ public static class UserAuthorizationModule
     /// <summary>
     /// Marks the identity the entry point has just validated as one of this partner company (<c>partner:</c> and
     /// <see cref="PartnerCompanyId.Text"/>, so that a company declared again never reads the marks of the former one), or as
-    /// an internal one when <paramref name="company"/> is none. The mark is Foundry's alone: one the token carried, whatever
-    /// its case, is dropped. An identity marked is never read as an internal one, even once its company is known no more.
+    /// an internal one when <paramref name="company"/> is none. The marks are Foundry's alone: one the token carried, this one or that of
+    /// <see cref="MarkProgram"/>, whatever its case, is dropped. An identity marked is never read as an internal one, even once its company is known no more.
     /// </summary>
     public static void MarkPartner(ClaimsPrincipal user, PartnerCompanyId? company)
     {
         ArgumentNullException.ThrowIfNull(user);
-        foreach (var identity in user.Identities)
-        {
-            foreach (var claimed in identity.Claims.Where(ClaimsUserAuthorization.IsPartnerMark).ToList())
-            {
-                identity.RemoveClaim(claimed);
-            }
-        }
+        DropMarks(user, ClaimsUserAuthorization.IsPartnerMark);
+        DropMarks(user, ClaimsUserAuthorization.IsProgramMark);
 
         if (company is not null)
         {
@@ -113,17 +108,22 @@ public static class UserAuthorizationModule
     public static void MarkProgram(ClaimsPrincipal user, IReadOnlyCollection<string> personClients)
     {
         ArgumentNullException.ThrowIfNull(user);
-        foreach (var identity in user.Identities)
-        {
-            foreach (var claimed in identity.Claims.Where(ClaimsUserAuthorization.IsProgramMark).ToList())
-            {
-                identity.RemoveClaim(claimed);
-            }
-        }
+        DropMarks(user, ClaimsUserAuthorization.IsProgramMark);
 
         if (ClientOf(user) is not { } client || !personClients.Contains(client, StringComparer.Ordinal))
         {
             user.Identities.First().AddClaim(new Claim(ClaimsUserAuthorization.ProgramClaim, "true"));
+        }
+    }
+
+    private static void DropMarks(ClaimsPrincipal user, Predicate<Claim> isMark)
+    {
+        foreach (var identity in user.Identities)
+        {
+            foreach (var claimed in identity.Claims.Where(claim => isMark(claim)).ToList())
+            {
+                identity.RemoveClaim(claimed);
+            }
         }
     }
 

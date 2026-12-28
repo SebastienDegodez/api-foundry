@@ -23,7 +23,7 @@ public sealed class AgentRightsSteps
     private readonly List<Domain.Access.ApiRights> given = [];
     private string consented = "payments-team";
     private string[] pages = [];
-    private ClaimsPrincipal program = new();
+    private ClaimsPrincipal presented = new();
 
     [Given(@"^Nadia, administratrice de l'instance par son (groupe|e-mail)$")]
     public void Nadia(string means)
@@ -99,11 +99,18 @@ public sealed class AgentRightsSteps
     [When(@"^un programme présente son jeton, du client « ([^»]+) » nommé par « (.+) »$")]
     public void PresentsNamed(string client, string claim)
     {
-        program = IdentityOf([.. claims, new("iss", "https://sso.acme.example"), new("sub", "42"), new(claim, client)]);
-        UserAuthorizationModule.MarkProgram(program, pages);
+        presented = IdentityOf([.. claims, new("iss", "https://sso.acme.example"), new("sub", "42"), new(claim, client)]);
+        UserAuthorizationModule.MarkProgram(presented, pages);
     }
 
-    [Then(@"^ce jeton administre l'instance$")]
+    [When(@"^elle se connecte à la page web$")]
+    public void SignsIn()
+    {
+        presented = IdentityOf(claims);
+        UserAuthorizationModule.MarkPartner(presented, null);
+    }
+
+    [Then(@"^(?:ce jeton|la page web) administre l'instance$")]
     public void TokenAdministers() => Assert.True(Token().AdministersTheInstance());
 
     [Then(@"^ce jeton n'administre pas l'instance$")]
@@ -118,8 +125,8 @@ public sealed class AgentRightsSteps
     [Then(@"^ce jeton n'est pas la personne connectée$")]
     public void TokenIsNotThePerson()
     {
-        Assert.NotNull(ReadingOf(IdentityOf(program.Claims.Where(claim => claim.Type != ClaimsUserAuthorization.ProgramClaim))));
-        Assert.Null(ReadingOf(program));
+        Assert.NotNull(ReadingOf(IdentityOf(presented.Claims.Where(claim => claim.Type != ClaimsUserAuthorization.ProgramClaim))));
+        Assert.Null(ReadingOf(presented));
     }
 
     [Then(@"^ce jeton lit et change l'espace payments-team, et l'API cart-api$")]
@@ -142,7 +149,7 @@ public sealed class AgentRightsSteps
 
     private PersonReading? ReadingOf(ClaimsPrincipal user) => new PersonSignedIn(() => user, () => Decided.At, RightsOf(user), TimeProvider.System).Read();
 
-    private ClaimsUserAuthorization Token() => RightsOf(program);
+    private ClaimsUserAuthorization Token() => RightsOf(presented);
 
     private static ClaimsPrincipal IdentityOf(IEnumerable<Claim> identity) => new(new ClaimsIdentity(identity, "test", "sub", ClaimsUserAuthorization.GroupsClaim));
 

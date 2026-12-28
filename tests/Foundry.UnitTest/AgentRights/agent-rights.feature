@@ -111,3 +111,9 @@ Fonctionnalité: Un agent n'hérite pas des droits d'administration de la person
     Et un jeton qui porte aussi « Foundry_Program » à « true »
     Quand un programme présente son jeton, du client « portail »
     Alors ce jeton administre l'instance
+
+  Scénario: Une marque écrite par le fournisseur ne retire rien à la personne connectée à la page web
+    Étant donné Nadia, administratrice de l'instance par son groupe
+    Et un jeton qui porte aussi « Foundry_Program » à « true »
+    Quand elle se connecte à la page web
+    Alors la page web administre l'instance
