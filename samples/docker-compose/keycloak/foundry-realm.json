@@ -43,29 +43,9 @@
   "clients": [
     {
       "clientId": "microcks-foundry",
-      "name": "API Foundry web page",
+      "name": "API of API Foundry (the audience of its bearer tokens; signs no one in)",
       "enabled": true,
-      "publicClient": true,
-      "standardFlowEnabled": true,
-      "directAccessGrantsEnabled": false,
-      "implicitFlowEnabled": false,
-      "redirectUris": ["http://localhost:8084/*"],
-      "webOrigins": ["+"],
-      "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "http://localhost:8084/*" },
-      "protocolMappers": [
-        {
-          "name": "groups",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-group-membership-mapper",
-          "config": { "claim.name": "groups", "full.path": "false", "access.token.claim": "true", "id.token.claim": "true", "userinfo.token.claim": "true" }
-        },
-        {
-          "name": "audience",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-audience-mapper",
-          "config": { "included.client.audience": "microcks-foundry", "access.token.claim": "true", "id.token.claim": "false" }
-        }
-      ]
+      "bearerOnly": true
     },
     {
       "clientId": "foundry-bff",

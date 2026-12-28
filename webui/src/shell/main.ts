@@ -1,11 +1,9 @@
-// Entry of the standalone shell (index.html): owns the language picker and the colours button, the OIDC login when the page
-// configures one, else the session Foundry holds itself (a cookie), with the avatar of the person signed in, and passes
-// lang, theme and a `session` function to <microcks-foundry>.
-import { defineFoundryElement, type MicrocksFoundryElement } from '../element/MicrocksFoundryElement';
+// Entry of the standalone shell (index.html): owns the language picker and the colours button, the session Foundry holds
+// itself (a cookie), with the avatar of the person signed in, and passes lang and theme to <microcks-foundry>.
+import { defineFoundryElement } from '../element/MicrocksFoundryElement';
 import './brand.css';
 import { startCookieSession } from './cookieSession';
-import { createLogin, oidcConfigOf } from './login';
-import { initialsOf, nameOf } from './person';
+import { initialsOf } from './person';
 import { DEEP_INK, LANGUAGE_KEY, SHELL_LABELS, THEME_KEY, keep, otherTheme, recall, shellLanguage, shellTheme } from './preferences';
 
 // The avatar's name, read aloud in the language of the page.
@@ -18,10 +16,10 @@ function labelAvatar(document: Document): void {
   }
 }
 
-// The avatar of the person signed in (EP-001-S17): their initials, their name on hover; none when the token names nobody.
-function showPerson(document: Document, name: string | null): void {
+// The avatar of the person signed in (EP-001-S17): their initials, their name on hover.
+function showPerson(document: Document, name: string): void {
   const avatar = document.getElementById('avatar');
-  if (!avatar || !name) {
+  if (!avatar) {
     return;
   }
   avatar.textContent = initialsOf(name);
@@ -73,52 +71,8 @@ function startPreferences(document: Document, window: Window, element: HTMLEleme
   });
 }
 
-async function startLogin(element: MicrocksFoundryElement): Promise<void> {
-  const redirectUri = `${window.location.origin}${window.location.pathname}`;
-  const config = oidcConfigOf(document, redirectUri);
-  if (!config) {
-    // no login configured in the page: Foundry signs the person in on the server
-    await startCookieSession({
-      fetch: window.fetch.bind(window),
-      redirect: url => window.location.assign(url),
-      location: window.location,
-      document,
-      show: name => showPerson(document, name)
-    });
-    return;
-  }
-  const login = createLogin(config, {
-    storage: window.sessionStorage,
-    fetch: window.fetch.bind(window),
-    now: Date.now,
-    redirect: url => window.location.assign(url),
-    search: () => window.location.search,
-    hash: () => window.location.hash
-  });
-  const signOutButton = document.getElementById('sign-out') as HTMLButtonElement;
-  signOutButton.hidden = false;
-  signOutButton.addEventListener('click', () => {
-    void login.signOut();
-  });
-  const back = new URLSearchParams(window.location.search);
-  try {
-    await login.complete(window.location.search);
-    element.session = login.session;
-  } catch (error) {
-    // The provider refused or the return is not ours: show why, and do not send the person back to it in a loop.
-    element.setAttribute('data-login-error', error instanceof Error ? error.message : String(error));
-    console.error(error);
-  } finally {
-    if (back.has('code') || back.has('error')) {
-      window.history.replaceState(null, '', `${redirectUri}${login.returnedSearch()}${login.returnedHash()}`);
-    }
-    showPerson(document, nameOf(login.token()));
-  }
-}
-
-const element = document.querySelector('microcks-foundry') as MicrocksFoundryElement;
-// The element joins the page once the session is known (the token set and the address restored, or Foundry's cookie
-// session read), so that its first calls are signed in and it reads the review link (?proposal=) the person came with.
+const element = document.querySelector('microcks-foundry') as HTMLElement;
+// The element joins the page once Foundry's session is read, so that its first calls are signed in.
 // It leaves the page before it is upgraded, so that nothing renders without the session.
 const parent = element.parentNode;
 const next = element.nextSibling;
@@ -126,6 +80,12 @@ element.remove();
 defineFoundryElement();
 customElements.upgrade(element); // a detached element is not upgraded by `define`
 startPreferences(document, window, element);
-void startLogin(element).finally(() => {
+void startCookieSession({
+  fetch: window.fetch.bind(window),
+  redirect: url => window.location.assign(url),
+  location: window.location,
+  document,
+  show: name => showPerson(document, name)
+}).finally(() => {
   parent?.insertBefore(element, next);
 });

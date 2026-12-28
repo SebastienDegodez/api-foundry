@@ -56,8 +56,13 @@ internal sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicroc
     }
 
     public MicrocksRestContracts(Uri microcks, TimeSpan timeout, MicrocksServiceAccount serviceAccount, ImporterRepositories repositories, IImporterLog log)
+        : this(new MicrocksReads(microcks, timeout, serviceAccount), repositories, log)
     {
-        reads = new MicrocksReads(microcks, timeout, serviceAccount);
+    }
+
+    public MicrocksRestContracts(MicrocksReads reads, ImporterRepositories repositories, IImporterLog log)
+    {
+        this.reads = reads;
         this.repositories = repositories;
         this.log = log;
     }

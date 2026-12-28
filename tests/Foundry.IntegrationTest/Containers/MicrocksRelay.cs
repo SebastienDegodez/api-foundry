@@ -16,6 +16,7 @@ internal sealed class MicrocksRelay : IDisposable
     private readonly HttpListener listener = new();
     private readonly Uri microcks;
     private readonly List<string> requests = [];
+    private readonly List<string?> authorizations = [];
     private readonly CancellationTokenSource stop = new();
     private readonly Task relaying;
 
@@ -39,6 +40,18 @@ internal sealed class MicrocksRelay : IDisposable
             lock (requests)
             {
                 return [.. requests];
+            }
+        }
+    }
+
+    /// <summary>What each request relayed carried as its <c>Authorization</c>, in the order they came; none for an anonymous one.</summary>
+    public IReadOnlyList<string?> Authorizations
+    {
+        get
+        {
+            lock (requests)
+            {
+                return [.. authorizations];
             }
         }
     }
@@ -83,6 +96,7 @@ internal sealed class MicrocksRelay : IDisposable
         lock (requests)
         {
             requests.Add(context.Request.HttpMethod + " " + path);
+            authorizations.Add(context.Request.Headers["Authorization"]);
         }
 
         using var request = new HttpRequestMessage(new HttpMethod(context.Request.HttpMethod), new Uri(microcks, path.TrimStart('/')));

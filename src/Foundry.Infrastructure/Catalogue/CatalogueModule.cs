@@ -371,9 +371,8 @@ public static class CatalogueModule
         services.TryAddSingleton<IDesignEventOperations, EventOperationsOfDesign>();
         services.TryAddSingleton(_ => MicrocksEventContractsOf(configuration));
         services.TryAddSingleton<IDesignEventContracts, EventContractsOfDesign>();
-        services.TryAddSingleton<IApiContractTextsGateway>(provider => new TextsWithEventContracts(new PublishedContractTexts(
-            WholeTextsOf(provider), provider.GetRequiredService<IContractOperations>(), provider.GetRequiredService<IDesignEventOperations>()),
-            provider.GetRequiredService<IDesignEventContracts>()));
+        // The contract a person asks for is read as them (PRD-access A1.5); the pass that describes the operations reads what Microcks holds of every API.
+        services.TryAddSingleton<IApiContractTextsGateway>(provider => TextsReadIn(provider.GetRequiredService<IMicrocksContractsGateway>(), provider));
         // EP-001-S11: the calls of each operation and of each field of its request, counted by Test design from the counts
         // of every replica, as AddDesignModule keeps them.
         services.TryAddSingleton<IDesignOperationTraffic, OperationTrafficOfDesign>();
@@ -387,7 +386,9 @@ public static class CatalogueModule
         services.TryAddSingleton(provider => new TryExampleOnMockUseCase(
             provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(),
             ServerMicrocksOf(configuration), provider.GetRequiredService<IMicrocksMocksGateway>(), provider.GetRequiredService<IUserAuthorization>()));
-        services.TryAddSingleton<ProjectApiOperationsUseCase>();
+        services.TryAddSingleton(provider => new ProjectApiOperationsUseCase(
+            provider.GetRequiredService<ICatalogueStoreGateway>(), TextsReadIn(WholeMicrocksOf(provider), provider), provider.GetRequiredService<IApiOperationsStoreGateway>(),
+            provider.GetRequiredService<IOperationTrafficGateway>(), provider.GetRequiredService<IExampleRequestsGateway>()));
         services.TryAddSingleton(provider => new ReadApiOperationUseCase(
             provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(),
             provider.GetRequiredService<CatalogueFreshness>(), MocksOf(configuration), provider.GetRequiredService<IUserAuthorization>()));
@@ -495,6 +496,10 @@ public static class CatalogueModule
         new(new OwnedApis(WholeMicrocksOf(provider), provider.GetRequiredService<ITeamHoldings>(), provider.GetRequiredService<IContractReaderGateway>()));
 
     private static ImportedContractTextsOfDesign WholeTextsOf(IServiceProvider provider) => new(WholeMicrocksOf(provider));
+
+    private static TextsWithEventContracts TextsReadIn(IMicrocksContractsGateway microcks, IServiceProvider provider) =>
+        new(new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks), provider.GetRequiredService<IContractOperations>(),
+            provider.GetRequiredService<IDesignEventOperations>()), provider.GetRequiredService<IDesignEventContracts>());
 
     /// <summary>
     /// The pass of the projection the host runs: the examples read in Microcks first (FR-104, EP-001-S12), so that the
@@ -664,10 +669,7 @@ public static class CatalogueModule
             return null;
         }
 
-        var tokenUrl = FoundrySettings.Text(configuration, "foundry.microcks.token-url") is { Length: > 0 } token ? new Uri(token) : null;
-        var account = MicrocksServiceAccount.WithSecretFile(tokenUrl, DesignModule.MicrocksClientIdOf(configuration),
-            FoundrySettings.Text(configuration, "foundry.microcks.client-secret-path") is { Length: > 0 } secret ? secret : null);
-        return new MicrocksReads(new Uri(url), DesignModule.MicrocksTimeoutOf(configuration), account);
+        return new MicrocksReads(new Uri(url), DesignModule.MicrocksTimeoutOf(configuration), DesignModule.MicrocksAccountOf(configuration));
     }
 
     private static StalenessThreshold StalenessThresholdOf(IConfiguration configuration)

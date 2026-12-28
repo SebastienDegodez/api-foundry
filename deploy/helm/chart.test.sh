@@ -175,7 +175,7 @@ output="$(render "${oidc[@]}" --set replicaCount=1)"
 if grep -q 'FOUNDRY_BFF_\|browser-session\|FOUNDRY_WEBUI_DIRECTORY' <<<"$output"; then
   fail "without a browser session the chart still renders one"
 else
-  pass "without a browser session, the web page signs in by itself (no FOUNDRY_BFF_*)"
+  pass "without a browser session, no web page is served (no FOUNDRY_BFF_*)"
 fi
 
 # The address of Foundry for the CI of the SDK repositories (EP-007): none, no CI reads a contract.
@@ -253,6 +253,30 @@ fi
 for address in sandbox.acme.example ftp://sandbox.acme.example 'https://lea:secret@sandbox.acme.example' 'https://sandbox.acme.example?q=1'; do
   refuses "microcks.partnersUrl $address" "microcks/partnersUrl" "${partners[@]}" --set-string "microcks.partnersUrl=$address"
 done
+
+# Microcks read as the person who asks (PRD-access A1.5)
+session=(--set oidc.browserSession.clientId=foundry-bff --set oidc.browserSession.existingSecret=foundry-bff)
+token=(--set microcks.tokenUrl=https://sso.example.com/realms/microcks/protocol/openid-connect/token)
+output="$(render "${partners[@]}" "${session[@]}" "${token[@]}")" || fail "no microcks.personToken: $output"
+if grep -q 'FOUNDRY_MICROCKS_PERSON' <<<"$output"; then
+  fail "by default a person reads Microcks with a token of their own"
+else
+  pass "by default the service account reads Microcks"
+fi
+output="$(render "${partners[@]}" "${session[@]}" "${token[@]}" --set microcks.personToken.mode=separate-realms \
+  --set microcks.personToken.audience=https://sso.example.com/realms/microcks)" || fail "microcks.personToken: $output"
+if grep -A1 'FOUNDRY_MICROCKS_PERSON_TOKEN' <<<"$output" | grep -q 'value: "separate-realms"' \
+  && grep -A1 'FOUNDRY_MICROCKS_PERSON_AUDIENCE' <<<"$output" | grep -q 'value: "https://sso.example.com/realms/microcks"'; then
+  pass "microcks.personToken is given to Foundry"
+else
+  fail "microcks.personToken is not given to Foundry"
+fi
+refuses "microcks.personToken.mode that is unknown" "microcks/personToken/mode" "${partners[@]}" "${session[@]}" "${token[@]}" --set microcks.personToken.mode=both
+refuses "separate realms without the issuer of Microcks" "microcks.personToken.audience" "${partners[@]}" "${session[@]}" "${token[@]}" --set microcks.personToken.mode=separate-realms
+refuses "microcks.personToken without the session of the web page" "oidc.browserSession.clientId" "${partners[@]}" "${token[@]}" --set microcks.personToken.mode=same-realm
+refuses "microcks.personToken with a sign-in at GitHub" "GitHub exchanges no token" "${partners[@]}" "${session[@]}" "${token[@]}" \
+  --set oidc.browserSession.provider=github --set 'oidc.browserSession.github.organizations={acme}' --set microcks.personToken.mode=same-realm
+refuses "microcks.personToken without the token endpoint of Microcks" "microcks.tokenUrl" "${partners[@]}" "${session[@]}" --set microcks.personToken.mode=same-realm
 
 # The languages the typed clients are offered in (FR-410)
 output="$(render "${partners[@]}")" || fail "no clients.languages: $output"

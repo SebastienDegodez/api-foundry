@@ -4,11 +4,11 @@ import { defineFoundryElement, type MicrocksFoundryElement } from './MicrocksFou
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const asked: { url: string; language: string | undefined }[] = [];
+const asked: { url: string; language: string | undefined; authorization: string | undefined }[] = [];
 
 beforeAll(() => {
   vi.stubGlobal('fetch', async (url: string, init: { headers: Record<string, string> }) => {
-    asked.push({ url, language: init.headers['Accept-Language'] });
+    asked.push({ url, language: init.headers['Accept-Language'], authorization: init.headers.Authorization });
     const body = url.endsWith('/api/messages')
       ? { messages: { 'ui.overview.waiting': init.headers['Accept-Language'] === 'fr' ? 'En attente de votre décision' : 'Waiting for your decision' },
           language: init.headers['Accept-Language'] }
@@ -35,6 +35,17 @@ async function mount(attributes: Record<string, string>): Promise<MicrocksFoundr
 const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
 
 describe('<microcks-foundry>', () => {
+  it('signs its calls in with the token of the session its host page gives', async () => {
+    const element = document.createElement('microcks-foundry') as MicrocksFoundryElement;
+    element.session = async () => 'token-of-the-host';
+    await act(async () => {
+      document.body.append(element);
+    });
+    await settle();
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.every(call => call.authorization === 'Bearer token-of-the-host')).toBe(true);
+  });
+
   it('renders the overview title, from the labels the API serves, in a shadow root', async () => {
     const element = await mount({ lang: 'en', theme: 'paper', base: 'http://foundry' });
     await settle();

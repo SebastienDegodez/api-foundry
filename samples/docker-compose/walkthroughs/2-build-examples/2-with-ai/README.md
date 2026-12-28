@@ -1,7 +1,7 @@
 # 2.2 · Build examples with AI
 
-A contract asks for a price and says nothing else about it. Without AI, a rule fills the gap with the smallest allowed
-value. With AI, the example gets a plausible price, and a person must review it.
+A contract asks for a price and says nothing else about it. Without AI, a rule fills the gap with a number the
+contract allows, plausible or not. With AI, the example gets a plausible price, and a person must review it.
 
 The AI is simulated by Microcks: no account, no key, the same answer each time.
 
@@ -21,7 +21,7 @@ The script starts Foundry, Keycloak and Microcks if they are not up.
 ## 3. Generate without AI
 
 The team of `karim` has no AI. Sign in as `karim` (password `karim-password`) and open **Generate**. Give the file of
-step 2 as the contract, then click **Generate examples**. The price is `0.50` and its origin is `generator`.
+step 2 as the contract, then click **Generate examples**. The price is `1.00` and its origin is `generator`.
 
 ## 4. Generate with AI
 

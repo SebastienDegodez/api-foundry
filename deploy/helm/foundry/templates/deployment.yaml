@@ -234,6 +234,25 @@ spec:
             {{- end }}
             - name: FOUNDRY_MICROCKS_CLIENT_ID
               value: {{ .Values.microcks.clientId | quote }}
+            {{- with .Values.microcks.personToken }}
+            {{- if .mode }}
+            {{- if not (and $.Values.microcks.tokenUrl $.Values.oidc.browserSession.clientId) }}
+            {{- fail "microcks.personToken.mode needs microcks.tokenUrl and oidc.browserSession.clientId: Foundry exchanges the token of the session of the web page" }}
+            {{- end }}
+            {{- if eq $.Values.oidc.browserSession.provider "github" }}
+            {{- fail "microcks.personToken.mode does nothing with oidc.browserSession.provider github: GitHub exchanges no token" }}
+            {{- end }}
+            {{- if and (eq .mode "separate-realms") (not .audience) }}
+            {{- fail "microcks.personToken.audience is required with separate-realms: the issuer of Microcks' realm" }}
+            {{- end }}
+            - name: FOUNDRY_MICROCKS_PERSON_TOKEN
+              value: {{ .mode | quote }}
+            {{- with .audience }}
+            - name: FOUNDRY_MICROCKS_PERSON_AUDIENCE
+              value: {{ . | quote }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
             {{- with .Values.microcks.consoleUrl }}
             - name: FOUNDRY_MICROCKS_CONSOLE_URL
               value: {{ . | quote }}
