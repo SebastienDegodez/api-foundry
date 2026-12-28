@@ -1,11 +1,12 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace Foundry.Api.Security;
 
 /// <summary>
 /// A question asked of the identity provider to keep a session in step with it (<see cref="SessionRenewal"/>,
-/// <see cref="GitHubSignIn"/>). A provider that refuses is an answer, which ends the session; one that does not answer for now
+/// <see cref="GitHubSignIn"/>), or to read Microcks as its person (<see cref="MicrocksPersonToken"/>). A provider that refuses is an answer, which ends the session; one that does not answer for now
 /// is <see cref="IdentityProviderUnavailableException"/>, which ends nothing.
 /// </summary>
 internal static class IdentityProviderExchange
@@ -36,6 +37,29 @@ internal static class IdentityProviderExchange
 
         answer.Dispose();
         throw new IdentityProviderUnavailableException();
+    }
+
+    /// <summary>The tokens the provider gives for this request at its token endpoint; none when it refuses it.</summary>
+    public static Task<OpenIdConnectMessage?> TokensAsync(HttpClient provider, string tokenEndpoint, OpenIdConnectMessage request, CancellationToken cancellation) =>
+        AskAsync(() => GivenAsync(provider, tokenEndpoint, request, cancellation), cancellation);
+
+    private static async Task<OpenIdConnectMessage?> GivenAsync(HttpClient provider, string tokenEndpoint, OpenIdConnectMessage request, CancellationToken cancellation)
+    {
+        using var form = new FormUrlEncodedContent(request.Parameters);
+        using var response = await DecidedAsync(await provider.PostAsync(new Uri(tokenEndpoint), form, cancellation), cancellation);
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        try
+        {
+            return new OpenIdConnectMessage(await response.Content.ReadAsStringAsync(cancellation));
+        }
+        catch (ArgumentException notJson)
+        {
+            throw new IdentityProviderUnavailableException(notJson);
+        }
     }
 
     private static async Task<bool> SaysLaterAsync(HttpResponseMessage answer, CancellationToken cancellation) =>

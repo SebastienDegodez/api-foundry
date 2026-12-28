@@ -11,13 +11,17 @@ namespace Foundry.Api.Security;
 /// <summary>
 /// The sessions of the browser kept by Foundry (PRD-access A1.5): the ticket (the person and the tokens of the provider)
 /// stays in the storage every replica shares, protected by the key ring; the session cookie carries only the random id
-/// that names it. Signing out removes it, so that a cookie kept afterwards opens nothing.
+/// that names it. Signing out removes it, so that a cookie kept afterwards opens nothing. The token its person reads Microcks
+/// with is kept beside it, protected the same way, and removed with it.
 /// </summary>
 internal sealed class BrowserSessionTickets(
     [FromKeyedServices(BrowserSessionModule.Sessions)] IDistributedCache sessions, IDataProtectionProvider protection, TimeProvider clock) : ITicketStore
 {
     /// <summary>The claim of the ID token that names the session at the provider (OpenID Connect Back-Channel Logout).</summary>
     public const string ProviderSessionClaim = "sid";
+
+    /// <summary>The key of the session among what is said of it during a request: never kept with it.</summary>
+    private const string KeyParameter = ".foundry.ticket-key";
 
     private readonly IDataProtector protector = protection.CreateProtector("Foundry.BrowserSession.Ticket");
 
@@ -47,7 +51,7 @@ internal sealed class BrowserSessionTickets(
         var name = ProviderSessionKey(providerSession);
         if (await sessions.GetAsync(name, cancellation) is { } key)
         {
-            await sessions.RemoveAsync(Encoding.UTF8.GetString(key), cancellation);
+            await RemoveAsync(Encoding.UTF8.GetString(key));
         }
 
         await sessions.RemoveAsync(name, cancellation);
@@ -63,7 +67,9 @@ internal sealed class BrowserSessionTickets(
 
         try
         {
-            return TicketSerializer.Default.Deserialize(protector.Unprotect(stored));
+            var ticket = TicketSerializer.Default.Deserialize(protector.Unprotect(stored));
+            ticket?.Properties.SetParameter(KeyParameter, key);
+            return ticket;
         }
         catch (CryptographicException)
         {
@@ -72,7 +78,45 @@ internal sealed class BrowserSessionTickets(
         }
     }
 
-    public Task RemoveAsync(string key) => sessions.RemoveAsync(key);
+    public async Task RemoveAsync(string key)
+    {
+        await sessions.RemoveAsync(key);
+        await sessions.RemoveAsync(MicrocksTokenKey(key));
+    }
+
+    /// <summary>The token the person of <paramref name="session"/> reads Microcks with; none when none is kept, or when it can no longer be read.</summary>
+    public async Task<string?> MicrocksTokenOfAsync(AuthenticationProperties session, CancellationToken cancellation)
+    {
+        try
+        {
+            return await sessions.GetAsync(MicrocksTokenKey(KeyOf(session)), cancellation) is { } kept ? Encoding.UTF8.GetString(protector.Unprotect(kept)) : null;
+        }
+        catch (CryptographicException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Keeps that token for <paramref name="time"/>, never past the session, and not at all when the session ended meanwhile: a request
+    /// that gives up does not stop this half-way.
+    /// </summary>
+    public async Task KeepMicrocksTokenAsync(AuthenticationProperties session, string token, TimeSpan time)
+    {
+        if (time <= TimeSpan.Zero)
+        {
+            return;
+        }
+
+        var key = KeyOf(session);
+        var expires = clock.GetUtcNow() + time;
+        var until = new DistributedCacheEntryOptions { AbsoluteExpiration = session.ExpiresUtc < expires ? session.ExpiresUtc : expires };
+        await sessions.SetAsync(MicrocksTokenKey(key), protector.Protect(Encoding.UTF8.GetBytes(token)), until);
+        if (await sessions.GetAsync(key) is null)
+        {
+            await sessions.RemoveAsync(MicrocksTokenKey(key));
+        }
+    }
 
     /// <summary>
     /// Takes the logout token <paramref name="id"/> (its <c>jti</c>) for good: false when it was already taken, so that a
@@ -89,6 +133,12 @@ internal sealed class BrowserSessionTickets(
         await sessions.SetAsync(name, [1], new DistributedCacheEntryOptions { AbsoluteExpiration = until }, cancellation);
         return true;
     }
+
+    /// <summary>A name a session key (64 hex characters) never takes.</summary>
+    private static string MicrocksTokenKey(string session) => "microcks-token:" + session;
+
+    private static string KeyOf(AuthenticationProperties session) =>
+        session.GetParameter<string>(KeyParameter) ?? throw new InvalidOperationException("the session was not read from its storage");
 
     /// <summary>A name a session key (64 hex characters) never takes.</summary>
     private static string ProviderSessionKey(string providerSession) => "provider-session:" + providerSession;

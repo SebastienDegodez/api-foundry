@@ -23,7 +23,7 @@ pause
 step
 browse "#generate" "karim / karim-password"
 price=$(price karim)
-[ "$price" = "0.50 generator 0.80" ] && ok "karim: 0.50, from a generator" || ko "karim: expected 0.50 from a generator, got '$price'"
+[ "$price" = "1.00 generator 0.80" ] && ok "karim: 1.00, from a generator" || ko "karim: expected 1.00 from a generator, got '$price'"
 pause
 
 step

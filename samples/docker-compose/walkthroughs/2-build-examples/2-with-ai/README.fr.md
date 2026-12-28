@@ -1,7 +1,7 @@
 # 2.2 · Construire les exemples avec IA
 
-Un contrat demande un prix et n'en dit rien de plus. Sans IA, une règle comble le trou avec la plus petite valeur
-permise. Avec l'IA, l'exemple reçoit un prix plausible, et une personne doit le relire.
+Un contrat demande un prix et n'en dit rien de plus. Sans IA, une règle comble le trou avec un nombre que
+le contrat permet, plausible ou non. Avec l'IA, l'exemple reçoit un prix plausible, et une personne doit le relire.
 
 L'IA est simulée par Microcks : pas de compte, pas de clé, toujours la même réponse.
 
@@ -21,7 +21,7 @@ minimum de 0,50.
 ## 3. Générer sans IA
 
 L'équipe de `karim` n'a pas d'IA. Connectez-vous en tant que `karim` (mot de passe `karim-password`) et ouvrez
-**Générer**. Donnez le fichier de l'étape 2 comme contrat, puis cliquez sur **Générer les exemples**. Le prix est `0.50`
+**Générer**. Donnez le fichier de l'étape 2 comme contrat, puis cliquez sur **Générer les exemples**. Le prix est `1.00`
 et son origine est `générateur`.
 
 ## 4. Générer avec IA

@@ -67,8 +67,7 @@ internal static class SessionRenewal
             ClientId = settings.ClientId,
         };
         BrowserSession.SignAs(settings, request, provider.Issuer);
-        using var form = new FormUrlEncodedContent(request.Parameters);
-        var renewed = await IdentityProviderExchange.AskAsync(() => RenewedAsync(oidc.Backchannel, provider.TokenEndpoint, form, cancellationToken), cancellationToken);
+        var renewed = await IdentityProviderExchange.TokensAsync(oidc.Backchannel, provider.TokenEndpoint, request, cancellationToken);
         var identity = renewed?.IdToken is { } idToken ? await IdentityOfAsync(idToken, provider, settings) : null;
         if (identity is null)
         {
@@ -93,25 +92,6 @@ internal static class SessionRenewal
         ]);
         IdentityReading.Stamp(context.HttpContext, context.Properties);
         context.ShouldRenew = true;
-    }
-
-    /// <summary>The tokens the provider gives for this refresh token; none when it refuses it.</summary>
-    private static async Task<OpenIdConnectMessage?> RenewedAsync(HttpClient provider, string tokenEndpoint, HttpContent form, CancellationToken cancellationToken)
-    {
-        using var response = await IdentityProviderExchange.DecidedAsync(await provider.PostAsync(new Uri(tokenEndpoint), form, cancellationToken), cancellationToken);
-        if (!response.IsSuccessStatusCode)
-        {
-            return null;
-        }
-
-        try
-        {
-            return new OpenIdConnectMessage(await response.Content.ReadAsStringAsync(cancellationToken));
-        }
-        catch (ArgumentException notJson)
-        {
-            throw new IdentityProviderUnavailableException(notJson);
-        }
     }
 
     private static Task EndAsync(CookieValidatePrincipalContext context)
