@@ -3,6 +3,7 @@ using Foundry.Domain.ContractScores;
 using Foundry.Domain.ContractScores.Grid;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractScores;
+using Foundry.Infrastructure.Stores;
 using Foundry.UnitTest.ProposalAdapters;
 
 namespace Foundry.UnitTest.ContractScores;

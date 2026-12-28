@@ -76,6 +76,7 @@ public sealed partial class StateStorageSteps : IDisposable
         ["les suppressions des API"] = "api_deletion_decisions",
         ["les notes des contrats"] = "contract_scores",
         ["les apports de Foundry et Microcks"] = "api_contributions",
+        ["les guides des API"] = "api_guides",
         ["les archivages des espaces"] = "space_archive_decisions",
         ["les décisions sur les espaces"] = "team_space_decisions",
         ["les jetons personnels"] = "personal_tokens",

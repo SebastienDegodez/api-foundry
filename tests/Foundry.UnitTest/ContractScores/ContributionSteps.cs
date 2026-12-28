@@ -27,6 +27,7 @@ using Foundry.Infrastructure.ContractScores;
 using Foundry.Infrastructure.ContractScores.Contract;
 using Foundry.Infrastructure.ContractScores.Contributions;
 using Foundry.Infrastructure.Proposal;
+using Foundry.Infrastructure.Stores;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
 using Foundry.UnitTest.DeliveredExamples;

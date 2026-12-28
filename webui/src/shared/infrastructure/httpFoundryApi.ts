@@ -7,6 +7,8 @@ import {
   type Algorithms,
   type AgentConnection,
   type ApiChanges,
+  type ApiGuide,
+  type ApiGuides,
   type ApiSubscriptions,
   type ApiPage,
   type ApiRecette,
@@ -327,6 +329,8 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
       const answer = await ask<Partial<Contribution>>(`/api/portal/apis/${encodeURIComponent(name)}/contribution`);
       return answer.earned === undefined ? null : answer as Contribution;
     },
+    apiGuides: name => ask<ApiGuides>(`/api/portal/apis/${encodeURIComponent(name)}/guides`),
+    apiGuide: (name, guide) => ask<ApiGuide>(`/api/portal/apis/${encodeURIComponent(name)}/guides/${encodeURIComponent(guide)}`),
     contractScores: async () => (await ask<{ scores: ApiScore[] }>('/api/portal/scores')).scores,
     apiVisibility: name => ask<ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`),
     chooseVisibility: (name, visibility) =>

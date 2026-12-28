@@ -74,8 +74,21 @@ internal sealed class LocalAnswers : IDisposable
             var answer = answers(exchange.Request.RawUrl!);
             exchange.Response.StatusCode = answer.Status;
             exchange.Response.ContentType = mediaType;
-            await exchange.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes(answer.Body));
-            exchange.Response.Close();
+            await WriteAsync(exchange.Response, answer.Body);
+        }
+    }
+
+    /// <summary>The client may have left before the end, when it reads only the beginning: the next request is served all the same.</summary>
+    private static async Task WriteAsync(HttpListenerResponse response, string body)
+    {
+        try
+        {
+            await response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes(body));
+            response.Close();
+        }
+        catch (Exception left) when (left is HttpListenerException or IOException or ObjectDisposedException)
+        {
+            response.Abort();
         }
     }
 

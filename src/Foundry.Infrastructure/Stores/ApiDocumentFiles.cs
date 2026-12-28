@@ -1,9 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.Stores;
 
-namespace Foundry.Infrastructure.ContractScores;
+namespace Foundry.Infrastructure.Stores;
 
 /// <summary>
 /// The documents in the folder the replicas share, under <c>.catalogue/</c>: one file per API, named by the SHA-256 of its name (any

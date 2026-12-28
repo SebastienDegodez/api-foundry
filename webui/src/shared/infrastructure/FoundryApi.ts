@@ -5,6 +5,8 @@ import type {
   AiUsage,
   Algorithms,
   ApiChanges,
+  ApiGuide,
+  ApiGuides,
   ApiSubscriptions,
   ApiPage,
   ApiRecette,
@@ -243,6 +245,9 @@ export interface FoundryApi {
   teamMigrations(name: string): Promise<TeamMigrations>;
   // The points of the contract of an API for the agents and for the humans; none without a contract Foundry can score.
   contractScore(name: string): Promise<ContractScore | null>;
+  // The guides the owner team wrote for its API, and one of them by its file, its Markdown as written.
+  apiGuides(name: string): Promise<ApiGuides>;
+  apiGuide(name: string, guide: string): Promise<ApiGuide>;
   // What Foundry and Microcks add to an API; none when there is nothing to read.
   contribution(name: string): Promise<Contribution | null>;
   // The status of every API whose points the person may read.

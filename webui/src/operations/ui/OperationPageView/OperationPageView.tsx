@@ -36,10 +36,12 @@ export type OperationPageViewProps = {
   visibilityPanel?: ReactNode; recettePanel?: ReactNode; scorePanel?: ReactNode;
   // The claim of the API by the team space of the person (A4.4), which app/ builds: the one drawn depends on whether a team owns the API.
   claimPanels?: { ownerless: ReactNode; owned: ReactNode } | null;
+  // The content of the tab « Guides », which app/ builds from the guides of the API.
+  guidesPanel?: ReactNode;
 };
 
 export const OperationPageView = ({
-  viewModel: vm, trialPanel = null, changesPanel = null, sdkPanel = null, partnersPanel = null, visibilityPanel = null, recettePanel = null, scorePanel = null, claimPanels = null,
+  viewModel: vm, trialPanel = null, changesPanel = null, sdkPanel = null, partnersPanel = null, visibilityPanel = null, recettePanel = null, scorePanel = null, claimPanels = null, guidesPanel = null,
 }: OperationPageViewProps) => {
   return (
     <section id="operations" aria-labelledby="operations-title">
@@ -50,6 +52,7 @@ export const OperationPageView = ({
           <ApiTabList vm={vm} />
           <div className="panel" role="tabpanel" id={`api-panel-${vm.tab}`} aria-labelledby={`api-tab-${vm.tab}`}>
             {vm.tab === 'operations' ? <ApiOperationsTab vm={vm} trialPanel={trialPanel} recettePanel={recettePanel} /> : null}
+            {vm.tab === 'guides' ? guidesPanel : null}
             {vm.tab === 'examples' ? <ApiExamplesTab vm={vm} /> : null}
             {vm.tab === 'sdk' ? sdkPanel : null}
             {vm.tab === 'changes' ? changesPanel : null}

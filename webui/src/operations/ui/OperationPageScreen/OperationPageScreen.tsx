@@ -8,19 +8,21 @@ import { useOperationPageViewModel, type OperationPageViewModelInput } from '../
 // « Changements » comes from app/, which joins the changes of the API to its page (EP-001-S24), and so does the content of
 // the tab « SDK » (EP-004-S02), of the tab « Partenaires » (FR-601), the visibility of the API beside its name (A5.2)
 // and its claim by the team space of the person (A4.4).
-export type OperationPageScreenProps = Omit<OperationPageViewModelInput, 'changes' | 'sdk' | 'partners'> & {
+export type OperationPageScreenProps = Omit<OperationPageViewModelInput, 'changes' | 'sdk' | 'partners' | 'guides'> & {
   changesPanel?: ReactNode; sdkPanel?: ReactNode; partnersPanel?: ReactNode; visibilityPanel?: ReactNode; recettePanel?: ReactNode;
   // The points of the contract, first in the tab « Qualité ».
   scorePanel?: ReactNode;
+  // None, and no tab « Guides », when the API has no guide.
+  guidesPanel?: ReactNode;
   claimPanels?: NonNullable<OperationPageViewProps['claimPanels']> | null;
 };
 
-export const OperationPageScreen = ({ changesPanel = null, sdkPanel = null, partnersPanel = null, visibilityPanel = null, recettePanel = null, scorePanel = null, claimPanels = null, ...input }: OperationPageScreenProps) => {
-  const viewModel = useOperationPageViewModel({ ...input, changes: changesPanel !== null, sdk: sdkPanel !== null, partners: partnersPanel !== null });
+export const OperationPageScreen = ({ changesPanel = null, sdkPanel = null, partnersPanel = null, visibilityPanel = null, recettePanel = null, scorePanel = null, claimPanels = null, guidesPanel = null, ...input }: OperationPageScreenProps) => {
+  const viewModel = useOperationPageViewModel({ ...input, changes: changesPanel !== null, sdk: sdkPanel !== null, partners: partnersPanel !== null, guides: guidesPanel !== null });
   const trialPanel = viewModel.trial && viewModel.operation ? (
     <TryOnMockScreen key={viewModel.operation.name} api={input.api} name={input.name} operation={viewModel.operation.name}
       trial={viewModel.trial} labels={input.labels} onClose={viewModel.closeTrial} />
   ) : null;
   return <OperationPageView viewModel={viewModel} trialPanel={trialPanel} changesPanel={changesPanel} sdkPanel={sdkPanel} partnersPanel={partnersPanel}
-    visibilityPanel={visibilityPanel} recettePanel={recettePanel} scorePanel={scorePanel} claimPanels={claimPanels} />;
+    visibilityPanel={visibilityPanel} recettePanel={recettePanel} scorePanel={scorePanel} claimPanels={claimPanels} guidesPanel={guidesPanel} />;
 };

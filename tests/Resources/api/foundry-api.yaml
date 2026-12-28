@@ -6517,6 +6517,97 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/apis/{name}/guides:
+    get:
+      operationId: "CatalogueResource_guides"
+      description: "The guides the owner team of an API wrote beside its contract in its repository, in the order of the names of their files, as the last pass of the catalogue read them; neither Microcks nor the traffic verified them. What was left out of them is told to the owner team alone. 404 ApiNotInCatalogue for an API the catalogue does not hold or the caller does not see, 403 ApiWithoutOwner for one no team owns."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiGuides"
+        "403":
+          description: "ApiWithoutOwner"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiWithoutOwner"]
+        "404":
+          description: "ApiNotInCatalogue"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotInCatalogue"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/portal/apis/{name}/guides/{guide}:
+    get:
+      operationId: "CatalogueResource_guide"
+      description: "One guide of an API, named by its file: its Markdown as the team wrote it, never verified, that whoever shows it must not trust. The refusals of the list, and 404 ApiGuideNotFound."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "guide"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiGuide"
+        "403":
+          description: "ApiWithoutOwner"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiWithoutOwner"]
+        "404":
+          description: "ApiGuideNotFound, ApiNotInCatalogue"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiGuideNotFound", "ApiNotInCatalogue"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/portal/apis/{name}/contribution:
     get:
       operationId: "CatalogueResource_contribution"
@@ -10323,6 +10414,89 @@ components:
               to:
                 type: "string"
                 nullable: true
+    ApiGuides:
+      type: "object"
+      description: "The guides of an API: the team that wrote them, each guide, and what was left out of them (null for anyone but that team, and when nothing was)."
+      required: ["owner", "guides", "leftOut"]
+      properties:
+        owner:
+          type: "object"
+          description: "The team that wrote them."
+          required: ["kind", "teams"]
+          properties:
+            kind:
+              type: "string"
+              enum: ["team", "common", "unknown"]
+            teams:
+              type: "array"
+              items:
+                type: "string"
+        guides:
+          type: "array"
+          items:
+            type: "object"
+            required: ["name", "title", "changedAt"]
+            properties:
+              name:
+                type: "string"
+                description: "The name of its file, which orders it and names it."
+              title:
+                type: "string"
+                description: "Its first heading, else the name of its file without extension."
+              changedAt:
+                type: "string"
+                format: "date-time"
+                nullable: true
+                description: "The date of the last commit that changed it; null when the forge told none."
+        leftOut:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/GuidesLeftOut"
+    GuidesLeftOut:
+      type: "object"
+      description: "The files too long, how many come after the last guide kept, and both limits."
+      required: ["tooLong", "tooMany", "most", "longestKilobytes"]
+      properties:
+        tooLong:
+          type: "array"
+          items:
+            type: "string"
+        tooMany:
+          type: "integer"
+        most:
+          type: "integer"
+        longestKilobytes:
+          type: "integer"
+    ApiGuide:
+      type: "object"
+      description: "A guide, its Markdown as the team wrote it."
+      required: ["owner", "name", "title", "changedAt", "text"]
+      properties:
+        owner:
+          type: "object"
+          description: "The team that wrote them."
+          required: ["kind", "teams"]
+          properties:
+            kind:
+              type: "string"
+              enum: ["team", "common", "unknown"]
+            teams:
+              type: "array"
+              items:
+                type: "string"
+        name:
+          type: "string"
+          description: "The name of its file, which orders it and names it."
+        title:
+          type: "string"
+          description: "Its first heading, else the name of its file without extension."
+        changedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+          description: "The date of the last commit that changed it; null when the forge told none."
+        text:
+          type: "string"
     Contribution:
       type: "object"
       description: "What Foundry and Microcks add to an API, and the points of each need for the owner team alone (null for anyone else), and when its traffic was last compared with its contract (null when it never was). Its moves, those the passes of the catalogue found, the most recent first."

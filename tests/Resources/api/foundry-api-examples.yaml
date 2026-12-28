@@ -3283,6 +3283,38 @@ operations:
           detail: Foundry HTTP API has no version 2.4.1 that a proposed version replaces
           reason: ServiceEndVersionUnknown
           parameters: [Foundry HTTP API, 2.4.1]
+  # The guides of an API: the parity host reads no repository, so it keeps none, and refuses any one of them.
+  GET /api/portal/apis/{name}/guides:
+    none:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          owner: {kind: team, teams: [payments-team]}
+          guides: []
+          leftOut: null
+  GET /api/portal/apis/{name}/guides/{guide}:
+    unknown:
+      request:
+        parameters:
+          name: Foundry HTTP API
+          guide: 01-first-steps.md
+        headers:
+          Accept: application/json
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: Foundry HTTP API has no guide 01-first-steps.md
+          reason: ApiGuideNotFound
+          parameters: [Foundry HTTP API, 01-first-steps.md]
   # What Foundry and Microcks add to an API, read by its owner team once a pass has read its operations.
   GET /api/portal/apis/{name}/contribution:
     ownerTeam:
