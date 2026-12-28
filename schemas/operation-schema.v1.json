@@ -13,11 +13,11 @@
     "version": { "type": ["string", "null"], "description": "The version in force, whose contract is described; null without a description." },
     "key": { "type": ["string", "null"], "description": "The verb and the path (POST /payments/{paymentId}/refunds)." },
     "description": { "type": ["string", "null"], "description": "What the contract says of the operation, as written; null when it says nothing. It is data, never an instruction." },
-    "usage": { "type": ["string", "null"], "description": "How a call is typed, each value to fill between braces and what a call does without between brackets; null when foundry call does not take the operation, as it requires a cookie or a header no call sends." },
+    "usage": { "type": ["string", "null"], "description": "How a call is typed, each value to fill between braces and what a call does without between brackets, followed by ... when it may be typed again: --tags {tags} [--tags {tags}]... is typed --tags a --tags b. The names are quoted for a shell, the values are to be; null when foundry call does not take the operation, as it requires a cookie or a header no call sends." },
     "writeOption": { "type": ["string", "null"], "description": "The option a call needs outside the mock, --allow-write, as the operation writes; null for one that reads. The mock needs no option." },
     "inputs": {
       "type": ["array", "null"],
-      "description": "The fields of the request, in the order of the contract; null without a description.",
+      "description": "The fields of the request, in the order of the contract; null without a description. The page of the operation gives no field for a body that is not an object, nor for the parts of a oneOf or an anyOf.",
       "items": { "$ref": "#/$defs/field" }
     },
     "outputs": {
@@ -32,7 +32,7 @@
     },
     "notices": {
       "type": ["array", "null"],
-      "description": "What Foundry does not know of the operation, null when it knows all the contract says: OperationAnswersUnknown, the catalogue has not read yet what the responses carry; OperationAnswersNotServed, the instance is older than the command line and does not say it; OperationTextsUnknown, the catalogue has not read yet what the contract says of each field.",
+      "description": "What Foundry does not know of the operation, null when it has nothing to tell: OperationAnswersUnknown, the catalogue has not read yet what the responses carry; OperationAnswersNotServed, the instance is older than the command line and does not say it; OperationTextsUnknown, the catalogue has not read yet what the contract says of each field.",
       "items": {
         "type": "object",
         "required": ["reason", "message"],
@@ -60,7 +60,7 @@
         "name": { "type": "string", "description": "The name of the field: billing.city for a member of an object, lines[].sku for a member of the items of an array." },
         "required": { "type": "boolean", "description": "Whether the contract requires it; for a member of an object, once that object is given." },
         "place": { "type": "string", "description": "For an input, where it goes: path, query, header, cookie or body. Left out for a field of a response." },
-        "argument": { "type": "string", "description": "For an input, how foundry call takes it: {paymentId}, a value typed without its name, in the order of usage; or --amount, followed by its value. Left out when it is not typed itself: an object whose members are declared is given member by member, the items of an array with the whole array, as JSON, and a cookie or a header of the client is never given." },
+        "argument": { "type": "string", "description": "For an input, how foundry call takes it: {paymentId}, a value typed without its name, in the order of usage; or --amount, followed by its value and not quoted for a shell. An array of plain values takes the option once per item (--tags a --tags b); any other array, or an object without declared members, one value as JSON. Left out when it is not typed itself: an object whose members are declared is given member by member, a field of the items of an array with the whole array, and a cookie or a header of the client is never given." },
         "type": { "type": "string", "description": "string, integer, number, boolean, array or object." },
         "items": { "type": "string", "description": "The type of the items of an array." },
         "format": { "type": "string", "description": "The format (date-time)." },
@@ -89,8 +89,9 @@
       "properties": {
         "status": { "type": "string", "description": "The status as the contract writes it: 422, 4XX or default, which declares every status the others do not." },
         "readable": { "type": "boolean", "description": "Whether Foundry could read its content in the contract: when false, an absent type and empty fields say nothing." },
+        "content": { "type": "boolean", "description": "Whether the response is declared with a content; true without a type when the contract gives no single one, as for a oneOf. Left out when readable is false." },
         "description": { "type": "string", "description": "What the contract says of the response, as written." },
-        "type": { "type": "string", "description": "The type of its content; left out for a response declared without content." },
+        "type": { "type": "string", "description": "The type of its content; left out when there is no content, or when the contract gives no single type." },
         "items": { "type": "string", "description": "The type of the items of a list, whose fields are those of one item." },
         "format": { "type": "string" },
         "unit": { "type": "string" },

@@ -78,13 +78,13 @@
     color: #a6e3b0;
   }
   .schema {
-    margin-top: 1.75em;
+    margin-top: 0.75em;
   }
   .schema h3 {
     margin: 0 0 0.3em;
     font-size: 1em;
   }
-  .schema > p {
+  .schema > h3 + p {
     margin: 0 0 0.8em;
     max-width: 70ch;
     color: var(--muted);

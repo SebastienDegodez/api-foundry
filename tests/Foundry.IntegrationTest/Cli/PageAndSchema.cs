@@ -58,7 +58,8 @@ internal static partial class PageAndSchema
     private static IEnumerable<string> ResponseOfPage(JsonElement answer)
     {
         var at = "response " + answer.GetProperty("status");
-        return [at + " readable " + answer.GetProperty("readable"), .. Said(at, answer, "description"), .. TypeOf(at, answer.GetProperty("type")), .. answer.GetProperty("fields").EnumerateArray().SelectMany(field => FactsOfPage(at, field, placed: false))];
+        string[] content = answer.GetProperty("readable").GetBoolean() ? [at + " content " + (answer.GetProperty("type").ValueKind != JsonValueKind.Null)] : [];
+        return [at + " readable " + answer.GetProperty("readable"), .. content, .. Said(at, answer, "description"), .. TypeOf(at, answer.GetProperty("type")), .. answer.GetProperty("fields").EnumerateArray().SelectMany(field => FactsOfPage(at, field, placed: false))];
     }
 
     private static IEnumerable<string> ResponseOfDocument(JsonElement response)

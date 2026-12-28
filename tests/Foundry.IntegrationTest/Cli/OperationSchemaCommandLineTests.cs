@@ -11,19 +11,19 @@ public sealed class OperationSchemaCommandLineTests
 {
     private const string Token = "jeton-de-karim";
     private const string RecetteSecret = "secret-de-recette";
-    private const string Answers = """[{"status":"200","readable":true,"type":null,"fields":[],"description":null},{"status":"4XX","readable":false,"type":null,"fields":[]}]""";
+    private const string Answers = """[{"status":"200","readable":true,"type":null,"fields":[],"description":null},{"status":"422","readable":true,"type":{"kind":null,"items":null,"format":null,"unit":null},"fields":[]},{"status":"4XX","readable":false,"type":null,"fields":[]}]""";
 
     private static readonly string[] Archive = ["call", "acme-payments", "payments.archive", "--schema"];
 
     [Fact]
-    public async Task A_response_without_content_and_one_Foundry_could_not_read_are_told_apart()
+    public async Task A_response_without_content_one_without_a_single_type_and_one_Foundry_could_not_read_are_told_apart()
     {
         using var foundry = new LocalAnswers(200, Page());
 
         var document = await DescribedAsync(foundry, 0, Archive);
 
-        Assert.Equal("""[{"status":"200","readable":true,"fields":[]}]""", document.GetProperty("outputs").GetRawText());
-        Assert.Equal("""[{"status":"4XX","readable":false,"fields":[]}]""", document.GetProperty("errors").GetRawText());
+        Assert.Equal("""[{"status":"200","readable":true,"fields":[],"content":false}]""", document.GetProperty("outputs").GetRawText());
+        Assert.Equal("""[{"status":"422","readable":true,"fields":[],"content":true},{"status":"4XX","readable":false,"fields":[]}]""", document.GetProperty("errors").GetRawText());
         Assert.Equal("GET /api/portal/apis/acme-payments/operations/payments.archive", Assert.Single(foundry.Requests).Line);
     }
 
@@ -64,6 +64,22 @@ public sealed class OperationSchemaCommandLineTests
         Assert.Equal("foundry call acme-payments payments.archive {paymentId} -- [--schema {schema}] --at {at} [--billing.city {billing.city}]", document.GetProperty("usage").GetString());
         Assert.Equal(["{paymentId}", "--schema", "--at", "--at", null, "--billing.city", null],
             document.GetProperty("inputs").EnumerateArray().Select(input => input.TryGetProperty("argument", out var argument) ? argument.GetString() : null));
+    }
+
+    // Pasted in a shell, a name such as $filter stays itself; an array of plain values is typed once per item, one of objects once.
+    [Fact]
+    public async Task The_usage_quotes_a_name_for_the_shell_and_repeats_an_array_of_plain_values()
+    {
+        using var foundry = new LocalAnswers(200, Page(
+            Field("query", "$filter", required: true), Field("body", "tags", required: true, kind: "array", items: "string"),
+            Field("body", "codes", required: false, kind: "array", items: "integer"), Field("body", "lines", required: true, kind: "array", items: "object")));
+
+        var document = await DescribedAsync(foundry, 0, Archive);
+
+        Assert.Equal(
+            "foundry call acme-payments payments.archive {paymentId} '--$filter' {$filter} --tags {tags} [--tags {tags}]... [--codes {codes}]... --lines {lines}",
+            document.GetProperty("usage").GetString());
+        Assert.Equal("--$filter", document.GetProperty("inputs")[0].GetProperty("argument").GetString());
     }
 
     [Fact]
@@ -141,6 +157,6 @@ public sealed class OperationSchemaCommandLineTests
     private static string Page(params string[] fields) =>
         $$$"""{"version":"2.3.0","owner":{"kind":"team","teams":["payments-team"]},"mockUrl":"http://mock.invalid/rest/acme-payments/2.3.0","operation":{"operation":"payments.archive","key":"POST /payments/{paymentId}/archive","responses":["200","4XX"],"answers":{{{Answers}}},"fields":[{{{string.Join(',', fields)}}}]}}""";
 
-    private static string Field(string place, string name, bool required, string kind = "string") =>
-        $$$"""{"place":"{{{place}}}","name":"{{{name}}}","required":{{{(required ? "true" : "false")}}},"type":{"kind":"{{{kind}}}","items":null,"format":null,"unit":null},"rules":{"values":[]}}""";
+    private static string Field(string place, string name, bool required, string kind = "string", string? items = null) =>
+        $$$"""{"place":"{{{place}}}","name":"{{{name}}}","required":{{{(required ? "true" : "false")}}},"type":{"kind":"{{{kind}}}","items":{{{(items is null ? "null" : $"\"{items}\"")}}},"format":null,"unit":null},"rules":{"values":[]}}""";
 }

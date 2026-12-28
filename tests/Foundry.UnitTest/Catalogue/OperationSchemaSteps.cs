@@ -63,7 +63,7 @@ public sealed class OperationSchemaSteps
     [Then("^il lit ces entrées, dans l'ordre du contrat :$")]
     public void TheInputs(Table expected) => Assert.Equal(
         expected.Rows.Select(row => string.Join(" | ", row["place"], row["champ"], row["argument"], row["type"], row["requis"], row["règle"], row["texte"])),
-        Described.Inputs.Select(input => string.Join(" | ", input.Field.Place, input.Field.Name, input.Typed ? "oui" : "non", input.Field.Type.Kind, input.Field.Required ? "oui" : "non", Rule(input.Field.Rules), input.Field.Meaning?.Description)));
+        Described.Inputs.Select(input => string.Join(" | ", input.Field.Place, input.Field.Name, Typed(input), input.Field.Type.Kind, input.Field.Required ? "oui" : "non", Rule(input.Field.Rules), input.Field.Meaning?.Description)));
 
     [Then("^il lit les sorties « (.+) »$")]
     public void TheOutputs(string outputs) => Assert.Equal(outputs, Told(Described.Outputs));
@@ -91,6 +91,9 @@ public sealed class OperationSchemaSteps
 
     [Then(@"^sa demande est refusée : « (\S+) » n'a pas de propriétaire$")]
     public void TheApiHasNoOwner(string api) => Assert.Equal(api, Assert.IsType<ApiWithoutOwnerException>(refusal).Api.Value);
+
+    private string Typed(DescribedInputViewModel input) =>
+        Described.Repeated.Any(argument => argument.Spot.Name == input.Field.Name) ? "par élément" : input.Typed ? "oui" : "non";
 
     private static string Told(IReadOnlyList<OperationAnswerViewModel>? answers) =>
         string.Join(", ", answers!.Select(answer => $"{answer.Status} ({string.Join(", ", answer.Fields.Select(field => field.Name))})"));

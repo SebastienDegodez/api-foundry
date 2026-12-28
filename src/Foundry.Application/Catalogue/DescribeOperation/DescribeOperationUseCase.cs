@@ -27,6 +27,7 @@ public sealed class DescribeOperationUseCase(IOperationDescriptionsGateway opera
             Callable = served.Signature.IsCallable(),
             Writes = served.Signature.Name.Writes(),
             Arguments = arguments,
+            Repeated = [.. arguments.Where(served.Signature.IsRepeated)],
             Notices = [.. NoticesOf(served)],
         };
     }

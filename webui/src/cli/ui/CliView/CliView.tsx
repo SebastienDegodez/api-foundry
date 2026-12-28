@@ -43,6 +43,7 @@ export const CliView = ({ viewModel: vm }: CliViewProps) => {
               </>
             ) : null}
           </section>
+          <p className="copied" role="status">{vm.copied === 'call' ? label('ui.cli.copied') : ''}</p>
           {vm.schema ? (
             <section className="schema" aria-labelledby="cli-schema">
               <h3 id="cli-schema">{label('ui.cli.schema')}</h3>
@@ -53,9 +54,9 @@ export const CliView = ({ viewModel: vm }: CliViewProps) => {
                   <button type="button" className="secondary small" onClick={vm.copySchema}>{label('ui.cli.schema.copy')}</button>
                 </header>
               </div>
+              <p className="copied" role="status">{vm.copied === 'schema' ? label('ui.cli.schema.copied') : ''}</p>
             </section>
           ) : null}
-          <p className="copied" role="status">{vm.copied ? label(vm.copied === 'schema' ? 'ui.cli.schema.copied' : 'ui.cli.copied') : ''}</p>
         </div>
         <aside aria-label={label('ui.cli.about')}>
           <CliFacts id="cli-brings" title={label('ui.cli.brings')} facts={vm.benefits} />

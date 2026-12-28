@@ -33,7 +33,7 @@ Rules:
 - **The operation has the name of the contract**, its `operationId`, the one `foundry client generate --ops` takes. An operation the contract in force does not name, or that has no `operationId`, is refused by one message that names it.
 - **What the catalogue serves is what can be called.** Every API a team owns, whatever the teams of the person; an API without owner is refused until a team owns it; an API the person may not read is one that does not exist. Without the catalogue, the call is refused: nothing is kept on the machine. Without an operation, nothing is called and [the operations of the API are listed](../api-discovery/README.md).
 - **The rules are the contract's.** Required fields, kinds, listed values and bounds come from the contract, and a refusal names the field and what the contract expects. The other rules (length, pattern) are left to the mock.
-- **Where a field goes.** The path takes the values in order; the query, the headers and the body take named fields, a member of an object by its path (`--billing.city`), an array of plain values once per item, an array of objects as JSON. After `--`, every argument is the contract's, even one named as an option of Foundry. The body is sent as JSON; a body that is an array is not supported, nor a property whose name holds a dot, read as a path. A cookie or a header of the connection (`Host`…), required or given, is refused: no request carries it. `--version` after the operation is refused rather than answered: after an operation, `0` always says that the mock answered. `--json` before `--` is the option of Foundry, so a field of the contract named `json` goes after `--`, as do those named `target`, `allow-write` and `schema`.
+- **Where a field goes.** The path takes the values in order; the query, the headers and the body take named fields, a member of an object by its path (`--billing.city`), an array of plain values once per item, an array of objects as JSON. After `--`, every argument is the contract's, even one named as an option of Foundry. The body is sent as JSON; a body that is an array is not supported, nor a property whose name holds a dot, read as a path. A cookie or a header of the connection (`Host`…), required or given, is refused: no request carries it. `--version` after the operation is refused rather than answered: after an operation, `0` always says that the mock answered, or with `--schema` that the operation is described. `--json` before `--` is the option of Foundry, so a field of the contract named `json` goes after `--`, as do those named `target`, `allow-write` and `schema`.
 - **Writing is free on the mock**, with or without `--allow-write`, which changes nothing there.
 
 ## Call an operation on the recette of its API
@@ -123,7 +123,7 @@ Context: Catalogue. Trigger: a person, or their agent, runs `foundry call acme-p
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `DescribeOperation` | `ApiName`, `OperationId` |
-| Reads | Gateway | `IOperationDescriptionsGateway`: the page of the operation, asked of the Foundry instance with the person's identity (`GET /api/portal/apis/{name}/operations/{operation}`) | `ServedDescription`: the version in force, `CataloguedApi`, the signature, the fields with their type, rules and texts, the responses |
+| Reads | Gateway | `IOperationDescriptionsGateway`: the page of the operation, asked of the Foundry instance with the person's identity (`GET /api/portal/apis/{name}/operations/{operation}`) | `ServedDescription`: the version in force, `CallableApi`, the signature, the fields with their type, rules and texts, the responses |
 | Decides | Value object | `DeclaredStatuses.OfSuccess`, `OfErrors` | the responses of a success (under 400, or `default` when the contract declares no other), those of an error (`4XX`, `5XX`, `default`) |
 | Outcome | View model | `DescribedOperationViewModel` | the inputs, the outputs, the errors, whether it writes, what Foundry does not know |
 
@@ -134,6 +134,8 @@ Rules:
 - **Always JSON.** With or without `--json`: a script or an agent reads it. A person reads the page of the portal.
 - **Refused as a call is**: an unknown operation or API, an API without owner, an instance that does not answer, with the same messages and exit codes. An operation no call takes (a required cookie) is described, with `usage` at `null`.
 - **What Foundry does not know is said.** When the last pass kept nothing of the responses, or the instance is older, `outputs` and `errors` are `null`, never an empty list, and `notices` says why. An empty `errors` means that the contract declares none.
+- **What the page does not give is not described.** The page has no field for a body that is not an object, nor for the parts of a `oneOf` or an `anyOf`: the document then has none either, and does not say so for the request. For a response, `content` tells a body without a single type from no body.
+- **The usage can be typed.** Names are quoted for a shell; an array of plain values is typed once per item (`--tags {tags} [--tags {tags}]...`).
 - **The texts of the contract are data.** They stay in `description`, apart from the rules Foundry reads (`minimum`, `values`…), so that a rule only written as a text is not taken for a bound.
 
 Its schema is published in [`schemas/operation-schema.v1.json`](../../../../schemas/operation-schema.v1.json). The keys below are there at each description, `null` when they have nothing to say; inside a field or a response, what the contract does not say is left out. The version follows the rule of the document of a call.
@@ -147,7 +149,7 @@ Its schema is published in [`schemas/operation-schema.v1.json`](../../../../sche
 | `usage` | how a call is typed: the values of the path between braces, an optional field between brackets |
 | `writeOption` | `--allow-write` when the operation writes, `null` for a reading |
 | `inputs` | each field: `name`, `place`, `required`, `argument` (how it is typed), its type, its rules, its texts |
-| `outputs`, `errors` | each response: `status` as the contract writes it, `readable`, its type and its fields |
+| `outputs`, `errors` | each response: `status` as the contract writes it, `readable`, `content` (whether it carries one), its type and its fields |
 | `notices` | what Foundry does not know, each a `reason` and a `message` |
 | `refusal` | `reason` and `message` when nothing is described |
 

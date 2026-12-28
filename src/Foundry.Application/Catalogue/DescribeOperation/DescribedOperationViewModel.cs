@@ -26,6 +26,9 @@ public sealed record DescribedOperationViewModel(
     /// <summary>The arguments of a call, in the order a person types them.</summary>
     public IReadOnlyList<OperationArgument> Arguments { get; init; } = [];
 
+    /// <summary>Those of <see cref="Arguments"/> a person types once per item.</summary>
+    public IReadOnlyList<OperationArgument> Repeated { get; init; } = [];
+
     /// <summary>What Foundry does not know of the operation, in this order; empty when it knows all the contract says.</summary>
     public IReadOnlyList<DescriptionNotice> Notices { get; init; } = [];
 }

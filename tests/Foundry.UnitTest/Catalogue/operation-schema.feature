@@ -41,11 +41,13 @@ Feature: L'agent de Karim lit ce qu'une opération prend et rend avant de l'appe
                       amount: {type: integer, minimum: 1, maximum: 99999999, description: Pas plus que le reste à rembourser}
                       currency: {type: string, enum: [EUR, GBP]}
                       reason: {type: string, enum: [CUSTOMER_REQUEST, DUPLICATE, FRAUD]}
+                      tags: {type: array, items: {type: string}}
                       lines: {type: array, items: {type: object, properties: {sku: {type: string}}}}
             responses:
               '201': {description: Le remboursement, content: {application/json: {schema: {type: object, required: [refundId], properties: {refundId: {type: string}, status: {type: string}}}}}}
               '404': {description: Paiement inconnu}
               '422': {description: Refusé, content: {application/json: {schema: {type: object, properties: {code: {type: string, enum: [AMOUNT_EXCEEDS_PAYMENT]}}}}}}
+              '503': {description: Service arrêté}
               default: {description: Panne}
       """
 
@@ -54,15 +56,16 @@ Feature: L'agent de Karim lit ce qu'une opération prend et rend avant de l'appe
     When l'agent de Karim demande la description de « refunds.create » d'« acme-payments »
     Then il lit l'opération « POST /payments/{paymentId}/refunds » de la version 2.3.0, « Rembourse tout ou partie d'un paiement », qui écrit
     And il lit ces entrées, dans l'ordre du contrat :
-      | place | champ       | argument | type    | requis | règle                                 | texte                             |
-      | path  | paymentId   | oui      | string  | oui    |                                       |                                   |
-      | body  | amount      | oui      | integer | oui    | de 1 à 99999999                       | Pas plus que le reste à rembourser |
-      | body  | currency    | oui      | string  | oui    | EUR, GBP                              |                                   |
-      | body  | reason      | oui      | string  | non    | CUSTOMER_REQUEST, DUPLICATE, FRAUD    |                                   |
-      | body  | lines       | oui      | array   | non    |                                       |                                   |
-      | body  | lines[].sku | non      | string  | non    |                                       |                                   |
+      | place | champ       | argument    | type    | requis | règle                              | texte                              |
+      | path  | paymentId   | oui         | string  | oui    |                                    |                                    |
+      | body  | amount      | oui         | integer | oui    | de 1 à 99999999                    | Pas plus que le reste à rembourser |
+      | body  | currency    | oui         | string  | oui    | EUR, GBP                           |                                    |
+      | body  | reason      | oui         | string  | non    | CUSTOMER_REQUEST, DUPLICATE, FRAUD |                                    |
+      | body  | tags        | par élément | array   | non    |                                    |                                    |
+      | body  | lines       | oui         | array   | non    |                                    |                                    |
+      | body  | lines[].sku | non         | string  | non    |                                    |                                    |
     And il lit les sorties « 201 (refundId, status) »
-    And il lit les erreurs « 404 (), 422 (code), default () »
+    And il lit les erreurs « 404 (), 422 (code), 503 (), default () »
 
   @AC-03 @edge-case
   Scenario: S2_Une opération sans erreur déclarée a une liste d'erreurs vide

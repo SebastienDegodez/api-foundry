@@ -28,8 +28,8 @@ public sealed class OperationSchemaTests
             {"name":"amount","required":true,"place":"body","argument":"--amount","type":"integer","format":"int64","unit":"centimes","minimum":{"value":"1","exclusive":false},"maximum":{"value":"99999999","exclusive":false}},
             {"name":"currency","required":true,"place":"body","argument":"--currency","type":"string"},
             {"name":"reason","required":true,"place":"body","argument":"--reason","type":"string","values":["CUSTOMER_REQUEST","DUPLICATE","FRAUD"]}],
-            "outputs":[{"status":"201","readable":true,"fields":[{"name":"refundId","required":true,"type":"string"},{"name":"status","required":true,"type":"string","values":["ACCEPTED","REFUSED","CANCELLED"]}],"description":"The refund","type":"object"}],
-            "errors":[{"status":"422","readable":true,"fields":[{"name":"code","required":true,"type":"string","values":["AMOUNT_EXCEEDS_PAYMENT"]},{"name":"message","required":true,"type":"string"}],"description":"The refund is refused","type":"object"}],
+            "outputs":[{"status":"201","readable":true,"fields":[{"name":"refundId","required":true,"type":"string"},{"name":"status","required":true,"type":"string","values":["ACCEPTED","REFUSED","CANCELLED"]}],"content":true,"description":"The refund","type":"object"}],
+            "errors":[{"status":"422","readable":true,"fields":[{"name":"code","required":true,"type":"string","values":["AMOUNT_EXCEEDS_PAYMENT"]},{"name":"message","required":true,"type":"string"}],"content":true,"description":"The refund is refused","type":"object"}],
             "notices":null,"refusal":null}
 
             """.ReplaceLineEndings(string.Empty) + "\n", run.Output);
@@ -47,6 +47,7 @@ public sealed class OperationSchemaTests
         await host.SeedAsync("2.4.0", contract => contract
             .Replace("DUPLICATE, FRAUD]", "DUPLICATE, FRAUD, PARTIAL_SHIPMENT]", StringComparison.Ordinal)
             .Replace("          enum: [CARD, SEPA_DEBIT]", "          enum: [CARD, SEPA_DEBIT]\n          description: How the customer pays\n          default: CARD\n          deprecated: true", StringComparison.Ordinal)
+            .Replace("    NotFound:\n      description: Nothing of this identifier\n      content:\n        application/json:\n          schema:\n            $ref: '#/components/schemas/Error'", "    NotFound:\n      description: Nothing of this identifier\n      content:\n        application/json:\n          schema:\n            oneOf: [{$ref: '#/components/schemas/Error'}, {$ref: '#/components/schemas/RefundRefusal'}]", StringComparison.Ordinal)
             .Replace("        label:\n          type: string", "        label:\n          type: string\n          minLength: 1\n          maxLength: 40\n          pattern: '^[A-Z]'\n          example: Main\n        tags:\n          type: array\n          minItems: 1\n          maxItems: 3\n          items: {type: string}", StringComparison.Ordinal), TestContext.Current.CancellationToken);
 
         foreach (var operation in await OperationsAsync(client, host))
@@ -56,6 +57,11 @@ public sealed class OperationSchemaTests
             if (operation == "refunds.create")
             {
                 Assert.Contains("PARTIAL_SHIPMENT", command.GetRawText(), StringComparison.Ordinal);
+            }
+            if (operation == "refunds.get")
+            {
+                var unknown = command.GetProperty("errors")[0];
+                Assert.True(unknown.GetProperty("content").GetBoolean() && !unknown.TryGetProperty("type", out _));
             }
             if (operation == "payments.capture")
             {

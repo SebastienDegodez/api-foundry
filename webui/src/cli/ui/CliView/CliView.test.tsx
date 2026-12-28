@@ -63,7 +63,7 @@ describe('CliView', () => {
     expect(schema.getByText('foundry call acme-payments refunds.create --schema')).toBeTruthy();
     fireEvent.click(schema.getByRole('button', { name: '[ui.cli.schema.copy]' }));
     expect(vm.copySchema).toHaveBeenCalledOnce();
-    expect(screen.getByRole('status').textContent).toBe('[ui.cli.schema.copied]');
+    expect(schema.getByRole('status').textContent).toBe('[ui.cli.schema.copied]');
 
     rerender(<CliView viewModel={viewModel({ schema: null })} />);
     expect(screen.queryByRole('region', { name: '[ui.cli.schema]' })).toBeNull();
@@ -81,7 +81,7 @@ describe('CliView', () => {
 
   it('says the command is copied; says it is loading or has no example, without anything to copy', () => {
     const { rerender } = render(<CliView viewModel={viewModel({ copied: 'call' })} />);
-    expect(screen.getByRole('status').textContent).toBe('[ui.cli.copied]');
+    expect(screen.getAllByRole('status').map(status => status.textContent)).toEqual(['[ui.cli.copied]', '']);
 
     rerender(<CliView viewModel={viewModel({ call: 'loading', chosenOperation: null })} />);
     expect(within(terminal('[ui.cli.terminal]')).getByText('[ui.cli.loading]')).toBeTruthy();

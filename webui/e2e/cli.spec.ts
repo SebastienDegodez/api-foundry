@@ -88,12 +88,12 @@ test.describe('the page of the command line', () => {
       await expect(terminal.getByText(ANSWER, { exact: true })).toBeVisible();
 
       await terminal.getByRole('button', { name: 'Copy the command' }).click();
-      await expect(cli.getByRole('status')).toHaveText('Command copied');
+      await expect(cli.getByRole('status').first()).toHaveText('Command copied');
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(COMMAND);
       const schema = cli.getByRole('region', { name: 'Describe the operation' });
       await expect(schema.getByText(SCHEMA, { exact: true })).toBeVisible();
       await schema.getByRole('button', { name: 'Copy the --schema command' }).click();
-      await expect(cli.getByRole('status')).toHaveText('--schema command copied');
+      await expect(schema.getByRole('status')).toHaveText('--schema command copied');
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(SCHEMA);
       const output = cli.getByRole('region', { name: 'Read the answer' });
       await expect(output.getByRole('term')).toHaveText(['By default', '--json']);

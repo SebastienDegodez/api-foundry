@@ -150,10 +150,13 @@ internal sealed record FieldReport(string Name, bool Required)
 
 /// <summary>
 /// A response the contract declares: its status as written (<c>422</c>, <c>4XX</c>, <c>default</c>), whether Foundry could read its content,
-/// the type of that content, left out when it is declared without any, and its fields, those of one item when it is a list.
+/// whether it declares a content, the type of that content, left out when the contract gives none, and its fields, those of one item when it is a list.
 /// </summary>
 internal sealed record ResponseReport(string Status, bool Readable, IReadOnlyList<FieldReport> Fields)
 {
+    /// <summary>Whether the response carries a content, whatever the contract says of its type; left out when Foundry could not read it.</summary>
+    public bool? Content { get; init; }
+
     public string? Description { get; init; }
 
     public string? Type { get; init; }
@@ -167,6 +170,7 @@ internal sealed record ResponseReport(string Status, bool Readable, IReadOnlyLis
 
     public static ResponseReport Of(OperationAnswerViewModel answer) => new(answer.Status, answer.Readable, [.. answer.Fields.Select(FieldReport.Of)])
     {
+        Content = answer.Readable ? answer.Type is not null : null,
         Description = answer.Description,
         Type = answer.Type?.Kind,
         Items = answer.Type?.Items,
