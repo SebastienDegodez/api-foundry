@@ -254,6 +254,39 @@ public sealed class OpenApiContractReaderTests
         Assert.Equal("string", content.Body.Schema!.Type.Name);
     }
 
+    [Theory]
+    [InlineData("servers: [{url: https://a.test}]")]
+    [InlineData("servers: [url: https://a.test]")]
+    [InlineData("servers: [{description: main, url: /v1?tenant=a}]")]
+    [InlineData("x-links: {home: {docs: [https://a.test/docs]}}")]
+    [InlineData("x-hours: {open:day: 08:30:00}")]
+    public async Task AContractIsReadWhenATextWrittenInlineWithoutQuotesHoldsAColonOrAQuestionMark(string inline)
+    {
+        var contract = await reader.ReadAsync(
+            Contracts.Inline($"openapi: 3.0.3\ninfo: {{title: a, version: \"1\"}}\n{inline}\npaths:\n  /a:\n    get: {{responses: {{\"200\": {{description: ok}}}}}}\n"),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(["GET /a"], contract.OperationKeys().Select(key => key.Value));
+    }
+
+    [Fact]
+    public async Task AnExampleWrittenInlineWithoutQuotesKeepsItsText()
+    {
+        var contract = await reader.ReadAsync(Contracts.Of("3.0.3", """
+              /a:
+                get:
+                  parameters:
+                    - {name: callback, in: query, schema: {type: string}, example: https://a.test/back?step=2}
+                    - {name: size, in: query, schema: {type: integer}, example: 12}
+                  responses: {"200": {description: ok}}
+            """), TestContext.Current.CancellationToken);
+
+        var parameters = contract.Operation(new OperationKey("GET /a"))!.Specification.Request.Parameters;
+
+        Assert.Equal(new ExampleValue("\"https://a.test/back?step=2\""), parameters.Schema("callback")!.Declared.Example);
+        Assert.Equal(new ExampleValue("12"), parameters.Schema("size")!.Declared.Example);
+    }
+
     [Fact]
     public async Task AReferenceWrittenInExampleDataIsDataNotARefusal()
     {

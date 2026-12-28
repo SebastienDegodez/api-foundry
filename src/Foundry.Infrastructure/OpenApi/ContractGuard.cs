@@ -14,7 +14,8 @@ namespace Foundry.Infrastructure.OpenApi;
 /// nodes, aliases), refuses a text that is not one OpenAPI 3.x document, refuses every reference that leaves the document
 /// (a <c>$ref</c>, a discriminator mapping, a link's <c>operationRef</c>, an example's <c>externalValue</c>), and hands back
 /// the document as plain YAML with its aliases and merge keys expanded, and its objects open by
-/// <c>additionalProperties: true</c> spelled so the reader tells them apart (<see cref="OpenObjects"/>). Every refusal is a
+/// <c>additionalProperties: true</c> spelled so the reader tells them apart (<see cref="OpenObjects"/>), and an unquoted text
+/// the reader cannot read between braces or brackets quoted. Every refusal is a
 /// <see cref="ContractNotSupportedException"/>. Nothing here touches the file system or the network, and the OpenAPI reader
 /// that reads the result is configured to resolve nothing outside it either: two barriers, each enough on its own.
 /// </summary>
@@ -54,11 +55,11 @@ internal static partial class ContractGuard
 
     private static string Guard(string text)
     {
-        var (plain, repeats) = Plain(text, IsOpenApi3);
+        var (plain, rewritten) = Plain(text, IsOpenApi3);
         Scan(plain, Role.Keywords, false);
         RefusePointerChains(plain);
         var spelled = OpenObjects.Spelled(plain);
-        return repeats || spelled ? Written(plain) : text;
+        return rewritten || spelled ? Written(plain) : text;
     }
 
     /// <summary>
@@ -69,9 +70,9 @@ internal static partial class ContractGuard
     {
         try
         {
-            var (plain, repeats) = Plain(text, IsAsyncApi);
+            var (plain, rewritten) = Plain(text, IsAsyncApi);
             RefusePointerChains(plain);
-            return repeats ? Written(plain) : text;
+            return rewritten ? Written(plain) : text;
         }
         catch (Exception unreadable) when (unreadable is RefusedException or YamlException or ArgumentException or InvalidOperationException or InvalidCastException)
         {
@@ -80,10 +81,11 @@ internal static partial class ContractGuard
     }
 
     /// <summary>
-    /// The root of the one document of the text, its aliases and merge keys expanded, and whether it held any. A text that
-    /// names no anchor, alias or merge key is already plain YAML: its tree is given as it is, without a copy.
+    /// The root of the one document of the text, its aliases and merge keys expanded, and whether the text has to be written
+    /// again from it: it held some, or an unquoted text only a YAML 1.2 reader reads. A text that names no anchor, alias or
+    /// merge key gives its tree as it is, without a copy.
     /// </summary>
-    private static (YamlMappingNode Root, bool Repeats) Plain(string text, Predicate<YamlMappingNode> isExpected)
+    private static (YamlMappingNode Root, bool Rewritten) Plain(string text, Predicate<YamlMappingNode> isExpected)
     {
         if (text.Length > ReadingLimits.Characters)
         {
@@ -100,7 +102,7 @@ internal static partial class ContractGuard
             throw new RefusedException();
         }
 
-        return (measured.Repeats ? (YamlMappingNode)Expanded(root, new Budget(), 0) : root, measured.Repeats);
+        return (measured.Repeats ? (YamlMappingNode)Expanded(root, new Budget(), 0) : root, measured.Repeats || measured.QuotesNeeded);
     }
 
     private static string Written(YamlMappingNode plain)
@@ -169,9 +171,16 @@ internal static partial class ContractGuard
         private int events;
         private int documents;
         private int nodes;
+        private int flowDepth;
 
         /// <summary>Whether the text names an anchor or an alias, or holds a merge key: what has to be expanded before the OpenAPI reader sees it.</summary>
         internal bool Repeats { get; private set; }
+
+        /// <summary>
+        /// Whether an unquoted text between braces or brackets holds a <c>:</c> or a <c>?</c> (<c>{url: https://a.test}</c>): valid
+        /// in YAML 1.2, refused by the parser of the OpenAPI reader. Written again, the text is quoted.
+        /// </summary>
+        internal bool QuotesNeeded { get; private set; }
 
         public ParsingEvent? Current => inner.Current;
 
@@ -189,6 +198,14 @@ internal static partial class ContractGuard
                 MappingEnd or SequenceEnd => -1,
                 _ => 0,
             };
+            flowDepth += inner.Current switch
+            {
+                MappingStart { Style: MappingStyle.Flow } or SequenceStart { Style: SequenceStyle.Flow } => 1,
+                MappingStart or SequenceStart when flowDepth > 0 => 1,
+                MappingEnd or SequenceEnd when flowDepth > 0 => -1,
+                _ => 0,
+            };
+            QuotesNeeded |= flowDepth > 0 && inner.Current is Scalar { Style: ScalarStyle.Plain } text && text.Value.AsSpan().ContainsAny(':', '?');
             documents += inner.Current is DocumentStart ? 1 : 0;
             Repeats |= inner.Current switch
             {
