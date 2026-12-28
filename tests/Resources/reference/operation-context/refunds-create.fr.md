@@ -71,7 +71,7 @@ Champ : amount
 Type : entier en centimes
 Règle : requis · de 1 à 99 999 999
 Description : Montant à rembourser.
-Jamais plus que le paiement.
+  Jamais plus que le paiement.
 Vu dans le trafic : 1 284 sur 1 284 appels
 ```
 

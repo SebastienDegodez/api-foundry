@@ -35,6 +35,9 @@ public sealed class PartnerMasks : IEnumerable<PartnerMask>
     /// <summary>Whether one of them, all about one operation, covers this field of it.</summary>
     public bool Cover(FieldSpot field) => masks.Any(mask => mask.Part.Covers(field));
 
+    /// <summary>Whether one of them, all about one operation, covers a field this one holds: a value given for the whole of it would show what is hidden.</summary>
+    public bool CoverWithin(FieldSpot field) => masks.Any(mask => mask.Part is MaskedField { Field: var spot } && field.Holds(spot));
+
     /// <summary>Whether one of them, all about one operation, hides a part of its requests.</summary>
     public bool HideInRequests() => masks.Any(mask => mask.Part is MaskedField { Field: var spot } && MaskableField.StatusOf(spot.Place) is null);
 

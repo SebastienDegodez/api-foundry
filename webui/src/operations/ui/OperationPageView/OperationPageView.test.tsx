@@ -122,6 +122,13 @@ describe('OperationPageView', () => {
 
   // EP-002-S01 (FR-206, AC-01, AC-maquette): in the right column, under the card of the API and the mock, the dark card
   // « Pour votre agent IA » says what it copies, then its button copies the context of the operation chosen, and says so.
+  it('says that the next pass reads what the contract says of the fields, as long as they wait for it', () => {
+    const { queryByText, rerender } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: { ...refunds, awaitsMeanings: true } })} />);
+    expect(queryByText('[ui.operations.meaning.unknown]')).not.toBeNull();
+    rerender(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds })} />);
+    expect(queryByText('[ui.operations.meaning.unknown]')).toBeNull();
+  });
+
   it('offers, in the card for an agent under the mock, to copy the context of the operation chosen, and says once it is copied', () => {
     const copyContext = vi.fn();
     const { container, rerender } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds, copyContext })} />);

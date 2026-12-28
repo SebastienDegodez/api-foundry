@@ -120,6 +120,8 @@ Rules:
   fields, and but a description that would name one. The « public » view holds none of them.
 - **The rules of a field.** The values, the pattern, the format or the unit of a field a partner reads, of the request or of a
   response, are left out whole when one of them names what is masked, as they are from the mock.
+- **What the contract says of a field.** Its description, its default value and its example are each left out when they name what
+  is masked. A field that holds a masked one shows neither its default value nor its example: they may give the value of the masked field.
 - **Nothing of a payload.** No payload of an example is written in a view for the partners. A story that shows one to a partner removes
   each masked member from it, and does not show an example it cannot read.
 - **The « public » view too (A5.2).** A person of a partner company who is not signed in reads it as anyone does.

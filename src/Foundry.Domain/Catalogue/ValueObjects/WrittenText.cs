@@ -1,16 +1,28 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
 namespace Foundry.Domain.Catalogue;
 
 /// <summary>
 /// A text of a contract as one looks for a name in it (FR-602): its words and its paths, whatever escapes them, an address
-/// (<c>%7Bid%7D</c>), HTML (<c>&amp;#46;</c>) or Markdown (<c>internal\_note</c>).
+/// (<c>%7Bid%7D</c>), HTML (<c>&amp;#46;</c>), Markdown (<c>internal\_note</c>) or JSON (<c>\nnote</c>).
 /// </summary>
-internal sealed record WrittenText(WrittenWords Words, WrittenPaths Paths)
+internal sealed partial record WrittenText(WrittenWords Words, WrittenPaths Paths)
 {
     internal static WrittenText Of(string text)
     {
-        var plain = HtmlEntities.Decoded(Uri.UnescapeDataString(text));
+        var plain = WithJsonRead(HtmlEntities.Decoded(Uri.UnescapeDataString(text)));
         return new(WrittenWords.Of(plain), WrittenPaths.Of(plain));
     }
+
+    [GeneratedRegex(@"\\(?:u(?<code>[0-9a-fA-F]{4})|[bfnrt])")]
+    private static partial Regex JsonEscape { get; }
+
+    /// <summary>The text, then the same as JSON reads it when it escapes a character: which of the two it is, nothing says.</summary>
+    private static string WithJsonRead(string text) => JsonEscape.IsMatch(text) ? text + "\n" + JsonEscape.Replace(text, Unescaped) : text;
+
+    private static string Unescaped(Match escape) =>
+        escape.Groups["code"] is { Success: true, Value: var code } ? ((char)int.Parse(code, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture)).ToString() : " ";
 }
 
 /// <summary>

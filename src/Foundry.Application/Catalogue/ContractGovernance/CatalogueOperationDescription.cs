@@ -177,6 +177,9 @@ public sealed record CatalogueFieldMeaning
     /// <summary>Its texts, those that may name what may not be read.</summary>
     internal IEnumerable<string?> Texts() => [Description, Default, Example];
 
+    /// <summary>The same without its default value nor its example.</summary>
+    internal CatalogueFieldMeaning WithoutValues() => this with { Default = null, Example = null };
+
     /// <summary>The same without the texts <paramref name="hidden"/> tells; none once nothing is left to say.</summary>
     internal CatalogueFieldMeaning? Without(Predicate<string> hidden)
     {

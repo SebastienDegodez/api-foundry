@@ -16,6 +16,7 @@ Feature: Karim lit ce que le contrat dit de chaque champ, pour remplir la requê
             operationId: refunds.create
             parameters:
               - {name: trace, in: header, description: Suivi du parcours, example: abc-1, schema: {type: string, description: Un texte, default: aucun, example: xyz}}
+              - {$ref: '#/components/parameters/Size', description: Remboursements par page}
               - {name: page, in: query, deprecated: false, examples: {vide: {}, deux: {$ref: '#/components/examples/Deux'}}, schema: {type: integer, deprecated: true, description: Numéro de page}}
             requestBody:
               content:
@@ -33,6 +34,9 @@ Feature: Karim lit ce que le contrat dit de chaque champ, pour remplir la requê
                       tags: {type: array, items: {type: string}, default: [], example: [vip, 12, '12', true, ~]}
                       place: {type: object, example: {ville: Orléans, "n°": 1.50}}
                       motif: {type: string, default: '', example: ' ', description: '  '}
+                      fees: {type: object, default: {ref: fr-0}, example: {ref: fr-1, cost: 12}, description: Frais, properties: {ref: {type: string}, cost: {type: integer}}}
+                      payment: {type: object, properties: {ref: {type: string}}}
+                      help: {type: object, example: {aide: "Voir\nriskScore"}}
                       until: {type: string, default: null, examples: ['2026-12-31', demain]}
             responses:
               '201':
@@ -44,8 +48,10 @@ Feature: Karim lit ce que le contrat dit de chaque champ, pour remplir la requê
                       properties:
                         id: {type: string, description: "Identifiant,\nstable", example: rf_1}
                         state: {type: string, default: pending, deprecated: true}
-                        seen: {type: string}
+                        seen: {type: string, example: "a\nsecret · chaîne · requis"}
       components:
+        parameters:
+          Size: {name: size, in: query, description: Une taille, example: 20, schema: {type: integer}}
         examples:
           Deux: {value: 2}
         schemas:
@@ -70,6 +76,7 @@ Feature: Karim lit ce que le contrat dit de chaque champ, pour remplir la requê
     Examples:
       | champ | description         | défaut | exemple                       |
       | trace | Suivi du parcours   | aucun  | abc-1                         |
+      | size  | Remboursements par page |     | 20                            |
       | page  | Numéro de page      |        | 2                             |
       | card  | Carte à rembourser  |        | 4970                          |
       | tags  |                     | []     | ["vip",12,"12",true,null]     |
@@ -132,7 +139,8 @@ Feature: Karim lit ce que le contrat dit de chaque champ, pour remplir la requê
         Identifiant,
         stable
       state · Abandonné · chaîne · facultatif · Par défaut : pending
-      seen · chaîne · facultatif
+      seen · chaîne · facultatif · Exemple du contrat : a
+        secret · chaîne · requis
       """
 
   @AC-05 @security
@@ -141,7 +149,14 @@ Feature: Karim lit ce que le contrat dit de chaque champ, pour remplir la requê
     When Léa, de Lumen Bank, ouvre la page de refunds.create
     Then elle lit « amount » sans rien de plus, et « currency » comme Karim
     And riskScore n'apparaît ni sur sa page ni dans son Markdown
-    And Inès lit que 1 texte est retiré
+    And Inès lit que 2 textes sont retirés
+
+  @AC-05 @security @edge
+  Scenario: S9_L'exemple d'un objet ne montre pas la valeur d'un champ masqué qu'il contient
+    Given Inès, de payments-team, masque « fees.ref » de la requête
+    When Léa, de Lumen Bank, ouvre la page de refunds.create
+    Then elle lit « payment.ref », et de « fees » la seule description « Frais »
+    And fr- n'apparaît ni sur sa page ni dans son Markdown
 
   @AC-03 @edge
   Scenario: S8_Un catalogue gardé avant dit que la prochaine passe lira ces textes

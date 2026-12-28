@@ -74,7 +74,7 @@ function shown(root: Element, reviewed: Reviewed[]): Context {
     const name = row.querySelector('code')?.textContent ?? '';
     return [line('ui.operations.field', [name, ...(place ? [place] : []), ...mark].join(label('ui.operations.separator'))),
       line('ui.operations.type', row.querySelector('.type')?.textContent ?? ''), line('ui.operations.rule', row.querySelector('.rule')?.textContent ?? ''),
-      ...description.flatMap(text => line('ui.operations.meaning.description', text).split('\n')), ...values,
+      ...description.flatMap(text => line('ui.operations.meaning.description', text).split('\n').map((written, index) => (index === 0 ? written : `  ${written}`))), ...values,
       ...[...row.querySelectorAll('.seen')].map(seen => line('ui.operations.traffic.column', seen.textContent ?? ''))];
   });
   const answers = [...operation.querySelectorAll('.answer-list > li')].map(answer => [
@@ -175,7 +175,7 @@ describe('the page of refunds.create and its context for an agent', () => {
     const page = await renderedPage();
     const diverging = reference('refunds-create.fr.md').replace('entier en centimes', 'entier');
     const rule = line('ui.operations.rule', `requis · de 1 à 99${label('ui.operations.number.group')}999${label('ui.operations.number.group')}999`);
-    const said = `${line('ui.operations.meaning.description', 'Montant à rembourser.')} | Jamais plus que le paiement.`;
+    const said = `${line('ui.operations.meaning.description', 'Montant à rembourser.')} |   Jamais plus que le paiement.`;
     const seen = line('ui.operations.traffic.column', `1${label('ui.operations.number.group')}284 sur 1${label('ui.operations.number.group')}284 appels`);
     expect(differences(page, contextOf(diverging))).toEqual([
       `on the page only: ${line('ui.operations.field', 'amount')} | ${line('ui.operations.type', 'entier en centimes')} | ${rule} | ${said} | ${seen}`,

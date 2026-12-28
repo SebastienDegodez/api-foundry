@@ -122,6 +122,13 @@ public sealed class ExplainedFieldsSteps : IDisposable
         Assert.Contains("Exemple du contrat : USD", LeasMarkdown(), StringComparison.Ordinal);
     }
 
+    [Then("^elle lit « (.+) », et de « (.+) » la seule description « (.+) »$")]
+    public void LeaReadsTheDescriptionAlone(string visible, string field, string description)
+    {
+        Assert.Single(leas.Fields, one => one.Name == visible);
+        Assert.Equal(new CatalogueFieldMeaning { Description = description }, Of(leas.Fields, field).Meaning);
+    }
+
     [Then("^(.+) n'apparaît ni sur sa page ni dans son Markdown$")]
     public void NothingOf(string masked)
     {
@@ -129,7 +136,7 @@ public sealed class ExplainedFieldsSteps : IDisposable
         Assert.DoesNotContain(masked, LeasMarkdown(), StringComparison.OrdinalIgnoreCase);
     }
 
-    [Then(@"^Inès lit que (\d+) texte est retiré$")]
+    [Then(@"^Inès lit que (\d+) textes sont retirés$")]
     public async Task InesReadsHowMany(int withheld) => Assert.Equal(withheld, (await new ReadPartnerOpeningsUseCase(
         sources, PartnerContentOf.Of(operations), companies, journal, SignedInUser.ManagerOf(Team.Value)).HandleAsync(new ReadPartnerOpeningsQuery(Payments.Name), Stop)).Withheld);
 

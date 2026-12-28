@@ -75,7 +75,7 @@ internal static partial class OperationContextWords
         Phrase[] row =
         [
             Line("ui.operations.field", name), Line("ui.operations.type", TypeText(field.Type)), Line("ui.operations.rule", RuleText(field)),
-            .. field.Meaning?.Description is { } description ? [Line("ui.operations.meaning.description", description)] : (Phrase[])[],
+            .. field.Meaning?.Description is { } description ? [Line("ui.operations.meaning.description", SetBack(description))] : (Phrase[])[],
             .. ValuesText(field),
         ];
         return traffic is { Observed: true } observed ? [.. row, Line("ui.operations.traffic.column", SeenText(field, observed))] : row;
@@ -97,16 +97,19 @@ internal static partial class OperationContextWords
     private static Phrase[] AnsweredField(CatalogueField field) =>
     [
         Phrase.Separated(Label("ui.operations.separator"), [field.Name, .. Deprecated(field), TypeText(field.Type), RuleText(field), .. ValuesText(field)]),
-        .. field.Meaning?.Description is { } description ? [Inset + description.ReplaceLineEndings("\n" + Inset)] : (Phrase[])[],
+        .. field.Meaning?.Description is { } description ? [Inset + SetBack(description)] : (Phrase[])[],
     ];
+
+    /// <summary>A text of the contract, its next lines set back so that none is read as another field or another rule.</summary>
+    private static string SetBack(string text) => text.ReplaceLineEndings("\n" + Inset);
 
     private static Phrase[] Deprecated(CatalogueField field) => field.Meaning is { Deprecated: true } ? [Label("ui.operations.meaning.deprecated")] : [];
 
     /// <summary>« Par défaut : EUR », « Exemple du contrat : USD »: the values the contract gives a field, never those of a reviewed example.</summary>
     private static Phrase[] ValuesText(CatalogueField field) =>
     [
-        .. field.Meaning?.Default is { } preset ? [Label("ui.operations.meaning.default", preset)] : (Phrase[])[],
-        .. field.Meaning?.Example is { } example ? [Label("ui.operations.meaning.example", example)] : (Phrase[])[],
+        .. field.Meaning?.Default is { } preset ? [Label("ui.operations.meaning.default", SetBack(preset))] : (Phrase[])[],
+        .. field.Meaning?.Example is { } example ? [Label("ui.operations.meaning.example", SetBack(example))] : (Phrase[])[],
     ];
 
     private static Phrase ContentText(OperationAnswerViewModel answer) => answer switch

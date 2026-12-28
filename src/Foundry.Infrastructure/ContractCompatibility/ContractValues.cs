@@ -9,11 +9,11 @@ namespace Foundry.Infrastructure.ContractCompatibility;
 
 /// <summary>
 /// A value a contract writes, a default or an example, as a text to read: a single value as it is written, a list or an object as
-/// compact JSON. An empty text is written <c>""</c>, so that it is seen.
+/// compact JSON. An empty text in quotes is written <c>""</c>, so that it is seen.
 /// </summary>
 internal static partial class ContractValues
 {
-    /// <summary>The longest list or object written, and its deepest: beyond, it is left out rather than cut.</summary>
+    /// <summary>The longest value written, and the deepest list or object: beyond, it is left out rather than cut.</summary>
     private const int LongestText = 10_000;
     private const int Deepest = 64;
 
@@ -22,10 +22,12 @@ internal static partial class ContractValues
     [GeneratedRegex(@"^(true|false|-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?)$")]
     private static partial Regex Literal { get; }
 
-    /// <summary>The value as a text; none for no value, or for one too long or nested too deep to be read.</summary>
+    /// <summary>The value as a text; none for no value, one left blank, or one too long or nested too deep to be read.</summary>
     internal static string? Text(YamlNode? node) => node switch
     {
         null => null,
+        YamlScalar { Plain: true, Value: "" } => null,
+        YamlScalar { Value.Length: > LongestText } => null,
         YamlScalar scalar when IsNull(scalar) => "null",
         YamlScalar scalar => string.IsNullOrWhiteSpace(scalar.Value) ? "\"" + scalar.Value + "\"" : scalar.Value,
         _ => Json(node),
@@ -43,7 +45,7 @@ internal static partial class ContractValues
     /// <summary>Writes the node, whole unless it is too long or too deep: a loop of anchors ends there.</summary>
     private static bool Write(Utf8JsonWriter json, YamlNode node, int depth)
     {
-        if (depth > Deepest || json.BytesCommitted + json.BytesPending > LongestText)
+        if (depth > Deepest || node is YamlScalar { Value.Length: > LongestText } || json.BytesCommitted + json.BytesPending > LongestText)
         {
             return false;
         }
@@ -89,5 +91,5 @@ internal static partial class ContractValues
         return true;
     }
 
-    private static bool IsNull(YamlScalar scalar) => scalar is { Plain: true, Value: "" or "~" or "null" };
+    private static bool IsNull(YamlScalar scalar) => scalar is { Plain: true, Value: "" or "~" or "null" or "Null" or "NULL" };
 }

@@ -28,9 +28,6 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
     /// <summary>The methods of a path item, in the order the shape of a contract reads them.</summary>
     private static readonly string[] Methods = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
 
-    /// <summary>The characters of the texts of a field that weigh as much as one more field: a long text a schema repeats counts each time.</summary>
-    private const int CharactersPerField = 1000;
-
     private readonly List<string> following = [];
     private long fields;
 
@@ -154,25 +151,24 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
     /// <summary>The parameters of the path item, then of the operation, one per place and name, the operation's last.</summary>
     private List<DescribedField> Parameters(YamlNode item, YamlNode operation)
     {
-        var declared = new OrderedDictionary<(string Place, string Name), YamlNode>();
-        foreach (var parameter in ShapeNodes.Items(nodes.Child(item, "parameters")).Concat(ShapeNodes.Items(nodes.Child(operation, "parameters"))).Select(Parameter))
+        var declared = new OrderedDictionary<(string Place, string Name), (YamlNode Declared, YamlNode Parameter)>();
+        foreach (var parameter in ShapeNodes.Items(nodes.Child(item, "parameters")).Concat(ShapeNodes.Items(nodes.Child(operation, "parameters"))))
         {
             Declare(declared, parameter);
         }
 
         return [.. declared.Select(parameter =>
-            Field(parameter.Key.Name, parameter.Key.Place, nodes.Child(parameter.Value, "schema"), ShapeNodes.IsTrue(nodes.Child(parameter.Value, "required")), parameter.Value))];
+            Field(parameter.Key.Name, parameter.Key.Place, nodes.Child(parameter.Value.Parameter, "schema"), ShapeNodes.IsTrue(nodes.Child(parameter.Value.Parameter, "required")), parameter.Value.Declared, parameter.Value.Parameter))];
     }
 
-    private void Declare(OrderedDictionary<(string Place, string Name), YamlNode> declared, YamlNode parameter)
+    private void Declare(OrderedDictionary<(string Place, string Name), (YamlNode Declared, YamlNode Parameter)> declared, YamlNode written)
     {
+        var parameter = Local(written, "parameters") ?? written;
         if (nodes.Text(parameter, "in") is { } place && nodes.Text(parameter, "name") is { } name)
         {
-            declared[(place, name)] = parameter;
+            declared[(place, name)] = (written, parameter);
         }
     }
-
-    private YamlNode Parameter(YamlNode declared) => Local(declared, "parameters") ?? declared;
 
     private List<DescribedField> RequestBody(YamlNode? declared)
     {
@@ -228,12 +224,11 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
             : [field, .. Properties(place, name + ".", declared, depth)];
     }
 
-    private DescribedField Field(string name, string place, YamlNode? declared, bool required, YamlNode? parameter = null)
+    private DescribedField Field(string name, string place, YamlNode? declared, bool required, params YamlNode?[] parameter)
     {
         var schema = Resolved(declared);
-        var meaning = (meanings ??= new FieldMeanings(nodes, (node, key) => Fact(node, key, 0), example => Resolved(example, "examples"))).Of(parameter, declared, schema);
-        fields += 1 + ((meaning?.Description?.Length ?? 0) + (meaning?.Default?.Length ?? 0) + (meaning?.Example?.Length ?? 0)) / CharactersPerField;
-        if (fields > budget)
+        var meaning = (meanings ??= new FieldMeanings(nodes, (node, key) => Fact(node, key, 0), example => Resolved(example, "examples"))).Of([.. parameter, declared], schema);
+        if (++fields > budget)
         {
             throw new ContractNotReadableException(ContractNotReadableReason.TooLarge);
         }

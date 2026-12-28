@@ -104,10 +104,11 @@ Rules:
   its name (`undefined partner`). `SecurityOptional: bool` keeps that the list also holds an access that asks for nothing.
 - **References.** A local reference (`#/components/…`) is followed, through `allOf` too; a reference to another file, or one that names nothing, leaves its field without type; a recursive schema is read once, the field that refers to it again keeping its type without nested fields. 
 - **What the contract says of a field.** Beside its type and its rules, `Meaning: DescribedMeaning?` (`Description: text?`,
-  `Default: text?`, `Example: text?`, `Deprecated: bool`), none when the contract says none of them. The closest wins: of the
-  parameter, beside the reference, then of what it names, through `allOf`. The example is `example`, else the first of
-  `examples`. A value is kept as the contract writes it, a list or an object as JSON, `null` said; one over 10,000 characters is
-  left out. These texts weigh on the budget, one field for each 1,000 characters.
+  `Default: text?`, `Example: text?`, `Deprecated: bool`), none when the contract says none of them. The closest wins: beside the
+  reference to the parameter, on it, beside the reference to its schema, then of what it names, through `allOf`. The example is `example`, else the first of
+  `examples`. A value is kept as the contract writes it, a list or an object as JSON, `null` said; one left blank says nothing,
+  one over 10,000 characters is left out. Beyond 1,000,000 characters of these texts for the requests of a contract, or for its
+  responses, a field keeps its type and its rules and its texts are left out.
 - **Bounded.** A text larger than the bound of the shape of a contract, a body whose fields would exceed a budget proportional to the length of the text, or nested deeper than 64 levels through its references, is refused as too large: the description kept stays.
 
 ## Read the page of an API and of an operation
