@@ -1,7 +1,7 @@
 /* The tab « Guides »: the titles on the left in the colours of the menu of the operations, the guide opened as a text to read,
    on the page itself, no wider than a comfortable line. */
 @scope (#guides) {
-  .left-out {
+  .told {
     max-width: 70ch;
     margin-bottom: 1.5em;
     padding: 0.9em 1.2em;
@@ -9,11 +9,11 @@
     border-radius: 8px;
     background: var(--soft);
   }
-  .left-out h3 {
+  .told h3 {
     margin: 0;
     font-size: 1em;
   }
-  .left-out p {
+  .told p {
     margin: 0.4em 0 0;
     overflow-wrap: anywhere;
   }

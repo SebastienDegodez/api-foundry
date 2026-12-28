@@ -8,19 +8,25 @@ namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
 /// The JSON document of the guides of an API, the same in a file and in a row of a database: each guide with the identity of its file in git,
-/// its text and the date of its last change, and what was left out.
+/// its text and the date of its last change, what was left out, and the other APIs of the folder (none in a document written before they were kept, until the next pass).
 /// </summary>
-internal sealed record KeptGuidesDocument(List<StoredGuide> Guides, List<StoredGuideFile> TooLong, int TooMany)
+internal sealed record KeptGuidesDocument(List<StoredGuide> Guides, List<StoredGuideFile> TooLong, int TooMany, List<string>? SharedWith = null)
 {
-    internal static string TextOf(ApiGuides guides) => JsonSerializer.Serialize(
-        new KeptGuidesDocument([.. guides.Guides.Select(StoredGuide.Of)], [.. guides.LeftOut.TooLong.Select(StoredGuideFile.Of)], guides.LeftOut.TooMany),
+    internal static string TextOf(FolderGuides kept) => JsonSerializer.Serialize(
+        new KeptGuidesDocument(
+            [.. kept.Guides.Guides.Select(StoredGuide.Of)],
+            [.. kept.Guides.LeftOut.TooLong.Select(StoredGuideFile.Of)],
+            kept.Guides.LeftOut.TooMany,
+            [.. kept.SharedWith.Select(api => api.Value)]),
         KeptGuidesJson.Default.KeptGuidesDocument);
 
     /// <summary>The guides a document holds; none, told to <paramref name="skipped"/>, when it cannot be read: the next pass reads them in the repository again.</summary>
-    internal static ApiGuides? Read(string document, Action<string> skipped) => StoredRows.ReadOrSkip(
+    internal static FolderGuides? Read(string document, Action<string> skipped) => StoredRows.ReadOrSkip(
         document, text => JsonSerializer.Deserialize(text, KeptGuidesJson.Default.KeptGuidesDocument)?.Kept(), skipped, "Ignored the unreadable guides of an API: ");
 
-    private ApiGuides Kept() => new([.. Guides.Select(guide => guide.Guide())], new GuidesLeftOut([.. TooLong.Select(file => file.File())], TooMany));
+    private FolderGuides Kept() => new(
+        new ApiGuides([.. Guides.Select(guide => guide.Guide())], new GuidesLeftOut([.. TooLong.Select(file => file.File())], TooMany)),
+        [.. (SharedWith ?? []).Select(name => new ApiName(name))]);
 }
 
 /// <summary>The file of a guide: its name, its identity in git and its size, when the forge told one.</summary>

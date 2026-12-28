@@ -1,0 +1,125 @@
+// Bindings of shared-guides.feature, at the use-case level: a pass keeps the guides of each API with the APIs of the same folder
+// (KeepApiGuidesUseCase), in the real store of files; a person reads them through what the catalogue lets them see.
+using Foundry.Application.Catalogue;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.Stores;
+using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.Catalogue;
+using Reqnroll;
+
+namespace Foundry.UnitTest.Guides;
+
+[Binding]
+[Scope(Tag = "shared-guides")]
+public sealed class SharedGuidesSteps : IDisposable
+{
+    private static readonly DateTimeOffset Pass = new(2026, 12, 28, 9, 0, 0, TimeSpan.Zero);
+
+    private readonly DirectoryInfo shared = Directory.CreateTempSubdirectory("foundry-shared-guides-");
+    private readonly KeptCatalogue catalogue = new();
+    private readonly SharedFolders folders = new();
+    private readonly ApiGuidesStore store;
+    private readonly List<CatalogueEntry> served = [];
+    private IKeptCatalogueGateway seen;
+
+    public SharedGuidesSteps()
+    {
+        store = new ApiGuidesStore(new ApiDocumentFiles(shared.FullName, ApiGuidesStore.Folder));
+        seen = catalogue;
+    }
+
+    public void Dispose() => shared.Delete(recursive: true);
+
+    [Given(@"^(acme-\S+), de (\S+), dont le contrat est dans « (\S+) » du dépôt (\S+)$")]
+    public void AnApi(string api, string team, string folder, string repository) => Serve(ApiIdentity.Of(api, "2.0.0"), team, folder, repository, "main");
+
+    [Given(@"^le guide « (\S+) » intitulé « (.+) » dans « \S+ »$")]
+    public void AGuide(string file, string title) => folders.Guides[file] = "# " + title;
+
+    [Given(@"^acme-ledger déplace son contrat dans « (\S+) » du dépôt (\S+), sur (\S+)$")]
+    public void Moves(string folder, string repository, string branch) => folders.Put(ApiIdentity.Of("acme-ledger", "2.0.0"), folder, repository, branch);
+
+    [Given(@"^la version (\S+) d'acme-payments est aussi importée d'« (\S+) »$")]
+    public void AnotherVersion(string version, string folder) => Serve(ApiIdentity.Of("acme-payments", version), "payments-team", folder, "acme/apis", "main");
+
+    [Given("^le dépôt ne répond plus$")]
+    public void NoAnswer() => folders.Stopped = true;
+
+    [Given("^une passe du catalogue$")]
+    public async Task APass()
+    {
+        await catalogue.WriteAsync(InternalCatalogue.Of(served, Pass), Stop);
+        await new KeepApiGuidesUseCase(catalogue, folders, store).HandleAsync(new KeepApiGuidesCommand(PassId.New()), Stop);
+    }
+
+    [Given("^une passe du catalogue le dit$")]
+    public Task APassThatTells() => Assert.ThrowsAsync<AggregateException>(APass);
+
+    [StepDefinition(@"^payments-team rend (\S+) (privée|interne)$")]
+    public void Decides(string api, string visibility)
+    {
+        var decided = visibility == "privée" ? ApiVisibility.Private : ApiVisibility.Internal;
+        seen = new HidingCatalogue(catalogue, PrivateApis.Of([KeyValuePair.Create(new ApiName(api), VisibilityDecisions.Of([new VisibilityDecision(
+            new VisibilityChange(ApiVisibility.Internal, decided), new VisibilityTrace(new VisibilityDecider("Inès", new TeamSpaceId("payments-team")), Pass))]))]));
+    }
+
+    [Then(@"^\S+, de (\S+), lit pour (\S+) « (.*) »$")]
+    public async Task Reads(string team, string api, string titles) =>
+        Assert.Equal(titles, string.Join(", ", (await GuidesAsync(api, team)).Guides.Select(guide => guide.Title)));
+
+    [Then(@"^\S+, de (\S+), ne lit aucun guide d'(\S+)$")]
+    public Task ReadsNone(string team, string api) => Reads(team, api, string.Empty);
+
+    [Then(@"^\S+, de (\S+), reçoit pour « (\S+) » la réponse d'un guide inconnu$")]
+    public Task UnknownGuide(string team, string file) => Assert.ThrowsAsync<ApiGuideNotFoundException>(() =>
+        new ReadApiGuideUseCase(seen, store, SignedInUser.MemberOf(team)).HandleAsync(new ReadApiGuideQuery(new ApiName("acme-payments"), file), Stop));
+
+    [Then(@"^\S+, de (\S+), n'est prévenue? de rien$")]
+    public Task ToldNothing(string team) => ToldNothingOf(team, "acme-payments");
+
+    [Then(@"^\S+, de (\S+), n'est prévenu de rien pour (\S+)$")]
+    public async Task ToldNothingOf(string team, string api)
+    {
+        var read = await GuidesAsync(api, team);
+        Assert.Equal((false, null), (read.SharedWithPrivate, read.LeftOut));
+    }
+
+    [Then(@"^\S+, de (\S+), est prévenue que les autres équipes ne les lisent pas$")]
+    public async Task Told(string team) => Assert.True((await GuidesAsync("acme-payments", team)).SharedWithPrivate);
+
+    private static CancellationToken Stop => TestContext.Current.CancellationToken;
+
+    private Task<ApiGuidesViewModel> GuidesAsync(string api, string team) =>
+        new ReadApiGuidesUseCase(seen, store, SignedInUser.MemberOf(team)).HandleAsync(new ReadApiGuidesQuery(new ApiName(api)), Stop);
+
+    private void Serve(ApiIdentity api, string team, string folder, string repository, string branch)
+    {
+        served.Add(new CatalogueEntry(new ServedApi(api, ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId(team)]), new ImportDate(null))));
+        folders.Put(api, folder, repository, branch);
+    }
+
+    /// <summary>The folder of the guides of each API, where APIs may share one; every folder holds the same guides.</summary>
+    private sealed class SharedFolders : IGuideFoldersGateway
+    {
+        private readonly Dictionary<ApiIdentity, GuideFolder> known = [];
+
+        public Dictionary<string, string> Guides { get; } = [];
+
+        public bool Stopped { get; set; }
+
+        public void Put(ApiIdentity api, string folder, string repository, string branch) =>
+            known[api] = new GuideFolder(new RepositoryName(Forge.GitHub, repository), folder + "/guides", branch);
+
+        public Task<IReadOnlyDictionary<ApiIdentity, GuideFolder>> FoldersAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<ApiIdentity, GuideFolder>>(known);
+
+        public Task<IReadOnlyList<GuideFile>> FilesInAsync(GuideFolder folder, CancellationToken cancellationToken) => Stopped
+            ? throw new CatalogueRepositoryUnavailableException(new InvalidOperationException("the repository does not answer"))
+            : Task.FromResult<IReadOnlyList<GuideFile>>([.. Guides.Keys.Select(file => new GuideFile(file, new GuideContent(new BlobId("aa11"), 10)))]);
+
+        public Task<GuideText?> TextOfAsync(GuideFolder folder, GuideFile file, CancellationToken cancellationToken) =>
+            Task.FromResult<GuideText?>(new GuideText(Guides[file.Name], Pass));
+    }
+}

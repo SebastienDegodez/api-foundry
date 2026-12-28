@@ -10,12 +10,12 @@ namespace Foundry.UnitTest.Guides;
 public sealed class ApiGuidesStoreTest : IDisposable
 {
     private static readonly ApiName Payments = new("acme-payments");
-    private static readonly ApiGuides Kept = new(
+    private static readonly FolderGuides Kept = new(new ApiGuides(
         [
             new ApiGuide(new GuideFile("01-a.md", new GuideContent(new BlobId("aa11"), 5)), new GuideText("# A\r\n<b>é</b>", new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero))),
             new ApiGuide(new GuideFile("02-b.md", new GuideContent(new BlobId("bb22"), null)), new GuideText("b", null)),
         ],
-        new GuidesLeftOut([new GuideFile("03-long.md", new GuideContent(new BlobId("cc33"), null))], 2));
+        new GuidesLeftOut([new GuideFile("03-long.md", new GuideContent(new BlobId("cc33"), null))], 2)), [new ApiName("acme-ledger")]);
 
     private readonly string folder = Directory.CreateTempSubdirectory("foundry-guides-store-").FullName;
     private readonly List<string> told = [];
@@ -34,7 +34,7 @@ public sealed class ApiGuidesStoreTest : IDisposable
         await Store(documents).WriteAsync(Payments, Kept, Token);
 
         Assert.Equal(Kept, await Store(documents).OfAsync(Payments, Token));
-        Assert.Equal(ApiGuides.None, await Store(documents).OfAsync(new ApiName("acme-rates"), Token));
+        Assert.Equal(FolderGuides.None, await Store(documents).OfAsync(new ApiName("acme-rates"), Token));
         Assert.Empty(told);
     }
 
@@ -48,9 +48,19 @@ public sealed class ApiGuidesStoreTest : IDisposable
         var documents = Documents(database: false);
         await documents.WriteAsync(Payments, document, Token);
 
-        Assert.Equal(ApiGuides.None, await Store(documents).OfAsync(Payments, Token));
+        Assert.Equal(FolderGuides.None, await Store(documents).OfAsync(Payments, Token));
         Assert.Equal(document == "null" ? 0 : 1, told.Count);
         Assert.All(told, line => Assert.StartsWith("Ignored the unreadable guides of an API: ", line, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Guides_kept_before_the_sharing_APIs_were_are_read_as_shared_with_none()
+    {
+        var documents = Documents(database: false);
+        await documents.WriteAsync(Payments, """{"guides":[],"tooLong":[],"tooMany":1}""", Token);
+
+        Assert.Equal(new FolderGuides(new ApiGuides([], new GuidesLeftOut([], 1)), []), await Store(documents).OfAsync(Payments, Token));
+        Assert.Empty(told);
     }
 
     private ApiGuidesStore Store(IApiDocuments documents) => new(documents, told.Add);

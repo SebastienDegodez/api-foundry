@@ -45,7 +45,7 @@ public sealed class ApiGuidesApiTest : IDisposable
         var owner = guides.GetProperty("owner").GetRawText();
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, 0), (listed, opened, before.GetProperty("guides").GetArrayLength()));
         Assert.Contains("checkout", owner, StringComparison.Ordinal);
-        AssertJson("{\"owner\":" + owner + ",\"guides\":[{" + Outline + "}],\"leftOut\":null}", guides);
+        AssertJson("{\"owner\":" + owner + ",\"guides\":[{" + Outline + "}],\"leftOut\":null,\"sharedWithPrivate\":false}", guides);
         AssertJson("{\"owner\":" + owner + "," + Outline + ",\"text\":" + JsonSerializer.Serialize(Text) + "}", guide);
     }
 

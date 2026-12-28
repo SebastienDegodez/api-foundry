@@ -7,7 +7,8 @@ namespace Foundry.Application.Catalogue;
 /// Handles <see cref="KeepApiGuidesCommand"/>, after <see cref="ProjectCatalogueUseCase"/> in the same pass: for each API of the
 /// catalogue with a contract, the files of the folder of its guides are listed, and only those that changed are read
 /// (<see cref="ApiGuides.ToRead"/>). An API without folder, or whose repository is no longer bound to a team, has no guide any more. One whose repository does not answer
-/// keeps its last guides, and those read before it stopped; the others are read, and the pass tells it at its end.
+/// keeps its last guides, and those read before it stopped; the others are read, and the pass tells it at its end. The other APIs of the
+/// folder are kept with the guides.
 /// </summary>
 public sealed class KeepApiGuidesUseCase(ICatalogueStoreGateway catalogue, IGuideFoldersGateway folders, IApiGuidesStoreGateway guides)
 {
@@ -22,7 +23,7 @@ public sealed class KeepApiGuidesUseCase(ICatalogueStoreGateway catalogue, IGuid
         var failures = new List<Exception>();
         foreach (var api in last.Entries.Where(entry => entry.Proposal is null).Select(entry => entry.Api.Identity))
         {
-            if (await KeepAsync(api.Name, known.GetValueOrDefault(api), cancellationToken) is { } unavailable)
+            if (await KeepAsync(api, known, cancellationToken) is { } unavailable)
             {
                 failures.Add(new ApiGuidesNotReadException(api.Name, unavailable));
             }
@@ -35,18 +36,23 @@ public sealed class KeepApiGuidesUseCase(ICatalogueStoreGateway catalogue, IGuid
     }
 
     /// <summary>Keeps the guides of this API, and gives what stopped their reading; none when they were read whole.</summary>
-    private async Task<CatalogueRepositoryUnavailableException?> KeepAsync(ApiName api, GuideFolder? folder, CancellationToken cancellationToken)
+    private async Task<CatalogueRepositoryUnavailableException?> KeepAsync(ApiIdentity api, IReadOnlyDictionary<ApiIdentity, GuideFolder> known, CancellationToken cancellationToken)
     {
-        var kept = await guides.OfAsync(api, cancellationToken);
-        var (next, stopped) = folder is null ? (ApiGuides.None, null) : await ReadAsync(folder, kept, cancellationToken);
-        if (next != kept)
+        var kept = await guides.OfAsync(api.Name, cancellationToken);
+        var (next, stopped) = known.TryGetValue(api, out var folder) ? await ReadAsync(folder, kept.Guides, cancellationToken) : (ApiGuides.None, null);
+        var shared = new FolderGuides(next, [.. OthersIn(folder, known, api.Name)]);
+        if (shared != kept)
         {
             // The guides of an API are its one write: each API stands alone.
-            await guides.WriteAsync(api, next, cancellationToken);
+            await guides.WriteAsync(api.Name, shared, cancellationToken);
         }
 
         return stopped;
     }
+
+    /// <summary>The other APIs whose guides are in this folder, by name, whatever the version or the branch: their contract may not be on the same one.</summary>
+    private static IEnumerable<ApiName> OthersIn(GuideFolder? folder, IReadOnlyDictionary<ApiIdentity, GuideFolder> known, ApiName api) =>
+        known.Where(other => other.Value.IsThatOf(folder)).Select(other => other.Key.Name).Where(name => name != api).Distinct().OrderBy(name => name.Value, StringComparer.Ordinal);
 
     private async Task<(ApiGuides Guides, CatalogueRepositoryUnavailableException? Stopped)> ReadAsync(GuideFolder folder, ApiGuides kept, CancellationToken cancellationToken)
     {

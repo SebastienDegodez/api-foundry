@@ -11470,7 +11470,7 @@ paths:
     get:
       operationId: "CatalogueResource_guides"
       summary: "List the guides of an API"
-      description: "The guides the owner team of an API wrote beside its contract in its repository, in the order of the names of their files, as the last pass of the catalogue read them; neither Microcks nor the traffic verified them. What was left out of them is told to the owner team alone. 404 ApiNotInCatalogue for an API the catalogue does not hold or the caller does not see, 403 ApiWithoutOwner for one no team owns."
+      description: "The guides the owner team of an API wrote beside its contract in its repository, in the order of the names of their files, as the last pass of the catalogue read them; neither Microcks nor the traffic verified them. They are empty for whoever does not see a private API whose contract is in the same folder. What was left out of them, and that a private API keeps them from other teams, is told to the owner team alone. 404 ApiNotInCatalogue for an API the catalogue does not hold or the caller does not see, 403 ApiWithoutOwner for one no team owns."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -11504,6 +11504,7 @@ paths:
                   tooMany: 0
                   most: 50
                   longestKilobytes: 200
+                sharedWithPrivate: true
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -21186,8 +21187,8 @@ components:
           description: "The decisions that led there, the most recent first"
     ApiGuides:
       type: "object"
-      description: "The guides of an API: the team that wrote them, each guide, and what was left out of them (null for anyone but that team, and when nothing was)."
-      required: ["owner", "guides", "leftOut"]
+      description: "The guides of an API: the team that wrote them, each guide, what was left out of them (null for anyone but that team, and when nothing was), and whether a private API keeps them from other teams."
+      required: ["owner", "guides", "leftOut", "sharedWithPrivate"]
       properties:
         owner:
           type: "object"
@@ -21226,6 +21227,9 @@ components:
             - $ref: "#/components/schemas/GuidesLeftOut"
             - type: "null"
           description: "What was left out of the guides, null for anyone but the owner team and when nothing was"
+        sharedWithPrivate:
+          type: "boolean"
+          description: "Whether a private API of the same folder keeps the guides from the other teams, false for anyone but the owner team"
     GuidesLeftOut:
       type: "object"
       description: "The files too long, how many come after the last guide kept, and both limits."
