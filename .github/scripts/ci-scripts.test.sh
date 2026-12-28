@@ -141,7 +141,10 @@ merged_into() {
   local commit="$1"
   inside checkout --quiet --detach "$commit"; inside merge --quiet --no-ff --no-edit change
 }
-based() { (cd "$repository" && bash "$scripts/mutation-base.sh" "$1" > /dev/null 2>&1; echo "$? $(git rev-parse HEAD^1)"); }
+based() {
+  local tested="$1"
+  (cd "$repository" && bash "$scripts/mutation-base.sh" "$tested" > /dev/null 2>&1; echo "$? $(git rev-parse HEAD^1)")
+}
 
 merged_into "$second"
 expect "a report of the base changes nothing" "0 $second" "$(based "$second")"
