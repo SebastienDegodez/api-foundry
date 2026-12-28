@@ -47,6 +47,7 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
     private DescribedOperation Operation(string method, string path, YamlNode item, YamlNode operation)
     {
         var responses = nodes.Entries(nodes.Child(operation, "responses")).Where(response => !response.Key.StartsWith("x-", StringComparison.Ordinal)).ToList();
+        var security = nodes.Child(operation, "security") ?? nodes.Child(root, "security");
         var walk = answers ??= new DescriptionWalk(root, nodes, budget);
         var answered = responses.Select(response => walk.Answer(response.Key, response.Value)).ToList();
         return new(method.ToUpperInvariant() + " " + path,
@@ -56,7 +57,8 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
         {
             Description = Written(nodes.Child(operation, "description")) ?? Written(nodes.Child(operation, "summary")),
             Responses = [.. responses.Select(response => response.Key)],
-            Security = Accesses(nodes.Child(operation, "security") ?? nodes.Child(root, "security")),
+            Security = Accesses(security),
+            SecurityOptional = ShapeNodes.Items(security).Any(access => access is YamlMapping { Entries.Count: 0 }),
             Answers = [.. answered.Select(answer => answer.Answer)],
             ResponseFields = [.. answered.SelectMany(answer => answer.Fields)],
         };

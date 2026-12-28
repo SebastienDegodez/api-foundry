@@ -830,6 +830,9 @@ export type OperationPage = {
   // What the contract says of the operation, as written; none when it says nothing (EP-001-S18, FR-103).
   description?: string | null;
   fields: OperationField[];
+  // The accesses that open it (« http bearer »), any of them, and whether it also opens without any; null before the pass that reads them.
+  security?: string[] | null;
+  securityOptional?: boolean;
   // The statuses of the responses the contract declares, then what each carries; null before the pass that reads it.
   responses?: string[] | null;
   answers?: OperationAnswer[] | null;
@@ -1413,6 +1416,9 @@ export type PartnerOperation = {
   group: string | null;
   description: string | null;
   fields: OperationField[];
+  // The accesses that open it, null before the pass that reads them or when one would name what is masked, and whether it also opens without any.
+  security?: string[] | null;
+  securityOptional?: boolean;
   // What each response carries, without what the owner team masks; null before the pass that reads it.
   answers?: OperationAnswer[] | null;
   examples: PartnerExample[];
