@@ -74,12 +74,12 @@ public sealed class MicrocksMocksTests(SharedInfrastructure infrastructure) : IC
     {
         var token = TestContext.Current.CancellationToken;
         await ImportNamedAsync(name, token);
-        var refund = Refund("EUR");
-        var call = MockCall.Of(MockAddress.Of(infrastructure.Microcks.GetHttpEndpoint(), ApiIdentity.Of(name, "2.3.0")), refund.Path, refund.Query);
+        var ping = new ImportedExampleRequest("GET /ping", "pong", "GET", "/ping", string.Empty, new Dictionary<string, string>(), string.Empty);
+        var call = MockCall.Of(MockAddress.Of(infrastructure.Microcks.GetHttpEndpoint(), ApiIdentity.Of(name, "1.0.0")), ping.Path, ping.Query);
 
-        var answer = await new MicrocksMocks(Patience).SendAsync(call!, refund.Sent(), token);
+        var answer = await new MicrocksMocks(Patience).SendAsync(call!, ping.Sent(), token);
 
-        Assert.Equal((201, "rf_1042"), (answer.Status, (string?)JsonNode.Parse(answer.Body)?["id"]));
+        Assert.Equal((200, "pong"), (answer.Status, answer.Body));
     }
 
     [Fact]
@@ -156,19 +156,36 @@ public sealed class MicrocksMocksTests(SharedInfrastructure infrastructure) : IC
     private void Import() =>
         infrastructure.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/mock-trial/acme-payments-2.3.0.yaml"), "acme-payments-2.3.0.yaml");
 
-    /// <summary>Imports the contract of acme-payments 2.3.0 under this name.</summary>
+    /// <summary>Imports an API of this name, whose one operation answers « pong »: it stays in the shared Microcks, so it holds nothing another test looks for.</summary>
     private async Task ImportNamedAsync(string name, CancellationToken token)
     {
-        var contract = await File.ReadAllTextAsync(SharedInfrastructure.Simulation("reference/mock-trial/acme-payments-2.3.0.yaml"), token);
-        var renamed = Path.GetTempFileName();
+        var contract = Path.GetTempFileName();
         try
         {
-            await File.WriteAllTextAsync(renamed, contract.Replace("title: acme-payments", "title: " + JsonValue.Create(name).ToJsonString(), StringComparison.Ordinal), token);
-            infrastructure.ImportAsMainArtifact(renamed, "punctuated-" + Convert.ToHexString(Encoding.UTF8.GetBytes(name)) + ".yaml");
+            await File.WriteAllTextAsync(contract, $$"""
+                openapi: 3.0.3
+                info:
+                  title: {{JsonValue.Create(name).ToJsonString()}}
+                  version: "1.0.0"
+                paths:
+                  /ping:
+                    get:
+                      responses:
+                        '200':
+                          description: The answer
+                          content:
+                            text/plain:
+                              schema:
+                                type: string
+                              examples:
+                                pong:
+                                  value: pong
+                """, token);
+            infrastructure.ImportAsMainArtifact(contract, "punctuated-" + Convert.ToHexString(Encoding.UTF8.GetBytes(name)) + ".yaml");
         }
         finally
         {
-            File.Delete(renamed);
+            File.Delete(contract);
         }
     }
 
