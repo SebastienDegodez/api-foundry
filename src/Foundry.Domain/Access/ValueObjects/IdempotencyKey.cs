@@ -12,5 +12,5 @@ public sealed record IdempotencyKey
 
     /// <summary>The key this text writes; none when it is empty, too long, or holds a character nobody can read.</summary>
     public static IdempotencyKey? Read(string text) =>
-        text.Length is > 0 and <= Longest && text.All(character => character is >= ' ' and <= '~') && !string.IsNullOrWhiteSpace(text) ? new(text) : null;
+        text.Length <= Longest && text.All(character => character is >= ' ' and <= '~') && !string.IsNullOrWhiteSpace(text) ? new(text) : null;
 }

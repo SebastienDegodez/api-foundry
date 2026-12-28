@@ -11,11 +11,6 @@ public sealed record KeyHolder(PersonId Person, TeamSpaceId? Space);
 public sealed record RepeatableCallId(string Value)
 {
     /// <summary>The call this holder names with this key.</summary>
-    public static RepeatableCallId Of(KeyHolder holder, IdempotencyKey key)
-    {
-        ArgumentNullException.ThrowIfNull(holder);
-        ArgumentNullException.ThrowIfNull(key);
-        var space = holder.Space?.Value ?? string.Empty;
-        return new(Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{holder.Person.Key}:{space.Length}:{space}{key.Value}"))));
-    }
+    public static RepeatableCallId Of(KeyHolder holder, IdempotencyKey key) =>
+        new(Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{holder.Person.Key}:{holder.Space?.Value.Length}:{holder.Space?.Value}{key.Value}"))));
 }
