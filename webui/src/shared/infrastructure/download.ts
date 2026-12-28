@@ -1,3 +1,4 @@
+import { refusalOf } from './problem';
 import { authorization } from './session';
 
 // A download inside a host page (E5.6): a link to Foundry is another origin, where the browser would arrive without the
@@ -8,6 +9,7 @@ type FetchFile = (url: string, init: { headers: Record<string, string> }) => Pro
   ok: boolean;
   statusText: string;
   blob(): Promise<Blob>;
+  json(): Promise<unknown>;
   headers: { get(name: string): string | null | undefined };
 }>;
 
@@ -20,7 +22,7 @@ export async function saveWithSession(
 ): Promise<void> {
   const response = await fetchFile(url, { headers: authorization(token, teamSpace) });
   if (!response.ok) {
-    throw new Error(response.statusText);
+    throw refusalOf(response.statusText, (await response.json().catch(() => ({}))) as Record<string, unknown>);
   }
   const href = URL.createObjectURL(await response.blob());
   const link = page.createElement('a');

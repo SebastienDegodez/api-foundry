@@ -16,6 +16,7 @@ timeline
     ImportedExampleRequests : Test design, the request of each example Microcks imported for a version of an API
     ReadApiOperation : the page of an API, and of one of its operations, as the last pass kept them
     EventOperations : Test design, the operations Microcks serves for an Events API
+    DownloadContract : the contract in force of an API as a file, its text unchanged
     TryExampleOnMock : the trial of a reviewed example of an operation on the mock of its API, relayed by the server
   section Read Model
     CatalogueOperationDescription : per API and version, its operations, the fields of their request and of their responses
@@ -221,10 +222,33 @@ Refusals:
 
 Observed: `status`, `mediaType`, `body` (`POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try`). On the page of refunds.create, the trial panel shows the target « https://microcks.acme.internal/rest/acme-payments/2.3.0 » as text, only « remboursement-nominal », reviewed by Inès on 2027-01-05, never « remboursement-partiel », « non relu »; its request read only, amount 4990 (entier en centimes) and currency EUR; « Essayer » shows the answer of the mock, the refund rf_1042 at the status « pending », and for « devise-inconnue » the error « unsupported_currency », as it is; the mock out of reach, « mock injoignable » and no answer.
 
+## Download the contract in force of an API
+
+Context: Catalogue. Trigger: a signed-in person clicks « Télécharger le contrat » in the card of the API, or their agent follows the link of its Markdown.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `DownloadContract` | `Api: ApiName` |
+| Reads | Gateway | `IKeptCatalogueGateway.Read` | the catalogue as the caller sees it: the last version of the API that was in force |
+| Reads | Gateway | `IApiContractTextsGateway.TextOf` (unchanged) | the text Microcks holds for that version, read when asked |
+| Outcome | Read Model | `DownloadedContract` | `Name: text`, `Text: text`, `Json: boolean` |
+
+Rules:
+
+- **The text, unchanged.** The file is the contract as Microcks imported it, comments and servers included. It may name internal addresses: a partner company never reads it.
+- **Never a proposal for a contract in force.** While Microcks serves a version a pull request proposes, the file is that of the version still in force.
+- **The name of the file.** The API and its version, `.json` when the text opens an object, `.yaml` otherwise; any other character than a letter, a digit, a dot, a dash or an underscore becomes a dash.
+- **Offered only when it can be given.** The page says `downloadable` for a REST API a team owns, with a version in force whose contract a pass described; the button and the link of the Markdown follow it. It follows the last pass, which describes the version Microcks serves: while that one is only proposed, the version in force may have left Microcks since, and the download then says so.
+
+Refusals: `ApiNotInCatalogue` (404), a private API of another team included; `ApiWithoutOwner` (403); `ContractOnlyProposed` (409); `CatalogueContractUnavailable` (503) when Microcks does not answer or holds no text.
+
+Observed: `GET /api/portal/apis/acme-payments/contract` answers the text with `Content-Disposition: attachment; filename="acme-payments-2.3.0.yaml"`.
+
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
+| Download the contract in force of an API | #1027 AC-01 (the file, unchanged), AC-02 (its name and its format), AC-03 (never a proposed contract), AC-04 (a private API answers as an unknown one) |
 | Describe the operations of the APIs | #534 AC-01, AC-03, AC-07 |
 | Describe the operations of a contract | #534 AC-01 (fields, types, required, values, bounds, lengths), AC-07 (number, boolean, array, object, format, unit) |
 | Count the calls of each field of an operation | #541 AC-01 (calls of each field out of the total), AC-02 (never a value of the traffic), AC-04 (the window of the threshold), AC-05 (« 0 sur 1 284 appels »); #553 AC-01 (the calls of each caller), AC-04 (names and numbers only), AC-05 (the window of 7 days) |

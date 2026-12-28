@@ -46,7 +46,8 @@ public sealed class ReadApiOperationUseCase(
 
         last.RequireOwned(query.Api);
 
-        var described = (await operations.ReadAsync(entry.Api.Identity, cancellationToken))?.Operations ?? [];
+        var kept = await operations.ReadAsync(entry.Api.Identity, cancellationToken);
+        var described = kept?.Operations ?? [];
         var traffic = await operations.TrafficOfAsync(entry.Api.Identity, cancellationToken);
         var now = freshness.Clock.GetUtcNow();
         var asked = query.Operation is { } name ? await AskedAsync(entry, described, query, name, cancellationToken) : null;
@@ -71,6 +72,7 @@ public sealed class ReadApiOperationUseCase(
             Divergences = ApiDivergencesViewModel.Of(entry.Divergences, described, now),
             Examples = [.. described.Select(operation => ApiOperationExamplesViewModel.Of(operation, entry.Examples)).Where(examples => examples.Any())],
             Repository = entry.Import.Repository?.Value,
+            Downloadable = kept is not null && entry.Api.Protocol == ApiProtocol.Rest && last.LastVersionInForceOf(query.Api) is not null,
         };
     }
 
