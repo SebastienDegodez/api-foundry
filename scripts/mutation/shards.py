@@ -18,7 +18,7 @@ from merge import relative
 from paths import REPOSITORY, inside, repository_path
 
 API = "src/Foundry.Api"
-COUNT = 8
+COUNT = 20
 NAMES = [f"api-{number}" for number in range(1, COUNT + 1)]
 
 
