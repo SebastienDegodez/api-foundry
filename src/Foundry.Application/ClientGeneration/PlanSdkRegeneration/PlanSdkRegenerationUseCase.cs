@@ -24,7 +24,7 @@ public sealed class PlanSdkRegenerationUseCase(
         checkout.Require(query.Api);
         var target = new SdkTarget(checkout.Api, checkout.Toolchain.Language);
         var source = await contracts.DescribedAsync(target, query.Reference, cancellationToken);
-        var plan = new SdkRegenerationPlanViewModel(source, checkout.Toolchain.Generator.Value);
+        var plan = new SdkRegenerationPlanViewModel(source, checkout.Toolchain);
         if (checkout.IsOn(new ApiVersion(source.Version)))
         {
             return plan;
@@ -32,7 +32,8 @@ public sealed class PlanSdkRegenerationUseCase(
 
         new PinnedGenerator(checkout.Toolchain.Generator).Require(await installed.VersionAsync(cancellationToken));
         var contract = await contracts.ContractAsync(target, source, cancellationToken);
-        var versions = await releases.VersionsAsync(SdkProject.Of(checkout.Api), source.Commit, cancellationToken);
-        return plan with { Contract = contract, Release = new SdkRelease(versions, await releases.ChangesToAsync(contract, source.Guides, cancellationToken)) };
+        var project = SdkProject.Of(target);
+        var versions = await releases.VersionsAsync(project, source.Commit, cancellationToken);
+        return plan with { Contract = contract, Release = new SdkRelease(versions, await releases.ChangesToAsync(project, contract, source.Guides, cancellationToken)) };
     }
 }

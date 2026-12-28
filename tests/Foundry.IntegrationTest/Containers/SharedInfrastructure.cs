@@ -31,7 +31,7 @@ public sealed class SharedInfrastructure : IAsyncLifetime
     /// Microcks' JVM image (the native image crashes on JS dispatchers): the one the tests of an SDK repository Foundry
     /// initialises start (EP-007), from one source.
     /// </summary>
-    internal const string MicrocksImage = global::Foundry.Infrastructure.ClientGeneration.DotnetSdkTemplate.MicrocksImage;
+    internal const string MicrocksImage = global::Foundry.Infrastructure.ClientGeneration.SdkTemplate.MicrocksImage;
 
     private const string KeycloakImage = "keycloak/keycloak:26.8.4";
 

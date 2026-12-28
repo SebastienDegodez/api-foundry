@@ -1,3 +1,4 @@
+using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
 
 namespace Foundry.UnitTest.ClientGeneration;
@@ -22,7 +23,7 @@ public sealed class NominalCallTests
     [InlineData("{ $ref: '#/components/schemas/Id' }", Uuid, "Guid.Parse(\"" + Uuid + "\")")]
     [InlineData("{ type: integer }", "-42", "-42")]
     public void A_parameter_of_the_path_is_written_as_the_indexer_of_Kiota_takes_it(string schema, string example, string index) =>
-        Assert.Equal($".Items[{index}]", NominalCall.Of(Contract(Operation(schema, example)))?.Builder);
+        Assert.Equal($".Items[{index}]", NominalCall.Of(Contract(Operation(schema, example)), KiotaSyntax.CSharp)?.Builder);
 
     [Theory]
     [InlineData("{ type: integer }", "pay_31Fz9c")]
@@ -33,7 +34,7 @@ public sealed class NominalCallTests
     [InlineData("{ anyOf: [{ type: integer }, { type: string }] }", "42")]
     [InlineData("{ oneOf: [{ type: integer }, { type: string }] }", "42")]
     public void A_parameter_no_value_is_safe_for_leaves_no_nominal_call(string schema, string example) =>
-        Assert.Null(NominalCall.Of(Contract(Operation(schema, example))));
+        Assert.Null(NominalCall.Of(Contract(Operation(schema, example)), KiotaSyntax.CSharp));
 
     [Fact]
     public void The_parameter_of_the_operation_wins_over_the_one_of_its_path() =>
@@ -42,7 +43,7 @@ public sealed class NominalCallTests
                 parameters:
                   - { name: id, in: path, required: true, schema: { type: string }, examples: { nominal: { value: other } } }
             {{Get("{ type: string, format: uuid }", Uuid)}}
-            """))?.Builder);
+            """), KiotaSyntax.CSharp)?.Builder);
 
     [Theory]
     [InlineData("/items/{id}/lines", "{ type: string }", false)]
@@ -60,9 +61,85 @@ public sealed class NominalCallTests
                   parameters:
                     - { name: {{name}}, in: path, required: true, schema: {{schema}} }
                   responses: { "204": { description: Deleted. } }
-            """));
+            """), KiotaSyntax.CSharp);
 
         Assert.Equal(called, call is not null);
+    }
+
+    [Theory]
+    [InlineData("{ type: string }", "a\"b", ".items.by_id(\"a\\\"b\")")]
+    [InlineData("{ type: integer }", "42", ".items.by_id(42)")]
+    // Kiota writes no str there.
+    [InlineData("{ type: string, format: uuid }", Uuid, null)]
+    public void In_Python_a_parameter_is_given_by_a_method_of_its_name(string schema, string example, string? builder) =>
+        Assert.Equal(builder, NominalCall.Of(Contract(Operation(schema, example)), KiotaSyntax.Python)?.Builder);
+
+    [Theory]
+    [InlineData("payment-methods", ".payment_methods")]
+    [InlineData("paymentMethods", ".payment_methods")]
+    [InlineData("payments", ".payments")]
+    // A word of Python or of a request builder, a run of capitals, a dot: Kiota writes these its own way.
+    [InlineData("import", null)]
+    [InlineData("get", null)]
+    [InlineData("APIKeys", null)]
+    [InlineData("v1.0", null)]
+    public void In_Python_a_segment_is_in_lower_case_or_leaves_no_nominal_call(string segment, string? builder) =>
+        Assert.Equal(builder, KiotaSyntax.Python.Segment(segment));
+
+    [Fact]
+    public void In_Python_an_indexer_two_paths_name_differently_leaves_no_nominal_call() =>
+        Assert.Null(KiotaSyntax.Python.Indexed(["id", "other"], KiotaIndexer.Text, "a"));
+
+    [Fact]
+    public void In_Python_a_parameter_named_by_a_reserved_word_leaves_no_nominal_call() =>
+        Assert.Null(KiotaSyntax.Python.Indexed(["import"], KiotaIndexer.Text, "a"));
+
+    [Theory]
+    [InlineData("RefundRequest", "RefundRequest", "refund_request")]
+    [InlineData("refund", "Refund", "refund")]
+    public void In_Python_a_model_is_in_a_module_of_its_name(string schema, string model, string module)
+    {
+        Assert.Equal(model, KiotaSyntax.Python.Model(schema));
+        Assert.Equal(module, PythonKiotaSyntax.ModuleOf(model));
+    }
+
+    [Theory]
+    // A word of Python or of the generated code: Kiota writes the module otherwise.
+    [InlineData("Import")]
+    [InlineData("none")]
+    [InlineData("BaseRequestBuilder")]
+    public void In_Python_a_model_whose_module_is_a_reserved_word_leaves_no_nominal_call(string schema) => Assert.Null(KiotaSyntax.Python.Model(schema));
+
+    [Theory]
+    [InlineData("{ type: object, properties: { label: { type: string } } }", true)]
+    [InlineData("{ properties: { label: { type: string } } }", true)]
+    [InlineData("{ allOf: [ { $ref: '#/components/schemas/Named' } ] }", true)]
+    // A choice, a list of values or nothing said: Kiota writes no plain class of it.
+    [InlineData("{ oneOf: [ { $ref: '#/components/schemas/Named' } ] }", false)]
+    [InlineData("{ type: object, anyOf: [ { $ref: '#/components/schemas/Named' } ] }", false)]
+    [InlineData("{ enum: [a, b] }", false)]
+    [InlineData("{ type: [object, 'null'] }", false)]
+    [InlineData("{ description: any }", false)]
+    // Made of others: one named, or fields of its own, else Kiota writes no class of this name.
+    [InlineData("{ allOf: [ { $ref: '#/components/schemas/Named' }, { type: object, properties: { more: { type: string } } } ] }", true)]
+    [InlineData("{ properties: { label: { type: string } }, allOf: [ { properties: { more: { type: string } } } ] }", true)]
+    [InlineData("{ allOf: [ { type: object, properties: { label: { type: string } } } ] }", false)]
+    [InlineData("{ allOf: [ { $ref: '#/components/schemas/Id' } ] }", false)]
+    [InlineData("{ allOf: [ { $ref: '#/components/schemas/Nowhere' } ] }", false)]
+    // A choice inside it, at any depth: its model does not read every value of it.
+    [InlineData("{ properties: { label: { oneOf: [ { type: string }, { type: integer } ] } } }", false)]
+    [InlineData("{ properties: { label: { type: [string, integer] } } }", false)]
+    [InlineData("{ properties: { label: { type: [string, 'null'] } } }", true)]
+    [InlineData("{ properties: { label: { type: array, items: { $ref: '#/components/schemas/Chosen' } } } }", false)]
+    [InlineData("{ type: object, additionalProperties: { $ref: '#/components/schemas/Chosen' } }", false)]
+    [InlineData("{ type: object, additionalProperties: true }", true)]
+    [InlineData("{ properties: { inner: { $ref: '#/components/schemas/Item' } } }", true)]
+    public void In_Python_an_answer_that_is_no_object_leaves_no_nominal_call(string component, bool called)
+    {
+        var contract = Contract(Operation("{ type: string }", "a")).Replace("Item: { type: object, properties: { label: { type: string } } }", "Item: " + component, StringComparison.Ordinal);
+
+        Assert.Equal(called, NominalCall.Of(contract, KiotaSyntax.Python) is not null);
+        Assert.NotNull(NominalCall.Of(contract, KiotaSyntax.CSharp));
     }
 
     private static string Operation(string schema, string example) => "  /items/{id}:\n" + Get(schema, example);
@@ -94,6 +171,8 @@ public sealed class NominalCallTests
           schemas:
             Id: { type: string, format: uuid }
             Alias: { $ref: "#/components/schemas/Id" }
+            Named: { type: object, properties: { name: { type: string } } }
+            Chosen: { anyOf: [ { type: string }, { type: integer } ] }
             Item: { type: object, properties: { label: { type: string } } }
         """;
 }

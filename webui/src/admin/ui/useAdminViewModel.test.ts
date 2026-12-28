@@ -19,6 +19,9 @@ const labels = {
   'ui.admin.usage.unreadable': 'Not read: {0}',
   'ui.refusal.NotAdministrator': 'Administrators only',
   'ui.sdk.language.csharp': '.NET',
+  'ui.sdk.language.python': 'Python',
+  'ui.admin.sdk.field': 'Dépôt SDK {0}',
+  'ui.admin.sdk.noLanguage': 'Aucun langage',
   'ui.sdk.state.toInitialize': 'à initialiser',
   'ui.setup.forge.github': 'GitHub',
   'ui.setup.forge.azure-devops': 'Azure DevOps',
@@ -217,6 +220,37 @@ describe('useAdminViewModel', () => {
       expect(giveSdkRepository).toHaveBeenCalledWith('acme-orders', 'csharp', { forge: 'azure-devops', repository: 'contoso/Payments/acme-payments-sdk-dotnet' });
       expect(hook.result.current.sdk).toMatchObject({ forge: 'azure-devops', repository: '' });
       hook.unmount();
+    });
+
+    it('gives a Python repository, on GitHub alone, whatever the forge chosen for .NET (AC-01)', async () => {
+      const giveSdkRepository = vi.fn(async () => ({ repositories: [given] }));
+      const hook = setup({ sdkRepositories: async () => ({ repositories: [] }), catalogue, giveSdkRepository });
+      await waitFor(() => expect(hook.result.current.sdk?.apis.length).toBe(2));
+      expect(hook.result.current.sdk).toMatchObject({ language: 'csharp', field: 'Dépôt SDK .NET', noLanguage: null,
+        languages: [{ value: 'csharp', name: '.NET' }, { value: 'python', name: 'Python' }] });
+      act(() => hook.result.current.sdk!.chooseForge('azure-devops'));
+      act(() => hook.result.current.sdk!.chooseLanguage('python'));
+      expect(hook.result.current.sdk).toMatchObject({ language: 'python', field: 'Dépôt SDK Python', forge: 'github', example: 'payments-team/acme-payments-sdk-python' });
+      expect(hook.result.current.sdk?.forges.map(offered => offered.value)).toEqual(['github']);
+      act(() => hook.result.current.sdk!.typeRepository('payments-team/acme-payments-sdk-python'));
+      act(() => hook.result.current.sdk!.give(submit));
+      await waitFor(() => expect(hook.result.current.sdk?.giving).toBe(false));
+      expect(giveSdkRepository).toHaveBeenCalledWith('acme-orders', 'python', { forge: 'github', repository: 'payments-team/acme-payments-sdk-python' });
+    });
+
+    it('offers no language the instance does not offer (AC-05)', async () => {
+      const clientGenerator = async () => ({ generator: 'Kiota', version: '1.40.0', languages: [] });
+      const hook = setup({ sdkRepositories: async () => ({ repositories: [] }), catalogue, clientGenerator });
+      await waitFor(() => expect(hook.result.current.sdk?.noLanguage).toBe('Aucun langage'));
+      expect(hook.result.current.sdk).toMatchObject({ languages: [], language: '', forges: [] });
+    });
+
+    it('keeps the language an API has a repository in, to give it again, whatever the instance offers', async () => {
+      const clientGenerator = async () => ({ generator: 'Kiota', version: '1.40.0', languages: [{ language: 'python' }] } as never);
+      const hook = setup({ sdkRepositories: async () => ({ repositories: [given] }), catalogue, clientGenerator });
+      await waitFor(() => expect(hook.result.current.sdk).toMatchObject({ api: 'acme-orders', languages: [{ value: 'python', name: 'Python' }] }));
+      act(() => hook.result.current.sdk!.chooseApi('acme-payments'));
+      expect(hook.result.current.sdk?.languages.map(offered => offered.value)).toEqual(['csharp', 'python']);
     });
 
     it('writes the refusal of a gift in the person\'s language and keeps what was typed (AC-02)', async () => {

@@ -217,13 +217,13 @@ public sealed partial class SdkContractApiTest : IAsyncLifetime
         Assert.Equal([api], refusal.GetProperty("parameters").EnumerateArray().Select(parameter => parameter.GetString()));
     }
 
-    // A client is generated in Python, an SDK repository is not.
+    // A client is generated in Go, an SDK repository is not.
     [Theory]
     [InlineData("")]
     [InlineData("/" + Commit + "?repository=payments-team/acme-payments-api")]
-    public async Task No_contract_is_read_for_an_SDK_in_Python(string file)
+    public async Task No_contract_is_read_for_an_SDK_in_a_language_without_repositories(string file)
     {
-        var (status, refusal) = await AsCiAsync("/api/portal/apis/acme-payments/sdk-repositories/python/contract" + file);
+        var (status, refusal) = await AsCiAsync("/api/portal/apis/acme-payments/sdk-repositories/go/contract" + file);
 
         Assert.Equal((HttpStatusCode.BadRequest, "ClientLanguageNotAvailable"), (status, Proposals.Refusal(refusal)));
     }

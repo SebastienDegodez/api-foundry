@@ -33,8 +33,17 @@ internal sealed class KiotaOnPath(string? path) : IClientGeneratorGateway
         return run.ExitCode == 0 && !string.IsNullOrWhiteSpace(line) ? GeneratorVersion.Of(line) : null;
     }
 
-    public Task<ClientGeneratorRun> RunAsync(ClientGeneratorSettings settings, string repository, CancellationToken cancellationToken) =>
-        RunAsync(Executable() ?? throw new ClientGeneratorMissingException(settings.Version, null), Arguments(settings), repository, ClientGeneratorSettings.Timeout, cancellationToken);
+    public async Task<ClientGeneratorRun> RunAsync(ClientGeneratorSettings settings, string repository, CancellationToken cancellationToken)
+    {
+        var kiota = Executable() ?? throw new ClientGeneratorMissingException(settings.Version, null);
+        var run = await RunAsync(kiota, Arguments(settings), repository, ClientGeneratorSettings.Timeout, cancellationToken);
+        if (run.ExitCode == 0 && settings.Language == ClientLanguage.Python.Value)
+        {
+            await PythonFutureImport.LeadAsync(Path.Combine(repository, settings.Folder), cancellationToken);
+        }
+
+        return run;
+    }
 
     /// <summary>
     /// The settings as the options of <c>kiota generate</c>: one <c>--include-path=&lt;pattern&gt;</c> / <c>--exclude-path=&lt;pattern&gt;</c>

@@ -7,7 +7,7 @@
 // there is one, then in .NET a call of the generated client aimed at the mock. On the right,
 // « D'où vient ce client » (the contract, its dated audit and divergences, Kiota and its last proof) and « Vérifié avant
 // publication » (how many examples of the API were verified on its mock, « non vérifié » when none). Above them, the SDK
-// repositories of the API (EP-007): to its owner team, « Initialiser le dépôt » with the logo of .NET; while the pull request
+// repositories of the API (EP-007): to its owner team, « Initialiser le dépôt .NET » with the logo of its language; while the pull request
 // of the initialisation, or of a regeneration, is open, its link. The repository links its page on its forge, whatever its state; both links open
 // a new window, which their name says (RGAA 13.2). Every expression is a row of the ViewModel.
 import type { SdkViewModel } from '../useSdkViewModel/useSdkViewModel';
@@ -61,7 +61,7 @@ export const SdkView = ({ viewModel: vm }: { viewModel: SdkViewModel }) => {
                     {line.initialise ? (
                       <button type="button" className="primary small initialise" disabled={vm.initialising}
                         onClick={() => vm.initialise(line.initialise!)}>
-                        <LanguageLogo language={line.initialise} size={16} />{label('ui.sdk.repository.initialise')}
+                        <LanguageLogo language={line.initialise} size={16} />{label('ui.sdk.repository.initialise', label(`ui.sdk.language.${line.initialise}`))}
                       </button>
                     ) : null}
                   </li>

@@ -9,7 +9,7 @@ namespace Foundry.Application.ClientGeneration;
 /// written, and is recorded under that name. The repositories already given decide first
 /// (<c>SdkRepositories.Admits</c>): one repository serves one API in one language, the same gift made again
 /// records nothing, unless the pipeline of the repository was revoked: it is then trusted again, whatever the repository holds by now, with who gave it again and when.
-/// A new one is in a language the instance offers (<see cref="ClientLanguageNotOfferedException"/>); those already given stay.
+/// A new one is in a language Foundry serves on that forge (<see cref="SdkLanguageNotOnForgeException"/>) and the instance offers (<see cref="ClientLanguageNotOfferedException"/>); those already given stay.
 /// Then the forge, as Foundry's application: refused when the application is not installed on the repository
 /// (<see cref="SdkRepositoryNotReachableException"/>), when it lacks a right the initialisation needs, each one named
 /// (<c>ForgeRights.RequireSdkRights</c>), when the repository holds more than a README, a LICENSE and a <c>.gitignore</c>
@@ -21,6 +21,7 @@ public sealed class GiveSdkRepositoryUseCase(IUserAuthorization authorization, I
     public async Task HandleAsync(GiveSdkRepositoryCommand command, CancellationToken cancellationToken)
     {
         authorization.RequireAdministrator();
+        command.Repository.RequireLanguageOnForge();
         var written = command.Repository.Repository;
         var named = await forges.NameOfAsync(written, cancellationToken) ?? throw new SdkRepositoryNotReachableException(written);
         var gift = new SdkRepository(command.Repository.Target, named).GivenBy(new SdkGift(command.Person, clock.GetUtcNow()));

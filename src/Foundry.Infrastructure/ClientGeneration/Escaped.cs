@@ -6,19 +6,20 @@ namespace Foundry.Infrastructure.ClientGeneration;
 
 /// <summary>
 /// A text a contract declares, written in a file of an SDK repository (EP-007) so that it stays a text where it lands: on one
-/// line (every control character and line separator a space), then escaped for XML, an XML comment, a C# string or a C#
+/// line (every control character and line separator a space), then escaped for XML, an XML comment, a string of C#, Python or TOML, or a C#
 /// documentation comment, or put in a Markdown code span.
 /// </summary>
 internal static class Escaped
 {
-    /// <summary>The text escaped as the placeholder names it: <c>line</c>, <c>xml</c>, <c>xmlComment</c>, <c>cs</c> or <c>doc</c>; or <c>code</c>, a Markdown code span.</summary>
+    /// <summary>The text escaped as the placeholder names it: <c>line</c>, <c>xml</c>, <c>xmlComment</c>, <c>cs</c>, <c>py</c>, <c>toml</c>, <c>summary</c> (a string of TOML on one line) or <c>doc</c>; or <c>code</c>, a Markdown code span.</summary>
     public static string As(string escape, string text) => escape switch
     {
         "line" => Line(text),
         "code" => Code(text),
         "xml" => Xml(text),
         "xmlComment" => XmlComment(text),
-        "cs" => CSharp(text),
+        "cs" or "py" or "toml" => CSharp(text),
+        "summary" => CSharp(Line(text)),
         "doc" => Doc(text),
         _ => throw new InvalidOperationException("No escape " + escape),
     };
@@ -58,7 +59,7 @@ internal static class Escaped
     /// <summary>The text of a C# documentation comment: XML, on one line.</summary>
     public static string Doc(string text) => Xml(text);
 
-    /// <summary>The content of a C# regular string literal: backslashes, quotes, control characters and line separators escaped.</summary>
+    /// <summary>The content of a string between double quotes of C#, of Python or of TOML, which spell alike: backslashes, quotes, control characters and line separators escaped.</summary>
     public static string CSharp(string text)
     {
         var literal = new StringBuilder(text.Length);

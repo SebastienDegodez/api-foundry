@@ -42,7 +42,7 @@ public sealed class InitialiseSdkRepositoryUseCase(
         var generator = sources.Generator();
         generator.Require(await sources.InstalledAsync(cancellationToken));
         var contract = await sources.ContractOfAsync(target.Api, teams, cancellationToken);
-        var project = SdkProject.Of(target.Api);
+        var project = SdkProject.Of(target);
         var files = (await projects.GeneratedAsync(project, contract, cancellationToken)).And(projects.CreatedOnce(project, contract, repository.Repository.Forge));
         var initialisation = new SdkInitialisation(repository, new SdkManifest(new SdkBuild(contract.Api, generator.Version), files));
         using WriteBudget budget = WriteBudget.After(ForgeWrites, cancellationToken);

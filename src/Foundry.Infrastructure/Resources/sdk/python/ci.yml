@@ -1,0 +1,38 @@
+# The CI of the client of {{Api|line}}, created once by API Foundry: the team's from now on. On every pull request, the client
+# is installed by pip, on the oldest Python its libraries support and on a recent one, every module of it imported, then tested against a
+# Microcks started by Testcontainers with the contract of the pull request: never the Microcks of a Foundry instance, no token;
+# and the code Kiota wrote is checked to be what it writes again. No workflow publishes the package: the team chooses its own.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  # Started by regenerate.yml on the pull request it opens, which GitHub starts no workflow on by itself.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Installation and tests against the mock (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["{{OldestPython}}", "{{LatestPython}}"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install the client
+        run: python -m pip install ".[test]"
+      - name: Test the client against its mock
+        run: python -m pytest
+
+{{> generated-code.yml}}
