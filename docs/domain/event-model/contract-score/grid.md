@@ -275,6 +275,29 @@ a need, not a product. The code that holds it is `ContributionGrid`.
   counts before Microcks imports its new text, when it held the former one.
 - **A total with a history of its own.** Each pass keeps it, and [what moved](README.md#keep-what-foundry-and-microcks-add) since the one before.
 
+## Too heavy for an agent
+
+An alert beside the points, for the owner team alone: it gives and takes none, and changes no status. An agent reads all it receives and fills in itself all it
+sends.
+
+| Correction (code) | Told when | Proof | Strength |
+| --- | --- | --- | --- |
+| Lighten what is sent (`lighten-sends`) | a body has more than 100 fields, or more than 5 levels of objects | [Azure OpenAI](https://learn.microsoft.com/azure/ai-foundry/openai/how-to/structured-outputs) takes no more in a structured output; no study found isolates the number of fields | Limit of a real tool |
+| Write the maximum of a list (`write-maximum`) | nothing tells how many rows a page holds at most | [OWASP API4:2023](https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/) asks for a limit of the records of a page | Standard |
+| Lower the maximum of a list (`lower-maximum`) | a full page weighs more than 10,000 tokens | [LongFuncEval](https://arxiv.org/abs/2505.10570): from 10,000 to 80,000 tokens of answer, 7 % to 91 % of the right answers are lost, by model | Study; 10,000 is the smallest size it tried, not a proven breaking point |
+
+- **A list** is what a GET answers with `200`: an array, or an object that holds one array of objects and no other. Where the path ends with an identifier
+  (`/orders/{orderId}`), such an object is one resource with its lines, not a list.
+- **Its maximum** is `maxItems`, or the `maximum`, `exclusiveMaximum` or largest value of an `enum` of the parameter that gives the size of the page (`limit`, `pageSize`,
+  `$top`…); the smallest when several are written. `size`, `count` and `first`, which may filter, count beside a parameter that moves in the list.
+- **A row** weighs what the example of the contract shows, on average over its rows; without one, what its schema tells: each field with its example, else the usual
+  length of its type, and one item in each list. A token is four characters.
+- **The maximum suggested** is the largest of 100, 50, 20, 10, 5, 2 and 1 rows that stays under 10,000 tokens.
+- **The fields of a body** are counted at every level, one item for each list, the most a choice (`oneOf`, `anyOf`) may ask, without those the API alone writes (`readOnly`). A schema
+  that holds itself is counted once.
+- **Bounded**: each schema is measured once, and a million schemas, properties and values read for a contract: what a trapped one repeats beyond is not counted.
+- **Not seen:** a list a POST answers, a list that does not say `type: array` or that is one of several choices, two lists of objects in one answer, and the real size of the answers in the traffic.
+
 ## Status
 
 | Share of the points | Agents | Humans |

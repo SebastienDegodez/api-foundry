@@ -14,6 +14,7 @@ const totals: NonNullable<ContractScoreViewModel['score']> = {
   reasons: [{ text: 'Gardé jusqu’au 2027-01-26.', audiences: [AGENTS] }, { text: 'Un serveur est en http.', audiences: [AGENTS, HUMANS] }],
   scored: 'Version 1.0, notée le 2026-12-27',
   first: null,
+  overloads: null,
   moves: null,
   families: [{ family: 'understand', name: 'Comprendre', points: bars, detail: null }],
   withheld: true
@@ -96,6 +97,24 @@ describe('ContractScoreView', () => {
     screen.getByRole('button', { name: 'Ajouter 8 exemples Agents +10 Humains +20' }).click();
     expect(show).toHaveBeenCalledOnce();
     await waitFor(() => expect(document.activeElement?.closest('li')?.textContent).toContain('Un exemple montre la forme.'));
+  });
+
+  it('shows under what to correct first what is too heavy for an agent, each correction folded (#1021 AC-05)', () => {
+    const line = { correction: 'write-maximum', sent: false, text: 'Écrire le maximum', count: '6 opérations', why: 'Un appel peut tout renvoyer.', more: 'et 5 de plus',
+      operations: [{ operation: 'GET /payments', weight: 'Environ 490 tokens', fix: 'Par exemple 20' }] };
+    const heavy = { ...line, correction: 'lighten-sends', sent: true, text: 'Alléger les envois', count: '1 opération', more: null, operations: [{ operation: 'POST /payments', weight: '307 champs', fix: null }] };
+    render(<ContractScoreView viewModel={{ label, score: { ...totals, overloads: [heavy, line] } }} />);
+    expect(screen.getByRole('heading', { name: '[ui.score.load]' })).toBeTruthy();
+    expect(screen.getByText('[ui.score.load.note]')).toBeTruthy();
+    const operations = (name: string) => screen.getByRole('list', { name, hidden: true });
+    expect(within(operations('Alléger les envois')).getAllByRole('listitem', { hidden: true }).map(one => one.textContent)).toEqual(['POST /payments307 champs']);
+    expect(within(operations('Écrire le maximum')).getAllByRole('listitem', { hidden: true }).map(one => one.textContent)).toEqual(['GET /paymentsEnviron 490 tokensPar exemple 20', 'et 5 de plus']);
+    expect(operations('Écrire le maximum').closest('details')?.open).toBe(false);
+  });
+
+  it('shows no alert when nothing is too heavy, nor to who does not own the API (#1021 AC-06, AC-09)', () => {
+    render(<ContractScoreView viewModel={{ label, score: totals }} />);
+    expect(screen.queryByRole('heading', { name: '[ui.score.load]' })).toBeNull();
   });
 
   it('shows why the points moved to everyone, the older moves folded', () => {

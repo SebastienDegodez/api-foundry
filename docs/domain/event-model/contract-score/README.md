@@ -126,11 +126,11 @@ Trigger: `GET /api/portal/apis/{name}/score`, « Points du contrat », first in 
 | Reads | Port | `IScorableContracts` | whether the API still has a contract |
 | Reads | Gateway | `IKeptScoresGateway` | the `ScoreHistory` of the API: its last `KeptScore` and its `ScoreMove`s |
 | Refusal | Exception | `NotAnInternalUser` (403) | a partner: the points never leave the company |
-| Outcome | Read Model | `ContractScoreViewModel` | `Version`, `ScoredAt`, `Agents` and `Humans` (`Earned`, `Possible`, `Percent`, `Status`, `Limits`, `Families` (`Family`, `Earned`, `Possible`), `Criteria`, each with its `Family`, `Grace`: `Until`, `MissingPoints`), `Improvements` (`Criterion`, `Agents`, `Humans`, `Count`, `Places`), `Moves` (`At`, `Version`, `Cause`, and for each audience `From`, `To` and `Criteria`) |
+| Outcome | Read Model | `ContractScoreViewModel` | `Version`, `ScoredAt`, `Agents` and `Humans` (`Earned`, `Possible`, `Percent`, `Status`, `Limits`, `Families` (`Family`, `Earned`, `Possible`), `Criteria`, each with its `Family`, `Grace`: `Until`, `MissingPoints`), `Improvements` (`Criterion`, `Agents`, `Humans`, `Count`, `Places`), `Overloads` (`Correction`, `Count`, `Operations`, each with what is `Sent`: `Fields`, `Levels`, or `Received`: `RowTokens`, `TooManyRows`, `Maximum`, `SuggestedMaximum`), `Moves` (`At`, `Version`, `Cause`, and for each audience `From`, `To` and `Criteria`) |
 
 | Person | What they read |
 | --- | --- |
-| Member of an owner team | both totals with their status, the points of each family and of each criterion, how to earn more, and why the points moved, with the criteria |
+| Member of an owner team | both totals with their status, the points of each family and of each criterion, how to earn more, what is too heavy for an agent, and why the points moved, with the criteria |
 | Anyone else in the company | both totals with their status, the points of each family, and why they moved, without the criteria nor what to correct; anyone too while the owner of the API is unknown |
 | Someone who does not see the API, an API without owner or a deleted one | nothing (204), as for an API without points |
 | Partner, reader signed out | refused |
@@ -143,6 +143,14 @@ Rules of the improvements (« À corriger en premier », then on each criterion)
 - **Only what applies is asked**: a criterion with nothing to judge (no list, no write) is not listed.
 - **Each one tells where**, by the names of the contract: the first fifty places for an agent, the first five on the page, then how many more.
 - **Two of them lead to a screen**: Generate for the examples, and the Audit, on this contract, for the expected errors.
+
+Rules of what is too heavy (« Trop lourd pour un agent », under « À corriger en premier »), whose thresholds and proofs are [with the grid](grid.md#too-heavy-for-an-agent):
+
+- **It changes neither the points nor the status**: an alert, that no contract loses anything to.
+- **One line for each correction, whatever the API**: lighten what is sent, write the maximum of the lists, lower the maximum of the pages, with the
+  number of operations. Never a sentence of its own for a contract.
+- **The heaviest operation comes first**; the first fifty for an agent, the first five on the page and in the terminal, then how many more.
+- **Nothing to lighten, nothing shown.** A contract of events is not concerned.
 
 Rules of the detail, on the page of the API:
 
@@ -199,7 +207,7 @@ Trigger: an agent gives the text it has just corrected (tool `score_contract`, `
 | Decides | Domain service | `ScoringGrid.Appraise` | the points of the grid in force |
 | Refusal | Exception | `NotAnInternalUser` (403) | a partner |
 | Refusal | Exception | `ContractNotReadable` (422, with its reason: `NEITHER_OPENAPI_NOR_ASYNCAPI`, `DUPLICATE_KEY`, `ALIASES`, `LONG_KEYS`, `TOO_LARGE`), `ContractNotSelfContained` (422, with the reference to another document), `ContractNotSupported` (422) | a text no score reads: no points are given, never zero |
-| Outcome | Read Model | `ContractAppraisalViewModel` | `Agents`, `Humans` and `Improvements`, those of the [tab « Qualité »](#read-the-points) |
+| Outcome | Read Model | `ContractAppraisalViewModel` | `Agents`, `Humans`, `Improvements` and `Overloads`, those of the [tab « Qualité »](#read-the-points) |
 
 - **Nothing is kept**: neither the text nor the points. The score of the API in the catalogue moves once the contract is imported, and only then.
 - **The same text gives the same points** there and in the catalogue: one grid, one reading. The thirty days left by a new grid are for the catalogue alone.
@@ -217,8 +225,8 @@ No query of its own, but for the contract not imported: those of the page and of
 | Who asks | What it calls | What it receives |
 | --- | --- | --- |
 | Agent, tool `search_apis` | `GET /api/portal/search`: the entry point asks `SearchCatalogue`, then `ReadContractScores` | `score` on each result: `agents` and `humans`, each its `percent`, its `status` and `keptUntil`, and `contribution`, what Foundry and Microcks add (`null` while no pass counted it); `null` for an API without points |
-| Agent, tool `get_contract_score` | `GET /api/portal/agents/contract-score?api=…` (`ReadContractScore`, `ReadScoring`, then `ReadContribution`) | `score`: what the tab « Qualité » reads, how to earn points for the agent of a person of the owner team alone; `scoring`: whether these points are those of the last contract; `explained`: its limits and its criteria in the words of the page, in English unless the call accepts French first, what keeps the status lower and, for the owner team alone, each criterion with its name, why it counts, what to do, what the grid checks and a piece of contract that earns its points (`CorrectionExamples`); `contribution`: what Foundry and Microcks add, with its moves, as [on the page](#read-what-foundry-and-microcks-add); each `null` when there is none to read |
-| Agent, tool `score_contract` | `POST /api/portal/agents/contract-score` ([`AppraiseContract`](#read-the-points-of-a-contract-before-its-import)) | `score`: `agents`, `humans` and `improvements` of the text given; `explained`, as above, always with the criteria |
+| Agent, tool `get_contract_score` | `GET /api/portal/agents/contract-score?api=…` (`ReadContractScore`, `ReadScoring`, then `ReadContribution`) | `score`: what the tab « Qualité » reads, how to earn points for the agent of a person of the owner team alone; `scoring`: whether these points are those of the last contract; `explained`: its limits and its criteria in the words of the page, in English unless the call accepts French first, what keeps the status lower and, for the owner team alone, each criterion with its name, why it counts, what to do, what the grid checks and a piece of contract that earns its points (`CorrectionExamples`), then how to lighten what is too heavy for an agent; `contribution`: what Foundry and Microcks add, with its moves, as [on the page](#read-what-foundry-and-microcks-add); each `null` when there is none to read |
+| Agent, tool `score_contract` | `POST /api/portal/agents/contract-score` ([`AppraiseContract`](#read-the-points-of-a-contract-before-its-import)) | `score`: `agents`, `humans`, `improvements` and `overloads` of the text given; `explained`, as above, always with the criteria |
 | Terminal, `foundry score` | `AppraiseContract`, in the command itself, without an instance | the same points and corrections, in lines or as one JSON document |
 | Terminal, [`foundry apis`](../api-discovery/README.md) | `GET /api/portal/scores` (`ReadContractScores`), beside the catalogue | the status for the agents on the line, for both in the JSON document |
 
@@ -394,3 +402,12 @@ never the conformity of an implementation (principle 7).
 | A contract of events is scored before its import, by an agent or in the terminal | none | #1013 AC-05 |
 | An AsyncAPI 2 contract is scored, and loses the points of the version alone | none | #1013 AC-06 |
 | The points of the other APIs do not move | none | #1013 AC-07 |
+| A list without a written maximum is told, with what a row weighs and from how many rows a page is too long | none | #1021 AC-01 |
+| Writing the maximum, or lightening the body, ends the alert | none | #1021 AC-02 |
+| A full page beyond 10,000 tokens is told | none | #1021 AC-03 |
+| A body of more than 100 fields, or than 5 levels, is told | none | #1021 AC-04 |
+| One line for each correction, the heaviest operation first | none | #1021 AC-05 |
+| Nothing too heavy, no alert | none | #1021 AC-06 |
+| The alert changes neither the points nor the status | none | #1021 AC-07 |
+| An agent and the terminal read the same alert | none | #1021 AC-08 |
+| Anyone but the owner team does not read it | none | #1021 AC-09 |

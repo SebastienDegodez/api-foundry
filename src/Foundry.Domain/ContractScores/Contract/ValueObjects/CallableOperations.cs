@@ -25,6 +25,16 @@ public sealed record CallableOperation(OperationTerms Terms, OperationAnswers An
     internal bool Lists() => Call().Route.Method == "GET" && (Call().TakesAPage() || Declared().To("200").Any(answer => answer.Body().IsList()));
 
     /// <summary>
+    /// The list a GET reads, none when it reads none: the heaviest of its successes. An object that holds rows is a list only where
+    /// the path leads to many resources: <c>/orders/{orderId}</c> and its lines are one order.
+    /// </summary>
+    internal ReadList? ReadsAList() => Call().Route.Method != "GET" ? null : Declared().To("200")
+        .Select(answer => answer.Body().Rows())
+        .Where(rows => rows is not null && !(rows.Holder.IsAnObject && Call().Route.LeadsToOne()))
+        .Select(rows => new ReadList(rows!.Tokens, Call().Input.MostRows(rows.Holder.Maximum)))
+        .MaxBy(list => list.Tokens());
+
+    /// <summary>
     /// How stable its errors are: 2 when each can be read in the standard format, 1 when they all follow the schema the contract
     /// shares, 0 otherwise and for an operation that tells nothing of its errors.
     /// </summary>

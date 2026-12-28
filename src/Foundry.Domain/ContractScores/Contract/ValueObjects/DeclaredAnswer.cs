@@ -53,7 +53,10 @@ public sealed record AnswerBody(IReadOnlyList<DescribedBody> Descriptions)
     internal bool IsAFile() => !IsEmpty() && !Descriptions.Any(body => body.Type.IsJson());
 
     /// <summary>Whether it is a list.</summary>
-    internal bool IsList() => Descriptions.Any(body => body.Schema?.IsList is true);
+    internal bool IsList() => Descriptions.Any(body => body.Schema?.IsList() is true);
+
+    /// <summary>The rows it lists, the heaviest of its media types; none when it lists none.</summary>
+    internal ListedRows? Rows() => Descriptions.Select(body => body.Schema?.Rows).MaxBy(rows => rows?.Tokens);
 
     /// <summary>Whether it can be read in the standard format of the errors.</summary>
     internal bool IsStandard() => Descriptions.Any(body => body.Type.IsProblem());
@@ -68,5 +71,9 @@ public sealed record AnswerBody(IReadOnlyList<DescribedBody> Descriptions)
 /// <summary>A media type of a body, and its schema, none when it declares none or one that says nothing.</summary>
 public sealed record DescribedBody(MediaType Type, BodySchema? Schema);
 
-/// <summary>The schema of a body: its name among the schemas the contract shares, none for one written in place, and whether it is a list.</summary>
-public sealed record BodySchema(string? Name, bool IsList);
+/// <summary>The schema of a body: its name among the schemas the contract shares, none for one written in place, and the rows it lists, none when it lists none.</summary>
+public sealed record BodySchema(string? Name, ListedRows? Rows)
+{
+    /// <summary>Whether the body is itself a list, without an object around it.</summary>
+    internal bool IsList() => Rows is { Holder.IsAnObject: false };
+}

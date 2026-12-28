@@ -4,8 +4,8 @@ using Foundry.Domain.ContractScores.Grid;
 namespace Foundry.Application.ContractScores;
 
 /// <summary>The last score of the contract of an API: the version scored, when, and its points for the agents and for the humans, and, for its
-/// owner team alone, how to earn more, what brings the most first; none for anyone else; and why it moved, the most recent first.</summary>
-public sealed record ContractScoreViewModel(string Version, DateTimeOffset ScoredAt, AudienceScoreViewModel Agents, AudienceScoreViewModel Humans, IReadOnlyList<ImprovementViewModel>? Improvements, IReadOnlyList<ScoreMoveViewModel> Moves)
+/// owner team alone, how to earn more, what brings the most first, and what is too heavy for an agent; none for anyone else; and why it moved, the most recent first.</summary>
+public sealed record ContractScoreViewModel(string Version, DateTimeOffset ScoredAt, AudienceScoreViewModel Agents, AudienceScoreViewModel Humans, IReadOnlyList<ImprovementViewModel>? Improvements, IReadOnlyList<OverloadViewModel>? Overloads, IReadOnlyList<ScoreMoveViewModel> Moves)
 {
     internal static ContractScoreViewModel Of(ScoreHistory history, bool detailed) => Of(history.Last, detailed, [.. history.Moves.Select(move => ScoreMoveViewModel.Of(move, detailed))]);
 
@@ -14,7 +14,8 @@ public sealed record ContractScoreViewModel(string Version, DateTimeOffset Score
         kept.Origin.Scoring.At,
         AudienceScoreViewModel.OfAgents(kept.Appraisal.Score, detailed),
         AudienceScoreViewModel.OfHumans(kept.Appraisal.Score, detailed),
-        detailed ? [.. kept.Appraisal.Improvements.Select(ImprovementViewModel.Of)] : null,
+        detailed ? [.. kept.Appraisal.Advice.Improvements.Select(ImprovementViewModel.Of)] : null,
+        detailed ? OverloadViewModel.Of(kept.Appraisal) : null,
         moves);
 }
 

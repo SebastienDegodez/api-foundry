@@ -94,6 +94,31 @@ test.describe('the points of a contract', () => {
     await expect(page.getByRole('heading', { name: /Generate/ }).first()).toBeVisible();
   });
 
+  test("S57_Lina apprend ce que son API fait lire et écrire de trop à un agent ; Karim ne le lit pas (#1021 AC-01, AC-04, AC-05, AC-09)", async ({ page }) => {
+    await openQualityOf(page, 'acme-payments');
+    const corrections = points(page).getByRole('list', { name: 'Too heavy for an agent' });
+
+    await expect(points(page).getByText('No effect on the points.')).toBeVisible();
+    await expect(corrections.locator('summary')).toHaveText([/Lighten what is too large to send 1 operation/, /Write the maximum of each list 3 operations/]);
+    await expect(corrections.getByText('GET /payments', { exact: true })).toBeHidden();
+    await corrections.getByText('Write the maximum of each list', { exact: true }).click();
+    await expect(points(page).getByRole('list', { name: 'Write the maximum of each list' }).getByRole('listitem')).toHaveText([
+      'GET /paymentsAbout 490 tokens per row: 21 rows exceed 10,000 tokens.Write a maximum per page, 20 for instance.',
+      'GET /payments/{paymentId}/refundsAbout 130 tokens per row: 77 rows exceed 10,000 tokens.Write a maximum per page, 50 for instance.',
+      'GET /currenciesAbout 20 tokens per row: 501 rows exceed 10,000 tokens.Write a maximum per page, 100 for instance.'
+    ]);
+    await corrections.getByText('Lighten what is too large to send', { exact: true }).click();
+    await expect(points(page).getByRole('list', { name: 'Lighten what is too large to send' })).toHaveText('POST /payments124 fields, 6 levels');
+    await page.screenshot({ path: 'e2e-captures/contract-score-too-heavy-light.png', fullPage: true });
+    await page.locator('#theme').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
+    await page.screenshot({ path: 'e2e-captures/contract-score-too-heavy-dark.png', fullPage: true });
+
+    await page.goto('about:blank');
+    await openQualityOf(page, 'acme-orders');
+    await expect(points(page).getByRole('heading', { name: 'Too heavy for an agent' })).toHaveCount(0);
+  });
+
   test('S31_S34_Lina lit pourquoi la note a bougé, avec les critères ; Karim lit la cause et les totaux (AC-01, AC-04)', async ({ page }) => {
     const moves = points(page).getByRole('list', { name: 'Why the points moved', includeHidden: true }).getByRole('listitem', { includeHidden: true });
     await openQualityOf(page, 'acme-payments');

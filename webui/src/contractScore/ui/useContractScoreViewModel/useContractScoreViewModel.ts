@@ -8,6 +8,7 @@ import { labelOf, type Labels } from '../../../shared/kernel/labels';
 import { dayAndTime } from '../../../shared/kernel/written';
 import { AUDIENCES, byAudience, correctionsOf, criterionFamilies, readContractScore, type Audience, type ByAudience, type Correction, type CriterionLine, type Points } from '../../application/contractScore';
 import { moveLines, type MoveLine, type MoveSide } from '../../application/scoreMoves';
+import { overloadLines, type OverloadLine } from '../../application/overloads';
 import type { ContractScoreGateway } from '../../application/ContractScoreGateway';
 
 export type ContractScoreViewModelInput = {
@@ -86,6 +87,8 @@ export type ContractScoreViewModel = {
     scored: string;
     // The correction that brings the most, whose criterion opens in its family; none for who only reads the totals, nor without a point left.
     first: { criterion: string; text: string; gains: AudiencePoints[]; unlocks: string | null; show: () => void } | null;
+    // What is too heavy for an agent, a line for each correction; none for who only reads the totals, nor when nothing is.
+    overloads: OverloadLine[] | null;
     // Why the points moved, the most recent first; none while they never did. The first ones are shown, the others under
     // « Voir les 2 autres changements ».
     moves: { first: NamedMove[]; others: { text: string; lines: NamedMove[] } | null } | null;
@@ -243,6 +246,7 @@ export function useContractScoreViewModel({ api, name, labels, onGenerate, onAud
       standings: AUDIENCES.map(standingOf(read)),
       reasons: reasonsOf(read),
       scored: label('ui.score.scored', read.version, ...(dayAndTime(read.scoredAt) ?? [])),
+      overloads: read.overloads?.length ? overloadLines(label, read.overloads) : null,
       moves: movesOf(moveLines(label, read.moves ?? [])),
       ...detailOf(read),
       withheld: read.improvements === null

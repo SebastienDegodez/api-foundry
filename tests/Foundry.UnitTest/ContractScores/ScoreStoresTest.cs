@@ -1,5 +1,6 @@
 using Foundry.Application.ContractScores;
 using Foundry.Domain.ContractScores;
+using Foundry.Domain.ContractScores.Contract;
 using Foundry.Domain.ContractScores.Grid;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractScores;
@@ -43,9 +44,12 @@ public sealed class ScoreStoresTest : IDisposable
         Assert.Equal(["encrypted-calls"], kept.Last.Appraisal.Score.Agents.Readiness.Limits);
         Assert.Empty(kept.Last.Appraisal.Score.Humans.Readiness.Limits);
         Assert.Equal([new CriterionPoints("presentation", new Points(10, 10))], kept.Last.Appraisal.Score.Humans.Criteria);
-        var improvement = Assert.Single(kept.Last.Appraisal.Improvements);
+        var improvement = Assert.Single(kept.Last.Appraisal.Advice.Improvements);
         Assert.Equal(("described-fields", 8, new PointsToGain(4, 3)), (improvement.Lack.Criterion, improvement.Lack.Where.Count, improvement.Gain));
         Assert.Equal(["Claim › policyId"], improvement.Lack.Where.First);
+        Assert.Equal(
+            [("lighten-sends", 1, "POST /claims", new OperationLoad(new SentBody(307, 7), null)), ("write-maximum", 60, "GET /claims", new OperationLoad(null, new ReadList(490, null))), ("lower-maximum", 1, "GET /quotes", new OperationLoad(null, new ReadList(25, 1000)))],
+            kept.Last.Appraisal.Advice.Overloads.Select(overload => (overload.Correction, overload.Where.Count, Assert.Single(overload.Where.First).Operation, overload.Where.First[0].Load)));
         Assert.Equal(55, (await Store(mode).OfAsync(new ApiName("Quotes"), Stop))?.Last.Appraisal.Score.Agents.Total().Earned);
         Assert.Null(await Store(mode).OfAsync(new ApiName("Unknown"), Stop));
     }
@@ -116,7 +120,13 @@ public sealed class ScoreStoresTest : IDisposable
         new ContractAppraisal(new ContractScore(
             new AudienceScore([new CriterionPoints("described-fields", new Points(points, 55))], new Readiness(new ReachedLevel(ReadinessLevel.Ready, [new("encrypted-calls", ReadinessLevel.Basic)]), null)),
             new AudienceScore([new CriterionPoints("presentation", new Points(10, 10))], new Readiness(new ReachedLevel(ReadinessLevel.Best, []), null))),
-            [new Improvement(new Lack("described-fields", new LackingPlaces(8, ["Claim › policyId"])), new PointsToGain(4, 3))]));
+            new ContractAdvice(
+                [new Improvement(new Lack("described-fields", new LackingPlaces(8, ["Claim › policyId"])), new PointsToGain(4, 3))],
+                [
+                    new Overload("lighten-sends", new HeavyOperations(1, [new HeavyOperation("POST /claims", new OperationLoad(new SentBody(307, 7), null))])),
+                    new Overload("write-maximum", new HeavyOperations(60, [new HeavyOperation("GET /claims", new OperationLoad(null, new ReadList(490, null)))])),
+                    new Overload("lower-maximum", new HeavyOperations(1, [new HeavyOperation("GET /quotes", new OperationLoad(null, new ReadList(25, 1000)))])),
+                ])));
 
     [Theory]
     [InlineData("file")]
@@ -144,6 +154,21 @@ public sealed class ScoreStoresTest : IDisposable
 
         Assert.Empty((await Store("file").OfAsync(new ApiName("Claims"), Stop))!.Moves);
         Assert.NotEqual(written, await File.ReadAllTextAsync(file, Stop));
+    }
+
+    [Fact]
+    public async Task A_document_written_before_the_alerts_were_kept_is_read_without_any()
+    {
+        await Store("file").WriteAsync(ScoreHistory.StartedBy(Score("Claims", 26)), Stop);
+        var file = Assert.Single(Directory.GetFiles(folder, "*.json", SearchOption.AllDirectories));
+        var document = System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(file, Stop))!.AsObject();
+        Assert.True(document.Remove("overloads"));
+        await File.WriteAllTextAsync(file, document.ToJsonString(), Stop);
+
+        var advice = (await Store("file").OfAsync(new ApiName("Claims"), Stop))!.Last.Appraisal.Advice;
+
+        Assert.Empty(advice.Overloads);
+        Assert.Single(advice.Improvements);
     }
 
     [Fact]

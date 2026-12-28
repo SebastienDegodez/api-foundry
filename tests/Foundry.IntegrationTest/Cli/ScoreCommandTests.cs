@@ -71,6 +71,54 @@ public sealed class ScoreCommandTests
     }
 
     [Fact]
+    public async Task What_is_too_heavy_for_an_agent_comes_last_with_what_lightens_it()
+    {
+        var run = await CliRun.In(CliRun.French, "score", Path.Combine(AppContext.BaseDirectory, "ContractScore", "shipments-api-1.0.yaml"));
+
+        Assert.EndsWith("""
+            Trop lourd pour un agent. Sans effet sur les points.
+              Alléger les envois trop gros (1 opération)
+                POST /shipments
+                  3 champs, 6 niveaux
+              Écrire le maximum de chaque liste (2 opérations)
+                GET /carriers
+                  Environ 20 tokens par ligne : 501 lignes dépassent 10 000 tokens. Écrire un maximum par page, par exemple 100.
+                GET /shipments
+                  Environ 10 tokens par ligne : 1 001 lignes dépassent 10 000 tokens. Écrire un maximum par page, par exemple 100.
+              Abaisser le maximum des pages trop longues (1 opération)
+                GET /parcels
+                  Environ 25 tokens par ligne : 401 lignes dépassent 10 000 tokens. Le contrat permet 1 000 lignes : l'abaisser, par exemple à 100.
+
+            """, run.Output.Replace('\u202f', ' ').Replace('\u00a0', ' '), StringComparison.Ordinal);
+    }
+
+    // A single integer of 1 token, a single row beyond every page, and more operations than the lines show.
+    [Fact]
+    public async Task The_lines_tell_a_row_too_long_by_itself_and_how_many_operations_are_left()
+    {
+        const string List = "{ get: { responses: { '200': { content: { application/json: { schema: { type: array, items: ROW } } } } } } }";
+        var paths = Enumerable.Range(0, 6).Select(path => $"  /n{path}: " + List.Replace("ROW", "{ type: integer }", StringComparison.Ordinal))
+            .Append("  /long: " + List.Replace("ROW", "{ type: string, example: " + new string('a', 40_000) + " }", StringComparison.Ordinal))
+            .Append("  /bounded: " + List.Replace("array, items: ROW", "array, maxItems: 5, items: { type: string, example: " + new string('a', 40_000) + " }", StringComparison.Ordinal));
+        var folder = Directory.CreateTempSubdirectory("foundry-score-");
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(folder.FullName, "contract.yaml"), "openapi: 3.0.3\ninfo: { title: a, version: '1' }\npaths:\n" + string.Join('\n', paths) + "\n", TestContext.Current.CancellationToken);
+
+            var run = await CliRun.In(folder.FullName, CliRun.English, "score", "contract.yaml");
+
+            Assert.Contains("GET /long\n      About 10,001 tokens per row: a single one exceeds 10,000 tokens. Remove fields from the row, then write its maximum.\n", run.Output, StringComparison.Ordinal);
+            Assert.Contains("GET /n0\n      About 1 token per row: 10,001 rows exceed 10,000 tokens. Write a maximum per page, 100 for instance.\n", run.Output, StringComparison.Ordinal);
+            Assert.Contains("GET /bounded\n      About 10,001 tokens per row: a single one exceeds 10,000 tokens. Remove fields from the row: a lower maximum is not enough.\n", run.Output, StringComparison.Ordinal);
+            Assert.Contains("    and 2 more\n", run.Output, StringComparison.Ordinal);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task A_contract_of_events_is_scored_by_its_own_grid()
     {
         var run = await CliRun.Of("score", Path.Combine(AppContext.BaseDirectory, "ContractScore", "quotes-events-1.0.yaml"), "--json");

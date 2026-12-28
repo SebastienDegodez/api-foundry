@@ -5567,7 +5567,7 @@ paths:
   /api/portal/agents/contract-score:
     get:
       operationId: "CatalogueResource_agentContractScore"
-      description: "The points of the contract of an API as an agent reads them through API Foundry MCP (get_contract_score), with the rights of the person who connected it: the document of /api/portal/apis/{name}/score under score; under scoring, the document of /api/portal/apis/{name}/scoring: whether these points are those of its last contract; its codes in words under explained: what keeps the status lower and, for the owner team alone, the name of each criterion, why it counts, what to do, what the grid checks (expected) and a piece of contract that earns its points (example); and, under contribution, the document of /api/portal/apis/{name}/contribution: what Foundry and Microcks add beside the contract, and how it moved. Each null when there is none to read; all null for an API the person does not see, an unknown one, or without api."
+      description: "The points of the contract of an API as an agent reads them through API Foundry MCP (get_contract_score), with the rights of the person who connected it: the document of /api/portal/apis/{name}/score under score; under scoring, the document of /api/portal/apis/{name}/scoring: whether these points are those of its last contract; its codes in words under explained: what keeps the status lower and, for the owner team alone, the name of each criterion, why it counts, what to do, what the grid checks (expected) and a piece of contract that earns its points (example), then how to lighten what is too heavy for an agent; and, under contribution, the document of /api/portal/apis/{name}/contribution: what Foundry and Microcks add beside the contract, and how it moved. Each null when there is none to read; all null for an API the person does not see, an unknown one, or without api."
       parameters:
         - name: "api"
           in: "query"
@@ -5628,7 +5628,7 @@ paths:
                 properties:
                   score:
                     type: "object"
-                    required: ["agents", "humans", "improvements"]
+                    required: ["agents", "humans", "improvements", "overloads"]
                     properties:
                       agents:
                         $ref: "#/components/schemas/AudienceScore"
@@ -5638,6 +5638,10 @@ paths:
                         type: "array"
                         items:
                           $ref: "#/components/schemas/ScoreImprovement"
+                      overloads:
+                        type: "array"
+                        items:
+                          $ref: "#/components/schemas/ScoreOverload"
                   explained:
                     $ref: "#/components/schemas/ExplainedScore"
         default:
@@ -10735,8 +10739,8 @@ components:
           type: "boolean"
     ContractScore:
       type: "object"
-      description: "The last score of the contract of an API: the version scored, when, its points for each audience, and how to earn more for the owner team alone (null for anyone else)."
-      required: ["version", "scoredAt", "agents", "humans", "improvements", "moves"]
+      description: "The last score of the contract of an API: the version scored, when, its points for each audience, and, for the owner team alone (null for anyone else), how to earn more and what is too heavy for an agent."
+      required: ["version", "scoredAt", "agents", "humans", "improvements", "overloads", "moves"]
       properties:
         version:
           type: "string"
@@ -10752,15 +10756,78 @@ components:
           nullable: true
           items:
             $ref: "#/components/schemas/ScoreImprovement"
+        overloads:
+          type: "array"
+          nullable: true
+          items:
+            $ref: "#/components/schemas/ScoreOverload"
         moves:
           type: "array"
           items:
             $ref: "#/components/schemas/ScoreMove"
+    ScoreOverload:
+      type: "object"
+      description: "What is too heavy for an agent, by the one correction that lightens it, without any effect on the points: how many operations need it, and the first fifty, the heaviest first."
+      required: ["correction", "count", "operations"]
+      properties:
+        correction:
+          type: "string"
+          enum: ["lighten-sends", "write-maximum", "lower-maximum"]
+        count:
+          type: "integer"
+        operations:
+          type: "array"
+          maxItems: 50
+          items:
+            type: "object"
+            required: ["operation", "sent", "received"]
+            properties:
+              operation:
+                type: "string"
+              sent:
+                type: "object"
+                nullable: true
+                description: "What the agent writes: more than 100 fields, or than 5 levels; null for a list it reads."
+                required: ["fields", "levels"]
+                properties:
+                  fields:
+                    type: "integer"
+                  levels:
+                    type: "integer"
+              received:
+                type: "object"
+                nullable: true
+                description: "The list the agent reads: what a row weighs, the number of rows from which a page exceeds 10,000 tokens, the maximum the contract writes (null when it writes none), and one that would do (null when a single row is too long); null for what it writes."
+                required: ["rowTokens", "tooManyRows", "maximum", "suggestedMaximum"]
+                properties:
+                  rowTokens:
+                    type: "integer"
+                  tooManyRows:
+                    type: "integer"
+                  maximum:
+                    type: "integer"
+                    nullable: true
+                  suggestedMaximum:
+                    type: "integer"
+                    nullable: true
     ExplainedScore:
       type: "object"
-      description: "The codes of a score in words: what keeps its status lower and, for the owner team alone (null for anyone else), its criteria, those to correct first."
-      required: ["limits", "criteria"]
+      description: "The codes of a score in words: what keeps its status lower and, for the owner team alone (null for anyone else), its criteria, those to correct first, and what is too heavy for an agent."
+      required: ["limits", "criteria", "overloads"]
       properties:
+        overloads:
+          type: "array"
+          nullable: true
+          items:
+            type: "object"
+            required: ["correction", "toDo", "why"]
+            properties:
+              correction:
+                type: "string"
+              toDo:
+                type: "string"
+              why:
+                type: "string"
         limits:
           type: "array"
           items:

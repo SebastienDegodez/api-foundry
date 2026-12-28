@@ -195,5 +195,5 @@ public sealed class ImprovementsTest
     }
 
     private static IReadOnlyList<Improvement> Improvements(string contract) => ScoringGrid.Appraise(Assert.IsType<ContractToScore>(
-        new OpenApiContractReadings(new ContractExpectationsReads(ContractAuditsModule.Outlines())).Read(contract, TestContext.Current.CancellationToken))).Improvements;
+        new OpenApiContractReadings(new ContractExpectationsReads(ContractAuditsModule.Outlines())).Read(contract, TestContext.Current.CancellationToken))).Advice.Improvements;
 }

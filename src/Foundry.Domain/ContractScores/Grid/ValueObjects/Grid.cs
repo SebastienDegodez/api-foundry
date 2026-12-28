@@ -15,7 +15,7 @@ public sealed record Grid<TDeclared>(IReadOnlyList<Criterion<TDeclared>> Criteri
     {
         var judged = new JudgedContract(Criteria.ToDictionary(criterion => criterion.Name.Code, criterion => criterion.Judge(declared)), hasBrokenReference);
         var score = new ContractScore(Audiences.Agents.Score(judged, release), Audiences.Humans.Score(judged, release));
-        return new ContractAppraisal(score,
+        return new ContractAppraisal(score, new ContractAdvice(
         [
             .. from criterion in Audiences.Counted()
                where release.Holds(criterion.Code)
@@ -25,7 +25,7 @@ public sealed record Grid<TDeclared>(IReadOnlyList<Criterion<TDeclared>> Criteri
                let places = LackingPlaces.Of(judgement.Unmet)
                orderby gain.Total() descending, places.Count
                select new Improvement(new Lack(criterion.Code, places), gain),
-        ]);
+        ], []));
     }
 }
 

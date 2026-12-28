@@ -6,12 +6,13 @@ import { AudienceTile } from '../AudienceTile/AudienceTile';
 import { FamilyItem } from '../FamilyItem/FamilyItem';
 import { ScoringNote } from '../ScoringNote/ScoringNote';
 import { MoveList } from '../MoveList/MoveList';
+import { OverloadPanel } from '../OverloadPanel/OverloadPanel';
 import { Chevron } from '../Chevron/Chevron';
 import type { ContractScoreViewModel } from '../useContractScoreViewModel/useContractScoreViewModel';
 import type { ScoringViewModel } from '../useScoringViewModel/useScoringViewModel';
 
 // The points of the contract, for the agents and for the humans side by side, each with its mark and its colour: where it
-// stands and what holds its status, what to correct first, the points of each family, and why they moved, folded. Everything
+// stands and what holds its status, what to correct first, what is too heavy for an agent, the points of each family, and why they moved, folded. Everything
 // else opens on demand. Above them, whether they are still those of the last contract, when they are not.
 export const ContractScoreView = ({ viewModel: { label, score }, scoring }: { viewModel: Pick<ContractScoreViewModel, 'label' | 'score'>; scoring?: ScoringViewModel }) => {
   const note = scoring?.note;
@@ -49,6 +50,7 @@ export const ContractScoreView = ({ viewModel: { label, score }, scoring }: { vi
           </button>
         </>
       ) : null}
+      {score.overloads ? <OverloadPanel label={label} lines={score.overloads} /> : null}
       {score.families.length > 0 ? (
         <>
           <h4 id="quality-families">{label('ui.score.criteria')}</h4>

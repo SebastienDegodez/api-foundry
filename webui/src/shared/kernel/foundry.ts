@@ -698,6 +698,13 @@ export type CriterionPoints = { criterion: string; family: CriterionFamily; earn
 // What to do on a criterion to earn points: those it brings for each audience, at how many places something lacks, and the
 // first of them (« Claim › policyId »), none when it is the contract itself.
 export type ScoreImprovement = { criterion: string; agents: number; humans: number; count: number; places: string[] };
+// What is too heavy for an agent, by the one correction that lightens it, without any effect on the points: how many operations need
+// it, and the first of them, the heaviest first. Each tells what the agent sends (more than 100 fields, or than 5 levels), or the list it
+// receives: what a row weighs, from how many rows a page is too long, the maximum the contract writes, none when it writes none, and
+// one that would do, none when a single row is too long. None for who does not own the API; absent from an older Foundry.
+export type ReceivedList = { rowTokens: number; tooManyRows: number; maximum: number | null; suggestedMaximum: number | null };
+export type HeavyOperation = { operation: string; sent: { fields: number; levels: number } | null; received: ReceivedList | null };
+export type ScoreOverload = { correction: 'lighten-sends' | 'write-maximum' | 'lower-maximum'; count: number; operations: HeavyOperation[] };
 // The status for an audience follows the share of the points, in percent, unless a limit of the contract keeps it lower:
 // the reasons are then given, by code.
 export type ReadinessStatus = 'not-ready' | 'basic' | 'almost-ready' | 'ready' | 'agentic-native' | 'exemplary';
@@ -705,7 +712,7 @@ export type ReadinessStatus = 'not-ready' | 'basic' | 'almost-ready' | 'ready' |
 // the way; absent when the contract reaches its status.
 export type ScoreGrace = { until: string; missingPoints: number };
 export type AudienceScore = { earned: number; possible: number; percent: number; status: ReadinessStatus; limits: string[]; families?: FamilyPoints[]; criteria: CriterionPoints[] | null; grace?: ScoreGrace | null };
-export type ContractScore = { version: string; scoredAt: string; agents: AudienceScore; humans: AudienceScore; improvements: ScoreImprovement[] | null; moves?: ScoreMove[] };
+export type ContractScore = { version: string; scoredAt: string; agents: AudienceScore; humans: AudienceScore; improvements: ScoreImprovement[] | null; overloads?: ScoreOverload[] | null; moves?: ScoreMove[] };
 // Why the points moved, the most recent first: when, the version scored then, the one cause, and for each audience its total
 // and its status before and after; the criteria that moved for the owner team alone, null for anyone else.
 export type ScoreStanding = Omit<AudienceScore, 'limits' | 'families' | 'criteria' | 'grace'>;
