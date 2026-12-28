@@ -6,7 +6,8 @@ namespace Foundry.Domain.Design;
 /// the designed value traced to the technique. A valid value takes the nominal response, an invalid value the
 /// declared validation error response. A field the algorithm finds nothing to vary is not covered; an invalid value
 /// without a declared validation error response gives no example, never an invented one, and the field is reported not
-/// covered when none of its values gives an example (E1.2).
+/// covered when the operation declares a response for none of its values (E1.2). A value an earlier example already sends in the same request
+/// gives no second one.
 /// </summary>
 public sealed record ConstraintExampleDesigner(ExampleLabel Label, IDesignAlgorithm Algorithm) : IExampleTechnique
 {
@@ -24,8 +25,7 @@ public sealed record ConstraintExampleDesigner(ExampleLabel Label, IDesignAlgori
 
         ExampleDesign examples = ExampleDesign.Of(
             [.. values.Select(value => operation.ExampleWith(Label, field, value, resolution)).OfType<Example>()]);
-        bool uncovered = examples.Examples.IsEmpty()
-            && values.Any(value => !value.Valid()) && !operation.DeclaresValidationError();
+        bool uncovered = values.Any(value => !value.Valid()) && !values.Any(operation.Specification.Answers);
         return uncovered ? Gap(operation, field, GapReason.NoErrorResponse) : examples;
     }
 
