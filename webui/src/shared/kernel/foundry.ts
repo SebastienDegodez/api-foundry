@@ -766,6 +766,9 @@ export type FieldRules = {
 };
 export type FieldType = { kind: string | null; items: string | null; format: string | null; unit: string | null };
 export type OperationField = { name: string; place: string; type: FieldType; required: boolean; rules: FieldRules };
+// What a response of an operation carries: its status as the contract writes it, what the contract says of it, whether Foundry
+// could read it, the type of its content, null for a response without content, and its fields, those of one item for a list.
+export type OperationAnswer = { status: string; readable: boolean; type: FieldType | null; fields: OperationField[]; description: string | null };
 // An example of an operation a merged pull request delivered (EP-001-S07, FR-104, NFR-02): its name, nominal or error with
 // the status of its response when known, its technique and the kinds of origin of its values (never a value), who
 // reviewed it and when (null for the team's rule, the date null for an older line of the journal), and when it merged.
@@ -829,6 +832,9 @@ export type OperationPage = {
   // What the contract says of the operation, as written; none when it says nothing (EP-001-S18, FR-103).
   description?: string | null;
   fields: OperationField[];
+  // The statuses of the responses the contract declares, then what each carries; null before the pass that reads it.
+  responses?: string[] | null;
+  answers?: OperationAnswer[] | null;
   examples?: OperationExamples | null;
   // The address of the operation in the console of Microcks (P1.4); none when Foundry knows no Microcks.
   microcksUrl?: string;
@@ -1409,6 +1415,8 @@ export type PartnerOperation = {
   group: string | null;
   description: string | null;
   fields: OperationField[];
+  // What each response carries, without what the owner team masks; null before the pass that reads it.
+  answers?: OperationAnswer[] | null;
   examples: PartnerExample[];
 };
 

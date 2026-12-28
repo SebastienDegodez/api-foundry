@@ -7514,7 +7514,7 @@ paths:
   /api/partner/apis/{name}/operations/{operation}:
     get:
       operationId: "PartnerResource_operation"
-      description: "FR-607, FR-104 (NFR-02, Q2): the page of an operation of an API open to the company of the caller, read in the document of the company alone: the API (name, version, date it was verified), the operation (its operationId else its verb and path, its key, its group, its description), the fields of its request with their type and rules, and its verified examples (reviewed and replayed with success in Microcks), each with its technique, the status of its response and the instant the owner team last reviewed it, never who. Nothing of a team: no owner, repository, traffic, divergence, audit or provenance. 404 PageNotFound, without parameter, for an API not open, one that exists nowhere or an operation its contract does not describe. 403 NotAPartner for anyone else."
+      description: "FR-607, FR-104 (NFR-02, Q2): the page of an operation of an API open to the company of the caller, read in the document of the company alone: the API (name, version, date it was verified), the operation (its operationId else its verb and path, its key, its group, its description), the fields of its request and of each of its responses with their type and rules, and its verified examples (reviewed and replayed with success in Microcks), each with its technique, the status of its response and the instant the owner team last reviewed it, never who. Nothing of a team: no owner, repository, traffic, divergence, audit or provenance. 404 PageNotFound, without parameter, for an API not open, one that exists nowhere or an operation its contract does not describe. 403 NotAPartner for anyone else."
       parameters:
         - name: "name"
           in: "path"
@@ -8011,6 +8011,12 @@ paths:
                         nullable: true
                         items:
                           type: "string"
+                      answers:
+                        type: "array"
+                        nullable: true
+                        description: "FR-103: what each of these responses carries, in the order of the contract; null before the pass that reads them."
+                        items:
+                          $ref: "#/components/schemas/OperationAnswer"
                       description:
                         description: "EP-001-S18 (FR-103): what the contract says of the operation (its description, else its summary), as written and never interpreted; absent when the contract says nothing."
                         type: "string"
@@ -8369,7 +8375,7 @@ paths:
   /api/portal/apis/{name}/operations/{operation}/context.md:
     get:
       operationId: "CatalogueResource_operationContext"
-      description: "EP-002-S01 (FR-201, NFR-02, NFR-03, NFR-05): the context of an operation for an agent, its page written in Markdown in the language of the request, from the same document as the page: the card of the API, the date of its last verification (UTC, « ancienne » once stale), the address of its mock, the operation, its description, the fields of its request with their type and rules, and its examples reviewed and delivered, each with its request and response unless the origin of one of their values is not open to an agent (the traffic, what a team keeps for itself, an origin that hides the first one, an unknown one) or the answer would pass 40,000 characters: the first examples are then given in full, the others by name, and their number said. Each text of the contract is in a fenced code block announced « Texte du contrat », longer than any run of backticks it holds. 404 ApiNotInCatalogue, also for an API that has no contract in force yet, or OperationNotFound, whose parameters name the API, the operation asked, then the operations of the API."
+      description: "EP-002-S01 (FR-201, NFR-02, NFR-03, NFR-05): the context of an operation for an agent, its page written in Markdown in the language of the request, from the same document as the page: the card of the API, the date of its last verification (UTC, « ancienne » once stale), the address of its mock, the operation, its description, the fields of its request and of each of its responses with their type and rules, and its examples reviewed and delivered, each with its request and response unless the origin of one of their values is not open to an agent (the traffic, what a team keeps for itself, an origin that hides the first one, an unknown one) or the answer would pass 40,000 characters: the first examples are then given in full, the others by name, and their number said. Each text of the contract is in a fenced code block announced « Texte du contrat », longer than any run of backticks it holds. 404 ApiNotInCatalogue, also for an API that has no contract in force yet, or OperationNotFound, whose parameters name the API, the operation asked, then the operations of the API."
       parameters:
         - name: "name"
           in: "path"
@@ -11128,10 +11134,109 @@ components:
               group:
                 type: "string"
                 nullable: true
+    OperationAnswer:
+      type: "object"
+      description: "FR-103: what a response of an operation carries: its status as the contract writes it (a code, a range as 4XX, or default), what the contract says of it, whether Foundry could read it in the contract, the type of its content, null for a response without content or not read, and its fields with their type and rules, nested ones named parent.child, those of one item when the content is a list."
+      required: ["status", "readable", "type", "fields", "description"]
+      additionalProperties: false
+      properties:
+        status:
+          type: "string"
+        readable:
+          type: "boolean"
+        type:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ContractFieldType"
+        description:
+          type: "string"
+          nullable: true
+        fields:
+          type: "array"
+          items:
+            type: "object"
+            required: ["name", "place", "type", "required", "rules"]
+            additionalProperties: false
+            properties:
+              name:
+                type: "string"
+              place:
+                type: "string"
+                description: "response, then the status of the response"
+              type:
+                $ref: "#/components/schemas/ContractFieldType"
+              required:
+                type: "boolean"
+              rules:
+                type: "object"
+                required: ["values", "minimum", "maximum", "minLength", "maxLength", "pattern", "minItems", "maxItems"]
+                additionalProperties: false
+                properties:
+                  values:
+                    type: "array"
+                    items:
+                      type: "string"
+                  minimum:
+                    type: "object"
+                    nullable: true
+                    required: ["value", "exclusive"]
+                    additionalProperties: false
+                    properties:
+                      value:
+                        type: "string"
+                      exclusive:
+                        type: "boolean"
+                  maximum:
+                    type: "object"
+                    nullable: true
+                    required: ["value", "exclusive"]
+                    additionalProperties: false
+                    properties:
+                      value:
+                        type: "string"
+                      exclusive:
+                        type: "boolean"
+                  minLength:
+                    type: "integer"
+                    format: "int32"
+                    nullable: true
+                  maxLength:
+                    type: "integer"
+                    format: "int32"
+                    nullable: true
+                  pattern:
+                    type: "string"
+                    nullable: true
+                  minItems:
+                    type: "integer"
+                    format: "int32"
+                    nullable: true
+                  maxItems:
+                    type: "integer"
+                    format: "int32"
+                    nullable: true
+    ContractFieldType:
+      type: "object"
+      description: "FR-103: the type the contract gives: its kind, the kind of its items for an array, its format and its unit; each null when it gives none."
+      required: ["kind", "items", "format", "unit"]
+      additionalProperties: false
+      properties:
+        kind:
+          type: "string"
+          nullable: true
+        items:
+          type: "string"
+          nullable: true
+        format:
+          type: "string"
+          nullable: true
+        unit:
+          type: "string"
+          nullable: true
     PartnerOperation:
       type: "object"
-      description: "FR-607, FR-104: the page of an operation at the « Portail partenaires »: the API, the operation, the fields of its request with their type and rules, and its verified examples; nothing of a team."
-      required: ["api", "version", "verifiedAt", "operation", "key", "group", "fields", "examples", "description"]
+      description: "FR-607, FR-104: the page of an operation at the « Portail partenaires »: the API, the operation, the fields of its request with their type and rules, what each of its responses carries, and its verified examples; nothing of a team."
+      required: ["api", "version", "verifiedAt", "operation", "key", "group", "fields", "answers", "examples", "description"]
       additionalProperties: false
       properties:
         api:
@@ -11231,6 +11336,12 @@ components:
                     type: "integer"
                     format: "int32"
                     nullable: true
+        answers:
+          type: "array"
+          nullable: true
+          description: "What each response of the operation carries, in the order of the contract, without the fields the owner team masks; null before the pass that reads them."
+          items:
+            $ref: "#/components/schemas/OperationAnswer"
         examples:
           type: "array"
           description: "The verified examples, reviewed by the owner team and replayed with success in Microcks, never one the observed traffic gave."

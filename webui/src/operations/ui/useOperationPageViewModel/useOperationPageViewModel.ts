@@ -9,6 +9,7 @@
 // shell. An answer is dropped when it is no longer the one asked for (another API or operation, a new gateway, or the end
 // of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { answersView, type AnswersView } from '../../../shared/kernel/answers';
 import type { ApiPage, OperationTrial } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, techniqueLabel, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { OperationsGateway } from '../../application/OperationsGateway';
@@ -56,6 +57,8 @@ export type OperationView = {
   // What the contract says of the operation, as written and never interpreted; none when it says nothing (EP-001-S18).
   description: string | null;
   rows: FieldRow[];
+  // Its responses with their fields; none while Foundry knows none of them.
+  answers: AnswersView | null;
   // Its contract / traffic divergences, dated, on the card of its fields (EP-001-S23); never a verdict.
   divergences: string;
   examples: ExampleLines;
@@ -183,6 +186,7 @@ function operationView(label: Label, technique: Technique, page: ApiPage, operat
   return {
     name: operation.operation, key: operation.key, ...verbAndPath(operation.key), group: operation.group, description: operation.description || null,
     rows: fieldRows(label, operation.fields, operation.traffic, operation.added),
+    answers: answersView(label, operation),
     divergences: operationDivergencesText(label, page, operation),
     examples: exampleLines(label, technique, operation.examples),
     traffic: operationTrafficText(label, operation.traffic),

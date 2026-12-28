@@ -76,6 +76,26 @@ internal static partial class OperationContextWords
     }
 
     /// <summary>
+    /// A response as one block (« Réponse · 201 »): what the contract says of it, what it carries (« Liste, chaque élément : objet »,
+    /// « Aucun contenu »), then a line for each of its fields (« status · chaîne · requis · parmi pending, failed »).
+    /// </summary>
+    public static IReadOnlyList<Phrase> Answer(OperationAnswerViewModel answer) =>
+    [
+        Label("ui.operations.examples.response", answer.Status),
+        .. answer.Description is { } description ? [description] : (Phrase[])[],
+        ContentText(answer),
+        .. answer.Fields.Select(field => Phrase.Separated(Label("ui.operations.separator"), [field.Name, TypeText(field.Type), RuleText(field)])),
+    ];
+
+    private static Phrase ContentText(OperationAnswerViewModel answer) => answer switch
+    {
+        { Readable: false } => Label("ui.operations.answers.unread"),
+        { Type: null } => Label("ui.operations.answers.empty"),
+        { Type.Kind: "array" } => Label("ui.operations.answers.list", KindText(new CatalogueFieldType(answer.Type.Items, null, null, null))),
+        _ => TypeText(answer.Type),
+    };
+
+    /// <summary>
     /// The calls of the operation a field of its body appears in, out of all of them (« 1 102 sur 1 284 appels », « 0 sur
     /// 1 284 appels »); « non compté » for a field the counts do not cover (a parameter, a field of the items of an array).
     /// </summary>

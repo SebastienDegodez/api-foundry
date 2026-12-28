@@ -73,6 +73,13 @@ internal sealed record OperationPageView(
     public IReadOnlyList<string>? Responses { get; init; }
 
     /// <summary>
+    /// What each of these responses carries: its <c>status</c>, its <c>description</c>, whether Foundry could read it in the contract
+    /// (<c>readable</c>), the <c>type</c> of its content (<c>null</c> when it is declared without content) and its <c>fields</c>, those of
+    /// one item when it is a list; <c>null</c> while the last pass kept nothing of it.
+    /// </summary>
+    public IReadOnlyList<OperationAnswerViewModel>? Answers { get; init; }
+
+    /// <summary>
     /// The accesses that open the operation, any of them, as the contract declares them (<c>http bearer</c>, <c>apiKey header X-Api-Key</c>):
     /// how <c>foundry call --target recette</c> sends the secret of the person (FR-502); empty when it declares none, <c>null</c>
     /// while the last pass kept none of them.
@@ -95,7 +102,7 @@ internal sealed record OperationPageView(
     public static OperationPageView Of(OperationPageViewModel operation) =>
         new(operation.Operation, operation.Key, operation.Group, operation.Fields, operation.Examples,
             operation.Traffic is { } traffic ? OperationTrafficView.Of(traffic) : null)
-        { Description = operation.Description, Responses = operation.Responses, Security = operation.Security, MicrocksUrl = operation.MicrocksUrl, Trial = operation.Trial, Added = operation.Added };
+        { Description = operation.Description, Responses = operation.Responses, Answers = operation.Answers, Security = operation.Security, MicrocksUrl = operation.MicrocksUrl, Trial = operation.Trial, Added = operation.Added };
 }
 
 /// <summary>The operations of the API observed, out of those of the version in force, dated, their age in whole minutes, as JSON.</summary>

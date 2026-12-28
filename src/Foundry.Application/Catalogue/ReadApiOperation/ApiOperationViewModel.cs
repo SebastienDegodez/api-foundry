@@ -67,6 +67,9 @@ public sealed record OperationPageViewModel(string Operation, string Key, string
     /// <summary>The statuses of the responses the contract declares for it, as written (FR-503); none while the last pass kept none of them.</summary>
     public IReadOnlyList<string>? Responses { get; init; }
 
+    /// <summary>What each of these responses carries, in the order of the contract; none while the last pass kept nothing of it.</summary>
+    public IReadOnlyList<OperationAnswerViewModel>? Answers { get; init; }
+
     /// <summary>The accesses that open the operation, as the contract declares them (<c>http bearer</c>, FR-502); none while the last pass kept none of them.</summary>
     public IReadOnlyList<string>? Security { get; init; }
 

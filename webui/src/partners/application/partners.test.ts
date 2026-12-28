@@ -217,6 +217,7 @@ describe('the open part of an API at the « Portail partenaires »', () => {
           { key: 'query dryRun', name: 'dryRun', place: 'requête', type: 'chaîne', rule: 'facultatif · valeurs : oui, non' },
           { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis' }
         ],
+        answers: null,
         examples: [
           { name: 'remboursement-partiel-25-eur', trace: 'nominal · technique : valeurs limites · relu par l\'équipe propriétaire le 2027-01-05' },
           { name: 'devise-inconnue', trace: 'erreur 422 · technique : declared-error · relu par l\'équipe propriétaire' },

@@ -116,9 +116,11 @@ Rules:
   longer visible name or path that holds a masked one tells nothing: `refunds` in `refunds.create`.
 - **What it does not read.** The meaning of a prose that names nothing, a name with an HTML tag inside it, a path followed
   by an extension (`/refunds.json`).
-- **Nothing of a response, nor of a payload.** The fields of the responses are kept so that they can be masked, last in the
-  document of the operations, where only a mask reads them (`CatalogueAnswer`); they are never written in a view for the
-  partners; no payload of an example is either. A story that shows one to a partner removes
+- **The responses without what is masked.** The view of a company holds the responses of each operation but their masked
+  fields, and but a description that would name one. The « public » view holds none of them.
+- **The rules of a field.** The values, the pattern, the format or the unit of a field a partner reads, of the request or of a
+  response, are left out whole when one of them names what is masked, as they are from the mock.
+- **Nothing of a payload.** No payload of an example is written in a view for the partners. A story that shows one to a partner removes
   each masked member from it, and does not show an example it cannot read.
 - **The « public » view too (A5.2).** A person of a partner company who is not signed in reads it as anyone does.
 
@@ -161,5 +163,5 @@ Once texts are withheld, it says how many. The « Journal des décisions » hold
 | --- | --- |
 | Mask a part of an API, or lift the mask | #595 AC-01; Q1, Q2, Q3, Q4 |
 | Read what may be masked in an operation | #595 AC-01; Q2 |
-| Write the views without what is masked | #595 AC-02, AC-04, AC-05; Q4, Q5 |
+| Write the views without what is masked | #595 AC-02, AC-04, AC-05; Q4, Q5; #1023 AC-05 |
 | Search the partner portal | #595 AC-03, AC-05; Q5 |

@@ -162,7 +162,7 @@ describe('useOperationPageViewModel', () => {
     expect(hook.result.current.chosen).toBe('refunds.create');
     expect(hook.result.current.operation).toEqual({ name: 'refunds.create', key: 'POST /refunds', verb: 'POST', path: '/refunds', group: 'remboursements', description: null, rows: [
       { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999', seen: null, added: null }],
-      divergences: 'pas de trafic observé',
+      answers: null, divergences: 'pas de trafic observé',
       examples: {
         title: 'Exemples relus et livrés',
         subtitle: null,

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
+import { AnswerList } from '../../../shared/AnswerList/AnswerList';
 import { ApiMenuItem } from '../ApiMenuItem/ApiMenuItem';
 import { ExampleItems } from '../ExampleItems/ExampleItems';
 import { ExampleTabs } from '../ExampleTabs/ExampleTabs';
@@ -80,6 +81,12 @@ export const ApiOperationsTab = ({ vm, trialPanel, recettePanel = null }: { vm: 
                 </table>
               )}
             </section>
+            {vm.operation.answers ? (
+              <section className="card" aria-labelledby="answers-title">
+                <h4 id="answers-title">{label('ui.operations.answers')}</h4>
+                <AnswerList label={label} labelledBy="answers-title" operation={vm.operation.key} answers={vm.operation.answers} />
+              </section>
+            ) : null}
             {vm.operation.consumers ? (
               <section className="consumers card" aria-labelledby="consumers-title">
                 <h4 id="consumers-title">{label('ui.operations.consumers.title')}</h4>
