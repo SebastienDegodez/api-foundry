@@ -1,0 +1,152 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.RegularExpressions;
+using Foundry.Api.Security;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Foundry.IntegrationTest.Api;
+
+/// <summary>
+/// The contract of the HTTP API says what the host does (#1049): the ways into each route, and the refusals met by a caller who is not signed in,
+/// has no right, does not choose among their team spaces, names nothing that exists or sends what cannot be read. The answers that succeed are
+/// those of <c>ApiContractTest</c>.
+/// </summary>
+public sealed partial class FoundryContractTest(FoundryHost host) : IClassFixture<FoundryHost>
+{
+    private const int LeastServed = 220;
+    private static readonly FoundryContract Contract = FoundryContract.Read();
+
+    [Fact]
+    public void Each_operation_declares_the_ways_in_the_host_opens()
+    {
+        var untold = Served().Where(one => !IsTold(one));
+
+        AssertNone(untold.Select(one => $"{one.Method} {one.Path}: {string.Join(", ", WaysInto(one))}"));
+    }
+
+    [Fact]
+    public async Task Each_refusal_these_callers_meet_is_declared_with_its_content()
+    {
+        var untold = await EachAnswerAsync((one, answer) => !answer.IsSuccessStatusCode && !IsDeclared(one, answer));
+
+        AssertNone(untold);
+    }
+
+    [Fact]
+    public async Task Each_operation_that_asks_the_team_space_names_its_header()
+    {
+        var untold = await EachAnswerAsync((one, answer) =>
+            Text(answer).Contains(TeamSpaceNotChosenException.Reason, StringComparison.Ordinal) && !Contract.TakesTheHeader(one.Method, one.Path, CallerTeamSpace.Header));
+
+        AssertNone(untold);
+    }
+
+    [Fact]
+    public async Task No_operation_that_reads_any_type_of_content_declares_to_refuse_one()
+    {
+        var refusing = await EachAnswerAsync((_, answer) => answer.StatusCode == HttpStatusCode.UnsupportedMediaType);
+        var declared = Served().Where(one => Contract.AnswerOf(one.Method, one.Path, "415") is not null).Select(one => $"{one.Method} {one.Path}: 415");
+
+        AssertNone(declared.Except(refusing));
+    }
+
+    /// <summary>Fails with every operation left, each on its line.</summary>
+    private static void AssertNone(IEnumerable<string> left)
+    {
+        var found = string.Join('\n', left);
+        Assert.True(found.Length == 0, found);
+    }
+
+    /// <summary>A route open to anyone may answer more to a caller signed in: the contract then names those ways in too.</summary>
+    private static bool IsTold(ServedOperation one) =>
+        Contract.AccessOf(one.Method, one.Path) is { } told
+        && (told.SequenceEqual(WaysInto(one)) || (told[0] == FoundryContract.NoSignIn && WaysInto(one)[0] == FoundryContract.NoSignIn));
+
+    /// <summary>The ways into the route, as the host is composed.</summary>
+    private static string[] WaysInto(ServedOperation one)
+    {
+        if (one.Route.Metadata.GetMetadata<IAllowAnonymous>() is not null)
+        {
+            return [FoundryContract.NoSignIn];
+        }
+
+        string[] people = ["identityToken", "browserSession"];
+        string[] token = PersonalTokenRoutes.NeededBy(one.Method, one.Route) is null ? [] : ["personalToken"];
+        string[] pipeline = one.Route.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(asked => asked.Policy == SdkPipelines.Policy) ? ["pipelineToken"] : [];
+        return [.. people, .. token, .. pipeline];
+    }
+
+    private static bool IsDeclared(ServedOperation one, HttpResponseMessage answer) =>
+        Contract.AnswerOf(one.Method, one.Path, $"{(int)answer.StatusCode}") is { } contents
+        && (answer.Content.Headers.ContentType?.MediaType is not { } given || contents.Contains(given));
+
+    /// <summary>The operations and statuses of the answers so found, each once.</summary>
+    private async Task<IReadOnlyList<string>> EachAnswerAsync(Func<ServedOperation, HttpResponseMessage, bool> found)
+    {
+        using var client = host.CreateClient();
+        var kept = new List<string>();
+        foreach (var (one, call) in Served().SelectMany(one => Calls(one).Select(call => (one, call))))
+        {
+            using var answer = await client.SendAsync(call, TestContext.Current.CancellationToken);
+            await answer.Content.LoadIntoBufferAsync(TestContext.Current.CancellationToken);
+            kept.AddRange(found(one, answer) ? [$"{one.Method} {one.Path}: {(int)answer.StatusCode}"] : []);
+        }
+
+        return [.. kept.Distinct()];
+    }
+
+    private static string Text(HttpResponseMessage answer)
+    {
+        using var reader = new StreamReader(answer.Content.ReadAsStream());
+        return reader.ReadToEnd();
+    }
+
+    /// <summary>A caller not signed in, one without right, one of two team spaces, then an administrator who sends nothing, an empty body, a body cut short, an empty form and a text.</summary>
+    private static IEnumerable<HttpRequestMessage> Calls(ServedOperation one)
+    {
+        yield return Call(one, null, null);
+        yield return Call(one, "checkout-team", Json("{}"));
+        yield return Call(one, "checkout-team,payment-team", Json("{}"));
+        yield return Call(one, "checkout-team,foundry-admins", null);
+        yield return Call(one, "checkout-team,foundry-admins", Json("{}"));
+        yield return Call(one, "checkout-team,foundry-admins", Json("{"));
+        yield return Call(one, "checkout-team,foundry-admins", new MultipartFormDataContent { { new StringContent("nothing asked"), "note" } });
+        yield return Call(one, "checkout-team,foundry-admins", new StringContent("nothing asked", Encoding.UTF8, "text/plain"));
+    }
+
+    private static HttpRequestMessage Call(ServedOperation one, string? groups, HttpContent? body)
+    {
+        var call = new HttpRequestMessage(new HttpMethod(one.Method), Parameter().Replace(one.Path, "one")) { Content = Contract.TakesABody(one.Method, one.Path) ? body : null };
+        if (groups is not null)
+        {
+            call.Headers.Add(TestIdentity.Header, groups);
+        }
+
+        return call;
+    }
+
+    private static StringContent Json(string text) => new(text, Encoding.UTF8, new MediaTypeHeaderValue("application/json"));
+
+    private IReadOnlyList<ServedOperation> Served()
+    {
+        ServedOperation[] served =
+        [
+            .. from route in host.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+               from method in route.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? []
+               select new ServedOperation(method, route),
+        ];
+        Assert.InRange(served.Length, LeastServed, int.MaxValue);
+        return served;
+    }
+
+    [GeneratedRegex(@"\{[^}]+\}")]
+    private static partial Regex Parameter();
+
+    private sealed record ServedOperation(string Method, RouteEndpoint Route)
+    {
+        internal string Path => "/" + Route.RoutePattern.RawText!.Trim('/');
+    }
+}
