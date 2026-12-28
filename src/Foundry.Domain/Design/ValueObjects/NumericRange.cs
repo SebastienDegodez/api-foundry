@@ -43,4 +43,7 @@ public sealed record NumericRange(NumericBounds Bounds, decimal? MultipleOf)
     /// step or less apart) is left out, so no value is both valid and invalid.
     /// </summary>
     internal IReadOnlyList<DesignedValue> BoundaryValues() => Bounds.BoundaryValues();
+
+    /// <summary>Whether the number is one of the valid boundary values.</summary>
+    internal bool IsOnBoundary(decimal number) => BoundaryValues().Any(value => value.Valid() && value.Value().Number() == number);
 }

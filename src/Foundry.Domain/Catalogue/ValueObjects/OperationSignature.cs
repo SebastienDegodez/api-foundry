@@ -13,6 +13,9 @@ public sealed record OperationSignature(OperationName Name, CallableFields Field
 
     /// <summary>The arguments of a call: the parameters of the path, which a person types in order, then the fields they name.</summary>
     public ValueList<OperationArgument> Arguments() => [.. new CallablePath(Name.Key.Value).Arguments(), .. Fields.Arguments()];
+
+    /// <summary>Whether this argument is typed once per item: an array of plain values (<c>--tags a --tags b</c>).</summary>
+    public bool IsRepeated(OperationArgument argument) => Fields.IsRepeated(argument.Spot);
 }
 
 /// <summary>An argument of an operation: where it goes, its name, and whether every call gives it.</summary>

@@ -48,7 +48,7 @@ public sealed class ContributionHistorySteps : IDisposable
     {
         apis.Hold(api, InUse(Half, Nothing, sdk: false));
         await scores.WriteAsync(ScoreHistory.StartedBy(new KeptScore(
-            new ScoreOrigin(new ScoredText(ApiIdentity.Of(api, "1.0"), "print"), new Scoring(ScoringGrid.Version, clock.Now)), new ContractAppraisal(new ContractScore(Basic, Basic), []))), Stop);
+            new ScoreOrigin(new ScoredText(ApiIdentity.Of(api, "1.0"), "print"), new Scoring(ScoringGrid.Version, clock.Now)), new ContractAppraisal(new ContractScore(Basic, Basic), new ContractAdvice([], [])))), Stop);
     }
 
     [Given("^un mock répond pour chaque opération de Claims API$")]

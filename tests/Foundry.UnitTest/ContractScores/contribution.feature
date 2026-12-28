@@ -16,7 +16,7 @@ Feature: Nadia lit ce que Foundry et Microcks ajoutent à une API, à côté des
     When Nadia, de platform-team, lit l'apport de Claims API
     Then elle lit « Avec Foundry et Microcks : +5 »
     And elle ne lit les points d'aucun besoin
-    And la note du contrat est « Agents : 62 / 144 » et « Humains : 58 / 127 »
+    And la note du contrat est « Agents : 67 / 149 » et « Humains : 63 / 132 »
 
   @AC-02 @happy-path
   Scenario: S2_Cinq exemples relus, livrés et importés font monter l'apport, pas la note du contrat
@@ -31,7 +31,7 @@ Feature: Nadia lit ce que Foundry et Microcks ajoutent à une API, à côté des
     And une passe du catalogue
     When Nadia, de platform-team, lit l'apport de Claims API
     Then elle lit « Avec Foundry et Microcks : +25 »
-    And la note du contrat est « Agents : 62 / 144 » et « Humains : 58 / 127 »
+    And la note du contrat est « Agents : 67 / 149 » et « Humains : 63 / 132 »
 
   @AC-03 @edge-case
   Scenario: S3_Des exemples acceptés par la règle de l'équipe ne rapportent rien au besoin « exemples relus »
@@ -232,7 +232,7 @@ Feature: Nadia lit ce que Foundry et Microcks ajoutent à une API, à côté des
     Then elle ne lit aucun apport
 
   @AC-01 @edge-case
-  Scenario Outline: S14_Qui ne lit pas la note ne lit pas l'apport
+  Scenario Outline: S14_Pas d'apport pour qui ne lit pas la note, ni pour une API d'événements
     Given <situation>
     And une passe du catalogue
     When Nadia, de platform-team, lit l'apport de Claims API

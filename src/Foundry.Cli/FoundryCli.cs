@@ -87,6 +87,7 @@ internal static class FoundryCli
         : command == model.ClientGenerate && scan.Flag(model.ClientProject) && scan.Value(model.ClientContract) is null ? new ClientProjectCommand(output, environment, files, model, scan, workingDirectory)
         : command == model.ClientGenerate ? new ClientGenerateCommand(output, environment, files, model, scan, workingDirectory)
         : command == model.Apis ? new ApisCommand(output, errors, environment, files, model, scan)
+        : command == model.Call && scan.Flag(model.CallSchema) ? new OperationSchemaCommand(output, environment, files, model, scan)
         : command == model.Call && scan.Arguments.Count == 1 ? new OperationsCommand(output, errors, environment, files, model, scan)
         : command == model.Call ? new CallCommand(output, errors, environment, files, model, scan)
         : command == model.Migrate ? new MigrateCommand(new MigrateCommand.Outputs(output, errors, files), environment, model, scan, workingDirectory)

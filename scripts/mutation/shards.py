@@ -2,8 +2,8 @@
 
 The API tests start a host for each test, so one mutant costs seconds, and one of the code every host starts with costs
 a minute: the complete run takes far more than the 6 h GitHub gives a job. Each shard mutates its own source files of
-Foundry.Api, shared out by size on each run, so new code never lands in one shard only: when the shards get slow, raise
-COUNT. Each file of the combined report comes from the shard that owns it, the other shards only list it as ignored.
+Foundry.Api, shared out on each run by what Stryker mutates in them, so new code never lands in one shard only: when the
+shards get slow, raise COUNT. Each file of the combined report comes from the shard that owns it, the other shards only list it as ignored.
 
     python3 scripts/mutation/shards.py names                        the shard names, as a JSON list (the job matrix)
     python3 scripts/mutation/shards.py mutate <name>                the --mutate options of a shard, one per line
@@ -11,6 +11,7 @@ COUNT. Each file of the combined report comes from the shard that owns it, the o
 """
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -18,22 +19,31 @@ from merge import relative
 from paths import REPOSITORY, inside, repository_path
 
 API = "src/Foundry.Api"
-COUNT = 8
+COUNT = 24
+COMMENTS = re.compile(r"//.*|/\*[\s\S]*?\*/")
+CONDITIONS = re.compile(r"[=!<>]=|&&|\|\||\?| [<>+\-*/%&|^] |<<|>>|!\w|\+\+|\+=|\b(?:true|false)\b")
+STATEMENTS = re.compile(r'"[^"]*"|;')
 NAMES = [f"api-{number}" for number in range(1, COUNT + 1)]
 
 
+def weight(code):
+    """About how many mutants Stryker makes of this code: a condition or a calculation gives several, a statement or a text one."""
+    code = COMMENTS.sub("", code)
+    return 20 + 3 * len(CONDITIONS.findall(code)) + len(STATEMENTS.findall(code))
+
+
 def sources(root=REPOSITORY):
-    """Path relative to the repository -> size, for every source file of Foundry.Api."""
+    """Path relative to the repository -> weight, for every source file of Foundry.Api."""
     found = {}
     for path in (Path(root) / API).rglob("*.cs"):
         inner = path.relative_to(root)
         if not {"bin", "obj"} & set(inner.parts):
-            found[inner.as_posix()] = path.stat().st_size
+            found[inner.as_posix()] = weight(path.read_text(encoding="utf-8-sig"))
     return found
 
 
 def share(sizes):
-    """Shard name -> its files: the largest file first, each to the lightest shard."""
+    """Shard name -> its files: the heaviest file first, each to the lightest shard."""
     shards = {name: [] for name in NAMES}
     weights = dict.fromkeys(NAMES, 0)
     for path, size in sorted(sizes.items(), key=lambda file: (-file[1], file[0])):

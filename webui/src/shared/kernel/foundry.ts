@@ -698,21 +698,34 @@ export type CriterionPoints = { criterion: string; family: CriterionFamily; earn
 // What to do on a criterion to earn points: those it brings for each audience, at how many places something lacks, and the
 // first of them (« Claim › policyId »), none when it is the contract itself.
 export type ScoreImprovement = { criterion: string; agents: number; humans: number; count: number; places: string[] };
+// What is too heavy for an agent, by the one correction that lightens it, without any effect on the points: how many operations need
+// it, and the first of them, the heaviest first. Each tells what the agent sends (more than 100 fields, or than 5 levels), or the list it
+// receives: what a row weighs, from how many rows a page is too long, the maximum the contract writes, none when it writes none, and
+// one that would do, none when a single row is too long. None for who does not own the API; absent from an older Foundry.
+export type ReceivedList = { rowTokens: number; tooManyRows: number; maximum: number | null; suggestedMaximum: number | null };
+export type HeavyOperation = { operation: string; sent: { fields: number; levels: number } | null; received: ReceivedList | null };
+export type ScoreOverload = { correction: 'lighten-sends' | 'write-maximum' | 'lower-maximum'; count: number; operations: HeavyOperation[] };
 // The status for an audience follows the share of the points, in percent, unless a limit of the contract keeps it lower:
 // the reasons are then given, by code.
-export type ReadinessStatus = 'not-ready' | 'basic' | 'almost-ready' | 'ready' | 'agentic-native' | 'exemplary';
+// What an agent may do of the API, or how ready it is for a person.
+export type AgentStatus = 'human-only' | 'machine-readable' | 'agent-ready' | 'agent-native';
+export type HumanStatus = 'not-ready' | 'basic' | 'almost-ready' | 'ready' | 'exemplary';
+export type ReadinessStatus = AgentStatus | HumanStatus;
 // The status kept since the grid changed: until when, and the points that lack to keep it after, none when only a limit is in
 // the way; absent when the contract reaches its status.
 export type ScoreGrace = { until: string; missingPoints: number };
 export type AudienceScore = { earned: number; possible: number; percent: number; status: ReadinessStatus; limits: string[]; families?: FamilyPoints[]; criteria: CriterionPoints[] | null; grace?: ScoreGrace | null };
-export type ContractScore = { version: string; scoredAt: string; agents: AudienceScore; humans: AudienceScore; improvements: ScoreImprovement[] | null; moves?: ScoreMove[] };
+export type ContractScore = { version: string; scoredAt: string; agents: AudienceScore; humans: AudienceScore; improvements: ScoreImprovement[] | null; overloads?: ScoreOverload[] | null; moves?: ScoreMove[] };
 // Why the points moved, the most recent first: when, the version scored then, the one cause, and for each audience its total
 // and its status before and after; the criteria that moved for the owner team alone, null for anyone else.
 export type ScoreStanding = Omit<AudienceScore, 'limits' | 'families' | 'criteria' | 'grace'>;
 export type CriterionMove = { criterion: string; from: { earned: number; possible: number }; to: { earned: number; possible: number } };
 export type AudienceMove = { from: ScoreStanding; to: ScoreStanding; criteria: CriterionMove[] | null };
 export type ScoreMove = { at: string; version: string; cause: 'contract' | 'grid'; agents: AudienceMove; humans: AudienceMove };
-// GET /api/portal/scores: the status of every API whose points the person may read, by name, for the cards of the
+// GET /api/portal/apis/{name}/scoring: whether the score is the one of the last contract, whose version it tells. To do or failed, it is not;
+// failed, its owner team alone may have it tried again (POST .../scoring/restart).
+export type Scoring = { version: string; state: 'to-do' | 'done' | 'verified' | 'failed'; canRestart: boolean };
+// GET /api/portal/scores: the status of every API whose points the person may read, by name, for « Qualité » of the
 // catalogue; an API without points is not among them.
 // The status is to confirm while it is only kept until a date, since the grid changed.
 export type AudienceStatus = Pick<AudienceScore, 'percent' | 'status'> & { keptUntil?: string | null };
@@ -1563,6 +1576,11 @@ export type PersonalToken = {
   // What was kept of its last use cannot be read.
   lastUseUnknown: boolean;
   revoked: { person: string; at: string } | null;
+};
+// The provider that gave the identity of the administrator who asks, and what it sent of them, null for what it did not (A1.7).
+export type IdentityProvider = {
+  provider: { kind: 'oidc' | 'github'; address: string | null; organisations: string[] };
+  person: { id: string | null; name: string | null; email: string | null; groups: string[] };
 };
 // The tokens of a team space or of the instance and whose each is, the most recent first, for who administers them (A6.4).
 export type IssuedTokens = { tokens: { person: string; token: PersonalToken }[] };

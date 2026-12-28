@@ -1,0 +1,11 @@
+asyncapi: 3.0.0
+channels:
+  claimDeclared:
+    address: claims/declared
+    messages:
+      ClaimDeclared:
+        headers:
+          type: object
+          properties: { trace-id: { type: string } }
+        correlationId:
+          location: $message.header#/trace-id

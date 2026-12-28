@@ -1,4 +1,4 @@
-import type { AiProviders, AiUsage, ApiAssignments, ApiClaims, ApiDeletions, BuiltFile, Catalogue, CatalogueFilter, IssuedTokens, OtherTeamValidation, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceArchives, SpaceRestored, SpaceRepositories, TeamSpaces, TokenPolicyChange, TokenPolicyJournal, TrustedForges, TrustedPipelines } from '../../shared/kernel/foundry';
+import type { AiProviders, AiUsage, ApiAssignments, ApiClaims, ApiDeletions, BuiltFile, Catalogue, CatalogueFilter, IdentityProvider, IssuedTokens, OtherTeamValidation, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceArchives, SpaceRestored, SpaceRepositories, TeamSpaces, TokenPolicyChange, TokenPolicyJournal, TrustedForges, TrustedPipelines } from '../../shared/kernel/foundry';
 
 // What the Administration screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface AdminGateway {
@@ -55,6 +55,8 @@ export interface AdminGateway {
   apiDeletions(): Promise<ApiDeletions>;
   deleteApi(api: string, confirmed: string[]): Promise<ApiDeletions>;
   restoreApi(api: string, confirmed: string[]): Promise<ApiDeletions>;
+  // The identity provider and what it sent of the person who asks, for an administrator of the instance (A1.7).
+  identityProvider(): Promise<IdentityProvider>;
   // The organisations of Azure DevOps whose pipelines Foundry trusts (EP-007), one declared by its name and its identifier, once its
   // issuer answered, and one withdrawn, by an administrator of the instance: each answers them as they now are.
   trustedForges(): Promise<TrustedForges>;

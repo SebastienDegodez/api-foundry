@@ -1,9 +1,9 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CatalogueFilters, type CatalogueFiltersProps } from './CatalogueFilters';
 
 const filters = (overrides: Partial<CatalogueFiltersProps['viewModel']> = {}): CatalogueFiltersProps['viewModel'] => ({
-  label: key => `[${key}]`,
+  label: (key, ...parameters) => `[${[key, ...parameters].join(' ')}]`,
   scopes: [
     { value: 'all', label: 'Toutes', chosen: true },
     { value: 'mine', label: 'Mes API', chosen: false },
@@ -14,6 +14,10 @@ const filters = (overrides: Partial<CatalogueFiltersProps['viewModel']> = {}): C
   states: [{ value: 'without-contract', label: 'Sans contrat', chosen: false }, { value: 'proposed', label: 'Contrat proposé', chosen: false },
     { value: 'divergences', label: 'Avec écarts', chosen: true }],
   chooseState: vi.fn(),
+  refined: 0,
+  sort: 'verified',
+  sorts: [{ value: 'verified', label: 'dernière vérification' }, { value: 'name', label: 'nom' }],
+  chooseSort: vi.fn(),
   ...overrides
 });
 
@@ -40,19 +44,40 @@ describe('CatalogueFilters', () => {
     expect(groups.size).toBe(2);
   });
 
-  it('offers the protocols Foundry offers and the states as pressed chips, and hands each chip chosen to the ViewModel', () => {
+  it('keeps the protocols, the states and the order put away until « Filtrer et trier » is opened, and puts them away again', () => {
+    render(<CatalogueFilters viewModel={filters()} />);
+    const refine = screen.getByRole('button', { name: '[ui.catalogue.refine]' });
+    expect(refine.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('group', { name: '[ui.catalogue.protocol]' })).toBeNull();
+    expect(screen.queryByRole('combobox')).toBeNull();
+    fireEvent.click(refine);
+    expect(refine.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('group', { name: '[ui.catalogue.protocol]' })).toBeTruthy();
+    fireEvent.click(refine);
+    expect(screen.queryByRole('group', { name: '[ui.catalogue.protocol]' })).toBeNull();
+  });
+
+  it('counts the protocols and states chosen on its button, so that a filter put away is still seen', () => {
+    render(<CatalogueFilters viewModel={filters({ refined: 2 })} />);
+    expect(screen.getByRole('button', { name: '[ui.catalogue.refine.counted 2]' })).toBeTruthy();
+  });
+
+  it('offers the protocols, the states and the order, and hands each choice to the ViewModel', () => {
     const vm = filters();
-    const { container } = render(<CatalogueFilters viewModel={vm} />);
-    const chips = (group: string) => [...container.querySelectorAll<HTMLButtonElement>(`.${group}[role="group"] button.chip`)];
-    expect(container.querySelector('.protocols')?.getAttribute('aria-label')).toBe('[ui.catalogue.protocol]');
-    expect(container.querySelector('.states')?.getAttribute('aria-label')).toBe('[ui.catalogue.state]');
-    expect(chips('protocols').map(chip => [chip.textContent, chip.getAttribute('aria-pressed')]))
+    render(<CatalogueFilters viewModel={vm} />);
+    fireEvent.click(screen.getByRole('button', { name: '[ui.catalogue.refine]' }));
+    const chips = (group: string) => within(screen.getByRole('group', { name: group })).getAllByRole('button');
+    expect(chips('[ui.catalogue.protocol]').map(chip => [chip.textContent, chip.getAttribute('aria-pressed')]))
       .toEqual([['REST', 'false'], ['Événements', 'true'], ['GraphQL', 'false']]);
-    expect(chips('states').map(chip => [chip.textContent, chip.getAttribute('aria-pressed')]))
+    expect(chips('[ui.catalogue.state]').map(chip => [chip.textContent, chip.getAttribute('aria-pressed')]))
       .toEqual([['Sans contrat', 'false'], ['Contrat proposé', 'false'], ['Avec écarts', 'true']]);
-    fireEvent.click(chips('protocols')[2]!);
-    fireEvent.click(chips('states')[1]!);
+    fireEvent.click(chips('[ui.catalogue.protocol]')[2]!);
+    fireEvent.click(chips('[ui.catalogue.state]')[1]!);
+    const sort = screen.getByRole<HTMLSelectElement>('combobox', { name: '[ui.catalogue.sort]' });
+    expect([...sort.options].map(option => option.textContent)).toEqual(['dernière vérification', 'nom']);
+    fireEvent.change(sort, { target: { value: 'name' } });
     expect(vm.chooseProtocol).toHaveBeenCalledWith('GRAPHQL');
     expect(vm.chooseState).toHaveBeenCalledWith('proposed');
+    expect(vm.chooseSort).toHaveBeenCalledWith('name');
   });
 });

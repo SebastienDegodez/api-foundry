@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.Json;
+using Foundry.Application.Catalogue.Published;
+using Foundry.Domain.SharedKernel;
 using Foundry.IntegrationTest.Api;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -61,6 +63,9 @@ public sealed class ApiPageTabsApiTest(SharedInfrastructure infrastructure) : IC
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Equal("EVENT", page.GetProperty("protocol").GetString());
         Assert.Equal(["SUBSCRIBE orders/created"], page.GetProperty("operations").EnumerateArray().Select(operation => operation.GetProperty("key").GetString()));
+        // Beside them, the text of its AsyncAPI contract, which is scored (#1013).
+        var kept = await host.Services.GetRequiredService<IKeptContracts>().ContractOfAsync(ApiIdentity.Of("orders-events", "1.2.0"), token);
+        Assert.StartsWith("asyncapi: 2.6.0", kept, StringComparison.Ordinal);
     }
 
     /// <summary>

@@ -21,8 +21,6 @@ namespace Foundry.IntegrationTest.Cli;
 /// </summary>
 public sealed class DiscoveryTests
 {
-    private const string LastPass = "2026-12-09T10:40:00+00:00";
-
     // Walking skeleton of S1_Karim liste ses API, celles sans propriétaire, puis toutes, avec leur équipe, leur version et leurs écarts datés (AC-01)
     [Theory]
     [InlineData("--mine",
@@ -40,7 +38,7 @@ public sealed class DiscoveryTests
         + "4 API · catalogue lu le 2026-12-09 à 10:40 UTC\n")]
     public async Task Karim_lists_the_APIs_of_the_scope_he_chooses(string scope, string listed)
     {
-        using var host = await StartedAsync();
+        using var host = await DiscoveryHost.StartedAsync();
 
         var run = await CliRun.In(Variables(host), "apis", scope);
 
@@ -52,7 +50,7 @@ public sealed class DiscoveryTests
     [Fact]
     public async Task Without_operation_foundry_call_lists_the_14_operations_of_acme_payments_by_group()
     {
-        using var host = await StartedAsync();
+        using var host = await DiscoveryHost.StartedAsync();
 
         var run = await CliRun.In(Variables(host), "call", "acme-payments");
 
@@ -91,7 +89,7 @@ public sealed class DiscoveryTests
     [InlineData("--json")]
     public async Task An_API_out_of_the_view_of_Karim_is_refused_as_one_that_does_not_exist(params string[] typed)
     {
-        using var host = await StartedAsync();
+        using var host = await DiscoveryHost.StartedAsync();
         await host.MakePrivateAsync("acme-payments", "payments-team");
 
         var runs = new List<CliRun>();
@@ -114,7 +112,7 @@ public sealed class DiscoveryTests
     [InlineData("--mine")]
     public async Task An_API_private_to_another_team_changes_no_list(string scope)
     {
-        using var host = await StartedAsync();
+        using var host = await DiscoveryHost.StartedAsync();
         await host.MakePrivateAsync("acme-payments", "payments-team");
 
         var line = await CliRun.In(Variables(host), "apis", scope);
@@ -129,7 +127,7 @@ public sealed class DiscoveryTests
     [Fact]
     public async Task The_operations_of_an_API_no_team_owns_are_not_listed()
     {
-        using var host = await StartedAsync();
+        using var host = await DiscoveryHost.StartedAsync();
 
         var run = await CliRun.In(Variables(host), "call", "geo-referential");
 
@@ -141,7 +139,7 @@ public sealed class DiscoveryTests
     [Fact]
     public async Task An_API_no_team_owns_has_the_same_four_facts_for_the_command_line_the_agents_and_the_pages()
     {
-        using var host = await StartedAsync();
+        using var host = await DiscoveryHost.StartedAsync();
         using var client = new HttpClient();
 
         var line = await CliRun.In(Variables(host), "apis", "--unowned");
@@ -185,7 +183,7 @@ public sealed class DiscoveryTests
     [InlineData("api/portal/apis/geo-referential/operations/refunds.create/context.md")]
     public async Task No_address_gives_the_detail_of_an_API_no_team_owns(string address)
     {
-        using var host = await StartedAsync();
+        using var host = await DiscoveryHost.StartedAsync();
         using var client = new HttpClient();
 
         var (status, body) = await Read(client, host, address);
@@ -199,7 +197,7 @@ public sealed class DiscoveryTests
     [Fact]
     public async Task The_operations_and_fields_of_an_API_no_team_owns_are_not_found()
     {
-        using var host = await StartedAsync();
+        using var host = await DiscoveryHost.StartedAsync();
         using var client = new HttpClient();
 
         var (_, body) = await Read(client, host, "api/portal/search?q=refund");
@@ -239,76 +237,4 @@ public sealed class DiscoveryTests
     }
 
     private static Dictionary<string, string> Variables(DiscoveryHost host) => new() { ["LANG"] = "fr_FR.UTF-8", ["FOUNDRY_URL"] = host.Address };
-
-    private static async Task<DiscoveryHost> StartedAsync()
-    {
-        var host = new DiscoveryHost();
-        await host.SeedAsync(TestContext.Current.CancellationToken);
-        host.UseKestrel(0);
-        host.StartServer();
-        return host;
-    }
-
-    /// <summary>The host Karim's command line asks, whose shared directory holds the documents of the last pass.</summary>
-    private sealed class DiscoveryHost : FoundryHost
-    {
-        private static readonly DateTimeOffset Seen = At("2026-12-09T10:20:00+00:00");
-
-        private readonly DirectoryInfo decisions = Directory.CreateTempSubdirectory("foundry-discovery-");
-
-        /// <summary>The address of the port the system gave the host: a port chosen beforehand may be taken by the time the host starts.</summary>
-        public string Address => ClientOptions.BaseAddress.ToString();
-
-        public async Task SeedAsync(CancellationToken cancellationToken)
-        {
-            var payments = Entry("acme-payments", "2.3.0", "payments-team", At("2026-12-03T09:00:00+00:00"));
-            await new FileCatalogueStore(decisions.FullName).WriteAsync(InternalCatalogue.Of(
-            [
-                payments,
-                Entry("checkout-api", "1.8.0", "checkout-team", At("2026-12-01T09:00:00+00:00")).ObservedAs(TrafficDivergences.Of(new DivergenceCounts(0, 0, 0), Seen)),
-                Entry("geo-referential", "1.3.0", null, At("2026-12-08T09:40:00+00:00")).ObservedAs(TrafficDivergences.Of(new DivergenceCounts(2, 0, 0), Seen)),
-                Entry("loyalty-points", "2.0.1", "loyalty-team", At("2026-12-02T09:00:00+00:00")).ObservedAs(TrafficDivergences.Of(new DivergenceCounts(1, 1, 0), Seen)),
-            ], At(LastPass)), cancellationToken);
-            var contract = await File.ReadAllTextAsync(SharedInfrastructure.Simulation("reference/foundry-call/acme-payments-2.3.0.yaml"), cancellationToken);
-            var described = await new PublishedContractTexts(null!, new ContractOperationsDescriptions(new YamlContractDescriptions()), null!).OperationsAsync(contract, cancellationToken);
-            await new FileApiOperationsStore(decisions.FullName).WriteAsync(payments.Api.Identity, described!, new OperationsTraffic(At(LastPass), []), [], cancellationToken);
-            // The detail of the API no team owns, that Foundry keeps and gives nobody.
-            await new FileApiOperationsStore(decisions.FullName).WriteAsync(ApiIdentity.Of("geo-referential", "1.3.0"), described!, new OperationsTraffic(At(LastPass), []), [], cancellationToken);
-        }
-
-        public async Task MakePrivateAsync(string api, string team)
-        {
-            using var client = new HttpClient();
-            await SpaceAdministrators.NameAsync(client, team, Address);
-            using var choice = ContractApiTest.Request(HttpMethod.Put, Address + "api/portal/apis/" + api + "/visibility", team);
-            choice.Content = JsonContent.Create(new Dictionary<string, string> { ["visibility"] = "private" });
-            using var chosen = await client.SendAsync(choice, TestContext.Current.CancellationToken);
-            Assert.Equal(HttpStatusCode.OK, chosen.StatusCode);
-        }
-
-        protected override string? Groups => "checkout-team,loyalty-team";
-
-        protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
-        {
-            ["foundry.decisions.directory"] = decisions.FullName,
-            ["foundry.microcks.url"] = "http://127.0.0.1:" + ClientGenerateTests.FreePort(),
-            ["foundry.microcks.timeout"] = "1s",
-            ["foundry.catalogue.projection-interval"] = "PT0S",
-        };
-
-        protected override void Dispose(bool disposing)
-        {
-            base.Dispose(disposing);
-            if (disposing && Directory.Exists(decisions.FullName))
-            {
-                decisions.Delete(recursive: true);
-            }
-        }
-
-        private static CatalogueEntry Entry(string name, string version, string? team, DateTimeOffset importedAt) => new(
-            new ServedApi(ApiIdentity.Of(name, version), ApiProtocol.Rest),
-            new ApiImport(team is null ? ApiOwner.Common() : ApiOwner.Of([new TeamSpaceId(team)]), new ImportDate(importedAt)));
-
-        private static DateTimeOffset At(string text) => DateTimeOffset.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
-    }
 }

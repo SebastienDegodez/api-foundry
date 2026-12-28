@@ -25,6 +25,16 @@ public sealed record CallableOperation(OperationTerms Terms, OperationAnswers An
     internal bool Lists() => Call().Route.Method == "GET" && (Call().TakesAPage() || Declared().To("200").Any(answer => answer.Body().IsList()));
 
     /// <summary>
+    /// The list a GET reads, none when it reads none: the heaviest of its successes. An object that holds rows is a list only where
+    /// the path leads to many resources: <c>/orders/{orderId}</c> and its lines are one order.
+    /// </summary>
+    internal ReadList? ReadsAList() => Call().Route.Method != "GET" ? null : Declared().To("200")
+        .Select(answer => answer.Body().Rows())
+        .Where(rows => rows is not null && !(rows.Holder.IsAnObject && Call().Route.LeadsToOne()))
+        .Select(rows => new ReadList(rows!.Tokens, Call().Input.MostRows(rows.Holder.Maximum)))
+        .MaxBy(list => list.Tokens());
+
+    /// <summary>
     /// How stable its errors are: 2 when each can be read in the standard format, 1 when they all follow the schema the contract
     /// shares, 0 otherwise and for an operation that tells nothing of its errors.
     /// </summary>
@@ -101,6 +111,24 @@ public sealed record CallableOperations(IReadOnlyList<CallableOperation> All)
 
     /// <summary>Those that read a list, and give it part by part.</summary>
     internal Judgement PageTheirLists() => Judgement.Of([.. All.Where(operation => operation.Lists())], operation => operation.Call().TakesAPage());
+
+    /// <summary>
+    /// Whether one way to move in a list works in them all, the others being those that do not follow the most common one;
+    /// nothing to judge with fewer than two of them. The page of a file is not a list, and an operation that will stop is
+    /// left as it is.
+    /// </summary>
+    internal Judgement PageAlike()
+    {
+        List<CallableOperation> paged = [.. All.Where(operation => !operation.Standing().Deprecated && !operation.Declared().To("200").Any(answer => answer.Body().IsAFile()) && operation.Call().WaysToPage().Any())];
+        if (paged.Count < 2)
+        {
+            return Judgement.Nothing;
+        }
+
+        var common = paged.SelectMany(operation => operation.Call().WaysToPage()).GroupBy(way => way).MaxBy(way => way.Count())!.Key;
+        List<ContractPlace> others = [.. paged.Where(operation => !operation.Call().WaysToPage().Contains(common)).Select(operation => operation.Place)];
+        return new Judgement(new Share(others.Count == 0 ? 1 : 0, 1), others);
+    }
 
     /// <summary>Whether one of them tries a change without making it; nothing to judge in an API that only reads.</summary>
     internal Judgement AllowADryRun() => OnceOne(operation => operation.Call().Route.Changes(), All.Any(operation => operation.Call().TakesADryRun()));

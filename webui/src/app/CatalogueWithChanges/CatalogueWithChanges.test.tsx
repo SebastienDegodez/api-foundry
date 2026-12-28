@@ -13,24 +13,6 @@ const labels = {
 afterEach(cleanup);
 
 describe('CatalogueWithChanges', () => {
-  it('opens the « Changements » page of an API from the recent changes panel and comes back to the catalogue', async () => {
-    const apiChanges = vi.fn(async () => ({ comparisons: [aVersionComparison()], firstVersion: false, importedAt: null, verifiedAt: null, stale: false }));
-    const api = fakeFoundryApi({
-      catalogue: async () => ({ apis: [], verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'],
-        recentChanges: [{ api: 'acme-payments', currentVersion: '2.4.1', proposedVersion: '3.0.0', breaking: 1, comparedAt: '2026-12-09T09:50:00Z' }] }),
-      apiChanges
-    });
-    const { container } = render(<CatalogueWithChanges api={api} labels={labels} onRefusal={() => {}} />);
-    await waitFor(() => expect(container.querySelector('#recent-changes li button')).not.toBeNull());
-    fireEvent.click(container.querySelector('#recent-changes li button')!);
-    expect(container.querySelector('#catalogue')).toBeNull();
-    await waitFor(() => expect(container.querySelector('#changes article h3')?.textContent).toBe('v2.4.1 → v3.0.0'));
-    expect(apiChanges).toHaveBeenCalledWith('acme-payments');
-    fireEvent.click(container.querySelector('#changes nav.crumbs button')!);
-    expect(container.querySelector('#changes')).toBeNull();
-    await waitFor(() => expect(container.querySelector('#recent-changes li')).not.toBeNull());
-  });
-
   it('shows the migration guides of the owner team under the « Changements » page of an API', async () => {
     const migrationGuideReview = vi.fn(async () => ({ team: 'payments-team', guides: [aMigrationGuide()] }));
     const api = fakeFoundryApi({
@@ -39,7 +21,7 @@ describe('CatalogueWithChanges', () => {
       apiChanges: async () => ({ comparisons: [aVersionComparison()], firstVersion: false, importedAt: null, verifiedAt: null, stale: false }),
       migrationGuideReview
     });
-    const { container } = render(<CatalogueWithChanges api={api} labels={labels} onRefusal={() => {}} />);
+    const { container } = render(<CatalogueWithChanges api={api} labels={labels} onRefusal={() => {}} home="changes" />);
     await waitFor(() => expect(container.querySelector('#recent-changes li button')).not.toBeNull());
     fireEvent.click(container.querySelector('#recent-changes li button')!);
     await waitFor(() => expect(container.querySelector('#migration-guides article.guide h3')?.textContent).toBe('refunds.createPOST /payments/{paymentId}/refunds'));
@@ -54,8 +36,8 @@ describe('CatalogueWithChanges', () => {
       apiPage
     });
     const { container } = render(<CatalogueWithChanges api={api} labels={labels} onRefusal={() => {}} />);
-    await waitFor(() => expect(container.querySelector('#catalogue .api-card button.operations')).not.toBeNull());
-    fireEvent.click(container.querySelector('#catalogue .api-card button.operations')!);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'acme-payments' })).not.toBeNull());
+    fireEvent.click(screen.queryByRole('button', { name: 'acme-payments' })!);
     expect(container.querySelector('#catalogue')).toBeNull();
     await waitFor(() => expect(container.querySelector('#operations .sidebar li button')?.getAttribute('title')).toBe('refunds.create'));
     expect(apiPage).toHaveBeenCalledWith('acme-payments');
@@ -109,29 +91,39 @@ describe('CatalogueWithChanges', () => {
       proposedApiContract
     });
     const { container } = render(<CatalogueWithChanges api={api} labels={labels} onRefusal={() => {}} />);
-    await waitFor(() => expect(container.querySelector('#catalogue .api-card button.proposal')).not.toBeNull());
-    fireEvent.click(container.querySelector('#catalogue .api-card button.proposal')!);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'loyalty-points' })).not.toBeNull());
+    fireEvent.click(screen.queryByRole('button', { name: 'loyalty-points' })!);
     expect(container.querySelector('#catalogue')).toBeNull();
     await waitFor(() => expect(container.querySelector('#proposed-contract article h3')?.textContent).toBe('POST /points'));
     expect(proposedApiContract).toHaveBeenCalledWith('loyalty-points');
     fireEvent.click(container.querySelector('#proposed-contract nav.crumbs button')!);
     expect(container.querySelector('#proposed-contract')).toBeNull();
-    await waitFor(() => expect(container.querySelector('#catalogue .api-card button.proposal')).not.toBeNull());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'loyalty-points' })).not.toBeNull());
   });
 
-  it('opens the « Changements » page of an API from its name', async () => {
+  it('opens the « Changements » page of an API from the breaking change its card alerts of', async () => {
     const apiChanges = vi.fn(async () => ({ comparisons: [], firstVersion: true, importedAt: null, verifiedAt: null, stale: false }));
     const api = fakeFoundryApi({
-      catalogue: async () => ({ apis: [{ name: 'acme-payments', version: '2.3.0', protocol: 'REST', owner: { kind: 'team', teams: ['payments-team'] } }],
+      catalogue: async () => ({ apis: [{ name: 'acme-payments', version: '2.3.0', protocol: 'REST', owner: { kind: 'team', teams: ['payments-team'] }, breaking: true }],
         verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'], recentChanges: [] }),
       apiChanges
     });
-    const { container } = render(<CatalogueWithChanges api={api} labels={labels} onRefusal={() => {}} />);
-    await waitFor(() => expect(container.querySelector('#catalogue .api-card h3 button')).not.toBeNull());
-    fireEvent.click(container.querySelector('#catalogue .api-card h3 button')!);
+    render(<CatalogueWithChanges api={api} labels={{ ...labels, 'ui.catalogue.breaking': 'changement cassant', 'ui.api.tab.changes': 'Changements' }} onRefusal={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'changement cassant' }));
     await waitFor(() => expect(apiChanges).toHaveBeenCalledWith('acme-payments'));
-    expect(container.querySelector('#changes')).not.toBeNull();
-    expect(container.querySelector('#proposed-contract')).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Changements' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('opens on « Qualité », the tab of the API chosen there, and comes back to the APIs compared', async () => {
+    const api = fakeFoundryApi({
+      catalogue: async () => ({ apis: [{ name: 'acme-payments', version: '2.3.0', protocol: 'REST', owner: { kind: 'team', teams: ['payments-team'] } }],
+        verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'], recentChanges: [] })
+    });
+    const { container } = render(<CatalogueWithChanges api={api} labels={{ 'ui.quality.title': 'Qualité des API', 'ui.api.tab.quality': 'Qualité' }} onRefusal={() => {}} home="quality" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'acme-payments' }));
+    expect((await screen.findByRole('tab', { name: 'Qualité' })).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(container.querySelector('#operations nav.crumbs button')!);
+    expect(await screen.findByRole('region', { name: 'Qualité des API' })).toBeTruthy();
   });
 
   it('opens on « Changements », the recent changes alone, and comes back to them from the « Changements » page of an API', async () => {

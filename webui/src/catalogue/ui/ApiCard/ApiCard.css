@@ -1,30 +1,38 @@
-/* The card of one API, as the mock-up of the catalogue draws it: a white card, its name and its protocol in a coloured
-   chip, its owner and version in chips, then its facts, each after the dot of its tone. Every text passes AA in Paper and
-   Deep Ink: the coloured chips write their colour, drawn toward the ink, on a light tint of it. */
+/* The card of one API: its name and the coloured chip of its protocol, its description, then its owner and its version in one
+   quiet line at the foot. Every text passes AA in Paper and Deep Ink: a coloured chip writes its colour, drawn toward the
+   ink, on a light tint of it. */
 @scope (.api-card) {
   :scope {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 0.7em;
+    gap: 0.5em;
     min-width: 0;
-    padding: 1.1em 1.15em 1em;
+    min-height: 8em;
+    padding: 1.15em 1.25em 1.05em;
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 10px;
   }
-  /* The name keeps room for a word: the chips wrap under it rather than squeeze it (« changement cassant », EP-001-S21). */
+  @media (max-width: 760px) {
+    :scope {
+      min-height: 0;
+    }
+  }
+  :scope:hover {
+    border-color: var(--muted);
+  }
   header {
     display: flex;
-    flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: 0.6em;
   }
   h3 {
-    flex: 1 1 8em;
+    flex: 1 1 auto;
     margin: 0;
     min-width: 0;
-    font-size: 1.07em;
+    font-size: 1.1em;
     overflow-wrap: anywhere;
   }
   h3 button {
@@ -37,16 +45,26 @@
     padding: 0;
     cursor: pointer;
   }
-  h3 button:hover,
-  h3 button:focus-visible {
+  /* The whole card is the target of its name. */
+  h3 button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+  }
+  h3 button:hover {
     color: var(--primary);
-    text-decoration: underline;
+  }
+  h3 button:focus-visible {
+    outline: none;
+  }
+  h3 button:focus-visible::after {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
   }
   .protocol,
-  header .breaking,
-  .meta > * {
-    display: inline-flex;
-    align-items: center;
+  .breaking {
+    flex: none;
     padding: 0.15em 0.65em;
     border-radius: 999px;
     font-size: 0.85em;
@@ -54,7 +72,6 @@
     white-space: nowrap;
   }
   .protocol {
-    flex: none;
     color: var(--muted);
     background: var(--soft);
   }
@@ -70,17 +87,12 @@
     color: color-mix(in srgb, var(--graphql) 70%, var(--ink));
     background: color-mix(in srgb, var(--graphql) 8%, var(--surface));
   }
-  /* « changement cassant »: a version proposed of the API breaks a consumer, in the rejected colour of the theme (EP-001-S21). */
-  header .breaking {
-    flex: none;
-    color: color-mix(in srgb, var(--rejected) 70%, var(--ink));
-    background: color-mix(in srgb, var(--rejected) 8%, var(--surface));
-  }
-  /* What the contract says of the API, in the muted ink under the name; two lines at most, the rest cut with an ellipsis. */
+  /* What the contract says of the API; two lines at most, the rest cut with an ellipsis, read whole on hover
+     as the title of the card. */
   .description {
     margin: 0;
     color: var(--muted);
-    font-size: 0.92em;
+    font-size: 0.95em;
     line-height: 1.4;
     overflow-wrap: anywhere;
     display: -webkit-box;
@@ -89,103 +101,32 @@
     line-clamp: 2;
     overflow: hidden;
   }
-  .meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4em;
-    margin: 0;
+  /* The one alert of the card, above the target of its name. */
+  .breaking {
+    position: relative;
+    align-self: flex-start;
+    font-family: inherit;
+    color: color-mix(in srgb, var(--rejected) 70%, var(--ink));
+    background: color-mix(in srgb, var(--rejected) 8%, var(--surface));
+    border: none;
+    cursor: pointer;
   }
-  .meta > * {
+  .breaking:hover {
+    text-decoration: underline;
+  }
+  .breaking:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  .meta {
+    margin: auto 0 0;
+    padding-top: 0.4em;
     color: var(--muted);
-    background: var(--soft);
-    border: 1px solid transparent;
+    font-size: 0.92em;
+    overflow-wrap: anywhere;
   }
   .meta .owner.team {
     color: var(--ink);
-    background: var(--surface);
-    border-color: var(--line);
-  }
-  .meta .owner.unknown {
-    font-style: italic;
-  }
-  .meta .version {
-    font-family: var(--mono);
-  }
-  /* The dated review of a proposed contract: the AI colour of the theme, as the mock-up draws « contrat proposé ». */
-  .meta .proposal {
-    font: inherit;
-    font-size: 0.85em;
     font-weight: 500;
-    white-space: normal;
-    text-align: left;
-    color: color-mix(in srgb, var(--ai) 70%, var(--ink));
-    background: color-mix(in srgb, var(--ai) 8%, var(--surface));
-    cursor: pointer;
-  }
-  .meta .proposal:hover,
-  .meta .proposal:focus-visible {
-    text-decoration: underline;
-  }
-  /* The status of the contract for the agents and for the humans, side by side, one under the other on a narrow card. */
-  .scores {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.3em 1.2em;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 0.92em;
-  }
-  .scores .audience {
-    color: var(--muted);
-  }
-  .scores strong {
-    font-weight: 600;
-  }
-  .facts {
-    display: grid;
-    gap: 0.4em;
-    margin: auto 0 0;
-    padding: 0.7em 0 0;
-    list-style: none;
-    border-top: 1px solid var(--soft);
-    font-size: 0.92em;
-  }
-  .facts li {
-    display: flex;
-    align-items: baseline;
-    gap: 0.6em;
-  }
-  /* The dot of a fact: green when nothing is to look at, amber when something is, hollow when there is nothing yet. */
-  .facts li::before {
-    content: '';
-    flex: none;
-    width: 0.55em;
-    height: 0.55em;
-    border-radius: 50%;
-    border: 1.5px solid var(--muted);
-    transform: translateY(-0.05em);
-  }
-  .facts li.ok::before {
-    background: var(--accepted);
-    border-color: var(--accepted);
-  }
-  .facts li.warn::before {
-    background: var(--warning);
-    border-color: var(--warning);
-  }
-  .facts li.imported {
-    color: var(--muted);
-  }
-  .facts li.imported::before {
-    visibility: hidden;
-  }
-  /* A failed audit: the warning colour of the theme. */
-  .facts li.audit.failed {
-    color: var(--warning);
-  }
-  footer {
-    display: flex;
-    justify-content: flex-end;
   }
 }

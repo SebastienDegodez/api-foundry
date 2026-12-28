@@ -43,6 +43,25 @@ describe('the HTTP adapter of Foundry', () => {
     expect(calls[0]?.headers).toEqual({ Accept: 'application/json, application/problem+json', 'Accept-Language': 'fr', Authorization: 'Bearer abc' });
   });
 
+  it('reads every page of a list that comes by pages, as one answer in the order of the pages', async () => {
+    const asked: string[] = [];
+    const tokensOf: Record<string, string[]> = { '': ['a', 'b'], '?page=2': ['c', 'd'], '?page=3': ['e'] };
+    const paged = (async (url: string) => {
+      asked.push(url);
+      const query = url.slice('/api/my-tokens'.length);
+      return { ok: true, status: 200, json: async () => ({ tokens: tokensOf[query], groupsReadAt: null, page: { number: 1, size: 2, total: 5 } }) };
+    }) as unknown as typeof fetch;
+    const tokens = await httpFoundryApi({ base: '', language: () => 'en', fetch: paged }).personalTokens();
+    expect(tokens).toEqual({ tokens: ['a', 'b', 'c', 'd', 'e'], groupsReadAt: null });
+    expect(asked).toEqual(['/api/my-tokens', '/api/my-tokens?page=2', '/api/my-tokens?page=3']);
+  });
+
+  it.each([0, 30])('asks one page alone when it holds the whole list (%i rows)', async total => {
+    const calls: Call[] = [];
+    await httpFoundryApi({ base: '', language: () => 'en', fetch: fakeFetch(200, { notices: [], page: { number: 1, size: 30, total } }, calls) }).consumerNotices();
+    expect(calls).toHaveLength(1);
+  });
+
   it("sends no bearer without a token, but X-CSRF, so that Foundry's session cookie signs the call in", async () => {
     const calls: Call[] = [];
     await httpFoundryApi({ base: '', language: () => 'en', fetch: fakeFetch(200, {}, calls) }).messages();
@@ -559,6 +578,10 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await asked(api => api.closedApiClaims('Payments & Refunds'))).toMatchObject({ url: 'http://foundry/api/my-api-claims/closed?api=Payments%20%26%20Refunds', method: undefined });
   });
 
+  it('reads the identity provider with a GET (A1.7)', async () => {
+    expect(await asked(api => api.identityProvider())).toMatchObject({ url: 'http://foundry/api/admin/identity-provider', method: undefined });
+  });
+
   it('reads what the instance allows its personal tokens with a GET, changes what is named alone with a PATCH (A6.2)', async () => {
     const policy = 'http://foundry/api/admin/personal-token-policy';
     expect(await asked(api => api.tokenPolicy())).toMatchObject({ url: policy, method: undefined });
@@ -629,12 +652,16 @@ describe('the Review resources of the HTTP adapter', () => {
   });
 
   it('reads the points of the contract of an API with a GET', async () => {
+    expect(await asked(api => api.scoring('acme payments/v2')))
+      .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments%2Fv2/scoring', method: undefined, body: undefined });
+    expect(await asked(api => api.restartScoring('acme payments/v2')))
+      .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments%2Fv2/scoring/restart', method: 'POST', body: undefined });
     expect(await asked(api => api.contractScore('acme payments/v2')))
       .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments%2Fv2/score', method: undefined, body: undefined });
   });
 
   it('reads the status of every API with a GET', async () => {
-    const scores = [{ api: 'acme-orders', agents: { percent: 93, status: 'agentic-native' }, humans: { percent: 84, status: 'ready' } }];
+    const scores = [{ api: 'acme-orders', agents: { percent: 93, status: 'agent-native' }, humans: { percent: 84, status: 'ready' } }];
     expect(await asked(api => api.contractScores())).toMatchObject({ url: 'http://foundry/api/portal/scores', method: undefined, body: undefined });
     expect(await httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: async () => Response.json({ scores }) }).contractScores()).toEqual(scores);
   });

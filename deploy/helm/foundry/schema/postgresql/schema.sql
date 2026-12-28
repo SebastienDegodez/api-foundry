@@ -7,7 +7,7 @@
 -- The version of this schema, one per dialect: the default of its only column, so that the schema alone carries it, no
 -- row needed. Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version bigint NOT NULL DEFAULT 39
+  version bigint NOT NULL DEFAULT 40
 );
 
 -- One proposal per row (EP-008-S06): the JSON document the file mode writes, as text (jsonb would rewrite it), and the
@@ -514,6 +514,21 @@ CREATE TABLE api_contributions (
 -- writes (the text of each guide, the identity of its file in git, its last change, and what was left out), replaced when a pass of the
 -- catalogue finds that a guide changed. A copy: the repository stays the source.
 CREATE TABLE api_guides (
+  api text NOT NULL PRIMARY KEY,
+  document text NOT NULL
+);
+
+-- The last contract of an API whose operations cannot be described (#1014): one row per API, its version and its text, for its score to
+-- say that it cannot be read; removed as soon as a contract of this API is described.
+CREATE TABLE undescribed_contracts (
+  api text NOT NULL PRIMARY KEY,
+  version text NOT NULL,
+  contract text NOT NULL
+);
+
+-- The scoring of the last contract of each API (#1014): one row per API, the JSON document the file mode writes (the version and the
+-- print of the contract, the grid, the state, how many attempts were made and when the next one may start), replaced as the scoring moves on.
+CREATE TABLE scoring_tasks (
   api text NOT NULL PRIMARY KEY,
   document text NOT NULL
 );

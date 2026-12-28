@@ -128,7 +128,7 @@ public static class DesignModule
     private static void AddContracts(IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton<IContractReaderGateway, OpenApiContractReader>();
-        services.TryAddSingleton<IMicrocksContractsGateway>(provider => new ContractsWithoutDeleted(MicrocksContracts(configuration), provider.GetRequiredService<IDeletedApis>()));
+        services.TryAddSingleton<IMicrocksContractsGateway>(provider => ShownContractsOf(provider, configuration));
         services.TryAddSingleton<InspectContractUseCase>();
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
         services.TryAddSingleton<IAlgorithmDeclarationsGateway>(provider => new RegisteredAlgorithmDeclarations(provider.GetServices<IDesignAlgorithm>()));
@@ -138,21 +138,34 @@ public static class DesignModule
         services.TryAddSingleton<ListAlgorithmsUseCase>();
     }
 
-    private static IMicrocksContractsGateway MicrocksContracts(IConfiguration configuration)
+    /// <summary>
+    /// Microcks as Foundry shows it: read with the service account, and as the person who asks when the entry point gives their token
+    /// (<see cref="MicrocksPersonModule"/>); without an address, none.
+    /// </summary>
+    internal static IMicrocksContractsGateway ShownContractsOf(IServiceProvider provider, IConfiguration configuration)
     {
+        var deletions = provider.GetRequiredService<IDeletedApis>();
         if (MicrocksUrlOf(configuration) is not { } url)
         {
-            return new NoMicrocks();
+            return new ContractsWithoutDeleted(new NoMicrocks(), deletions);
         }
 
-        var tokenUrl = FoundrySettings.Text(configuration, "foundry.microcks.token-url") is { Length: > 0 } token ? new Uri(token) : null;
-        var reader = MicrocksServiceAccount.WithSecretFile(tokenUrl, MicrocksClientIdOf(configuration),
-            FoundrySettings.Text(configuration, "foundry.microcks.client-secret-path") is { Length: > 0 } secret ? secret : null);
         var repositories = new ImporterRepositories(
-            new Uri(FoundrySettings.Text(configuration, "foundry.github.url") ?? "https://api.github.com"),
-            new Uri(FoundrySettings.Text(configuration, "foundry.azure-devops.url") ?? "https://dev.azure.com"));
-        return new MicrocksRestContracts(new Uri(url), MicrocksTimeoutOf(configuration), reader, repositories, new ConsoleImporterLog());
+            new Uri(FoundrySettings.Text(configuration, "foundry.github.url") is { Length: > 0 } github ? github : "https://api.github.com"),
+            new Uri(FoundrySettings.Text(configuration, "foundry.azure-devops.url") is { Length: > 0 } azure ? azure : "https://dev.azure.com"));
+        var whole = ReadBy(null);
+        return new ContractsWithoutDeleted(whole, provider.GetService<PersonMicrocksToken>() is { } person ? ReadBy(person) : whole, deletions);
+
+        MicrocksRestContracts ReadBy(PersonMicrocksToken? asking) =>
+            new(new MicrocksReads(new Uri(url), MicrocksTimeoutOf(configuration), MicrocksAccountOf(configuration), asking), repositories, new ConsoleImporterLog());
     }
+
+    /// <summary>Foundry's read-only service account on Microcks (<c>foundry.microcks.token-url</c>, <c>client-id</c>, <c>client-secret-path</c>).</summary>
+    internal static MicrocksServiceAccount MicrocksAccountOf(IConfiguration configuration) =>
+        MicrocksServiceAccount.WithSecretFile(
+            FoundrySettings.Text(configuration, "foundry.microcks.token-url") is { Length: > 0 } token ? new Uri(token) : null,
+            MicrocksClientIdOf(configuration),
+            FoundrySettings.Text(configuration, "foundry.microcks.client-secret-path") is { Length: > 0 } secret ? secret : null);
 
     /// <summary>The readers the workflow and scenario routes need, each stateless, registered only when nothing else is (a test double wins).</summary>
     private static void AddWorkflowReaders(IServiceCollection services)

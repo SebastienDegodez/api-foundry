@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CatalogueApi, ExampleRequest, OperationField, OperationPage } from '../../shared/kernel/foundry';
-import { answerLine, benefits, callExample, exitCodes, firstApi, origins, outputs, readApi, readCallableApis } from './cli';
+import { answerLine, benefits, callExample, exitCodes, firstApi, origins, outputs, readApi, readCallableApis, schemaCommand } from './cli';
 
 const field = (name: string, place = 'body', type: Partial<OperationField['type']> = {}): OperationField =>
   ({ name, place, required: false, type: { kind: 'string', items: null, format: null, unit: null, ...type }, rules: {} as OperationField['rules'] });
@@ -44,6 +44,15 @@ describe('the call shown on the page of the command line', () => {
     expect(command(body({ json: 'x' }), [field('json')])).toBe('foundry call acme-payments refunds.create pay_31Fz9c -- --json x');
     expect(command(body({ target: 'x' }), [field('target')])).toBe('foundry call acme-payments refunds.create pay_31Fz9c -- --target x');
     expect(command(body({ 'allow-write': 'x' }), [field('allow-write')])).toBe('foundry call acme-payments refunds.create pay_31Fz9c -- --allow-write x');
+  });
+
+  it('sets apart a field named schema, an option of Foundry since --schema (AC-05)', () => {
+    expect(command({ body: '{"schema":"v2"}' }, [field('paymentId', 'path'), field('schema')])).toBe('foundry call acme-payments refunds.create pay_31Fz9c -- --schema v2');
+  });
+
+  it('describes an operation by its command alone, quoted for the shell (AC-05)', () => {
+    expect(schemaCommand('acme-payments', 'refunds.create')).toBe('foundry call acme-payments refunds.create --schema');
+    expect(schemaCommand('Acme Payments', "l'avoir")).toMatch(/^foundry call 'Acme Payments' .*avoir.* --schema$/);
   });
 
   it('gives no command the command line could not read back, nor without a nominal example', () => {

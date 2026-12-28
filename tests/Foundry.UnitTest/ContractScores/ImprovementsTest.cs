@@ -158,7 +158,7 @@ public sealed class ImprovementsTest
             + "components: { responses: { Many: { description: Many, content: { " + types + " } } } }";
         var read = Assert.IsType<ContractToScore>(new OpenApiContractReadings(new ContractExpectationsReads(ContractAuditsModule.Outlines())).Read(contract, TestContext.Current.CancellationToken));
 
-        var contents = read.Declared.Use.Exchanges.Contents.All;
+        var contents = read.Calls().Use.Exchanges.Contents.All;
 
         Assert.Equal(500, contents.Count);
         Assert.Single(contents.Select(content => content.Place).Distinct(ReferenceEqualityComparer.Instance));
@@ -195,5 +195,5 @@ public sealed class ImprovementsTest
     }
 
     private static IReadOnlyList<Improvement> Improvements(string contract) => ScoringGrid.Appraise(Assert.IsType<ContractToScore>(
-        new OpenApiContractReadings(new ContractExpectationsReads(ContractAuditsModule.Outlines())).Read(contract, TestContext.Current.CancellationToken))).Improvements;
+        new OpenApiContractReadings(new ContractExpectationsReads(ContractAuditsModule.Outlines())).Read(contract, TestContext.Current.CancellationToken))).Advice.Improvements;
 }

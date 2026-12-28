@@ -14,7 +14,8 @@ namespace Foundry.Infrastructure.OpenApi;
 /// nodes, aliases), refuses a text that is not one OpenAPI 3.x document, refuses every reference that leaves the document
 /// (a <c>$ref</c>, a discriminator mapping, a link's <c>operationRef</c>, an example's <c>externalValue</c>), and hands back
 /// the document as plain YAML with its aliases and merge keys expanded, and its objects open by
-/// <c>additionalProperties: true</c> spelled so the reader tells them apart (<see cref="OpenObjects"/>). Every refusal is a
+/// <c>additionalProperties: true</c> spelled so the reader tells them apart (<see cref="OpenObjects"/>), and an unquoted text
+/// the reader cannot read between braces or brackets quoted. Every refusal is a
 /// <see cref="ContractNotSupportedException"/>. Nothing here touches the file system or the network, and the OpenAPI reader
 /// that reads the result is configured to resolve nothing outside it either: two barriers, each enough on its own.
 /// </summary>
@@ -54,6 +55,38 @@ internal static partial class ContractGuard
 
     private static string Guard(string text)
     {
+        var (plain, rewritten) = Plain(text, IsOpenApi3);
+        Scan(plain, Role.Keywords, false);
+        RefusePointerChains(plain);
+        var spelled = OpenObjects.Spelled(plain);
+        return rewritten || spelled ? Written(plain) : text;
+    }
+
+    /// <summary>
+    /// The document of an AsyncAPI 2.x or 3.x contract as plain YAML, within the same limits; none when it is hostile,
+    /// unreadable or another sort of document. Its references are read by the one who walks it, which opens no other document.
+    /// </summary>
+    internal static string? GuardedEvents(string text)
+    {
+        try
+        {
+            var (plain, rewritten) = Plain(text, IsAsyncApi);
+            RefusePointerChains(plain);
+            return rewritten ? Written(plain) : text;
+        }
+        catch (Exception unreadable) when (unreadable is RefusedException or YamlException or ArgumentException or InvalidOperationException or InvalidCastException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The root of the one document of the text, its aliases and merge keys expanded, and whether the text has to be written
+    /// again from it: it held some, or an unquoted text only a YAML 1.2 reader reads. A text that names no anchor, alias or
+    /// merge key gives its tree as it is, without a copy.
+    /// </summary>
+    private static (YamlMappingNode Root, bool Rewritten) Plain(string text, Predicate<YamlMappingNode> isExpected)
+    {
         if (text.Length > ReadingLimits.Characters)
         {
             throw new RefusedException();
@@ -64,23 +97,16 @@ internal static partial class ContractGuard
         stream.Load(measured);
 
         var root = stream.Documents.Count == 1 ? stream.Documents[0].RootNode as YamlMappingNode : null;
-        if (root is null || !IsOpenApi3(root))
+        if (root is null || !isExpected(root))
         {
             throw new RefusedException();
         }
 
-        // A text that names no anchor, alias or merge key and opens no object by additionalProperties: true is already
-        // plain YAML: its tree is checked as it is and the text handed back as it came, without a copy of the tree or a
-        // second text of the same size.
-        var plain = measured.Repeats ? (YamlMappingNode)Expanded(root, new Budget(), 0) : root;
-        Scan(plain, Role.Keywords, false);
-        RefusePointerChains(plain);
-        var spelled = OpenObjects.Spelled(plain);
-        if (!measured.Repeats && !spelled)
-        {
-            return text;
-        }
+        return (measured.Repeats ? (YamlMappingNode)Expanded(root, new Budget(), 0) : root, measured.Repeats || measured.QuotesNeeded);
+    }
 
+    private static string Written(YamlMappingNode plain)
+    {
         using var writer = new StringWriter();
         new YamlStream(new YamlDocument(plain)).Save(new Emitter(writer, EmitterSettings.Default.WithBestWidth(int.MaxValue)), false);
         return writer.ToString();
@@ -145,9 +171,16 @@ internal static partial class ContractGuard
         private int events;
         private int documents;
         private int nodes;
+        private int flowDepth;
 
         /// <summary>Whether the text names an anchor or an alias, or holds a merge key: what has to be expanded before the OpenAPI reader sees it.</summary>
         internal bool Repeats { get; private set; }
+
+        /// <summary>
+        /// Whether an unquoted text between braces or brackets holds a <c>:</c> or a <c>?</c> (<c>{url: https://a.test}</c>): valid
+        /// in YAML 1.2, refused by the parser of the OpenAPI reader. Written again, the text is quoted.
+        /// </summary>
+        internal bool QuotesNeeded { get; private set; }
 
         public ParsingEvent? Current => inner.Current;
 
@@ -165,6 +198,14 @@ internal static partial class ContractGuard
                 MappingEnd or SequenceEnd => -1,
                 _ => 0,
             };
+            flowDepth += inner.Current switch
+            {
+                MappingStart { Style: MappingStyle.Flow } or SequenceStart { Style: SequenceStyle.Flow } => 1,
+                MappingStart or SequenceStart when flowDepth > 0 => 1,
+                MappingEnd or SequenceEnd when flowDepth > 0 => -1,
+                _ => 0,
+            };
+            QuotesNeeded |= flowDepth > 0 && inner.Current is Scalar { Style: ScalarStyle.Plain } text && text.Value.AsSpan().ContainsAny(':', '?');
             documents += inner.Current is DocumentStart ? 1 : 0;
             Repeats |= inner.Current switch
             {
@@ -183,10 +224,13 @@ internal static partial class ContractGuard
         }
     }
 
-    private static bool IsOpenApi3(YamlMappingNode root) =>
-        root.Children.TryGetValue(new YamlScalarNode("openapi"), out var version)
-        && version is YamlScalarNode { Value: { } number }
-        && number.StartsWith("3.", StringComparison.Ordinal);
+    private static bool IsOpenApi3(YamlMappingNode root) => Version(root, "openapi")?.StartsWith("3.", StringComparison.Ordinal) is true;
+
+    private static bool IsAsyncApi(YamlMappingNode root) =>
+        Version(root, "asyncapi") is { } version && (version.StartsWith("2.", StringComparison.Ordinal) || version.StartsWith("3.", StringComparison.Ordinal));
+
+    private static string? Version(YamlMappingNode root, string sort) =>
+        root.Children.TryGetValue(new YamlScalarNode(sort), out var version) ? (version as YamlScalarNode)?.Value : null;
 
     /// <summary>A copy of the node with every alias and merge key expanded; <see langword="null"/> when the copy is over the reading limits.</summary>
     internal static YamlNode? WithoutAliases(YamlNode node)

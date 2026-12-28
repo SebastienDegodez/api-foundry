@@ -195,7 +195,8 @@ public sealed class ContributionApiTest : IDisposable
     {
         await replica.Services.GetRequiredService<ProjectApiExamplesUseCase>().HandleAsync(new ProjectApiExamplesCommand(PassId.New()), Token);
         await replica.Services.GetRequiredService<ProjectApiOperationsUseCase>().HandleAsync(new ProjectApiOperationsCommand(PassId.New()), Token);
-        await replica.Services.GetRequiredService<ScoreContractsUseCase>().HandleAsync(new ScoreContractsCommand(PassId.New()), Token);
+        await replica.Services.GetRequiredService<PlanScoringsUseCase>().HandleAsync(new PlanScoringsCommand(PassId.New()), Token);
+        await replica.Services.GetRequiredService<RunScoringsUseCase>().HandleAsync(new RunScoringsCommand(PassId.New()), Token);
         await replica.Services.GetRequiredService<KeepContributionsUseCase>().HandleAsync(new KeepContributionsCommand(PassId.New()), Token);
     }
 

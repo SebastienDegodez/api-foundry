@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Foundry.Api.Security;
+using Foundry.Api.Shared;
 using Foundry.Application.Access;
 using Foundry.Domain.Access;
 
@@ -21,7 +22,8 @@ internal static class PersonalTokenEndpoints
     public static RouteGroupBuilder MapPersonalTokens(this RouteGroupBuilder api)
     {
         var mine = Unkept(api.MapGroup("/my-tokens"));
-        mine.MapGet("", async (ListPersonalTokensUseCase list, CancellationToken cancellationToken) => await list.HandleAsync(cancellationToken));
+        mine.MapGet("", async (Paging paging, ListPersonalTokensUseCase list, CancellationToken cancellationToken) =>
+            PersonalTokensPageView.Of(await list.HandleAsync(cancellationToken), paging));
         mine.MapPost("", async (PersonalTokenBody? body, HttpContext context, CreatePersonalTokenUseCase create, ListPersonalTokensUseCase list, IHostApplicationLifetime lifetime) =>
         {
             var token = PersonalTokenText.Of(RandomNumberGenerator.GetBytes(PersonalTokenText.RandomBytes));
@@ -31,9 +33,10 @@ internal static class PersonalTokenEndpoints
             var created = await list.HandleAsync(context.RequestAborted);
             return TypedResults.Created((string?)null, new CreatedPersonalTokenView(token.Reveal(), created.Tokens, created.GroupsReadAt, created.Policy));
         });
-        Unkept(api.MapGroup("/admin/team-spaces/{space}/personal-tokens")).MapGet("", async (string space, ListSpaceTokensUseCase list, CancellationToken cancellationToken) =>
-            await list.HandleAsync(new ListSpaceTokensQuery(AccessRequests.SpaceOf(space)), cancellationToken));
-        Unkept(api.MapAdministration()).MapGet("/personal-tokens", async (ListInstanceTokensUseCase list, CancellationToken cancellationToken) => await list.HandleAsync(cancellationToken));
+        Unkept(api.MapGroup("/admin/team-spaces/{space}/personal-tokens")).MapGet("", async (string space, Paging paging, ListSpaceTokensUseCase list, CancellationToken cancellationToken) =>
+            IssuedTokensPageView.Of(await list.HandleAsync(new ListSpaceTokensQuery(AccessRequests.SpaceOf(space)), cancellationToken), paging));
+        Unkept(api.MapAdministration()).MapGet("/personal-tokens", async (Paging paging, ListInstanceTokensUseCase list, CancellationToken cancellationToken) =>
+            IssuedTokensPageView.Of(await list.HandleAsync(cancellationToken), paging));
         var policy = Unkept(api.MapAdministration()).MapGroup("/personal-token-policy");
         policy.MapGet("", async (ReadTokenPolicyUseCase read, CancellationToken cancellationToken) => await read.HandleAsync(cancellationToken));
         policy.MapPatch("", async (TokenPolicyBody? body, HttpContext context, DecideTokenPolicyUseCase decide, ReadTokenPolicyUseCase read, IHostApplicationLifetime lifetime) =>

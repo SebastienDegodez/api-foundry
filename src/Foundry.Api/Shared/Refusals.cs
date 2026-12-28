@@ -382,6 +382,7 @@ internal static class Refusals
         ContractWithoutOperationException => (422, ContractWithoutOperationException.Reason, []),
         DuplicateOperationException refusal => (422, DuplicateOperationException.Reason, [refusal.Operation.Value]),
         MicrocksUnavailableException => (503, MicrocksUnavailableException.Reason, []),
+        MicrocksAccessRefusedException => (403, MicrocksAccessRefusedException.Reason, []),
         ImportedContractsUnavailableException => (503, ImportedContractsUnavailableException.Reason, []),
         ImportedApisUnavailableException => (503, ImportedApisUnavailableException.Reason, []),
         ImportedContractNotSupportedException => (422, ImportedContractNotSupportedException.Reason, []),

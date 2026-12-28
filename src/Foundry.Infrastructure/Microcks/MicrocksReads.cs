@@ -1,121 +1,70 @@
-using Foundry.Application.Design.Published;
+using System.Net;
 using System.Net.Http.Headers;
-using System.Text;
-using Foundry.Application.Design;
-using Foundry.Infrastructure.Http;
+using Foundry.Application.Design.Published;
 using Foundry.Infrastructure.JsonTrees;
 
 namespace Foundry.Infrastructure.Microcks;
 
 /// <summary>
-/// The reads Foundry sends to Microcks: <c>GET</c> requests only, as the read-only service account. With a token endpoint,
-/// it takes a token with the client-credentials grant and keeps it until shortly before it expires. Each exchange, body
-/// included, is bounded by the timeout, within which a read that meets a passing failure is asked once more
-/// (<see cref="ReadRetry"/>); no lock is held while waiting, so an unreachable Microcks or Keycloak never queues
-/// the requests behind one another. No answer within the timeout, an error status or a refused token is
-/// <see cref="MicrocksUnavailableException"/>; a read that may find nothing takes <c>404 Not Found</c> as none.
+/// The reads Foundry sends to Microcks: <c>GET</c> requests only. Without a token endpoint, no token is sent. With one, the read
+/// carries the token of the person who asks when <paramref name="person"/> gives one, else that of the read-only service account, taken with the
+/// client-credentials grant and kept until shortly before it expires; no lock is held while waiting, so an unreachable
+/// Microcks or Keycloak never queues the requests behind one another. No answer within the timeout, an error status or a refused
+/// token is <see cref="MicrocksUnavailableException"/>, save a person Microcks refuses: <see cref="MicrocksAccessRefusedException"/>, and the
+/// service account never reads in their place. A read that may find nothing takes <c>404 Not Found</c> as none.
 /// </summary>
-internal sealed class MicrocksReads
+internal sealed class MicrocksReads(Uri microcks, TimeSpan timeout, MicrocksServiceAccount serviceAccount, PersonMicrocksToken? person = null)
 {
     private static readonly TimeSpan ExpiryMargin = TimeSpan.FromSeconds(30);
 
-    /// <summary>Redirects are not followed: a 3xx answer is an error status.</summary>
-    private static readonly HttpClient Client = new(new ReadRetry(new SocketsHttpHandler { AllowAutoRedirect = false }, TimeProvider.System)) { Timeout = Timeout.InfiniteTimeSpan };
-
-    private readonly MicrocksAddress microcks;
-    private readonly TimeSpan timeout;
-    private readonly MicrocksServiceAccount serviceAccount;
-    private Token token = Token.Expired;
-
-    public MicrocksReads(Uri microcks, TimeSpan timeout, MicrocksServiceAccount serviceAccount)
-    {
-        this.microcks = new MicrocksAddress(microcks);
-        this.timeout = timeout;
-        this.serviceAccount = serviceAccount;
-    }
+    private readonly MicrocksAddress address = new(microcks);
+    private Token own = Token.Expired;
 
     /// <summary>The JSON answer of a <c>GET</c> on this Microcks path, the token renewed when needed, bounded by the timeout.</summary>
     public async Task<JsonTree> GetAsync(string path, CancellationToken cancellation) =>
-        (await ReadAsync(path, absentAllowed: false, cancellation).ConfigureAwait(false))!;
+        (await ReadAsync(path, isAbsent: _ => false, cancellation).ConfigureAwait(false))!;
 
     /// <summary>The JSON answer of a <c>GET</c> on this Microcks path; none when Microcks answers <c>404 Not Found</c>.</summary>
-    public Task<JsonTree?> GetOrNoneAsync(string path, CancellationToken cancellation) => ReadAsync(path, absentAllowed: true, cancellation);
+    public Task<JsonTree?> GetOrNoneAsync(string path, CancellationToken cancellation) => ReadAsync(path, status => status == HttpStatusCode.NotFound, cancellation);
 
-    private async Task<JsonTree?> ReadAsync(string path, bool absentAllowed, CancellationToken cancellation)
+    private async Task<JsonTree?> ReadAsync(string path, Func<HttpStatusCode, bool> isAbsent, CancellationToken cancellation)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, microcks.Of(path));
+        using var request = new HttpRequestMessage(HttpMethod.Get, address.Of(path));
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        if (serviceAccount.TokenEndpoint is { } endpoint)
+        if (serviceAccount.TokenEndpoint is null)
         {
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await ValidTokenAsync(endpoint, cancellation).ConfigureAwait(false));
+            return await MicrocksExchange.SendAsync(request, timeout, isAbsent, isRefusal: _ => false, cancellation).ConfigureAwait(false);
         }
-        return await SendAsync(request, absentAllowed, cancellation).ConfigureAwait(false);
+
+        var theirs = person is null ? null : await person.OfTheCaller(cancellation).ConfigureAwait(false);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", theirs ?? await OwnTokenAsync(cancellation).ConfigureAwait(false));
+        return await MicrocksExchange.SendAsync(
+            request, timeout, isAbsent, status => theirs is not null && (status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden), cancellation).ConfigureAwait(false);
     }
 
-    private async Task<string> ValidTokenAsync(Uri endpoint, CancellationToken cancellation)
+    private async Task<string> OwnTokenAsync(CancellationToken cancellation)
     {
-        var current = Volatile.Read(ref token);
+        var current = Volatile.Read(ref own);
         if (current.ValidAt(DateTimeOffset.UtcNow))
         {
             return current.Value;
         }
-        var renewed = await RequestTokenAsync(endpoint, cancellation).ConfigureAwait(false);
-        Volatile.Write(ref token, renewed);
+        var (value, lifetime) = await MicrocksTokens.OwnAsync(serviceAccount, timeout, cancellation).ConfigureAwait(false);
+        var renewed = Token.Issued(value, lifetime, DateTimeOffset.UtcNow);
+        Volatile.Write(ref own, renewed);
         return renewed.Value;
-    }
-
-    private async Task<Token> RequestTokenAsync(Uri endpoint, CancellationToken cancellation)
-    {
-        var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes(serviceAccount.ClientId + ":" + serviceAccount.ClientSecret));
-        using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
-        {
-            Content = new StringContent("grant_type=client_credentials", Encoding.UTF8),
-        };
-        request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Basic", credentials);
-        var answer = (await SendAsync(request, absentAllowed: false, cancellation).ConfigureAwait(false))!;
-        return Token.Issued(answer.Path("access_token").AsText(), answer.Path("expires_in").AsLong(60), DateTimeOffset.UtcNow);
-    }
-
-    /// <summary>Sends the request: the caller's token cancels the exchange, the timeout still bounds it.</summary>
-    private async Task<JsonTree?> SendAsync(HttpRequestMessage request, bool absentAllowed, CancellationToken cancellation)
-    {
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-        deadline.CancelAfter(timeout);
-        try
-        {
-            using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseContentRead, deadline.Token).ConfigureAwait(false);
-            if (absentAllowed && response.StatusCode == System.Net.HttpStatusCode.NotFound)
-            {
-                return null;
-            }
-            if (!response.IsSuccessStatusCode)
-            {
-                throw new MicrocksUnavailableException();
-            }
-            var body = await response.Content.ReadAsByteArrayAsync(deadline.Token).ConfigureAwait(false);
-            return JsonTree.Read(ResponseText.Of(body, response.Content.Headers.NonValidated.TryGetValues("Content-Type", out var type) ? type.ToString() : null));
-        }
-        catch (Exception unreachable) when ((unreachable is HttpRequestException or OperationCanceledException or FormatException or IOException) && !cancellation.IsCancellationRequested)
-        {
-            throw new MicrocksUnavailableException(unreachable);
-        }
     }
 
     /// <summary>A bearer token and the instant from which it must be renewed.</summary>
     private sealed record Token(string Value, long RenewAtMilliseconds)
     {
-        /// <summary>Beyond about 31 000 years a lifetime is as good as forever: clamped, so that no date overflows.</summary>
-        private const long LongestSeconds = 1_000_000_000_000;
-
         public static Token Expired { get; } = new(string.Empty, long.MinValue);
 
-        /// <summary>A token living this many seconds, to renew half-way when that is under the margin before its end.</summary>
-        public static Token Issued(string value, long lifetimeSeconds, DateTimeOffset now)
+        /// <summary>A token living this long, to renew half-way when that is under the margin before its end.</summary>
+        public static Token Issued(string value, TimeSpan lifetime, DateTimeOffset now)
         {
-            var lifetime = Math.Clamp(lifetimeSeconds, -LongestSeconds, LongestSeconds) * 1000;
-            var margin = Math.Min(lifetime / 2, (long)ExpiryMargin.TotalMilliseconds);
-            return new Token(value, now.ToUnixTimeMilliseconds() + lifetime - margin);
+            var milliseconds = (long)lifetime.TotalMilliseconds;
+            return new Token(value, now.ToUnixTimeMilliseconds() + milliseconds - Math.Min(milliseconds / 2, (long)ExpiryMargin.TotalMilliseconds));
         }
 
         public bool ValidAt(DateTimeOffset now) => now.ToUnixTimeMilliseconds() < RenewAtMilliseconds;

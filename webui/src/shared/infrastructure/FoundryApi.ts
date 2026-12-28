@@ -30,6 +30,7 @@ import type {
   Conformance,
   ApiScore,
   ContractScore,
+  Scoring,
   Contribution,
   ContractAudit,
   ContractChange,
@@ -61,6 +62,7 @@ import type {
   CreatedPersonalToken,
   JoinableSpaces,
   JoinRequests,
+  IdentityProvider,
   IssuedTokens,
   PersonalTokenRequest,
   PersonalTokens,
@@ -252,6 +254,9 @@ export interface FoundryApi {
   // The guides the owner team wrote for its API, and one of them by its file, its Markdown as written.
   apiGuides(name: string): Promise<ApiGuides>;
   apiGuide(name: string, guide: string): Promise<ApiGuide>;
+  // Whether these points are those of the last contract; none without a contract to score.
+  scoring(name: string): Promise<Scoring | null>;
+  restartScoring(name: string): Promise<void>;
   // What Foundry and Microcks add to an API; none when there is nothing to read.
   contribution(name: string): Promise<Contribution | null>;
   // The status of every API whose points the person may read.
@@ -378,6 +383,8 @@ export interface FoundryApi {
   closedApiClaims(api: string): Promise<ClosedApiClaims>;
   // The organisations of Azure DevOps whose pipelines Foundry trusts (EP-007), one declared by its name and its identifier, once its
   // issuer answered, and one withdrawn, by an administrator of the instance: each answers them as they now are.
+  // The identity provider and what it sent of the administrator of the instance who asks (A1.7).
+  identityProvider(): Promise<IdentityProvider>;
   trustedForges(): Promise<TrustedForges>;
   declareForge(name: string, organisation: string): Promise<TrustedForges>;
   withdrawForge(organisation: string): Promise<TrustedForges>;

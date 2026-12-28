@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Foundry.Application.Catalogue;
+using Foundry.Domain.ContractScores;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractScores;
 using Foundry.IntegrationTest.Cli;
@@ -45,34 +46,44 @@ public sealed class ContractScoreApiTest : IDisposable
         var (listed, statuses) = await replica.SendAsync(HttpMethod.Get, "/api/portal/scores", "checkout");
 
         Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.NoContent), (before, owner, other, unknown));
-        Assert.Equal(("1.0.0", """{"earned":10,"possible":65,"percent":15,"status":"not-ready","limits":[],"families":[{"family":"understand","earned":5,"possible":25},{"family":"call","earned":5,"possible":20},{"family":"recover","earned":0,"possible":10},{"family":"secure","earned":0,"possible":10}],"criteria":[{"criterion":"described-operations","family":"understand","earned":0,"possible":10},{"criterion":"unique-identifiers","family":"understand","earned":5,"possible":5},{"criterion":"described-success","family":"call","earned":0,"possible":10},{"criterion":"complete-address","family":"call","earned":0,"possible":5},{"criterion":"methods-as-defined","family":"call","earned":5,"possible":5},{"criterion":"stable-errors","family":"recover","earned":0,"possible":10},{"criterion":"declared-access","family":"secure","earned":0,"possible":10},{"criterion":"standard-schemas","family":"understand","earned":0,"possible":5},{"criterion":"explained-operations","family":"understand","earned":0,"possible":5}],"grace":null}"""),
+        Assert.Equal(("1.0.0", """{"earned":10,"possible":65,"percent":15,"status":"human-only","limits":[],"families":[{"family":"understand","earned":5,"possible":25},{"family":"call","earned":5,"possible":20},{"family":"recover","earned":0,"possible":10},{"family":"secure","earned":0,"possible":10}],"criteria":[{"criterion":"described-operations","family":"understand","earned":0,"possible":10},{"criterion":"unique-identifiers","family":"understand","earned":5,"possible":5},{"criterion":"described-success","family":"call","earned":0,"possible":10},{"criterion":"complete-address","family":"call","earned":0,"possible":5},{"criterion":"methods-as-defined","family":"call","earned":5,"possible":5},{"criterion":"stable-errors","family":"recover","earned":0,"possible":10},{"criterion":"declared-access","family":"secure","earned":0,"possible":10},{"criterion":"standard-schemas","family":"understand","earned":0,"possible":5},{"criterion":"explained-operations","family":"understand","earned":0,"possible":5}],"grace":null}"""),
             (detailed.GetProperty("version").GetString(), detailed.GetProperty("agents").GetRawText()));
-        Assert.Equal(("""{"earned":10,"possible":65,"percent":15,"status":"not-ready","limits":[],"families":[{"family":"understand","earned":5,"possible":25},{"family":"call","earned":5,"possible":20},{"family":"recover","earned":0,"possible":10},{"family":"secure","earned":0,"possible":10}],"criteria":null,"grace":null}""", """{"earned":15,"possible":73,"percent":20,"status":"not-ready","limits":[],"families":[{"family":"understand","earned":0,"possible":34},{"family":"call","earned":15,"possible":25},{"family":"secure","earned":0,"possible":10},{"family":"follow","earned":0,"possible":4}],"criteria":null,"grace":null}"""),
+        Assert.Equal(("""{"earned":10,"possible":65,"percent":15,"status":"human-only","limits":[],"families":[{"family":"understand","earned":5,"possible":25},{"family":"call","earned":5,"possible":20},{"family":"recover","earned":0,"possible":10},{"family":"secure","earned":0,"possible":10}],"criteria":null,"grace":null}""", """{"earned":15,"possible":73,"percent":20,"status":"not-ready","limits":[],"families":[{"family":"understand","earned":0,"possible":34},{"family":"call","earned":15,"possible":25},{"family":"secure","earned":0,"possible":10},{"family":"follow","earned":0,"possible":4}],"criteria":null,"grace":null}"""),
             (totals.GetProperty("agents").GetRawText(), totals.GetProperty("humans").GetRawText()));
         Assert.Equal(("""{"criterion":"described-operations","agents":10,"humans":15,"count":1,"places":["GET /soldes"]}""", "null"),
             (detailed.GetProperty("improvements")[0].GetRawText(), totals.GetProperty("improvements").GetRawText()));
-        Assert.Equal((HttpStatusCode.OK, """{"scores":[{"api":"api-paiement","agents":{"percent":15,"status":"not-ready","keptUntil":null},"humans":{"percent":20,"status":"not-ready","keptUntil":null},"contribution":null}]}"""),
+        Assert.Equal((HttpStatusCode.OK, """{"scores":[{"api":"api-paiement","agents":{"percent":15,"status":"human-only","keptUntil":null},"humans":{"percent":20,"status":"not-ready","keptUntil":null},"contribution":null}]}"""),
             (listed, statuses.GetRawText()));
     }
 
-    // #983: the owner team reads the contract it just imported, no pass in between; a silent Microcks leaves the last score.
+    // #1014 AC-04, AC-06, AC-08: opening a score counts nothing; a scoring that failed says so until its owner team has it tried again.
     [Fact]
-    public async Task The_contract_just_imported_is_scored_when_its_owner_team_opens_its_score()
+    public async Task Opening_a_score_counts_nothing_and_the_owner_team_restarts_a_scoring_that_failed()
     {
+        const string Scoring = "/api/portal/apis/api-paiement/scoring";
         await using var replica = new AssignmentsReplica(folder.FullName, new Dictionary<string, string> { ["foundry.microcks.url"] = microcks.Address });
         await replica.SeedDeletableAsync();
+        var (unplanned, _) = await replica.SendAsync(HttpMethod.Get, Scoring, "GRP-INES");
         await PassAsync(replica);
+        var (_, scored) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "GRP-INES");
 
         contract = Contract.Replace("responses:", "summary: Lire le solde, description: Donne le solde du compte de la personne connectée., responses:", StringComparison.Ordinal);
-        var (_, unmoved) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "checkout");
-        var (_, scored) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "GRP-INES");
-        contract = null;
-        var (silent, last) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "GRP-INES");
+        var (_, opened) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "GRP-INES");
+        var (_, done) = await replica.SendAsync(HttpMethod.Get, Scoring, "checkout");
+        var tasks = replica.Services.GetRequiredService<IScoringTaskRepository>();
+        var task = await tasks.OfAsync(new ApiName("api-paiement"), TestContext.Current.CancellationToken);
+        await tasks.WriteAsync(task! with { Progress = task.Progress with { State = ScoringState.Failed } }, TestContext.Current.CancellationToken);
+        var (_, failed) = await replica.SendAsync(HttpMethod.Get, Scoring, "GRP-INES");
+        var (_, agent) = await replica.SendAsync(HttpMethod.Get, Tool + "?api=api-paiement", "checkout");
+        var (restarted, _) = await replica.SendAsync(HttpMethod.Post, Scoring + "/restart", "GRP-INES");
+        var (_, again) = await replica.SendAsync(HttpMethod.Get, Scoring, "GRP-INES");
 
-        Assert.Equal((10, 0), (unmoved.GetProperty("agents").GetProperty("earned").GetInt32(), unmoved.GetProperty("moves").GetArrayLength()));
-        Assert.True(scored.GetProperty("agents").GetProperty("earned").GetInt32() > 10, scored.GetRawText());
-        Assert.Equal(1, scored.GetProperty("moves").GetArrayLength());
-        Assert.Equal((HttpStatusCode.OK, scored.GetRawText()), (silent, last.GetRawText()));
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.NoContent), (unplanned, restarted));
+        Assert.Equal(scored.GetRawText(), opened.GetRawText());
+        Assert.Equal("""{"version":"1.0.0","state":"done","canRestart":false}""", done.GetRawText());
+        Assert.Equal("""{"version":"1.0.0","state":"failed","canRestart":true}""", failed.GetRawText());
+        Assert.Equal("""{"version":"1.0.0","state":"failed","canRestart":false}""", agent.GetProperty("scoring").GetRawText());
+        Assert.Equal("""{"version":"1.0.0","state":"to-do","canRestart":false}""", again.GetRawText());
     }
 
     // #982 AC-01, AC-02: what API Foundry MCP asks for the agent of each person, with the token of that person
@@ -92,11 +103,11 @@ public sealed class ContractScoreApiTest : IDisposable
         var (unknown, none) = await replica.SendAsync(HttpMethod.Get, Tool + "?api=api-inconnue", "checkout");
 
         Assert.All(unscored.GetProperty("results").EnumerateArray(), result => Assert.Equal("null", result.GetProperty("score").GetRawText()));
-        Assert.Equal("""{"agents":{"percent":15,"status":"not-ready","keptUntil":null},"humans":{"percent":20,"status":"not-ready","keptUntil":null},"contribution":null}""",
+        Assert.Equal("""{"agents":{"percent":15,"status":"human-only","keptUntil":null},"humans":{"percent":20,"status":"not-ready","keptUntil":null},"contribution":null}""",
             found.GetProperty("results")[0].GetProperty("score").GetRawText());
         Assert.Equal(page.GetRawText(), owner.GetProperty("score").GetRawText());
         Assert.Equal(("null", "null"), (other.GetProperty("score").GetProperty("improvements").GetRawText(), other.GetProperty("score").GetProperty("agents").GetProperty("criteria").GetRawText()));
-        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, """{"score":null,"explained":null,"contribution":null}""", """{"score":null,"explained":null,"contribution":null}"""), (without, unknown, nothing.GetRawText(), none.GetRawText()));
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, """{"score":null,"scoring":null,"explained":null,"contribution":null}""", """{"score":null,"scoring":null,"explained":null,"contribution":null}"""), (without, unknown, nothing.GetRawText(), none.GetRawText()));
     }
 
     // #999: the words of the page beside the codes, what to correct for the owner team alone
@@ -119,15 +130,18 @@ public sealed class ContractScoreApiTest : IDisposable
             (Told("unique-identifiers", "name"), Told("unique-identifiers", "why"), Told("unique-identifiers", "toDo")));
         Assert.Equal(("Encrypted connection", "The token travels with every call: without encryption, it can be read.", "Move 2 servers to https"),
             (Told("encrypted-calls", "name"), Told("encrypted-calls", "why"), Told("encrypted-calls", "toDo")));
+        // #1020: how each is proven, and the page that cites the proof.
+        Assert.Equal(("Defined by a standard", "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#rfc-9110"), (Told("encrypted-calls", "proof"), Told("encrypted-calls", "source")));
+        Assert.Equal(("Usage, without direct proof", null), (Told("contact", "proof"), Told("contact", "source")));
         // #1006 AC-02 and AC-03: what the grid checks and what a correction looks like, while points are left to earn.
         Assert.Equal(("Each complete server address is in https, except on the machine itself (localhost).", "servers:\n  - url: https://api.example.com/claims/v1"),
             (Told("encrypted-calls", "expected"), Told("encrypted-calls", "example")));
         Assert.Equal((null, null), (Told("unique-identifiers", "expected"), Told("unique-identifiers", "example")));
         Assert.Equal(owner.GetProperty("score").GetProperty("improvements")[0].GetProperty("criterion").GetString(),
             owner.GetProperty("explained").GetProperty("criteria")[0].GetProperty("criterion").GetString());
-        const string Limits = """[{"limit":"encrypted-calls","text":"A server is in clear http: “Basic” at best."}]""";
+        const string Limits = """[{"limit":"encrypted-calls","text":"A server is in clear http: “Machine-readable” at best for the agents, “Basic” for the humans."}]""";
         Assert.Equal(Limits, owner.GetProperty("explained").GetProperty("limits").GetRawText());
-        Assert.Equal($$"""{"limits":{{Limits}},"criteria":null}""", other.GetProperty("explained").GetRawText());
+        Assert.Equal($$"""{"limits":{{Limits}},"criteria":null,"overloads":null}""", other.GetProperty("explained").GetRawText());
         using var client = replica.CreateClient();
         using var inFrench = Proposals.Request(HttpMethod.Get, Tool + "?api=api-paiement", "checkout", null);
         inFrench.Headers.AcceptLanguage.Clear();
@@ -151,6 +165,7 @@ public sealed class ContractScoreApiTest : IDisposable
         var (unreadable, refusal) = await replica.SendAsync(HttpMethod.Post, Tool, "checkout", new { contract = "info: {}" });
         var (empty, _) = await replica.SendAsync(HttpMethod.Post, Tool, "checkout", new { });
         var (leaving, elsewhere) = await replica.SendAsync(HttpMethod.Post, Tool, "checkout", new { contract = text + "  /a: { $ref: './a.yaml' }\n" });
+        var (_, events) = await replica.SendAsync(HttpMethod.Post, Tool, "checkout", new { contract = "asyncapi: 3.0.0\nchannels: { claims: {} }\n" });
         var (_, after) = await replica.SendAsync(HttpMethod.Get, Tool + "?api=api-paiement", "GRP-INES");
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.UnprocessableEntity, HttpStatusCode.UnprocessableEntity), (same, unreadable, empty));
@@ -158,9 +173,29 @@ public sealed class ContractScoreApiTest : IDisposable
             Assert.Equal(before.GetProperty("score").GetProperty(part).GetRawText(), unchanged.GetProperty("score").GetProperty(part).GetRawText()));
         Assert.Equal(before.GetProperty("explained").GetRawText(), unchanged.GetProperty("explained").GetRawText());
         Assert.True(corrected.GetProperty("score").GetProperty("agents").GetProperty("earned").GetInt32() > unchanged.GetProperty("score").GetProperty("agents").GetProperty("earned").GetInt32());
-        Assert.Equal(("ContractNotReadable", """["NOT_OPENAPI"]"""), (Proposals.Refusal(refusal), refusal.GetProperty("parameters").GetRawText()));
+        Assert.Equal(("ContractNotReadable", """["NEITHER_OPENAPI_NOR_ASYNCAPI"]"""), (Proposals.Refusal(refusal), refusal.GetProperty("parameters").GetRawText()));
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "ContractNotSelfContained", """["./a.yaml"]"""), (leaving, Proposals.Refusal(elsewhere), elsewhere.GetProperty("parameters").GetRawText()));
+        Assert.Equal("Channels described", events.GetProperty("explained").GetProperty("criteria").EnumerateArray().Single(line => line.GetProperty("criterion").GetString() == "described-channels").GetProperty("name").GetString());
         Assert.Equal(before.GetRawText(), after.GetRawText());
+    }
+
+    // #1021 AC-08: what is too heavy, where, and how to lighten it.
+    [Fact]
+    public async Task An_agent_learns_what_a_contract_makes_it_carry_and_how_to_lighten_it()
+    {
+        await using var replica = new AssignmentsReplica(folder.FullName, new Dictionary<string, string> { ["foundry.microcks.url"] = microcks.Address });
+        await replica.SeedDeletableAsync();
+        var text = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "ContractScore", "shipments-api-1.0.yaml"), TestContext.Current.CancellationToken);
+
+        var (_, read) = await replica.SendAsync(HttpMethod.Post, Tool, "checkout", new { contract = text });
+
+        Assert.Equal(
+            """[{"correction":"lighten-sends","count":1,"operations":[{"operation":"POST /shipments","sent":{"fields":3,"levels":6},"received":null}]},{"correction":"write-maximum","count":2,"operations":[{"operation":"GET /carriers","sent":null,"received":{"rowTokens":20,"tooManyRows":501,"maximum":null,"suggestedMaximum":100}},{"operation":"GET /shipments","sent":null,"received":{"rowTokens":10,"tooManyRows":1001,"maximum":null,"suggestedMaximum":100}}]},{"correction":"lower-maximum","count":1,"operations":[{"operation":"GET /parcels","sent":null,"received":{"rowTokens":25,"tooManyRows":401,"maximum":1000,"suggestedMaximum":100}}]}]""",
+            read.GetProperty("score").GetProperty("overloads").GetRawText());
+        Assert.Equal(
+            ["Lighten what is too large to send", "Write the maximum of each list", "Lower the maximum of the pages that are too long"],
+            read.GetProperty("explained").GetProperty("overloads").EnumerateArray().Select(line => line.GetProperty("toDo").GetString()));
+        Assert.Equal("An agent reads the whole page: beyond 10,000 tokens, it answers less well.", read.GetProperty("explained").GetProperty("overloads")[2].GetProperty("why").GetString());
     }
 
     [Fact]

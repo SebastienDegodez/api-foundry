@@ -9,9 +9,9 @@ namespace Foundry.Application.Catalogue;
 /// operations described, both through <see cref="IApiContractTextsGateway"/>, kept for its version by
 /// <see cref="IApiOperationsStoreGateway"/>. An API whose contract cannot be described (none in Microcks, a text that
 /// cannot be read or is no OpenAPI 3.x document, Microcks not answering for it) keeps the operations kept before, and the
-/// others are described. A GraphQL API, of which Microcks holds no OpenAPI contract, is never described (EP-001-S16); an
+/// others are described; the text that cannot be described is kept apart, for its score to say so. A GraphQL API, of which Microcks holds no OpenAPI contract, is never described (EP-001-S16); an
 /// Events API keeps the operations Microcks serves for it, each named by its direction then its channel, without field
-/// (EP-001-S24). Beside its operations, each API keeps their traffic counted in the window that ends at the pass, read
+/// (EP-001-S24), with the text of its AsyncAPI contract, which is scored. Beside its operations, each API keeps their traffic counted in the window that ends at the pass, read
 /// through <see cref="IOperationTrafficGateway"/> and dated by the pass (EP-001-S11): an API whose operations are kept as
 /// before keeps their counts and their date as before, so that they grow stale. Beside its operations, each API keeps the
 /// request of each of its reviewed examples Microcks imported, read through <see cref="IExampleRequestsGateway"/>, which
@@ -75,7 +75,16 @@ public sealed class ProjectApiOperationsUseCase(
     private async Task DescribeAsync(ApiInPass read, DateTimeOffset pass, ObservedApiTraffic? observed, CancellationToken cancellationToken)
     {
         var (entry, api) = (read.Entry, read.Entry.Api.Identity);
-        if (await TextOfAsync(api, cancellationToken) is { } text && await contracts.OperationsAsync(text.Content, cancellationToken) is { } described)
+        if (await TextOfAsync(api, cancellationToken) is not { } text)
+        {
+            return;
+        }
+
+        if (await contracts.OperationsAsync(text.Content, cancellationToken) is not { } described)
+        {
+            await operations.KeepUndescribedAsync(api, text.Content, cancellationToken);
+        }
+        else
         {
             var imported = await ImportedRequestsAsync(api, cancellationToken);
             // Those kept before when Microcks does not give them now; never one the team's rule accepted.

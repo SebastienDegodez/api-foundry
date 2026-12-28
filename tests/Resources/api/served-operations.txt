@@ -47,6 +47,8 @@ POST /api/portal/apis/{name}/calendar/service-end
 GET /api/portal/apis/{name}/calendar/migrations
 # The points of the contract of an API.
 GET /api/portal/apis/{name}/score
+GET /api/portal/apis/{name}/scoring
+POST /api/portal/apis/{name}/scoring/restart
 # The guides the owner team of that API wrote in its repository, none on the parity host, where any one of them is refused 404 ApiGuideNotFound.
 GET /api/portal/apis/{name}/guides
 GET /api/portal/apis/{name}/guides/{guide}/text
@@ -152,6 +154,8 @@ DELETE /api/personal-tokens/{id}
 # A6.2: what the instance allows its personal tokens, for an administrator, and a change refused.
 GET /api/admin/personal-token-policy
 PATCH /api/admin/personal-token-policy
+# A1.7: the identity provider and what it sent of the administrator who asks.
+GET /api/admin/identity-provider
 # EP-007: the organisations of Azure DevOps Foundry trusts, for an administrator: none, one refused, one nobody declared.
 GET /api/admin/trusted-forges
 POST /api/admin/trusted-forges

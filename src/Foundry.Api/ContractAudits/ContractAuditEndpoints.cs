@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Foundry.Api.Proposals;
 using Foundry.Api.Security;
+using Foundry.Api.Shared;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Contract;
@@ -22,8 +23,8 @@ internal static partial class ContractAuditEndpoints
     public static RouteGroupBuilder MapContractAudits(this RouteGroupBuilder api)
     {
         var audits = api.MapGroup("/audits");
-        audits.MapGet("", async (HttpContext context, CallerTeamSpace caller, ListContractAuditsUseCase list) =>
-            AuditOverviewView.Of(await list.ListAsync(caller.Of(context), context.RequestAborted)));
+        audits.MapGet("", async (Paging paging, HttpContext context, CallerTeamSpace caller, ListContractAuditsUseCase list) =>
+            AuditOverviewPageView.Of(AuditOverviewView.Of(await list.ListAsync(caller.Of(context), context.RequestAborted)), paging));
         audits.MapPost("", async (HttpContext context, CallerTeamSpace caller, AuditContractsUseCase audit, IHostApplicationLifetime lifetime) =>
             AuditOverviewView.Of(await audit.AuditAsync(caller.Of(context), lifetime.ApplicationStopping)));
         audits.MapGet("/rules", (HttpContext context, CallerTeamSpace caller, ListAuditRulesUseCase rules) =>

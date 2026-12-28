@@ -8,13 +8,18 @@ The grid says what a contract earns, why, on which proof and how it is checked. 
 | Level | Meaning |
 | --- | --- |
 | Measured | an experiment shows an effect on agents or on developers |
-| Standard | a published RFC or the OpenAPI specification defines it; no measured effect was found |
+| Standard | a published RFC, or the OpenAPI, AsyncAPI or CloudEvents specification, defines it; no measured effect was found |
 | Draft | an IETF text not adopted yet |
 | Practice | a known usage, without a standard nor a measure |
+| Measured elsewhere | the effect was measured on tools or calls, not on events |
 
 Every criterion counts in the points a contract could earn. One a standard or a measure proves is worth 5 points at least; one that rests on a
 draft or a practice is worth 2, and only a standard or a measure may make a criterion mandatory for a status. The studies on
 agents are recent, often small and mostly not peer reviewed: they give a direction, never a figure to promise to a team.
+
+An open criterion of the page, and `explained` for an agent, tell this level and lead to the source, cited in full by the documentation of the site
+(`references/contract-points-proofs`, one page per language). A practice has no link. Both live in the labels: `ui.score.proof.<criterion>` and
+`ui.score.source.<criterion>`.
 
 ## How points are counted
 
@@ -38,6 +43,7 @@ agents are recent, often small and mostly not peer reviewed: they give a directi
 | Summary and description, which differ (`explained-operations`) | 5 | 5 | The summary helps to choose the operation in a list, the description to call it well | [OpenAPI](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#operation-object): a short summary, and a verbose explanation; [Rewritten descriptions](https://arxiv.org/html/2602.20426) help agents | Standard |
 | OpenAPI 3.1 or later (`standard-schemas`) | 5 |  | Its schemas are those of JSON Schema, which the tools of agents read as they are; before, they are close to it and need a translation | [OpenAPI 3.1](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.1.1.md#schema-object): the schema object is a superset of JSON Schema 2020-12 | Standard |
 | Consistent names (`consistent-names`) |  | 2 | A name can be guessed from the others | No direct proof found | Practice |
+| Dates with their format (`written-dates`) | 5 | 5 | Without a format, 03/04 is a day in March for some and in April for others | [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339); [OpenAPI, data types](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#data-types) | Standard |
 | Operations in groups (`grouped-operations`) |  | 2 | The operation one looks for is found sooner | No direct proof found | Practice |
 | Link to a guide (`guide`) |  | 2 | The guide explains what the contract cannot say | No direct proof found | Practice |
 
@@ -51,6 +57,7 @@ agents are recent, often small and mostly not peer reviewed: they give a directi
 | Paths without a verb (`paths-without-verb`) | | 10 | The path names the resource, the method the action | [Same experiment](https://link.springer.com/10.1007/s10664-023-10367-y): the strongest effect of the 12 rules tested | Measured |
 | Links between operations (`linked-operations`) | 5 |  | The answer shows the next call | [OpenAPI, Link](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#link-object) | Standard |
 | Lists given in pages (`paged-lists`) | 2 |  | A long list is read piece by piece | [AIP-158](https://google.aip.dev/158) | Practice |
+| One way to page (`one-way-to-page`) | 2 | 2 | What one learns on a list works on all the others | [AIP-158](https://google.aip.dev/158) | Practice |
 | Servers described (`described-servers`) |  | 2 | One knows which server is for trials and which is the real one | No direct proof found | Practice |
 
 ### Recover after an error
@@ -89,7 +96,7 @@ agents are recent, often small and mostly not peer reviewed: they give a directi
 | Contact (`contact`) |  | 2 | One knows whom to ask | No direct proof found | Practice |
 | Licence or terms of use (`terms-of-use`) |  | 2 | One knows what one may do with the API | No direct proof found | Practice |
 
-The whole grid: 30 criteria and 188 points for the agents, 19 criteria and 134 points for the humans, 39 criteria in all. How the points are shared out stays a
+The whole grid: 32 criteria and 195 points for the agents, 21 criteria and 141 points for the humans, 41 criteria in all. How the points are shared out stays a
 choice: no study found compares all these criteria.
 
 ### How each is checked
@@ -119,10 +126,12 @@ choice: no study found compares all these criteria.
 | `standard-schemas` | the version the document says it follows is 3.1 or later |
 | `explained-operations` | share of the operations with a summary and a description, neither blank, that differ whatever their case |
 | `consistent-names` | all or nothing: the names of the fields and of the parameters all join their words one way (`claimId`), headers and cookies aside; nothing to judge without a name of several words |
+| `written-dates` | share of the date fields and parameters written as a text that have a `format` or a `pattern`. A date is known by its format (`date`, `date-time`), or by a whole word of its name: the last one (`date`, `datetime`, `timestamp`, or `at` after another word), or `date` first, before a word that says of what (`dateOfBirth`, `dateDebut`); never `dateTimeZone`, nor a part of a word (`update`). A number is not judged, nor a text whose values are listed or composed, nor the name of a header or of a cookie |
 | `grouped-operations` | share of the operations with a tag |
 | `guide` | the document has `externalDocs` with an address |
 | `linked-operations` | one answer has an OpenAPI link; asked of a contract with a POST that answers `201` |
 | `paged-lists` | share of the GET that answer a list which take a page, a limit or a cursor; a list inside an object is seen by that parameter alone |
+| `one-way-to-page` | all or nothing: every GET that moves in a list takes the most common way of the contract, a cursor (`cursor`, `pageToken`), an offset (`offset`, `skip`) or a number of page (`page`, `pageNumber`); it may offer others too. The size of a page is not a way. A deprecated operation, or one that answers a file, is not judged. Nothing to judge with fewer than two of them |
 | `described-servers` | share of the servers with a description |
 | `declared-duplicates` | share of the POST answering `201` that declare `409`, as is or as its range |
 | `retry-delay` | share of the operations that declare `429` or `503` whose answers of these codes all have `Retry-After` |
@@ -147,6 +156,83 @@ What is read:
 - **Not read:** the callbacks, the webhooks, the fields of the headers of the responses and the path items no path uses. The errors expected of a path
   written as a reference to a path item are not asked. `additionalProperties: true` says
   nothing of the values.
+
+## Counted for an API of events
+
+An API of events (AsyncAPI) has neither the errors nor the pages of an API one calls, so it has criteria of its own (`EventGrid`; the others are in
+`CallGrid`). The families, the statuses, the strength of a proof and the way the points are counted are the same. Nearly all these fields are defined by
+the specification but optional: it proves that they have a meaning, not that they help an agent. No study on contracts of events was found.
+
+### Understand the events
+
+| Criterion (code) | Agents | Humans | Why | Proof | Level |
+| --- | --- | --- | --- | --- | --- |
+| AsyncAPI 3 (`asyncapi-3`) | 5 | 5 | It says plainly who sends and who receives; before, each tool guessed it from the side it read the contract | [AsyncAPI, operation](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#operationObjectAction) | Standard |
+| Channels described (`described-channels`) | 5 | 10 | One knows which channel to listen to without asking the team | [AsyncAPI, channel](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#channelObjectDescription) | Standard |
+| Messages explained (`explained-messages`) | 10 | 10 | The right message is chosen among those that look alike | [AsyncAPI, message](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#messageObject) | Standard |
+| Contents defined (`defined-contents`) | 10 | 10 | Without a schema, the content is discovered on the first message received | [AsyncAPI, payload](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#messageObjectPayload) | Standard |
+| Fields described (`described-event-fields`) | 15 | 10 | The value of a field is understood from its description | [Improved descriptions](https://arxiv.org/pdf/2602.14878), measured on the tools of agents, not on events | Measured elsewhere |
+| Examples that match (`conforming-messages`) | 5 | 10 | An example shows the exact shape of a message without waiting for a real one | [Added examples](https://arxiv.org/html/2503.14432v2), measured on calls, not on events | Measured elsewhere |
+
+### Connect
+
+| Criterion (code) | Agents | Humans | Why | Proof | Level |
+| --- | --- | --- | --- | --- | --- |
+| Operations explained (`explained-exchanges`) | 10 | 5 | One knows whether the application sends or receives, and what for | [AsyncAPI, operation](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#operationObject) | Standard |
+| Complete server (`complete-broker`) | 5 | 5 | Without an address or a protocol, nothing can connect | [AsyncAPI, server](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#serverObject) | Standard |
+| Format of the content (`content-format`) | 5 | | The content is read with the right format instead of being guessed | [AsyncAPI, default content type](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#defaultContentTypeString) | Standard |
+| Settings of the protocol (`protocol-settings`) | 2 | | A key or a queue left out changes the order or the delivery of the messages | [AsyncAPI, bindings](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#definitionsBindings): which ones matter depends on the protocol | Practice |
+
+### Recover from a lost or a double message
+
+| Criterion (code) | Agents | Humans | Why | Proof | Level |
+| --- | --- | --- | --- | --- | --- |
+| Messages that can be followed (`followed-messages`) | 5 | | The answer to a message is found, and a failure traced from one end to the other | [AsyncAPI, correlation](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#correlationIdObject) | Standard |
+| Duplicates recognised (`recognised-duplicates`) | 5 | | A broker may deliver the same message twice: its identifier avoids handling it twice | [CloudEvents](https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#id): two events of the same `source` and `id` are duplicates | Standard |
+
+### Connect safely
+
+| Criterion (code) | Agents | Humans | Why | Proof | Level |
+| --- | --- | --- | --- | --- | --- |
+| Access declared (`broker-access`) | 10 | 10 | Nobody guesses which account to use | [AsyncAPI, security](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#serverObjectSecurity) | Standard |
+| Encrypted connection (`encrypted-broker`) | 5 | | The account and the messages cross the network | [AsyncAPI, protocol](https://github.com/asyncapi/spec/blob/v3.1.0/spec/asyncapi.md#serverObjectProtocol) | Standard |
+
+### Follow the events
+
+| Criterion (code) | Agents | Humans | Why | Proof | Level |
+| --- | --- | --- | --- | --- | --- |
+| Contact (`event-contact`) | | 2 | One knows whom to ask | No direct proof found | Practice |
+| Licence or terms of use (`event-licence`) | | 2 | One knows what one may do with the events | No direct proof found | Practice |
+
+In all: 14 criteria and 97 points for the agents, 11 criteria and 79 points for the humans, 16 criteria.
+
+### How each is checked for the events
+
+A shared message counts once, whoever uses it, and only when a channel (an operation in AsyncAPI 2) uses it. What a trait says counts as said by the
+message or the operation that takes it.
+
+| Criterion | Check |
+| --- | --- |
+| `asyncapi-3` | the version the document says it follows is 3.0 or later; an AsyncAPI 2 contract is read and loses these points alone |
+| `described-channels` | share of the channels with a description that is not blank |
+| `explained-messages` | share of the messages with a `name` or a `title`, and a `summary` or a `description` |
+| `defined-contents` | share of the messages whose `payload` says something: an empty schema, or a reference to nothing, does not |
+| `described-event-fields` | share of the fields of the contents and of the headers with a description, their own or that of their schema (`doc` in Avro); each counts once, where it is declared |
+| `conforming-messages` | share of the messages with an example, their own or else that of their schema, all accepted by it; those of the message come before those of its traits; the example of a schema that is not JSON Schema (Avro, Protobuf) is taken as given |
+| `explained-exchanges` | share of the operations with a `summary` or a `description` and, in AsyncAPI 3, an `action`, `send` or `receive`; in AsyncAPI 2 the place of the operation says it |
+| `complete-broker` | one server has a `host` (`url` in AsyncAPI 2) and a `protocol`; a variable without default value makes its address incomplete |
+| `content-format` | share of the messages with a `contentType`, or all of them when the document has a `defaultContentType` |
+| `protocol-settings` | a server, a channel, an operation or a message has `bindings` that set something: `bindingVersion` alone does not |
+| `followed-messages` | share of the messages with a `correlationId` that says its `location` |
+| `recognised-duplicates` | share of the messages whose headers have a field named, whatever its case and its separators, `id`, `ce_id`, `event-id`, `message-id`, `idempotency-key` or `deduplication-id`, with or without `x-`, or whose content has the `id`, the `source` and the `specversion` of CloudEvents |
+| `broker-access` | share of the servers whose `security` names declared schemes, or is an empty list, which says that the server is open; all of them when each operation has such a `security`; a contract without server has declared no access |
+| `encrypted-broker` | share of the servers whose protocol is always encrypted (`kafka-secure`, `amqps`, `mqtts`, `wss`, `https`, and those of the clouds), or on the machine of the caller; a protocol that does not say (`nats`, `solace`) is not judged |
+| `event-contact` | `info.contact` has an address or a link; a name alone leads to nobody |
+| `event-licence` | `info` has a licence with its name, or terms of use |
+
+- **Not in the grid:** what becomes of a message that keeps failing (the dead letter queue): AsyncAPI has no field to tell it.
+- **Not read:** the answers of an operation (`reply`), and the fields of a schema that is neither JSON Schema nor Avro.
+- **What Foundry and Microcks add is not counted yet** for an API of events: its needs are judged on calls.
 
 ## What Foundry and Microcks add
 
@@ -193,26 +279,60 @@ a need, not a product. The code that holds it is `ContributionGrid`.
   counts before Microcks imports its new text, when it held the former one.
 - **A total with a history of its own.** Each pass keeps it, and [what moved](README.md#keep-what-foundry-and-microcks-add) since the one before.
 
+## Too heavy for an agent
+
+An alert beside the points, for the owner team alone: it gives and takes none, and changes no status. An agent reads all it receives and fills in itself all it
+sends.
+
+| Correction (code) | Told when | Proof | Strength |
+| --- | --- | --- | --- |
+| Lighten what is sent (`lighten-sends`) | a body has more than 100 fields, or more than 5 levels of objects | [Azure OpenAI](https://learn.microsoft.com/azure/ai-foundry/openai/how-to/structured-outputs) takes no more in a structured output; no study found isolates the number of fields | Limit of a real tool |
+| Write the maximum of a list (`write-maximum`) | nothing tells how many rows a page holds at most | [OWASP API4:2023](https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/) asks for a limit of the records of a page | Standard |
+| Lower the maximum of a list (`lower-maximum`) | a full page weighs more than 10,000 tokens | [LongFuncEval](https://arxiv.org/abs/2505.10570): from 10,000 to 80,000 tokens of answer, 7 % to 91 % of the right answers are lost, by model | Study; 10,000 is the smallest size it tried, not a proven breaking point |
+
+- **A list** is what a GET answers with `200`: an array, or an object that holds one array of objects and no other. Where the path ends with an identifier
+  (`/orders/{orderId}`), such an object is one resource with its lines, not a list.
+- **Its maximum** is `maxItems`, or the `maximum`, `exclusiveMaximum` or largest value of an `enum` of the parameter that gives the size of the page (`limit`, `pageSize`,
+  `$top`…); the smallest when several are written. `size`, `count` and `first`, which may filter, count beside a parameter that moves in the list.
+- **A row** weighs what the example of the contract shows, on average over its rows; without one, what its schema tells: each field with its example, else the usual
+  length of its type, and one item in each list. A token is four characters.
+- **The maximum suggested** is the largest of 100, 50, 20, 10, 5, 2 and 1 rows that stays under 10,000 tokens.
+- **The fields of a body** are counted at every level, one item for each list, the most a choice (`oneOf`, `anyOf`) may ask, without those the API alone writes (`readOnly`). A schema
+  that holds itself is counted once.
+- **Bounded**: each schema is measured once, and a million schemas, properties and values read for a contract: what a trapped one repeats beyond is not counted.
+- **Not seen:** a list a POST answers, a list that does not say `type: array` or that is one of several choices, two lists of objects in one answer, and the real size of the answers in the traffic.
+
 ## Status
 
-| Share of the points | Agents | Humans |
+| Share of the points | Agents | What it means |
 | --- | --- | --- |
-| 90 % and more | Agentic native | Exemplary |
-| 75 to 89 % | Ready | Ready |
-| 60 to 74 % | Almost ready | Almost ready |
-| 40 to 59 % | Basic | Basic |
-| Under 40 % | Not ready | Not ready |
+| 90 % and more | Agent-native | the agent uses the API alone, without risk |
+| 75 to 89 % | Agent-ready | the agent uses it, with a few gaps |
+| 40 to 74 % | Machine-readable | the agent reads it, but may be wrong |
+| Under 40 % | Human-only | a person is needed to understand it |
+
+| Share of the points | Humans |
+| --- | --- |
+| 90 % and more | Exemplary |
+| 75 to 89 % | Ready |
+| 60 to 74 % | Almost ready |
+| 40 to 59 % | Basic |
+| Under 40 % | Not ready |
+
+The names of the agents stay in English in every language. A score kept when the agents still had « Almost ready » is read as « Machine-readable ».
 
 Limits come before the points: a contract gets the lowest of the level its points give and of these, and the page tells each one that keeps it
 lower.
 
 | Limit (code) | Best level left | Audience |
 | --- | --- | --- |
-| A reference of the contract leads to nothing (`broken-reference`), as the [audit](../contract-audit/README.md) finds it | Not ready | both |
-| A complete address in clear `http`, `localhost` aside (`encrypted-calls`) | Basic | both |
-| A creation without idempotency key (`idempotent-creations`) | Ready | agents |
-| Less than half of the points of the stable errors: a shared schema at least (`stable-errors`) | Ready | agents |
+| A reference of the contract leads to nothing (`broken-reference`), as the [audit](../contract-audit/README.md) finds it | Human-only, Not ready | both |
+| A complete address in clear `http`, `localhost` aside (`encrypted-calls`) | Machine-readable, Basic | both |
+| A creation without idempotency key (`idempotent-creations`) | Agent-ready | agents |
+| Less than half of the points of the stable errors: a shared schema at least (`stable-errors`) | Agent-ready | agents |
 | An operation not described (`described-operations`) | Ready | humans |
 | Less than half of the contents with an example (`conforming-examples`) | Ready | humans |
+| For the events, a server with a protocol without encryption (`encrypted-broker`) | Machine-readable, Basic | both |
+| For the events, a message without a schema of its content (`defined-contents`) | Agent-ready | agents |
 
-A criterion without object limits nothing: a read-only API may be « Agentic native ».
+A criterion without object limits nothing: a read-only API may be « Agent-native ».

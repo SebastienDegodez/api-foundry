@@ -14,6 +14,7 @@ import {
   type ApiVisibility,
   type ApiScore,
   type ContractScore,
+  type Scoring,
   type Contribution,
   type ProposedApiContract,
   type AuditOverview,
@@ -73,6 +74,7 @@ import {
   type CreatedPersonalToken,
   type JoinableSpaces,
   type JoinRequests,
+  type IdentityProvider,
   type IssuedTokens,
   type PersonalTokens,
   type TokenPolicyJournal,
@@ -165,6 +167,16 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     return answer as T;
   }
 
+  // A list that grows without end comes by pages (page, size, total): every page of it, as one answer. The first tells how many
+  // others there are, asked together.
+  async function askEveryPage<List extends string, Answer extends Record<List, unknown[]>>(path: string, list: List): Promise<Answer> {
+    const { page, ...first } = await ask<Answer & { page?: { size: number; total: number } }>(path);
+    const others = page ? Math.max(Math.ceil(page.total / page.size) - 1, 0) : 0;
+    const next = await Promise.all(Array.from({ length: others }, (_, index) => ask<Answer>(`${path}?page=${index + 2}`)));
+    const answer = first as unknown as Answer;
+    return next.length > 0 ? { ...answer, [list]: [answer, ...next].flatMap(one => one[list]) } : answer;
+  }
+
   // A GET, or a POST of a form, whose answer is a file (a partner company, a workflow built again), under the name Foundry gives it.
   async function askFile(path: string, form?: FormData): Promise<BuiltFile> {
     const headers: Record<string, string> = { 'Accept-Language': language(), ...authorization(await token(), teamSpace) };
@@ -216,8 +228,8 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
       ask<Decisions>(proposalId ? `/api/decisions?proposal=${encodeURIComponent(proposalId)}` : '/api/decisions'),
     contractChanges: () => ask<{ changes: ContractChange[] }>('/api/contract-changes'),
     partnerDecisions: () => ask<TeamPartnerDecisions>('/api/partner-decisions'),
-    consumerNotices: () => ask<ConsumerNotices>('/api/consumer-notices'),
-    deliveredExamples: () => ask<DeliveredExamples>('/api/delivered-examples'),
+    consumerNotices: () => askEveryPage<'notices', ConsumerNotices>('/api/consumer-notices', 'notices'),
+    deliveredExamples: () => askEveryPage<'entries', DeliveredExamples>('/api/delivered-examples', 'entries'),
     proposedContracts: () => ask<ProposedContracts>('/api/proposed-contracts'),
     proposedContract: id => ask<ProposedContract>(proposedContractPath(id)),
     acceptProposedContract: id => ask<ProposedContract>(`${proposedContractPath(id)}/accept`, 'post'),
@@ -296,7 +308,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     teamFolder: () => ask<TeamFolder>('/api/team-folder'),
     algorithms: () => ask<Algorithms>('/api/algorithms'),
     auditRules: () => ask<AuditRules>('/api/audits/rules'),
-    auditOverview: () => ask<AuditOverview>('/api/audits'),
+    auditOverview: () => askEveryPage<'contracts', AuditOverview>('/api/audits', 'contracts'),
     runAudit: () => ask<AuditOverview>('/api/audits', 'post'),
     contractAudit: key => ask<ContractAudit>(`/api/audits/findings?${contract(key)}`),
     contractUrl: name => `${base}/api/portal/apis/${encodeURIComponent(name)}/contract`,
@@ -309,18 +321,18 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
       + (filter.protocol ? `&protocol=${encodeURIComponent(filter.protocol)}` : '')
       + (filter.state ? `&state=${filter.state}` : '')
       + (filter.sort ? `&sort=${filter.sort}` : '')),
-    apiChanges: name => ask<ApiChanges>(`/api/portal/apis/${encodeURIComponent(name)}/changes`),
+    apiChanges: name => askEveryPage<'comparisons', ApiChanges>(`/api/portal/apis/${encodeURIComponent(name)}/changes`, 'comparisons'),
     apiSubscriptions: name => ask<ApiSubscriptions>(subscriptionsPath(name)),
     declareSubscription: (name, operation) => ask<ApiSubscriptions>(subscriptionsPath(name), { json: { operation } }),
     withdrawSubscription: (name, operation) =>
       ask<ApiSubscriptions>(subscriptionsPath(name) + (operation === null ? '' : `?operation=${encodeURIComponent(operation)}`), 'delete'),
     agentConnection: () => ask<AgentConnection>('/api/portal/agents'),
     catalogueIndexUrl: () => `${base}/llms.txt`,
-    migrationGuideReview: name => ask<MigrationGuidesReview>(`${migrationGuidesPath(name)}/review`),
+    migrationGuideReview: name => askEveryPage<'guides', MigrationGuidesReview>(`${migrationGuidesPath(name)}/review`, 'guides'),
     acceptMigrationGuide: (name, guide, explanation) =>
       ask<MigrationGuidesReview>(`${migrationGuidesPath(name)}/${encodeURIComponent(guide)}/accept`, { json: { explanation } }),
     rejectMigrationGuide: (name, guide) => ask<MigrationGuidesReview>(`${migrationGuidesPath(name)}/${encodeURIComponent(guide)}/reject`, 'post'),
-    publishedMigrationGuides: name => ask<PublishedMigrationGuides>(migrationGuidesPath(name)),
+    publishedMigrationGuides: name => askEveryPage<'guides', PublishedMigrationGuides>(migrationGuidesPath(name), 'guides'),
     apiCalendar: name => ask<ApiCalendar>(calendarPath(name)),
     announceServiceEnd: (name, version, servedUntil) => ask<ApiCalendar>(`${calendarPath(name)}/service-end`, { json: { version, servedUntil } }),
     teamMigrations: name => ask<TeamMigrations>(`${calendarPath(name)}/migrations`),
@@ -328,6 +340,13 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     contractScore: async name => {
       const answer = await ask<Partial<ContractScore>>(`/api/portal/apis/${encodeURIComponent(name)}/score`);
       return answer.version ? answer as ContractScore : null;
+    },
+    scoring: async name => {
+      const answer = await ask<Partial<Scoring>>(scoringPath(name));
+      return answer.state ? answer as Scoring : null;
+    },
+    restartScoring: async name => {
+      await ask(`${scoringPath(name)}/restart`, 'post');
     },
     // Read in the same way: « 204 No Content » says nothing, and is never told as +0.
     contribution: async name => {
@@ -357,7 +376,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     searchPartnerCatalogue: text => ask<PartnerSearch>(`/api/partner/search?q=${encodeURIComponent(text)}`),
     partnerPortal: company => ask<PartnerPortalAddress>(`/api/partner/portals/${encodeURIComponent(company)}`),
     partnerApi: name => ask<PartnerApiPage>(`/api/partner/apis/${encodeURIComponent(name)}`),
-    partnerChanges: name => ask<PartnerChanges>(`/api/partner/apis/${encodeURIComponent(name)}/changes`),
+    partnerChanges: name => askEveryPage<'versions', PartnerChanges>(`/api/partner/apis/${encodeURIComponent(name)}/changes`, 'versions'),
     partnerOperation: (name, operation) => ask<PartnerOperation>(partnerOperationPath(name, operation)),
     partnerOperationContext: (name, operation) => askText(`${partnerOperationPath(name, operation)}.md`),
     partnerClientGenerator: () => ask<PartnerClientGenerator>('/api/partner/client-generator'),
@@ -383,7 +402,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     exportPartnerCompany: company => askFile(`${partnerCompanyPath(company)}/export`),
     importPartnerCompany: file => ask<PartnerCompanyImported>('/api/admin/partner-companies/import', { file }),
     myTeamSpaces: () => ask<MyTeamSpaces>('/api/my-team-spaces'),
-    personalTokens: () => ask<PersonalTokens>('/api/my-tokens'),
+    personalTokens: () => askEveryPage<'tokens', PersonalTokens>('/api/my-tokens', 'tokens'),
     createPersonalToken: token => ask<CreatedPersonalToken>('/api/my-tokens', { json: token }),
     joinableSpaces: () => ask<JoinableSpaces>('/api/my-join-requests'),
     askToJoin: space => ask<JoinableSpaces>('/api/my-join-requests', { json: { space } }),
@@ -391,10 +410,10 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     joinRequests: () => ask<JoinRequests>('/api/admin/join-requests'),
     acceptJoinRequest: (id, role) => ask<JoinRequests>(`/api/admin/join-requests/${encodeURIComponent(id)}/acceptance`, { json: { role } }),
     refuseJoinRequest: id => ask<JoinRequests>(`/api/admin/join-requests/${encodeURIComponent(id)}/refusal`, { json: {} }),
-    spaceTokens: space => ask<IssuedTokens>(`/api/admin/team-spaces/${encodeURIComponent(space)}/personal-tokens`),
+    spaceTokens: space => askEveryPage<'tokens', IssuedTokens>(`/api/admin/team-spaces/${encodeURIComponent(space)}/personal-tokens`, 'tokens'),
     tokenPolicy: () => ask<TokenPolicyJournal>('/api/admin/personal-token-policy'),
     changeTokenPolicy: change => ask<TokenPolicyJournal>('/api/admin/personal-token-policy', { json: change, method: 'PATCH' }),
-    instanceTokens: () => ask<IssuedTokens>('/api/admin/personal-tokens'),
+    instanceTokens: () => askEveryPage<'tokens', IssuedTokens>('/api/admin/personal-tokens', 'tokens'),
     revokePersonalToken: async id => {
       await ask(`/api/personal-tokens/${encodeURIComponent(id)}`, 'delete');
     },
@@ -428,6 +447,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     claimApi: api => ask<ApiClaimStanding>('/api/my-api-claims', { json: { api } }),
     withdrawApiClaim: (id, api) => ask<ApiClaimStanding>(`/api/my-api-claims/${encodeURIComponent(id)}?api=${encodeURIComponent(api)}`, 'delete'),
     closedApiClaims: api => ask<ClosedApiClaims>(`/api/my-api-claims/closed?api=${encodeURIComponent(api)}`),
+    identityProvider: () => ask<IdentityProvider>('/api/admin/identity-provider'),
     trustedForges: () => ask<TrustedForges>('/api/admin/trusted-forges'),
     declareForge: (name, organisation) => ask<TrustedForges>('/api/admin/trusted-forges', { json: { name, organisation } }),
     withdrawForge: organisation => ask<TrustedForges>(`/api/admin/trusted-forges/${encodeURIComponent(organisation)}`, 'delete'),
@@ -581,6 +601,7 @@ const proposalPath = (proposalId: string) => `/api/proposals/${encodeURIComponen
 
 const proposedContractPath = (id: string) => `/api/proposed-contracts/${encodeURIComponent(id)}`;
 const migrationGuidesPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/migration-guides`;
+const scoringPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/scoring`;
 const subscriptionsPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/subscriptions`;
 const calendarPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/calendar`;
 const pipelinesPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/trusted-pipelines`;

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Foundry.Domain.ContractScores;
+using Foundry.Domain.ContractScores.Contract;
 using Foundry.Domain.ContractScores.Grid;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Stores;
@@ -10,9 +11,9 @@ namespace Foundry.Infrastructure.ContractScores;
 /// <summary>
 /// The JSON document of the last score of an API, the same in a file and in a row of a database: the API and the version scored,
 /// the print of its contract, the version of the grid, the date in ISO-8601, UTC, and, for each audience, its status and its points on each criterion, then what to
-/// improve, and why the points moved (absent from a document written before they were kept); of the contract, only the names of the first places to improve, never a description nor an example.
+/// improve, and why the points moved and what is too heavy for an agent (each absent from a document written before it was kept); of the contract, only the names of the first places to improve, never a description nor an example.
 /// </summary>
-internal sealed record KeptScoreDocument(string Api, string Version, string Print, int Grid, string ScoredAt, StoredAudience Agents, StoredAudience Humans, List<StoredImprovement> Improvements, List<StoredMove>? Moves = null)
+internal sealed record KeptScoreDocument(string Api, string Version, string Print, int Grid, string ScoredAt, StoredAudience Agents, StoredAudience Humans, List<StoredImprovement> Improvements, List<StoredMove>? Moves = null, List<StoredOverload>? Overloads = null)
 {
     internal static string TextOf(ScoreHistory history) => JsonSerializer.Serialize(Of(history), KeptScoreJson.Default.KeptScoreDocument);
 
@@ -25,15 +26,17 @@ internal sealed record KeptScoreDocument(string Api, string Version, string Prin
         var kept = history.Last;
         var (text, scoring) = (kept.Origin.Text, kept.Origin.Scoring);
         return new(text.Api.Name.Value, text.Api.Version.Value, text.Print, scoring.GridVersion, StoreFiles.InstantText(scoring.At),
-            StoredAudience.Of(kept.Appraisal.Score.Agents), StoredAudience.Of(kept.Appraisal.Score.Humans), [.. kept.Appraisal.Improvements.Select(StoredImprovement.Of)],
-            [.. history.Moves.Select(StoredMove.Of)]);
+            StoredAudience.Of(kept.Appraisal.Score.Agents), StoredAudience.Of(kept.Appraisal.Score.Humans), [.. kept.Appraisal.Advice.Improvements.Select(StoredImprovement.Of)],
+            [.. history.Moves.Select(StoredMove.Of)],
+            [.. kept.Appraisal.Advice.Overloads.Select(StoredOverload.Of)]);
     }
 
     private ScoreHistory History() => new(Score(), [.. (Moves ?? []).Select(move => move.Move(new ApiName(Api)))]);
 
     private KeptScore Score() => new(
         new ScoreOrigin(new ScoredText(ApiIdentity.Of(Api, Version), Print), new Scoring(Grid, StoreFiles.Instant(ScoredAt))),
-        new ContractAppraisal(new ContractScore(Agents.Score(), Humans.Score()), [.. Improvements.Select(improvement => improvement.Improvement())]));
+        new ContractAppraisal(new ContractScore(Agents.Score(ReadinessScale.Agents), Humans.Score(ReadinessScale.Humans)), new ContractAdvice(
+            [.. Improvements.Select(improvement => improvement.Improvement())], [.. (Overloads ?? []).Select(overload => overload.Overload())])));
 }
 
 /// <summary>The score for an audience: the level its points give, the limits it meets, and its points on each criterion.</summary>
@@ -45,10 +48,11 @@ internal sealed record StoredAudience(ReadinessLevel Level, List<StoredLimit> Li
         [.. score.Criteria.Select(points => new StoredCriterion(points.Criterion, points.Points.Earned, points.Points.Possible))],
         score.Readiness.Grace is { } grace ? new StoredGrace(grace.Level, StoreFiles.InstantText(grace.Until)) : null);
 
-    /// <summary>The score it holds, without what an older grid gave out of the points to earn: that total could no longer be told.</summary>
-    internal AudienceScore Score() => new(
+    /// <summary>The score it holds, without what an older grid gave out of the points to earn: that total could no longer be told; its
+    /// status on the scale of the audience today.</summary>
+    internal AudienceScore Score(ReadinessScale scale) => new(
         [.. Criteria.Where(criterion => criterion.Possible > 0).Select(criterion => new CriterionPoints(criterion.Criterion, new Points(criterion.Earned, criterion.Possible)))],
-        new Readiness(new ReachedLevel(Level, [.. Limits.Select(limit => new ReadinessLimit(limit.Reason, limit.Highest))]), Grace is null ? null : new Grace(Grace.Level, StoreFiles.Instant(Grace.Until))));
+        new Readiness(new ReachedLevel(Level, [.. Limits.Select(limit => new ReadinessLimit(limit.Reason, limit.Highest))]), Grace is null ? null : new Grace(Grace.Level, StoreFiles.Instant(Grace.Until))).On(scale));
 }
 
 /// <summary>A limit the contract meets: its reason, a code, and the best level it allows.</summary>
@@ -69,6 +73,33 @@ internal sealed record StoredImprovement(string Criterion, int Agents, int Human
     internal Improvement Improvement() => new(new Lack(Criterion, new LackingPlaces(Count, Places)), new PointsToGain(Agents, Humans));
 }
 
+/// <summary>What is too heavy for an agent, by its correction: how many operations, and the first of them.</summary>
+internal sealed record StoredOverload(string Correction, int Count, List<StoredHeavyOperation> Operations)
+{
+    internal static StoredOverload Of(Overload overload) => new(overload.Correction, overload.Where.Count, [.. overload.Where.First.Select(StoredHeavyOperation.Of)]);
+
+    internal Overload Overload() => new(Correction, new HeavyOperations(Count, [.. Operations.Select(operation => operation.Operation())]));
+}
+
+/// <summary>An operation, and what it makes an agent write or read.</summary>
+internal sealed record StoredHeavyOperation(string Name, StoredSentBody? Sent, StoredReadList? Read)
+{
+    internal static StoredHeavyOperation Of(HeavyOperation heavy) => new(
+        heavy.Operation,
+        heavy.Load.Sent is { } sent ? new StoredSentBody(sent.Fields, sent.Levels) : null,
+        heavy.Load.Read is { } read ? new StoredReadList(read.RowTokens, read.Maximum) : null);
+
+    internal HeavyOperation Operation() => new(Name, new OperationLoad(
+        Sent is null ? null : new SentBody(Sent.Fields, Sent.Levels),
+        Read is null ? null : new ReadList(Read.RowTokens, Read.Maximum)));
+}
+
+/// <summary>The fields and the levels of a request.</summary>
+internal sealed record StoredSentBody(int Fields, int Levels);
+
+/// <summary>The tokens of a row of a list, and the maximum the contract writes.</summary>
+internal sealed record StoredReadList(int RowTokens, int? Maximum);
+
 /// <summary>
 /// A move of the score: the version and the print of the contract it led to, the version of the grid, the date, the cause, and
 /// what moved for each audience.
@@ -84,7 +115,7 @@ internal sealed record StoredMove(string Version, string Print, int Grid, string
 
     internal ScoreMove Move(ApiName api) => new(
         new MoveTrace(new ScoreOrigin(new ScoredText(new ApiIdentity(api, new ApiVersion(Version)), Print), new Scoring(Grid, StoreFiles.Instant(At))), Cause),
-        new MovedScore(Agents.Move(), Humans.Move()));
+        new MovedScore(Agents.Move(ReadinessScale.Agents), Humans.Move(ReadinessScale.Humans)));
 }
 
 /// <summary>What moved for an audience: its total and its level before and after, and each criterion whose points changed.</summary>
@@ -93,7 +124,7 @@ internal sealed record StoredAudienceMove(StoredStanding From, StoredStanding To
     internal static StoredAudienceMove Of(AudienceMove move) => new(
         StoredStanding.Of(move.Overall.From), StoredStanding.Of(move.Overall.To), [.. move.Criteria.Select(StoredCriterionMove.Of)]);
 
-    internal AudienceMove Move() => new(new StandingChange(From.Standing(), To.Standing()), [.. Criteria.Select(criterion => criterion.Move())]);
+    internal AudienceMove Move(ReadinessScale scale) => new(new StandingChange(From.Standing(scale), To.Standing(scale)), [.. Criteria.Select(criterion => criterion.Move())]);
 }
 
 /// <summary>A total and its level.</summary>
@@ -101,7 +132,7 @@ internal sealed record StoredStanding(int Earned, int Possible, ReadinessLevel L
 {
     internal static StoredStanding Of(Standing standing) => new(standing.Total.Earned, standing.Total.Possible, standing.Level);
 
-    internal Standing Standing() => new(new Points(Earned, Possible), Level);
+    internal Standing Standing(ReadinessScale scale) => new(new Points(Earned, Possible), scale.Nearest(Level));
 }
 
 /// <summary>The points of a criterion, before and after.</summary>

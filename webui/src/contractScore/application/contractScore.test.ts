@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import type { ContractScore, CriterionPoints, ScoreImprovement } from '../../shared/kernel/foundry';
 import { correctionsOf, criterionFamilies, readContractScore } from './contractScore';
 
@@ -8,7 +9,7 @@ const fieldsForHumans: CriterionPoints = { ...fieldsForAgents, earned: 10 };
 const presentation: CriterionPoints = { criterion: 'presentation', family: 'understand', earned: 0, possible: 10 };
 const score: ContractScore = {
   version: '1.0', scoredAt: '2026-12-27T09:00:00Z',
-  agents: { earned: 15, possible: 20, percent: 75, status: 'ready', limits: [], criteria: [fieldsForAgents, callLimit],
+  agents: { earned: 15, possible: 20, percent: 75, status: 'agent-ready', limits: [], criteria: [fieldsForAgents, callLimit],
     families: [{ family: 'understand', earned: 15, possible: 15 }, { family: 'recover', earned: 0, possible: 5 }] },
   humans: { earned: 10, possible: 25, percent: 40, status: 'basic', limits: [], criteria: [fieldsForHumans, presentation],
     families: [{ family: 'understand', earned: 10, possible: 25 }] },
@@ -17,7 +18,7 @@ const score: ContractScore = {
 
 describe('the points of a contract', () => {
   it('reads them through the gateway', async () => {
-    const gateway = { contractScore: vi.fn(async () => score) };
+    const gateway = fakeFoundryApi({ contractScore: vi.fn(async () => score) });
     expect(await readContractScore(gateway, 'claims-api')).toBe(score);
     expect(gateway.contractScore).toHaveBeenCalledWith('claims-api');
   });

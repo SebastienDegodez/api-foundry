@@ -8,6 +8,7 @@ import { useContractScoreViewModel, type ContractScoreViewModelInput } from './u
 
 const labels = {
   'ui.score.status': '{0} · {1} %',
+  'ui.score.status.human-only': 'Human-only',
   'ui.score.status.not-ready': 'Pas prête',
   'ui.score.status.basic': 'Base',
   'ui.score.limit.broken-reference': 'Une référence ne mène à rien.',
@@ -48,6 +49,11 @@ const labels = {
   'ui.score.criterion.conforming-examples': 'Exemples conformes',
   'ui.score.criterion.guide': 'Guide',
   'ui.score.why.presentation': 'On sait à quoi sert l’API.',
+  'ui.score.source': 'Voir la source',
+  'ui.score.source.newWindow': '(nouvelle fenêtre)',
+  'ui.score.proof.conforming-examples': 'Mesuré par une étude',
+  'ui.score.source.conforming-examples': 'https://docs.example.test/fr/preuves#added-examples',
+  'ui.score.proof.guide': 'Usage, sans preuve directe',
   'ui.score.why.conforming-examples': 'Un exemple montre la forme d’un appel.',
   'ui.score.criterion.described-fields': 'Champs et paramètres décrits',
   'ui.score.criterion.presentation': 'API présentée',
@@ -61,7 +67,7 @@ const HUMANS = { audience: 'humans' as const, name: 'Humains' };
 
 const totals: ContractScore = {
   version: '1.0', scoredAt: '2026-12-27T12:00:00Z',
-  agents: { earned: 11, possible: 55, percent: 20, status: 'not-ready', limits: ['broken-reference', 'encrypted-calls'], families: [{ family: 'understand', earned: 11, possible: 55 }], criteria: null },
+  agents: { earned: 11, possible: 55, percent: 20, status: 'human-only', limits: ['broken-reference', 'encrypted-calls'], families: [{ family: 'understand', earned: 11, possible: 55 }], criteria: null },
   humans: { earned: 25, possible: 60, percent: 41, status: 'basic', limits: [], families: [{ family: 'understand', earned: 23, possible: 56 }, { family: 'follow', earned: 2, possible: 4 }], criteria: null },
   improvements: null,
   moves: []
@@ -101,18 +107,28 @@ describe('useContractScoreViewModel', () => {
     hook.unmount();
   });
 
+  it.each([['nothing is too heavy', [], null], ['an older Foundry says nothing of it', undefined, null], ['a list has no maximum',
+    [{ correction: 'write-maximum' as const, count: 1, operations: [{ operation: 'GET /claims', sent: null, received: { rowTokens: 490, tooManyRows: 21, maximum: null, suggestedMaximum: 20 } }] }], ['GET /claims']]
+  ])('tells what is too heavy for an agent when %s (#1021 AC-06)', async (_, overloads, operations) => {
+    const hook = setup(async () => (overloads ? { ...detailed, overloads } : detailed));
+    await waitFor(() => expect(hook.result.current.score).not.toBeNull());
+    expect(hook.result.current.score?.overloads?.flatMap(line => line.operations.map(one => one.operation)) ?? null).toEqual(operations);
+    hook.unmount();
+  });
+
   it('writes where each audience stands, what holds its status, the points of each family, the version scored and its day (AC-01, AC-02)', async () => {
     const hook = setup(async () => totals);
     expect(hook.result.current.score).toBeNull();
     await waitFor(() => expect(hook.result.current.score).not.toBeNull());
     expect(hook.result.current.score).toEqual({
       standings: [
-        { ...AGENTS, status: 'Pas prête', share: '20 % · 11 / 55', width: '20%' },
+        { ...AGENTS, status: 'Human-only', share: '20 % · 11 / 55', width: '20%' },
         { ...HUMANS, status: 'Base', share: '41 % · 25 / 60', width: '41%' }
       ],
       reasons: [{ text: 'Une référence ne mène à rien.', audiences: [AGENTS] }, { text: 'Un serveur est en http.', audiences: [AGENTS] }],
       scored: 'Version 1.0, notée le 2026-12-27',
       first: null,
+      overloads: null,
       moves: null,
       families: [
         { family: 'understand', name: 'Comprendre', points: [{ ...AGENTS, points: '11 / 55', width: '20%' }, { ...HUMANS, points: '23 / 56', width: '41%' }], detail: null },
@@ -238,6 +254,14 @@ describe('useContractScoreViewModel', () => {
       expect(criterion('declared-errors')?.correction?.more).toBeNull();
       expect(criterion('guide')?.correction).toMatchObject({ gains: [{ ...HUMANS, points: '+2' }], places: [], more: null });
       expect(criterion('presentation')).toMatchObject({ why: 'On sait à quoi sert l’API.', correction: null });
+    });
+
+    it('tells how each criterion is proven, with the source it rests on, none for a usage (#1020)', async () => {
+      const { criterion } = await read();
+      expect(criterion('conforming-examples')?.proof).toEqual({
+        text: 'Mesuré par une étude', source: { address: 'https://docs.example.test/fr/preuves#added-examples', text: 'Voir la source', newWindow: '(nouvelle fenêtre)' }
+      });
+      expect(criterion('guide')?.proof).toEqual({ text: 'Usage, sans preuve directe', source: null });
     });
 
     it('leads to Generate for the examples and to the Audit for the errors, on the version scored (AC-02, AC-03)', async () => {

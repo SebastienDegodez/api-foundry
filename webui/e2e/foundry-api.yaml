@@ -144,6 +144,23 @@ paths:
                       "ui.admin.forges.withdraw.consequence": "To trust them again, declare the organisation again. The journal keeps this withdrawal.",
                       "ui.admin.forges.withdraw.loss": "Foundry no longer trusts the pipelines of {0} ({1}).",
                       "ui.admin.forges.withdraw.title": "Withdraw {0}",
+                      "ui.admin.identity.address": "Address",
+                      "ui.admin.identity.email": "E-mail",
+                      "ui.admin.identity.groups": "Groups",
+                      "ui.admin.identity.groups.none.github": "No team received in the admitted organisations",
+                      "ui.admin.identity.groups.none.oidc": "No group received in the groups claim",
+                      "ui.admin.identity.id": "Identifier",
+                      "ui.admin.identity.intro": "It signs people in. It is set in the configuration of the instance, never here.",
+                      "ui.admin.identity.kind": "Type",
+                      "ui.admin.identity.kind.github": "GitHub",
+                      "ui.admin.identity.kind.oidc": "OIDC",
+                      "ui.admin.identity.microcks": "Sign-in managed by Microcks",
+                      "ui.admin.identity.name": "Name",
+                      "ui.admin.identity.notSent": "Not sent",
+                      "ui.admin.identity.organisations": "Admitted organisations",
+                      "ui.admin.identity.sent": "What it sends for you",
+                      "ui.admin.identity.sent.hint": "As read when you signed in, or when your session was last renewed. To give a group a role in a team space, write its name exactly as here.",
+                      "ui.admin.identity.title": "Identity provider",
                       "ui.admin.intro": "AI providers, spaces of the teams and partner companies. The administrator of the instance enables the AI providers in the settings of Foundry; each space chooses among those enabled for it, or none.",
                       "ui.admin.partners.actions": "Actions",
                       "ui.admin.partners.administrator": "Administrator",
@@ -499,7 +516,6 @@ paths:
                       "ui.catalogue.age.days": "{0} d",
                       "ui.catalogue.age.hours": "{0} h",
                       "ui.catalogue.age.minutes": "{0} min",
-                      "ui.catalogue.agentsIndex": "Index for AI agents (llms.txt)",
                       "ui.catalogue.api": "API",
                       "ui.catalogue.audit.errors.many": "{0} errors",
                       "ui.catalogue.audit.errors.one": "{0} error",
@@ -549,10 +565,8 @@ paths:
                       "ui.catalogue.imported": "imported on {0} at {1}",
                       "ui.catalogue.importedAt": "Import",
                       "ui.catalogue.importedUnknown": "import date unknown",
-                      "ui.catalogue.intro": "Every REST, Events and GraphQL API imported in Microcks, with its protocol, its team and its version, dated by their import.",
                       "ui.catalogue.lastAudit": "Last audit",
                       "ui.catalogue.operations": "Operations",
-                      "ui.catalogue.operations.of": "Operations of {0}",
                       "ui.catalogue.operations.open": "Open",
                       "ui.catalogue.owner": "Team",
                       "ui.catalogue.owner.common": "No owner",
@@ -576,17 +590,16 @@ paths:
                       "ui.catalogue.recent.others.many": "{0}, and {1} other changes",
                       "ui.catalogue.recent.others.one": "{0}, and {1} other change",
                       "ui.catalogue.recent.title": "Recent changes",
+                      "ui.catalogue.refine": "Filter and sort",
+                      "ui.catalogue.refine.counted": "Filter and sort · {0}",
                       "ui.catalogue.reliability.owned": "APIs with an owner",
                       "ui.catalogue.reliability.replayedExamples": "Examples replayed in Microcks",
                       "ui.catalogue.reliability.share": "{0} / {1}",
-                      "ui.catalogue.reliability.title": "Catalogue reliability",
                       "ui.catalogue.reliability.trafficConfronted": "Contracts confronted with traffic",
                       "ui.catalogue.scope": "Show",
                       "ui.catalogue.scope.all": "All",
                       "ui.catalogue.scope.common": "No owner",
-                      "ui.catalogue.scope.counted": "{0} · {1}",
                       "ui.catalogue.scope.mine": "My APIs",
-                      "ui.catalogue.scores.of": "Contract points of {0}",
                       "ui.catalogue.sort": "Sort",
                       "ui.catalogue.sort.agents": "points for the agents",
                       "ui.catalogue.sort.humans": "points for the humans",
@@ -742,6 +755,10 @@ paths:
                       "ui.cli.output.json.value": "One JSON document for a script or an agent, with the same keys at each call: outcome, status, the body of the answer as it is, the code and message of a declared error. Its schemaVersion changes before a key is removed or renamed.",
                       "ui.cli.output.line": "By default",
                       "ui.cli.output.line.value": "A one-line table for a person: the HTTP status the API answered, the fields of its answer, then (mock) or (recette), where it comes from.",
+                      "ui.cli.schema": "Describe the operation",
+                      "ui.cli.schema.copied": "--schema command copied",
+                      "ui.cli.schema.copy": "Copy the --schema command",
+                      "ui.cli.schema.text": "Before the call, one JSON document tells a script or an agent the arguments, the fields of the answer and the errors the contract declares, and whether the operation writes. Nothing is sent to the API.",
                       "ui.cli.terminal": "Terminal",
                       "ui.cli.title": "The CLI of your APIs",
                       "ui.cli.token": "Your token",
@@ -920,7 +937,6 @@ paths:
                       "ui.context.values": "Values",
                       "ui.contract": "Contract",
                       "ui.contribution.apart": "This total is apart: it changes neither the points of the contract nor its status.",
-                      "ui.contribution.card": "+{0} with Foundry and Microcks",
                       "ui.contribution.compared": "Traffic last compared with the contract on {0} at {1}.",
                       "ui.contribution.moves": "Why this total moved",
                       "ui.contribution.moves.cause": "Foundry or Microcks",
@@ -1968,6 +1984,21 @@ paths:
                       "ui.proposedContract.unverified": "proposed · not verified",
                       "ui.proposedContract.version": "Version",
                       "ui.public.version": "version {0}",
+                      "ui.quality.audit.failed": "audit failed",
+                      "ui.quality.audit.lastFailed": "{0}, last audit failed",
+                      "ui.quality.column.agents": "Agent points",
+                      "ui.quality.column.audit": "Audit",
+                      "ui.quality.column.divergences": "Divergences from traffic",
+                      "ui.quality.column.examples": "Examples",
+                      "ui.quality.column.humans": "Human points",
+                      "ui.quality.empty": "No API to compare yet.",
+                      "ui.quality.examples.reviewed.many": "{0} reviewed",
+                      "ui.quality.examples.reviewed.one": "{0} reviewed",
+                      "ui.quality.examples.reviewed.zero": "none",
+                      "ui.quality.examples.verified.many": "{0} verified",
+                      "ui.quality.examples.verified.one": "{0} verified",
+                      "ui.quality.of": "Quality of {0}",
+                      "ui.quality.title": "Quality of the APIs",
                       "ui.reader.missing": "Missing rights: « API: Modify » and « Traffic: Modify ». An administrator can give them to you.",
                       "ui.reader.missingElsewhere": "Rights missing on the rest: « API: Modify » and « Traffic: Modify ». An administrator can give them to you.",
                       "ui.reader.title": "You are a Reader of {0}: you see everything, you change nothing.",
@@ -2295,24 +2326,38 @@ paths:
                       "ui.score.criterion.acting-for-a-person": "Acting for a person",
                       "ui.score.criterion.agents": "Agents",
                       "ui.score.criterion.announced-end": "End of life announced",
+                      "ui.score.criterion.asyncapi-3": "AsyncAPI 3",
+                      "ui.score.criterion.broker-access": "Access declared",
                       "ui.score.criterion.call-limit": "Call limit announced",
                       "ui.score.criterion.call-pace": "Pace of the calls",
                       "ui.score.criterion.complete-address": "Complete server address",
+                      "ui.score.criterion.complete-broker": "Complete server",
                       "ui.score.criterion.conforming-examples": "Examples that match the contract",
+                      "ui.score.criterion.conforming-messages": "Examples that match",
                       "ui.score.criterion.consistent-names": "Consistent names",
                       "ui.score.criterion.contact": "Contact",
+                      "ui.score.criterion.content-format": "Format of the content",
                       "ui.score.criterion.declared-access": "Authentication declared",
                       "ui.score.criterion.declared-duplicates": "Duplicates handled on creation",
                       "ui.score.criterion.declared-errors": "Expected errors declared",
+                      "ui.score.criterion.defined-contents": "Contents defined",
+                      "ui.score.criterion.described-channels": "Channels described",
+                      "ui.score.criterion.described-event-fields": "Fields described",
                       "ui.score.criterion.described-fields": "Fields and parameters described",
                       "ui.score.criterion.described-operations": "Operations described",
                       "ui.score.criterion.described-servers": "Servers described",
                       "ui.score.criterion.described-success": "Success response described",
                       "ui.score.criterion.dry-run": "Dry run of a change",
+                      "ui.score.criterion.encrypted-broker": "Encrypted connection",
                       "ui.score.criterion.encrypted-calls": "Encrypted connection",
+                      "ui.score.criterion.event-contact": "Contact",
+                      "ui.score.criterion.event-licence": "Licence or terms of use",
                       "ui.score.criterion.events": "Events sent",
                       "ui.score.criterion.explained-access": "Authentication explained",
+                      "ui.score.criterion.explained-exchanges": "Operations explained",
+                      "ui.score.criterion.explained-messages": "Messages explained",
                       "ui.score.criterion.explained-operations": "Summary and description",
+                      "ui.score.criterion.followed-messages": "Messages that can be followed",
                       "ui.score.criterion.followed-work": "Long work that can be followed",
                       "ui.score.criterion.grouped-operations": "Operations in groups",
                       "ui.score.criterion.guide": "Link to a guide",
@@ -2320,12 +2365,15 @@ paths:
                       "ui.score.criterion.idempotent-creations": "Idempotency",
                       "ui.score.criterion.linked-operations": "Links between operations",
                       "ui.score.criterion.methods-as-defined": "HTTP methods used as defined",
+                      "ui.score.criterion.one-way-to-page": "One way to page",
                       "ui.score.criterion.paged-lists": "Lists given in pages",
                       "ui.score.criterion.paths-without-verb": "Paths without a verb",
                       "ui.score.criterion.permitted-values": "Permitted values stated",
                       "ui.score.criterion.precise-rights": "A precise right for each operation",
                       "ui.score.criterion.presentation": "API presented",
                       "ui.score.criterion.protected-changes": "Protection against overwriting",
+                      "ui.score.criterion.protocol-settings": "Settings of the protocol",
+                      "ui.score.criterion.recognised-duplicates": "Duplicates recognised",
                       "ui.score.criterion.retry-delay": "Delay before trying again",
                       "ui.score.criterion.reversible-actions": "Actions that can be undone",
                       "ui.score.criterion.safe-access": "Safe authentication",
@@ -2333,38 +2381,56 @@ paths:
                       "ui.score.criterion.standard-schemas": "OpenAPI 3.1 or later",
                       "ui.score.criterion.terms-of-use": "Licence or terms of use",
                       "ui.score.criterion.unique-identifiers": "Operations with a unique identifier",
+                      "ui.score.criterion.written-dates": "Dates with their format",
                       "ui.score.expected.acting-for-a-person": "A security scheme has the authorizationCode flow. Asked only of an API with OAuth 2.0. Declare it only if the API offers it.",
                       "ui.score.expected.announced-end": "Each deprecated operation has a Deprecation or Sunset header on one of its responses.",
+                      "ui.score.expected.asyncapi-3": "The document says asyncapi: 3.0.0 or later.",
+                      "ui.score.expected.broker-access": "Each server has a security that names declared schemes, or an empty list when it is open. A security on every operation counts too.",
                       "ui.score.expected.call-limit": "Each POST, PUT, PATCH and DELETE declares a 429 response, or 4XX. Its Retry-After and RateLimit headers are then asked too: declare them at the same time if the API sends them.",
                       "ui.score.expected.call-pace": "A response has a RateLimit header. Asked only of an API that declares a 429 response. Declare it only if the API sends it.",
                       "ui.score.expected.complete-address": "The contract has at least one server, and each has a url that starts with https:// or http://, and each of its variables has a default value.",
+                      "ui.score.expected.complete-broker": "One server at least has a host (a url in AsyncAPI 2) and a protocol. Each variable of the address has a default value.",
                       "ui.score.expected.conforming-examples": "Each content of a request or a response has at least one example, and its schema accepts them all, formats included.",
+                      "ui.score.expected.conforming-messages": "Each message has an example, or its schema does, and the schema accepts them all.",
                       "ui.score.expected.consistent-names": "The fields and the parameters all join their words the same way. Headers and cookies are not looked at.",
                       "ui.score.expected.contact": "info.contact has an email or a url. A name alone does not count.",
+                      "ui.score.expected.content-format": "Each message has a contentType, or the document has a defaultContentType.",
                       "ui.score.expected.declared-access": "Each operation, or the whole contract, has a security that names declared schemes. A public operation says it with an empty list.",
                       "ui.score.expected.declared-duplicates": "Each POST that answers 201 declares a 409 response, or 4XX.",
                       "ui.score.expected.declared-errors": "Each operation declares the errors expected of it: 400 for a request body with constraints, 401 when it is secured, 403 when it names a right, 404 when its path names a resource. 4XX counts for all of them.",
+                      "ui.score.expected.defined-contents": "Each message has a payload that says something: an empty schema does not.",
+                      "ui.score.expected.described-channels": "Each channel has a description.",
+                      "ui.score.expected.described-event-fields": "Each field of the contents and of the headers has a description, its own or that of its schema (doc in Avro).",
                       "ui.score.expected.described-fields": "Each field and parameter has a description, its own or that of its schema.",
                       "ui.score.expected.described-operations": "Each operation has a summary, or else a description, that no other operation has.",
                       "ui.score.expected.described-servers": "Each server has a description.",
                       "ui.score.expected.described-success": "Each operation has a 2xx response whose JSON contents have a schema that says something. The 200 of a GET has a content.",
                       "ui.score.expected.dry-run": "A write has a parameter dryRun or validateOnly. Declare it only if the API does it.",
+                      "ui.score.expected.encrypted-broker": "Each server has an encrypted protocol: kafka-secure, amqps, mqtts, wss, https, except on the machine itself (localhost). A protocol that does not say is not judged.",
                       "ui.score.expected.encrypted-calls": "Each complete server address is in https, except on the machine itself (localhost).",
+                      "ui.score.expected.event-contact": "info.contact has an email or a url. A name alone does not count.",
+                      "ui.score.expected.event-licence": "info has a license with its name, or termsOfService.",
                       "ui.score.expected.events": "The contract has webhooks or callbacks. Asked only of an API with a 202 response. Declare them only if the API sends events.",
                       "ui.score.expected.explained-access": "Each security scheme has a description.",
+                      "ui.score.expected.explained-exchanges": "Each operation has a summary or a description and, in AsyncAPI 3, an action: send or receive.",
+                      "ui.score.expected.explained-messages": "Each message has a name or a title, and a summary or a description, its own or that of a trait.",
                       "ui.score.expected.explained-operations": "Each operation has a summary and a description, and they differ.",
+                      "ui.score.expected.followed-messages": "Each message has a correlationId with its location.",
                       "ui.score.expected.followed-work": "Each 202 response has a Location header or a link.",
                       "ui.score.expected.grouped-operations": "Each operation has at least one tag.",
                       "ui.score.expected.guide": "The contract has externalDocs.",
                       "ui.score.expected.idempotent-creations": "Each POST that answers 201 or 202 has a parameter whose name contains idempoten, for example Idempotency-Key.",
                       "ui.score.expected.linked-operations": "A response has a link to another operation (links). Asked only of an API with a POST that answers 201.",
                       "ui.score.expected.methods-as-defined": "No GET, HEAD or DELETE has a requestBody.",
+                      "ui.score.expected.one-way-to-page": "All the lists are paged the same way: a cursor, an offset or a page number. The size of a page is not looked at.",
                       "ui.score.expected.paged-lists": "Each GET that answers a list has a parameter for the page, the limit or the cursor.",
                       "ui.score.expected.paths-without-verb": "No segment of a path starts with the word get, create, update or delete.",
                       "ui.score.expected.permitted-values": "Each field and parameter says in its schema what it accepts: enum, const, format, pattern or maxLength for a text, properties for an object. A sentence in the description does not count. Each JSON content has a schema.",
                       "ui.score.expected.precise-rights": "Each operation under OAuth 2.0 or OpenID Connect names at least one scope.",
                       "ui.score.expected.presentation": "info.description is not empty.",
                       "ui.score.expected.protected-changes": "A response has an ETag header, and a write has a parameter If-Match. Asked only of an API with a PUT or a PATCH. Declare them only if the API sends the one and checks the other.",
+                      "ui.score.expected.protocol-settings": "A server, a channel, an operation or a message has bindings that set something, such as the key of a Kafka message.",
+                      "ui.score.expected.recognised-duplicates": "The headers of each message have an identifier (id, event-id, message-id, idempotency-key), or its content follows CloudEvents.",
                       "ui.score.expected.retry-delay": "Each 429 and each 503 response has a Retry-After header. Declare it only if the API sends it.",
                       "ui.score.expected.reversible-actions": "For each POST that answers 201 on a path such as /orders, the contract has DELETE /orders/{orderId}, or a write such as POST /orders/{orderId}/cancel. The names read are the usual ones: cancel, refund, reverse, revoke, undo, void, withdraw, restore, rollback, and their French equivalents. The time left to undo is not checked. Declare it only if the API does it.",
                       "ui.score.expected.safe-access": "No security scheme has the password or implicit flow, nor a key in the query.",
@@ -2372,6 +2438,7 @@ paths:
                       "ui.score.expected.standard-schemas": "The openapi field says 3.1 or later.",
                       "ui.score.expected.terms-of-use": "info has a license or termsOfService.",
                       "ui.score.expected.unique-identifiers": "Each operation has an operationId that no other operation has.",
+                      "ui.score.expected.written-dates": "Each date field or parameter written as a text has a format, date or date-time, or a pattern. A date is known by its format, or by its name, such as createdAt.",
                       "ui.score.family.call": "Call without surprise",
                       "ui.score.family.earned": "Earned",
                       "ui.score.family.follow": "Follow the changes",
@@ -2388,23 +2455,38 @@ paths:
                       "ui.score.improve.acting-for-a-person.one": "Let an agent act for a person (authorization code)",
                       "ui.score.improve.announced-end.many": "Announce the end of {0} deprecated operations",
                       "ui.score.improve.announced-end.one": "Announce the end of 1 deprecated operation",
+                      "ui.score.improve.asyncapi-3.one": "Move the contract to AsyncAPI 3",
                       "ui.score.improve.audit": "See the audit finding",
+                      "ui.score.improve.broker-access.many": "Say how to authenticate to {0} servers",
+                      "ui.score.improve.broker-access.one": "Say how to authenticate to 1 server",
                       "ui.score.improve.call-limit.many": "Declare the 429 response of {0} writes",
                       "ui.score.improve.call-limit.one": "Declare the 429 response of 1 write",
                       "ui.score.improve.call-pace.one": "Tell how many calls are left (RateLimit)",
                       "ui.score.improve.complete-address.many": "Give {0} servers a complete address",
                       "ui.score.improve.complete-address.one": "Declare a complete server address",
+                      "ui.score.improve.complete-broker.many": "Give one of the {0} servers its address and its protocol",
+                      "ui.score.improve.complete-broker.one": "Give one server its address and its protocol",
                       "ui.score.improve.conforming-examples.many": "Add {0} examples that match the contract",
                       "ui.score.improve.conforming-examples.one": "Add 1 example that matches the contract",
+                      "ui.score.improve.conforming-messages.many": "Add {0} examples that match the contract",
+                      "ui.score.improve.conforming-messages.one": "Add 1 example that matches the contract",
                       "ui.score.improve.consistent-names.many": "Write {0} names the way the others are",
                       "ui.score.improve.consistent-names.one": "Write 1 name the way the others are",
                       "ui.score.improve.contact.one": "Add a contact",
+                      "ui.score.improve.content-format.many": "Give the format of the content of {0} messages",
+                      "ui.score.improve.content-format.one": "Give the format of the content of 1 message",
                       "ui.score.improve.declared-access.many": "Declare the authentication of {0} operations",
                       "ui.score.improve.declared-access.one": "Declare the authentication of 1 operation",
                       "ui.score.improve.declared-duplicates.many": "Declare the 409 response of {0} creations",
                       "ui.score.improve.declared-duplicates.one": "Declare the 409 response of 1 creation",
                       "ui.score.improve.declared-errors.many": "Declare the expected errors of {0} operations",
                       "ui.score.improve.declared-errors.one": "Declare the expected errors of 1 operation",
+                      "ui.score.improve.defined-contents.many": "Define the content of {0} messages",
+                      "ui.score.improve.defined-contents.one": "Define the content of 1 message",
+                      "ui.score.improve.described-channels.many": "Describe {0} channels",
+                      "ui.score.improve.described-channels.one": "Describe 1 channel",
+                      "ui.score.improve.described-event-fields.many": "Describe {0} fields",
+                      "ui.score.improve.described-event-fields.one": "Describe 1 field",
                       "ui.score.improve.described-fields.many": "Describe {0} fields or parameters",
                       "ui.score.improve.described-fields.one": "Describe 1 field or parameter",
                       "ui.score.improve.described-operations.many": "Describe {0} operations",
@@ -2414,13 +2496,23 @@ paths:
                       "ui.score.improve.described-success.many": "Describe the success response of {0} operations",
                       "ui.score.improve.described-success.one": "Describe the success response of 1 operation",
                       "ui.score.improve.dry-run.one": "Let a change be tried without making it (dryRun)",
+                      "ui.score.improve.encrypted-broker.many": "Move {0} servers to an encrypted protocol",
+                      "ui.score.improve.encrypted-broker.one": "Move 1 server to an encrypted protocol",
                       "ui.score.improve.encrypted-calls.many": "Move {0} servers to https",
                       "ui.score.improve.encrypted-calls.one": "Move 1 server to https",
+                      "ui.score.improve.event-contact.one": "Add a contact",
+                      "ui.score.improve.event-licence.one": "Add a licence or terms of use",
                       "ui.score.improve.events.one": "Send events (webhooks or callbacks)",
                       "ui.score.improve.explained-access.many": "Explain {0} ways to authenticate",
                       "ui.score.improve.explained-access.one": "Explain 1 way to authenticate",
+                      "ui.score.improve.explained-exchanges.many": "Explain {0} operations",
+                      "ui.score.improve.explained-exchanges.one": "Explain 1 operation",
+                      "ui.score.improve.explained-messages.many": "Name and explain {0} messages",
+                      "ui.score.improve.explained-messages.one": "Name and explain 1 message",
                       "ui.score.improve.explained-operations.many": "Give {0} operations a summary and a description that says more",
                       "ui.score.improve.explained-operations.one": "Give 1 operation a summary and a description that says more",
+                      "ui.score.improve.followed-messages.many": "Say how to follow {0} messages",
+                      "ui.score.improve.followed-messages.one": "Say how to follow 1 message",
                       "ui.score.improve.followed-work.many": "Tell where to follow the work of {0} operations",
                       "ui.score.improve.followed-work.one": "Tell where to follow the work of 1 operation",
                       "ui.score.improve.generate": "Generate the examples",
@@ -2434,6 +2526,8 @@ paths:
                       "ui.score.improve.methods-as-defined.many": "Remove the body of {0} GET, HEAD or DELETE operations",
                       "ui.score.improve.methods-as-defined.one": "Remove the body of 1 GET, HEAD or DELETE operation",
                       "ui.score.improve.more": "and {0} more",
+                      "ui.score.improve.one-way-to-page.many": "Give {0} lists the same way to page as the others",
+                      "ui.score.improve.one-way-to-page.one": "Give 1 list the same way to page as the others",
                       "ui.score.improve.paged-lists.many": "Give {0} lists in pages",
                       "ui.score.improve.paged-lists.one": "Give 1 list in pages",
                       "ui.score.improve.paths-without-verb.many": "Remove the verb from the path of {0} operations",
@@ -2444,6 +2538,9 @@ paths:
                       "ui.score.improve.precise-rights.one": "Name the right 1 operation needs",
                       "ui.score.improve.presentation.one": "Say in a few words what the API is for",
                       "ui.score.improve.protected-changes.one": "Protect the changes from overwriting (ETag and If-Match)",
+                      "ui.score.improve.protocol-settings.one": "Give the settings of the protocol",
+                      "ui.score.improve.recognised-duplicates.many": "Give {0} messages an identifier",
+                      "ui.score.improve.recognised-duplicates.one": "Give 1 message an identifier",
                       "ui.score.improve.retry-delay.many": "Tell when to try again on {0} operations (Retry-After)",
                       "ui.score.improve.retry-delay.one": "Tell when to try again on 1 operation (Retry-After)",
                       "ui.score.improve.reversible-actions.many": "Let {0} creations be undone (DELETE, or an operation such as cancel)",
@@ -2457,12 +2554,37 @@ paths:
                       "ui.score.improve.terms-of-use.one": "Add a licence or terms of use",
                       "ui.score.improve.unique-identifiers.many": "Give {0} operations a unique identifier",
                       "ui.score.improve.unique-identifiers.one": "Give 1 operation a unique identifier",
-                      "ui.score.limit.broken-reference": "A reference of the contract leads to nothing: “Not ready”, whatever the points.",
+                      "ui.score.improve.written-dates.many": "Give {0} dates their format (date or date-time)",
+                      "ui.score.improve.written-dates.one": "Give 1 date its format (date or date-time)",
+                      "ui.score.limit.broken-reference": "A reference of the contract leads to nothing: “Human-only” for the agents and “Not ready” for the humans, whatever the points.",
                       "ui.score.limit.conforming-examples": "Less than half of the examples are there: “Exemplary” asks for half.",
+                      "ui.score.limit.defined-contents": "A message has no schema of its content: “Agent-ready” at best.",
                       "ui.score.limit.described-operations": "An operation is not described: “Exemplary” asks for all of them.",
-                      "ui.score.limit.encrypted-calls": "A server is in clear http: “Basic” at best.",
-                      "ui.score.limit.idempotent-creations": "A creation cannot be tried again without risk: “Agentic native” asks for an idempotency key.",
-                      "ui.score.limit.stable-errors": "The errors do not follow one format: “Agentic native” asks for stable errors.",
+                      "ui.score.limit.encrypted-broker": "A server has a protocol without encryption: “Machine-readable” at best for the agents, “Basic” for the humans.",
+                      "ui.score.limit.encrypted-calls": "A server is in clear http: “Machine-readable” at best for the agents, “Basic” for the humans.",
+                      "ui.score.limit.idempotent-creations": "A creation cannot be tried again without risk: “Agent-native” asks for an idempotency key.",
+                      "ui.score.limit.stable-errors": "The errors do not follow one format: “Agent-native” asks for stable errors.",
+                      "ui.score.load": "Too heavy for an agent",
+                      "ui.score.load.fields.many": "{0} fields",
+                      "ui.score.load.fields.one": "1 field",
+                      "ui.score.load.fix.alone": "Remove fields from the row, then write its maximum.",
+                      "ui.score.load.fix.aloneBounded": "Remove fields from the row: a lower maximum is not enough.",
+                      "ui.score.load.fix.lower-maximum": "The contract allows {0} rows: lower it, to {1} for instance.",
+                      "ui.score.load.fix.write-maximum": "Write a maximum per page, {0} for instance.",
+                      "ui.score.load.levels.many": "{0} levels",
+                      "ui.score.load.levels.one": "1 level",
+                      "ui.score.load.lighten-sends": "Lighten what is too large to send",
+                      "ui.score.load.lower-maximum": "Lower the maximum of the pages that are too long",
+                      "ui.score.load.note": "No effect on the points.",
+                      "ui.score.load.operations.many": "{0} operations",
+                      "ui.score.load.operations.one": "1 operation",
+                      "ui.score.load.row.alone": "About {0} tokens per row: a single one exceeds 10,000 tokens.",
+                      "ui.score.load.row.many": "About {0} tokens per row: {1} rows exceed 10,000 tokens.",
+                      "ui.score.load.row.one": "About 1 token per row: {1} rows exceed 10,000 tokens.",
+                      "ui.score.load.why.lighten-sends": "An agent fills in each field itself: aim for 100 fields and 5 levels at most. Split the operation, or keep the useful fields only.",
+                      "ui.score.load.why.lower-maximum": "An agent reads the whole page: beyond 10,000 tokens, it answers less well.",
+                      "ui.score.load.why.write-maximum": "Without a maximum, a call may return everything, and an agent reads all it receives. Write it in maxItems, or in the maximum of the parameter that gives the size of the page.",
+                      "ui.score.load.write-maximum": "Write the maximum of each list",
                       "ui.score.moves": "Why the points moved",
                       "ui.score.moves.cause.contract": "Contract changed",
                       "ui.score.moves.cause.grid": "Grid changed",
@@ -2480,52 +2602,181 @@ paths:
                       "ui.score.moves.when": "{0} at {1}",
                       "ui.score.points": "{0} / {1}",
                       "ui.score.private": "The points of each criterion and what to correct stay with the owner team.",
+                      "ui.score.proof.acting-for-a-person": "Defined by a standard",
+                      "ui.score.proof.announced-end": "Defined by a standard",
+                      "ui.score.proof.asyncapi-3": "Defined by a standard",
+                      "ui.score.proof.broker-access": "Defined by a standard",
+                      "ui.score.proof.call-limit": "Defined by a standard",
+                      "ui.score.proof.call-pace": "Draft of a standard",
+                      "ui.score.proof.complete-address": "Measured by a study",
+                      "ui.score.proof.complete-broker": "Defined by a standard",
+                      "ui.score.proof.conforming-examples": "Measured by a study",
+                      "ui.score.proof.conforming-messages": "Measured on calls, not on events",
+                      "ui.score.proof.consistent-names": "Usage, without direct proof",
+                      "ui.score.proof.contact": "Usage, without direct proof",
+                      "ui.score.proof.content-format": "Defined by a standard",
+                      "ui.score.proof.declared-access": "Measured by a study",
+                      "ui.score.proof.declared-duplicates": "Defined by a standard",
+                      "ui.score.proof.declared-errors": "Defined by a standard",
+                      "ui.score.proof.defined-contents": "Defined by a standard",
+                      "ui.score.proof.described-channels": "Defined by a standard",
+                      "ui.score.proof.described-event-fields": "Measured on tools of agents, not on events",
+                      "ui.score.proof.described-fields": "Measured by a study",
+                      "ui.score.proof.described-operations": "Measured by a study",
+                      "ui.score.proof.described-servers": "Usage, without direct proof",
+                      "ui.score.proof.described-success": "Defined by a standard",
+                      "ui.score.proof.dry-run": "Usage, without direct proof",
+                      "ui.score.proof.encrypted-broker": "Defined by a standard",
+                      "ui.score.proof.encrypted-calls": "Defined by a standard",
+                      "ui.score.proof.event-contact": "Usage, without direct proof",
+                      "ui.score.proof.event-licence": "Usage, without direct proof",
+                      "ui.score.proof.events": "Defined by a standard",
+                      "ui.score.proof.explained-access": "Usage, without direct proof",
+                      "ui.score.proof.explained-exchanges": "Defined by a standard",
+                      "ui.score.proof.explained-messages": "Defined by a standard",
+                      "ui.score.proof.explained-operations": "Defined by a standard",
+                      "ui.score.proof.followed-messages": "Defined by a standard",
+                      "ui.score.proof.followed-work": "Defined by a standard",
+                      "ui.score.proof.grouped-operations": "Usage, without direct proof",
+                      "ui.score.proof.guide": "Usage, without direct proof",
+                      "ui.score.proof.idempotent-creations": "Risk defined by a standard",
+                      "ui.score.proof.linked-operations": "Defined by a standard",
+                      "ui.score.proof.methods-as-defined": "Defined by a standard",
+                      "ui.score.proof.one-way-to-page": "Usage, without direct proof",
+                      "ui.score.proof.paged-lists": "Usage, without direct proof",
+                      "ui.score.proof.paths-without-verb": "Measured by a study",
+                      "ui.score.proof.permitted-values": "Measured by a study",
+                      "ui.score.proof.precise-rights": "Defined by a standard",
+                      "ui.score.proof.presentation": "Measured by a study",
+                      "ui.score.proof.protected-changes": "Defined by a standard",
+                      "ui.score.proof.protocol-settings": "Usage, without direct proof",
+                      "ui.score.proof.recognised-duplicates": "Defined by a standard",
+                      "ui.score.proof.retry-delay": "Defined by a standard",
+                      "ui.score.proof.reversible-actions": "Usage, without direct proof",
+                      "ui.score.proof.safe-access": "Defined by a standard",
+                      "ui.score.proof.stable-errors": "Defined by a standard",
+                      "ui.score.proof.standard-schemas": "Defined by a standard",
+                      "ui.score.proof.terms-of-use": "Usage, without direct proof",
+                      "ui.score.proof.unique-identifiers": "Defined by a standard",
+                      "ui.score.proof.written-dates": "Defined by a standard",
                       "ui.score.scored": "Version {0}, scored on {1} at {2}",
+                      "ui.score.scoring.failed": "These points are not up to date",
+                      "ui.score.scoring.failed.none": "The points could not be counted",
+                      "ui.score.scoring.failed.why": "Foundry tried 5 times to score the last contract, version {0}, without success.",
+                      "ui.score.scoring.last": "Last points known:",
+                      "ui.score.scoring.owner": "The owner team can have it tried again.",
+                      "ui.score.scoring.restart": "Try again",
+                      "ui.score.scoring.toDo": "The last contract, version {0}, was seen: its points are being counted.",
                       "ui.score.share": "{0}% · {1} / {2}",
+                      "ui.score.source": "See the source",
+                      "ui.score.source.acting-for-a-person": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#rfc-6749",
+                      "ui.score.source.announced-end": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#rfc-9745",
+                      "ui.score.source.asyncapi-3": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#asyncapi",
+                      "ui.score.source.broker-access": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#asyncapi",
+                      "ui.score.source.call-limit": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#rfc-6585",
+                      "ui.score.source.call-pace": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#ratelimit-draft",
+                      "ui.score.source.complete-address": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#eighty-contracts",
+                      "ui.score.source.complete-broker": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#asyncapi",
+                      "ui.score.source.conforming-examples": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#added-examples",
+                      "ui.score.source.conforming-messages": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#added-examples",
+                      "ui.score.source.content-format": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#asyncapi",
+                      "ui.score.source.declared-access": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#eighty-contracts",
+                      "ui.score.source.declared-duplicates": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#rfc-9110",
+                      "ui.score.source.declared-errors": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#openapi",
+                      "ui.score.source.defined-contents": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#asyncapi",
+                      "ui.score.source.described-channels": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#asyncapi",
+                      "ui.score.source.described-event-fields": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#improved-descriptions",
+                      "ui.score.source.described-fields": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#improved-descriptions",
+                      "ui.score.source.described-operations": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#rewritten-descriptions",
+                      "ui.score.source.described-success": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#openapi",
+                      "ui.score.source.encrypted-broker": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#asyncapi",
+                      "ui.score.source.encrypted-calls": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#rfc-9110",
+                      "ui.score.source.events": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#openapi",
+                      "ui.score.source.explained-exchanges": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#asyncapi",
+                      "ui.score.source.explained-messages": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#asyncapi",
+                      "ui.score.source.explained-operations": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#openapi",
+                      "ui.score.source.followed-messages": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#asyncapi",
+                      "ui.score.source.followed-work": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#rfc-9110",
+                      "ui.score.source.idempotent-creations": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#rfc-9110",
+                      "ui.score.source.linked-operations": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#openapi",
+                      "ui.score.source.methods-as-defined": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#rfc-9110",
+                      "ui.score.source.newWindow": "(new window)",
+                      "ui.score.source.paths-without-verb": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#rest-rules",
+                      "ui.score.source.permitted-values": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#silent-failure",
+                      "ui.score.source.precise-rights": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#rfc-9700",
+                      "ui.score.source.presentation": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#learning-obstacles",
+                      "ui.score.source.protected-changes": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#rfc-9110",
+                      "ui.score.source.recognised-duplicates": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#cloudevents",
+                      "ui.score.source.retry-delay": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#rfc-9110",
+                      "ui.score.source.safe-access": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#rfc-9700",
+                      "ui.score.source.stable-errors": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#rfc-9457",
+                      "ui.score.source.standard-schemas": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#openapi",
+                      "ui.score.source.unique-identifiers": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#openapi",
+                      "ui.score.source.written-dates": "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#rfc-3339",
                       "ui.score.state.earned": "Earned",
                       "ui.score.state.partial": "Partial",
                       "ui.score.state.todo": "To do",
                       "ui.score.status": "{0} · {1}%",
-                      "ui.score.status.agentic-native": "Agentic native",
+                      "ui.score.status.agent-native": "Agent-native",
+                      "ui.score.status.agent-ready": "Agent-ready",
                       "ui.score.status.almost-ready": "Almost ready",
                       "ui.score.status.basic": "Basic",
                       "ui.score.status.exemplary": "Exemplary",
+                      "ui.score.status.human-only": "Human-only",
+                      "ui.score.status.machine-readable": "Machine-readable",
                       "ui.score.status.not-ready": "Not ready",
                       "ui.score.status.ready": "Ready",
                       "ui.score.status.toConfirm": "{0}, to confirm",
                       "ui.score.title": "Contract points",
                       "ui.score.why.acting-for-a-person": "The agent acts with the rights of the person, not with its own.",
                       "ui.score.why.announced-end": "You leave the old version before it stops.",
+                      "ui.score.why.asyncapi-3": "It says plainly who sends and who receives: before, each tool guessed it from the side it read the contract.",
+                      "ui.score.why.broker-access": "Nobody guesses which account to use.",
                       "ui.score.why.call-limit": "The agent knows it must slow down instead of insisting.",
                       "ui.score.why.call-pace": "The agent sets its pace before being refused.",
                       "ui.score.why.complete-address": "A relative or missing address makes the call impossible.",
+                      "ui.score.why.complete-broker": "Without an address or a protocol, nothing can connect.",
                       "ui.score.why.conforming-examples": "An example shows the exact shape of a call.",
+                      "ui.score.why.conforming-messages": "An example shows the exact shape of a message without waiting for a real one.",
                       "ui.score.why.consistent-names": "A name can be guessed from the others.",
                       "ui.score.why.contact": "You know whom to ask.",
+                      "ui.score.why.content-format": "The content is read with the right format instead of being guessed.",
                       "ui.score.why.declared-access": "Nobody can guess which token to send.",
                       "ui.score.why.declared-duplicates": "After a doubt, the agent knows whether the resource already exists instead of creating it again.",
                       "ui.score.why.declared-errors": "An error that is not declared is found out in production.",
+                      "ui.score.why.defined-contents": "Without a schema, the content is discovered on the first message received.",
+                      "ui.score.why.described-channels": "You know which channel to listen to without asking the team.",
+                      "ui.score.why.described-event-fields": "The value of a field is understood from its description.",
                       "ui.score.why.described-fields": "The value of a field is chosen from its description.",
                       "ui.score.why.described-operations": "This text decides which operation is called.",
                       "ui.score.why.described-servers": "You know which server is for trials and which is the real one.",
                       "ui.score.why.described-success": "You know what comes back without calling.",
                       "ui.score.why.dry-run": "The agent checks a change before making it.",
+                      "ui.score.why.encrypted-broker": "The account and the messages cross the network: without encryption, they can be read.",
                       "ui.score.why.encrypted-calls": "The token travels with every call: without encryption, it can be read.",
+                      "ui.score.why.event-contact": "You know whom to ask.",
+                      "ui.score.why.event-licence": "You know what you may do with the events.",
                       "ui.score.why.events": "You are told, without asking the API again and again.",
                       "ui.score.why.explained-access": "You know how to get access.",
+                      "ui.score.why.explained-exchanges": "You know whether the application sends or receives, and what for.",
+                      "ui.score.why.explained-messages": "You choose the right message among those that look alike.",
                       "ui.score.why.explained-operations": "The summary helps to choose the operation, the description helps to call it well.",
+                      "ui.score.why.followed-messages": "The answer to a message is found, and a failure is traced from one end to the other.",
                       "ui.score.why.followed-work": "A 202 response does not say whether the work succeeded.",
                       "ui.score.why.grouped-operations": "The operation you look for is found sooner.",
                       "ui.score.why.guide": "The guide explains what the contract cannot say.",
                       "ui.score.why.idempotent-creations": "An agent tries again: without a key, it may create or pay twice.",
                       "ui.score.why.linked-operations": "The response shows the next call.",
                       "ui.score.why.methods-as-defined": "The body of a GET, a HEAD or a DELETE may be ignored on the way.",
+                      "ui.score.why.one-way-to-page": "What you learn on one list works on all the others.",
                       "ui.score.why.paged-lists": "A long list is read piece by piece.",
                       "ui.score.why.paths-without-verb": "The path names the resource, the HTTP method says the action.",
                       "ui.score.why.permitted-values": "A rule only written in words goes unseen: the call leaves with a wrong value, without an error.",
                       "ui.score.why.precise-rights": "A token carries only the right it needs.",
                       "ui.score.why.presentation": "You know what the API is for before reading it all.",
                       "ui.score.why.protected-changes": "Two changes at the same time do not erase each other.",
+                      "ui.score.why.protocol-settings": "A key or a queue left out changes the order or the delivery of the messages.",
+                      "ui.score.why.recognised-duplicates": "A broker may deliver the same message twice: its identifier avoids handling it twice.",
                       "ui.score.why.retry-delay": "The agent knows how long to wait.",
                       "ui.score.why.reversible-actions": "A mistake of an agent can be put right.",
                       "ui.score.why.safe-access": "A password handed to a client, or a secret put in an address, may leak.",
@@ -2533,6 +2784,7 @@ paths:
                       "ui.score.why.standard-schemas": "Since 3.1, the schemas are those of JSON Schema, which the tools of agents read as they are.",
                       "ui.score.why.terms-of-use": "You know what you may do with the API.",
                       "ui.score.why.unique-identifiers": "The identifier often becomes the name of the agent's tool.",
+                      "ui.score.why.written-dates": "Without a format, 03/04 is a day in March for some and in April for others.",
                       "ui.screens": "Screens",
                       "ui.sdk.checked.aot": "Published in Native AOT without warning, it calls the mock with the nominal example",
                       "ui.sdk.checked.breaking": "Breaking change: a major version; regenerate, the build lists the calls to fix",
@@ -2844,6 +3096,7 @@ paths:
                       "ui.tab.generate": "Generate",
                       "ui.tab.join": "Join a space",
                       "ui.tab.overview": "Overview",
+                      "ui.tab.quality": "Quality",
                       "ui.tab.review": "Review",
                       "ui.tab.rights": "Rights",
                       "ui.tab.settings": "Settings",
@@ -3024,6 +3277,7 @@ paths:
                       "ui.tutorial.page.join": "Tour of Join a space",
                       "ui.tutorial.page.overview": "Tour of the Overview",
                       "ui.tutorial.page.preview": "Tour of the Preview",
+                      "ui.tutorial.page.quality": "Tour of Quality",
                       "ui.tutorial.page.review": "Tour of the Review",
                       "ui.tutorial.page.rights": "Tour of the Rights",
                       "ui.tutorial.page.settings": "Tour of the Settings",
@@ -3046,6 +3300,8 @@ paths:
                       "ui.tutorial.step.admin.deletions.title": "Deleted APIs",
                       "ui.tutorial.step.admin.forges.text": "Foundry only trusts the pipelines of the Azure DevOps organisations declared here. You type the identifier, never an address: Foundry works out the address of the issuer and asks it for its keys. « Organisation not found » means that Azure DevOps publishes nothing for this identifier.\n\nFor example, declare contoso with 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913, and withdraw it when your company leaves it. The journal keeps who did it and when.\n\nDeclaring opens no contract by itself: only the pipeline of an SDK repository given to Foundry, on its default branch, reads the contract of its API.",
                       "ui.tutorial.step.admin.forges.title": "Trusted forges",
+                      "ui.tutorial.step.admin.identity.text": "This is who signs people in, and what it sends for you: your identifier, your name, your e-mail and your groups. Foundry shows it and changes nothing.\n\nRead here how the groups of your company are written, then give one a role in a team space. For example, copy GRP-SEC-PAY-0042 into the members of payments.",
+                      "ui.tutorial.step.admin.identity.title": "Identity provider",
                       "ui.tutorial.step.admin.pipelines.text": "Every pipeline that may read the contract of an API, for all the APIs, the SDK repositories included, on GitHub or Azure DevOps. Each reads the contract of its own API only.\n\nAdd one of GitHub by choosing the API, then the repository, which must be attached to the space that owns this API. For example, payments-team/acme-payments-docs for acme-payments.\n\nRevoke one that nobody knows: it reads nothing from its next call on. The journal keeps who did it and when.",
                       "ui.tutorial.step.admin.pipelines.title": "Trusted pipelines",
                       "ui.tutorial.step.admin.spaces.text": "Each team works in its own space, whatever its groups are called at the identity provider. The identifier is chosen once, because the APIs and the addresses rely on it; the name can change at any time.\n\nCreate the space, then open Members to name a group or a person. For example, payments, shown as Payments Team, open to GRP-SEC-PAY-0042.\n\nOpen Repositories to attach the repositories of the team: the APIs imported from them belong to its space at once. Before a detachment takes an API away from partners, their names are shown. Those the settings of the instance attach are only detached there.\n\nWhen a team stops, Archive closes its space once its APIs are transferred: nothing is erased, and Restore brings it back with its members. For example, « 2 APIs to transfer first: api-facture, api-paiement » says what is left to assign elsewhere.",
@@ -3126,7 +3382,7 @@ paths:
                       "ui.tutorial.step.api.qualityTab.title": "The Quality tab",
                       "ui.tutorial.step.api.recette.text": "This is the address of the test environment of the API, declared by its owner team. With --target recette, foundry call sends its calls there instead of the mock, with the access secret of the person who calls.\n\nIn the owner team, an administrator of the space declares, changes or withdraws the address here, and each decision is kept in a journal. No other address can be called.",
                       "ui.tutorial.step.api.recette.title": "Recette",
-                      "ui.tutorial.step.api.score.text": "How easy the contract is to use, for an agent and for a person, counted by the same grid for every API. Each point comes from a check of the contract, without AI, so the same contract always gets the same points. The status says how ready the contract is, from “Not ready” to “Agentic native” or “Exemplary”.\n\nThe owner team also reads the points of each criterion, to know what to improve.",
+                      "ui.tutorial.step.api.score.text": "How easy the contract is to use, for an agent and for a person, counted by the same grid for every API. Each point comes from a check of the contract, without AI, so the same contract always gets the same points. The status says what an agent can do with it, from “Human-only” to “Agent-native”, and how ready it is for a person, from “Not ready” to “Exemplary”.\n\nThe owner team also reads the points of each criterion, to know what to improve.",
                       "ui.tutorial.step.api.score.title": "Contract points",
                       "ui.tutorial.step.api.sdk.text": "Choose a language, then copy the command that generates the client in your repository, and the packages to add. The snippet shows a first call, aimed at the mock by default.\n\nThe client is generated on demand in your repository, never shipped by hand.",
                       "ui.tutorial.step.api.sdk.title": "SDK",
@@ -3156,25 +3412,19 @@ paths:
                       "ui.tutorial.step.audit.findings.title": "Findings",
                       "ui.tutorial.step.audit.fix.text": "This is the correction Foundry proposes for the fixable findings. Each change is explained in the description of the pull request, finding by finding, so reviewers know what they are looking at.\n\nRead it, then preview it. For example, the fix adds an example to 3 responses and fixes one $ref.",
                       "ui.tutorial.step.audit.fix.title": "The fix",
-                      "ui.tutorial.step.catalogue.about.text": "Welcome to the portal of your company: every REST, Events and GraphQL API, with its protocol, its owning team and its version, dated by its last verification. Before building anything, it pays to know what already exists, and this is where you find out.\n\nFilter, sort, open an API to read its operations, its examples and its changes. If you look for a way to refund a payment, search refund: the catalogue opens on the operation of acme-payments that does it.",
+                      "ui.tutorial.step.catalogue.about.text": "Welcome to the portal of your company: every REST, Events and GraphQL API, with its type, the team that owns it and its version. Before you build anything, it is better to know what already exists, and this is where you find out.\n\nOpen an API to read its operations, its examples, its changes and its quality. Looking for how to refund a payment? Search refund: the catalogue opens on the operation of acme-payments that does it.",
                       "ui.tutorial.step.catalogue.about.title": "Catalogue",
-                      "ui.tutorial.step.catalogue.agentsIndex.text": "This link opens the index of the catalogue written for an AI agent: one line per API you may read, with the address of its page in Markdown. An agent reads it the way you read this page.\n\nGive it to your agent when it needs to know which APIs exist before writing a call. It only lists what you yourself may see.",
-                      "ui.tutorial.step.catalogue.agentsIndex.title": "Index for AI agents",
-                      "ui.tutorial.step.catalogue.apis.text": "Each card is an API: its name, its protocol, its team, its version and how fresh its page is. Its name opens its changes, and Operations opens its page on its operations. The name of an API without owner opens a page where your space claims it.\n\nAn API without contract offers the contract Foundry proposes from its traffic instead. Open acme-payments to see what a complete page looks like.",
+                      "ui.tutorial.step.catalogue.apis.text": "Each card is an API: its name, its type, its team and its version. Click it to open its page, where everything else is. A single alert shows here, breaking change, when a proposed version would break its consumers: it opens its changes.\n\nAn API without contract opens instead the contract Foundry deduces from its traffic, and an API without owner a page where your space claims it. Open acme-payments to see what a complete page looks like.",
                       "ui.tutorial.step.catalogue.apis.title": "API cards",
-                      "ui.tutorial.step.catalogue.changes.text": "Here are the new versions being compared with the version in force, with their number of breaking changes. A change may break consumers, and everyone prefers to learn it before the merge rather than after.\n\nClick a line to open the changes of that API. For example, when the new version of acme-payments has one breaking change, it is worth a look if you call it.",
-                      "ui.tutorial.step.catalogue.changes.title": "Recent changes",
-                      "ui.tutorial.step.catalogue.filters.text": "The chips narrow the list: your APIs or those without owner, a protocol, a state such as an API without contract or with divergences. A long catalogue is only useful once you can see the part that concerns you.\n\nCombine them freely. For example, My APIs with the state With divergences shows what your team should look at first.",
+                      "ui.tutorial.step.catalogue.filters.text": "The chips narrow the list: every API, yours, or those without an owner. A long catalogue is only useful once you see the part that concerns you.\n\nFor example, My APIs keeps only the APIs of your teams.",
                       "ui.tutorial.step.catalogue.filters.title": "Filters",
-                      "ui.tutorial.step.catalogue.reliability.text": "These figures say how far you can trust the catalogue: contracts confronted with real traffic, examples replayed against the mocks, APIs with an owner. A page is only as good as the proof behind it.\n\nA low share is not a reproach; it tells the teams where the next effort pays most.",
-                      "ui.tutorial.step.catalogue.reliability.title": "Catalogue reliability",
+                      "ui.tutorial.step.catalogue.refine.text": "This button opens the other filters: a protocol, a state such as an API without contract or with divergences, and the order of the APIs, by last verification or by name. They add up with the chips, and the button counts those chosen.\n\nFor example, My APIs with the state With divergences shows what your team should look at first.",
+                      "ui.tutorial.step.catalogue.refine.title": "Filter and sort",
                       "ui.tutorial.step.catalogue.search.text": "The search of the top bar finds an API, an operation or a field by its name, from any page of the portal. A consumer rarely knows which API holds what they need; they know the word of their business.\n\nPress / to jump into it, then type a word. Typing refund offers the operations of acme-payments that hold it: pick one and its page opens.",
                       "ui.tutorial.step.catalogue.search.title": "Search",
-                      "ui.tutorial.step.catalogue.sort.text": "The APIs come by their last verification or by name. A page verified long ago may say something that is no longer true, so it pays to see the dates.\n\nSwitch to name when you know what you are looking for and want to find it at a glance in a long list.",
-                      "ui.tutorial.step.catalogue.sort.title": "Order of the APIs",
                       "ui.tutorial.step.catalogue.toValidate.text": "This panel appears when another team claims an API without owner. Validating is how a colleague gets their API without waiting for an administrator.\n\nYou read the name of the API, the team and the date, nothing else. Nobody validates for a team of their own, nor a claim they made, and an administrator decides when several teams claim the same API or when validating would show it outside the company again. For example, Léa of checkout validates the claim of payments on api-stock.",
                       "ui.tutorial.step.catalogue.toValidate.title": "To validate",
-                      "ui.tutorial.step.changes.about.text": "This page gathers the new versions of every API you may read, while they are compared with the version in force. It is the place to check, once a week, that nothing you call is about to break.\n\nEach line names the API, the two versions, the number of breaking changes and the day of the comparison.",
+                      "ui.tutorial.step.changes.about.text": "This page gathers the new versions of every API you may read, while they are compared with the version in force. It is the place to check, once a week, that nothing you call is about to break.\n\nEach line names the API, the two versions, the number of breaking changes and the day of the comparison. Under them come the recent divergences between a contract and its traffic.",
                       "ui.tutorial.step.changes.about.title": "Changes",
                       "ui.tutorial.step.changes.list.text": "Click a line to open the changes of that API: each operation, what changes in it, whether it breaks, who calls it and what the replay found. Reading it before the merge leaves time to talk with the owner team.\n\nFor example, the line of acme-payments opens on its old and new versions, and on the breaking change of refunds.create.",
                       "ui.tutorial.step.changes.list.title": "Recent changes",
@@ -3296,6 +3546,12 @@ paths:
                       "ui.tutorial.step.preview.target.title": "Repository and branch",
                       "ui.tutorial.step.preview.title.text": "This is the title the pull request will have on the forge. Your team reads it in its list of pull requests, so it should say what changes.\n\nKeep the proposed title or write your own. A good one reads like Order API 1.3: 20 examples (nominal, boundary values).",
                       "ui.tutorial.step.preview.title.title": "Title of the pull request",
+                      "ui.tutorial.step.quality.about.text": "This page puts the APIs side by side: their points, their divergences from traffic, their examples and their audit. The catalogue is for finding an API; here you see where they all stand.\n\nCome here when you choose between two APIs, or to spot the one of your team that needs attention most.",
+                      "ui.tutorial.step.quality.about.title": "Quality",
+                      "ui.tutorial.step.quality.apis.text": "One row per API that has an owner and a contract. Sort by points to see the best first. The name of an API opens the Quality tab of its page, where the audit and the divergences are dated.\n\nFor example, acme-orders has divergences from traffic: open it to see on which operations.",
+                      "ui.tutorial.step.quality.apis.title": "Compare the APIs",
+                      "ui.tutorial.step.quality.reliability.text": "These figures say how far you can trust the catalogue: contracts confronted with real traffic, examples replayed on the mocks, APIs with an owner. A page is only worth the proof behind it.\n\nA low share is not a reproach; it shows the teams where the next effort pays most.",
+                      "ui.tutorial.step.quality.reliability.title": "Catalogue reliability",
                       "ui.tutorial.step.review.about.text": "This is where you review a proposal: Foundry proposes, you decide, example by example. Nothing is delivered that a person of the team has not accepted, and that is what makes the result trustworthy.\n\nAccept, reject or edit each example, read why it is there, then preview the delivery. Imagine 24 examples proposed: 20 accepted, 2 rejected and 2 edited before accepting.",
                       "ui.tutorial.step.review.about.title": "Review",
                       "ui.tutorial.step.review.approve.text": "Approve is the team decision that the examples may leave Foundry. It approves the accepted examples and makes the ZIP of APIExamples downloadable.\n\nClick it once the review is done, then download the archive. For example, order-api-1.3-examples.zip is ready as soon as you approve.",
@@ -7108,6 +7364,20 @@ paths:
               examples:
                 disabled:
                   value: {"active": false, "decisions": [{"person": "Nadia", "at": "2027-01-14T09:00:00Z", "active": false}]}
+  /api/admin/identity-provider:
+    get:
+      operationId: identityProvider
+      summary: The identity provider and what it sent of the administrator who asks (A1.7). One example, Nadia at an OIDC provider.
+      responses:
+        '200':
+          description: The provider and the person
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityProvider'
+              examples:
+                oidc:
+                  value: {"provider": {"kind": "oidc", "address": "https://id.acme.example/realms/acme", "organisations": []}, "person": {"id": "7c1e0b52-93d4-4b1f-8a55-1f6f0f2f9d10", "name": "Nadia Platform", "email": "nadia@acme.example", "groups": ["foundry-admins", "GRP-SEC-PAY-0042"]}}
   /api/admin/trusted-forges:
     get:
       operationId: trustedForges
@@ -9247,13 +9517,44 @@ paths:
                 $ref: '#/components/schemas/ContractScore'
               examples:
                 payments:
-                  value: {"version": "2.3.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 62, "possible": 144, "percent": 43, "status": "basic", "limits": [], "families": [{"family": "understand", "earned": 26, "possible": 65}, {"family": "call", "earned": 20, "possible": 25}, {"family": "recover", "earned": 11, "possible": 35}, {"family": "secure", "earned": 5, "possible": 19}], "criteria": [{"criterion": "permitted-values", "family": "understand", "earned": 11, "possible": 15}, {"criterion": "described-fields", "family": "understand", "earned": 0, "possible": 15}, {"criterion": "described-operations", "family": "understand", "earned": 10, "possible": 10}, {"criterion": "conforming-examples", "family": "understand", "earned": 0, "possible": 10}, {"criterion": "unique-identifiers", "family": "understand", "earned": 5, "possible": 5}, {"criterion": "described-success", "family": "call", "earned": 10, "possible": 10}, {"criterion": "complete-address", "family": "call", "earned": 5, "possible": 5}, {"criterion": "methods-as-defined", "family": "call", "earned": 5, "possible": 5}, {"criterion": "declared-errors", "family": "recover", "earned": 6, "possible": 10}, {"criterion": "stable-errors", "family": "recover", "earned": 5, "possible": 10}, {"criterion": "idempotent-creations", "family": "recover", "earned": 0, "possible": 5}, {"criterion": "call-limit", "family": "recover", "earned": 0, "possible": 5}, {"criterion": "declared-access", "family": "secure", "earned": 0, "possible": 10}, {"criterion": "encrypted-calls", "family": "secure", "earned": 5, "possible": 5}, {"criterion": "standard-schemas", "family": "understand", "earned": 0, "possible": 5}, {"criterion": "explained-operations", "family": "understand", "earned": 0, "possible": 5}, {"criterion": "linked-operations", "family": "call", "earned": 0, "possible": 5}, {"criterion": "declared-duplicates", "family": "recover", "earned": 0, "possible": 5}, {"criterion": "dry-run", "family": "secure", "earned": 0, "possible": 2}, {"criterion": "reversible-actions", "family": "secure", "earned": 0, "possible": 2}]}, "humans": {"earned": 60, "possible": 127, "percent": 47, "status": "basic", "limits": [], "families": [{"family": "understand", "earned": 27, "possible": 71}, {"family": "call", "earned": 25, "possible": 27}, {"family": "recover", "earned": 6, "possible": 15}, {"family": "secure", "earned": 0, "possible": 10}, {"family": "follow", "earned": 2, "possible": 4}], "criteria": [{"criterion": "conforming-examples", "family": "understand", "earned": 0, "possible": 20}, {"criterion": "described-operations", "family": "understand", "earned": 15, "possible": 15}, {"criterion": "described-fields", "family": "understand", "earned": 0, "possible": 15}, {"criterion": "presentation", "family": "understand", "earned": 10, "possible": 10}, {"criterion": "described-success", "family": "call", "earned": 10, "possible": 10}, {"criterion": "paths-without-verb", "family": "call", "earned": 10, "possible": 10}, {"criterion": "methods-as-defined", "family": "call", "earned": 5, "possible": 5}, {"criterion": "declared-errors", "family": "recover", "earned": 6, "possible": 10}, {"criterion": "declared-access", "family": "secure", "earned": 0, "possible": 10}, {"criterion": "explained-operations", "family": "understand", "earned": 0, "possible": 5}, {"criterion": "consistent-names", "family": "understand", "earned": 2, "possible": 2}, {"criterion": "grouped-operations", "family": "understand", "earned": 0, "possible": 2}, {"criterion": "guide", "family": "understand", "earned": 0, "possible": 2}, {"criterion": "described-servers", "family": "call", "earned": 0, "possible": 2}, {"criterion": "declared-duplicates", "family": "recover", "earned": 0, "possible": 5}, {"criterion": "contact", "family": "follow", "earned": 2, "possible": 2}, {"criterion": "terms-of-use", "family": "follow", "earned": 0, "possible": 2}]}, "improvements": [{"criterion": "conforming-examples", "agents": 10, "humans": 20, "count": 8, "places": ["POST /payments › requestBody", "POST /payments › 201", "POST /payments › 400", "GET /payments/{paymentId} › 200", "GET /payments/{paymentId} › 404"]}, {"criterion": "described-fields", "agents": 15, "humans": 15, "count": 22, "places": ["paymentId", "Payment › id", "Payment › amount", "Payment › currency", "Payment › status"]}, {"criterion": "declared-access", "agents": 10, "humans": 10, "count": 3, "places": ["POST /payments", "GET /payments/{paymentId}", "POST /payments/{paymentId}/capture"]}, {"criterion": "declared-duplicates", "agents": 5, "humans": 5, "count": 1, "places": ["POST /payments"]}, {"criterion": "explained-operations", "agents": 5, "humans": 5, "count": 3, "places": ["POST /payments", "GET /payments/{paymentId}", "POST /payments/{paymentId}/capture"]}, {"criterion": "declared-errors", "agents": 4, "humans": 4, "count": 1, "places": ["POST /payments/{paymentId}/capture"]}, {"criterion": "idempotent-creations", "agents": 5, "humans": 0, "count": 1, "places": ["POST /payments"]}, {"criterion": "standard-schemas", "agents": 5, "humans": 0, "count": 1, "places": []}, {"criterion": "linked-operations", "agents": 5, "humans": 0, "count": 1, "places": []}, {"criterion": "call-limit", "agents": 5, "humans": 0, "count": 2, "places": ["POST /payments", "POST /payments/{paymentId}/capture"]}, {"criterion": "stable-errors", "agents": 5, "humans": 0, "count": 3, "places": ["POST /payments", "GET /payments/{paymentId}", "POST /payments/{paymentId}/capture"]}, {"criterion": "permitted-values", "agents": 4, "humans": 0, "count": 5, "places": ["paymentId", "Payment › id", "Payment › currency", "Payment › createdAt", "Payment › reference"]}, {"criterion": "dry-run", "agents": 2, "humans": 0, "count": 1, "places": []}, {"criterion": "reversible-actions", "agents": 2, "humans": 0, "count": 1, "places": ["POST /payments"]}, {"criterion": "guide", "agents": 0, "humans": 2, "count": 1, "places": []}, {"criterion": "described-servers", "agents": 0, "humans": 2, "count": 1, "places": ["https://api.acme.example/payments"]}, {"criterion": "terms-of-use", "agents": 0, "humans": 2, "count": 1, "places": []}, {"criterion": "grouped-operations", "agents": 0, "humans": 2, "count": 3, "places": ["POST /payments", "GET /payments/{paymentId}", "POST /payments/{paymentId}/capture"]}], "moves": [{"at": "2026-12-09T10:20:00Z", "version": "2.3.0", "cause": "contract", "agents": {"from": {"earned": 56, "possible": 144, "percent": 38, "status": "not-ready"}, "to": {"earned": 62, "possible": 144, "percent": 43, "status": "basic"}, "criteria": [{"criterion": "declared-errors", "from": {"earned": 0, "possible": 10}, "to": {"earned": 6, "possible": 10}}]}, "humans": {"from": {"earned": 69, "possible": 127, "percent": 54, "status": "basic"}, "to": {"earned": 60, "possible": 127, "percent": 47, "status": "basic"}, "criteria": [{"criterion": "described-fields", "from": {"earned": 15, "possible": 15}, "to": {"earned": 0, "possible": 15}}, {"criterion": "declared-errors", "from": {"earned": 0, "possible": 10}, "to": {"earned": 6, "possible": 10}}]}}]}
+                  value: {"version": "2.3.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 62, "possible": 144, "percent": 43, "status": "machine-readable", "limits": [], "families": [{"family": "understand", "earned": 26, "possible": 65}, {"family": "call", "earned": 20, "possible": 25}, {"family": "recover", "earned": 11, "possible": 35}, {"family": "secure", "earned": 5, "possible": 19}], "criteria": [{"criterion": "permitted-values", "family": "understand", "earned": 11, "possible": 15}, {"criterion": "described-fields", "family": "understand", "earned": 0, "possible": 15}, {"criterion": "described-operations", "family": "understand", "earned": 10, "possible": 10}, {"criterion": "conforming-examples", "family": "understand", "earned": 0, "possible": 10}, {"criterion": "unique-identifiers", "family": "understand", "earned": 5, "possible": 5}, {"criterion": "described-success", "family": "call", "earned": 10, "possible": 10}, {"criterion": "complete-address", "family": "call", "earned": 5, "possible": 5}, {"criterion": "methods-as-defined", "family": "call", "earned": 5, "possible": 5}, {"criterion": "declared-errors", "family": "recover", "earned": 6, "possible": 10}, {"criterion": "stable-errors", "family": "recover", "earned": 5, "possible": 10}, {"criterion": "idempotent-creations", "family": "recover", "earned": 0, "possible": 5}, {"criterion": "call-limit", "family": "recover", "earned": 0, "possible": 5}, {"criterion": "declared-access", "family": "secure", "earned": 0, "possible": 10}, {"criterion": "encrypted-calls", "family": "secure", "earned": 5, "possible": 5}, {"criterion": "standard-schemas", "family": "understand", "earned": 0, "possible": 5}, {"criterion": "explained-operations", "family": "understand", "earned": 0, "possible": 5}, {"criterion": "linked-operations", "family": "call", "earned": 0, "possible": 5}, {"criterion": "declared-duplicates", "family": "recover", "earned": 0, "possible": 5}, {"criterion": "dry-run", "family": "secure", "earned": 0, "possible": 2}, {"criterion": "reversible-actions", "family": "secure", "earned": 0, "possible": 2}]}, "humans": {"earned": 60, "possible": 127, "percent": 47, "status": "basic", "limits": [], "families": [{"family": "understand", "earned": 27, "possible": 71}, {"family": "call", "earned": 25, "possible": 27}, {"family": "recover", "earned": 6, "possible": 15}, {"family": "secure", "earned": 0, "possible": 10}, {"family": "follow", "earned": 2, "possible": 4}], "criteria": [{"criterion": "conforming-examples", "family": "understand", "earned": 0, "possible": 20}, {"criterion": "described-operations", "family": "understand", "earned": 15, "possible": 15}, {"criterion": "described-fields", "family": "understand", "earned": 0, "possible": 15}, {"criterion": "presentation", "family": "understand", "earned": 10, "possible": 10}, {"criterion": "described-success", "family": "call", "earned": 10, "possible": 10}, {"criterion": "paths-without-verb", "family": "call", "earned": 10, "possible": 10}, {"criterion": "methods-as-defined", "family": "call", "earned": 5, "possible": 5}, {"criterion": "declared-errors", "family": "recover", "earned": 6, "possible": 10}, {"criterion": "declared-access", "family": "secure", "earned": 0, "possible": 10}, {"criterion": "explained-operations", "family": "understand", "earned": 0, "possible": 5}, {"criterion": "consistent-names", "family": "understand", "earned": 2, "possible": 2}, {"criterion": "grouped-operations", "family": "understand", "earned": 0, "possible": 2}, {"criterion": "guide", "family": "understand", "earned": 0, "possible": 2}, {"criterion": "described-servers", "family": "call", "earned": 0, "possible": 2}, {"criterion": "declared-duplicates", "family": "recover", "earned": 0, "possible": 5}, {"criterion": "contact", "family": "follow", "earned": 2, "possible": 2}, {"criterion": "terms-of-use", "family": "follow", "earned": 0, "possible": 2}]}, "improvements": [{"criterion": "conforming-examples", "agents": 10, "humans": 20, "count": 8, "places": ["POST /payments › requestBody", "POST /payments › 201", "POST /payments › 400", "GET /payments/{paymentId} › 200", "GET /payments/{paymentId} › 404"]}, {"criterion": "described-fields", "agents": 15, "humans": 15, "count": 22, "places": ["paymentId", "Payment › id", "Payment › amount", "Payment › currency", "Payment › status"]}, {"criterion": "declared-access", "agents": 10, "humans": 10, "count": 3, "places": ["POST /payments", "GET /payments/{paymentId}", "POST /payments/{paymentId}/capture"]}, {"criterion": "declared-duplicates", "agents": 5, "humans": 5, "count": 1, "places": ["POST /payments"]}, {"criterion": "explained-operations", "agents": 5, "humans": 5, "count": 3, "places": ["POST /payments", "GET /payments/{paymentId}", "POST /payments/{paymentId}/capture"]}, {"criterion": "declared-errors", "agents": 4, "humans": 4, "count": 1, "places": ["POST /payments/{paymentId}/capture"]}, {"criterion": "idempotent-creations", "agents": 5, "humans": 0, "count": 1, "places": ["POST /payments"]}, {"criterion": "standard-schemas", "agents": 5, "humans": 0, "count": 1, "places": []}, {"criterion": "linked-operations", "agents": 5, "humans": 0, "count": 1, "places": []}, {"criterion": "call-limit", "agents": 5, "humans": 0, "count": 2, "places": ["POST /payments", "POST /payments/{paymentId}/capture"]}, {"criterion": "stable-errors", "agents": 5, "humans": 0, "count": 3, "places": ["POST /payments", "GET /payments/{paymentId}", "POST /payments/{paymentId}/capture"]}, {"criterion": "permitted-values", "agents": 4, "humans": 0, "count": 5, "places": ["paymentId", "Payment › id", "Payment › currency", "Payment › createdAt", "Payment › reference"]}, {"criterion": "dry-run", "agents": 2, "humans": 0, "count": 1, "places": []}, {"criterion": "reversible-actions", "agents": 2, "humans": 0, "count": 1, "places": ["POST /payments"]}, {"criterion": "guide", "agents": 0, "humans": 2, "count": 1, "places": []}, {"criterion": "described-servers", "agents": 0, "humans": 2, "count": 1, "places": ["https://api.acme.example/payments"]}, {"criterion": "terms-of-use", "agents": 0, "humans": 2, "count": 1, "places": []}, {"criterion": "grouped-operations", "agents": 0, "humans": 2, "count": 3, "places": ["POST /payments", "GET /payments/{paymentId}", "POST /payments/{paymentId}/capture"]}], "overloads": [{"correction": "lighten-sends", "count": 1, "operations": [{"operation": "POST /payments", "sent": {"fields": 124, "levels": 6}, "received": null}]}, {"correction": "write-maximum", "count": 3, "operations": [{"operation": "GET /payments", "sent": null, "received": {"rowTokens": 490, "tooManyRows": 21, "maximum": null, "suggestedMaximum": 20}}, {"operation": "GET /payments/{paymentId}/refunds", "sent": null, "received": {"rowTokens": 130, "tooManyRows": 77, "maximum": null, "suggestedMaximum": 50}}, {"operation": "GET /currencies", "sent": null, "received": {"rowTokens": 20, "tooManyRows": 501, "maximum": null, "suggestedMaximum": 100}}]}], "moves": [{"at": "2026-12-09T10:20:00Z", "version": "2.3.0", "cause": "contract", "agents": {"from": {"earned": 56, "possible": 144, "percent": 38, "status": "human-only"}, "to": {"earned": 62, "possible": 144, "percent": 43, "status": "machine-readable"}, "criteria": [{"criterion": "declared-errors", "from": {"earned": 0, "possible": 10}, "to": {"earned": 6, "possible": 10}}]}, "humans": {"from": {"earned": 69, "possible": 127, "percent": 54, "status": "basic"}, "to": {"earned": 60, "possible": 127, "percent": 47, "status": "basic"}, "criteria": [{"criterion": "described-fields", "from": {"earned": 15, "possible": 15}, "to": {"earned": 0, "possible": 15}}, {"criterion": "declared-errors", "from": {"earned": 0, "possible": 10}, "to": {"earned": 6, "possible": 10}}]}}]}
                 orders:
-                  value: {"version": "1.4.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 72, "possible": 120, "percent": 60, "status": "basic", "limits": ["encrypted-calls"], "families": [{"family": "understand", "earned": 30, "possible": 55}, {"family": "call", "earned": 20, "possible": 20}, {"family": "recover", "earned": 17, "possible": 30}, {"family": "secure", "earned": 5, "possible": 15}], "criteria": null}, "humans": {"earned": 76, "possible": 105, "percent": 72, "status": "basic", "limits": ["encrypted-calls"], "families": [{"family": "understand", "earned": 35, "possible": 60}, {"family": "call", "earned": 25, "possible": 25}, {"family": "recover", "earned": 6, "possible": 10}, {"family": "secure", "earned": 10, "possible": 10}], "criteria": null}, "improvements": null, "moves": [{"at": "2026-12-09T10:20:00Z", "version": "1.4.0", "cause": "contract", "agents": {"from": {"earned": 62, "possible": 120, "percent": 51, "status": "basic"}, "to": {"earned": 72, "possible": 120, "percent": 60, "status": "basic"}, "criteria": null}, "humans": {"from": {"earned": 76, "possible": 105, "percent": 72, "status": "basic"}, "to": {"earned": 76, "possible": 105, "percent": 72, "status": "basic"}, "criteria": null}}]}
+                  value: {"version": "1.4.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 72, "possible": 120, "percent": 60, "status": "machine-readable", "limits": ["encrypted-calls"], "families": [{"family": "understand", "earned": 30, "possible": 55}, {"family": "call", "earned": 20, "possible": 20}, {"family": "recover", "earned": 17, "possible": 30}, {"family": "secure", "earned": 5, "possible": 15}], "criteria": null}, "humans": {"earned": 76, "possible": 105, "percent": 72, "status": "basic", "limits": ["encrypted-calls"], "families": [{"family": "understand", "earned": 35, "possible": 60}, {"family": "call", "earned": 25, "possible": 25}, {"family": "recover", "earned": 6, "possible": 10}, {"family": "secure", "earned": 10, "possible": 10}], "criteria": null}, "improvements": null, "overloads": null, "moves": [{"at": "2026-12-09T10:20:00Z", "version": "1.4.0", "cause": "contract", "agents": {"from": {"earned": 62, "possible": 120, "percent": 51, "status": "machine-readable"}, "to": {"earned": 72, "possible": 120, "percent": 60, "status": "machine-readable"}, "criteria": null}, "humans": {"from": {"earned": 76, "possible": 105, "percent": 72, "status": "basic"}, "to": {"earned": 76, "possible": 105, "percent": 72, "status": "basic"}, "criteria": null}}]}
                 legacy:
-                  value: {"version": "1.0.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 113, "possible": 130, "percent": 86, "status": "agentic-native", "limits": [], "families": [{"family": "understand", "earned": 50, "possible": 55}, {"family": "call", "earned": 20, "possible": 20}, {"family": "recover", "earned": 25, "possible": 30}, {"family": "secure", "earned": 18, "possible": 25}], "criteria": null, "grace": {"until": "2027-01-08T10:20:00Z", "missingPoints": 4}}, "humans": {"earned": 89, "possible": 105, "percent": 84, "status": "ready", "limits": [], "families": [{"family": "understand", "earned": 50, "possible": 60}, {"family": "call", "earned": 25, "possible": 25}, {"family": "recover", "earned": 8, "possible": 10}, {"family": "secure", "earned": 6, "possible": 10}], "criteria": null, "grace": null}, "improvements": null, "moves": [{"at": "2026-12-09T10:20:00Z", "version": "1.0.0", "cause": "grid", "agents": {"from": {"earned": 52, "possible": 55, "percent": 94, "status": "agentic-native"}, "to": {"earned": 113, "possible": 130, "percent": 86, "status": "agentic-native"}, "criteria": null}, "humans": {"from": {"earned": 52, "possible": 60, "percent": 86, "status": "ready"}, "to": {"earned": 89, "possible": 105, "percent": 84, "status": "ready"}, "criteria": null}}]}
+                  value: {"version": "1.0.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 113, "possible": 130, "percent": 86, "status": "agent-native", "limits": [], "families": [{"family": "understand", "earned": 50, "possible": 55}, {"family": "call", "earned": 20, "possible": 20}, {"family": "recover", "earned": 25, "possible": 30}, {"family": "secure", "earned": 18, "possible": 25}], "criteria": null, "grace": {"until": "2027-01-08T10:20:00Z", "missingPoints": 4}}, "humans": {"earned": 89, "possible": 105, "percent": 84, "status": "ready", "limits": [], "families": [{"family": "understand", "earned": 50, "possible": 60}, {"family": "call", "earned": 25, "possible": 25}, {"family": "recover", "earned": 8, "possible": 10}, {"family": "secure", "earned": 6, "possible": 10}], "criteria": null, "grace": null}, "improvements": null, "overloads": null, "moves": [{"at": "2026-12-09T10:20:00Z", "version": "1.0.0", "cause": "grid", "agents": {"from": {"earned": 52, "possible": 55, "percent": 94, "status": "agent-native"}, "to": {"earned": 113, "possible": 130, "percent": 86, "status": "agent-native"}, "criteria": null}, "humans": {"from": {"earned": 52, "possible": 60, "percent": 86, "status": "ready"}, "to": {"earned": 89, "possible": 105, "percent": 84, "status": "ready"}, "criteria": null}}]}
         '204':
           description: No points to read
+          x-microcks-refs: [events]
+  /api/portal/apis/{name}/scoring:
+    get:
+      operationId: scoring
+      summary: 'Whether the points of an API are those of its last contract. Three examples: acme-payments, whose are; acme-orders, whose last contract could not be scored, read by another team; acme-legacy, whose last contract was just seen; orders-events has nothing to tell.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments: {value: acme-payments}
+            orders: {value: acme-orders}
+            legacy: {value: acme-legacy}
+            events: {value: orders-events}
+      responses:
+        '200':
+          description: Where the scoring of the last contract stands
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Scoring'
+              examples:
+                payments:
+                  value: {"version": "2.3.0", "state": "verified", "canRestart": false}
+                orders:
+                  value: {"version": "1.4.1", "state": "failed", "canRestart": false}
+                legacy:
+                  value: {"version": "1.0.1", "state": "to-do", "canRestart": false}
+        '204':
+          description: Nothing to tell
           x-microcks-refs: [events]
   /api/portal/scores:
     get:
@@ -9268,7 +9569,7 @@ paths:
                 $ref: '#/components/schemas/ContractScores'
               examples:
                 scores:
-                  value: {"scores": [{"api": "acme-legacy", "agents": {"percent": 86, "status": "agentic-native", "keptUntil": "2027-01-08T10:20:00Z"}, "humans": {"percent": 84, "status": "ready"}, "contribution": {"earned": 5, "possible": 40}}, {"api": "acme-orders", "agents": {"percent": 60, "status": "basic"}, "humans": {"percent": 72, "status": "basic"}, "contribution": null}, {"api": "acme-payments", "agents": {"percent": 43, "status": "basic"}, "humans": {"percent": 47, "status": "basic"}, "contribution": {"earned": 23, "possible": 45}}]}
+                  value: {"scores": [{"api": "acme-legacy", "agents": {"percent": 86, "status": "agent-native", "keptUntil": "2027-01-08T10:20:00Z"}, "humans": {"percent": 84, "status": "ready"}, "contribution": {"earned": 5, "possible": 40}}, {"api": "acme-orders", "agents": {"percent": 60, "status": "machine-readable"}, "humans": {"percent": 72, "status": "basic"}, "contribution": null}, {"api": "acme-payments", "agents": {"percent": 43, "status": "machine-readable"}, "humans": {"percent": 47, "status": "basic"}, "contribution": {"earned": 23, "possible": 45}}]}
   /api/portal/apis/{name}/visibility:
     get:
       operationId: apiVisibility
@@ -11653,6 +11954,25 @@ components:
               api: {type: string}
               space: {type: string}
               assigned: {type: boolean}
+    IdentityProvider:
+      type: object
+      required: [provider, person]
+      properties:
+        provider:
+          type: object
+          required: [kind, address, organisations]
+          properties:
+            kind: {type: string, enum: [oidc, github]}
+            address: {type: string, nullable: true}
+            organisations: {type: array, items: {type: string}}
+        person:
+          type: object
+          required: [id, name, email, groups]
+          properties:
+            id: {type: string, nullable: true}
+            name: {type: string, nullable: true}
+            email: {type: string, nullable: true}
+            groups: {type: array, items: {type: string}}
     TrustedForges:
       type: object
       required: [forges, decisions]
@@ -12055,9 +12375,16 @@ components:
               need: {type: string}
               earned: {type: integer}
               possible: {type: integer}
+    Scoring:
+      type: object
+      required: [version, state, canRestart]
+      properties:
+        version: {type: string}
+        state: {type: string, enum: [to-do, done, verified, failed]}
+        canRestart: {type: boolean}
     ContractScore:
       type: object
-      required: [version, scoredAt, agents, humans, improvements, moves]
+      required: [version, scoredAt, agents, humans, improvements, overloads, moves]
       properties:
         version: {type: string}
         scoredAt: {type: string, format: date-time}
@@ -12074,6 +12401,36 @@ components:
               humans: {type: integer}
               count: {type: integer}
               places: {type: array, items: {type: string}}
+        overloads:
+          type: [array, 'null']
+          items:
+            type: object
+            required: [correction, count, operations]
+            properties:
+              correction: {type: string, enum: [lighten-sends, write-maximum, lower-maximum]}
+              count: {type: integer}
+              operations:
+                type: array
+                maxItems: 50
+                items:
+                  type: object
+                  required: [operation, sent, received]
+                  properties:
+                    operation: {type: string}
+                    sent:
+                      type: [object, 'null']
+                      required: [fields, levels]
+                      properties:
+                        fields: {type: integer}
+                        levels: {type: integer}
+                    received:
+                      type: [object, 'null']
+                      required: [rowTokens, tooManyRows, maximum, suggestedMaximum]
+                      properties:
+                        rowTokens: {type: integer}
+                        tooManyRows: {type: integer}
+                        maximum: {type: [integer, 'null']}
+                        suggestedMaximum: {type: [integer, 'null']}
     ContractScores:
       type: object
       required: [scores]
@@ -12102,7 +12459,7 @@ components:
         earned: {type: integer}
         possible: {type: integer}
         percent: {type: integer}
-        status: {type: string, enum: [not-ready, basic, almost-ready, ready, agentic-native, exemplary]}
+        status: {type: string, enum: [human-only, machine-readable, agent-ready, agent-native, not-ready, basic, almost-ready, ready, exemplary]}
         limits: {type: array, items: {type: string}}
         families:
           type: array

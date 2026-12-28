@@ -26,9 +26,11 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKept
 {
     private const string Folder = "operations";
     private const string TextsFolder = "contracts";
+    private const string UndescribedFolder = "undescribed-contracts";
 
     private readonly string folder;
     private readonly string texts;
+    private readonly string undescribed;
     private readonly Action<string> skipped;
     private readonly ConsumerDocuments consumers;
 
@@ -39,6 +41,7 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKept
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         folder = Path.Combine(Path.GetFullPath(directory), FileCatalogueStore.Folder, Folder);
         texts = Path.Combine(Path.GetFullPath(directory), FileCatalogueStore.Folder, TextsFolder);
+        undescribed = Path.Combine(Path.GetFullPath(directory), FileCatalogueStore.Folder, UndescribedFolder);
         this.skipped = skipped ?? StoreFiles.Warn;
         consumers = new ConsumerDocuments(this.skipped);
     }
@@ -60,9 +63,26 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKept
         try
         {
             // The text first: until the operations of its version are there, neither of the two is told with the other.
-            await KeepTextAsync(api, operations.Text, cancellationToken);
+            await KeepTextAsync(TextFileOf(api.Name), api, operations.Text, cancellationToken);
             await ReplaceAsync(file, JsonSerializer.SerializeToUtf8Bytes(
                 WrittenOperations.Of(api, operations, traffic, requests), StoredOperationsJson.Default.WrittenOperations), cancellationToken);
+            await KeepTextAsync(UndescribedFileOf(api.Name), api, null, cancellationToken);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    /// <summary>A document of its own, under the gate of the operations, which are left as they are.</summary>
+    public async Task KeepUndescribedAsync(ApiIdentity api, string text, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(api);
+        var gate = StoreFiles.InProcess(FileOf(api.Name));
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            await KeepTextAsync(UndescribedFileOf(api.Name), api, text, cancellationToken);
         }
         finally
         {
@@ -89,6 +109,10 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKept
     /// <summary>The text of the contract kept for this version of the API, read apart from its operations; none when none, or when they were kept before the texts were.</summary>
     public async Task<string?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await KeptAsync(TextFileOf(api.Name), api, StoredOperationsJson.Default.StoredContractText, cancellationToken))?.Text;
+
+    /// <summary>The last text of this version of the API whose operations could not be described; none otherwise.</summary>
+    public async Task<string?> UndescribedOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        (await KeptAsync(UndescribedFileOf(api.Name), api, StoredOperationsJson.Default.StoredContractText, cancellationToken))?.Text;
 
     /// <summary>The size and the date of each document: none is opened.</summary>
     public Task<string> RevisionAsync(CancellationToken cancellationToken) => Task.FromResult(string.Join('\n', StampsOf(folder).Concat(StampsOf(texts))));
@@ -135,9 +159,8 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKept
         return File.Exists(file) && await ParsedAsync(file, read, cancellationToken) is { } stored && stored.IsOf(api) ? stored : null;
     }
 
-    private async Task KeepTextAsync(ApiIdentity api, string? text, CancellationToken cancellationToken)
+    private static async Task KeepTextAsync(string file, ApiIdentity api, string? text, CancellationToken cancellationToken)
     {
-        var file = TextFileOf(api.Name);
         if (text is null)
         {
             StoreFiles.RefuseLinks(file);
@@ -169,6 +192,8 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKept
     private string FileOf(ApiName name) => Path.Combine(folder, DocumentOf(name));
 
     private string TextFileOf(ApiName name) => Path.Combine(texts, DocumentOf(name));
+
+    private string UndescribedFileOf(ApiName name) => Path.Combine(undescribed, DocumentOf(name));
 
     private static string DocumentOf(ApiName name) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(name.Value))) + ".json";
 

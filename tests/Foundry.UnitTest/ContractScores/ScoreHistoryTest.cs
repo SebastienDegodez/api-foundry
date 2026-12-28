@@ -125,7 +125,7 @@ public sealed class ScoreHistoryTest
 
     private static AudienceScore Audience(int earned, Grace? grace, params ReadinessLimit[] limits)
     {
-        var score = AudienceScore.Of([new CriterionPoints("presentation", new Points(earned, 100))], limits);
+        var score = AudienceScore.Of([new CriterionPoints("presentation", new Points(earned, 100))], ReadinessScale.Humans, limits);
         return score with { Readiness = score.Readiness with { Grace = grace } };
     }
 
@@ -133,5 +133,5 @@ public sealed class ScoreHistoryTest
         new ScoreOrigin(new ScoredText(ApiIdentity.Of("Claims", "1.0"), print), new Scoring(grid, At)),
         new ContractAppraisal(new ContractScore(
             new AudienceScore([.. agents.Select(points => new CriterionPoints(points.Criterion, new Points(points.Earned, points.Possible)))], new Readiness(new ReachedLevel(ReadinessLevel.Basic, []), null)),
-            new AudienceScore([], new Readiness(new ReachedLevel(ReadinessLevel.Basic, []), null))), []));
+            new AudienceScore([], new Readiness(new ReachedLevel(ReadinessLevel.Basic, []), null))), new ContractAdvice([], [])));
 }

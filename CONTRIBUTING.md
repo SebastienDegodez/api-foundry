@@ -48,12 +48,10 @@ dotnet test --project tests/Foundry.IntegrationTest -c Release --filter-namespac
 
 Run the core mutation gate (Stryker.NET, pinned in `.config/dotnet-tools.json`, on `Foundry.Domain` and
 `Foundry.Application` through `Foundry.UnitTest`, one combined score; it fails under 90 %). On a branch, mutate only
-the files changed since `main`, as the `Mutation` workflow does on a pull request; `full` mutates everything, as it
-does on `main` (hours):
+the files changed since `main`, as the `Mutation` workflow does on a pull request:
 
 ```shell
 bash scripts/mutation/mutation.sh since origin/main
-bash scripts/mutation/mutation.sh full
 ```
 
 In CI (`.github/workflows/mutation.yml`), the report of `main` is kept on the `memory` branch with the commit it was
@@ -62,7 +60,8 @@ only the files they change (`--since`, gate 90 %), with only the tests that cove
 (`scripts/mutation/useful_tests.py`), and merge the result with the report
 (`scripts/mutation/merge.py`): the complete score of Domain + Application must stay at 80 % or more. On `main`,
 Stryker does not run: the report takes the results of the merged pull requests (`scripts/mutation/adopt.py`). The
-complete run, which rebuilds it from scratch, runs every Sunday when the code changed, or by hand.
+complete run, which rebuilds it from scratch, runs every Sunday when the code changed, or by hand, in jobs side by side
+(`scripts/mutation/parts.py`).
 
 The CI runs the .NET tests in parts, side by side (`.github/scripts/test-part.sh`). On `main`, nothing is built or tested
 again when the pull request passed on exactly the same files (`.github/scripts/tested-run.sh`): only the SonarQube Cloud
@@ -119,6 +118,10 @@ export FOUNDRY_OIDC_AUTH_SERVER_URL=https://idp.example.com/realms/foundry
 export FOUNDRY_OIDC_AUDIENCE=microcks-foundry   # the default: tokens must name Foundry in aud (Keycloak: an Audience mapper)
 export FOUNDRY_TEAM_SPACES_DIRECTORY=/srv/foundry/team-spaces
 export FOUNDRY_DECISIONS_DIRECTORY=/var/lib/foundry/decisions   # the decision journal, writable
+# Optional: people signed in to the web page, by a client whose redirect URI is <address of the page>/bff/callback
+export FOUNDRY_BFF_CLIENT_ID=foundry-bff
+export FOUNDRY_BFF_CLIENT_KEY_FILE=/srv/foundry/bff-client.pem   # its RSA private key, the public half given to the provider
+export FOUNDRY_BFF_COOKIE_KEY_FILE=/srv/foundry/bff-cookie.key   # openssl rand -base64 64
 # Optional: Foundry as a module of Microcks' UI (E5.6): Microcks' exact origin (no *, no regex)
 export FOUNDRY_HOST_ORIGINS=http://localhost:8585
 # Optional: the APIs imported in Microcks as input contracts, read with a read-only service account
@@ -147,7 +150,7 @@ export FOUNDRY_AI_OPENAI_KEY_PATH=/srv/foundry/openai-key
 dotnet run --project src/Foundry.Api -c Release
 ```
 
-The web page then runs from `webui/` with `npm run dev`, which proxies `/api` to the host (`FOUNDRY_API`, default
+The web page then runs from `webui/` with `npm run dev`, which proxies `/api` and `/bff` to the host (`FOUNDRY_API`, default
 `http://localhost:8080`). For the whole stack on a laptop (Keycloak, Microcks, web page, smoke test), use
 [samples/docker-compose](samples/docker-compose/README.md).
 

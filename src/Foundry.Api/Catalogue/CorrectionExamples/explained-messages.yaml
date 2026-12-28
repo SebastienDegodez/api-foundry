@@ -1,0 +1,8 @@
+asyncapi: 3.0.0
+channels:
+  claimDeclared:
+    address: claims/declared
+    messages:
+      ClaimDeclared:
+        name: ClaimDeclared
+        summary: A customer declared a claim, which no expert has read yet.

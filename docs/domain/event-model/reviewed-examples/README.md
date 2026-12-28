@@ -13,7 +13,7 @@ timeline
     ProjectApiExamples : right after ProjectCatalogue in the same pass, the examples delivered of each API, each with its last test
   section Query
     IMergedExamples.Merged : Proposal and decision, each example a merged pull request delivered, by its last merge, with its last test
-    ReadCatalogue : the card counts the verified examples, dated by their last test, else the reviewed examples, dated by the last merge
+    ReadCatalogue : the catalogue counts the verified examples, dated by their last test, else the reviewed examples, dated by the last merge
     ReadApiOperation : the page shows the reviewed examples, verified or not, and apart those of the team's rule
   section Read Model
     ApiExamples : on each entry of the internal view, the examples delivered for its version in force, verified or not
@@ -72,7 +72,7 @@ Rules:
 - **The version in force.** An entry keeps the examples delivered for its name and version only.
 - **Before the first pass**, nothing is written. A journal that cannot be read leaves no example until the next pass.
 
-## Read the examples on the card and on the page
+## Read the examples in the catalogue and on the page
 
 Context: Catalogue. Trigger: `ReadCatalogue` and `ReadApiOperation`, unchanged.
 
@@ -83,12 +83,12 @@ Context: Catalogue. Trigger: `ReadCatalogue` and `ReadApiOperation`, unchanged.
 
 Rules:
 
-- **Reviewed by a person only.** The card counts the examples a person reviewed, never those the team's rule accepted; its date is the merge of the last of them, none when it counts none (« aucun exemple relu et livré »).
+- **Reviewed by a person only.** The catalogue counts for each API the examples a person reviewed, never those the team's rule accepted; its date is the merge of the last of them, none when it counts none (« aucun exemple relu et livré »).
 - **Kind.** An example is an error when its status is 4xx or 5xx, else, without a status, when its technique designs an error response (`declared-error`, `constraint-negative`); nominal otherwise.
 - **Apart.** The page lists the reviewed examples, then, apart, those the team's rule accepted, « accepté par la règle automatique, non relu », without a reviewer.
-- **Relu et livré.** A reviewed example that is not verified reads « relu et livré » ([Read the verified examples on the card and on the page](#read-the-verified-examples-on-the-card-and-on-the-page)).
+- **Relu et livré.** A reviewed example that is not verified reads « relu et livré » ([Read the verified examples in the catalogue and on the page](#read-the-verified-examples-in-the-catalogue-and-on-the-page)).
 
-Observed: `examples` (`reviewed`, `deliveredAt`) on each API of `GET /api/portal/catalogue`; `examples` (`reviewed`, `automatic`, each with `example`, `kind`, `status`, `technique`, `origins`, `reviewedBy`, `reviewedAt`, `deliveredAt`) on the operation of `GET /api/portal/apis/{name}/operations/{operation}`. The card shows « 12 exemples relus et livrés au 2026-12-08 »; the page of refunds.create shows « remboursement-total · nominal · technique : Nominal · provenance : dictionnaire · relu et livré · relu par Inès Garnier le 2026-12-08 », « montant-superieur-au-paiement · erreur 422 · … », then under « Acceptés par la règle automatique » « remboursement-partiel · … · accepté par la règle automatique, non relu · livré le 2026-12-10 ».
+Observed: `examples` (`reviewed`, `deliveredAt`) on each API of `GET /api/portal/catalogue`; `examples` (`reviewed`, `automatic`, each with `example`, `kind`, `status`, `technique`, `origins`, `reviewedBy`, `reviewedAt`, `deliveredAt`) on the operation of `GET /api/portal/apis/{name}/operations/{operation}`. « Qualité » shows « 12 relus » and the Markdown of the API « 12 exemples relus et livrés au 2026-12-08 »; the page of refunds.create shows « remboursement-total · nominal · technique : Nominal · provenance : dictionnaire · relu et livré · relu par Inès Garnier le 2026-12-08 », « montant-superieur-au-paiement · erreur 422 · … », then under « Acceptés par la règle automatique » « remboursement-partiel · … · accepté par la règle automatique, non relu · livré le 2026-12-10 ».
 
 ## Give each merged example its last test
 
@@ -122,7 +122,7 @@ Rules:
 
 - **Microcks out of reach.** The reading of the pass fails alone; the last reading stays, with its date, and the examples keep their last test.
 
-## Read the verified examples on the card and on the page
+## Read the verified examples in the catalogue and on the page
 
 Context: Catalogue. Trigger: `ReadCatalogue` and `ReadApiOperation`, unchanged.
 
@@ -135,7 +135,7 @@ Context: Catalogue. Trigger: `ReadCatalogue` and `ReadApiOperation`, unchanged.
 Rules:
 
 - **Verified means reviewed and replayed.** An example is verified when a person reviewed it and its last test in Microcks passed; the last test decides, a pass followed by a failure does not verify. An example the team's rule accepted is never verified, whatever its tests.
-- **The count of the card.** The card counts the verified examples of the API, dated by the most recent of their last tests: « 48 exemples vérifiés dans Microcks au 2026-12-08 », « 12 messages exemples vérifiés au 2026-12-08 » for an Events API. With none verified, it keeps the count of the reviewed examples, « 12 exemples relus et livrés au 2026-12-08 », or « aucun exemple relu et livré ».
+- **The count of the API.** The catalogue counts the verified examples of the API, dated by the most recent of their last tests: « 48 exemples vérifiés dans Microcks au 2026-12-08 », « 12 messages exemples vérifiés au 2026-12-08 » for an Events API, as its Markdown writes them; « Qualité » keeps the count alone, « 48 vérifiés ». With none verified, it keeps the count of the reviewed examples, « 12 exemples relus et livrés au 2026-12-08 », or « aucun exemple relu et livré ».
 - **The page.** A verified example carries « ✓ Rejoué dans Microcks », « Rejoué dans Microcks le 2026-12-08 » (the day its last test was launched) and « vérifié », with its technique, its provenance and « relu par … le … ». A reviewed example whose last test failed reads « relu et livré · dernier test échoué le 2026-12-08 »; one never replayed, « relu et livré ». An example of the team's rule whose last test passed reads « accepté par la règle automatique, non relu · rejoué dans Microcks ».
 - **The title of the examples.** When every reviewed example of the operation is verified, the card of the examples is titled « Exemples vérifiés », « 2 exemples · chacun rejoué dans Microcks »; otherwise « Exemples relus et livrés », « 1 sur 2 vérifiés dans Microcks » when some are. The examples of the team's rule stay apart and never count.
 
@@ -148,7 +148,7 @@ Observed: `examples` (`reviewed`, `deliveredAt`, `verified`, `verifiedAt`) on ea
 | Keep the instant of the review and the status of each example | #537 AC-01 (« relu par … le … »), AC-03 (nominal or error 422) |
 | List the merged examples | #537 AC-01 (dated by the last merge), AC-02 (the team's rule apart), AC-05 (an open or closed pull request delivers nothing) |
 | Keep the delivered examples of each API | #537 AC-01, AC-02, AC-05 |
-| Read the examples on the card and on the page | #537 AC-01 (the count dated), AC-02 (never counted), AC-03 (nominal and error, technique, provenance, reviewer; the team's rule apart), AC-04 (« relu et livré », never « vérifié »), AC-05 |
+| Read the examples in the catalogue and on the page | #537 AC-01 (the count dated), AC-02 (never counted), AC-03 (nominal and error, technique, provenance, reviewer; the team's rule apart), AC-04 (« relu et livré », never « vérifié »), AC-05 |
 | Give each merged example its last test | #543 AC-01, AC-03 (never replayed), AC-04 (the last test decides) |
 | Keep the last test of each delivered example | #543 AC-01, AC-02, AC-04 |
-| Read the verified examples on the card and on the page | #543 AC-01 (« Rejoué dans Microcks », dated, « vérifié »), AC-02 (the count of the card, dated), AC-03 (« relu et livré », not counted), AC-04 (« relu et livré · dernier test échoué le … »), AC-05 (the team's rule, never verified), AC-maquette-1 (« N exemples vérifiés dans Microcks », « N messages exemples vérifiés »), AC-maquette-2 (« Exemples vérifiés », « ✓ Rejoué dans Microcks ») |
+| Read the verified examples in the catalogue and on the page | #543 AC-01 (« Rejoué dans Microcks », dated, « vérifié »), AC-02 (the count of the API, dated), AC-03 (« relu et livré », not counted), AC-04 (« relu et livré · dernier test échoué le … »), AC-05 (the team's rule, never verified), AC-maquette-1 (« N exemples vérifiés dans Microcks », « N messages exemples vérifiés »), AC-maquette-2 (« Exemples vérifiés », « ✓ Rejoué dans Microcks ») |

@@ -20,7 +20,7 @@ const card = (page: Page, name: string) =>
 
 async function openRefunds(page: Page) {
   await page.goto('/#catalogue');
-  await card(page, 'acme-payments').getByRole('button', { name: /Operations/ }).click();
+  await card(page, 'acme-payments').getByRole('heading').getByRole('button').click();
   await page.getByRole('navigation', { name: /acme-payments/ }).getByRole('button', { name: 'POST /refunds' }).click();
   return page.getByRole('tablist', { name: 'Examples of refunds.create' });
 }

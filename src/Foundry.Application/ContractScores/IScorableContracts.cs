@@ -9,9 +9,9 @@ public interface IScorableContracts
     /// <summary>The APIs that have an OpenAPI contract, each in the version the catalogue shows; none before the first pass.</summary>
     Task<IReadOnlyList<ApiIdentity>> ApisAsync(CancellationToken cancellationToken);
 
-    /// <summary>The text of the contract of this version of the API; none while the catalogue kept none of it.</summary>
+    /// <summary>The text of the contract of this version of the API; none while the catalogue kept none of it, or when Microcks holds none.</summary>
     Task<ScorableContract?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken);
 }
 
-/// <summary>The contract of an API to score: the text that names it, when it was read in Microcks, and its content.</summary>
-public sealed record ScorableContract(ReadText Text, string Content);
+/// <summary>The contract of an API to score: the text that names it, and its content.</summary>
+public sealed record ScorableContract(ScoredText Text, string Content);

@@ -1,6 +1,6 @@
 // Bindings of contract-score.feature, at the use-case level: a pass keeps the catalogue and the text of each contract (the
 // in-memory catalogue of CatalogueSources, the texts in the files the replicas share), then scores them
-// (ScoreContractsUseCase, the real parser and the real store); a person reads the score (ReadContractScoreUseCase) through
+// (PlanScoringsUseCase then RunScoringsUseCase, the real parser and the real stores); a person reads the score (ReadContractScoreUseCase) through
 // what the catalogue publishes. The clock is the date of the pass, in UTC.
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -17,6 +17,7 @@ using Foundry.Domain.ContractScores.Grid;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.ContractScores;
 using Foundry.Infrastructure.ContractScores.Contract;
 using Foundry.Infrastructure.ContractScores.Contributions;
@@ -35,11 +36,11 @@ public sealed partial class ContractScoreSteps : IDisposable
 
     private readonly DirectoryInfo shared = Directory.CreateTempSubdirectory("foundry-contract-score-");
     private readonly CatalogueSources sources = new();
-    private bool silent;
     private readonly Dictionary<ApiIdentity, string> held = [];
     private readonly List<CatalogueEntry> entries = [];
     private readonly FileApiOperationsStore texts;
     private readonly ScoreStore scores;
+    private readonly ScoringTaskStore tasks;
     private readonly FailingReadings readings = new();
     private ContractScoreViewModel? read;
     private ContractScoresViewModel? list;
@@ -50,6 +51,7 @@ public sealed partial class ContractScoreSteps : IDisposable
     {
         texts = new FileApiOperationsStore(shared.FullName);
         scores = new ScoreStore(new ApiDocumentFiles(shared.FullName, ScoreStore.Folder));
+        tasks = new ScoringTaskStore(new ApiDocumentFiles(shared.FullName, ScoringTaskStore.Folder));
     }
 
     public void Dispose() => shared.Delete(recursive: true);
@@ -68,19 +70,34 @@ public sealed partial class ContractScoreSteps : IDisposable
     [Given(@"^(.+ API) (\S+), sans équipe, importée dans Microcks avec le contrat « (\S+) »$")]
     public void AnApiOfNoTeam(string name, string version, string contract) => Import(ApiIdentity.Of(name, version), ApiOwner.Of([]), contract);
 
-    [Given(@"^l'API d'événements (.+) (\S+), de (\S+), importée dans Microcks$")]
-    public void AnEventsApi(string name, string version, string team)
+    [Given(@"^l'API GraphQL (.+) (\S+), de (\S+), importée dans Microcks$")]
+    public void AGraphQlApi(string name, string version, string team)
     {
-        List(ApiIdentity.Of(name, version), ApiProtocol.Events, ApiOwner.Of([new TeamSpaceId(team)]));
+        List(ApiIdentity.Of(name, version), ApiProtocol.GraphQl, ApiOwner.Of([new TeamSpaceId(team)]));
         held[ApiIdentity.Of(name, version)] = TextOf("claims-api-1.0.yaml");
     }
 
-    [Given(@"^(.+ API) (\S+) réimportée comme API d'événements$")]
-    public void ImportedAsEvents(string name, string version)
+    [Given(@"^(.+ API) (\S+) réimportée comme API GraphQL$")]
+    public void ImportedAsGraphQl(string name, string version) => ImportAs(ApiProtocol.GraphQl, ApiIdentity.Of(name, version));
+
+    [Given(@"^l'API d'événements (.+) (\S+), de (\S+), importée dans Microcks avec le contrat « (\S+) »$")]
+    public void AnEventsApi(string name, string version, string team, string contract)
     {
-        var api = ApiIdentity.Of(name, version);
+        List(ApiIdentity.Of(name, version), ApiProtocol.Events, ApiOwner.Of([new TeamSpaceId(team)]));
+        held[ApiIdentity.Of(name, version)] = TextOf(contract);
+    }
+
+    [Given(@"^(.+ API) (\S+) réimportée comme API d'événements avec le contrat « (\S+) »$")]
+    public void ImportedAsEvents(string name, string version, string contract)
+    {
+        ImportAs(ApiProtocol.Events, ApiIdentity.Of(name, version));
+        held[ApiIdentity.Of(name, version)] = TextOf(contract);
+    }
+
+    private void ImportAs(ApiProtocol protocol, ApiIdentity api)
+    {
         entries.RemoveAll(entry => entry.Api.Identity == api);
-        List(api, ApiProtocol.Events, ApiOwner.Of([new TeamSpaceId("claims-team")]));
+        List(api, protocol, ApiOwner.Of([new TeamSpaceId("claims-team")]));
     }
 
     [Given(@"^(.+ API) (\S+), de (\S+) et de (\S+), importée dans Microcks avec le contrat « (\S+) »$")]
@@ -118,7 +135,7 @@ public sealed partial class ContractScoreSteps : IDisposable
     [Given(@"^(.+ API) (\S+) réimportée avec le contrat « (\S+) »$")]
     public void ImportedAgain(string name, string version, string contract) => held[ApiIdentity.Of(name, version)] = TextOf(contract);
 
-    [Given("^(.+ API) (\\S+) réimportée avec le contrat « (\\S+) », (sans clé d'idempotence|avec un commentaire|avec un contact|avec ses champs décrits, un contact et une licence)$")]
+    [Given("^(.+ API) (\\S+) réimportée avec le contrat « (\\S+) », (sans clé d'idempotence|avec un commentaire|avec un contact|avec ses champs décrits, un contact et une licence|avec un maximum à chaque liste et un envoi plus léger)$")]
     public void ImportedAgainWithAChange(string name, string version, string contract, string change)
     {
         ImportedAgain(name, version, contract);
@@ -132,6 +149,27 @@ public sealed partial class ContractScoreSteps : IDisposable
         entries[index] = new CatalogueEntry(new ServedApi(ApiIdentity.Of(name, version), ApiProtocol.Rest), entries[index].Import);
         held.Remove(ApiIdentity.Of(name, former));
         ImportedAgain(name, version, contract);
+    }
+
+    [Given(@"^(.+ API) passée de (\S+) à (\S+) avec un contrat illisible$")]
+    public void ImportedInAnUnreadableVersion(string name, string former, string version)
+    {
+        ImportedInAnotherVersion(name, former, version, "claims-api-1.0.yaml");
+        ImportedUnreadable(name, version);
+    }
+
+    [Given(@"^(.+ API) passée de (\S+) à (\S+), dont Microcks ne donne pas encore le contrat$")]
+    public void ImportedInAVersionWithoutText(string name, string former, string version)
+    {
+        ImportedInAnotherVersion(name, former, version, "claims-api-1.0.yaml");
+        held.Remove(ApiIdentity.Of(name, version));
+    }
+
+    [Given(@"^(.+ API) (\S+), de (\S+), importée dans Microcks avec un contrat illisible$")]
+    public void AnUnreadableApi(string name, string version, string team)
+    {
+        AnApiThatFails(name, version, team);
+        ImportedUnreadable(name, version);
     }
 
     [Given(@"^(.+ API) (\S+) réimportée avec un contrat qui fait échouer la lecture$")]
@@ -166,21 +204,14 @@ public sealed partial class ContractScoreSteps : IDisposable
         await scores.WriteAsync(kept! with { Last = kept.Last with { Origin = kept.Last.Origin with { Scoring = new Scoring(ScoringGrid.Version + 1, At(day, time)) } } }, Stop);
     }
 
-    [Given(@"^(.+ API) (\S+) importée par (\S+)$")]
-    public void ImportedByAnotherTeam(string name, string version, string team)
-    {
-        var index = entries.FindIndex(entry => entry.Api.Identity == ApiIdentity.Of(name, version));
-        entries[index] = new CatalogueEntry(entries[index].Api, new ApiImport(ApiOwner.Of([new TeamSpaceId(team)]), new ImportDate(null)));
-    }
-
-    [Given("^Microcks ne répond plus$")]
-    public void MicrocksIsSilent() => silent = true;
-
     [Given(@"^(.+ API) (\S+) retirée de Microcks$")]
     public void Withdrawn(string name, string version) => entries.RemoveAll(entry => entry.Api.Identity == ApiIdentity.Of(name, version));
 
-    private Task PassOfScoresAsync(DateTimeOffset at) =>
-        new ScoreContractsUseCase(Published(), readings, scores, new InstanceClock { Now = at }).HandleAsync(new ScoreContractsCommand(PassId.New()), Stop);
+    private async Task PassOfScoresAsync(DateTimeOffset at)
+    {
+        await PlanAsync(at);
+        await RunAsync(at, scores);
+    }
 
     [Given(@"^(.+ API) (\S+) notée par la première grille le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
     public async Task ScoredByTheFirstGrid(string name, string version, string day, string time)
@@ -190,46 +221,19 @@ public sealed partial class ContractScoreSteps : IDisposable
         var contract = await Published().ContractOfAsync(ApiIdentity.Of(name, version), Stop);
         Assert.NotNull(contract);
         var read = Assert.IsType<ContractToScore>(readings.Read(contract.Content, Stop));
-        await scores.WriteAsync(ScoreHistory.StartedBy(KeptScore.Of(contract.Text.Text, read, new Scoring(1, at))), Stop);
+        await scores.WriteAsync(ScoreHistory.StartedBy(KeptScore.Of(contract.Text, read, new Scoring(1, at))), Stop);
     }
 
     private async Task KeepAsync(DateTimeOffset at)
     {
         await sources.WriteAsync(InternalCatalogue.Of(entries, at), Stop);
-        foreach (var (api, text) in held)
-        {
-            await texts.WriteAsync(api, new CatalogueOperationDescription([]) { Text = text }, OperationsTraffic.Of(at, new CatalogueOperationDescription([]), null), [], Stop);
-        }
+        await new ProjectApiOperationsUseCase(
+            sources, new TextsWithEventContracts(new PublishedContractTexts(new HeldContracts(held), new ContractOperationsDescriptions(new YamlContractDescriptions()), new HeldContracts(held)), new HeldContracts(held)), texts, sources, NoExampleRequests.Instance)
+            .HandleAsync(new ProjectApiOperationsCommand(PassId.New()), Stop);
     }
 
     [When(@"^\S+, de (\S+), lit la note de (.+)$")]
     public async Task SomeoneReads(string team, string api) => read = await ReadAsync(api, SignedInUser.MemberOf(team));
-
-    [Given(@"^\S+, de (\S+), ouvre la note de (.+) le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
-    [When(@"^\S+, de (\S+), ouvre la note de (.+) le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
-    public async Task SomeoneOpens(string team, string api, string day, string time)
-    {
-        await OpenAsync(api, SignedInUser.MemberOf(team), At(day, time));
-        read = await ReadAsync(api, SignedInUser.MemberOf(team));
-    }
-
-    [When(@"^un partenaire ouvre la note de (.+)$")]
-    public async Task APartnerOpens(string api) => refusal = await Record.ExceptionAsync(() => OpenAsync(api, PartnerUser.Of("acme-retail"), DateTimeOffset.UnixEpoch));
-
-    [When(@"^Lina, de claims-team, ouvre la note de (.+), qui n'a pas pu être notée$")]
-    public async Task OpenedUnscored(string api)
-    {
-        var unscored = await Assert.ThrowsAsync<ContractNotScoredException>(() => OpenAsync(api, SignedInUser.MemberOf("claims-team"), At("2026-12-27", "10:02")));
-        Assert.Contains(api, unscored.Message, StringComparison.Ordinal);
-        read = await ReadAsync(api, SignedInUser.MemberOf("claims-team"));
-    }
-
-    private Task OpenAsync(string api, IUserAuthorization person, DateTimeOffset at)
-    {
-        var microcks = new Microcks(this);
-        var imported = new CatalogueImportedContract(new ServedContracts(microcks, microcks), new InstanceClock { Now = at }, TimeSpan.FromMinutes(1));
-        return new ScoreContractUseCase(Readers(), imported, readings, scores, person).HandleAsync(new ScoreContractCommand(ScoringId.New(), new ApiName(api)), Stop);
-    }
 
     [When("^\\S+, de (\\S+), fait noter le contrat « (\\S+) » qu'(?:il|elle) n'a pas importé$")]
     public void SomeoneAppraises(string team, string contract) => appraised = Appraise(TextOf(contract), SignedInUser.MemberOf(team));
@@ -275,7 +279,7 @@ public sealed partial class ContractScoreSteps : IDisposable
 
     private static string Unreadable(string flaw) => flaw switch
     {
-        "qui n'est pas de l'OpenAPI" => "asyncapi: 3.0.0\n",
+        "qui n'est ni de l'OpenAPI ni de l'AsyncAPI" => "swagger: '2.0'\n",
         "qui écrit deux fois la même clé" => "openapi: 3.0.3\ninfo: { title: a, version: '1' }\ninfo: { title: b, version: '1' }\npaths: {}\n",
         "plus grand que ce que Foundry lit" => "openapi: 3.0.3\ninfo: { title: a, version: '1', description: " + new string('a', 3 * 1024 * 1024) + " }\npaths: {}\n",
         "que le lecteur ne comprend pas" => FailingReadings.Unforeseeable,
@@ -320,11 +324,14 @@ public sealed partial class ContractScoreSteps : IDisposable
     [Then("^aucun statut n'est à confirmer$")]
     public void NoGrace() => Assert.Equal((null, null), (Read.Agents.Grace, Read.Humans.Grace));
 
-    [Then(@"^le statut de (.+ API) pour les humains est à confirmer jusqu'au (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2}), celui pour les agents aussi$")]
-    public void BothToConfirm(string api, string day, string time)
+    [Then("^le statut pour les agents n'est pas à confirmer$")]
+    public void NoGraceForTheAgents() => Assert.Null(Read.Agents.Grace);
+
+    [Then(@"^le statut de (.+ API) est à confirmer jusqu'au (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2}) pour les (agents|humains) seuls$")]
+    public void ToConfirm(string api, string day, string time, string audience)
     {
         var score = Assert.Single(Assert.IsType<ContractScoresViewModel>(list).Scores, score => score.Api == api);
-        Assert.Equal((At(day, time), At(day, time)), (score.Agents.KeptUntil, score.Humans.KeptUntil));
+        Assert.Equal(audience == "agents" ? (At(day, time), null) : (null, At(day, time)), (score.Agents.KeptUntil, score.Humans.KeptUntil));
     }
 
     [Then(@"^la note est celle de la version (\S+), calculée le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
@@ -373,6 +380,34 @@ public sealed partial class ContractScoreSteps : IDisposable
 
     [Then("^il ne lit pas quoi corriger$")]
     public void NoImprovement() => Assert.Null(Read.Improvements);
+
+    [Then("^elle lit ce qui est trop lourd pour un agent :$")]
+    public void TheOverloads(Table expected) => Assert.Equal(
+        expected.Rows.Select(row => string.Join(" | ", row.Values)),
+        Overloads(Read.Overloads).SelectMany(line => line.Operations.Select(one => $"{line.Correction} | {line.Count} | {one.Operation} | {Written(one)}")));
+
+    [Then("^elle lit que rien n'est trop lourd pour un agent$")]
+    public void NoOverload() => Assert.Empty(Overloads(Read.Overloads));
+
+    [Then("^il ne lit pas ce qui est trop lourd pour un agent$")]
+    public void OverloadsWithheld() => Assert.Null(Read.Overloads);
+
+    [Then("^ce contrat est trop lourd pour un agent :$")]
+    public void TheOverloadsOfTheAppraisal(Table expected) => Assert.Equal(
+        expected.Rows.Select(row => (row["correction"], row["combien"])),
+        Appraised.Overloads.Select(line => (line.Correction, line.Count.ToString(CultureInfo.InvariantCulture))));
+
+    [Then("^ce contrat n'a rien de trop lourd pour un agent$")]
+    public void NoOverloadInTheAppraisal() => Assert.Empty(Appraised.Overloads);
+
+    private static IReadOnlyList<OverloadViewModel> Overloads(IReadOnlyList<OverloadViewModel>? read) => Assert.IsAssignableFrom<IReadOnlyList<OverloadViewModel>>(read);
+
+    private static string Written(HeavyOperationViewModel heavy) => heavy switch
+    {
+        { Sent: { } sent } => $"{sent.Fields} champs, {sent.Levels} niveaux",
+        { Received: { } list } => $"{list.RowTokens} tokens par ligne, {list.TooManyRows} lignes de trop, {(list.Maximum is { } most ? most + " au maximum" : "sans maximum")}, {list.SuggestedMaximum} conseillées",
+        _ => string.Empty,
+    };
 
     [Then("^(?:il|elle) lit pourquoi la note a bougé :$")]
     public void TheMoves(Table expected) => Assert.Equal(
@@ -425,7 +460,7 @@ public sealed partial class ContractScoreSteps : IDisposable
 
     private static string Written(AudienceStatusViewModel status) => $"{status.Status} {status.Percent} %";
 
-    private CatalogueScorableContracts Published() => new(new KeptContracts(sources, texts, texts));
+    private CatalogueScorableContracts Published() => new(new KeptContracts(sources, texts));
 
     private void Import(ApiIdentity api, ApiOwner owner, string contract)
     {
@@ -441,6 +476,16 @@ public sealed partial class ContractScoreSteps : IDisposable
         if (change.StartsWith("avec ses champs décrits", StringComparison.Ordinal))
         {
             held[api] = Told().Replace(held[api], "$1type: $2\n$1description: Told in words.").Replace("info:\n", "info:\n  contact: { email: api@example.test }\n  license: { name: MIT }\n", StringComparison.Ordinal);
+            return;
+        }
+
+        if (change.StartsWith("avec un maximum", StringComparison.Ordinal))
+        {
+            held[api] = held[api]
+                .Replace("maximum: 1000 }", "maximum: 100 }", StringComparison.Ordinal)
+                .Replace("name: limit, in: query, schema: { type: integer }", "name: limit, in: query, schema: { type: integer, maximum: 50 }", StringComparison.Ordinal)
+                .Replace("{ type: array, items: { $ref: \"#/components/schemas/Shipment\" } }", "{ type: array, maxItems: 50, items: { $ref: \"#/components/schemas/Shipment\" } }", StringComparison.Ordinal)
+                .Replace("schema: { $ref: \"#/components/schemas/NewShipment\" }", "schema: { $ref: \"#/components/schemas/Shipment\" }", StringComparison.Ordinal);
             return;
         }
 
@@ -487,20 +532,15 @@ public sealed partial class ContractScoreSteps : IDisposable
     private static DateTimeOffset At(string day, string time) =>
         DateTimeOffset.ParseExact(day + " " + time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
 
-    /// <summary>What Microcks serves now, whatever the last pass kept of it.</summary>
-    private sealed class Microcks(ContractScoreSteps scenario) : IServedApiOwnerships, IApiContractTextsGateway
+    /// <summary>The contracts Microcks holds; none for one it does not give.</summary>
+    private sealed class HeldContracts(Dictionary<ApiIdentity, string> held) : IDesignImportedContractTexts, IDesignEventOperations, IDesignEventContracts
     {
-        public ValueTask<IReadOnlyList<ServedApiOwnership>> ServedAsync(CancellationToken cancellationToken) => scenario.silent
-            ? throw new CatalogueMicrocksUnavailableException(new InvalidOperationException("silent"))
-            : ValueTask.FromResult<IReadOnlyList<ServedApiOwnership>>([.. scenario.entries.Where(entry => entry.Proposal is null)
-                .Select(entry => new ServedApiOwnership(entry.Api.Identity, entry.Import.Owner, entry.Api.Protocol, null, []))]);
+        public ValueTask<PublishedImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(held.TryGetValue(api, out var text) ? new PublishedImportedContractText("contract.yaml", text) : null);
 
-        public ValueTask<ImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(scenario.held.TryGetValue(api, out var text) ? new ImportedContractText("openapi.yaml", text) : null);
+        public ValueTask<IReadOnlyList<string>> OperationsOfAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult<IReadOnlyList<string>>(["SEND quotes"]);
 
-        public ValueTask<CatalogueOperationDescription?> OperationsAsync(string content, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public ValueTask<CatalogueOperationDescription?> EventOperationsAsync(ApiIdentity api, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public ValueTask<PublishedImportedContractText?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) => TextOfAsync(api, cancellationToken);
     }
 
     /// <summary>The real reading, which fails as no reading should on one text.</summary>
@@ -510,8 +550,14 @@ public sealed partial class ContractScoreSteps : IDisposable
 
         internal const string Unforeseeable = "a contract the reader alone refuses";
 
-        public ContractToScore? Read(string content, CancellationToken cancellationToken) =>
-            content == Text ? throw new InvalidOperationException("unforeseen") : ContractScoresModule.Readings().Read(content, cancellationToken);
+        /// <summary>How many times a contract was read to be scored.</summary>
+        internal int Count { get; private set; }
+
+        public ContractToScore? Read(string content, CancellationToken cancellationToken)
+        {
+            Count++;
+            return content == Text ? throw new InvalidOperationException("unforeseen") : ContractScoresModule.Readings().Read(content, cancellationToken);
+        }
 
         public ContractFlaw Flaw(string content) => content == Unforeseeable ? new ContractFlaw(null, null) : ContractScoresModule.Readings().Flaw(content);
     }

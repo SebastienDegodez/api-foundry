@@ -7,7 +7,7 @@ import { expect, test } from './a11ylint';
 
 async function openApi(page: Page, name: string) {
   await page.goto('/#catalogue');
-  await page.getByTitle(`Operations of ${name}`, { exact: true }).click();
+  await page.locator('#catalogue').getByRole('button', { name, exact: true }).click();
   await expect(page.getByRole('tab', { name: 'Operations' })).toBeVisible();
 }
 

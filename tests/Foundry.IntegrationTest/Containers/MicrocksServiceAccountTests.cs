@@ -14,8 +14,12 @@ namespace Foundry.IntegrationTest.Containers;
 /// file as the Helm chart does it, leaves Microcks unavailable. (The HTTP answer of Foundry's API is wired in a later
 /// epic.)
 /// </summary>
+[Collection(TokensOfTheAccount)]
 public sealed class MicrocksServiceAccountTests(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
 {
+    /// <summary>The tests that take tokens for <c>foundry-reader</c>, one class at a time: this one counts them.</summary>
+    public const string TokensOfTheAccount = "tokens of foundry-reader";
+
     private const string Client = "foundry-reader";
     private const string Secret = "foundry-reader-secret";
     private const string Issued = "CLIENT_LOGIN";

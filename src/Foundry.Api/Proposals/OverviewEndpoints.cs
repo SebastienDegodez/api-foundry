@@ -1,4 +1,5 @@
 using Foundry.Api.Security;
+using Foundry.Api.Shared;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
@@ -27,8 +28,8 @@ internal static class OverviewEndpoints
                 await decisions.HandleAsync(new ListDecisionsQuery(teamSpace, string.IsNullOrWhiteSpace(proposal) ? null : new ProposalId(proposal)), cancellation),
                 await rules.OfAsync(teamSpace, cancellation));
         });
-        api.MapGet("/delivered-examples", async (HttpContext context, CallerTeamSpace caller, ListDeliveredExamplesUseCase deliveredExamples, CancellationToken cancellation) =>
-            DeliveredExamplesView.Of(await deliveredExamples.HandleAsync(new ListDeliveredExamplesQuery(caller.Of(context)), cancellation)));
+        api.MapGet("/delivered-examples", async (Paging paging, HttpContext context, CallerTeamSpace caller, ListDeliveredExamplesUseCase deliveredExamples, CancellationToken cancellation) =>
+            DeliveredExamplesView.Of(await deliveredExamples.HandleAsync(new ListDeliveredExamplesQuery(caller.Of(context)), cancellation), paging));
         api.MapGet("/proposals/{id}/coverage", async (string id, HttpContext context, CallerTeamSpace caller, [AsParameters] CoverageUseCases use, CancellationToken cancellation) =>
         {
             var teamSpace = caller.Of(context);

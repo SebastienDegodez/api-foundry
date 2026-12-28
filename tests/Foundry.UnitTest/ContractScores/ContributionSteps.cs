@@ -175,9 +175,11 @@ public sealed partial class ContributionSteps : IDisposable
         await sources.WriteAsync(InternalCatalogue.Of(CatalogueEntries.MostRecentOf(served.Select(one => one.ObservedAs(traffic))), new CataloguePass(at, comparisons)).WithExamplesOf(last).RememberingInForce(last), Stop);
         // The host logs what stops a pass and goes on: here, nothing may but the journal the scenario put out of reach.
         Assert.Equal(journalOutOfReach, await Record.ExceptionAsync(ReadTheExamplesThenTheOperations) is { } stopped && Assert.IsType<IOException>(stopped) is not null);
-        await new ScoreContractsUseCase(new CatalogueScorableContracts(new KeptContracts(sources, operations, operations)),
-                new OpenApiContractReadings(new ContractExpectationsReads(ContractAuditsModule.Outlines())), scores, new InstanceClock { Now = at })
-            .HandleAsync(new ScoreContractsCommand(PassId.New()), Stop);
+        var (contracts, tasks, clock) = (new CatalogueScorableContracts(new KeptContracts(sources, operations)),
+            new ScoringTaskStore(new ApiDocumentFiles(shared.FullName, ScoringTaskStore.Folder)), new InstanceClock { Now = at });
+        await new PlanScoringsUseCase(contracts, tasks, scores, clock).HandleAsync(new PlanScoringsCommand(PassId.New()), Stop);
+        await new RunScoringsUseCase(contracts, tasks, new OpenApiContractReadings(new ContractExpectationsReads(ContractAuditsModule.Outlines())), scores, clock)
+            .HandleAsync(new RunScoringsCommand(PassId.New()), Stop);
     }
 
     [When(@"^\S+, de (\S+), lit l'apport de (.+)$")]

@@ -14,6 +14,7 @@ const totals: NonNullable<ContractScoreViewModel['score']> = {
   reasons: [{ text: 'Gardé jusqu’au 2027-01-26.', audiences: [AGENTS] }, { text: 'Un serveur est en http.', audiences: [AGENTS, HUMANS] }],
   scored: 'Version 1.0, notée le 2026-12-27',
   first: null,
+  overloads: null,
   moves: null,
   families: [{ family: 'understand', name: 'Comprendre', points: bars, detail: null }],
   withheld: true
@@ -24,13 +25,15 @@ const correction = (overrides: Partial<CorrectionDetail> = {}): CorrectionDetail
 });
 const criterion = (overrides: Partial<CriterionDetail> = {}): CriterionDetail => ({
   criterion: 'conforming-examples', name: 'Exemples', earned: false, stateText: 'À faire', points: [{ ...AGENTS, points: '0 / 10' }], why: 'Un exemple montre la forme.',
+  proof: { text: 'Mesuré par une étude', source: { address: 'https://docs.example.test/preuves#added-examples', text: 'Voir la source', newWindow: '(nouvelle fenêtre)' } },
   correction: correction(), open: false, toggle: () => undefined, ...overrides
 });
 const family = (overrides: Partial<NonNullable<FamilyLine['detail']>> = {}): FamilyLine => ({
   family: 'understand', name: 'Comprendre', points: bars,
   detail: { summary: '1 à corriger', earned: false, criteria: [criterion()], open: true, toggle: () => undefined, ...overrides }
 });
-const shown = (...families: FamilyLine[]): ContractScoreViewModel => ({ label, score: { ...totals, withheld: false, families } });
+const title = () => undefined;
+const shown = (...families: FamilyLine[]): Pick<ContractScoreViewModel, 'label' | 'score'> => ({ label, score: { ...totals, withheld: false, families } });
 
 describe('ContractScoreView', () => {
   it('shows to everyone where each audience stands, what holds its status, the points of each family, and that what to correct stays with the owner team', () => {
@@ -63,6 +66,8 @@ describe('ContractScoreView', () => {
     for (const text of ['Un exemple montre la forme.', 'Ajouter 8 exemples', '+10', '+20', 'Débloque le statut', 'Une aide de Foundry']) {
       expect(screen.getByText(text)).toBeTruthy();
     }
+    expect(screen.getByRole('link', { name: 'Voir la source (nouvelle fenêtre)' }).getAttribute('href')).toBe('https://docs.example.test/preuves#added-examples');
+    expect(screen.getByRole('link', { name: 'Voir la source (nouvelle fenêtre)' }).parentElement?.textContent).toBe('Mesuré par une étude · Voir la source (nouvelle fenêtre)');
     expect(within(screen.getByText('POST /claims › 201').closest('ul') as HTMLElement).getAllByRole('listitem').map(one => one.textContent)).toEqual(['POST /claims › 201', 'et 7 de plus']);
     screen.getByRole('button', { name: 'Générer' }).click();
     expect(open).toHaveBeenCalledOnce();
@@ -71,11 +76,12 @@ describe('ContractScoreView', () => {
   it('shows neither place nor screen without any, and nothing to do on an earned criterion', () => {
     render(<ContractScoreView viewModel={shown(family({ criteria: [
       criterion({ open: true, correction: correction({ places: [], more: null, unlocks: null }) }),
-      criterion({ criterion: 'paths-without-verb', why: 'Le chemin nomme la ressource.', earned: true, stateText: 'Acquis', correction: null })
+      criterion({ criterion: 'paths-without-verb', why: 'Le chemin nomme la ressource.', proof: { text: 'Usage', source: null }, earned: true, stateText: 'Acquis', correction: null })
     ] }))} />);
     expect(within(screen.getByRole('list', { name: 'Comprendre' })).queryByRole('list')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.getByText('Le chemin nomme la ressource.').parentElement?.childElementCount).toBe(1);
+    expect(screen.getByText('Le chemin nomme la ressource.').parentElement?.childElementCount).toBe(2);
+    expect(within(screen.getByText('Le chemin nomme la ressource.').parentElement as HTMLElement).queryByRole('link')).toBeNull();
   });
 
   it('tells which family and which criterion the person opens or closes', async () => {
@@ -97,6 +103,24 @@ describe('ContractScoreView', () => {
     await waitFor(() => expect(document.activeElement?.closest('li')?.textContent).toContain('Un exemple montre la forme.'));
   });
 
+  it('shows under what to correct first what is too heavy for an agent, each correction folded (#1021 AC-05)', () => {
+    const line = { correction: 'write-maximum', sent: false, text: 'Écrire le maximum', count: '6 opérations', why: 'Un appel peut tout renvoyer.', more: 'et 5 de plus',
+      operations: [{ operation: 'GET /payments', weight: 'Environ 490 tokens', fix: 'Par exemple 20' }] };
+    const heavy = { ...line, correction: 'lighten-sends', sent: true, text: 'Alléger les envois', count: '1 opération', more: null, operations: [{ operation: 'POST /payments', weight: '307 champs', fix: null }] };
+    render(<ContractScoreView viewModel={{ label, score: { ...totals, overloads: [heavy, line] } }} />);
+    expect(screen.getByRole('heading', { name: '[ui.score.load]' })).toBeTruthy();
+    expect(screen.getByText('[ui.score.load.note]')).toBeTruthy();
+    const operations = (name: string) => screen.getByRole('list', { name, hidden: true });
+    expect(within(operations('Alléger les envois')).getAllByRole('listitem', { hidden: true }).map(one => one.textContent)).toEqual(['POST /payments307 champs']);
+    expect(within(operations('Écrire le maximum')).getAllByRole('listitem', { hidden: true }).map(one => one.textContent)).toEqual(['GET /paymentsEnviron 490 tokensPar exemple 20', 'et 5 de plus']);
+    expect(operations('Écrire le maximum').closest('details')?.open).toBe(false);
+  });
+
+  it('shows no alert when nothing is too heavy, nor to who does not own the API (#1021 AC-06, AC-09)', () => {
+    render(<ContractScoreView viewModel={{ label, score: totals }} />);
+    expect(screen.queryByRole('heading', { name: '[ui.score.load]' })).toBeNull();
+  });
+
   it('shows why the points moved to everyone, the older moves folded', () => {
     const line = (day: number) => ({ key: `${day}`, title: `2026-12-${day} · Contrat modifié`,
       sides: [{ ...AGENTS, short: '51 → 60', total: '62 → 72', criteria: day === 28 ? ['Exemples : +10'] : [] }] });
@@ -110,5 +134,28 @@ describe('ContractScoreView', () => {
   it('shows nothing without points', () => {
     const { container } = render(<ContractScoreView viewModel={{ label, score: null }} />);
     expect(container.textContent).toBe('');
+  });
+
+  it('says above the points that they are not up to date, with their date, and has them counted again (#1014 AC-04)', () => {
+    const act = vi.fn();
+    const scoring = { node: () => undefined, text: '5 essais.', last: 'Dernière note connue :', refusal: null,
+      failed: { outdated: 'Pas à jour', none: 'Pas calculée', owner: null, restart: { text: 'Relancer', busy: false, act } } };
+    const { rerender } = render(<ContractScoreView viewModel={{ label, score: totals }} scoring={{ title, note: scoring }} />);
+    expect(screen.getByRole('status').textContent).toBe('Pas à jour5 essais.Dernière note connue : Version 1.0, notée le 2026-12-27');
+    expect(screen.getAllByText(/Version 1.0, notée le/)).toHaveLength(1);
+    screen.getByRole('button', { name: 'Relancer' }).click();
+    expect(act).toHaveBeenCalledOnce();
+
+    rerender(<ContractScoreView viewModel={{ label, score: null }} scoring={{ title, note: { ...scoring, failed: { ...scoring.failed, owner: 'Demandez.', restart: null }, refusal: 'Refusé.' } }} />);
+    expect(screen.getByRole('region', { name: '[ui.score.title]' })).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('Pas calculée5 essais.Demandez.');
+    expect(screen.getByRole('alert').textContent).toBe('Refusé.');
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('says that the points of the last contract arrive, above the last ones or alone (#1014)', () => {
+    const scoring = { node: () => undefined, text: 'La note arrive.', last: 'Dernière note connue :', failed: null, refusal: null };
+    render(<ContractScoreView viewModel={{ label, score: null }} scoring={{ title, note: scoring }} />);
+    expect(screen.getByRole('status').textContent).toBe('La note arrive.');
   });
 });

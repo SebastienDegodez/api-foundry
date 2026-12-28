@@ -1397,6 +1397,29 @@ operations:
           reason: PartnerFileVersionUnknown
           parameters:
             - 7
+  # A1.7: the provider that gave the identity of the administrator, and what it sent of them.
+  GET /api/admin/identity-provider:
+    oidc:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+          Test-Subject: thomas
+          Test-Email: thomas@acme.example
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          provider:
+            kind: oidc
+            address: https://id.acme.example
+            organisations: []
+          person:
+            id: thomas
+            name: thomas
+            email: thomas@acme.example
+            groups: [foundry-admins]
   # EP-007: no organisation of Azure DevOps is trusted here; a name typed in place of the identifier, and one nobody declared.
   GET /api/admin/trusted-forges:
     none:
@@ -1998,6 +2021,10 @@ operations:
         status: 200
         mediaType: application/json
         body:
+          page:
+            number: 1
+            size: 30
+            total: 0
           tokens: []
           groupsReadAt: null
           policy:
@@ -2093,6 +2120,10 @@ operations:
         status: 200
         mediaType: application/json
         body:
+          page:
+            number: 1
+            size: 30
+            total: 1
           tokens:
             - person: karim
               token:
@@ -2118,6 +2149,10 @@ operations:
         status: 200
         mediaType: application/json
         body:
+          page:
+            number: 1
+            size: 30
+            total: 1
           tokens:
             - person: karim
               token:
@@ -2749,7 +2784,7 @@ operations:
               earned: 5
               possible: 10
               percent: 50
-              status: basic
+              status: machine-readable
               limits: []
               families:
                 - {family: call, earned: 0, possible: 5}
@@ -2866,7 +2901,7 @@ operations:
               earned: 10
               possible: 15
               percent: 66
-              status: almost-ready
+              status: machine-readable
               limits: []
               families:
                 - {family: understand, earned: 10, possible: 15}
@@ -2992,6 +3027,10 @@ operations:
         status: 200
         mediaType: application/json
         body:
+          page:
+            number: 1
+            size: 30
+            total: 1
           comparisons:
             - currentVersion: 2.4.1
               proposedVersion: 3.0.0
@@ -3048,6 +3087,10 @@ operations:
         status: 200
         mediaType: application/json
         body:
+          page:
+            number: 1
+            size: 30
+            total: 0
           notices: []
   # EP-003-S07 (FR-303): the subscriptions of the teams to an API the parity host's catalogue holds, which no comparison
   # changes: no operation, and those of payments-team; subscriptions-unreadable-team, whose subscriptions file does not
@@ -3146,6 +3189,10 @@ operations:
         status: 200
         mediaType: application/json
         body:
+          page:
+            number: 1
+            size: 30
+            total: 1
           guides:
             - id: 3f9c2a71b04e8d15
               currentVersion: 2.4.1
@@ -3178,6 +3225,10 @@ operations:
         status: 200
         mediaType: application/json
         body:
+          page:
+            number: 1
+            size: 30
+            total: 1
           team: payments-team
           guides:
             - id: 9d41e07a6c2b53f8
@@ -3389,7 +3440,7 @@ operations:
             earned: 10
             possible: 15
             percent: 66
-            status: almost-ready
+            status: machine-readable
             limits: []
             families:
               - {family: understand, earned: 10, possible: 15}
@@ -3413,14 +3464,35 @@ operations:
               version: reference
               cause: contract
               agents:
-                from: {earned: 5, possible: 15, percent: 33, status: not-ready}
-                to: {earned: 10, possible: 15, percent: 66, status: almost-ready}
+                from: {earned: 5, possible: 15, percent: 33, status: human-only}
+                to: {earned: 10, possible: 15, percent: 66, status: machine-readable}
                 criteria:
                   - {criterion: described-operations, from: {earned: 5, possible: 10}, to: {earned: 10, possible: 10}}
               humans:
                 from: {earned: 15, possible: 15, percent: 100, status: exemplary}
                 to: {earned: 15, possible: 15, percent: 100, status: exemplary}
                 criteria: []
+  # Where the scoring of its last contract stands, once the parity host has scored it; and a restart, which changes nothing then.
+  GET /api/portal/apis/{name}/scoring:
+    ownerTeam:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body: {version: reference, state: done, canRestart: false}
+  POST /api/portal/apis/{name}/scoring/restart:
+    nothingFailed:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 204
   # The status of every API of the catalogue the caller reads the points of.
   GET /api/portal/scores:
     statuses:
@@ -3433,7 +3505,7 @@ operations:
         body:
           scores:
             - api: Foundry HTTP API
-              agents: {percent: 66, status: almost-ready}
+              agents: {percent: 66, status: machine-readable}
               humans: {percent: 100, status: exemplary}
               contribution: {earned: 15, possible: 40}
   # A5.2: the visibility of an API the parity host's catalogue holds, internal before any decision, and its choice refused
@@ -3556,6 +3628,10 @@ operations:
         status: 200
         mediaType: application/json
         body:
+          page:
+            number: 1
+            size: 30
+            total: 1
           ruleset: payments-team v3
           disabledRules:
             - audit.naming v1
@@ -3682,6 +3758,10 @@ operations:
         status: 200
         mediaType: application/json
         body:
+          page:
+            number: 1
+            size: 30
+            total: 0
           entries: []
           microcksReadAt: null
           stale: false

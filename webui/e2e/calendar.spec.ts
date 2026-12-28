@@ -32,6 +32,7 @@ async function openChangesOfPayments(page: Page) {
   await page.clock.setFixedTime(NOW);
   await page.goto('/#catalogue');
   await page.locator('#catalogue').getByRole('button', { name: 'acme-payments', exact: true }).click();
+  await page.getByRole('tab', { name: 'Changes', exact: true }).click();
   await expect(page.locator('#changes article.comparison h3')).toHaveText('v2.4.1 → v3.0.0');
   await expect(calendar(page).locator('h2')).toHaveText('Calendar');
 }

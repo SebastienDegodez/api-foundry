@@ -50,6 +50,20 @@ internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway, IKe
             + "ON CONFLICT (api) DO UPDATE SET version = excluded.version, document = excluded.document, contract = excluded.contract, revision = excluded.revision",
             cancellationToken, ("@name", api.Name.Value), ("@version", api.Version.Value), ("@document", written),
             ("@contract", (object?)operations.Text ?? DBNull.Value), ("@revision", WrittenOperations.RevisionOf(written, operations.Text))).ConfigureAwait(false);
+        await SqliteStateDatabase.WriteAsync(transaction, "DELETE FROM undescribed_contracts WHERE api = @name", cancellationToken, ("@name", api.Name.Value)).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>A row of a table of its own: the operations kept before, and their text, are left as they are.</summary>
+    public async Task KeepUndescribedAsync(ApiIdentity api, string text, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(api);
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await SqliteStateDatabase.WriteAsync(transaction,
+            "INSERT INTO undescribed_contracts (api, version, contract) VALUES (@name, @version, @contract) "
+            + "ON CONFLICT (api) DO UPDATE SET version = excluded.version, contract = excluded.contract",
+            cancellationToken, ("@name", api.Name.Value), ("@version", api.Version.Value), ("@contract", text)).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -72,6 +86,10 @@ internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway, IKe
     /// <summary>The text of the contract kept for this version of the API, read apart from its operations; none when none, or when they were kept before the texts were.</summary>
     public async Task<string?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         await TextAsync("SELECT contract FROM api_operations WHERE api = @name AND version = @version", api, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>The last text of this version of the API whose operations could not be described; none otherwise.</summary>
+    public async Task<string?> UndescribedOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        await TextAsync("SELECT contract FROM undescribed_contracts WHERE api = @name AND version = @version", api, cancellationToken).ConfigureAwait(false);
 
     /// <summary>The revision of each row: no document is read.</summary>
     public async Task<string> RevisionAsync(CancellationToken cancellationToken)

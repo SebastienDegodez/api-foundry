@@ -1,16 +1,47 @@
-/* The filters of the catalogue: one row of chips, as the mock-up draws them; the chip chosen in the selected colour of
-   the theme (--foundry-selected), its text in the primary colour. The radios stay focusable under their chip. */
+/* The filters of the catalogue: a row of chips for the scope, and « Filtrer et trier » at its end, which opens the others under
+   it; the chip chosen in the selected colour of the theme (--foundry-selected), its text in the primary colour. Each radio,
+   see-through, covers its chip whole: it is what a pointer, the keyboard and a screen reader reach. */
 @scope (#catalogue .filters) {
   :scope {
+    margin-block: 1.4em 1.2em;
+  }
+  .row,
+  .chips {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5em;
-    margin-bottom: 1.2em;
   }
-  fieldset,
-  .protocols,
-  .states {
+  .refine {
+    margin-left: auto;
+  }
+  .refinements {
+    display: grid;
+    gap: 0.8em;
+    margin-top: 0.8em;
+    padding: 1em 1.25em;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .refinements[hidden] {
+    display: none;
+  }
+  .name {
+    min-width: 5.5em;
+    font-size: 0.93em;
+    color: var(--muted);
+  }
+  select {
+    padding: 0.35em 0.6em;
+    font: inherit;
+    font-size: 0.93em;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  fieldset {
     display: contents;
   }
   fieldset {
@@ -51,10 +82,12 @@
   }
   .chip input {
     position: absolute;
+    inset: 0;
     opacity: 0;
-    width: 1px;
-    height: 1px;
+    width: 100%;
+    height: 100%;
     margin: 0;
+    cursor: inherit;
   }
   .chip:has(input:focus-visible),
   button.chip:focus-visible {

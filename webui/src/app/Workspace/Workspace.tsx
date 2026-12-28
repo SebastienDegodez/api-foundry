@@ -54,6 +54,9 @@ const BEYOND_THE_SPACE = new Set(['admin', 'rights', 'tokens', 'join']);
 // Every other screen, but the pages of the portal and the Overview, which leads to « Rejoindre un espace », waits for a team space.
 const NEEDS_A_SPACE = Object.fromEntries(SCREENS.filter(screen => screen !== HOME && !BEYOND_THE_SPACE.has(screen) && !portalPage(screen)).map(screen => [screen, true]));
 
+// The pages of the portal the page of an API opens in place of.
+const CATALOGUE_PAGES = new Set(['catalogue', 'changes', 'quality']);
+
 export type WorkspaceProps = {
   api: FoundryApi;
   host: string;
@@ -190,10 +193,10 @@ export const Workspace = ({ api, host, language, session, administration, space 
   // is closed. Each step shows its screen, unless that screen waits for a proposal.
   const [tour, setTour] = useState<{ id: string; index: number } | null>(null);
   const touring = tour ? tourOf(tour.id, standalone) : null;
-  // The page of an API, open in place of the catalogue or of its recent changes, has its own tour: the screen the
+  // The page of an API, open in place of the catalogue, of its recent changes or of its quality, has its own tour: the screen the
   // tutorial sees is then « api ».
   const [apiPage, setApiPage] = useState(false);
-  const shown = apiPage && (screen === 'catalogue' || screen === 'changes') ? 'api' : screen;
+  const shown = apiPage && CATALOGUE_PAGES.has(screen) ? 'api' : screen;
   const goToStep = (id: string, index: number) => {
     const chosen = tourOf(id, standalone);
     if (!chosen) {
@@ -383,6 +386,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
             labels={speech.labels}
             language={speech.language}
             teamSpace={teamSpace}
+            inMicrocks={!standalone}
             onNamed={space.askAgain}
             onMembers={named => {
               setMembersOf(named);
@@ -396,7 +400,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
           <RightsScreen api={api} labels={speech.labels} teamSpace={membersOf ?? space.chosen} onDecided={space.askAgain}
             onBack={membersOf ? () => setScreen('admin') : undefined} onRefusal={setRefusal} />
         ) : null}
-        {screen === 'catalogue' || screen === 'changes' ? (
+        {screen === 'catalogue' || screen === 'changes' || screen === 'quality' ? (
           <CatalogueWithChanges key={`${screen} ${visit} ${found?.round ?? 0}`} api={api} labels={speech.labels} onRefusal={setRefusal}
             opening={found} home={screen} teamSpace={space.chosen ? written(space.chosen) : undefined} onApiPage={setApiPage}
             onGenerate={outside ? undefined : contract => {

@@ -52,7 +52,7 @@ internal static class DeclaredExamples
     }
 
     /// <summary>The examples of a content: its own, else those of its schema; one without a value shows nothing.</summary>
-    private static List<JsonNode> Examples(IOpenApiMediaType media)
+    internal static List<JsonNode> Examples(IOpenApiMediaType media)
     {
 #pragma warning disable CS0618 // Example is deprecated in 3.1 for Examples: both are declared examples.
         List<JsonNode?> own = [media.Example, .. (media.Examples?.Values ?? []).Select(example => example?.Value)];
@@ -61,11 +61,12 @@ internal static class DeclaredExamples
         return own.OfType<JsonNode>().ToList() is { Count: > 0 } given ? given : [.. shared.OfType<JsonNode>()];
     }
 
-    private static bool Conform(List<JsonNode> examples, Func<ContractSchema> schema, JudgementBudget budget, CancellationToken cancellationToken)
+    /// <summary>Whether this schema accepts all these examples; one the validator cannot evaluate accepts none.</summary>
+    internal static bool Conform(IReadOnlyList<JsonNode> examples, Func<ContractSchema> schema, JudgementBudget budget, CancellationToken cancellationToken)
     {
         try
         {
-            return examples.TrueForAll(example =>
+            return examples.All(example =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 return budget.Accepts(schema(), AsWritten(example));
@@ -78,7 +79,7 @@ internal static class DeclaredExamples
     }
 
     /// <summary>The example with the nulls its author wrote: the parser replaces each by a text of its own.</summary>
-    private static JsonNode? AsWritten(JsonNode? example) => example switch
+    internal static JsonNode? AsWritten(JsonNode? example) => example switch
     {
         null => null,
         _ when JsonNullSentinel.IsJsonNullSentinel(example) => null,

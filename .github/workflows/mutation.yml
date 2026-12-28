@@ -10,7 +10,7 @@ name: Mutation
 # - main: no Stryker run. The report takes the results of the pull requests merged since (scripts/mutation/adopt.py), so
 #   the next pull request knows which tests cover the code as it is now.
 # - every Sunday when the code changed since the last one, or by hand: the complete run, which rebuilds the report from
-#   scratch. It alone sees a mutant that two pull requests let through together.
+#   scratch, in jobs side by side (scripts/mutation/parts.py). It alone sees a mutant that two pull requests let through together.
 # - mutation-api.yml keeps its own report in mutation-api/ on `memory`.
 # The complete scores count as detected the survivors that the API tests of mutation-api.yml killed (rescued.json in
 # mutation-api/ on `memory`, scripts/mutation/rescue.py).
@@ -20,8 +20,6 @@ on:
       - src/Foundry.Domain/**
       - src/Foundry.Application/**
       - tests/Foundry.UnitTest/**
-      - Foundry.Mutation.slnx
-      - stryker-config.json
       - Directory.Build.props
       - Directory.Packages.props
       - global.json
@@ -33,6 +31,7 @@ on:
       - scripts/mutation/adopt.py
       - scripts/mutation/useful_tests.py
       - scripts/mutation/rescue.py
+      - scripts/mutation/parts.py
       - .github/workflows/mutation.yml
   push:
     branches:
@@ -41,8 +40,6 @@ on:
       - src/Foundry.Domain/**
       - src/Foundry.Application/**
       - tests/Foundry.UnitTest/**
-      - Foundry.Mutation.slnx
-      - stryker-config.json
       - Directory.Build.props
       - Directory.Packages.props
       - global.json
@@ -54,6 +51,7 @@ on:
       - scripts/mutation/adopt.py
       - scripts/mutation/useful_tests.py
       - scripts/mutation/rescue.py
+      - scripts/mutation/parts.py
       - .github/workflows/mutation.yml
   schedule:
     - cron: '0 1 * * 0' # Sunday 01:00 UTC: complete run
@@ -73,18 +71,14 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  complete:
-    name: Stryker.NET complete run (main)
+  plan:
+    name: Any code changed since the last complete run
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    # About 10 000 mutants on 6 000 tests: hours on a hosted runner, hence weekly.
-    timeout-minutes: 350
-    env:
-      # Per-test coverage capture: each test host's heap grows until the runner (16 GB) is nearly full, and the two hosts
-      # (concurrency 2) starve it ("lost communication", "shutdown signal"). 0x14 (hexadecimal) = 20 % of the memory per .NET process.
-      DOTNET_GCHeapHardLimitPercent: '0x14'
-    permissions:
-      contents: write # pushes the report to the memory branch
+    timeout-minutes: 10
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      parts: ${{ steps.plan.outputs.parts }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -97,13 +91,33 @@ jobs:
           last="$(cat StrykerOutput/main/complete.txt 2>/dev/null || true)"
           if [ "$GITHUB_EVENT_NAME" = schedule ] && [ -n "$last" ] && git merge-base --is-ancestor "$last" HEAD \
             && git diff --quiet "$last" HEAD -- src tests/Foundry.UnitTest tests/Resources \
-              Directory.Build.props Directory.Packages.props global.json .config/dotnet-tools.json stryker-config.json; then
+              Directory.Build.props Directory.Packages.props global.json .config/dotnet-tools.json; then
             run=false
           else
             run=true
           fi
           echo "Run: $run (last complete run: ${last:-unknown})" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "parts=$(python3 scripts/mutation/parts.py matrix)" >> "$GITHUB_OUTPUT"
+
+  part:
+    name: Stryker.NET complete run (${{ matrix.job.project }}, tests ${{ matrix.job.part }})
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350 # GitHub stops a job at 6 h; when a part gets near it, raise COUNT in parts.py
+    strategy:
+      fail-fast: false
+      max-parallel: 5 # with mutation-api.yml, 15 of the 20 jobs GitHub runs at a time: the pull requests need the others
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.parts) }}
+    env:
+      # Per-test coverage capture: each test host's heap grows until the runner (16 GB) is nearly full, and the two hosts
+      # (concurrency 2) starve it ("lost communication", "shutdown signal"). 0x1E (hexadecimal) = 30 % of the memory per .NET process.
+      DOTNET_GCHeapHardLimitPercent: '0x1E'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -114,40 +128,51 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '.config/dotnet-tools.json', 'global.json') }}
           restore-keys: nuget-${{ runner.os }}-
-      - name: Complete run
-        if: steps.plan.outputs.run == 'true'
+      - name: Part run
         env:
+          PROJECT: ${{ matrix.job.project }}
+          PART: ${{ matrix.job.part }}
           THRESHOLD: 0 # report only: the gates are on the incremental runs
+        run: bash scripts/mutation/mutation.sh part "$PROJECT" "$PART" StrykerOutput/part
+      - name: Upload the report of the part
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-part-${{ matrix.job.project }}-${{ matrix.job.part }}
+          path: StrykerOutput/part/reports/mutation-report.json
+          if-no-files-found: error
+
+  complete:
+    name: Stryker.NET complete run (combined)
+    needs: part
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # pushes the report to the memory branch
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download the reports of the parts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mutation-part-*
+          path: StrykerOutput/parts
+      - name: Combine, with the survivors the API tests killed
         run: |
-          mkdir -p StrykerOutput
-          bash scripts/mutation/mutation.sh full StrykerOutput/full | tee StrykerOutput/summary.txt
-      - name: Count the survivors the API tests killed
-        if: steps.plan.outputs.run == 'true'
-        run: |
+          python3 scripts/mutation/parts.py combine --output StrykerOutput/report.json StrykerOutput/parts
+          rescued=()
           bash scripts/mutation/memory.sh load StrykerOutput/api mutation-api
-          if [ -f StrykerOutput/api/rescued.json ]; then
-            python3 scripts/mutation/summary.py --threshold 0 --rescued StrykerOutput/api/rescued.json \
-              StrykerOutput/full/reports/mutation-report.json | tee StrykerOutput/summary.txt
-          fi
+          if [ -f StrykerOutput/api/rescued.json ]; then rescued=(--rescued StrykerOutput/api/rescued.json); fi
+          python3 scripts/mutation/summary.py --threshold 0 --label "Complete (main)" "${rescued[@]}" \
+            StrykerOutput/report.json | tee StrykerOutput/summary.txt
+          { echo "## Mutation, complete run (Domain + Application)"; echo '```'; tail -n 2 StrykerOutput/summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Save to the memory branch
-        if: steps.plan.outputs.run == 'true' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main'
         run: |
           mkdir -p StrykerOutput/memory
-          gzip -c StrykerOutput/full/reports/mutation-report.json > StrykerOutput/memory/mutation-report.json.gz
+          gzip -c StrykerOutput/report.json > StrykerOutput/memory/mutation-report.json.gz
           tail -n 2 StrykerOutput/summary.txt > StrykerOutput/memory/summary.txt
           echo "$GITHUB_SHA" | tee StrykerOutput/memory/sha.txt > StrykerOutput/memory/complete.txt
           bash scripts/mutation/memory.sh save StrykerOutput/memory "$GITHUB_SHA"
-      - name: Summary
-        if: always() && steps.plan.outputs.run == 'true'
-        run: |
-          { echo "## Mutation, complete run (Domain + Application)"; echo '```'; tail -n 2 StrykerOutput/summary.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload the reports
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: mutation-complete
-          path: StrykerOutput/full/reports/
-          if-no-files-found: ignore
 
   incremental:
     name: Stryker.NET changed mutants (pull request)
@@ -189,6 +214,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          tested="$(cat StrykerOutput/main/sha.txt 2>/dev/null || true)"
+          bash .github/scripts/mutation-base.sh "$tested" # a run started again keeps an old merge
           base="$(git rev-parse HEAD^1)"
           git -c core.quotePath=false diff --name-only --no-renames "$base" HEAD > StrykerOutput/changed.txt # a rename = deleted + added; an accented path unquoted
           if grep -qE '^(src/Foundry\.(Domain|Application)/.*\.cs|tests/Foundry\.UnitTest/.*\.(cs|feature))$' StrykerOutput/changed.txt; then
@@ -196,7 +223,6 @@ jobs:
           else
             mutate=false
           fi
-          tested="$(cat StrykerOutput/main/sha.txt 2>/dev/null || true)"
           if [ -n "$tested" ] && [ -f StrykerOutput/main/mutation-report.json ] && git merge-base --is-ancestor "$tested" "$base"; then
             merge=true
             if [ "$mutate" = true ] && [ "$tested" != "$base" ]; then

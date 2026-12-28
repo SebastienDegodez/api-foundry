@@ -1,0 +1,10 @@
+asyncapi: 3.0.0
+servers:
+  production:
+    host: broker.example.com:9093
+    protocol: kafka-secure
+    security:
+      - $ref: '#/components/securitySchemes/account'
+components:
+  securitySchemes:
+    account: { type: scramSha512, description: Ask the claims team for an account. }

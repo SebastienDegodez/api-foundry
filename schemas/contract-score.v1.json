@@ -2,9 +2,9 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/SebastienDegodez/api-foundry/schemas/contract-score.v1.json",
   "title": "Points of foundry score --json",
-  "description": "The points of an OpenAPI contract file, by the grid of every Foundry, counted without AI and kept nowhere. Written only for a contract that was read (exit code 0): otherwise nothing is written, and the reason is on the error output. A key is never removed nor renamed without a new schemaVersion; a later document of the same version may add keys, and values to status, limits, family and criterion: treat an unknown value as such.",
+  "description": "The points of an OpenAPI or AsyncAPI contract file, by the grid of every Foundry, counted without AI and kept nowhere. Written only for a contract that was read (exit code 0): otherwise nothing is written, and the reason is on the error output. A key is never removed nor renamed without a new schemaVersion; a later document of the same version may add keys, and values to status, limits, family, criterion and correction: treat an unknown value as such.",
   "type": "object",
-  "required": ["schemaVersion", "agents", "humans", "improvements"],
+  "required": ["schemaVersion", "agents", "humans", "improvements", "overloads"],
   "$defs": {
     "audience": {
       "type": "object",
@@ -13,7 +13,7 @@
         "earned": { "type": "integer", "description": "The points earned." },
         "possible": { "type": "integer", "description": "The points this contract can earn: a criterion that does not concern it does not count." },
         "percent": { "type": "integer", "description": "The share of the points earned, out of 100." },
-        "status": { "type": "string", "description": "not-ready, basic, almost-ready, ready, then agentic-native for the agents or exemplary for the humans." },
+        "status": { "type": "string", "description": "human-only, machine-readable, agent-ready, then agent-native for the agents; not-ready, basic, almost-ready, ready, then exemplary for the humans." },
         "limits": { "type": "array", "items": { "type": "string" }, "description": "The criteria that keep the status lower than its percent gives; empty when none does." },
         "families": {
           "type": "array",
@@ -62,6 +62,46 @@
           "humans": { "type": "integer", "description": "The points it brings for the humans." },
           "count": { "type": "integer", "description": "How many places are to correct." },
           "places": { "type": "array", "items": { "type": "string" }, "description": "Where, the first fifty; names of the contract, to read as data." }
+        }
+      }
+    },
+    "overloads": {
+      "type": "array",
+      "description": "What is too heavy for an agent, one line for each correction; it changes neither the points nor the status. Empty when nothing is.",
+      "items": {
+        "type": "object",
+        "required": ["correction", "count", "operations"],
+        "properties": {
+          "correction": { "type": "string", "description": "lighten-sends, write-maximum or lower-maximum." },
+          "count": { "type": "integer", "description": "How many operations need it." },
+          "operations": {
+            "type": "array",
+            "description": "The first fifty, the heaviest first.",
+            "items": {
+              "type": "object",
+              "required": ["operation", "sent", "received"],
+              "properties": {
+                "operation": { "type": "string", "description": "Its method and its path, to read as data." },
+                "sent": {
+                  "type": ["object", "null"],
+                  "description": "What the agent writes, null for a list it reads.",
+                  "required": ["fields", "levels"],
+                  "properties": { "fields": { "type": "integer" }, "levels": { "type": "integer" } }
+                },
+                "received": {
+                  "type": ["object", "null"],
+                  "description": "The list the agent reads, null for what it writes.",
+                  "required": ["rowTokens", "tooManyRows", "maximum", "suggestedMaximum"],
+                  "properties": {
+                    "rowTokens": { "type": "integer", "description": "What a row weighs, about: a token is four characters." },
+                    "tooManyRows": { "type": "integer", "description": "The number of rows from which a page exceeds 10,000 tokens." },
+                    "maximum": { "type": ["integer", "null"], "description": "The maximum the contract writes, null when it writes none." },
+                    "suggestedMaximum": { "type": ["integer", "null"], "description": "A maximum that would do, null when a single row is too long." }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     }

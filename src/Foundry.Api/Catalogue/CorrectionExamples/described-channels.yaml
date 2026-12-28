@@ -1,0 +1,5 @@
+asyncapi: 3.0.0
+channels:
+  claimDeclared:
+    address: claims/declared
+    description: Every claim a customer declares, in the order they are declared.

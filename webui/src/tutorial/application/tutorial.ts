@@ -34,18 +34,17 @@ const tab = (key: string, name: string): Zone => ({ key, target: `api-tab-${name
 
 // The zones of each screen, in the order of its mock-up (PRD §19).
 const ZONES: Record<string, Zone[]> = {
-  admin: [ABOUT, { key: 'spaces', target: 'team-spaces-title' }, { key: 'claims', target: 'api-claims-title' }, { key: 'apis', target: 'api-assignments-title' }, { key: 'deletions', target: 'api-deletions-title' },
+  admin: [ABOUT, { key: 'spaces', target: 'team-spaces-title' }, { key: 'identity', target: 'identity-provider-title' }, { key: 'claims', target: 'api-claims-title' }, { key: 'apis', target: 'api-assignments-title' }, { key: 'deletions', target: 'api-deletions-title' },
     { key: 'forges', target: 'trusted-forges-title' }, { key: 'pipelines', target: 'instance-pipelines-title' },
     { key: 'tokens', target: 'instance-tokens-title' }],
   overview: [ABOUT, { key: 'proposedContracts', target: 'proposed-contracts-title' },
     { key: 'coverage', target: 'coverage-title' }, { key: 'operationsCoverage', target: 'operations-coverage-title' },
     { key: 'contractTraffic', target: 'contract-traffic-title' }, { key: 'deliveries', target: 'deliveries-title' },
     { key: 'log', target: 'log-title' }],
-  catalogue: [ABOUT, { key: 'search', target: 'search' }, { key: 'sort', target: 'catalogue-sort' },
-    { key: 'agentsIndex', target: 'catalogue-agents-index' }, { key: 'filters', target: 'catalogue-filters' },
-    { key: 'apis', target: 'catalogue-apis' }, { key: 'toValidate', target: 'claims-to-validate-title' },
-    { key: 'changes', target: 'recent-changes-title' }, { key: 'reliability', target: 'catalogue-reliability-title' }],
+  catalogue: [ABOUT, { key: 'search', target: 'search' }, { key: 'toValidate', target: 'claims-to-validate-title' },
+    { key: 'filters', target: 'catalogue-filters' }, { key: 'refine', target: 'catalogue-refine' }, { key: 'apis', target: 'catalogue-apis' }],
   changes: [ABOUT, { key: 'list', target: 'recent-changes-title' }],
+  quality: [ABOUT, { key: 'reliability', target: 'quality-reliability' }, { key: 'apis', target: 'quality-apis' }],
   agents: [ABOUT, { key: 'server', target: 'agents-server' }, { key: 'connect', target: 'agents-connect' },
     { key: 'access', target: 'agents-access' }, { key: 'also', target: 'agents-also' }, { key: 'tools', target: 'agents-tools' },
     { key: 'cli', target: 'agents-cli' }],
@@ -141,7 +140,7 @@ const JOURNEYS: Record<string, string[]> = {
 
 const NEEDS_PROPOSAL = ['review', 'preview'];
 // The pages of the portal are pages of standalone Foundry only.
-const STANDALONE_ONLY = new Set(['catalogue', 'changes', 'agents', 'cli', 'api', 'tokens']);
+const STANDALONE_ONLY = new Set(['catalogue', 'changes', 'quality', 'agents', 'cli', 'api', 'tokens']);
 // A page shown inside another screen: the page of an API opens from the catalogue.
 const HOLDERS: Record<string, string> = { api: 'catalogue' };
 // Where the person opens such a page on the screen that holds it: the cards of the APIs of the catalogue.

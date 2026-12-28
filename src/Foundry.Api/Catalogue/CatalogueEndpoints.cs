@@ -42,8 +42,8 @@ internal static class CatalogueEndpoints
         api.MapGet("/portal/catalogue", async (string? scope, string? protocol, string? state, string? sort, ReadCatalogueUseCase read, CancellationToken cancellationToken) =>
             CatalogueView.Of(await read.HandleAsync(new ReadCatalogueQuery(ScopeOf(scope), ProtocolOf(protocol), StateOf(state)) { Order = OrderOf(sort) }, cancellationToken)));
         // EP-003-S02: the « Changements » page of an API, as the last pass kept it (FR-301, NFR-03).
-        api.MapGet("/portal/apis/{name}/changes", async (string name, ReadApiChangesUseCase read, CancellationToken cancellationToken) =>
-            ApiChangesView.Of(await read.HandleAsync(new ReadApiChangesQuery(new ApiName(name)), cancellationToken)));
+        api.MapGet("/portal/apis/{name}/changes", async (string name, Paging paging, ReadApiChangesUseCase read, CancellationToken cancellationToken) =>
+            ApiChangesView.Of(await read.HandleAsync(new ReadApiChangesQuery(new ApiName(name)), cancellationToken), paging));
         // EP-003-S09: the « Changements » page of an API for an agent, the same document as the page, read once, written in
         // Markdown in the language of the request (FR-201, FR-304, NFR-05); since a version, for the tool get_changes.
         api.MapGet("/portal/apis/{name}/changes.md", async (string name, string? since, HttpRequest request, ReadApiChangesUseCase read, WriteChangesContextUseCase write, CancellationToken cancellationToken) =>
@@ -100,8 +100,8 @@ internal static class CatalogueEndpoints
         // EP-004-S02: the generator Foundry pins and the packages of its client, the same for every API (FR-411, AC-05).
         api.MapGet("/portal/client-generator", (ReadClientGeneratorUseCase read) => read.Handle(new ReadClientGeneratorQuery()));
         // EP-003-S06: the notices to the consumers kept for the team space of the caller (FR-303, Q3).
-        api.MapGet("/consumer-notices", async (HttpContext context, CallerTeamSpace caller, ReadConsumerNoticesUseCase read, CancellationToken cancellationToken) =>
-            ConsumerNoticesView.Of(await read.HandleAsync(new ReadConsumerNoticesQuery(caller.Of(context)), cancellationToken)));
+        api.MapGet("/consumer-notices", async (Paging paging, HttpContext context, CallerTeamSpace caller, ReadConsumerNoticesUseCase read, CancellationToken cancellationToken) =>
+            ConsumerNoticesView.Of(await read.HandleAsync(new ReadConsumerNoticesQuery(caller.Of(context)), cancellationToken), paging));
         return api;
     }
 

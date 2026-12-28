@@ -1,3 +1,4 @@
+using Foundry.Api.Shared;
 using Foundry.Application.Catalogue;
 
 namespace Foundry.Api.Catalogue;
@@ -10,10 +11,13 @@ namespace Foundry.Api.Catalogue;
 /// name, with nothing to compare, and its import date; the date of the last pass and whether it is stale (NFR-03). Each
 /// comparison carries the replay of its version (FR-302), <c>null</c> while none was opened.
 /// </summary>
-internal sealed record ApiChangesView(IReadOnlyList<VersionComparisonView> Comparisons, bool FirstVersion, DateTimeOffset? ImportedAt, DateTimeOffset? VerifiedAt, bool Stale)
+internal sealed record ApiChangesView(IReadOnlyList<VersionComparisonView> Comparisons, bool FirstVersion, DateTimeOffset? ImportedAt, DateTimeOffset? VerifiedAt, bool Stale, PageView Page)
 {
-    public static ApiChangesView Of(ApiChangesViewModel changes) =>
-        new([.. changes.Comparisons.Select(VersionComparisonView.Of)], changes.FirstVersion, changes.ImportedAt, changes.VerifiedAt, changes.Stale);
+    public static ApiChangesView Of(ApiChangesViewModel changes, Paging paging)
+    {
+        var (rows, page) = paging.Cut(changes.Comparisons);
+        return new([.. rows.Select(VersionComparisonView.Of)], changes.FirstVersion, changes.ImportedAt, changes.VerifiedAt, changes.Stale, page);
+    }
 }
 
 /// <summary>One comparison of the « Changements » page as JSON.</summary>

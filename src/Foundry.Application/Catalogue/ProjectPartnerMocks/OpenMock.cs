@@ -26,11 +26,11 @@ internal sealed record OpenExamples(PartnerExamples Verified, IReadOnlyList<Impo
 /// <summary>Reads what the mocks of an API are written from.</summary>
 internal static class OpenMocks
 {
-    /// <summary>This API but what these masks hide; none when no pass kept the text of the contract of this version.</summary>
+    /// <summary>This API but what these masks hide; none for an API without OpenAPI contract, or when no pass kept the text of this version.</summary>
     internal static async Task<OpenMock?> ReadAsync(IPartnerMockProjectionSources sources, CatalogueEntry entry, PartnerMasks masks, CancellationToken cancellationToken)
     {
         var api = entry.Api.Identity;
-        return await sources.ContractTextOfAsync(api, cancellationToken) is { } text && await MaskedDescriptions.ReadAsync(sources, entry, masks, cancellationToken) is { } open
+        return entry.Api.HasOpenApiContract() && await sources.ContractTextOfAsync(api, cancellationToken) is { } text && await MaskedDescriptions.ReadAsync(sources, entry, masks, cancellationToken) is { } open
             ? new OpenMock(api, text, open, new OpenExamples(PartnerExamples.VerifiedIn(entry.Examples), await sources.ExampleRequestsOfAsync(api, cancellationToken)))
             : null;
     }

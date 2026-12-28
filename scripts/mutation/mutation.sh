@@ -2,8 +2,9 @@
 # Mutation testing of Foundry.Domain and Foundry.Application against Foundry.UnitTest with Stryker.NET (Microsoft
 # Testing Platform runner), with one combined score and the share of mutants killed by a Gherkin scenario.
 #
-#   scripts/mutation/mutation.sh full [output]            one Stryker run on Foundry.Mutation.slnx (stryker-config.json at the
-#                                                root): every mutant of both projects, one report. CI runs it on main.
+#   scripts/mutation/mutation.sh part <project> <n> [output]  every mutant of Foundry.Domain or Foundry.Application, against
+#                                                part <n> of the tests (parts.py). The jobs of the complete run in
+#                                                CI, whose reports are then combined.
 #   scripts/mutation/mutation.sh since <target> [output]  only the mutants of the files changed since <target> (a pull
 #                                                request). Stryker 5.2.0 --since misreads every file as a test file in
 #                                                solution mode, so this mode runs project by project (config in
@@ -23,7 +24,7 @@
 # THRESHOLD (default 90) is the combined score under which the script fails; a run that mapped no test always fails.
 set -euo pipefail
 
-mode="${1:?usage: scripts/mutation/mutation.sh full|since <target>|api <project> [output]}"
+mode="${1:?usage: scripts/mutation/mutation.sh part <project> <n>|since <target>|api <project> [output]}"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 threshold="${THRESHOLD:-90}"
 summary="$root/scripts/mutation/summary.py"
@@ -32,13 +33,25 @@ summary="$root/scripts/mutation/summary.py"
 (cd "$root" && dotnet tool restore >/dev/null)
 echo "Stryker.NET $(cd "$root" && dotnet tool list --local | awk '$1 == "dotnet-stryker" {print $2}') (pinned)"
 
+# list_tests <file>: the tests of Foundry.UnitTest, as JSON, from its folder.
+list_tests() {
+  local file="$1"
+  dotnet build --configuration Release --verbosity quiet
+  ./bin/Release/net10.0/Foundry.UnitTest -list full/json -preEnumerateTheories > "$file"
+}
+
 case "$mode" in
-  full)
-    out="${2:-$root/StrykerOutput/full}"
+  part)
+    project="${2:?usage: scripts/mutation/mutation.sh part <project> <n> [output]}"
+    part="${3:?usage: scripts/mutation/mutation.sh part <project> <n> [output]}"
+    out="${4:-$root/StrykerOutput/part}"
     rm -rf "$out" && mkdir -p "$out" && out="$(cd "$out" && pwd)"
-    cd "$root"
-    dotnet tool run dotnet-stryker --skip-version-check --output "$out"
-    python3 "$summary" --threshold "$threshold" "$out/reports/mutation-report.json"
+    cd "$root/tests/Foundry.UnitTest"
+    list_tests "$out/tests.json"
+    python3 "$root/scripts/mutation/parts.py" config --part "$part" --tests "$out/tests.json" \
+      --config stryker-config.json --output "$out/config.json"
+    dotnet tool run dotnet-stryker --skip-version-check --config-file "$out/config.json" --project "$project.csproj" --output "$out"
+    python3 "$summary" --threshold "$threshold" --label "$project, part $part of the tests" "$out/reports/mutation-report.json"
     ;;
   api)
     project="${2:?usage: scripts/mutation/mutation.sh api <project> [output]}"
@@ -67,8 +80,7 @@ case "$mode" in
     known=()
     if [[ -n "${MAIN_REPORT:-}" && -n "${CHANGED:-}" ]]; then
       known=(--main "$MAIN_REPORT" --changed "$CHANGED")
-      dotnet build --configuration Release --verbosity quiet
-      ./bin/Release/net10.0/Foundry.UnitTest -list full/json -preEnumerateTheories > "$out/tests.json"
+      list_tests "$out/tests.json"
     fi
     reports=()
     for project in Foundry.Domain Foundry.Application; do
@@ -114,7 +126,7 @@ case "$mode" in
     python3 "$summary" --threshold "$threshold" "${changed[@]}" --label "Domain + Application, changed since $target" "${reports[@]}"
     ;;
   *)
-    echo "unknown mode: $mode (full, api or since)" >&2
+    echo "unknown mode: $mode (part, api or since)" >&2
     exit 2
     ;;
 esac

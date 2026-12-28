@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
 using Foundry.Infrastructure.Access;
+using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.Security;
 using Foundry.Infrastructure.Settings;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -20,10 +21,10 @@ namespace Foundry.Api.Security;
 /// Stand-alone authentication with OIDC (PRD H12): every API call carries a bearer token of the issuer
 /// <c>FOUNDRY_OIDC_AUTH_SERVER_URL</c> (its keys found by OIDC discovery) for the audience <c>FOUNDRY_OIDC_AUDIENCE</c>
 /// (default <c>microcks-foundry</c>); the token's <c>groups</c> claim lists the caller's team spaces, read as roles. Without
-/// an issuer, no token is valid and every API call answers 401: tests give their own identities. The web page signs in
-/// itself (Authorization Code with PKCE) and sends the bearer token, unless <c>FOUNDRY_BFF_CLIENT_ID</c> turns on the
-/// server-side sign-in and its session cookie (<see cref="BrowserSession"/>), or <c>FOUNDRY_BFF_PROVIDER=github</c> the
-/// sign-in with GitHub (<see cref="GitHubSignIn"/>); bearer tokens stay accepted beside it, except from a browser,
+/// an issuer, no token is valid and every API call answers 401: tests give their own identities. The web page
+/// holds no token: <c>FOUNDRY_BFF_CLIENT_ID</c> turns on the server-side sign-in and its session cookie
+/// (<see cref="BrowserSession"/>), or <c>FOUNDRY_BFF_PROVIDER=github</c> the sign-in with GitHub
+/// (<see cref="GitHubSignIn"/>); bearer tokens stay accepted beside it, except from a browser,
 /// which uses its session, unless it calls from an origin of <c>FOUNDRY_HOST_ORIGINS</c> (Microcks embedding the element).
 /// A personal token (A6.1) is accepted beside them, by its own scheme (<see cref="PersonalTokenHandler"/>), on the routes of
 /// <see cref="PersonalTokenRoutes"/> alone.
@@ -76,11 +77,14 @@ internal static partial class FoundrySecurity
         services.AddSingleton<PartnerProviders>();
         services.AddPortalAddressLimit();
         services.AddSingleton<IConfigureOptions<JwtBearerOptions>, PartnerBearerOptions>();
+        // Read whatever the sign-in, so that a mistake in the setting stops the start.
+        var readAsThePerson = MicrocksPersonSettings.Of(configuration);
         if (session is not null)
         {
             authentication.AddBrowserSession(issuer!, session);
             services.AddSingleton(session);
             services.AddSingleton<IConfigureOptions<OpenIdConnectOptions>, PartnerSignInOptions>();
+            AddMicrocksReadAsThePerson(services, readAsThePerson);
         }
 
         if (github is not null)
@@ -116,6 +120,9 @@ internal static partial class FoundrySecurity
             provider => provider.GetRequiredService<IHttpContextAccessor>().HttpContext?.User ?? new ClaimsPrincipal(),
             provider => provider.GetRequiredService<PartnerProviders>().Known,
             provider => RightsOf(provider.GetRequiredService<IHttpContextAccessor>().HttpContext));
+        services.AddReceivedIdentity(
+            provider => provider.GetRequiredService<IHttpContextAccessor>().HttpContext?.User ?? new ClaimsPrincipal(),
+            github is null ? null : (github.Web, github.Organizations));
         services.AddFormerTeamSpaces(configuration,
             provider => provider.GetRequiredService<IHttpContextAccessor>().HttpContext?.User ?? new ClaimsPrincipal(),
             provider => provider.GetRequiredService<PartnerProviders>().Known,
@@ -130,6 +137,18 @@ internal static partial class FoundrySecurity
         services.AddCors(cors => cors.AddPolicy(HostOrigins, policy => policy
             .WithOrigins(origins).AllowAnyMethod().AllowAnyHeader().WithExposedHeaders("Content-Disposition")));
         return services;
+    }
+
+    /// <summary>What a person reads of Microcks is read with their own token, when the instance is set so (<see cref="MicrocksPersonSettings"/>).</summary>
+    private static void AddMicrocksReadAsThePerson(IServiceCollection services, MicrocksPersonSettings? settings)
+    {
+        if (settings is not null)
+        {
+            services.AddSingleton(settings);
+            services.AddSingleton<MicrocksPersonToken>();
+            services.AddMicrocksReadAsThePerson((provider, cancellation) =>
+                provider.GetRequiredService<MicrocksPersonToken>().OfAsync(provider.GetRequiredService<IHttpContextAccessor>().HttpContext, cancellation));
+        }
     }
 
     public static WebApplication UseFoundrySecurity(this WebApplication app)

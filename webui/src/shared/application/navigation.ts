@@ -19,14 +19,14 @@ export const GROUPS: { key: string; screens: string[] }[] = [
 // The pages of the portal (EP-001-S17): under its own top bar, without the sidebar of the tooling screens. The page of an
 // API or of one of its operations opens inside the catalogue, under its entry. « Pour les agents » (EP-002-S03) shows how
 // to connect an agent to API Foundry MCP.
-export const PORTAL_PAGES = ['catalogue', 'changes', 'agents'];
+export const PORTAL_PAGES = ['catalogue', 'changes', 'quality', 'agents'];
 
 // The pages of the portal another one leads to, under its entry: « La CLI de vos API » (FR-501) opens from « Pour les agents ».
 const PORTAL_INNER_PAGES: Record<string, string> = { cli: 'agents' };
 
-// The recent changes, the page for agents and the one of the command line are pages of the portal only: no entry of the
+// The recent changes, the quality of the APIs, the page for agents and the one of the command line are pages of the portal only: no entry of the
 // tooling navigation.
-export const SCREENS = [HOME, ...GROUPS.flatMap(group => group.screens), 'changes', 'agents', 'cli'];
+export const SCREENS = [HOME, ...GROUPS.flatMap(group => group.screens), 'changes', 'quality', 'agents', 'cli'];
 
 // The screen a link opens standalone: « #generate » opens Generate; any
 // other link, or one to the Review, which needs a proposal, opens the Overview.
@@ -146,7 +146,7 @@ function trafficState(traffic: { apis?: { calls: number }[] } | null | undefined
 }
 
 // The screens the React front shows so far; the others come with their own issues.
-export const AVAILABLE_SCREENS = [HOME, 'catalogue', 'changes', 'agents', 'cli', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin', 'rights', 'tokens', 'join'];
+export const AVAILABLE_SCREENS = [HOME, 'catalogue', 'changes', 'quality', 'agents', 'cli', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin', 'rights', 'tokens', 'join'];
 
 // The screen the page opens on: standalone, the one its link names (« #generate ») when it is built; inside Microcks,
 // the Overview. The Review has no link of its own: it needs a proposal (« ?proposal=<id> », or one Generate created).

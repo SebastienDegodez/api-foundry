@@ -35,7 +35,7 @@ const labels = {
   'ui.tutorial.page.catalogue': 'Tour of the Catalogue', 'ui.tutorial.page.api': 'Tour of the page of an API', 'ui.tutorial.journey.portal.title': 'Discover an API',
   'ui.tutorial.inside.api': 'Open an API of the catalogue', 'ui.tutorial.step.catalogue.about.title': 'The catalogue',
   'ui.search.result.operation': '{0} · {1}', 'ui.search.kind.operation': 'Operation',
-  'ui.nav.portal': 'Portal', 'ui.tab.catalogue': 'Catalogue', 'ui.tab.changes': 'Changes', 'ui.tab.agents': 'For agents', 'ui.agents.title': 'Connect an AI agent', 'ui.catalogue.title': 'API catalogue',
+  'ui.nav.portal': 'Portal', 'ui.tab.catalogue': 'Catalogue', 'ui.tab.changes': 'Changes', 'ui.tab.quality': 'Quality', 'ui.quality.title': 'Quality of the APIs', 'ui.tab.agents': 'For agents', 'ui.agents.title': 'Connect an AI agent', 'ui.catalogue.title': 'API catalogue',
   'ui.catalogue.recent.title': 'Recent changes', 'ui.catalogue.recent.line': '{0} {1} → {2} · {3} breaking · {4}'
 };
 const order = { name: 'Order API', version: '1.3', owners: ['payments-team'], common: false, mine: true, changeable: true, labels: [] };
@@ -69,6 +69,7 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (url.endsWith('/api/admin/deleted-apis')) return { status: 200, body: { apis: [], deleted: [], decisions: [] } };
   if (url.endsWith('/api/admin/api-claim-validation')) return { status: 200, body: { active: true, decisions: [] } };
   if (url.endsWith('/api/admin/api-claims') || url.endsWith('/api/api-claims')) return { status: 200, body: { claims: [] } };
+  if (url.endsWith('/api/admin/identity-provider')) return { status: 200, body: { provider: { kind: 'oidc', address: 'https://id.acme.example', organisations: [] }, person: { id: '7c1e', name: 'Nadia', email: null, groups: ['foundry-admins'] } } };
   if (url.endsWith('/api/admin/trusted-forges')) return { status: 200, body: { forges: [], decisions: [] } };
   if (url.endsWith('/api/partner/apis/acme-payments')) {
     return { status: 200, body: { name: 'acme-payments', version: '2.3.0', verifiedAt: '2026-12-10T09:00:00Z', description: null, operations: [{ operation: 'refunds.create', key: 'POST /refunds', group: null }] } };
@@ -464,8 +465,8 @@ describe('App', () => {
       const bar = container.querySelector('header.top-bar') as HTMLElement;
       expect(bar.querySelector('h1.brand.logo svg[aria-label="API Foundry"]')).not.toBeNull();
       expect(bar.querySelector('.portal-name')?.textContent).toBe('Portal');
-      expect(portal().map(entry => entry.textContent)).toEqual(['Catalogue', 'Changes', 'For agents']);
-      expect(currentEntries()).toEqual(['page', null, null]);
+      expect(portal().map(entry => entry.textContent)).toEqual(['Catalogue', 'Changes', 'Quality', 'For agents']);
+      expect(currentEntries()).toEqual(['page', null, null, null]);
       expect(within(bar).getByRole('search')).not.toBeNull();
       expect(bar.querySelector('.search kbd')?.textContent).toBe('/');
       expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
@@ -479,12 +480,12 @@ describe('App', () => {
       window.history.replaceState(null, '', '/#catalogue');
       const { container } = await mount();
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Portal' })).getByRole('button', { name: 'Changes' }));
-      expect(currentEntries()).toEqual([null, 'page', null]);
+      expect(currentEntries()).toEqual([null, 'page', null, null]);
       expect(container.querySelector('#catalogue')).toBeNull();
       await waitFor(() => expect(container.querySelector('#recent-changes-page #recent-changes li button')?.textContent)
         .toBe('acme-payments v2.4.1 → v3.0.0 · 1 breaking · 2026-12-09'));
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Portal' })).getByRole('button', { name: 'Catalogue' }));
-      expect(currentEntries()).toEqual(['page', null, null]);
+      expect(currentEntries()).toEqual(['page', null, null, null]);
       await waitFor(() => expect(container.querySelector('#catalogue')).not.toBeNull());
     });
 
@@ -495,7 +496,7 @@ describe('App', () => {
       fireEvent.change(field, { target: { value: 'refund' } });
       fireEvent.click(await screen.findByRole('option', { name: /refunds\.get/ }));
       await waitFor(() => expect(container.querySelector('#operations')).not.toBeNull());
-      expect(currentEntries()).toEqual(['page', null, null]);
+      expect(currentEntries()).toEqual(['page', null, null, null]);
       expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Portal' })).getByRole('button', { name: 'Catalogue' }));
       await waitFor(() => expect(container.querySelector('#catalogue')).not.toBeNull());
@@ -550,7 +551,7 @@ describe('App', () => {
       const { container } = await mount();
       fireEvent.click(tab('Catalogue'));
       expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
-      expect(currentEntries()).toEqual(['page', null, null]);
+      expect(currentEntries()).toEqual(['page', null, null, null]);
       fireEvent.click(container.querySelector('.brand .home') as HTMLElement);
       expect(tab('Overview').getAttribute('aria-current')).toBe('page');
       expect(container.querySelector('#space')?.textContent).toBe('acme-payments');
@@ -561,7 +562,7 @@ describe('App', () => {
       window.history.replaceState(null, '', '/#catalogue');
       await mount();
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Portal' })).getByRole('button', { name: 'For agents' }));
-      expect(currentEntries()).toEqual([null, null, 'page']);
+      expect(currentEntries()).toEqual([null, null, null, 'page']);
       expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
       const agents = screen.getByRole('region', { name: 'Connect an AI agent' });
       expect(within(agents).getByRole('heading', { level: 2, name: 'Connect an AI agent' })).toBeTruthy();
@@ -571,14 +572,23 @@ describe('App', () => {
     it('open « Changes » from its link', async () => {
       window.history.replaceState(null, '', '/#changes');
       const { container } = await mount();
-      expect(currentEntries()).toEqual([null, 'page', null]);
+      expect(currentEntries()).toEqual([null, 'page', null, null]);
       await waitFor(() => expect(container.querySelector('#recent-changes-page')).not.toBeNull());
+    });
+
+    it('open « Quality » from the bar: the APIs side by side, under the top bar of the portal', async () => {
+      window.history.replaceState(null, '', '/#catalogue');
+      await mount();
+      fireEvent.click(within(screen.getByRole('navigation', { name: 'Portal' })).getByRole('button', { name: 'Quality' }));
+      expect(currentEntries()).toEqual([null, null, 'page', null]);
+      expect(screen.getByRole('region', { name: 'Quality of the APIs' })).toBeTruthy();
+      expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
     });
 
     it('open the « Changes » tab of the API a changelog links to', async () => {
       window.history.replaceState(null, '', '/#changes/acme%20payments');
       await mount();
-      expect(currentEntries()).toEqual(['page', null, null]);
+      expect(currentEntries()).toEqual(['page', null, null, null]);
       const changes = await screen.findByRole('tab', { name: /changes/i });
       expect(changes.getAttribute('aria-selected')).toBe('true');
       expect(screen.getAllByRole('heading', { level: 2, name: /acme payments/ }).length).toBeGreaterThan(0);
@@ -740,6 +750,8 @@ describe('App', () => {
       const urls = asked.map(call => call.url);
       expect(urls.some(url => url.endsWith('/api/admin/ai-providers'))).toBe(true);
       expect(urls.some(url => /\/api\/(audits|proposals\/open|traffic\/divergences)$/.test(url))).toBe(false);
+      const identity = within(await screen.findByRole('region', { name: 'ui.admin.identity.title' }));
+      expect(identity.queryByText('ui.admin.identity.microcks') !== null).toBe(host === 'microcks');
       cleanup();
     }
   });

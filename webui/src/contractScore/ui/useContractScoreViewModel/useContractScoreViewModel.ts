@@ -2,12 +2,13 @@
 // for the humans side by side, the version scored and when, why they moved, family by family, and, for its owner team only, what
 // to correct first. Nothing is shown until Foundry answers, nor for an API without points, nor when the reading fails: the rest
 // of the tab stays shown. An answer is dropped once the screen shows another API or is closed.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ContractScore, ReadinessStatus, ScoreGrace } from '../../../shared/kernel/foundry';
 import { labelOf, type Labels } from '../../../shared/kernel/labels';
 import { dayAndTime } from '../../../shared/kernel/written';
 import { AUDIENCES, byAudience, correctionsOf, criterionFamilies, readContractScore, type Audience, type ByAudience, type Correction, type CriterionLine, type Points } from '../../application/contractScore';
 import { moveLines, type MoveLine, type MoveSide } from '../../application/scoreMoves';
+import { overloadLines, type OverloadLine } from '../../application/overloads';
 import type { ContractScoreGateway } from '../../application/ContractScoreGateway';
 
 export type ContractScoreViewModelInput = {
@@ -43,10 +44,14 @@ export type CriterionDetail = {
   stateText: string;
   points: AudiencePoints[];
   why: string;
+  proof: CriterionProof;
   correction: CorrectionDetail | null;
   open: boolean;
   toggle: (open: boolean) => void;
 };
+
+// « Mesuré par une étude », and the page of the documentation that cites it; no source for a criterion that rests on a usage.
+export type CriterionProof = { text: string; source: { address: string; text: string; newWindow: string } | null };
 
 // What to do: « Ajouter 8 exemples conformes », the points that brings to each audience, whether a status waits for it, where
 // (« et 3 de plus ») and the screen that helps.
@@ -86,6 +91,8 @@ export type ContractScoreViewModel = {
     scored: string;
     // The correction that brings the most, whose criterion opens in its family; none for who only reads the totals, nor without a point left.
     first: { criterion: string; text: string; gains: AudiencePoints[]; unlocks: string | null; show: () => void } | null;
+    // What is too heavy for an agent, a line for each correction; none for who only reads the totals, nor when nothing is.
+    overloads: OverloadLine[] | null;
     // Why the points moved, the most recent first; none while they never did. The first ones are shown, the others under
     // « Voir les 2 autres changements ».
     moves: { first: NamedMove[]; others: { text: string; lines: NamedMove[] } | null } | null;
@@ -94,6 +101,8 @@ export type ContractScoreViewModel = {
     // Whether what to correct stays with the owner team, for who does not read it.
     withheld: boolean;
   } | null;
+  // Reads the points again, what is open left open.
+  reread: () => void;
 };
 
 export type NamedMove = Omit<MoveLine, 'sides'> & { sides: (MoveSide & NamedAudience)[] };
@@ -114,19 +123,22 @@ export function useContractScoreViewModel({ api, name, labels, onGenerate, onAud
   // One family and one criterion are open at a time, so that the page stays short; none at first.
   const [opened, setOpened] = useState<Opened>(CLOSED);
 
+  // The last reading asked: another one, another API or the end of the page drops the answers before.
+  const asked = useRef(0);
+
+  const reread = useCallback(() => {
+    const mine = ++asked.current;
+    readContractScore(api, name).then(answer => mine === asked.current && setRead(answer), () => undefined);
+  }, [api, name]);
+
   useEffect(() => {
-    let open = true;
     setRead(null);
     setOpened(CLOSED);
-    readContractScore(api, name).then(answer => {
-      if (open) {
-        setRead(answer);
-      }
-    }, () => undefined);
+    reread();
     return () => {
-      open = false;
+      asked.current++;
     };
-  }, [api, name]);
+  }, [reread]);
 
   const named = useCallback((audience: Audience): NamedAudience => ({ audience, name: label(`ui.score.criterion.${audience}`) }), [label]);
   const nameOf = (status: ReadinessStatus) => label(`ui.score.status.${status}`);
@@ -188,6 +200,14 @@ export function useContractScoreViewModel({ api, name, labels, onGenerate, onAud
     const own = points[audience];
     return own ? [{ ...named(audience), points: label('ui.score.points', own.earned, own.possible), width: `${Math.round((100 * own.earned) / own.possible)}%` }] : [];
   });
+  // The labels hold a source for each criterion but those a usage alone supports: a key without label comes back as it is.
+  const proofOf = (criterion: string): CriterionProof => {
+    const source = label(`ui.score.source.${criterion}`);
+    return {
+      text: label(`ui.score.proof.${criterion}`),
+      source: source === `ui.score.source.${criterion}` ? null : { address: source, text: label('ui.score.source'), newWindow: label('ui.score.source.newWindow') }
+    };
+  };
   const criterionOf = (version: string) => ({ criterion, state, points, correction }: CriterionLine): CriterionDetail => ({
     criterion,
     name: label(`ui.score.criterion.${criterion}`),
@@ -195,6 +215,7 @@ export function useContractScoreViewModel({ api, name, labels, onGenerate, onAud
     stateText: label(`ui.score.state.${state}`),
     points: barsOf(points),
     why: label(`ui.score.why.${criterion}`),
+    proof: proofOf(criterion),
     correction: correction && correctionOf(version, correction),
     open: opened.criterion === criterion,
     toggle: open => setOpened(current => (open ? { ...current, criterion } : { ...current, criterion: current.criterion === criterion ? null : current.criterion }))
@@ -233,10 +254,12 @@ export function useContractScoreViewModel({ api, name, labels, onGenerate, onAud
   };
   return {
     label,
+    reread,
     score: read && {
       standings: AUDIENCES.map(standingOf(read)),
       reasons: reasonsOf(read),
       scored: label('ui.score.scored', read.version, ...(dayAndTime(read.scoredAt) ?? [])),
+      overloads: read.overloads?.length ? overloadLines(label, read.overloads) : null,
       moves: movesOf(moveLines(label, read.moves ?? [])),
       ...detailOf(read),
       withheld: read.improvements === null

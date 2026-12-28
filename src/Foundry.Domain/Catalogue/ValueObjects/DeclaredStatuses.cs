@@ -23,6 +23,18 @@ public sealed record DeclaredStatuses(ValueList<string> Written)
         return status < FirstError ? CallOutcome.Success : CallOutcome.DeclaredError;
     }
 
+    /// <summary>The statuses of a success; <c>default</c> when the contract declares no other than those of an error.</summary>
+    public ValueList<string> OfSuccess()
+    {
+        ValueList<string> successes = [.. Written.Where(written => !TellsAnError(written))];
+        return successes.Count > 0 ? successes : [.. Written.Where(written => written == Default)];
+    }
+
+    /// <summary>The statuses of an error: <c>4XX</c>, <c>5XX</c>, any of their codes, and <c>default</c>.</summary>
+    public ValueList<string> OfErrors() => [.. Written.Where(TellsAnError)];
+
+    private static bool TellsAnError(string written) => written is Default or ['4' or '5', ..];
+
     private bool Declares(string status) =>
         Written.Any(written => written == status || written == Default || string.Equals(written, status[..1] + Range, StringComparison.OrdinalIgnoreCase));
 }

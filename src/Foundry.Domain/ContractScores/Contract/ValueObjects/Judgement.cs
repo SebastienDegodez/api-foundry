@@ -11,6 +11,10 @@ public sealed record Judgement(Share Share, IReadOnlyList<ContractPlace> Unmet)
         return new Judgement(new Share(subjects.Count - unmet.Count, subjects.Count), unmet);
     }
 
+    /// <summary>The same for subjects every contract must hold: without any, the contract itself lacks them.</summary>
+    internal static Judgement OfDeclared<T>(IReadOnlyCollection<T> subjects, Func<T, bool> meets)
+        where T : IPlaced => subjects.Count == 0 ? Once(false) : Of(subjects, meets);
+
     /// <summary>One subject, the contract itself, that meets the criterion or not: its place says nothing more.</summary>
     internal static Judgement Once(bool met) => new(new Share(met ? 1 : 0, 1), []);
 

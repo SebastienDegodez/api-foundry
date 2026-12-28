@@ -56,7 +56,7 @@ public sealed class OpenApiContractReadingsTest
     [Fact]
     public void A_shared_field_counts_once_and_a_schema_of_itself_ends()
     {
-        var fields = Read(Shared).Declared.Use.Exchanges.Fields.All;
+        var fields = Read(Shared).Calls().Use.Exchanges.Fields.All;
 
         Assert.Equal(9, fields.Count);
         Assert.Equal(2, fields.Count(field => field.Wording.Described));
@@ -71,9 +71,9 @@ public sealed class OpenApiContractReadingsTest
     {
         var read = Read(Shared);
 
-        Assert.Equal(3, read.Declared.Use.Exchanges.Contents.All.Count);
-        Assert.Equal(["Read an item", "Change an item"], read.Declared.Wording.Operations.All.Select(operation => operation.Words.Text.Shown()));
-        Assert.Null(read.Declared.Wording.Presentation.Purpose);
+        Assert.Equal(3, read.Calls().Use.Exchanges.Contents.All.Count);
+        Assert.Equal(["Read an item", "Change an item"], read.Calls().Wording.Operations.All.Select(operation => operation.Words.Text.Shown()));
+        Assert.Null(read.Calls().Wording.Presentation.Purpose);
     }
 
     [Theory]
@@ -112,7 +112,7 @@ public sealed class OpenApiContractReadingsTest
                     '200': { description: Items, content: { {{content}} } }
             """);
 
-        Assert.Equal([example], read.Declared.Use.Exchanges.Contents.All.Select(content => content.HasConformingExample));
+        Assert.Equal([example], read.Calls().Use.Exchanges.Contents.All.Select(content => content.HasConformingExample));
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public sealed class OpenApiContractReadingsTest
                 Item: { type: object, required: [id, at, name], properties: { id: { $ref: '#/components/schemas/Id' }, at: { type: string, readOnly: true }, name: { type: string } } }
             """);
 
-        Assert.Equal([true, false], read.Declared.Use.Exchanges.Contents.All.Select(content => content.HasConformingExample));
+        Assert.Equal([true, false], read.Calls().Use.Exchanges.Contents.All.Select(content => content.HasConformingExample));
     }
 
     // Each of these is a contract the catalogue keeps: none may stop the pass.
@@ -151,8 +151,8 @@ public sealed class OpenApiContractReadingsTest
             components: { parameters: { Empty: }, responses: { Empty: }, requestBodies: { Empty: }, schemas: { Empty: } }
             """);
 
-        Assert.Equal([false], read.Declared.Use.Exchanges.Contents.All.Select(content => content.HasConformingExample));
-        Assert.False(Assert.Single(read.Declared.Use.Exchanges.Fields.All).Wording.Described);
+        Assert.Equal([false], read.Calls().Use.Exchanges.Contents.All.Select(content => content.HasConformingExample));
+        Assert.False(Assert.Single(read.Calls().Use.Exchanges.Fields.All).Wording.Described);
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public sealed class OpenApiContractReadingsTest
                 Again: { $ref: '#/components/responses/Opaque' }
               schemas:
                 Size: { type: integer, description: How many }
-            """).Declared.Use.Exchanges.Fields;
+            """).Calls().Use.Exchanges.Fields;
 
         Assert.Equal([true, false], fields.All.Select(field => field.Wording.Described).OrderDescending());
         Assert.Single(fields.HiddenContents);
@@ -193,7 +193,7 @@ public sealed class OpenApiContractReadingsTest
     [InlineData("{ type: [integer, number] }", "number")]
     [InlineData("{ type: [integer, 'null'] }", "integer")]
     [InlineData("{ type: [integer, string] }", null)]
-    public void The_type_of_a_field_is_the_one_it_gives(string schema, string? type) => Assert.Equal(type, FieldOf(schema).Schema.Keywords.Type);
+    public void The_type_of_a_field_is_the_one_it_gives(string schema, string? type) => Assert.Equal(type, FieldOf(schema).Schema.Keywords.Type.Name);
 
     [Fact]
     public void The_fields_of_the_definitions_of_a_schema_are_read() =>
@@ -220,7 +220,7 @@ public sealed class OpenApiContractReadingsTest
         var read = Read(contract);
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 
-        Assert.Equal(400, read.Declared.Use.Exchanges.Contents.All.Count(content => content.HasConformingExample));
+        Assert.Equal(400, read.Calls().Use.Exchanges.Contents.All.Count(content => content.HasConformingExample));
         Assert.True(allocated < 1_000_000_000, $"{allocated:N0} bytes allocated");
     }
 
@@ -241,14 +241,14 @@ public sealed class OpenApiContractReadingsTest
 
     [Fact]
     public void A_contract_without_anything_is_read() =>
-        Assert.Empty(Read("openapi: 3.1.0\ninfo: { title: A, version: '1' }").Declared.Wording.Operations.All);
+        Assert.Empty(Read("openapi: 3.1.0\ninfo: { title: A, version: '1' }").Calls().Wording.Operations.All);
 
     /// <summary>The field declared with this schema.</summary>
     private static ContractField FieldOf(string schema) => Assert.Single(Declaring(schema));
 
     /// <summary>The fields of a contract that declares one, with this schema.</summary>
     private static IReadOnlyList<ContractField> Declaring(string schema) =>
-        Read("openapi: 3.1.0\ninfo: { title: A, version: '1' }\npaths: {}\ncomponents: { schemas: { Item: { type: object, properties: { a: " + schema + " } } } }").Declared.Use.Exchanges.Fields.All;
+        Read("openapi: 3.1.0\ninfo: { title: A, version: '1' }\npaths: {}\ncomponents: { schemas: { Item: { type: object, properties: { a: " + schema + " } } } }").Calls().Use.Exchanges.Fields.All;
 
     private static ContractToScore Read(string text) => Assert.IsType<ContractToScore>(new OpenApiContractReadings(new ContractExpectationsReads(ContractAuditsModule.Outlines())).Read(text, TestContext.Current.CancellationToken));
 }

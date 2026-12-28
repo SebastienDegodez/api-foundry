@@ -1,6 +1,6 @@
 namespace Foundry.Application.ContractAudits.Published;
 
-/// <summary>Why a contract cannot be read for an audit.</summary>
+/// <summary>Why a contract cannot be read: for an audit, or, when it is of no sort Foundry scores, for its points.</summary>
 public enum ContractNotReadableReason
 {
     NotOpenApi,
@@ -8,6 +8,7 @@ public enum ContractNotReadableReason
     Aliases,
     DuplicateKey,
     LongKeys,
+    NeitherOpenApiNorAsyncApi,
 }
 
 /// <summary>The reason codes as the log and the entry points spell them (<c>NOT_OPENAPI</c>).</summary>
@@ -20,6 +21,7 @@ public static class ContractNotReadableReasons
         ContractNotReadableReason.Aliases => "ALIASES",
         ContractNotReadableReason.DuplicateKey => "DUPLICATE_KEY",
         ContractNotReadableReason.LongKeys => "LONG_KEYS",
+        ContractNotReadableReason.NeitherOpenApiNorAsyncApi => "NEITHER_OPENAPI_NOR_ASYNCAPI",
         _ => throw new ArgumentOutOfRangeException(nameof(reason)),
     };
 }

@@ -1,0 +1,9 @@
+asyncapi: 3.0.0
+channels:
+  claimDeclared:
+    address: claims/declared
+operations:
+  announceClaim:
+    action: send
+    summary: Announce a claim, so that an expert is chosen.
+    channel: { $ref: '#/channels/claimDeclared' }

@@ -73,4 +73,7 @@ internal static class PostgresLockKinds
 
     /// <summary>The journal of the archived team spaces of the instance, read before a decision is appended to it (<c>space_archive_decisions</c>); the decision holds <see cref="ApiAssignments"/> too, always first.</summary>
     internal const int SpaceArchives = 23;
+
+    /// <summary>The pass that does the scorings of the contracts, held for the whole pass by one replica (<c>scoring_tasks</c>).</summary>
+    internal const int Scorings = 24;
 }
