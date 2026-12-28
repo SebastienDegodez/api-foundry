@@ -2,6 +2,7 @@ using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Proposal;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.DeliveryPreview;
 
 namespace Foundry.UnitTest.ContractFromTraffic;
@@ -62,7 +63,7 @@ public sealed class TrafficContractDownloadTests
     private ValueTask<TrafficContractFile> Download() => Download("orders-svc");
 
     private ValueTask<TrafficContractFile> Download(string flow) =>
-        new DownloadTrafficContractUseCase(proposedContracts, checks, new TrafficDesign(new OrdersTraffic()).Consolidate)
+        new DownloadTrafficContractUseCase(proposedContracts, checks, new TrafficDesign(new OrdersTraffic()).Consolidate, Contributor.OfTheTeam)
             .DownloadAsync(new DownloadTrafficContractQuery(OrdersTeam, flow, Digest), TestContext.Current.CancellationToken);
 
     /// <summary>The contract a preview of that flow proposed, its document as it is, whatever the checks would have said.</summary>

@@ -87,7 +87,7 @@ public sealed class AutomaticMergeSteps
             new MergeSourcesReader(rules, gate, reads, owners, unowned, maximumAge), new DecisionJournals(mergeJournal, clock, retryLog), locks);
         cancel = new CancelAutomaticAcceptanceUseCase(proposals.ToChange(), proposals,
             new DecisionJournals(journal, clock, new NoAutomaticMergeLog()), filter, locks);
-        withdrawals = new RetrieveWithdrawalUseCase(proposals);
+        withdrawals = new RetrieveWithdrawalUseCase(proposals, Contributor.OfTheTeam);
         var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals,
             new DecisionJournals(journal, clock, new NoAutomaticMergeLog()), gate, rules);
         submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.HandleAsync, ISubmissionLog.Silent, Contributor.OfTheTeam);
@@ -372,7 +372,7 @@ public sealed class AutomaticMergeSteps
             [.. proposed.Select(example => new ReviewItemDraft(Operation, example.Key, "nominal", null, [.. example.Value], []))]), TestContext.Current.CancellationToken);
 
     private async Task<AutomaticMergeReviewViewModel> Review() =>
-        await new RetrieveAutomaticMergeUseCase(proposals, merges, rules).HandleAsync(new RetrieveAutomaticMergeQuery(Proposal, team!), TestContext.Current.CancellationToken);
+        await new RetrieveAutomaticMergeUseCase(proposals, merges, rules, Contributor.OfTheTeam).HandleAsync(new RetrieveAutomaticMergeQuery(Proposal, team!), TestContext.Current.CancellationToken);
 
     private List<ProposalItemDecided> Entries(TeamSpaceId teamSpace, string example) =>
         [.. journal.Decisions(teamSpace).Where(decided => decided.Item.Key == Key(example))];

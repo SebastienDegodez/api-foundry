@@ -29,7 +29,7 @@ public sealed class PipelineQueriesTests
     {
         await SubmitAndReject();
 
-        var report = await new ReportOperationCoverageUseCase(proposals)
+        var report = await new ReportOperationCoverageUseCase(proposals, Contributor.OfTheTeam)
             .HandleAsync(new ReportOperationCoverageQuery(Pipeline, Payments, new ValueList<OperationKey>(new[] { Cancel, List, Create, Delete })), TestContext.Current.CancellationToken);
 
         Assert.Equal(

@@ -50,7 +50,7 @@ public sealed class TrafficDeduplicationSteps
             new DisplayNameApiExamplesWriter(),
             new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())),
             new SeededDrawSource(), Contributor.OfTheTeam);
-        retrieveProposal = new RetrieveProposalUseCase(proposals);
+        retrieveProposal = new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam);
     }
 
     [Given(@"^API Pastry 2\.0, commune, dont « GET /pastry/\{name\} » répond 200 une pâtisserie de taille S, M ou L, ou 404, et « POST /order » crée une commande, 201 ou 400$")]

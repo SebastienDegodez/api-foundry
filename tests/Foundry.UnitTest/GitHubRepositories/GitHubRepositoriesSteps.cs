@@ -150,7 +150,7 @@ public sealed class GitHubRepositoriesSteps
 
     [Then("^la proposition n'est pas validée$")]
     public async Task TheProposalIsNotApproved() =>
-        Assert.False((await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Proposal, Payments), TestContext.Current.CancellationToken)).Approved);
+        Assert.False((await new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new RetrieveProposalQuery(Proposal, Payments), TestContext.Current.CancellationToken)).Approved);
 
     [Then(@"^Foundry affiche les (\d+) opérations d'Order API 1.3 lues dans le dépôt$")]
     public void FoundryShowsTheOperations(int count)
@@ -166,7 +166,7 @@ public sealed class GitHubRepositoriesSteps
     public async Task TheGenerationStartsFromTheContractRead()
     {
         await generateExamples.HandleAsync(new GenerateExamplesQuery(Proposal.Value, Payments, read!), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
-        var review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Proposal, Payments), TestContext.Current.CancellationToken);
+        var review = await new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new RetrieveProposalQuery(Proposal, Payments), TestContext.Current.CancellationToken);
         Assert.Equal(OrderApi, review.Subject.Api);
         Assert.Equal(OrderOperations, review.Items.Select(item => item.Key.Operation).Distinct());
     }
@@ -314,7 +314,7 @@ public sealed class GitHubRepositoriesSteps
 
     [Then("^Karim a une proposition d'Order API 1.3$")]
     public async Task KarimHasAProposal() =>
-        Assert.Equal(OrderApi, (await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Proposal, Payments), TestContext.Current.CancellationToken)).Subject.Api);
+        Assert.Equal(OrderApi, (await new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new RetrieveProposalQuery(Proposal, Payments), TestContext.Current.CancellationToken)).Subject.Api);
 
     [Then("aucune branche n'est créée")]
     public void NoBranchIsCreated()

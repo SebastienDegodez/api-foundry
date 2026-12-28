@@ -16,6 +16,7 @@ using Foundry.Application.Traffic;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.ContractCorrection;
 using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.NominalExamples;
@@ -53,8 +54,8 @@ public sealed partial class TrafficWorkflowsSteps
             new FlatWorkflowDocuments(),
             TeamInputs.Of(PaymentsTeam, new ClaireLinks(PaymentsTeam), new Foundry.UnitTest.TeamSpace.InMemoryTeamFolder(), traffic)));
         var checks = new ScriptedDeliveryChecks();
-        preview = new PreviewTrafficWorkflowsUseCase(composition, checks);
-        download = new DownloadTrafficWorkflowUseCase(composition, checks);
+        preview = new PreviewTrafficWorkflowsUseCase(composition, checks, Contributor.OfTheTeam);
+        download = new DownloadTrafficWorkflowUseCase(composition, checks, Contributor.OfTheTeam);
         contractReader.Prepare(
             ContractFile,
             ContractMother.RestContract(ApiIdentity.Of("Order API", "1.3").DisplayName(), [new OperationKey("POST /orders"), new OperationKey("GET /orders/{orderId}")]));

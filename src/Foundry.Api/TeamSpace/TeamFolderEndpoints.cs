@@ -31,15 +31,15 @@ internal static class TeamFolderEndpoints
         folder.MapPost("/dictionaries/{name}/preview", (string name, DictionaryInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, CancellationToken cancellation) =>
             Preview(preview, TeamFolderCaller.Of(context, caller), new DictionaryEdit(name, Text(input)), cancellation));
         folder.MapPost("/dictionaries/{name}/pull-request", (string name, DictionaryInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open, RetrieveOpenedTeamFolderPullRequestUseCase retrieve, IHostApplicationLifetime lifetime) =>
-            Open(new(open, retrieve, context.RequestAborted), TeamFolderCaller.Of(context, caller), new DictionaryEdit(name, Text(input)), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping));
+            Open(new(open, retrieve, context.RequestAborted), TeamFolderCaller.Of(context, caller), new DictionaryEdit(name, Text(input)), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping)).TakesAnIdempotencyKey();
         folder.MapPost("/confidence-threshold/preview", (ThresholdInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, CancellationToken cancellation) =>
             Preview(preview, TeamFolderCaller.Of(context, caller), Threshold(input), cancellation));
         folder.MapPost("/confidence-threshold/pull-request", (ThresholdInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open, RetrieveOpenedTeamFolderPullRequestUseCase retrieve, IHostApplicationLifetime lifetime) =>
-            Open(new(open, retrieve, context.RequestAborted), TeamFolderCaller.Of(context, caller), Threshold(input), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping));
+            Open(new(open, retrieve, context.RequestAborted), TeamFolderCaller.Of(context, caller), Threshold(input), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping)).TakesAnIdempotencyKey();
         folder.MapPost("/memory/preview", (MemoryInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, CancellationToken cancellation) =>
             Preview(preview, TeamFolderCaller.Of(context, caller), Promotion(input), cancellation));
         folder.MapPost("/memory/pull-request", (MemoryInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open, RetrieveOpenedTeamFolderPullRequestUseCase retrieve, IHostApplicationLifetime lifetime) =>
-            Open(new(open, retrieve, context.RequestAborted), TeamFolderCaller.Of(context, caller), Promotion(input), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping));
+            Open(new(open, retrieve, context.RequestAborted), TeamFolderCaller.Of(context, caller), Promotion(input), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping)).TakesAnIdempotencyKey();
         folder.MapPost("/dictionary-value/preview", async (MemoryInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, ListDictionaryProposalsUseCase proposals, CancellationToken cancellation) =>
         {
             var who = TeamFolderCaller.Of(context, caller);
@@ -49,11 +49,11 @@ internal static class TeamFolderEndpoints
         {
             var who = TeamFolderCaller.Of(context, caller);
             return await Open(new(open, retrieve, context.RequestAborted), who, await Addition(proposals, who, input, context.RequestAborted), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping);
-        });
+        }).TakesAnIdempotencyKey();
         folder.MapPost("/settings/preview", (SettingsInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, CancellationToken cancellation) =>
             Preview(preview, TeamFolderCaller.Of(context, caller), new SpaceSettingsEdit(input?.Language, input?.RetentionDays), cancellation));
         folder.MapPost("/settings/pull-request", (SettingsInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open, RetrieveOpenedTeamFolderPullRequestUseCase retrieve, IHostApplicationLifetime lifetime) =>
-            Open(new(open, retrieve, context.RequestAborted), TeamFolderCaller.Of(context, caller), new SpaceSettingsEdit(input?.Language, input?.RetentionDays), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping));
+            Open(new(open, retrieve, context.RequestAborted), TeamFolderCaller.Of(context, caller), new SpaceSettingsEdit(input?.Language, input?.RetentionDays), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping)).TakesAnIdempotencyKey();
         return api;
     }
 

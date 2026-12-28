@@ -12,6 +12,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.UnitTest.AiGapFilling;
 using Foundry.UnitTest.AiProviderAdministration;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
@@ -44,7 +45,7 @@ public sealed class AiOutputReuseSteps : ITeamSkillFilesGateway
             .WithSkills(this)
             .WithOutputs(new InMemoryAiOutputs())
             .Build();
-        retrieveProposal = new RetrieveProposalUseCase(proposals);
+        retrieveProposal = new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam);
     }
 
     /// <summary>The skills of every team space are the ones the steps said.</summary>

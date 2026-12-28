@@ -109,8 +109,8 @@ public sealed class DeliverySourcesAsyncTests
         await new EditPullRequestDescriptionUseCase(proposals.ToChange(), proposals).HandleAsync(new EditPullRequestDescriptionCommand(Id, Payments, "Mine", "Written by a person"), TestContext.Current.CancellationToken);
         var unreadable = Sources(new UnreadableLanguages(new IOException("config.yaml is not YAML")));
 
-        var verdict = await new CheckDeliveryUseCase(proposals, unreadable).HandleAsync(new CheckDeliveryQuery(Id.Value, Payments), token);
-        var exported = await new ExportDeliveryUseCase(proposals, unreadable, new EmptyArchive()).HandleAsync(new ExportDeliveryQuery(Id, Payments), token);
+        var verdict = await new CheckDeliveryUseCase(proposals, unreadable, Contributor.OfTheTeam).HandleAsync(new CheckDeliveryQuery(Id.Value, Payments), token);
+        var exported = await new ExportDeliveryUseCase(proposals, unreadable, new EmptyArchive(), Contributor.OfTheTeam).HandleAsync(new ExportDeliveryQuery(Id, Payments), token);
         await new ApproveProposalUseCase(proposals.ToChange(), proposals, unreadable).HandleAsync(new ApproveProposalCommand(Id, Payments), token);
 
         Assert.True(verdict.Deliverable);
@@ -130,7 +130,7 @@ public sealed class DeliverySourcesAsyncTests
         var approving = await Assert.ThrowsAsync<IOException>(() =>
             new ApproveProposalUseCase(proposals.ToChange(), proposals, unreadable).HandleAsync(new ApproveProposalCommand(Id, Payments), token));
         var checking = await Assert.ThrowsAsync<IOException>(() =>
-            new CheckDeliveryUseCase(proposals, unreadable).HandleAsync(new CheckDeliveryQuery(Id.Value, Payments), token).AsTask());
+            new CheckDeliveryUseCase(proposals, unreadable, Contributor.OfTheTeam).HandleAsync(new CheckDeliveryQuery(Id.Value, Payments), token).AsTask());
 
         Assert.Same(failure, Assert.Throws<IOException>(() => writer.Write(Submitted())));
         Assert.Same(failure, approving);

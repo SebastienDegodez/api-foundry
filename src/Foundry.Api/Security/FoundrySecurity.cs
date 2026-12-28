@@ -132,6 +132,7 @@ internal static partial class FoundrySecurity
             provider => IdentityReading.Of(provider.GetRequiredService<IHttpContextAccessor>().HttpContext));
         services.AddSingleton<TokenUseRecorder>();
         services.AddSingleton<TokenCallIntake>();
+        services.AddSingleton<RepeatableCalls>();
         services.AddHostedService(provider => provider.GetRequiredService<TokenUseRecorder>());
         services.AddSingleton<CallerTeamSpace>();
         services.AddCors(cors => cors.AddPolicy(HostOrigins, policy => policy
@@ -167,6 +168,7 @@ internal static partial class FoundrySecurity
         app.Use(IdentityReading.RefreshAsync);
         app.UseAuthorization();
         app.Use(PersonalTokenRoutes.RequireAsync);
+        app.Use(RepeatableCalls.PassAsync);
         if (app.Services.GetService<BrowserSessionSettings>() is not null || app.Services.GetService<GitHubSettings>() is not null)
         {
             app.MapBrowserSession();

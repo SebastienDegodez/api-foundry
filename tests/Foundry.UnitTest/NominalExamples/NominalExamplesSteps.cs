@@ -53,8 +53,8 @@ public sealed class NominalExamplesSteps
         inspectContract = new InspectContractUseCase(contractReader);
         acceptItem = new AcceptItemUseCase(proposals.ToChange(), proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         approveProposal = new ApproveProposalUseCase(proposals.ToChange(), proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()));
-        retrieveProposal = new RetrieveProposalUseCase(proposals);
-        downloadArchive = new DownloadExamplesArchiveUseCase(proposals, new FixedArchiveWriter());
+        retrieveProposal = new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam);
+        downloadArchive = new DownloadExamplesArchiveUseCase(proposals, new FixedArchiveWriter(), Contributor.OfTheTeam);
     }
 
     // S1_Karim obtient un exemple nominal pour chaque opération du contrat

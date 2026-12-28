@@ -10,6 +10,7 @@ using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
@@ -57,7 +58,7 @@ public sealed partial class ValueResolutionSteps
             new DisplayNameApiExamplesWriter(),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
-        retrieveProposal = new RetrieveProposalUseCase(proposals);
+        retrieveProposal = new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam);
     }
 
     [Given(@"^l'équipe de Karim a la graine (\d+)$")]
