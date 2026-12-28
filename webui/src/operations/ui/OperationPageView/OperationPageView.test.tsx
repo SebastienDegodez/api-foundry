@@ -43,6 +43,7 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
   exampleTabs: null,
   showExample: vi.fn(),
   showAllExamples: vi.fn(),
+  microcksUrl: null,
   openTrial: vi.fn(),
   closeTrial: vi.fn(),
   back: vi.fn(),
@@ -139,6 +140,15 @@ describe('OperationPageView', () => {
   });
 
   // EP-001-S08: « Essayer » on the card of the mock opens the panel of the trial, shown under the examples.
+  it('opens Microcks in a new tab from the card of the mock, once it has an address there', () => {
+    const address = 'https://microcks.acme.internal/#/services/acme-payments:2.3.0?operation=POST%20%2Frefunds';
+    const { getByRole, queryByRole, rerender } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds, microcksUrl: address })} trialPanel={null} />);
+    const link = getByRole('link', { name: '[ui.operations.openInMicrocks]' }) as HTMLAnchorElement;
+    expect([link.href, link.target, link.rel]).toEqual([address, '_blank', 'noopener noreferrer']);
+    rerender(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds })} trialPanel={null} />);
+    expect(queryByRole('link', { name: '[ui.operations.openInMicrocks]' })).toBeNull();
+  });
+
   it('offers « Essayer » on the card of the mock once the operation has a trial, and shows its panel under the examples once open', () => {
     const openTrial = vi.fn();
     const closed = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds, trial: anOperationTrial(), openTrial })}

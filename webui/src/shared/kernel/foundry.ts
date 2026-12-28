@@ -786,6 +786,8 @@ export type OperationExample = {
   // Its request and its response as Microcks imported them from the example delivered, bodies as text (EP-001-S22); none
   // for one of the team's rule, or whose request the last pass did not keep.
   exchange?: ExampleExchange | null;
+  // Its address in the console of Microcks (P1.4), when the last pass read it there.
+  microcksUrl?: string;
 };
 export type ExampleExchange = { request: string; status: string | null; response: string | null };
 // Those a person reviewed, then apart those the team's rule accepted; never one whose pull request did not merge. Whether
@@ -828,6 +830,8 @@ export type OperationPage = {
   description?: string | null;
   fields: OperationField[];
   examples?: OperationExamples | null;
+  // The address of the operation in the console of Microcks (P1.4); none when Foundry knows no Microcks.
+  microcksUrl?: string;
   traffic?: OperationTraffic | null;
   trial?: OperationTrial | null;
   // The fields the version in force added to its request, with that version (EP-001-S23, FR-301); none when it added

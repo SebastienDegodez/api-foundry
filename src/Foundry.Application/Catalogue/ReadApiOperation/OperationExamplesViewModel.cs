@@ -13,6 +13,12 @@ public sealed record OperationExamplesViewModel(IReadOnlyList<OperationExampleVi
     /// <summary>Whether every reviewed example of the operation is verified, as the domain decides it (EP-001-S13).</summary>
     public bool AllVerified { get; init; }
 
+    /// <summary>These examples, each reviewed one Microcks holds with its address on this page of its console.</summary>
+    public OperationExamplesViewModel In(MicrocksPage console) => this with
+    {
+        Reviewed = [.. Reviewed.Select(example => example.Exchange is null ? example : example with { MicrocksUrl = console.Showing(example.Example).Value })],
+    };
+
     /// <summary>No example delivered for the operation.</summary>
     public static OperationExamplesViewModel None { get; } = new([], []);
 
@@ -62,6 +68,10 @@ public sealed record OperationExampleViewModel(
     /// example the team's rule accepted, or whose request the last pass did not keep.
     /// </summary>
     public ExampleExchangeViewModel? Exchange { get; init; }
+
+    /// <summary>Its address in the console of Microcks (P1.4); none when Foundry knows no Microcks, or when the last pass read nothing of it there.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MicrocksUrl { get; init; }
 
     /// <summary>
     /// Whether an agent may read its request and its response, as the domain decides it (NFR-02): the Markdown follows it; the
