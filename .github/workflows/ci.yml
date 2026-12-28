@@ -212,7 +212,13 @@ jobs:
       - name: Install the browser of the end-to-end tests
         run: npm run e2e:browser
       - name: End-to-end tests on a Microcks-mocked API
-        run: npm run e2e
+        run: npm run e2e -- --max-failures=1
+        env: # temporary: what the browser was doing when the journey stops
+          DEBUG: pw:api
+          DEBUG_FILE: /tmp/pw.log
+      - name: Say what the failed journey was doing (temporary)
+        if: failure()
+        run: tail -n 150 /tmp/pw.log; cat test-results/*/error-context.md
       - name: Keep the video and the page of a failed journey
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
