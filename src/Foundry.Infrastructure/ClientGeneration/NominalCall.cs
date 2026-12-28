@@ -180,7 +180,7 @@ internal sealed record NominalCall(string Operation, string Example, string Buil
     private static string? Model(ContractPaths paths, YamlNode? schema) =>
         Text(Member(schema as YamlMappingNode, "$ref")) is { } reference && reference.StartsWith("#/components/schemas/", StringComparison.Ordinal)
             && Member(Member(Member(paths.Root, "components") as YamlMappingNode, "schemas") as YamlMappingNode, reference[21..]) is YamlMappingNode found
-            && Text(Member(found, "type")) is null or "object"
+            && Text(Member(found, "type")) is null or "object" && paths.Syntax.IsModel(found)
             ? paths.Syntax.Model(reference[21..])
             : null;
 

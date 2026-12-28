@@ -77,9 +77,13 @@ internal sealed class SdkRepositoryFolder(Forge forge, ClientLanguage? language 
     /// This job, which checks the generated code, on the commit of a pull request that makes this change on the repository of
     /// acme-payments 2.3.0, and what only the index of git can hold (<paramref name="staged"/>); every step but the last succeeds.
     /// </summary>
-    public async Task<ProcessRun> CheckedAsync(string job, Func<Task> change, string? staged, CancellationToken token)
+    public async Task<ProcessRun> CheckedAsync(string job, Func<Task> change, string? staged, CancellationToken token) =>
+        await CheckedAsync(await InitialisedAsync("acme-payments", "2.3.0", "acme-payments-2.3.0.yaml", token), job, change, staged, token);
+
+    /// <summary>The same, for the repository of these files.</summary>
+    public async Task<ProcessRun> CheckedAsync(SdkFiles files, string job, Func<Task> change, string? staged, CancellationToken token)
     {
-        var steps = Steps(await InitialisedAsync("acme-payments", "2.3.0", "acme-payments-2.3.0.yaml", token), job);
+        var steps = Steps(files, job);
         await SucceededAsync(new CiStep("git init --quiet && " + Commit, []), token);
         await change();
         // Checked out again, as the CI does: with the line endings the repository asks for.

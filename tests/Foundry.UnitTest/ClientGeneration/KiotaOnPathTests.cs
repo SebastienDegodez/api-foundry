@@ -44,6 +44,13 @@ public sealed class KiotaOnPathTests : IDisposable
         Assert.True(File.Exists(Path.Combine(repository.FullName, "src", "Generated", "AcmePayments", "kiota-lock.json")));
     }
 
+    [Theory]
+    [InlineData("import datetime\nfrom __future__ import annotations\nimport b", "from __future__ import annotations\nimport datetime\nimport b")]
+    [InlineData("import datetime\r\nfrom __future__ import annotations\r\n", "from __future__ import annotations\r\nimport datetime\r\n")]
+    [InlineData("from __future__ import annotations\nimport a\n", "from __future__ import annotations\nimport a\n")]
+    [InlineData("import a\n", "import a\n")]
+    public void The_import_Python_wants_first_is_put_first_and_the_others_keep_their_order(string written, string led) => Assert.Equal(led, PythonFutureImport.Led(written));
+
     [Fact]
     public async Task The_log_of_the_run_of_Kiota_is_removed_and_nothing_else_it_wrote()
     {

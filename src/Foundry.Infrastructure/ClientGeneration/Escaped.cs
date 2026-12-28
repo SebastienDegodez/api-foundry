@@ -11,7 +11,7 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// </summary>
 internal static class Escaped
 {
-    /// <summary>The text escaped as the placeholder names it: <c>line</c>, <c>xml</c>, <c>xmlComment</c>, <c>cs</c>, <c>py</c>, <c>toml</c> or <c>doc</c>; or <c>code</c>, a Markdown code span.</summary>
+    /// <summary>The text escaped as the placeholder names it: <c>line</c>, <c>xml</c>, <c>xmlComment</c>, <c>cs</c>, <c>py</c>, <c>toml</c>, <c>summary</c> (a string of TOML on one line) or <c>doc</c>; or <c>code</c>, a Markdown code span.</summary>
     public static string As(string escape, string text) => escape switch
     {
         "line" => Line(text),
@@ -19,6 +19,7 @@ internal static class Escaped
         "xml" => Xml(text),
         "xmlComment" => XmlComment(text),
         "cs" or "py" or "toml" => CSharp(text),
+        "summary" => CSharp(Line(text)),
         "doc" => Doc(text),
         _ => throw new InvalidOperationException("No escape " + escape),
     };

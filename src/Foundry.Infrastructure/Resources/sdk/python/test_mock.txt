@@ -1,5 +1,7 @@
-# The client of {{Api|line}} {{Version|line}} against its mock: a Microcks started for these tests with the contract of this
-# repository, never another one. Created once by API Foundry: add your own tests beside it.
+# The client against its mock: a Microcks started for these tests with the contract of this repository, never another one.
+# Created once by API Foundry: add your own tests beside it.
+#
+# The client of {{Api|line}} {{Version|line}}.
 import asyncio
 import importlib
 import json
@@ -34,7 +36,7 @@ def mock():
         with CONTRACT.open("rb") as contract:
             imported = httpx.post(f"{address}/api/artifact/upload", params={"mainArtifact": "true"}, files={"file": contract}, timeout=30)
         assert imported.status_code == 201, imported.text
-        yield f"{address}/rest/{quote(API, safe='')}/{quote(VERSION, safe='')}"
+        yield f"{address}/rest/{segment(API)}/{segment(VERSION)}"
 
 
 def test_every_module_is_imported():
@@ -44,6 +46,11 @@ def test_every_module_is_imported():
 
 
 {{Test}}
+
+def segment(text):
+    """A segment of the address of a mock: Microcks finds none where a sign a segment may hold is escaped."""
+    return quote(text, safe="!$&'()*,:=@")
+
 
 def adapter(mock, statuses):
     """The request adapter of the client, aimed at the mock, the status of each answer recorded."""
@@ -60,6 +67,12 @@ def adapter(mock, statuses):
 
 def parsed(text, model):
     return JsonParseNodeFactory().get_root_parse_node(JSON, text.encode()).get_object_value(model)
+
+
+def assert_answers(answer, example):
+    """The answer is the example, each written by the model: it spells a date its own way, and leaves out what is null."""
+    assert written(answer) == written(parsed(example, type(answer)))
+    assert written(answer).keys() == {name for name, value in json.loads(example).items() if value is not None}
 
 
 def written(answer):

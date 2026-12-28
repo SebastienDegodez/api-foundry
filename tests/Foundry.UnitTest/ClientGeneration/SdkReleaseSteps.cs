@@ -329,7 +329,7 @@ public sealed class SdkReleaseSteps : IDisposable
         var generated = Directory.CreateDirectory(Path.Combine(repository, generation.Folder)).FullName;
         var python = generation.Language == ClientLanguage.Python.Value;
         var code = generation.Contract.Split('\n').Where(line => !line.Contains("version:", StringComparison.Ordinal))
-            .Select(line => line.Contains("description:", StringComparison.Ordinal) ? python ? "\"\"\"\n" + line + "\n\"\"\"" : "/// " + line : line)
+            .Select(line => line.Contains("description:", StringComparison.Ordinal) ? python ? "\"\"\"\n" + line + "\n\"\"\"\n    # " + line : "/// " + line : line)
             .Append((python ? "            self.request_adapter.base_url" : "    RequestAdapter.BaseUrl") + " = \"http://microcks.acme.internal/" + generation.Api.Version.Value + "\"" + (python ? string.Empty : ";"));
         await File.WriteAllTextAsync(Path.Combine(generated, generation.ClassName + (python ? ".py" : ".cs")), string.Join('\n', code), cancellationToken);
     }

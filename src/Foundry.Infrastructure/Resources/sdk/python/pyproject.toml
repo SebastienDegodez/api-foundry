@@ -8,7 +8,7 @@ build-backend = "setuptools.build_meta"
 name = "{{Distribution}}"
 # A regeneration by API Foundry raises it, from the changes of the contract.
 version = "{{SdkVersion}}"
-description = "The Python client of {{Api|toml}}, written by Kiota."
+description = "The Python client of {{Api|summary}}, written by Kiota."
 readme = "README.md"
 requires-python = ">={{OldestPython}}"
 dependencies = [

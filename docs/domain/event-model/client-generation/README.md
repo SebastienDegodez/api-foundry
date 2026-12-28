@@ -354,7 +354,7 @@ Rules:
 - **A repository empty of code.** Only README, LICENSE (any extension) and `.gitignore` are accepted at the root; any other file or folder is refused, listing the names in excess.
 - **One repository, one API and one language.** A repository already given to another API or language is refused naming its holder; an API and language that already have another repository keep it; giving the same repository again changes nothing, unless its [pipeline was revoked](../trusted-pipelines/README.md#the-sdk-repositories): it is then trusted again. Names are compared as the forges do, regardless of case; Azure DevOps also answers to an id: the repository is recorded under the names it answers, so that neither gives it twice.
 - **Forges.** The port is forge-neutral and routed by forge: GitHub and Azure DevOps answer, each when Foundry has an identity there; another forge, and an Azure DevOps Server, are refused as not served (`SdkRepositoryForgeNotServed`, 422).
-- **.NET and Python, .NET alone on Azure DevOps.** Another language is refused (`ClientLanguageNotAvailable`, 400), and so is Python on Azure DevOps, before Azure DevOps is asked anything (`SdkLanguageNotOnForge`, 422). The Administration screen offers for each language the forges that serve it, and among the languages those the instance offers.
+- **.NET and Python, .NET alone on Azure DevOps.** Another language is refused (`ClientLanguageNotAvailable`, 400), and so is Python on Azure DevOps, before Azure DevOps is asked anything (`SdkLanguageNotOnForge`, 422). The Administration screen offers for each language the forges that serve it, and among the languages those the instance offers, with those the API already has a repository in, which is given again once its pipeline was revoked.
 - **The « SDK » tab.** The page of an API lists its SDK repositories, « .NET · to initialise » with the repository, readable by anyone who reads the page; an API private to another team (A5.2) shows none, as one that does not exist.
 
 ## Initialise an SDK repository
@@ -399,9 +399,10 @@ The same command, the same rules, the same regeneration. What differs, for acme-
 | Packages | the versions Kiota lists | at least the versions Kiota lists, below their next major one |
 | Branches | `foundry/init-sdk-dotnet`, `foundry/regenerate-sdk-dotnet` | `foundry/init-sdk-python`, `foundry/regenerate-sdk-python` |
 
+- **The first import first.** Kiota sorts `from __future__ import annotations` among the other imports, and Python refuses it after another one. Foundry puts it first after each generation, in a repository or by `foundry client generate`, and the check « Code généré intact » does the same.
 - **What does not depend on the language is written once.** `regenerate.yml`, the check « Code généré intact » and the changelog come from the same templates (`sdk/shared`); a language brings its project, its tests and its CI (`sdk/dotnet`, `sdk/python`) and where they go (`SdkLayout`).
 - **Kiota stays a .NET tool.** The CI of a Python repository installs .NET to run the Kiota of `.config/dotnet-tools.json`; the client, its build and its tests need none.
-- **A call sure to exist.** The test calls the nominal example only when Foundry knows how Kiota names each step in Python: plain words, a text or a whole number in the path. Otherwise it checks that the client is aimed at the mock.
+- **A call sure to exist.** The test calls the nominal example only when Foundry knows how Kiota names each step in Python: plain words, a text or a whole number in the path, a body and an answer that are objects, never a choice between schemas. The answer is compared once written back by the model, which spells a date its own way and leaves out what is null. Otherwise it checks that the client is aimed at the mock.
 - **A break that Python does not see.** Python compiles nothing: code of the team that names a class or a module gone fails the import, a field renamed fails only a test that reads it.
 
 ## Regenerate an SDK repository

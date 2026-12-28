@@ -113,9 +113,9 @@ internal sealed partial record SdkTemplate(SdkProject Project, SdkContract Contr
         },
     }.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n";
 
-    /// <summary>A template with each line <c>{{> name}}</c> replaced by the part of this name, every line of it as far from the margin as that one.</summary>
+    /// <summary>A template with each line <c>{{> name}}</c> replaced by the part of this name, itself whole, every line of it as far from the margin as that one.</summary>
     private string Whole(string template) => Part().Replace(template, found =>
-        string.Concat(Model(found.Groups["name"].Value).Split('\n')[..^1].Select(line => (line.Length > 0 ? found.Groups["margin"].Value + line : line) + "\n")));
+        string.Concat(Whole(Model(found.Groups["name"].Value)).Split('\n')[..^1].Select(line => (line.Length > 0 ? found.Groups["margin"].Value + line : line) + "\n")));
 
     /// <summary>The text of a template: that of the language, else the one they share.</summary>
     private string Model(string name)

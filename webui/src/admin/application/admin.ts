@@ -54,10 +54,12 @@ export const SDK_LANGUAGES: Record<string, Record<string, string>> = {
   python: { github: 'payments-team/acme-payments-sdk-python' }
 };
 
-// Those the instance offers; every one while it has not said, as Foundry refuses the others itself.
-export function sdkLanguages(generator: ClientGenerator | null): string[] {
+// Those the instance offers, and those this API already has a repository in, given again once its pipeline was revoked; every one while
+// the instance has not said, as Foundry refuses the others itself.
+export function sdkLanguages(generator: ClientGenerator | null, given: SdkRepository[], api: string): string[] {
   const languages = Object.keys(SDK_LANGUAGES);
-  return generator ? languages.filter(language => generator.languages.some(offered => offered.language === language)) : languages;
+  const kept = [...generator?.languages ?? [], ...given.filter(repository => repository.api === api)].map(row => row.language);
+  return generator ? languages.filter(language => kept.includes(language)) : languages;
 }
 
 // The one chosen while it is among those offered, else the first of them.

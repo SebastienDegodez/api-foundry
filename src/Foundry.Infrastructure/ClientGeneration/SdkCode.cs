@@ -13,7 +13,7 @@ internal static class SdkCode
     public static HashSet<SdkFile> Of(ClientLanguage language, IEnumerable<SdkFile> files)
     {
         var (extension, address, code) = language == ClientLanguage.Python
-            ? (".py", "self.request_adapter.base_url = \"", (Func<string[], IEnumerable<string>>)WithoutDocstrings)
+            ? (".py", "self.request_adapter.base_url = \"", (Func<string[], IEnumerable<string>>)WithoutComments)
             : (".cs", "RequestAdapter.BaseUrl = \"", lines => lines.Select(line => line.TrimStart()).Where(line => !line.StartsWith("///", StringComparison.Ordinal)));
         return
         [
@@ -24,8 +24,8 @@ internal static class SdkCode
         ];
     }
 
-    /// <summary>The lines out of the docstrings, each of which Kiota opens and closes on a line of its own.</summary>
-    private static IEnumerable<string> WithoutDocstrings(string[] lines)
+    /// <summary>The lines out of the docstrings, each of which Kiota opens and closes on a line of its own, and of the comments, where it writes the description of a property.</summary>
+    private static IEnumerable<string> WithoutComments(string[] lines)
     {
         var told = false;
         foreach (var line in lines)
@@ -34,7 +34,7 @@ internal static class SdkCode
             {
                 told = !told;
             }
-            else if (!told)
+            else if (!told && !line.TrimStart().StartsWith('#'))
             {
                 yield return line;
             }

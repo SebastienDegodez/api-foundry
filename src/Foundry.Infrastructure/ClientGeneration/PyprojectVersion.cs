@@ -24,7 +24,7 @@ internal sealed partial class PyprojectVersion : ISdkStatedVersion
 
     public static PyprojectVersion? Of(string project)
     {
-        if (Table().Matches(project) is not [var table] || Version().Matches(table.Value) is not [var line])
+        if (Unread().IsMatch(project) || Table().Matches(project) is not [var table] || Version().Matches(table.Value) is not [var line])
         {
             return null;
         }
@@ -36,8 +36,12 @@ internal sealed partial class PyprojectVersion : ISdkStatedVersion
 
     public string With(SdkVersion version) => project[..place.Start] + version.Value + project[place.End..];
 
-    /// <summary>The table <c>[project]</c>, to the next header at the start of a line.</summary>
-    [GeneratedRegex(@"^\[[ \t]*project[ \t]*\][^\r\n]*\r?\n(?:(?!\[)[^\n]*(?:\n|\z))*", RegexOptions.CultureInvariant | RegexOptions.Multiline)]
+    /// <summary>What hides a line or a header from the reading by lines: a text of several lines, or a version both stated and <c>dynamic</c>.</summary>
+    [GeneratedRegex(@"\""{3}|'{3}|^[ \t]*dynamic[ \t]*=[ \t]*\[[^\]]*[""']version[""']", RegexOptions.CultureInvariant | RegexOptions.Multiline)]
+    private static partial Regex Unread();
+
+    /// <summary>The table <c>[project]</c>, to the next header at the start of a line, indented or not.</summary>
+    [GeneratedRegex(@"^[ \t]*\[[ \t]*project[ \t]*\][^\r\n]*\r?\n(?:(?![ \t]*\[)[^\n]*(?:\n|\z))*", RegexOptions.CultureInvariant | RegexOptions.Multiline)]
     private static partial Regex Table();
 
     [GeneratedRegex(@"^[ \t]*version[ \t]*=[ \t]*(?<quote>[""'])(?<version>[^""'\r\n\\]*)\k<quote>[ \t]*(?:#[^\r\n]*)?\r?$", RegexOptions.CultureInvariant | RegexOptions.Multiline)]

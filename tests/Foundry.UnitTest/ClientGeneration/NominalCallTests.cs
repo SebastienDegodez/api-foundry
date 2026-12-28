@@ -90,6 +90,10 @@ public sealed class NominalCallTests
     public void In_Python_an_indexer_two_paths_name_differently_leaves_no_nominal_call() =>
         Assert.Null(KiotaSyntax.Python.Indexed(["id", "other"], KiotaIndexer.Text, "a"));
 
+    [Fact]
+    public void In_Python_a_parameter_named_by_a_reserved_word_leaves_no_nominal_call() =>
+        Assert.Null(KiotaSyntax.Python.Indexed(["import"], KiotaIndexer.Text, "a"));
+
     [Theory]
     [InlineData("RefundRequest", "RefundRequest", "refund_request")]
     [InlineData("refund", "Refund", "refund")]
@@ -97,6 +101,31 @@ public sealed class NominalCallTests
     {
         Assert.Equal(model, KiotaSyntax.Python.Model(schema));
         Assert.Equal(module, PythonKiotaSyntax.ModuleOf(model));
+    }
+
+    [Theory]
+    // A word of Python or of the generated code: Kiota writes the module otherwise.
+    [InlineData("Import")]
+    [InlineData("none")]
+    [InlineData("BaseRequestBuilder")]
+    public void In_Python_a_model_whose_module_is_a_reserved_word_leaves_no_nominal_call(string schema) => Assert.Null(KiotaSyntax.Python.Model(schema));
+
+    [Theory]
+    [InlineData("{ type: object, properties: { label: { type: string } } }", true)]
+    [InlineData("{ properties: { label: { type: string } } }", true)]
+    [InlineData("{ allOf: [ { $ref: '#/components/schemas/Named' } ] }", true)]
+    // A choice, a list of values or nothing said: Kiota writes no plain class of it.
+    [InlineData("{ oneOf: [ { $ref: '#/components/schemas/Named' } ] }", false)]
+    [InlineData("{ type: object, anyOf: [ { $ref: '#/components/schemas/Named' } ] }", false)]
+    [InlineData("{ enum: [a, b] }", false)]
+    [InlineData("{ type: [object, 'null'] }", false)]
+    [InlineData("{ description: any }", false)]
+    public void In_Python_an_answer_that_is_no_object_leaves_no_nominal_call(string component, bool called)
+    {
+        var contract = Contract(Operation("{ type: string }", "a")).Replace("Item: { type: object, properties: { label: { type: string } } }", "Item: " + component, StringComparison.Ordinal);
+
+        Assert.Equal(called, NominalCall.Of(contract, KiotaSyntax.Python) is not null);
+        Assert.NotNull(NominalCall.Of(contract, KiotaSyntax.CSharp));
     }
 
     private static string Operation(string schema, string example) => "  /items/{id}:\n" + Get(schema, example);

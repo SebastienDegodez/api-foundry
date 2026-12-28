@@ -332,7 +332,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
         Assert.Equal(["acme-payments", ".NET"], refusal.GetProperty("parameters").EnumerateArray().Select(parameter => parameter.GetString()));
     }
 
-    // A client is generated in Python, an SDK repository is not.
+    // A client is generated in Go, an SDK repository is not.
     [Fact]
     public async Task No_SDK_repository_is_initialised_in_a_language_Foundry_holds_none_in()
     {

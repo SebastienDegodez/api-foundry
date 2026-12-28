@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Foundry.Domain.SharedKernel;
+using YamlDotNet.RepresentationModel;
 
 namespace Foundry.Infrastructure.ClientGeneration;
 
@@ -25,6 +26,9 @@ internal abstract class KiotaSyntax
     /// <summary>The class of the model of this schema.</summary>
     public abstract string? Model(string schema);
 
+    /// <summary>Whether Kiota is known to write a class of its own for a component that declares this.</summary>
+    public virtual bool IsModel(YamlMappingNode component) => true;
+
     private sealed class CSharpKiotaSyntax : KiotaSyntax
     {
         public override string Segment(string segment) => "." + NominalCall.Symbol(segment);
@@ -46,17 +50,25 @@ internal sealed partial class PythonKiotaSyntax : KiotaSyntax
     private static readonly string[] Reserved =
     [
         .. ("and as assert async await break class continue def del elif else except false finally for from global if import in is lambda none nonlocal not or pass raise return true "
-            + "try while with yield dict list property self get post put patch delete head options with_url request_adapter path_parameters url_template").Split(' '),
+            + "try while with yield dict list property self get post put patch delete head options with_url request_adapter path_parameters url_template base_request_builder").Split(' '),
     ];
 
     public override string? Segment(string segment) => Name(segment) is { } name && !Reserved.Contains(name) ? "." + name : null;
 
     public override string? Indexed(IReadOnlyList<string> names, KiotaIndexer indexer, string example) =>
-        names is [var single] && Name(single) is { } name && Value(indexer, example) is { } value ? ".by_" + name + "(" + value + ")" : null;
+        names is [var single] && Name(single) is { } name && !Reserved.Contains(name) && Value(indexer, example) is { } value ? ".by_" + name + "(" + value + ")" : null;
 
     public override string Method(string verb) => verb;
 
-    public override string? Model(string schema) => Plain().IsMatch(schema) ? char.ToUpperInvariant(schema[0]) + schema[1..] : null;
+    public override string? Model(string schema) => Plain().IsMatch(schema) && !Reserved.Contains(ModuleOf(schema)) ? char.ToUpperInvariant(schema[0]) + schema[1..] : null;
+
+    /// <summary>An object: neither a choice between schemas nor a list of values, which Kiota writes as a wrapper or as an enumeration.</summary>
+    public override bool IsModel(YamlMappingNode component)
+    {
+        var members = component.Children.Keys.OfType<YamlScalarNode>().Select(key => key.Value).ToHashSet();
+        var typed = !component.Children.TryGetValue(new YamlScalarNode("type"), out var type) || type is YamlScalarNode;
+        return typed && members.Overlaps(["type", "properties", "allOf", "$ref"]) && !members.Overlaps(["oneOf", "anyOf", "enum"]);
+    }
 
     /// <summary>The module of this model: <c>refund_request</c>.</summary>
     public static string ModuleOf(string symbol) => Capital().Replace(symbol, found => (found.Index == 0 ? string.Empty : "_") + found.Value.ToLowerInvariant());

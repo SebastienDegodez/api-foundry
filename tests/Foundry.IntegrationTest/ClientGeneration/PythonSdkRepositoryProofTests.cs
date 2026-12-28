@@ -8,7 +8,7 @@ namespace Foundry.IntegrationTest.ClientGeneration;
 /// <c>src/&lt;client&gt;_client/generated/</c>, beside the files of the Python model; then each step <c>run</c> of the job <c>build</c> of its own
 /// <c>ci.yml</c>, read from the file the pull request proposes, runs in order: pip installs the client, then its tests import every module of it and call
 /// it on a Microcks that Testcontainers starts with the contract of the repository. So for acme-payments 2.3.0, whose test calls its nominal example, and
-/// for acme-ledger 1.0.0, whose contract has none; a hostile contract gives a client that installs and whose modules are all imported. The check « Code
+/// for acme-ledger 1.0.0, whose contract has none, and for a contract with dates, a null and a title that reads as an encoding; a hostile contract gives a client that installs and whose modules are all imported (Microcks serves no name with a line break). The check « Code
 /// généré intact » names a file changed by hand and lets the code of the team pass. Run with the proof of Kiota (trait <c>Category=KiotaProof</c>): it needs the pinned Kiota
 /// and the network of PyPI.
 /// </summary>
@@ -28,6 +28,7 @@ public sealed class PythonSdkRepositoryProofTests : IDisposable
     [Theory]
     [InlineData("acme-payments", "2.3.0", "acme-payments-2.3.0.yaml", "test_refunds_create_answers_its_example")]
     [InlineData("acme-ledger", "1.0.0", "acme-ledger-1.0.0.yaml", "test_the_client_is_aimed_at_the_mock")]
+    [InlineData("acme bookings coding: utf-7", "1.0.0", "acme-bookings-1.0.0.yaml", "test_bookings_get_answers_its_example")]
     public async Task The_repository_of_the_pull_request_runs_the_steps_of_its_own_CI(string api, string version, string contract, string test)
     {
         var files = await repository.InitialisedAsync(api, version, contract, Token);
@@ -51,6 +52,16 @@ public sealed class PythonSdkRepositoryProofTests : IDisposable
 
         Assert.True(run.ExitCode == 0, run.Output);
         Assert.Contains("1 passed", run.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_check_puts_the_imports_of_a_client_with_dates_in_the_order_Foundry_does()
+    {
+        var files = await repository.InitialisedAsync("acme bookings coding: utf-7", "1.0.0", "acme-bookings-1.0.0.yaml", Token);
+
+        var check = await repository.CheckedAsync(files, "generated-code", () => File.WriteAllTextAsync(repository.Place("src/acme_bookings_coding_utf_7_client/custom/__init__.py"), "RETRIES = 3\n", Token), null, Token);
+
+        Assert.True(check.ExitCode == 0, check.Output);
     }
 
     // AC-03

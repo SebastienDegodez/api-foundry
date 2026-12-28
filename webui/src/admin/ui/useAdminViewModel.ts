@@ -123,7 +123,7 @@ export function useAdminViewModel({ api, labels, language = 'en', teamSpace = ''
 
   // One no longer offered, as an API deleted since, is chosen no more.
   const chosen = chosenAmong(apis, chosenApi);
-  const languages = sdkLanguages(generator);
+  const languages = sdkLanguages(generator, repositories?.repositories ?? [], chosen);
   const sdkLanguage = chosenAmong(languages, chosenLanguage);
   const forges = SDK_LANGUAGES[sdkLanguage] ?? {};
   const forge = chosenAmong(Object.keys(forges), chosenForge);

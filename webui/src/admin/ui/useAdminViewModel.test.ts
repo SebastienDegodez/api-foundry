@@ -245,6 +245,14 @@ describe('useAdminViewModel', () => {
       expect(hook.result.current.sdk).toMatchObject({ languages: [], language: '', forges: [] });
     });
 
+    it('keeps the language an API has a repository in, to give it again, whatever the instance offers', async () => {
+      const clientGenerator = async () => ({ generator: 'Kiota', version: '1.40.0', languages: [{ language: 'python' }] } as never);
+      const hook = setup({ sdkRepositories: async () => ({ repositories: [given] }), catalogue, clientGenerator });
+      await waitFor(() => expect(hook.result.current.sdk).toMatchObject({ api: 'acme-orders', languages: [{ value: 'python', name: 'Python' }] }));
+      act(() => hook.result.current.sdk!.chooseApi('acme-payments'));
+      expect(hook.result.current.sdk?.languages.map(offered => offered.value)).toEqual(['csharp', 'python']);
+    });
+
     it('writes the refusal of a gift in the person\'s language and keeps what was typed (AC-02)', async () => {
       const giveSdkRepository = vi.fn(async () => Promise.reject(new FoundryRefusal('Missing right', 'SdkRepositoryRightMissing', ['workflows: write'])));
       const hook = setup({ sdkRepositories: async () => ({ repositories: [] }), catalogue, giveSdkRepository });

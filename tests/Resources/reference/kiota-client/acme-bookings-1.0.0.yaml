@@ -1,0 +1,38 @@
+openapi: 3.0.3
+info:
+  title: "acme bookings coding: utf-7"
+  version: "1.0.0"
+  description: >-
+    What a model of Python spells its own way (#1067): a date, an instant and a field without a value. Its title reads as the declaration of an
+    encoding, which Python looks for in the first two lines of a module.
+servers:
+  - url: https://bookings.acme.internal
+paths:
+  /bookings/{bookingId}:
+    get:
+      operationId: bookings.get
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema: { type: string }
+          examples:
+            nominal: { value: bk_7 }
+      responses:
+        "200":
+          description: The booking.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Booking" }
+              examples:
+                nominal:
+                  value: { bookingId: bk_7, madeAt: "2026-12-09T10:20:00Z", day: "2026-12-24", cancelledAt: null }
+components:
+  schemas:
+    Booking:
+      type: object
+      properties:
+        bookingId: { type: string, description: The booking }
+        madeAt: { type: string, format: date-time, description: When it was made }
+        day: { type: string, format: date }
+        cancelledAt: { type: string, format: date-time, nullable: true }
