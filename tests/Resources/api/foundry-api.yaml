@@ -1124,7 +1124,7 @@ paths:
     get:
       operationId: "TokenPolicyResource_read"
       summary: "Read what personal tokens may do"
-      description: "What the instance allows its personal tokens (whether they are open, the days a new one lasts at most, the permissions allowed), and the decisions that led there, the most recent first, for an administrator of the instance signed in to the web page. Until one decides: open, 90 days, the three permissions. Never kept by a cache (Cache-Control: no-store). 403 NotAnAdministrator for anyone else; 403 WebSignInRequired for an agent or an identity that does not come from the web page; 503 PersonalTokensUnreadable while they cannot be read: no personal token is accepted then."
+      description: "What the instance allows its personal tokens (whether they are open, the days a new one lasts at most, the permissions allowed), and the decisions that led there, the most recent first, for an administrator of the instance signed in to the web page. Until one decides: open, 90 days, the three permissions. Never kept by a cache (Cache-Control: no-store). 403 NotAnAdministrator for anyone else, an agent included; 403 WebSignInRequired for an identity that does not come from the web page; 503 PersonalTokensUnreadable while they cannot be read: no personal token is accepted then."
       security:
         - identityToken: []
         - browserSession: []
@@ -1291,7 +1291,7 @@ paths:
     get:
       operationId: "PersonalTokenResource_listAll"
       summary: "List every personal token of the instance"
-      description: "Every personal token of the instance and whose it is, the most recent first, never a token nor its fingerprint, for an administrator of the instance signed in to the web page. Never kept by a cache (Cache-Control: no-store). 403 NotAnAdministrator for anyone else; 403 WebSignInRequired for an agent or an identity that does not come from the web page; 503 PersonalTokensUnreadable while their storage cannot be read."
+      description: "Every personal token of the instance and whose it is, the most recent first, never a token nor its fingerprint, for an administrator of the instance signed in to the web page. Never kept by a cache (Cache-Control: no-store). 403 NotAnAdministrator for anyone else, an agent included; 403 WebSignInRequired for an identity that does not come from the web page; 503 PersonalTokensUnreadable while their storage cannot be read."
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PageSize"
@@ -1793,7 +1793,7 @@ paths:
     get:
       operationId: "TrustedForgeResource_list"
       summary: "List the Azure DevOps organisations trusted"
-      description: "The organisations of Azure DevOps whose pipelines Foundry trusts, by name, each with the address of its issuer, and the journal, the most recent decision first. A pipeline of theirs reads the contract its SDK is generated from, and nothing else. 403 NotAnAdministrator for anyone who does not administer the instance, 403 WebSignInRequired for an agent or an identity that does not come from the web page; 503 TrustedForgesUnreadable while the journal cannot be read: Foundry then trusts none."
+      description: "The organisations of Azure DevOps whose pipelines Foundry trusts, by name, each with the address of its issuer, and the journal, the most recent decision first. A pipeline of theirs reads the contract its SDK is generated from, and nothing else. 403 NotAnAdministrator for anyone who does not administer the instance, an agent included, 403 WebSignInRequired for an identity that does not come from the web page; 503 TrustedForgesUnreadable while the journal cannot be read: Foundry then trusts none."
       security:
         - identityToken: []
         - browserSession: []
@@ -2052,7 +2052,7 @@ paths:
     get:
       operationId: "TrustedPipelineResource_all"
       summary: "List the pipelines trusted for every API"
-      description: "The pipelines trusted to read the contract of every API, by API then by repository, the SDK repositories given to Foundry included, and the journal, the most recent decision first. Those of a private API the administrator is not told of, and of an API deleted from the catalogue, are left out. 403 NotAnAdministrator for anyone who does not administer the instance, 403 WebSignInRequired for an agent or an identity that does not come from the web page; 503 TrustedPipelinesUnreadable while the journal cannot be read: Foundry then trusts none."
+      description: "The pipelines trusted to read the contract of every API, by API then by repository, the SDK repositories given to Foundry included, and the journal, the most recent decision first. Those of a private API the administrator is not told of, and of an API deleted from the catalogue, are left out. 403 NotAnAdministrator for anyone who does not administer the instance, an agent included, 403 WebSignInRequired for an identity that does not come from the web page; 503 TrustedPipelinesUnreadable while the journal cannot be read: Foundry then trusts none."
       security:
         - identityToken: []
         - browserSession: []

@@ -184,8 +184,13 @@ public sealed class ApiClaimsSteps : IDisposable, IDomainEventPublisher, IPartne
     [When(@"^Nadia tente de la (valider|refuser)$")]
     public Task TryToAnswer(string answer) => AnswerAsync(IdentityOf("Nadia"), answer);
 
-    [When(@"^(\S+) tente de la (valider|refuser) (depuis la page web|par un agent)$")]
-    public Task TryToAnswerBy(string person, string answer, string way) => AnswerAsync(way == "par un agent" ? IdentityBy(person, way) : IdentityOf(person), answer);
+    [When(@"^(\S+) tente de la (valider|refuser) (depuis la page web|par un agent|sans adresse vérifiée)$")]
+    public Task TryToAnswerBy(string person, string answer, string way) => AnswerAsync(way switch
+    {
+        "par un agent" => IdentityBy(person, way),
+        "sans adresse vérifiée" => Unverified(IdentityOf(person)),
+        _ => IdentityOf(person),
+    }, answer);
 
     [When(@"^Nadia tente de la valider, ayant lu (.+)$")]
     public Task TryToValidateHavingRead(string company) => AnswerAsync(IdentityOf("Nadia"), "valider", companies[company].Id.Value);
@@ -391,6 +396,14 @@ public sealed class ApiClaimsSteps : IDisposable, IDomainEventPublisher, IPartne
             new(ClaimsUserAuthorization.EmailClaim, AddressOf(person)), new(ClaimsUserAuthorization.EmailVerifiedClaim, "true"),
             .. person == "Nadia" ? [new Claim(ClaimsUserAuthorization.GroupsClaim, Administrators)] : Array.Empty<Claim>(), .. more,
         ], "test", "preferred_username", ClaimsUserAuthorization.GroupsClaim));
+
+    /// <summary>The same person, whose provider does not say it verified their address.</summary>
+    private static ClaimsPrincipal Unverified(ClaimsPrincipal person)
+    {
+        var identity = (ClaimsIdentity)person.Identity!;
+        identity.RemoveClaim(identity.FindFirst(ClaimsUserAuthorization.EmailVerifiedClaim));
+        return person;
+    }
 
     /// <summary>The same rights through something else than the person signed in to the web page.</summary>
     private static ClaimsPrincipal IdentityBy(string person, string way)
