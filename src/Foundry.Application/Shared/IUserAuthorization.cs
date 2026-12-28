@@ -37,17 +37,17 @@ public interface IUserAuthorization
     /// <summary>
     /// The team spaces for which the user manages this API, each once (the right « API: Manage », A2.2): those of
     /// <see cref="TeamSpaces"/> they administer, and those where they were given the right on this very API. It does not say that
-    /// the space owns the API: the use case looks for the owner among them. Administering the instance does not give it, and a program that calls with their token, an agent among them, has none.
+    /// the space owns the API: the use case looks for the owner among them. Administering the instance does not give it, and an agent has none.
     /// </summary>
     IReadOnlyList<TeamSpaceId> ManageableTeamSpaces(ApiName api);
 
     /// <summary>
     /// The team spaces the user administers, each once: those of <see cref="TeamSpaces"/> where their role is administrator (A2.2).
-    /// Administering the instance does not give it, and a program that calls with their token, an agent among them, has none.
+    /// Administering the instance does not give it, and an agent has none.
     /// </summary>
     IReadOnlyList<TeamSpaceId> AdministeredTeamSpaces();
 
-    /// <summary>Whether the user administers the instance, never a program that calls with their token, an agent among them; a use case reserved to them asks <see cref="RequireAdministrator"/>.</summary>
+    /// <summary>Whether the user administers the instance, never an agent they connected; a use case reserved to them asks <see cref="RequireAdministrator"/>.</summary>
     bool AdministersTheInstance();
 
     /// <summary>
