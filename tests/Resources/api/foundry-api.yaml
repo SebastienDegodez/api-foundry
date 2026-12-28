@@ -8127,6 +8127,9 @@ paths:
                       group:
                         type: "string"
                         nullable: true
+                      microcksUrl:
+                        description: "P1.4: the address of the operation in the console of Microcks, unfolded; left out when Foundry knows no Microcks."
+                        type: "string"
                       trial:
                         description: "EP-001-S08 (FR-104, FR-105): the trial of the operation on the mock of its API, null when Foundry knows no address of Microcks: its one target, the address of the mock, and the examples a person reviewed whose request the last pass kept, each with its request, read only."
                         type: "object"
@@ -8204,6 +8207,9 @@ paths:
                                   format: "date-time"
                                 verified:
                                   type: "boolean"
+                                microcksUrl:
+                                  description: "P1.4: the address of the example in the console of Microcks, left out when Foundry knows no Microcks or the last pass read nothing of the example there."
+                                  type: "string"
                                 lastTest:
                                   type: "object"
                                   nullable: true

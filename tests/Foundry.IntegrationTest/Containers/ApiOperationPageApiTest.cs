@@ -39,7 +39,7 @@ public sealed class ApiOperationPageApiTest(SharedInfrastructure infrastructure)
 
         Assert.Equal(HttpStatusCode.OK, page.Status);
         Assert.Equal(
-            ["audit", "divergences", "examples", "importedAt", "mockUrl", "name", "operation", "operations", "owner", "protocol", "repository", "stale", "traffic", "verifiedAt", "version"],
+            ["audit", "divergences", "downloadable", "examples", "importedAt", "mockUrl", "name", "operation", "operations", "owner", "protocol", "repository", "stale", "traffic", "verifiedAt", "version"],
             page.Body.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
         Assert.Equal("acme/payments-contracts", page.Body.GetProperty("repository").GetString());
         var operation = page.Body.GetProperty("operation");
@@ -77,6 +77,8 @@ public sealed class ApiOperationPageApiTest(SharedInfrastructure infrastructure)
             Assert.Equal(HttpStatusCode.OK, page.Status);
             Assert.Equal((true, Pass, "https://microcks.acme.internal/rest/acme-payments/2.3.0"),
                 (page.Body.GetProperty("stale").GetBoolean(), page.Body.GetProperty("verifiedAt").GetDateTimeOffset(), page.Body.GetProperty("mockUrl").GetString()));
+            Assert.Equal("https://microcks.acme.internal/#/services/acme-payments:2.3.0?operation=" + Uri.EscapeDataString(page.Body.GetProperty("operation").GetProperty("key").GetString()!),
+                page.Body.GetProperty("operation").GetProperty("microcksUrl").GetString());
             Assert.Contains("amount", page.Body.GetProperty("operation").GetProperty("fields").EnumerateArray().Select(field => field.GetProperty("name").GetString()));
 
             var api = await Answer(client, "/api/portal/apis/acme-payments/operations", token);

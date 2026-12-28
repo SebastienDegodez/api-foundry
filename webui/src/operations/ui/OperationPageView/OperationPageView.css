@@ -363,6 +363,12 @@
     width: 100%;
     margin-top: 0.8em;
   }
+  /* P1.4: « Ouvrir dans Microcks », under it. */
+  .mock .microcks {
+    width: 100%;
+    margin-top: 0.5em;
+    text-align: center;
+  }
   /* EP-002-S01: « Pour votre agent IA », the dark card of the mock-up in Paper and Deep Ink alike, its button across it. */
   aside .card.agent {
     background: #0f1722;

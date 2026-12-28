@@ -119,6 +119,22 @@ describe('useOperationPageViewModel', () => {
     expect(await opened(false)).toBeNull();
   });
 
+  it('leads to the example shown in Microcks, else to the operation, and nowhere without Microcks', async () => {
+    const reviewed = ['imported', 'delivered'].map(example => ({ ...delivered, example, reviewedBy: 'Inès Garnier' }));
+    const opened = async (more: object, examples: typeof reviewed) => {
+      const page: ApiPage = { ...apiPage, operation: { operation: 'refunds.create', key: 'POST /refunds', group: null, fields: [], examples: { reviewed: examples, automatic: [], allVerified: false }, ...more } };
+      const hook = setup({ operationPage: vi.fn(async () => page) }, { operation: 'refunds.create' });
+      await waitFor(() => expect(hook.result.current.operation).not.toBeNull());
+      return hook;
+    };
+    const hook = await opened({ microcksUrl: 'operation' }, reviewed.map((example, index) => index === 0 ? { ...example, microcksUrl: 'example' } : example));
+    expect(hook.result.current.microcksUrl).toBe('example');
+    act(() => hook.result.current.showExample('delivered'));
+    expect(hook.result.current.microcksUrl).toBe('operation');
+    expect((await opened({ microcksUrl: 'operation' }, [])).result.current.microcksUrl).toBe('operation');
+    expect((await opened({}, reviewed)).result.current.microcksUrl).toBeNull();
+  });
+
   // EP-001-S22 (AC-01): the reviewed examples by tabs, the first four then « +2 », the first shown until another is chosen;
   // another operation starts again from its first example.
   it('shows the reviewed examples by tabs, four then the others on demand, the first until another is chosen', async () => {
