@@ -11,7 +11,7 @@ public sealed class ReadApiGuidesUseCase(IKeptCatalogueGateway catalogue, IKeptA
 {
     public async Task<ApiGuidesViewModel> HandleAsync(ReadApiGuidesQuery query, CancellationToken cancellationToken)
     {
-        var owner = await GuideReaders.OwnerForAsync(catalogue, authorization, query.Api, cancellationToken);
+        var owner = await TeamWordsReaders.OwnerForAsync(catalogue, authorization, query.Api, cancellationToken);
         var kept = await guides.OfAsync(query.Api, cancellationToken);
         return new ApiGuidesViewModel(
             owner,

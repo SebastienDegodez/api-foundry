@@ -254,15 +254,14 @@ public static class ClientGenerationModule
         var folder = new SdkCheckoutFolder(copy.Repository);
         if (plan is { Contract: { } contract, Release: { } release })
         {
-            var generated = await KiotaSdkProjects.GeneratedAsync(generate, SdkProject.Of(contract.Api.Name), contract, GeneratorVersion.Of(plan.GeneratorVersion), cancellationToken);
+            var generated = await KiotaSdkProjects.GeneratedAsync(generate, plan.Project, contract, GeneratorVersion.Of(plan.GeneratorVersion), cancellationToken);
             await folder.WriteAsync(new SdkGeneratedPlan(plan, contract, release), generated, copy.Proposed, guides, cancellationToken);
             return;
         }
 
         if (copy.Proposed is { } proposed)
         {
-            var api = new ApiName(plan.Source.Api);
-            await folder.WithdrawAsync(api, await ReleasesOf(copy).VersionsAsync(SdkProject.Of(api), plan.Source.Commit, cancellationToken), proposed, cancellationToken);
+            await folder.WithdrawAsync(plan.Project, await ReleasesOf(copy).VersionsAsync(plan.Project, plan.Source.Commit, cancellationToken), proposed, cancellationToken);
         }
     }
 

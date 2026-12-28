@@ -424,7 +424,7 @@ jobs:
     # codegen) through the adapter foundry client generate runs, with its options but not the command itself: published in
     # Native AOT with every warning an error and called against Microcks in .NET, loaded without a call in Python and in
     # Java. Nothing of the contract runs, no file outside the folder of the client changes, a failure names the case.
-    # EP-007: the job of .NET also proves the SDK repository Foundry initialises: its client published in Native AOT and its
+    # EP-007: each job also proves the SDK repository Foundry initialises in its language: in .NET, its client published in Native AOT and its
     # tests passed against a Microcks Testcontainers starts with the contract of the repository, as its own CI runs them.
     if: needs.changes.outputs.kiota == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest

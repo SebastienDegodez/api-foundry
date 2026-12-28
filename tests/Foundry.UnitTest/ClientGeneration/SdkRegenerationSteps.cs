@@ -275,7 +275,7 @@ public sealed class SdkRegenerationSteps : IDisposable
     public async Task TheCheckout()
     {
         var api = ApiIdentity.Of("acme-payments", "2.3.0");
-        var project = SdkProject.Of(api.Name);
+        var project = SdkProject.Of(new SdkTarget(api.Name, ClientLanguage.CSharp));
         var contract = new SdkContract(api, new YamlMockServedContracts().PointedAt(TextOf("2.3.0"), MockAddress.Of(Mocks, api)));
         var projects = new KiotaSdkProjects(GenerateAsync, new PinnedKiota());
         var files = (await projects.GeneratedAsync(project, contract, Token)).And(projects.CreatedOnce(project, contract, Forge.GitHub));

@@ -15,7 +15,7 @@ namespace Foundry.Api.Access;
 /// <c>DELETE /api/personal-tokens/{id}</c> revokes one (204), for whoever reads it in one of these lists; anyone else is answered as for an
 /// identifier no token has (<c>PersonalTokenNotFound</c>, 404). <c>GET /api/admin/personal-token-policy</c> (A6.2): what the instance allows its tokens, and who decided it,
 /// for its administrators. <c>PATCH</c> of the same path, body <c>{ "open": true, "longestDays": 30, "strongestPermission": "generation" }</c>, changes what the body names
-/// alone and answers the same. No cache keeps any answer.
+/// alone and answers the same; both give the version of the policy (<see cref="SettingTag"/>). No cache keeps any answer.
 /// </summary>
 internal static class PersonalTokenEndpoints
 {
@@ -38,12 +38,13 @@ internal static class PersonalTokenEndpoints
         Unkept(api.MapAdministration()).MapGet("/personal-tokens", async (Paging paging, ListInstanceTokensUseCase list, CancellationToken cancellationToken) =>
             IssuedTokensPageView.Of(await list.HandleAsync(cancellationToken), paging));
         var policy = Unkept(api.MapAdministration()).MapGroup("/personal-token-policy");
-        policy.MapGet("", async (ReadTokenPolicyUseCase read, CancellationToken cancellationToken) => await read.HandleAsync(cancellationToken));
+        policy.MapGet("", async (HttpContext context, ReadTokenPolicyUseCase read) => await ReadAsync(context, read));
         policy.MapPatch("", async (TokenPolicyBody? body, HttpContext context, DecideTokenPolicyUseCase decide, ReadTokenPolicyUseCase read, IHostApplicationLifetime lifetime) =>
         {
             await decide.HandleAsync(
-                new DecideTokenPolicyCommand(new RoleDecisionId(Guid.NewGuid()), new TypedTokenPolicy(body?.Open, body?.LongestDays, body?.StrongestPermission)), lifetime.ApplicationStopping);
-            return await read.HandleAsync(context.RequestAborted);
+                new DecideTokenPolicyCommand(new RoleDecisionId(Guid.NewGuid()), new TypedTokenPolicy(body?.Open, body?.LongestDays, body?.StrongestPermission), SettingTag.ReadBy(context.Request)),
+                lifetime.ApplicationStopping);
+            return await ReadAsync(context, read);
         });
         Unkept(api.MapGroup("/personal-tokens")).MapDelete("/{id}", async (string id, RevokePersonalTokenUseCase revoke, IHostApplicationLifetime lifetime) =>
         {
@@ -51,6 +52,13 @@ internal static class PersonalTokenEndpoints
             return TypedResults.NoContent();
         });
         return api;
+    }
+
+    private static async Task<TokenPolicyJournalViewModel> ReadAsync(HttpContext context, ReadTokenPolicyUseCase read)
+    {
+        var held = await read.HandleAsync(context.RequestAborted);
+        SettingTag.Give(context, held.Version);
+        return held;
     }
 
     private static RouteGroupBuilder Unkept(RouteGroupBuilder routes) => routes.AddEndpointFilter(async (context, next) =>

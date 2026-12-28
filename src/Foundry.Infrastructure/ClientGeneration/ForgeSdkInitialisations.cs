@@ -82,7 +82,7 @@ internal sealed class ForgeSdkInitialisations(IReadOnlyDictionary<Forge, ISdkRep
     }
 
     /// <summary>The name of the stack of a language, as the button and the title name it: <c>.NET</c>.</summary>
-    internal static string LanguageName(ClientLanguage language) => language == ClientLanguage.CSharp ? ".NET" : language.Value;
+    internal static string LanguageName(ClientLanguage language) => language == ClientLanguage.CSharp ? ".NET" : char.ToUpperInvariant(language.Value[0]) + language.Value[1..];
 
     /// <summary>
     /// The end of the body on Azure DevOps: the pipeline Foundry ran and its run, which nothing else on the pull request leads to,

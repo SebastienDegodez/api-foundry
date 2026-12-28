@@ -1,0 +1,37 @@
+# The CI of the client of {{Api|line}}, created once by API Foundry: the team's from now on. On every pull request, the client
+# is built by Maven, on the oldest Java its libraries support and on a recent one, then tested against a Microcks started by
+# Testcontainers with the contract of the pull request: never the Microcks of a Foundry instance, no token; and the code Kiota
+# wrote is checked to be what it writes again. No workflow publishes the library: the team chooses its own.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  # Started by regenerate.yml on the pull request it opens, which GitHub starts no workflow on by itself.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and tests against the mock (Java ${{ matrix.java }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ["{{OldestJava}}", "{{LatestJava}}"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Java
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - name: Build the client and test it against its mock
+        run: mvn --batch-mode --no-transfer-progress verify
+
+{{> generated-code.yml}}

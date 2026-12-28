@@ -1,4 +1,3 @@
-using System.Xml;
 using System.Xml.Linq;
 using Foundry.Domain.ClientGeneration;
 
@@ -10,7 +9,7 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// expression, several of them, a package that reads it in git, a file the project imports) is the team's to manage: there is none
 /// to read nor to write. Only the version is ever replaced, every other character of the text kept.
 /// </summary>
-internal sealed class SdkProjectVersion
+internal sealed class SdkProjectVersion : ISdkStatedVersion
 {
     private const string Property = "Version";
     private const string Group = "PropertyGroup";
@@ -36,7 +35,7 @@ internal sealed class SdkProjectVersion
     /// <summary>The version of this project; none when the team manages it, or when the text is no project.</summary>
     public static SdkProjectVersion? Of(string project)
     {
-        if (RootOf(project) is not { } root || root.Descendants().Any(item => Generators.Contains(item.Attribute("Include")?.Value, StringComparer.OrdinalIgnoreCase)))
+        if (XmlText.RootOf(project) is not { } root || root.Descendants().Any(item => Generators.Contains(item.Attribute("Include")?.Value, StringComparer.OrdinalIgnoreCase)))
         {
             return null;
         }
@@ -68,20 +67,6 @@ internal sealed class SdkProjectVersion
     /// <summary>Whether this file, which MSBuild reads with a project that states no version, may give it one.</summary>
     public static bool MayComeFrom(string shared) => Generators.Append("<" + Property).Append("<" + Import).Any(mark => shared.Contains(mark, StringComparison.OrdinalIgnoreCase));
 
-    private static XElement? RootOf(string project)
-    {
-        try
-        {
-            // The standard settings refuse a DTD, so that nothing outside the text is read.
-            using var reader = XmlReader.Create(new StringReader(project), new XmlReaderSettings());
-            return XDocument.Load(reader, LoadOptions.SetLineInfo).Root;
-        }
-        catch (XmlException)
-        {
-            return null;
-        }
-    }
-
     private static bool IsPlain(XElement property, XElement root) =>
         property.Name.LocalName.Equals(Property, StringComparison.OrdinalIgnoreCase) && property.Parent!.Parent == root && property.Attribute("Condition") is null && property.Parent.Attribute("Condition") is null;
 
@@ -92,10 +77,8 @@ internal sealed class SdkProjectVersion
             return null;
         }
 
-        var start = OffsetOf(project, text);
-        var written = project[start..project.IndexOf('<', start)];
-        var from = start + written.Length - written.TrimStart().Length;
-        return SdkVersion.Of(written) is { } version ? new SdkProjectVersion(project, from..(from + written.Trim().Length), version) : null;
+        var written = XmlText.ContentOf(project, text);
+        return SdkVersion.Of(project[written]) is { } version ? new SdkProjectVersion(project, written, version) : null;
     }
 
     private static SdkProjectVersion? Unstated(string project, XElement root)
@@ -106,19 +89,7 @@ internal sealed class SdkProjectVersion
             return null;
         }
 
-        var place = OffsetOf(project, first) - 1; // the reader names the character after « < »
+        var place = XmlText.OffsetOf(project, first) - 1; // the reader names the character after « < »
         return new SdkProjectVersion(project, place..place, null);
-    }
-
-    private static int OffsetOf(string project, IXmlLineInfo node)
-    {
-        var start = 0;
-        for (var line = 1; line < node.LineNumber; line++)
-        {
-            var end = project.IndexOfAny(['\r', '\n'], start);
-            start = end + (project.AsSpan(end).StartsWith("\r\n") ? 2 : 1);
-        }
-
-        return start + node.LinePosition - 1;
     }
 }

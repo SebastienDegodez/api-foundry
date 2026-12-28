@@ -18,7 +18,6 @@ namespace Foundry.UnitTest.ClientGeneration;
 [SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
 public sealed class OfferedLanguagesSteps
 {
-    private static readonly SdkRepository Given = new(new SdkTarget(new ApiName("acme-payments"), ClientLanguage.CSharp), new RepositoryName(Forge.GitHub, "payments-team/acme-payments-sdk-dotnet"));
 
     private readonly Dictionary<string, string?> settings = [];
     private readonly AcmeInstance instance = new();
@@ -26,6 +25,7 @@ public sealed class OfferedLanguagesSteps
     private ApiClientPlanViewModel? plan;
     private SdkRepositoryViewModel? tab;
     private Exception? refusal;
+    private SdkRepository given = In(".NET");
 
     private OfferedLanguages Offered => OfferedLanguagesSetting.Of(new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
 
@@ -35,8 +35,12 @@ public sealed class OfferedLanguagesSteps
     [Given(@"^Nadia règle la liste des langages sur « ([^»]*) »$")]
     public void TheListIs(string list) => settings["FOUNDRY_CLIENTS_LANGUAGES"] = list;
 
-    [Given(@"^le dépôt SDK \.NET d'acme-payments est donné à Foundry$")]
-    public void TheRepositoryIsGiven() => instance.Kept = new SdkRepositories([Given]);
+    [Given(@"^le dépôt SDK (\.NET|Python|Java) d'acme-payments est donné à Foundry$")]
+    public void TheRepositoryIsGiven(string language)
+    {
+        given = In(language);
+        instance.Kept = new SdkRepositories([given]);
+    }
 
     [Given(@"^la confiance de son pipeline a été retirée$")]
     public void ItsPipelineIsRevoked() => instance.Revoked = true;
@@ -57,18 +61,21 @@ public sealed class OfferedLanguagesSteps
     [When(@"^Nadia démarre Foundry$")]
     public void NadiaStartsFoundry() => refusal = Record.Exception(() => Offered);
 
-    [When(@"^Nadia donne le dépôt SDK \.NET d'acme-payments$")]
-    public Task NadiaGivesTheRepository() => AttemptAsync(token =>
-        new GiveSdkRepositoryUseCase(SignedInUser.Administrator(), instance, instance, new SdkGiftSources(Offered, instance), TimeProvider.System)
-            .HandleAsync(new GiveSdkRepositoryCommand(new SdkRepositoryId(Guid.NewGuid()), Given, "Nadia"), token));
-
-    [When(@"^Lina initialise le dépôt SDK \.NET d'acme-payments$")]
-    public Task LinaInitialisesTheRepository()
+    [When(@"^Nadia donne le dépôt SDK (\.NET|Python|Java) d'acme-payments$")]
+    public Task NadiaGivesTheRepository(string language)
     {
-        instance.Kept = new SdkRepositories([Given]);
+        given = In(language);
+        return AttemptAsync(token => new GiveSdkRepositoryUseCase(SignedInUser.Administrator(), instance, instance, new SdkGiftSources(Offered, instance), TimeProvider.System)
+            .HandleAsync(new GiveSdkRepositoryCommand(new SdkRepositoryId(Guid.NewGuid()), given, "Nadia"), token));
+    }
+
+    [When(@"^Lina initialise le dépôt SDK (\.NET|Python|Java) d'acme-payments$")]
+    public Task LinaInitialisesTheRepository(string language)
+    {
+        TheRepositoryIsGiven(language);
         instance.Languages = Offered;
         return AttemptAsync(token => new InitialiseSdkRepositoryUseCase(SignedInUser.MemberOf("payments-team"), instance, instance, instance, instance)
-            .HandleAsync(new InitialiseSdkRepositoryCommand(new SdkInitialisationId(Guid.NewGuid()), Given.Target), token));
+            .HandleAsync(new InitialiseSdkRepositoryCommand(new SdkInitialisationId(Guid.NewGuid()), given.Target), token));
     }
 
     [When(@"^Lina de payments-team ouvre l'onglet « SDK » d'acme-payments$")]
@@ -76,7 +83,7 @@ public sealed class OfferedLanguagesSteps
     {
         instance.Languages = Offered;
         tab = Assert.Single(await new ReadApiSdkRepositoriesUseCase(instance, instance, SignedInUser.MemberOf("payments-team"), instance, instance)
-            .HandleAsync(new ReadApiSdkRepositoriesQuery(Given.Target.Api), TestContext.Current.CancellationToken));
+            .HandleAsync(new ReadApiSdkRepositoriesQuery(given.Target.Api), TestContext.Current.CancellationToken));
     }
 
     [Then(@"^les langages proposés sont « ([^»]+) »$")]
@@ -107,6 +114,9 @@ public sealed class OfferedLanguagesSteps
 
     [Then(@"^le dépôt est de nouveau donné$")]
     public void TheRepositoryIsGivenAgain() => Assert.Equal((null, true), (refusal, instance.GivenAgain));
+
+    private static SdkRepository In(string language) =>
+        new(new SdkTarget(new ApiName("acme-payments"), SdkLanguages.Named(language)), new RepositoryName(Forge.GitHub, "payments-team/acme-payments-sdk-" + language.TrimStart('.').ToLowerInvariant()));
 
     private async Task AttemptAsync(Func<CancellationToken, Task> attempt) =>
         refusal = await Record.ExceptionAsync(() => attempt(TestContext.Current.CancellationToken));

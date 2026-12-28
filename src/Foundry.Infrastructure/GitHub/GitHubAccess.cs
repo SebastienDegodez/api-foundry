@@ -55,8 +55,8 @@ internal sealed class GitHubAccess
     /// <summary>The repositories whose pipeline reads a contract, as the App (EP-007); none without a GitHub App.</summary>
     public IPipelineRepositories? Pipelines { get; private init; }
 
-    /// <summary>The guides the teams write beside their contracts, as the App; none without a GitHub App.</summary>
-    public IGuideForge? Guides { get; private init; }
+    /// <summary>What the teams write beside their contracts, as the App; none without a GitHub App.</summary>
+    public IRepositoryFilesForge? BesideContracts { get; private init; }
 
     /// <summary>The sandbox repository of the mocks of the partners, as the App (FR-604); none without a GitHub App.</summary>
     public ISandboxRepositoryForgeGateway? Sandbox { get; private init; }
@@ -86,7 +86,7 @@ internal sealed class GitHubAccess
         var contracts = new GitHubContracts(app);
         return new GitHubAccess(contracts, contracts, new GitHubPullRequests(app), new GitHubPullRequestMerges(app, log), new GitHubOpenPullRequests(app), (new GitHubSdkRepositories(app), new GitHubSdkInitialisations(app), new GitHubSdkContracts(app)))
         {
-            Guides = new GitHubGuides(app),
+            BesideContracts = new GitHubRepositoryFiles(app),
             Web = WebOf(api),
             Sandbox = new GitHubSandboxRepositories(app, log),
             Pipelines = new GitHubPipelineRepositories(app),

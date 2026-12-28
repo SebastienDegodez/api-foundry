@@ -38,11 +38,11 @@ internal sealed class SdkReleaseFolder(SdkWorkingCopy copy, IContractCompatibili
         return new SdkVersions(current, proposed.Stated is null || proposed.Stated == written ? null : new SdkChosenVersion(proposed.Stated, held?.Commit == commit));
     }
 
-    public async Task<SdkChanges> ChangesToAsync(SdkContract next, IReadOnlyList<SdkGuidedChangeViewModel> guides, CancellationToken cancellationToken)
+    public async Task<SdkChanges> ChangesToAsync(SdkProject project, SdkContract next, IReadOnlyList<SdkGuidedChangeViewModel> guides, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(next);
         ArgumentNullException.ThrowIfNull(guides);
-        var place = Path.Combine(copy.Repository, SdkProject.Of(next.Api.Name).Contract);
+        var place = Path.Combine(copy.Repository, project.Contract);
         if (!File.Exists(place))
         {
             return SdkChanges.Unclassified;
@@ -70,8 +70,8 @@ internal sealed class SdkReleaseFolder(SdkWorkingCopy copy, IContractCompatibili
         string.Join('\0', [operation, part, kind, value, sign, .. location]);
 
     /// <summary>The version the project of this folder states; none when the team manages it elsewhere.</summary>
-    private static async Task<SdkProjectVersion?> StatedAsync(string folder, SdkProject project, CancellationToken cancellationToken) =>
-        SdkProjectVersion.Of((await SdkCheckoutFolder.EncodedAsync(folder, project.File, cancellationToken).ConfigureAwait(false))?.Text ?? string.Empty);
+    private static async Task<ISdkStatedVersion?> StatedAsync(string folder, SdkProject project, CancellationToken cancellationToken) =>
+        SdkStatedVersions.Of(project, (await SdkCheckoutFolder.EncodedAsync(folder, project.File, cancellationToken).ConfigureAwait(false))?.Text ?? string.Empty);
 
     /// <summary>Whether a file above the project, which MSBuild reads with it, may give it its version.</summary>
     private bool MayBeShared(SdkProject project) => new[] { string.Empty, "src", project.Folder }

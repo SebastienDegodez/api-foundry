@@ -69,9 +69,9 @@ public sealed class SdkInitialisationSteps : IDisposable
     [Given(@"^GitHub ne répond pas$")]
     public void GitHubDoesNotAnswer() => forge.Silent = true;
 
-    [Given(@"^([\w/.-]+) donné comme dépôt SDK \.NET d'([\w-]+)$")]
-    public Task Given(string repository, string api) =>
-        Store.RecordAsync(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(Target(api), new RepositoryName(Forge.GitHub, repository)), TestContext.Current.CancellationToken);
+    [Given(@"^([\w/.-]+) donné comme dépôt SDK (\.NET|Python|Java) d'([\w-]+)$")]
+    public Task Given(string repository, string language, string api) =>
+        Store.RecordAsync(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(new SdkTarget(new ApiName(api), SdkLanguages.Named(language)), new RepositoryName(Forge.GitHub, repository)), TestContext.Current.CancellationToken);
 
     [Given(@"^([\w/.-]+), sur Azure DevOps, donné comme dépôt SDK \.NET d'([\w-]+)$")]
     public Task GivenOnAzureDevOps(string repository, string api) =>
@@ -89,7 +89,7 @@ public sealed class SdkInitialisationSteps : IDisposable
     [Given(@"^la PR d'initialisation ouverte et non mergée$")]
     public async Task TheInitialisationIsOpen()
     {
-        await InitialiseAsync("payments-team", "acme-payments");
+        await InitialiseAsync("payments-team", Target("acme-payments"));
         Assert.Single(forge.Opened);
         forge.Opened.Clear();
     }
@@ -101,9 +101,9 @@ public sealed class SdkInitialisationSteps : IDisposable
         forge.MergeAll();
     }
 
-    [When(@"^(?:Inès|Karim), (?:membre de )?((?:Lecteur de )?\S+), initialise le dépôt SDK \.NET d'([\w-]+)$")]
-    public async Task Initialises(string team, string api) =>
-        refusal = await Record.ExceptionAsync(() => InitialiseAsync(team, api));
+    [When(@"^(?:Inès|Karim), (?:membre de )?((?:Lecteur de )?\S+), initialise le dépôt SDK (\.NET|Python|Java) d'([\w-]+)$")]
+    public async Task Initialises(string team, string language, string api) =>
+        refusal = await Record.ExceptionAsync(() => InitialiseAsync(team, new SdkTarget(new ApiName(api), SdkLanguages.Named(language))));
 
     [When(@"^(?:Inès|Karim), (?:membre de )?((?:Lecteur de )?\S+), ouvre l'onglet « SDK » d'([\w-]+)$")]
     public async Task OpensTheTab(string team, string api) => tab = await ReadAsync(team, api);
@@ -141,6 +141,71 @@ public sealed class SdkInitialisationSteps : IDisposable
         Assert.DoesNotContain(generated + "/.kiota.log", paths);
     }
 
+    [Then(@"^elle contient ([\w/.]+)/ que Kiota écrit en (Python|Java) sous l'espace de noms ([\w.]+)$")]
+    public void ItHoldsTheGeneratedCode(string generated, string language, string space)
+    {
+        var plan = Assert.Single(kiota.Plans);
+        Assert.Equal((generated, "AcmePaymentsClient", space, SdkLanguages.Named(language).Value), (plan.Folder, plan.ClassName, plan.Namespace, plan.Language));
+        Assert.Contains(generated + "/kiota-lock.json", Paths());
+    }
+
+    [Then(@"^elle ne contient aucun projet \.NET$")]
+    public void ItHoldsNoDotNetProject() => Assert.DoesNotContain(Paths(), path => path.EndsWith(".csproj", StringComparison.Ordinal));
+
+    [Then(@"^la CI du dépôt installe le client par pip puis lance ses tests, sur Python ([\d.]+) et ([\d.]+)$")]
+    public void TheCiInstallsAndTests(string oldest, string latest)
+    {
+        var build = ((YamlMappingNode)Workflow().Children["jobs"]).Children["build"];
+        Assert.Equal("python -m pip install \".[test]\"\npython -m pytest", Script((YamlMappingNode)build));
+        Assert.Equal([oldest, latest], ((YamlSequenceNode)build["strategy"]["matrix"]["python"]).Select(version => version.ToString()));
+    }
+
+    [Then(@"^la CI du dépôt compile le client et lance son test par Maven, sur Java (\d+) et (\d+)$")]
+    public void TheCiBuildsWithMaven(string oldest, string latest)
+    {
+        var build = ((YamlMappingNode)Workflow().Children["jobs"]).Children["build"];
+        Assert.Equal("mvn --batch-mode --no-transfer-progress verify", Script((YamlMappingNode)build));
+        Assert.Equal([oldest, latest], ((YamlSequenceNode)build["strategy"]["matrix"]["java"]).Select(version => version.ToString()));
+    }
+
+    [Then(@"^le test Java appelle (.+) sur le mock et attend (\d+)$")]
+    public void TheJavaTestCalls(string call, string status)
+    {
+        var test = File("src/test/java/acmepayments/client/MockTest.java");
+        Assert.Contains("aimedClient." + call, test, StringComparison.Ordinal);
+        Assert.Contains("assertEquals(" + status + ", lastStatus);", test, StringComparison.Ordinal);
+    }
+
+    [Then(@"^Dependabot propose ensemble les versions mineures et correctives des librairies com\.microsoft\.kiota du client Java, jamais une majeure$")]
+    public void DependabotProposesTheRuntimeOfKiotaInJava()
+    {
+        var updates = DependabotUpdates.Of(File(".github/dependabot.yml"), "maven");
+        var packages = new PinnedKiota().PackagesOf(ClientLanguage.Java).Select(package => package.Name).ToList();
+        Assert.All(packages, package => Assert.Contains("<artifactId>" + package.Split(':')[1] + "</artifactId>", File("pom.xml"), StringComparison.Ordinal));
+        var kiota = packages.Where(package => package.StartsWith("com.microsoft.kiota:", StringComparison.Ordinal)).ToList();
+        Assert.All(kiota, package => Assert.Equal(["minor", "patch"], updates.ProposedOf(package)));
+        Assert.Single(kiota.Select(updates.GroupOf).Distinct(), group => group is not null);
+    }
+
+    [Then(@"^les tests appellent (.+) sur le mock et attendent (\d+)$")]
+    public void TheTestsCall(string call, string status)
+    {
+        var tests = File("tests/test_mock.py");
+        Assert.Contains("client." + call, tests, StringComparison.Ordinal);
+        Assert.Contains("assert statuses == [" + status + "]", tests, StringComparison.Ordinal);
+    }
+
+    [Then(@"^Dependabot propose ensemble les versions mineures et correctives des paquets microsoft-kiota du client Python, jamais une majeure$")]
+    public void DependabotProposesTheRuntimeOfKiotaInPython()
+    {
+        var updates = DependabotUpdates.Of(File(".github/dependabot.yml"), "pip");
+        var packages = new PinnedKiota().PackagesOf(ClientLanguage.Python).Select(package => package.Name).ToList();
+        Assert.All(packages, package => Assert.Contains("\"" + package + ">=", File("pyproject.toml"), StringComparison.Ordinal));
+        Assert.All(packages, package => Assert.Equal(["minor", "patch"], updates.ProposedOf(package)));
+        Assert.Single(packages.Select(updates.GroupOf).Distinct(), group => group is not null);
+        Assert.Equal(["major", "minor", "patch"], updates.ProposedOf("pytest"));
+    }
+
     [Then(@"^elle contient (.+) et ([\w/.]+)$")]
     public void ItHolds(string files, string last)
     {
@@ -168,7 +233,7 @@ public sealed class SdkInitialisationSteps : IDisposable
     public void ThePipelineRunsTheSameCommands()
     {
         var contract = new SdkContract(ApiIdentity.Of("acme-payments", "2.3.0"), Assert.Single(kiota.Plans).Contract);
-        var gitHub = new KiotaSdkProjects(kiota.GenerateAsync, new PinnedKiota()).CreatedOnce(SdkProject.Of(contract.Api.Name), contract, Forge.GitHub);
+        var gitHub = new KiotaSdkProjects(kiota.GenerateAsync, new PinnedKiota()).CreatedOnce(SdkProject.Of(new SdkTarget(contract.Api.Name, ClientLanguage.CSharp)), contract, Forge.GitHub);
         var ci = Yaml(Assert.Single(gitHub.All, file => file.Path == ".github/workflows/ci.yml").Content);
 
         Assert.Equal(Script(Assert.Single(Jobs(ci), job => job.Children["name"].ToString() == "Native AOT and tests against the mock")), AzureScript("Native AOT and tests against the mock"));
@@ -343,11 +408,11 @@ public sealed class SdkInitialisationSteps : IDisposable
     public void RefusedAsNotGiven(string api) =>
         Assert.Equal(Target(api), Assert.IsType<SdkRepositoryNotGivenException>(refusal).Target);
 
-    private Task InitialiseAsync(string team, string api)
+    private Task InitialiseAsync(string team, SdkTarget target)
     {
         var user = SignedInUser.Described(team);
         return new InitialiseSdkRepositoryUseCase(user, Store, Sources(), new KiotaSdkProjects(kiota.GenerateAsync, new PinnedKiota()), Initialisations())
-            .HandleAsync(new InitialiseSdkRepositoryCommand(new SdkInitialisationId(Guid.NewGuid()), Target(api)), TestContext.Current.CancellationToken);
+            .HandleAsync(new InitialiseSdkRepositoryCommand(new SdkInitialisationId(Guid.NewGuid()), target), TestContext.Current.CancellationToken);
     }
 
     private Task<IReadOnlyList<SdkRepositoryViewModel>> ReadAsync(string team, string api) =>

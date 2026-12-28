@@ -443,7 +443,7 @@ public sealed class OtherTeamValidationSteps : IDisposable, IDomainEventPublishe
     {
         var rights = await RightsOfAsync(person);
         refusal = await Record.ExceptionAsync(() => new DecideOtherTeamValidationUseCase(option, PageOf(person, rights), clock, rights)
-            .HandleAsync(new DecideOtherTeamValidationCommand(new OtherTeamValidationDecisionId(Guid.NewGuid()), active), Token));
+            .HandleAsync(new DecideOtherTeamValidationCommand(new OtherTeamValidationDecisionId(Guid.NewGuid()), active, null), Token));
     }
 
     private async Task<OtherTeamClaimsViewModel> ListAsync(ClaimsPrincipal person)

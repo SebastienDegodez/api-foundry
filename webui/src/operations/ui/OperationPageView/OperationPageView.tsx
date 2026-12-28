@@ -38,10 +38,12 @@ export type OperationPageViewProps = {
   claimPanels?: { ownerless: ReactNode; owned: ReactNode } | null;
   // The content of the tab « Guides », which app/ builds from the guides of the API.
   guidesPanel?: ReactNode;
+  // The content of the tab « Agent », which app/ builds from the card of the agent of the API.
+  agentPanel?: ReactNode;
 };
 
 export const OperationPageView = ({
-  viewModel: vm, trialPanel = null, changesPanel = null, sdkPanel = null, partnersPanel = null, visibilityPanel = null, recettePanel = null, scorePanel = null, claimPanels = null, guidesPanel = null,
+  viewModel: vm, trialPanel = null, changesPanel = null, sdkPanel = null, partnersPanel = null, visibilityPanel = null, recettePanel = null, scorePanel = null, claimPanels = null, guidesPanel = null, agentPanel = null,
 }: OperationPageViewProps) => {
   return (
     <section id="operations" aria-labelledby="operations-title">
@@ -53,6 +55,7 @@ export const OperationPageView = ({
           <div className="panel" role="tabpanel" id={`api-panel-${vm.tab}`} aria-labelledby={`api-tab-${vm.tab}`}>
             {vm.tab === 'operations' ? <ApiOperationsTab vm={vm} trialPanel={trialPanel} recettePanel={recettePanel} /> : null}
             {vm.tab === 'guides' ? guidesPanel : null}
+            {vm.tab === 'agent' ? agentPanel : null}
             {vm.tab === 'examples' ? <ApiExamplesTab vm={vm} /> : null}
             {vm.tab === 'sdk' ? sdkPanel : null}
             {vm.tab === 'changes' ? changesPanel : null}

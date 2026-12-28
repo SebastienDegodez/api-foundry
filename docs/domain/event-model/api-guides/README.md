@@ -27,7 +27,7 @@ Trigger: a pass of the catalogue, after the catalogue is projected.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `KeepApiGuides` | `PassId: PassId` |
-| State change | Kept document | `ApiGuides`, one per API | `Guides: list of ApiGuide (File: GuideFile (Name, Content: identity in git and size), Text: GuideText (Written, ChangedAt))`, `LeftOut: GuidesLeftOut (TooLong: list of GuideFile, TooMany: number)` |
+| State change | Kept document | `ApiGuides`, one per API | `Guides: list of ApiGuide (File: RepositoryFile (Name, Content: identity in git and size), Text: RepositoryText (Written, ChangedAt))`, `LeftOut: GuidesLeftOut (TooLong: list of RepositoryFile, TooMany: number)` |
 
 Rules:
 

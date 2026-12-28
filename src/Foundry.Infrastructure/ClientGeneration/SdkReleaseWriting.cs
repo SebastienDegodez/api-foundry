@@ -61,7 +61,7 @@ internal sealed class SdkReleaseWriting(SdkWorkingCopy copy, SdkProject project)
     private async Task<SdkWrittenFile> VersionedAsync(SdkVersion? version, CancellationToken cancellationToken)
     {
         var file = await SdkCheckoutFolder.EncodedAsync(Folder, project.File, cancellationToken).ConfigureAwait(false);
-        return version is not null && file is not null && SdkProjectVersion.Of(file.Text) is { } stated && stated.Stated != version
+        return version is not null && file is not null && SdkStatedVersions.Of(project, file.Text) is { } stated && stated.Stated != version
             ? new SdkWrittenFile(project.File, file.With(stated.With(version)))
             : await AsItIsAsync(project.File, cancellationToken).ConfigureAwait(false);
     }

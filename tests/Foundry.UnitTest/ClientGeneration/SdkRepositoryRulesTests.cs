@@ -131,7 +131,7 @@ public sealed class SdkRepositoryRulesTests : IDisposable
         var file = Path.Combine(folder, ".client-generation", "sdk-repositories.jsonl");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         var valid = SdkRepositoryLines.LineOf(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(Payments, Dotnet));
-        await File.WriteAllTextAsync(file, "{torn\n" + """{"id":"x","api":"a","language":"python","forge":"github","repository":"o/r"}""" + "\n"
+        await File.WriteAllTextAsync(file, "{torn\n" + """{"id":"x","api":"a","language":"go","forge":"github","repository":"o/r"}""" + "\n"
             + """{"id":"x","api":"a","language":"csharp","forge":"gitlab","repository":"o/r"}""" + "\n{}\n" + valid + "\n", Encoding.UTF8, TestContext.Current.CancellationToken);
         var skipped = new List<string>();
 
