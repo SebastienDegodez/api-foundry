@@ -61,6 +61,9 @@ class CombineTest(unittest.TestCase):
     def test_a_mutant_covered_by_one_part_that_does_not_kill_it_survives(self):
         self.assertEqual("Survived", combined(report(mutant("NoCoverage")), report(mutant("Survived")))[0]["status"])
 
+    def test_a_mutant_that_stops_the_test_process_in_one_part_stays_out_of_the_score(self):
+        self.assertEqual("RuntimeError", combined(report(mutant("Survived")), report(mutant("RuntimeError")))[0]["status"])
+
     def test_the_tests_of_every_part_are_kept(self):
         result = combined(report(mutant("Killed", coveredBy=["a", "b"], killedBy=["b"])),
                           report(mutant("Killed", coveredBy=["c"], killedBy=["c"])))[0]

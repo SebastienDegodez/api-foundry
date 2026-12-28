@@ -108,6 +108,7 @@ jobs:
     timeout-minutes: 350 # GitHub stops a job at 6 h; when a part gets near it, raise COUNT in parts.py
     strategy:
       fail-fast: false
+      max-parallel: 5 # with mutation-api.yml, 15 of the 20 jobs GitHub runs at a time: the pull requests need the others
       matrix:
         job: ${{ fromJSON(needs.plan.outputs.parts) }}
     env:

@@ -120,7 +120,7 @@ jobs:
     timeout-minutes: 350 # GitHub stops a job at 6 h; when a shard gets near it, raise COUNT in shards.py
     strategy:
       fail-fast: false
-      max-parallel: 10 # GitHub runs 20 jobs at a time: the pull requests of the day need some
+      max-parallel: 7 # with the survivors and mutation.yml, 15 of the 20 jobs GitHub runs at a time: the pull requests need the others
       matrix:
         shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
@@ -163,14 +163,20 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 3
       matrix:
-        include: # measured in Foundry.Domain: 74 s per survivor, nearly every API test runs its code
-          - { project: Foundry.Domain, part: 1, parts: 4 }
-          - { project: Foundry.Domain, part: 2, parts: 4 }
-          - { project: Foundry.Domain, part: 3, parts: 4 }
-          - { project: Foundry.Domain, part: 4, parts: 4 }
-          - { project: Foundry.Application, part: 1, parts: 1 }
+        include: # measured: 75 to 130 s per survivor, nearly every API test runs the code of the Domain
+          - { project: Foundry.Domain, part: 1, parts: 8 }
+          - { project: Foundry.Domain, part: 2, parts: 8 }
+          - { project: Foundry.Domain, part: 3, parts: 8 }
+          - { project: Foundry.Domain, part: 4, parts: 8 }
+          - { project: Foundry.Domain, part: 5, parts: 8 }
+          - { project: Foundry.Domain, part: 6, parts: 8 }
+          - { project: Foundry.Domain, part: 7, parts: 8 }
+          - { project: Foundry.Domain, part: 8, parts: 8 }
+          - { project: Foundry.Application, part: 1, parts: 3 }
+          - { project: Foundry.Application, part: 2, parts: 3 }
+          - { project: Foundry.Application, part: 3, parts: 3 }
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -223,8 +229,8 @@ jobs:
   complete:
     name: Stryker.NET from the API tests (combined)
     needs: [plan, shard, rescue]
-    # Without a usable report of the unit run, the job rescue is skipped, not failed.
-    if: ${{ !cancelled() && needs.plan.outputs.run == 'true' && needs.shard.result == 'success' && (needs.rescue.result == 'success' || needs.plan.outputs.unit != 'true') }}
+    # A part of the job rescue that fails does not lose the report of Foundry.Api: its survivors keep their last verdict.
+    if: ${{ !cancelled() && needs.plan.outputs.run == 'true' && needs.shard.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

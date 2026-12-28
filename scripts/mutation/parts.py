@@ -24,7 +24,7 @@ from paths import inside, repository_path
 PROJECTS = ("Foundry.Domain", "Foundry.Application")
 COUNT = 4
 PARTS = range(1, COUNT + 1)
-VERDICTS = ("Killed", "Timeout", "Survived", "NoCoverage")  # the first that a part gives wins
+VERDICTS = ("Killed", "Timeout", "RuntimeError", "Survived", "NoCoverage")  # the first that a part gives wins
 
 
 def share(tests):
