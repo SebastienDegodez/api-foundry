@@ -18,6 +18,8 @@ Fonctionnalité: Une lecture des propositions vérifie elle-même les droits de 
     Quand Karim, de checkout-team, demande à payments-team « <lecture> »
     Alors il est refusé car il n'est pas membre de payments-team
     Et rien de payments-team n'a été lu
+    Quand Inès, Lecteur de payments-team, demande à payments-team « <lecture> »
+    Alors sa lecture commence
 
     Exemples: Les propositions
       | lecture                                  |

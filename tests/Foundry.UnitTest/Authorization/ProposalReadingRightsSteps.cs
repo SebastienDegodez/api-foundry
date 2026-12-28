@@ -38,15 +38,22 @@ public sealed class ProposalReadingRightsSteps(UserRefusal refusal)
         history = await new ListDecisionsUseCase(journal, new InMemoryProposalRepository(), SignedInUser.Described(person))
             .HandleAsync(ListDecisionsQuery.Of(new TeamSpaceId(space)), Token);
 
-    [When(@"^\S+, de (\S+), demande à (\S+) « (.+) »$")]
-    public async Task Ask(string team, string space, string reading) =>
-        refusal.Refused = await Record.ExceptionAsync(() => ReadAsync(reading, new TeamSpaceId(space), SignedInUser.MemberOf(team)));
+    [When(@"^\S+, (?:de )?(.+), demande à (\S+) « (.+) »$")]
+    public async Task Ask(string person, string space, string reading) =>
+        refusal.Refused = await Record.ExceptionAsync(() => ReadAsync(reading, new TeamSpaceId(space), SignedInUser.Described(person)));
 
     [Then(@"^elle voit (?:sa décision|la décision de Claire)$")]
     public void TheDecisionIsSeen() => Assert.Equal(Example, Assert.Single(history!.Entries).Item);
 
     [Then(@"^rien de \S+ n'a été lu$")]
     public void NothingWasRead() => Assert.Empty(ports.Calls);
+
+    [Then(@"^sa lecture commence$")]
+    public void TheReadingBegins()
+    {
+        Assert.IsType<PortCalledException>(refusal.Refused);
+        Assert.NotEmpty(ports.Calls);
+    }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
