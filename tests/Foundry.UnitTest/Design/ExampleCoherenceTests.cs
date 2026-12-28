@@ -151,6 +151,23 @@ public sealed class ExampleCoherenceTests
     }
 
     [Fact]
+    public void AFieldWhoseOnlyValueTheNominalExampleSendsIsCoveredWithoutASecondExample()
+    {
+        var parameters = new OrderedDictionary<string, SchemaSpecification>
+        {
+            ["size"] = Schemas.Bounded("integer", Schemas.Inclusive("7"), Schemas.Inclusive("7")),
+        };
+        var list = new ContractOperation(new OperationKey("GET /orders"), new OperationSpecification(
+            new RequestSpecification(new ParameterSpecifications(parameters), null),
+            new ResponseSpecifications([ContentResponse.Of("200", null)])));
+
+        var design = DesignWithBoundaries(list);
+
+        Assert.Equal(["nominal"], design.Examples.Stream().Select(example => example.Name()));
+        Assert.Empty(design.Gaps());
+    }
+
+    [Fact]
     public void AResponseFieldReusesTheRequestValueOnlyWhenItsSchemaAcceptsIt()
     {
         var item = new OperationKey("GET /items/{id}");

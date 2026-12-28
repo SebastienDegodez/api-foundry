@@ -14,7 +14,7 @@ internal sealed record ExampleContext(OperationKey Operation, ValueResolution Re
 
     /// <summary>
     /// The same example, for a technique that varies one value; none when an earlier example of the operation still sends the
-    /// same request: the mock would never serve it, and the earlier one already gives that value.
+    /// same request: the mock would never serve it.
     /// </summary>
     internal Example? DesignedApart(Func<ExampleValues, Example?> design) =>
         Sent(design) is { Distinct: true } sent ? sent.Example : null;

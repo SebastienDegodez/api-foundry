@@ -128,8 +128,6 @@ public sealed partial record ContractOperation(OperationKey Operation, Operation
     internal CoverageGap Gap(ExampleLabel label, RequestField field, GapReason reason) =>
         new(Operation, field.Path.Text(), label, reason);
 
-    internal bool DeclaresValidationError() => Specification.DeclaresValidationError();
-
     internal ValueList<RequestField> Fields() => Specification.Fields();
 
     /// <summary>Its fields, each under the name the examples this algorithm designs for it carry.</summary>
