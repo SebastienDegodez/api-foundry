@@ -79,6 +79,7 @@ flowchart LR
 - **The points move at once, the status waits thirty days** (`Grace`). The page and « Qualité » say « à confirmer »; the page adds the last day
   and what it takes to keep it: the points that lack, the limits to lift, or both.
 - **What the contract loses is lost at once**, a point being enough: the delay covers the change of the grid alone.
+- **What the agent card takes is lost at once too**: a card that breaks, that goes, or whose first version is to correct, ends the delay.
 - **Another change of the grid does not extend the delay** of a status already kept.
 - **The contract and the grid changed before the same pass** give two moves: the new contract is scored by the former grid, then by the new one.
   The grid holds what each of its versions added, so that a former one still scores.
@@ -176,6 +177,8 @@ Rules of the moves (« Pourquoi la note a bougé »):
 - **A rise or a fall is told at the pass that scores it**, never delayed: its date, its cause, the version of the contract, and each total with its status before
   and after.
 - **One cause per line**: the contract changed, its agent card did, or the grid did, the end of the thirty days included.
+- **What the agent card moved is told to the owner team alone**, as is [what to correct in it](../agent-cards/README.md#read-the-card-of-an-api). Anyone else reads the total
+  alone.
 - **Nothing moved, nothing told**: neither a contract imported again as it is, nor a change that touches no point.
 - **The owner team reads the criteria that moved**, with the points won or lost, and those the contract gives something to judge for from now on, or no more.
 - **The thirty last moves are kept**, the last three shown first. A move holds the version and the print of the contract, never its text.

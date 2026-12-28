@@ -39,6 +39,39 @@ public sealed class ScoreHistoryTest
         Assert.Equal(At.AddDays(30), history.Last.Appraisal.Score.Humans.Readiness.Grace?.Until);
     }
 
+    // The card was there before the grid judged it: the update brings the points, not a change of the card.
+    [Fact]
+    public void A_card_found_when_the_grid_starts_to_judge_it_moves_the_score_once_because_of_the_grid()
+    {
+        var text = new ScoredText(ApiIdentity.Of("Claims", "1.0"), "print");
+        var history = ScoreHistory.StartedBy(KeptScore.Of(text, Poor(), new Scoring(ScoringGrid.Version - 1, At)));
+
+        var move = Assert.Single(history.Next(text with { Files = new ScoredFiles("print", AgentCardStanding.Valid) }, Poor(), At).Moves);
+
+        Assert.Equal(MoveCause.Grid, move.Trace.Cause);
+        Assert.Equal([new CriterionMove("agent-card", new PointsChange(Points.None, new Points(2, 2)))], move.Moved.Agents.Criteria);
+    }
+
+    [Theory]
+    [InlineData(AgentCardStanding.None, AgentCardStanding.Valid, true)]
+    [InlineData(AgentCardStanding.Invalid, AgentCardStanding.Valid, true)]
+    [InlineData(AgentCardStanding.None, AgentCardStanding.Invalid, false)]
+    [InlineData(AgentCardStanding.Valid, AgentCardStanding.Invalid, false)]
+    [InlineData(AgentCardStanding.Valid, AgentCardStanding.None, false)]
+    public void A_status_kept_falls_with_what_the_card_takes_and_stays_with_what_it_brings(AgentCardStanding before, AgentCardStanding after, bool stays)
+    {
+        var text = new ScoredText(ApiIdentity.Of("Claims", "1.0"), new ScoredFiles("print", before));
+        var kept = KeptScore.Of(text, Poor(), At);
+        var agents = kept.Appraisal.Score.Agents;
+        var grace = new Grace(ReadinessLevel.Best, At.AddDays(30));
+        kept = kept with { Appraisal = kept.Appraisal with { Score = kept.Appraisal.Score with { Agents = agents with { Readiness = agents.Readiness with { Grace = grace } } } } };
+
+        var history = ScoreHistory.StartedBy(kept).Next(text with { Files = new ScoredFiles("print", after) }, Poor(), At);
+
+        Assert.Equal(stays ? grace : null, history.Last.Appraisal.Score.Agents.Readiness.Grace);
+        Assert.Equal(MoveCause.AgentCard, Assert.Single(history.Moves).Trace.Cause);
+    }
+
     [Fact]
     public void A_criterion_the_contract_gives_nothing_to_judge_for_any_more_leaves_after_those_that_moved()
     {

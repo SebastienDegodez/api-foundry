@@ -103,19 +103,21 @@ internal sealed record StoredReadList(int RowTokens, int? Maximum);
 
 /// <summary>
 /// A move of the score: the version and the print of the contract it led to, the state of the card of its agent, the version of the grid, the date, the cause, and
-/// what moved for each audience.
+/// what moved for each audience. A move the card caused is written as one of the contract, with <paramref name="ByCard"/>: a replica that does not know this
+/// cause yet, during an update or after a rollback, still reads the history instead of starting it again.
 /// </summary>
-internal sealed record StoredMove(string Version, string Print, int Grid, string At, MoveCause Cause, StoredAudienceMove Agents, StoredAudienceMove Humans, AgentCardStanding Card = AgentCardStanding.None)
+internal sealed record StoredMove(string Version, string Print, int Grid, string At, MoveCause Cause, StoredAudienceMove Agents, StoredAudienceMove Humans, AgentCardStanding Card = AgentCardStanding.None, bool ByCard = false)
 {
     internal static StoredMove Of(ScoreMove move)
     {
         var (text, scoring) = (move.Trace.Origin.Text, move.Trace.Origin.Scoring);
-        return new(text.Api.Version.Value, text.Print, scoring.GridVersion, StoreFiles.InstantText(scoring.At), move.Trace.Cause,
-            StoredAudienceMove.Of(move.Moved.Agents), StoredAudienceMove.Of(move.Moved.Humans), text.Card);
+        var byCard = move.Trace.Cause == MoveCause.AgentCard;
+        return new(text.Api.Version.Value, text.Print, scoring.GridVersion, StoreFiles.InstantText(scoring.At), byCard ? MoveCause.Contract : move.Trace.Cause,
+            StoredAudienceMove.Of(move.Moved.Agents), StoredAudienceMove.Of(move.Moved.Humans), text.Card, byCard);
     }
 
     internal ScoreMove Move(ApiName api) => new(
-        new MoveTrace(new ScoreOrigin(new ScoredText(new ApiIdentity(api, new ApiVersion(Version)), new ScoredFiles(Print, Card)), new Scoring(Grid, StoreFiles.Instant(At))), Cause),
+        new MoveTrace(new ScoreOrigin(new ScoredText(new ApiIdentity(api, new ApiVersion(Version)), new ScoredFiles(Print, Card)), new Scoring(Grid, StoreFiles.Instant(At))), ByCard ? MoveCause.AgentCard : Cause),
         new MovedScore(Agents.Move(ReadinessScale.Agents), Humans.Move(ReadinessScale.Humans)));
 }
 

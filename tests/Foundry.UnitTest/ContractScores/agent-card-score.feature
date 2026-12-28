@@ -63,6 +63,17 @@ Feature: Lina voit la carte de son agent compter dans la note de son API
       | quand            | version | cause      | agents                                                | humains                          |
       | 2026-12-27 10:10 | 1.0     | agent-card | 69 / 151 machine-readable → 67 / 151 machine-readable | 63 / 132 basic → 63 / 132 basic |
 
+  @AC-03 @AC-04 @edge-case
+  Scenario: S11_Une autre équipe ne lit pas que la carte a cassé
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And Claims API a une carte d'agent valide
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And la carte d'agent de Claims API est maintenant invalide
+    And une passe du catalogue le 2026-12-27 à 10:10
+    When Karim, de checkout-team, lit la note de Claims API
+    Then il lit « Agents : 67 / 151 » et « Humains : 63 / 132 »
+    And il ne lit aucune raison pour laquelle la note a bougé
+
   @AC-01 @AC-04 @edge-case
   Scenario: S6_Une carte retirée sort du total
     Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »

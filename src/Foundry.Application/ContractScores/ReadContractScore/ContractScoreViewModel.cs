@@ -7,7 +7,12 @@ namespace Foundry.Application.ContractScores;
 /// owner team alone, how to earn more, what brings the most first, and what is too heavy for an agent; none for anyone else; and why it moved, the most recent first.</summary>
 public sealed record ContractScoreViewModel(string Version, DateTimeOffset ScoredAt, AudienceScoreViewModel Agents, AudienceScoreViewModel Humans, IReadOnlyList<ImprovementViewModel>? Improvements, IReadOnlyList<OverloadViewModel>? Overloads, IReadOnlyList<ScoreMoveViewModel> Moves)
 {
-    internal static ContractScoreViewModel Of(ScoreHistory history, bool detailed) => Of(history.Last, detailed, [.. history.Moves.Select(move => ScoreMoveViewModel.Of(move, detailed))]);
+    internal static ContractScoreViewModel Of(ScoreHistory history, bool detailed) =>
+        Of(history.Last, detailed, [.. history.Moves.Where(move => detailed || IsForAnyReader(move)).Select(move => ScoreMoveViewModel.Of(move, detailed))]);
+
+    /// <summary>Whether anyone who reads the score reads this move: that a card was refused is for the owner team alone, so are the moves it causes.</summary>
+    private static bool IsForAnyReader(ScoreMove move) => move.Trace.Cause != MoveCause.AgentCard;
+
 
     internal static ContractScoreViewModel Of(KeptScore kept, bool detailed, IReadOnlyList<ScoreMoveViewModel> moves) => new(
         kept.Origin.Text.Api.Version.Value,
