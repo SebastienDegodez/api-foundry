@@ -180,12 +180,12 @@ flowchart LR
 
 ## Ce qui arrive : le portail de vos API
 
-> Les images de cette section sont des maquettes : le portail n'existe pas encore.
+> Le catalogue ci-dessous est l'écran actuel ; les autres images de cette section sont des maquettes.
 
 Tout ce qu'API Foundry sait de vos API (contrats audités, écarts avec le trafic, exemples vérifiés, équipe
 responsable) deviendra un portail : un catalogue que les développeurs consultent, et que leurs agents IA interrogent.
 
-<img src="docs/readme/portal-catalogue.png" alt="Maquette du catalogue : chaque API avec son équipe, sa version, sa conformité au trafic, ses exemples vérifiés et son audit ; changements récents, cassants ou non" width="880">
+<img src="docs/readme/portal-catalogue.png" alt="Catalogue des API : une carte par API avec son nom, son type (REST, GraphQL, événements), sa description, son équipe et sa version ; une seule alerte, « changement cassant »" width="880">
 
 Un agent qui code contre une API qu'il ne connaît pas devine : un champ, une règle, une erreur. Le portail lui donne
 ce qu'il faut pour ne plus deviner.
