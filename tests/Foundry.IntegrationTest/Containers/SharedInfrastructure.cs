@@ -33,7 +33,7 @@ public sealed class SharedInfrastructure : IAsyncLifetime
     /// </summary>
     internal const string MicrocksImage = global::Foundry.Infrastructure.ClientGeneration.DotnetSdkTemplate.MicrocksImage;
 
-    private const string KeycloakImage = "keycloak/keycloak:26.2.5";
+    private const string KeycloakImage = "keycloak/keycloak:26.8.4";
 
     /// <summary>The name Keycloak answers to on the containers' network: the front-end URL of the Microcks realm.</summary>
     public const string KeycloakAlias = "keycloak";

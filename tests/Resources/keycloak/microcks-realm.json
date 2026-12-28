@@ -105,8 +105,11 @@
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
       "attributes": {
-        "access.token.lifespan": "5"
+        "access.token.lifespan": "5",
+        "oauth2.jwt.authorization.grant.enabled": "true",
+        "oauth2.jwt.authorization.grant.idp": "foundry"
       }
     },
     {
@@ -122,7 +125,39 @@
       }
     }
   ],
+  "clientScopeMappings": {
+    "microcks-app": [
+      {
+        "client": "foundry-reader",
+        "roles": [
+          "user"
+        ]
+      }
+    ]
+  },
   "users": [
+    {
+      "username": "nadia",
+      "enabled": true,
+      "email": "nadia@example.test",
+      "emailVerified": true,
+      "firstName": "Nadia",
+      "lastName": "Platform",
+      "clientRoles": {
+        "microcks-app": [
+          "user",
+          "manager"
+        ]
+      }
+    },
+    {
+      "username": "karim",
+      "enabled": true,
+      "email": "karim@example.test",
+      "emailVerified": true,
+      "firstName": "Karim",
+      "lastName": "Claims"
+    },
     {
       "username": "claire",
       "enabled": true,

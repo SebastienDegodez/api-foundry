@@ -162,6 +162,71 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "foundry-bff-microcks",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-jwt",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "https://localhost/bff/callback"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "access.token.lifespan": "20",
+        "standard.token.exchange.enabled": "true",
+        "post.logout.redirect.uris": "https://localhost/bff/signed-out",
+        "token.endpoint.auth.signing.alg": "RS256",
+        "use.jwks.url": "false",
+        "use.jwks.string": "true",
+        "jwks.string": "{\"keys\":[]}"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "microcks in this realm",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "microcks-app",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "microcks in its own realm",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "http://keycloak:8080/realms/microcks",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "microcks-app",
+      "enabled": true,
+      "bearerOnly": true
+    },
+    {
+      "clientId": "http://keycloak:8080/realms/microcks",
+      "enabled": true,
+      "bearerOnly": true
     }
   ]
 }

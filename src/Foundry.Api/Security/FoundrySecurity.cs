@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
 using Foundry.Infrastructure.Access;
+using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.Security;
 using Foundry.Infrastructure.Settings;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -81,6 +82,7 @@ internal static partial class FoundrySecurity
             authentication.AddBrowserSession(issuer!, session);
             services.AddSingleton(session);
             services.AddSingleton<IConfigureOptions<OpenIdConnectOptions>, PartnerSignInOptions>();
+            AddMicrocksReadAsThePerson(services, configuration);
         }
 
         if (github is not null)
@@ -133,6 +135,18 @@ internal static partial class FoundrySecurity
         services.AddCors(cors => cors.AddPolicy(HostOrigins, policy => policy
             .WithOrigins(origins).AllowAnyMethod().AllowAnyHeader().WithExposedHeaders("Content-Disposition")));
         return services;
+    }
+
+    /// <summary>What a person reads of Microcks is read with their own token, when the instance is set so (<see cref="MicrocksPersonSettings"/>).</summary>
+    private static void AddMicrocksReadAsThePerson(IServiceCollection services, IConfiguration configuration)
+    {
+        if (MicrocksPersonSettings.Of(configuration) is { } settings)
+        {
+            services.AddSingleton(settings);
+            services.AddSingleton<MicrocksPersonToken>();
+            services.AddMicrocksReadAsThePerson((provider, cancellation) =>
+                provider.GetRequiredService<MicrocksPersonToken>().OfAsync(provider.GetRequiredService<IHttpContextAccessor>().HttpContext, cancellation));
+        }
     }
 
     public static WebApplication UseFoundrySecurity(this WebApplication app)

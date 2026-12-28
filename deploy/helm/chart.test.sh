@@ -254,6 +254,28 @@ for address in sandbox.acme.example ftp://sandbox.acme.example 'https://lea:secr
   refuses "microcks.partnersUrl $address" "microcks/partnersUrl" "${partners[@]}" --set-string "microcks.partnersUrl=$address"
 done
 
+# Microcks read as the person who asks (PRD-access A1.5)
+session=(--set oidc.browserSession.clientId=foundry-bff --set oidc.browserSession.existingSecret=foundry-bff)
+token=(--set microcks.tokenUrl=https://sso.example.com/realms/microcks/protocol/openid-connect/token)
+output="$(render "${partners[@]}" "${session[@]}" "${token[@]}")" || fail "no microcks.personToken: $output"
+if grep -q 'FOUNDRY_MICROCKS_PERSON' <<<"$output"; then
+  fail "by default a person reads Microcks with a token of their own"
+else
+  pass "by default the service account reads Microcks"
+fi
+output="$(render "${partners[@]}" "${session[@]}" "${token[@]}" --set microcks.personToken.mode=separate-realms \
+  --set microcks.personToken.audience=https://sso.example.com/realms/microcks)" || fail "microcks.personToken: $output"
+if grep -A1 'FOUNDRY_MICROCKS_PERSON_TOKEN' <<<"$output" | grep -q 'value: "separate-realms"' \
+  && grep -A1 'FOUNDRY_MICROCKS_PERSON_AUDIENCE' <<<"$output" | grep -q 'value: "https://sso.example.com/realms/microcks"'; then
+  pass "microcks.personToken is given to Foundry"
+else
+  fail "microcks.personToken is not given to Foundry"
+fi
+refuses "microcks.personToken.mode that is unknown" "microcks/personToken/mode" "${partners[@]}" "${session[@]}" "${token[@]}" --set microcks.personToken.mode=both
+refuses "separate realms without the issuer of Microcks" "microcks.personToken.audience" "${partners[@]}" "${session[@]}" "${token[@]}" --set microcks.personToken.mode=separate-realms
+refuses "microcks.personToken without the session of the web page" "oidc.browserSession.clientId" "${partners[@]}" "${token[@]}" --set microcks.personToken.mode=same-realm
+refuses "microcks.personToken without the token endpoint of Microcks" "microcks.tokenUrl" "${partners[@]}" "${session[@]}" --set microcks.personToken.mode=same-realm
+
 # The languages the typed clients are offered in (FR-410)
 output="$(render "${partners[@]}")" || fail "no clients.languages: $output"
 if grep -q 'FOUNDRY_CLIENTS_LANGUAGES' <<<"$output"; then

@@ -60,11 +60,14 @@ internal static partial class IdentityReading
         await next(context);
     }
 
+    /// <summary>The session the cookie of this request signs in; none for any other request.</summary>
+    internal static AuthenticationProperties? SessionOf(HttpContext context) =>
+        context.Features.Get<IAuthenticateResultFeature>()?.AuthenticateResult?.Ticket is { AuthenticationScheme: BrowserSession.CookieScheme } ticket ? ticket.Properties : null;
+
     private static bool HasSession(HttpContext context) =>
         context.RequestServices.GetService<BrowserSessionSettings>() is not null || context.RequestServices.GetService<GitHubSettings>() is not null;
 
-    private static bool IsSignedInByCookie(HttpContext context) =>
-        context.Features.Get<IAuthenticateResultFeature>()?.AuthenticateResult?.Ticket?.AuthenticationScheme == BrowserSession.CookieScheme;
+    private static bool IsSignedInByCookie(HttpContext context) => SessionOf(context) is not null;
 
     private static DateTimeOffset? IssuedAt(HttpContext context) =>
         long.TryParse(context.User.FindFirst(JwtRegisteredClaimNames.Iat)?.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds)

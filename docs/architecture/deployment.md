@@ -30,6 +30,8 @@ The settings an operator sets first, by system. What to create on GitHub and Azu
 | | `microcks.tokenUrl` | `FOUNDRY_MICROCKS_TOKEN_URL` | Token endpoint of Microcks' realm; empty: Microcks without OIDC, read anonymously |
 | | `microcks.clientId` | `FOUNDRY_MICROCKS_CLIENT_ID` | Read-only client (`foundry-reader`) |
 | | `microcks.existingSecret` | `FOUNDRY_MICROCKS_CLIENT_SECRET_PATH` | Its client secret |
+| | `microcks.personToken.mode` | `FOUNDRY_MICROCKS_PERSON_TOKEN` | How a person of the web page reads Microcks with a token of their own: `same-realm` or `separate-realms`, any other value stops the start; empty: the service account reads ([below](#reading-microcks-as-the-person)) |
+| | `microcks.personToken.audience` | `FOUNDRY_MICROCKS_PERSON_AUDIENCE` | `same-realm`: the client of Microcks, `microcks-app` when empty; `separate-realms`: the issuer of Microcks' realm (required) |
 | | `microcks.consoleUrl` | `FOUNDRY_MICROCKS_CONSOLE_URL` | Microcks as the browser reaches it: the links to its test launcher, the address of the mock of an API and « Ouvrir dans Microcks » on the page of an operation; empty: `microcks.url` gives the last two, so set it when the browser cannot reach that address |
 | | `microcks.partnersUrl` | `FOUNDRY_MICROCKS_PARTNERS_URL` | Microcks as the partner companies reach it: the default address of the typed clients their people generate, `<address>/rest/<api>--<company>/<version>`. An http or https address without user, query nor fragment; anything else stops the start. Empty: `microcks.consoleUrl`, when it is such an address; never `microcks.url`, which would name an internal host in the code of a partner: with it alone, a partner is refused the generation |
 | Typed clients | `clients.languages` | `FOUNDRY_CLIENTS_LANGUAGES` | The languages the instance offers its typed clients in, separated by commas in the variable, in the order the portal shows them: they replace every language of Kiota (`csharp`, `java`, `python`, `typescript`, `go`, `php`, `ruby`, `dart`), offered when it is absent. Another language, or an empty list, stops the start. Without `csharp`, no new .NET SDK repository is given nor initialised; those initialised go on |
@@ -122,13 +124,34 @@ Served by `Foundry.Api` without a token: startup (`/q/health/started`), liveness
 
 Each external system is optional; one that does not answer is reported on the page (« Microcks indisponible », « GitHub indisponible », « Azure DevOps indisponible ») while every other source stays usable. Every URL is explicit, never learned from another system, and HTTPS whenever a secret travels; a plain HTTP URL where a secret is set stops the start.
 
-- **Microcks** ([contracts imported in Microcks](../domain/event-model/microcks-contracts/README.md), [API ownership](../domain/event-model/api-ownership/README.md)). `GET` requests only, as a read-only service account (`microcks.clientId`, `foundry-reader` by default). When Keycloak protects Microcks, Foundry takes a client-credentials token at `microcks.tokenUrl`.
+- **Microcks** ([contracts imported in Microcks](../domain/event-model/microcks-contracts/README.md), [API ownership](../domain/event-model/api-ownership/README.md)). `GET` requests only, as a read-only service account (`microcks.clientId`, `foundry-reader` by default). When Keycloak protects Microcks, Foundry takes a client-credentials token at `microcks.tokenUrl`; what it shows a person of the web page may be read with a token of their own ([below](#reading-microcks-as-the-person)).
 - **GitHub** ([pull request delivery](../domain/event-model/pull-request-delivery/README.md)). One GitHub App (`githubApp.appId`, its private key in an existing Secret) on `githubApp.apiUrl` (github.com or a GitHub Enterprise Server). Per request, a short-lived installation token limited to one repository and to the rights the request needs. A missing or bad key stops the start.
 - **Azure DevOps** ([pull request delivery](../domain/event-model/pull-request-delivery/README.md)). One identity: a personal access token or a bearer token (`azureDevOps.tokenKind`), read again at each exchange so that a rotated token is taken without a restart, on `azureDevOps.apiUrl` (dev.azure.com or an Azure DevOps Server). A missing token or unknown token kind stops the start. The issuers of its pipelines are another address, asked without any token, when an administrator declares an organisation and when one of its pipelines reads a contract.
 - **Sandbox repository** (FR-604, [mocks dedicated to partner companies](../domain/event-model/partner-mocks/README.md)). Optional: without it, the APIs can be opened, no partner has a mock and none generates a typed client. See [Mocks of the partner companies](#mocks-of-the-partner-companies).
 - **Automatic merge** (E4.3, [automatic merge](../domain/event-model/automatic-merge/README.md)): the forge's protections are the last guard, so neither the GitHub App nor the Azure DevOps identity may be on a ruleset, branch protection or policy bypass list.
 - **Repository access** is deny by default: a team space reaches only the repositories its `.foundry/config.yaml` names and an administrator bound to it, checked before the forge is asked (§11 Isolation). An administrator binds repositories to team spaces with `teamSpaces.githubBindings` and `teamSpaces.azureDevOpsBindings`, which give the starting values, and from the Administration, without a restart; they also tell who owns each API (API ownership). A repository a team names in its own settings without a binding is never read nor written.
 - **AI engines** ([AI provider administration](../domain/event-model/ai-provider-administration/README.md), [AI gap filling](../domain/event-model/ai-gap-filling/README.md)). Off by default, enabled only by the instance's settings: an OpenAI-compatible endpoint (its key a mounted file) or GitHub Copilot CLI (its token from `COPILOT_GITHUB_TOKEN` or `GH_TOKEN`, never `GITHUB_TOKEN`; the chiseled image does not hold the CLI, so the chart does not offer it). Each provider names the team spaces it serves. The Administration screen is open only to the OIDC group `foundry.admin.group`.
+
+## Reading Microcks as the person
+
+By default Foundry reads Microcks as its service account, whoever asks. With `microcks.personToken.mode`, what a person signed in to the web page is shown of Microcks is read with a token of their own, so that Microcks applies their rights (PRD-access A1.5). It is off by default because the identity provider must be prepared first.
+
+| Who or what reads | Token sent to Microcks |
+| --- | --- |
+| A person signed in to the web page by OpenID Connect | Theirs, for Microcks alone |
+| The passes Foundry runs by itself (catalogue, delivered examples), and the rule that keeps the API of a team from being changed by another | The service account's |
+| A person signed in with GitHub, the CLI, a personal token, the page inside Microcks | The service account's: no exchange is possible |
+| Anyone, without `microcks.tokenUrl` | None |
+
+The token is asked for at the first read, kept in the session on the server, protected like it, and removed with it; the token people sign in to Foundry with never goes to Microcks. When the provider or Microcks refuses, the person reads « Microcks vous refuse l'accès » (HTTP 403, `MicrocksAccessRefused`) and the service account does not read in their place; the journal of Foundry names the audience asked for, that of the provider says why.
+
+What to prepare in Keycloak, in a release that supports what the mode uses:
+
+- **`same-realm`** (standard token exchange, RFC 8693). On the client of the web page (`oidc.browserSession.clientId`): turn on « Standard token exchange », and give it a mapper that adds the client of Microcks (`microcks-app`) to the audience of its access tokens.
+- **`separate-realms`** (the same exchange, then the JWT authorization grant, RFC 7523). In the realm people sign in at: the same, for a client whose identifier is the issuer of Microcks' realm. In Microcks' realm: an identity provider for the first realm that accepts the JWT authorization grant; the grant allowed for that provider on the client `microcks.clientId`; each person linked to their identity of the first realm.
+- **To keep the token to reading**, turn off « Full scope allowed » on the client that gives it (the web page's, or `microcks.clientId`), and leave it the role `user` of `microcks-app` alone: someone who manages Microcks then still only reads through Foundry.
+
+`tests/Resources/keycloak/` holds two realms prepared so; `MicrocksAsThePersonTest` adds what depends on the addresses.
 
 ## Mocks of the partner companies
 
