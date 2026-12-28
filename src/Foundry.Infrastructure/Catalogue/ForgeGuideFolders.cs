@@ -7,8 +7,8 @@ using Foundry.Infrastructure.Forges;
 namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
-/// Adapter of <see cref="IGuideFoldersGateway"/>: the file the importer of an API reads in a repository an administrator bound, told by
-/// Test design's published <see cref="IDesignOwnedApis"/>, gives the folder of its guides, read on the forge of that repository
+/// Adapter of <see cref="IGuideFoldersGateway"/>: the files the importers of an API read in a repository an administrator bound, told by
+/// Test design's published <see cref="IDesignOwnedApis"/>, give the folders of its guides, read on the forge of that repository
 /// (<see cref="IGuideForge"/>). A forge Foundry has no access to gives no folder.
 /// </summary>
 internal sealed class ForgeGuideFolders(IDesignOwnedApis owned, IReadOnlyDictionary<Forge, IGuideForge> forges) : IGuideFoldersGateway
@@ -16,15 +16,13 @@ internal sealed class ForgeGuideFolders(IDesignOwnedApis owned, IReadOnlyDiction
     /// <summary>The name of the folder, beside the contract of the API.</summary>
     internal const string Name = "guides";
 
-    public async Task<IReadOnlyDictionary<ApiIdentity, GuideFolder>> FoldersAsync(CancellationToken cancellationToken)
+    public async Task<ILookup<ApiIdentity, GuideFolder>> FoldersAsync(CancellationToken cancellationToken)
     {
         try
         {
             return (await owned.ServedAsync(cancellationToken).ConfigureAwait(false))
-                .Select(api => (api.Api, File: api.ContractFiles.FirstOrDefault(file => forges.ContainsKey(file.Repository.Forge))))
-                .Where(found => found.File is not null)
-                .DistinctBy(found => found.Api)
-                .ToDictionary(found => found.Api, found => Beside(found.File!));
+                .SelectMany(api => api.ContractFiles.Where(file => forges.ContainsKey(file.Repository.Forge)), (api, file) => (api.Api, Folder: Beside(file)))
+                .ToLookup(found => found.Api, found => found.Folder);
         }
         catch (MicrocksUnavailableException unavailable)
         {

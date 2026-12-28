@@ -37,7 +37,7 @@ Rules:
 - At most 50 guides per API, the first by name, and 200 KB per guide. The others are left out.
 - The title of a guide is its first heading outside a block of code, else the name of its file without `.md`.
 - A repository that does not answer, or that Foundry may no longer read, leaves the last guides of its APIs as they are; those read before it stopped are kept, those of the others are read, and the pass tells it at its end. A folder, a file or a repository Foundry does not find holds no guide.
-- APIs whose contracts are in the same folder of the same repository, on any branch, share its guides. The pass keeps their names with the guides, even when the repository does not answer. A guide for one of them alone goes with its contract in a folder of its own.
+- APIs whose contracts are in the same folder of the same repository, on any branch, share its guides. An API imported from several files counts in the folder of each, and its own guides are those of the first. The pass keeps their names with the guides, even when the repository does not answer; an API whose import fails keeps counting in its last folder, until it is imported again or leaves Microcks. On GitHub, a branch whose name holds a `/` is not told from the path ([the repository of an importer](../api-ownership/README.md)), so its folder is another one. A guide for one of them alone goes with its contract in a folder of its own.
 - The document that cannot be read again counts as no guide: the next pass reads the repository.
 
 ## Read the guides of an API
@@ -52,7 +52,7 @@ Rules:
 Rules:
 
 - A guide is never more visible than its API: signed in only, whatever the visibility of the API, and never for a partner.
-- The guides of a folder may tell of any of its APIs: they are read only by whoever sees every private one among them. For anyone else the API has no guide, and nothing says why; a change of visibility applies at once. The owner team, when it reads them, is told that the other teams do not.
+- The guides of a folder may tell of any of its APIs: they are read only by whoever sees every private one among them. For anyone else the API has no guide, and nothing says why; a change of visibility applies at once. A private API deleted in Foundry counts as long as Microcks holds it. The owner team, when it reads them, is told that the other teams do not.
 - Foundry gives the Markdown as the team wrote it, and trusts none of it: the page shows its HTML as text, opens a link only to another site or a mail, and shows the alternative text of an image in its place, so that reading a guide runs nothing and asks nothing of another site.
 - The page has a tab « Guides » only when there is a guide to read, or something to tell the owner team.
 

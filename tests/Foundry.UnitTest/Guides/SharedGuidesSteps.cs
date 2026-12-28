@@ -17,6 +17,10 @@ public sealed class SharedGuidesSteps : IDisposable
 {
     private static readonly DateTimeOffset Pass = new(2026, 12, 28, 9, 0, 0, TimeSpan.Zero);
 
+    private const string Repository = "acme/shop/apis";
+
+    private static readonly ApiIdentity Ledger = ApiIdentity.Of("acme-ledger", "2.0.0");
+
     private readonly DirectoryInfo shared = Directory.CreateTempSubdirectory("foundry-shared-guides-");
     private readonly KeptCatalogue catalogue = new();
     private readonly SharedFolders folders = new();
@@ -39,10 +43,43 @@ public sealed class SharedGuidesSteps : IDisposable
     public void AGuide(string file, string title) => folders.Guides[file] = "# " + title;
 
     [Given(@"^acme-ledger déplace son contrat dans « (\S+) » du dépôt (\S+), sur (\S+)$")]
-    public void Moves(string folder, string repository, string branch) => folders.Put(ApiIdentity.Of("acme-ledger", "2.0.0"), folder, repository, branch);
+    public void Moves(string folder, string repository, string branch) => folders.Put(Ledger, folder, repository, branch);
 
-    [Given(@"^la version (\S+) d'acme-payments est aussi importée d'« (\S+) »$")]
-    public void AnotherVersion(string version, string folder) => Serve(ApiIdentity.Of("acme-payments", version), "payments-team", folder, "acme/apis", "main");
+    [Given(@"^la version (\S+) d'(\S+) est aussi importée d'« (\S+) »$")]
+    public void AnotherVersion(string version, string api, string folder) => Serve(ApiIdentity.Of(api, version), "payments-team", folder, Repository, "main");
+
+    [Given(@"^acme-ledger est aussi importée d'« (\S+) »$")]
+    public void AnotherFolder(string folder) => folders.Add(Ledger, folder, Repository, "main");
+
+    [Given("^plus aucun import ne nomme le contrat d'acme-ledger$")]
+    public void NoImport() => folders.Forget(Ledger);
+
+    [Given("^acme-ledger quitte Microcks$")]
+    public void Leaves()
+    {
+        served.RemoveAll(entry => entry.Api.Identity == Ledger);
+        folders.Forget(Ledger);
+    }
+
+    [When("^les imports arrivent dans l'ordre inverse$")]
+    public void Reversed() => folders.Reverse();
+
+    [When("^un administrateur supprime acme-ledger dans Foundry$")]
+    public void Deleted() => seen = new WithoutLedger(seen);
+
+    [Then("^une passe du catalogue n'écrit rien$")]
+    public async Task WritesNothing()
+    {
+        var before = Documents();
+        foreach (var file in before.Keys)
+        {
+            File.SetLastWriteTimeUtc(file, Pass.UtcDateTime);
+        }
+
+        await APass();
+        Assert.All(Documents(), file => Assert.Equal(Pass.UtcDateTime, file.Value));
+        Assert.Equal(before.Keys, Documents().Keys);
+    }
 
     [Given("^le dépôt ne répond plus$")]
     public void NoAnswer() => folders.Stopped = true;
@@ -94,26 +131,48 @@ public sealed class SharedGuidesSteps : IDisposable
     private Task<ApiGuidesViewModel> GuidesAsync(string api, string team) =>
         new ReadApiGuidesUseCase(seen, store, SignedInUser.MemberOf(team)).HandleAsync(new ReadApiGuidesQuery(new ApiName(api)), Stop);
 
+    private Dictionary<string, DateTime> Documents() =>
+        shared.GetFiles("*", SearchOption.AllDirectories).OrderBy(file => file.FullName, StringComparer.Ordinal).ToDictionary(file => file.FullName, file => file.LastWriteTimeUtc);
+
     private void Serve(ApiIdentity api, string team, string folder, string repository, string branch)
     {
         served.Add(new CatalogueEntry(new ServedApi(api, ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId(team)]), new ImportDate(null))));
         folders.Put(api, folder, repository, branch);
     }
 
+    /// <summary>The catalogue everything is read from once acme-ledger is deleted in Foundry: Microcks, and the decisions of visibility, still hold it.</summary>
+    private sealed class WithoutLedger(IKeptCatalogueGateway whole) : IKeptCatalogueGateway
+    {
+        public async Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) =>
+            (await whole.ReadAsync(cancellationToken))?.Without(new HashSet<ApiName> { Ledger.Name });
+
+        public Task<PrivateApis> PrivateApisAsync(CancellationToken cancellationToken) => whole.PrivateApisAsync(cancellationToken);
+    }
+
     /// <summary>The folder of the guides of each API, where APIs may share one; every folder holds the same guides.</summary>
     private sealed class SharedFolders : IGuideFoldersGateway
     {
-        private readonly Dictionary<ApiIdentity, GuideFolder> known = [];
+        private readonly List<(ApiIdentity Api, GuideFolder Folder)> known = [];
 
         public Dictionary<string, string> Guides { get; } = [];
 
         public bool Stopped { get; set; }
 
-        public void Put(ApiIdentity api, string folder, string repository, string branch) =>
-            known[api] = new GuideFolder(new RepositoryName(Forge.GitHub, repository), folder + "/guides", branch);
+        public void Put(ApiIdentity api, string folder, string repository, string branch)
+        {
+            Forget(api);
+            Add(api, folder, repository, branch);
+        }
 
-        public Task<IReadOnlyDictionary<ApiIdentity, GuideFolder>> FoldersAsync(CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyDictionary<ApiIdentity, GuideFolder>>(known);
+        public void Add(ApiIdentity api, string folder, string repository, string branch) =>
+            known.Add((api, new GuideFolder(new RepositoryName(Forge.AzureDevOps, repository), folder + "/guides", branch)));
+
+        public void Forget(ApiIdentity api) => known.RemoveAll(one => one.Api == api);
+
+        public void Reverse() => known.Reverse();
+
+        public Task<ILookup<ApiIdentity, GuideFolder>> FoldersAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(known.ToLookup(one => one.Api, one => one.Folder));
 
         public Task<IReadOnlyList<GuideFile>> FilesInAsync(GuideFolder folder, CancellationToken cancellationToken) => Stopped
             ? throw new CatalogueRepositoryUnavailableException(new InvalidOperationException("the repository does not answer"))
