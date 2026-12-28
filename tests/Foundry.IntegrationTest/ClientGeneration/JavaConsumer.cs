@@ -35,9 +35,13 @@ public sealed class JavaConsumer() : ClientConsumer("maven:3.9-eclipse-temurin-"
         ("class Installation { }\n"u8.ToArray(), "/installation/src/main/java/Installation.java"),
     ];
 
-    /// <summary>Maven asks again by itself, a little later each time, what Maven Central refuses for a moment: seven times, not three.</summary>
+    /// <summary>
+    /// Maven asks again by itself, a little later each time, what Maven Central refuses for a moment: seven times, not three. It gives up on
+    /// an answer that says nothing for a minute, not half an hour.
+    /// </summary>
     protected override string[] Installation() =>
-        ["mvn", "--batch-mode", "--quiet", "-Daether.connector.http.retryHandler.count=7", "--file", Project, "compile", "dependency:copy-dependencies", "-DoutputDirectory=" + Libraries];
+        ["mvn", "--batch-mode", "--quiet", "-Daether.connector.http.retryHandler.count=7", "-Daether.connector.requestTimeout=60000",
+            "--file", Project, "compile", "dependency:copy-dependencies", "-DoutputDirectory=" + Libraries];
 
     /// <summary>The <c>pom.xml</c> of the project: the packages Kiota lists, and the plugins of Maven, each at one version.</summary>
     private static string Declared()
