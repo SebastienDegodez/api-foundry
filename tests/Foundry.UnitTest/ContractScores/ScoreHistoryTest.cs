@@ -32,7 +32,7 @@ public sealed class ScoreHistoryTest
         var kept = Score("print", grid, ("described-operations", 10, 10));
         var best = kept with { Appraisal = kept.Appraisal with { Score = kept.Appraisal.Score with { Humans = Audience(95, null) } } };
 
-        var history = ScoreHistory.StartedBy(best).Next(best.Origin.Text with { Print = "other" }, Poor(), At);
+        var history = ScoreHistory.StartedBy(best).Next(best.Origin.Text with { Files = new ScoredFiles("other", AgentCardStanding.None) }, Poor(), At);
 
         var move = Assert.Single(history.Moves);
         Assert.Equal((MoveCause.Grid, ReadinessLevel.Best), (move.Trace.Cause, history.Last.Appraisal.Score.Humans.Readiness.Level));

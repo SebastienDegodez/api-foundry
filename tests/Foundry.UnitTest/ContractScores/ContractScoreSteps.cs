@@ -460,7 +460,7 @@ public sealed partial class ContractScoreSteps : IDisposable
 
     private static string Written(AudienceStatusViewModel status) => $"{status.Status} {status.Percent} %";
 
-    private CatalogueScorableContracts Published() => new(new KeptContracts(sources, texts));
+    private CatalogueScorableContracts Published() => new(new KeptContracts(sources, texts), new AgentCardStates(Cards()));
 
     private void Import(ApiIdentity api, ApiOwner owner, string contract)
     {

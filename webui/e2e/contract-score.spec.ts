@@ -154,6 +154,42 @@ test.describe('the points of a contract', () => {
     await page.screenshot({ path: 'e2e-captures/contract-score-grace-dark.png', fullPage: true });
   });
 
+  test("S3_S4_Lina lit que la carte d'agent est à corriger, et que c'est elle qui a fait baisser la note (#1083 AC-03, AC-04)", async ({ page }) => {
+    await page.route('**/api/portal/apis/acme-payments/score', async route => {
+      const response = await route.fetch();
+      const score = await response.json();
+      const { agents, humans } = score;
+      const standing = ({ earned, possible, percent, status }: typeof agents) => ({ earned, possible, percent, status });
+      agents.families[0].possible += 2;
+      agents.possible += 2;
+      agents.percent = Math.floor(100 * agents.earned / agents.possible);
+      agents.criteria.push({ criterion: 'agent-card', family: 'understand', earned: 0, possible: 2 });
+      score.improvements.push({ criterion: 'agent-card', agents: 2, humans: 0, count: 1, places: [] });
+      const before = { ...standing(agents), earned: agents.earned + 2, percent: Math.floor(100 * (agents.earned + 2) / agents.possible) };
+      const lost = { criterion: 'agent-card', from: { earned: 2, possible: 2 }, to: { earned: 0, possible: 2 } };
+      score.moves.unshift({
+        at: '2026-12-20T09:00:00Z', version: score.version, cause: 'agent-card',
+        agents: { from: before, to: standing(agents), criteria: [lost] }, humans: { from: standing(humans), to: standing(humans), criteria: [] }
+      });
+      await route.fulfill({ response, json: score });
+    });
+    await openQualityOf(page, 'acme-payments');
+
+    await familiesOf(page).getByText('Understand', { exact: true }).click();
+    const card = points(page).getByRole('list', { name: 'Understand' }).getByRole('listitem').filter({ hasText: 'Agent card' });
+    await expect(card).toContainText(/Agent card To do .*0 \/ 2/);
+    await card.getByText('Agent card', { exact: true }).click();
+    await expect(card).toContainText('Correct the agent card: the Agent tab says what to correct');
+    await points(page).getByText('Why the points moved').click();
+    const move = points(page).getByRole('list', { name: 'Why the points moved' }).getByRole('listitem').filter({ hasText: 'Agent card changed' });
+    await move.getByText('Agent card changed').click();
+    await expect(move.getByText('Agent card: −2')).toBeVisible();
+    await page.screenshot({ path: 'e2e-captures/agent-score-light.png', fullPage: true });
+    await page.locator('#theme').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
+    await page.screenshot({ path: 'e2e-captures/agent-score-dark.png', fullPage: true });
+  });
+
   test("En échec, la page dit que la note n'est pas à jour, et l'équipe propriétaire relance (#1014 AC-04)", async ({ page }) => {
     let state = 'failed';
     await page.route('**/api/portal/apis/acme-payments/scoring', route => route.fulfill({ json: { version: '2.3.1', state, canRestart: state === 'failed' } }));

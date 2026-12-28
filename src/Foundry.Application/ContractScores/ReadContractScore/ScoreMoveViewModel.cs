@@ -4,7 +4,7 @@ using Foundry.Domain.ContractScores.Grid;
 namespace Foundry.Application.ContractScores;
 
 /// <summary>
-/// Why the score of an API moved: when, the version of its contract scored then, the cause (<c>contract</c> or <c>grid</c>), and
+/// Why the score of an API moved: when, the version of its contract scored then, the cause (<c>contract</c>, <c>grid</c> or <c>agent-card</c>), and
 /// what moved for each audience.
 /// </summary>
 public sealed record ScoreMoveViewModel(DateTimeOffset At, string Version, string Cause, AudienceMoveViewModel Agents, AudienceMoveViewModel Humans)
@@ -12,7 +12,13 @@ public sealed record ScoreMoveViewModel(DateTimeOffset At, string Version, strin
     internal static ScoreMoveViewModel Of(ScoreMove move, bool detailed) => new(
         move.Trace.Origin.Scoring.At,
         move.Trace.Origin.Text.Api.Version.Value,
-        move.Trace.Cause is MoveCause.Grid ? "grid" : "contract",
+        move.Trace.Cause switch
+        {
+            MoveCause.Contract => "contract",
+            MoveCause.Grid => "grid",
+            MoveCause.AgentCard => "agent-card",
+            _ => throw new ArgumentOutOfRangeException(nameof(move), move.Trace.Cause, null),
+        },
         AudienceMoveViewModel.Of(move.Moved.Agents, StatusNames.OfAgents, detailed),
         AudienceMoveViewModel.Of(move.Moved.Humans, StatusNames.OfHumans, detailed));
 }

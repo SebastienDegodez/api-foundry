@@ -13,5 +13,5 @@ public interface IScorableContracts
     Task<ScorableContract?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken);
 }
 
-/// <summary>The contract of an API to score: the text that names it, and its content.</summary>
+/// <summary>The contract of an API to score: the text that names it, with the state of the card of its agent, and its content.</summary>
 public sealed record ScorableContract(ScoredText Text, string Content);

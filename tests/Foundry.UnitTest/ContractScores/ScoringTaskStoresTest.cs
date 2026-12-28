@@ -1,4 +1,5 @@
 using Foundry.Domain.ContractScores;
+using Foundry.Domain.ContractScores.Contract;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractScores;
 using Foundry.Infrastructure.Stores;
@@ -28,7 +29,7 @@ public sealed class ScoringTaskStoresTest : IDisposable
     public async Task The_scoring_of_an_API_replaces_the_one_before_and_no_other(string mode)
     {
         var (store, _) = Store(mode);
-        var quotes = Claims with { Subject = new ScoringSubject(new ScoredText(ApiIdentity.Of("Quotes", "2.0"), "other"), 7) };
+        var quotes = Claims with { Subject = new ScoringSubject(new ScoredText(ApiIdentity.Of("Quotes", "2.0"), new ScoredFiles("other", AgentCardStanding.Invalid)), 7) };
         await store.WriteAsync(Claims, Stop);
         await store.WriteAsync(quotes, Stop);
         await store.WriteAsync(Claims.Scored(), Stop);

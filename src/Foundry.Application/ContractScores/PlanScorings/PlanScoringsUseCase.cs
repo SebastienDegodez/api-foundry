@@ -5,7 +5,7 @@ namespace Foundry.Application.ContractScores;
 
 /// <summary>
 /// Handles <see cref="PlanScoringsCommand"/>, at the end of a pass of the catalogue: gives each API the task of its last contract
-/// (<see cref="ScoringTask.For"/>), so that a contract imported is scored though nobody opens its page, and a task that was lost is
+/// (<see cref="ScoringTask.For"/>), so that a contract imported, or a card of an agent corrected, is scored though nobody opens its page, and a task that was lost is
 /// found again. An API that never had a contract is left
 /// alone; one that had, and whose last text is not there, is to score as any other, and fails if it never comes. A grace that is
 /// over ends there. Whatever fails for one API, the others are planned.

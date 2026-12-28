@@ -12,7 +12,7 @@ namespace Foundry.Domain.ContractScores.Grid;
 public static class ScoringGrid
 {
     /// <summary>The version of the grid a score is kept with.</summary>
-    public const int Version = 8;
+    public const int Version = 9;
 
     /// <summary>
     /// What each version added, the first one first. Until the grid is frozen a criterion may change; the versions that can no
@@ -25,6 +25,7 @@ public static class ScoringGrid
         [.. EventGrid.Grid.Criteria.Select(criterion => criterion.Name.Code)],
         CallGrid.AddedAfterTheEvents,
         [], // The same criteria: every contract is scored again to tell what is too heavy for an agent.
+        CallGrid.AddedForTheAgents,
     ];
 
     /// <summary>The criteria of the grid in force, by their code.</summary>

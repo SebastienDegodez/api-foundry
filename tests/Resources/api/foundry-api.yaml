@@ -21939,8 +21939,8 @@ components:
           description: "The version of the contract scored then"
         cause:
           type: "string"
-          enum: ["contract", "grid"]
-          description: "Whether the contract or the grid changed"
+          enum: ["contract", "grid", "agent-card"]
+          description: "What changed: the contract, the grid, or the agent card beside the contract"
         agents:
           $ref: "#/components/schemas/AudienceMove"
         humans:
