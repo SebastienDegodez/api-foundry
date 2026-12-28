@@ -1099,6 +1099,18 @@ operations:
           name: Foundry HTTP API
           version: reference
           content: "openapi: 3.0.3\nservers:\n- url: http://localhost:8585/rest/Foundry+HTTP+API/reference\n"
+  # P1.3: the same contract as Microcks imported it, as a file.
+  GET /api/portal/apis/{name}/contract:
+    file:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/yaml
+      response:
+        status: 200
+        mediaType: application/yaml
+        body: "openapi: 3.0.3\n"
   # A4.1: the assignments of the APIs, for an administrator: read, one made, then withdrawn.
   GET /api/admin/api-assignments:
     ownerless:

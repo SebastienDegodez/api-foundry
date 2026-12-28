@@ -79,6 +79,7 @@ public sealed class OperationContextParityTest
         })
     {
         Protocol = "REST",
+        Downloadable = true,
         Traffic = new ApiTrafficViewModel(1, 2, CountedAt, TimeSpan.FromMinutes(130), false),
     };
 

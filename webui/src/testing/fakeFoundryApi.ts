@@ -318,6 +318,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     auditOverview: async () => anAuditOverview(),
     runAudit: async () => anAuditOverview(),
     contractAudit: async key => aContractAudit({ key }),
+    contractUrl: name => `http://foundry/api/portal/apis/${encodeURIComponent(name)}/contract`,
     sarifUrl: key => `http://foundry/api/audits/sarif?contract=${encodeURIComponent(key)}`,
     contractCorrection: async key => aCorrection({ contract: key }),
     openContractCorrection: async () => ({ address: 'https://github.com/acme/payments/pull/21', branch: 'foundry/fix-order-api' }),

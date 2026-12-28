@@ -16,6 +16,7 @@ timeline
     ImportedExampleRequests : Test design, the request of each example Microcks imported for a version of an API
     ReadApiOperation : the page of an API, and of one of its operations, as the last pass kept them
     EventOperations : Test design, the operations Microcks serves for an Events API
+    DownloadContract : the contract in force of an API as a file, its text unchanged
     TryExampleOnMock : the trial of a reviewed example of an operation on the mock of its API, relayed by the server
   section Read Model
     CatalogueOperationDescription : per API and version, its operations and the fields of their request
@@ -203,6 +204,28 @@ Refusals:
 
 Observed: `status`, `mediaType`, `body` (`POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try`). On the page of refunds.create, the trial panel shows the target « https://microcks.acme.internal/rest/acme-payments/2.3.0 » as text, only « remboursement-nominal », reviewed by Inès on 2027-01-05, never « remboursement-partiel », « non relu »; its request read only, amount 4990 (entier en centimes) and currency EUR; « Essayer » shows the answer of the mock, the refund rf_1042 at the status « pending », and for « devise-inconnue » the error « unsupported_currency », as it is; the mock out of reach, « mock injoignable » and no answer.
 
+## Download the contract in force of an API
+
+Context: Catalogue. Trigger: a signed-in person clicks « Télécharger le contrat » in the card of the API, or their agent follows the link of its Markdown.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `DownloadContract` | `Api: ApiName` |
+| Reads | Gateway | `IKeptCatalogueGateway.Read` | the catalogue as the caller sees it: the last version of the API that was in force |
+| Reads | Gateway | `IApiContractTextsGateway.TextOf` (unchanged) | the text Microcks holds for that version, read when asked |
+| Outcome | Read Model | `DownloadedContract` | `Name: text`, `Text: text`, `Json: boolean` |
+
+Rules:
+
+- **The text, unchanged.** The file is the contract as Microcks imported it, comments and servers included. It may name internal addresses: a partner company never reads it.
+- **Never a proposal for a contract in force.** While Microcks serves a version a pull request proposes, the file is that of the version still in force.
+- **The name of the file.** The API and its version, `.json` when the text opens an object, `.yaml` otherwise; any other character than a letter, a digit, a dot, a dash or an underscore becomes a dash.
+- **Offered only when it can be given.** The page says `downloadable` for a REST API a team owns, with a version in force whose contract a pass described; the button and the link of the Markdown follow it.
+
+Refusals: `ApiNotInCatalogue` (404), a private API of another team included; `ApiWithoutOwner` (403); `ContractOnlyProposed` (409); `CatalogueContractUnavailable` (503) when Microcks does not answer or holds no text.
+
+Observed: `GET /api/portal/apis/acme-payments/contract` answers the text with `Content-Disposition: attachment; filename="acme-payments-2.3.0.yaml"`.
+
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
@@ -217,3 +240,4 @@ Observed: `status`, `mediaType`, `body` (`POST /api/portal/apis/{name}/operation
 | Read the page of an API by tabs | #675 AC-01 (header and tabs), AC-02 (« Exemples » by operation), AC-03 (« Qualité »: dated summary of the audit, its detail to the owner team, divergences by operation) |
 | Read the page of an API and of an operation | #674 AC-01 (the card: owner, contract with its repository and its version, traffic, audit, last pass), AC-02 (the dated divergences of the operation over its fields, never « conforme »), AC-03 (« v2.3.0 » on a field the version in force added) |
 | Keep the requests of the reviewed examples; Read the page of an API and of an operation | #673 AC-01 (a tab per example, its request and its response, « Montant trop élevé · 422 »), AC-02 (the facts in chips), AC-03 (never a value of the traffic) |
+| Download the contract in force of an API | #1027 AC-01 (the file, unchanged), AC-02 (its name and its format), AC-03 (never a proposed contract), AC-04 (a private API answers as an unknown one) |

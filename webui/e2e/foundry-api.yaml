@@ -356,6 +356,7 @@ paths:
                       "ui.agents.use.review": "human review",
                       "ui.ai.provider.copilot-cli": "GitHub Copilot CLI",
                       "ui.ai.provider.openai": "OpenAI-compatible endpoint",
+                      "ui.api.contract.download": "Download the contract",
                       "ui.api.examples.none": "No example delivered for this API yet.",
                       "ui.api.quality.accepted": "Accepted",
                       "ui.api.quality.audit": "Audit",
@@ -9473,6 +9474,7 @@ paths:
                   value:
                     {
                       "name": "acme-payments", "version": "2.3.0", "owner": {"kind": "team", "teams": ["payments-team"]},
+                      "downloadable": true,
                       "mockUrl": "https://microcks.acme.internal/rest/acme-payments/2.3.0", "verifiedAt": "2026-12-09T10:40:00Z", "stale": false,
                       "traffic": {"observed": 1, "operations": 2, "countedAt": "2026-12-09T08:30:00Z", "ageMinutes": 120, "stale": false},
                       "operations": [
@@ -9595,6 +9597,7 @@ paths:
                   value:
                     {
                       "name": "acme-payments", "version": "2.3.0", "owner": {"kind": "team", "teams": ["payments-team"]},
+                      "downloadable": true,
                       "mockUrl": "https://microcks.acme.internal/rest/acme-payments/2.3.0", "verifiedAt": "2026-12-09T10:40:00Z", "stale": false,
                       "traffic": {"observed": 1, "operations": 2, "countedAt": "2026-12-09T08:30:00Z", "ageMinutes": 120, "stale": false},
                       "operations": [
@@ -9668,6 +9671,7 @@ paths:
                   value:
                     {
                       "name": "acme-payments", "version": "2.3.0", "owner": {"kind": "team", "teams": ["payments-team"]},
+                      "downloadable": true,
                       "mockUrl": "https://microcks.acme.internal/rest/acme-payments/2.3.0", "verifiedAt": "2026-12-09T10:40:00Z", "stale": false,
                       "traffic": {"observed": 1, "operations": 2, "countedAt": "2026-12-09T08:30:00Z", "ageMinutes": 120, "stale": false},
                       "operations": [
@@ -13360,6 +13364,7 @@ components:
         divergences: {type: [object, 'null']}
         examples: {type: array, items: {type: object}}
         repository: {type: [string, 'null']}
+        downloadable: {type: boolean}
     CatalogueSearch:
       type: object
       required: [results, total]

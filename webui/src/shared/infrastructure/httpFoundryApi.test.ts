@@ -838,6 +838,7 @@ describe('the resources of the Audit screen', () => {
     expect((await asked(api => api.contractCorrection('git:contracts/order-api.yaml'))).url)
       .toBe('http://foundry/api/audits/correction?contract=git%3Acontracts%2Forder-api.yaml');
     const api = httpFoundryApi({ base: 'http://foundry', language: () => 'en' });
+    expect(api.contractUrl('acme rates')).toBe('http://foundry/api/portal/apis/acme%20rates/contract');
     expect(api.sarifUrl('git:contracts/order-api.yaml')).toBe('http://foundry/api/audits/sarif?contract=git%3Acontracts%2Forder-api.yaml');
   });
 

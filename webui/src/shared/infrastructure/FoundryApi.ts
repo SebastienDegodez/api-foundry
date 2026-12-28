@@ -212,6 +212,8 @@ export interface FoundryApi {
   contractAudit(key: string): Promise<ContractAudit>;
   // Where the SARIF report of an audited contract is downloaded.
   sarifUrl(key: string): string;
+  // Where the contract in force of an API is downloaded, as Microcks imported it.
+  contractUrl(name: string): string;
   // The corrected contract as a pull request to preview, then that pull request opened onto the primary source of the
   // contract, holding the patch the preview showed (its digest).
   contractCorrection(key: string): Promise<CorrectionPreview>;

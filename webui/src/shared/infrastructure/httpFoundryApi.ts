@@ -295,6 +295,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     auditOverview: () => ask<AuditOverview>('/api/audits'),
     runAudit: () => ask<AuditOverview>('/api/audits', 'post'),
     contractAudit: key => ask<ContractAudit>(`/api/audits/findings?${contract(key)}`),
+    contractUrl: name => `${base}/api/portal/apis/${encodeURIComponent(name)}/contract`,
     sarifUrl: key => `${base}/api/audits/sarif?${contract(key)}`,
     contractCorrection: key => ask<CorrectionPreview>(`/api/audits/correction?${contract(key)}`),
     openContractCorrection: (key, digest) =>

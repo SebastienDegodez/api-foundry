@@ -109,6 +109,16 @@ describe('useOperationPageViewModel', () => {
     hook.unmount();
   });
 
+  it('leads to the contract in force of an API that has one, and nowhere for a contract only proposed', async () => {
+    const opened = async (downloadable: boolean) => {
+      const hook = setup({ apiPage: async () => ({ ...apiPage, downloadable }) });
+      await waitFor(() => expect(hook.result.current.card).not.toBeNull());
+      return hook.result.current.contract;
+    };
+    expect(await opened(true)).toBe('http://foundry/api/portal/apis/acme-payments/contract');
+    expect(await opened(false)).toBeNull();
+  });
+
   // EP-001-S22 (AC-01): the reviewed examples by tabs, the first four then « +2 », the first shown until another is chosen;
   // another operation starts again from its first example.
   it('shows the reviewed examples by tabs, four then the others on demand, the first until another is chosen', async () => {

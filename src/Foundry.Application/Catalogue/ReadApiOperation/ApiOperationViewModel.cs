@@ -44,6 +44,12 @@ public sealed record ApiOperationViewModel(
     /// importer reads no repository bound to a team.
     /// </summary>
     public string? Repository { get; init; }
+
+    /// <summary>
+    /// Whether its contract in force can be downloaded (P1.3): it is a REST API whose contract the last pass read in Microcks; never one
+    /// whose contract is only proposed.
+    /// </summary>
+    public bool Downloadable { get; init; }
 }
 
 /// <summary>An operation of the version in force: how the page names it (its <c>operationId</c>, else its key), its key and its group.</summary>

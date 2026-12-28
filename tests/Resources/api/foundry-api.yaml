@@ -4797,6 +4797,44 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /api/portal/apis/{name}/contract:
+    get:
+      operationId: "CatalogueResource_contract"
+      description: "P1.3: the contract in force of an API the catalogue holds as a file (Content-Disposition), its text exactly as Microcks imported it, its servers included, in the format it is written in: JSON or YAML. 404 ApiNotInCatalogue for an API the catalogue does not hold or that is private to another team, 409 ContractOnlyProposed for an API whose contract is only proposed, 403 or 409 as the rest of its detail for one no team owns, 503 CatalogueContractUnavailable when Microcks holds no readable text of it."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/yaml:
+              schema:
+                type: "string"
+            application/json:
+              schema:
+                type: "object"
+        "404":
+          description: "No API of that name in the catalogue"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "The contract of the API is only proposed"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: "Microcks holds no readable contract of the API, or does not answer"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /api/portal/apis/{name}/sdk-repositories:
     get:
       operationId: "SdkRepositoryResource_ofApi"
@@ -7828,6 +7866,9 @@ paths:
                     format: "date-time"
                     nullable: true
                     description: "When Microcks imported the API. An API without owner says its name, protocol, version and this date alone (A4.2)"
+                  downloadable:
+                    type: "boolean"
+                    description: "P1.3: whether GET /api/portal/apis/{name}/contract gives its contract in force: a REST API whose contract the last pass read, never one only proposed."
                   stale:
                     type: "boolean"
                   traffic:
@@ -7946,6 +7987,9 @@ paths:
                     format: "date-time"
                     nullable: true
                     description: "When Microcks imported the API. An API without owner says its name, protocol, version and this date alone (A4.2)"
+                  downloadable:
+                    type: "boolean"
+                    description: "P1.3: whether GET /api/portal/apis/{name}/contract gives its contract in force: a REST API whose contract the last pass read, never one only proposed."
                   stale:
                     type: "boolean"
                   traffic:
