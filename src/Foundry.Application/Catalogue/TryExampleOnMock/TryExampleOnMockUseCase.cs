@@ -13,7 +13,8 @@ namespace Foundry.Application.Catalogue;
 /// <see cref="MockAddressUnknownException"/> when Foundry knows no address of Microcks, <see cref="ApiNotInCatalogueException"/>
 /// and <see cref="OperationNotFoundException"/> as the page, <see cref="ExampleNotTryableException"/> for an example the
 /// page does not offer for the trial or whose request would leave the mock, and <see cref="MockUnreachableException"/> when
-/// the mock does not answer: no answer is invented.
+/// the mock does not answer: no answer is invented. The values the person changed (P1.5) replace those of the example, and nothing else of its
+/// request, else <see cref="TrialValueRefusedException"/> or <see cref="TrialBodyTooLongException"/>; Foundry neither keeps nor logs them.
 /// </summary>
 public sealed class TryExampleOnMockUseCase(
     IKeptCatalogueGateway catalogue,
@@ -22,6 +23,8 @@ public sealed class TryExampleOnMockUseCase(
     IMicrocksMocksGateway mocks,
     IUserAuthorization authorization)
 {
+    private const string QueryPlace = "query";
+
     public async Task<MockAnswerViewModel> HandleAsync(TryExampleOnMockQuery query, CancellationToken cancellationToken)
     {
         var server = microcks ?? throw new MockAddressUnknownException();
@@ -32,17 +35,23 @@ public sealed class TryExampleOnMockUseCase(
         var described = (await operations.ReadAsync(api, cancellationToken))?.Operations ?? [];
         var operation = described.FirstOrDefault(known => known.Name == query.Operation)
             ?? throw new OperationNotFoundException(query.Api, query.Operation) { Known = [.. described.Select(known => known.Name)] };
-        var request = TryableRequest(entry.Examples, new ExampleOfOperation(new OperationKey(operation.Key), query.Example), await operations.ExampleRequestsOfAsync(api, cancellationToken))
+        var reviewed = TryableRequest(entry.Examples, new ExampleOfOperation(new OperationKey(operation.Key), query.Example), await operations.ExampleRequestsOfAsync(api, cancellationToken))
             ?? throw new ExampleNotTryableException(query.Api, query.Operation, query.Example);
+        var request = query.Changes is { } changes ? Changed(reviewed, changes, operation, described) : reviewed;
         var call = MockCall.Of(MockAddress.Of(server, api), request.Path, request.Query)
             ?? throw new ExampleNotTryableException(query.Api, query.Operation, query.Example);
         var answer = await mocks.SendAsync(call, request.Sent(), cancellationToken);
         return new MockAnswerViewModel(answer.Status, answer.MediaType, answer.Body);
     }
 
+    private static ImportedExampleRequest Changed(ImportedExampleRequest reviewed, TrialChanges changes, CatalogueOperation operation, IEnumerable<CatalogueOperation> described) => reviewed with
+    {
+        Path = changes.Address.PathOn(new OperationKey(operation.Key), reviewed.Path, described.Select(known => new OperationKey(known.Key))),
+        Query = changes.Address.QueryOn(reviewed.Query, operation.Fields.Where(field => field.Place == QueryPlace).Select(field => field.Name)),
+        Body = changes.BodyOn(reviewed.Body),
+    };
+
     /// <summary>The request kept of this example when the page offers it for the trial: reviewed by a person, its request kept; none otherwise.</summary>
     private static ImportedExampleRequest? TryableRequest(ApiExamples examples, ExampleOfOperation asked, IReadOnlyList<ImportedExampleRequest> requests) =>
-        examples.TryableOf(asked.Operation, requests.Select(request => request.ExampleOf())).Any(example => example.Example == asked)
-            ? requests.First(request => request.ExampleOf() == asked)
-            : null;
+        requests.FirstOrDefault(request => request.ExampleOf() == asked && examples.TryableOf(asked.Operation, [asked]).Count > 0);
 }

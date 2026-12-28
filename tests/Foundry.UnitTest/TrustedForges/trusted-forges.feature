@@ -23,7 +23,7 @@ Fonctionnalité: Déclarer l'organisation Azure DevOps dont les pipelines peuven
       | Inès, qui gère acme-payments            | administrateur requis      |
       | un partenaire du groupe des administrateurs | administrateur requis  |
       | Thomas, avec un jeton personnel         | administrateur requis      |
-      | un agent de Thomas                      | connexion à la page requise |
+      | un agent de Thomas                      | administrateur requis      |
       | Thomas, hors de la page web             | connexion à la page requise |
 
   Plan du scénario: Seul un administrateur de l'instance connecté à la page web retire une organisation

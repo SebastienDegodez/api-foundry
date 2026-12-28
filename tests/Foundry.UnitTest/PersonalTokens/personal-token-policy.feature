@@ -123,7 +123,7 @@ Fonctionnalité: Limiter les jetons personnels de l'instance, ou les désactiver
       | qui                             | refus                      |
       | Karim                           | administrateur requis      |
       | Nadia, avec un jeton personnel  | administrateur requis      |
-      | un agent de Nadia               | connexion à la page requise |
+      | un agent de Nadia               | administrateur requis      |
       | Nadia, hors de la page web      | connexion à la page requise |
 
   Scénario: Des limites illisibles ferment tous les jetons

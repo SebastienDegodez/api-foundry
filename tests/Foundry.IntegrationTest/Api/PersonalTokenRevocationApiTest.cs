@@ -171,10 +171,14 @@ public sealed class PersonalTokenRevocationApiTest : IDisposable
         await host.CreateAsync("reading");
         var id = await IdAsync(host);
 
-        foreach (var (method, route) in new[] { (HttpMethod.Get, OfCheckout), (HttpMethod.Get, OfTheInstance), (HttpMethod.Delete, Token(id)), (HttpMethod.Get, Mine) })
+        foreach (var (method, route, reason) in new[]
+        {
+            (HttpMethod.Get, OfCheckout, "MembersManagementMissing"), (HttpMethod.Get, OfTheInstance, "NotAnAdministrator"),
+            (HttpMethod.Delete, Token(id), "WebSignInRequired"), (HttpMethod.Get, Mine, "WebSignInRequired"),
+        })
         {
             var (status, refusal, _) = await host.AsKarimAsync(method, route, null, Admins, (TestIdentity.SubjectHeader, "nadia"), (TestIdentity.AgentSpaceHeader, "checkout"));
-            Assert.Equal((HttpStatusCode.Forbidden, "WebSignInRequired"), (status, Proposals.Refusal(refusal)));
+            Assert.Equal((HttpStatusCode.Forbidden, reason), (status, Proposals.Refusal(refusal)));
         }
     }
 

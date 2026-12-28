@@ -1,5 +1,6 @@
 /* The panel « Essayer sur le mock », a card of the main column: its target in a soft field as the address of the mock, the
-   examples to choose as small buttons, the one chosen pressed, the request and the answer in monospace, read only. The
+   examples to choose as small buttons, the one chosen pressed, the values to change on a grid under their names, the request and the
+   answer in monospace, read only. The
    « mock injoignable » in the colour of refusals of the theme, AA in Paper and Deep Ink. */
 @scope (.trial) {
   :scope > header {
@@ -61,6 +62,32 @@
   }
   .choice .kind {
     color: var(--muted);
+  }
+  .values > header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1em;
+  }
+  .values .note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.85em;
+  }
+  fieldset {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(16em, 100%), 1fr));
+    gap: 0.7em 1em;
+    margin: 0.6em 0 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  legend {
+    padding: 0;
+    margin-bottom: 0.4em;
+    font-size: 0.85em;
+    font-weight: 600;
   }
   pre {
     margin: 0 0 0.8em;
