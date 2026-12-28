@@ -1758,6 +1758,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/IdentityProvider"
+              example:
+                provider:
+                  kind: "oidc"
+                  address: "https://id.acme.example"
+                  organisations: []
+                person:
+                  id: "thomas"
+                  name: "thomas"
+                  email: "thomas@acme.example"
+                  groups:
+                    - "foundry-admins"
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -1773,6 +1784,7 @@ paths:
                         enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
                         type: string
                         description: "Why the call is refused"
+              example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
         default:
           description: "Error answered by the host"
       tags:
