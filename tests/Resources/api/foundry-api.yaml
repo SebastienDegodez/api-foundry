@@ -11513,6 +11513,7 @@ paths:
                         enum: ["ApiWithoutOwner", "NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted]
                         type: string
                         description: "Why the call is refused"
+              example: {title: "Forbidden", status: 403, detail: "acme-payments has no owner", reason: "ApiWithoutOwner", parameters: ["acme-payments"]}
         "404":
           description: "ApiNotInCatalogue"
           content:
@@ -11526,6 +11527,7 @@ paths:
                         enum: ["ApiNotInCatalogue"]
                         type: string
                         description: "Why the call is refused"
+              example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
         default:
           description: "Error answered by the host"
       tags:
