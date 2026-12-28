@@ -51,7 +51,7 @@ export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onOpen' |
   teamSpace?: string | undefined;
   // The page of an API, or of one of its operations, the search of the top bar found (EP-001-S05): the catalogue opens on it;
   // or the « Changements » page of an API a notice to the consumers points to (FR-303).
-  opening?: { page?: 'operations' | 'changes'; name: string; operation: string | null } | null;
+  opening?: { page?: 'operations' | 'changes' | 'agent'; name: string; operation: string | null } | null;
   // The page of the portal the screen opens on, and comes back to from the page of an API (EP-001-S17): the catalogue,
   // « Changements », the recent changes alone, or « Qualité », the APIs side by side.
   home?: 'catalogue' | 'changes' | 'quality';
@@ -65,9 +65,9 @@ export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onOpen' |
 
 // The page of one API opened from the catalogue, by tabs (EP-001-S24): on its « Changements » (FR-301) with the
 // « Calendrier » of its new version (EP-003-S10) and the migration guides of its breaking changes (FR-304), or on its
-// operations (FR-103), on one of them when the search found it, with who it is open to outside under « Partenaires »
+// operations (FR-103), on one of them when the search found it, or on its agent when the search found a skill, with who it is open to outside under « Partenaires »
 // (FR-601), or on its « Qualité » from the page that compares the APIs; or the proposed contract of an API without contract (EP-001-S15, FR-107).
-type Opened = { page: 'changes' | 'operations' | 'quality' | 'proposed'; name: string; operation?: string | null };
+type Opened = { page: 'changes' | 'operations' | 'agent' | 'quality' | 'proposed'; name: string; operation?: string | null };
 
 // The catalogue of the portal, its recent changes or its quality, and the page of an API that replaces it while it is open, a new
 // screen for each API.

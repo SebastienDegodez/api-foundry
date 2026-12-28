@@ -3,7 +3,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
-/// What a search of the catalogue found (FR-106, Q2): the results shown, the APIs first, then the operations, then the
+/// What a search of the catalogue found (FR-106, Q2): the results shown, the APIs first, then the skills of their agents, the operations and the
 /// fields, each kind the exact names first then in alphabetical order, 50 at most; and how many results it found in all.
 /// </summary>
 public sealed record CatalogueSearchViewModel(IReadOnlyList<CatalogueSearchResultViewModel> Results, int Total)
@@ -25,6 +25,9 @@ public sealed record CatalogueSearchResultViewModel(CatalogueSearchResultKind Ki
     /// <summary>When Microcks imported the API; none when it gives no date.</summary>
     public DateTimeOffset? ImportedAt { get; init; }
 
+    /// <summary>What the agent that serves the API can do, as its card names it; none for another kind of result.</summary>
+    public string? Skill { get; init; }
+
     public CatalogueSearchDivergencesViewModel? Divergences { get; init; }
 }
 
@@ -40,4 +43,5 @@ public enum CatalogueSearchResultKind
     Api,
     Operation,
     Field,
+    Skill,
 }

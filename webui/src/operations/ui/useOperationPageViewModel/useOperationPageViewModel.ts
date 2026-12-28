@@ -254,13 +254,15 @@ export function useOperationPageViewModel({
   const operation = shown?.operation && shown.operation.operation === chosen && !notFound ? shown.operation : null;
   const technique: Technique = code => techniqueLabel(labels, code);
   const view = shown && operation && operationView(label, technique, shown, operation);
+  const tabs = tabViews(label, { changes, sdk, partners, guides, agent });
   const reviewed = view && exampleTabs(view.examples.reviewed, shownExample, allExamples);
   return {
     ...(shown ? pageFacts(label, technique, shown) : UNREAD),
     label,
     name,
-    tabs: tabViews(label, { changes, sdk, partners, guides, agent }),
-    tab,
+    tabs,
+    // The tab chosen may not be there yet, or no longer: its content is read apart from the page.
+    tab: tabs.some(offered => offered.key === tab) ? tab : 'operations',
     chooseTab: setTab,
     copied,
     contextCopied,

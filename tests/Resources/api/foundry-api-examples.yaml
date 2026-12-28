@@ -2755,6 +2755,8 @@ operations:
               use: read
             - name: get_guide
               use: read
+            - name: get_agent_card
+              use: read
             - name: get_contract_score
               use: read
             - name: score_contract
@@ -3013,6 +3015,7 @@ operations:
                 teams: []
               operation: CatalogueResource_catalogue
               field: null
+              skill: null
               divergences: null
           total: 1
   # EP-003-S02: the « Changements » page of an API the parity host's catalogue holds (the HTTP API contract itself).
@@ -3369,6 +3372,22 @@ operations:
           owner: {kind: team, teams: [payments-team]}
           card: null
           refused: null
+  GET /api/portal/apis/{name}/agent-card.json:
+    none:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: This API has no agent card
+          reason: AgentCardNotFound
+          parameters: [Foundry HTTP API]
   # The guides of an API: the parity host reads no repository, so it keeps none, and refuses any one of them.
   GET /api/portal/apis/{name}/guides:
     none:

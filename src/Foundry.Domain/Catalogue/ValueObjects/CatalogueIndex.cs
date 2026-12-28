@@ -6,7 +6,7 @@ namespace Foundry.Domain.Catalogue;
 /// The inverted index of the names of one view of the catalogue (FR-106, NFR-02), written by hand and kept in memory: each
 /// word of each name (<see cref="SearchWords"/>) gives the names that hold it. It knows only what the projection of the
 /// view keeps for everyone, the names of the APIs, of their operations and of the fields of their requests, the teams that
-/// own an API and the group of an operation (EP-002-S03), never a record of a team. A search finds the names in which each word typed starts a word, the APIs first, then the operations, then
+/// own an API, the group of an operation (EP-002-S03) and the skills on the published card of its agent, never a record of a team. A search finds the names in which each word typed starts a word, the APIs first, then the skills, then the operations, then
 /// the fields; in each kind the exact names first, then in alphabetical order, regardless of case, then by operation and
 /// by API; it shows <see cref="SearchAnswer.MostShown"/> at most, and counts them all (Q1, Q2).
 /// </summary>
@@ -35,7 +35,7 @@ public sealed class CatalogueIndex
     /// <summary>
     /// The names found, as <see cref="Find(SearchWords)"/>, of the APIs among <paramref name="seen"/> only, the catalogue as the
     /// person sees it (A5.2): an API hidden from them is neither shown nor counted. One no team owns is found by its name alone,
-    /// never by an operation nor a field (A4.2).
+    /// never by an operation, a field nor a skill (A4.2).
     /// </summary>
     public SearchAnswer Find(SearchWords typed, CatalogueEntries? seen) => typed.IsBlank() ? SearchAnswer.None : Answer(typed, seen);
 
@@ -53,5 +53,5 @@ public sealed class CatalogueIndex
     }
 
     private static bool Shows(CatalogueEntries seen, SearchHit hit) =>
-        seen.Named(hit.Api.Name) is { } entry && (hit.OperationName() is null || !entry.Owner().IsCommon());
+        seen.Named(hit.Api.Name) is { } entry && (hit.Spot == HitSpot.TheApi || !entry.Owner().IsCommon());
 }

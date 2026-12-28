@@ -941,15 +941,17 @@ export type ApiPage = {
   importedAt?: string | null;
 };
 // GET /api/portal/search?q= (EP-001-S05, FR-106): the APIs, operations and fields of the catalogue whose name each word
-// typed starts, the APIs first, then the operations, then the fields, 50 at most, and how many were found in all. A result
-// leads to the page of its API, or of its operation.
+// typed starts, the APIs first, then what their agents can do, the operations and the fields, 50 at most, and how many were
+// found in all. A result leads to the page of its API, or of its operation.
 export type CatalogueSearchResult = {
-  kind: 'api' | 'operation' | 'field';
+  kind: 'api' | 'skill' | 'operation' | 'field';
   api: string;
   version: string;
   owner: CatalogueOwner;
   operation: string | null;
   field: string | null;
+  // What the agent that serves the API can do, for a skill found on its card.
+  skill?: string | null;
   // How Microcks serves the API and when it imported it: with the owner, all that is read of an API no team owns (A4.2).
   protocol?: string;
   importedAt?: string | null;

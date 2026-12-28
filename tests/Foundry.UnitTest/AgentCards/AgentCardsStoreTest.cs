@@ -39,11 +39,26 @@ public sealed class AgentCardsStoreTest : IDisposable
         Assert.Empty(told);
     }
 
+    [Theory]
+    [MemberData(nameof(Storages))]
+    public async Task The_cards_published_are_read_together_without_those_refused_nor_unreadable(bool database)
+    {
+        var documents = Documents(database);
+        await Store(documents).WriteAsync(Claims, Kept, Token);
+        await Store(documents).WriteAsync(new ApiName("rates"), Kept with { Published = null }, Token);
+        await documents.WriteAsync(new ApiName("orders"), "{ torn", Token);
+
+        var published = await Store(documents).PublishedAmongAsync([Claims, new ApiName("rates"), new ApiName("orders"), new ApiName("quotes")], Token);
+
+        Assert.Equal([KeyValuePair.Create(Claims, Kept.Published!)], published);
+        Assert.StartsWith("Ignored the unreadable agent card of an API: ", Assert.Single(told), StringComparison.Ordinal);
+    }
+
     // The next pass finds no card kept, so it reads it in the repository again.
     [Theory]
     [InlineData("{ torn")]
-    [InlineData("""{"published":{"file":null,"text":"","changedAt":null},"refused":null}""")]
-    [InlineData("""{"published":null,"refused":{"file":{"name":"a","blob":"b","size":1},"faults":[{"place":"","expected":"Tomorrow"}]}}""")]
+    [InlineData("""{"api":"claims","published":{"file":null,"text":"","changedAt":null},"refused":null}""")]
+    [InlineData("""{"api":"claims","published":null,"refused":{"file":{"name":"a","blob":"b","size":1},"faults":[{"place":"","expected":"Tomorrow"}]}}""")]
     public async Task A_card_that_cannot_be_read_is_none_and_told(string document)
     {
         var documents = Documents(database: false);

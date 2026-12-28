@@ -4,25 +4,47 @@ namespace Foundry.Domain.Catalogue;
 
 /// <summary>
 /// An API of a view of the catalogue as its search knows it (FR-106, FR-103): how the view names it, and the operations the
-/// projection described for its version in force, none when it described none.
+/// projection described for its version in force, none when it described none, with what its agent can do.
 /// </summary>
-public sealed record SearchableApi(ApiLabel Label, ValueList<SearchableOperation> Operations)
+public sealed record SearchableApi(ApiLabel Label, SearchableContents Contents)
 {
+    /// <summary>An API no agent is known to serve.</summary>
+    public SearchableApi(ApiLabel label, ValueList<SearchableOperation> operations)
+        : this(label, new SearchableContents(operations, []))
+    {
+    }
+
     /// <summary>An API of the internal view, also found by the teams that own it (EP-002-S03).</summary>
+    public SearchableApi(CatalogueEntry entry, SearchableContents contents)
+        : this(new ApiLabel(entry.Api.Identity, [.. entry.Owner().Teams.Select(team => team.Value)]), contents)
+    {
+    }
+
+    /// <summary>An API of the internal view no agent is known to serve.</summary>
     public SearchableApi(CatalogueEntry entry, ValueList<SearchableOperation> operations)
-        : this(new ApiLabel(entry.Api.Identity, [.. entry.Owner().Teams.Select(team => team.Value)]), operations)
+        : this(entry, new SearchableContents(operations, []))
     {
     }
 
     /// <summary>
     /// The names a search can find in this API, once each: the API, also found by the teams its view says own it; each
-    /// operation, also found by its group; each field of each operation.
+    /// operation, also found by its group; each field of each operation; each skill of its agent, also found by what it does and its keywords.
     /// </summary>
     internal IEnumerable<IndexedName> Names() =>
         ((IEnumerable<IndexedName>)[
             IndexedName.Of(new SearchHit(Label.Api, HitSpot.TheApi), Label.Teams),
-            .. Operations.SelectMany(operation => operation.Names(Label.Api))])
+            .. Contents.Operations.SelectMany(operation => operation.Names(Label.Api)),
+            .. Contents.SkillNames(Label.Api)])
             .DistinctBy(name => name.Hit.Spot);
+}
+
+/// <summary>What a search finds inside an API: its operations, and what its agent can do.</summary>
+public sealed record SearchableContents(ValueList<SearchableOperation> Operations, ValueList<AgentSkill> Skills)
+{
+    /// <summary>Each name of a skill once: two skills of the same name are found by the words of either.</summary>
+    internal IEnumerable<IndexedName> SkillNames(ApiIdentity api) => Skills
+        .GroupBy(skill => skill.Name, StringComparer.Ordinal)
+        .Select(named => IndexedName.Of(new SearchHit(api, new SkillHit(named.Key)), named.SelectMany(skill => skill.Tags.Append(skill.Description))));
 }
 
 /// <summary>
@@ -41,8 +63,8 @@ public sealed record SearchableOperation(OperationLabel Label, ValueList<string>
 
     internal IEnumerable<IndexedName> Names(ApiIdentity api) =>
         [
-            IndexedName.Of(new SearchHit(api, new HitSpot(Name, null)), Label.Groups()),
-            .. Fields.Select(field => IndexedName.Of(new SearchHit(api, new HitSpot(Name, field)), [])),
+            IndexedName.Of(new SearchHit(api, new OperationHit(Name)), Label.Groups()),
+            .. Fields.Select(field => IndexedName.Of(new SearchHit(api, new FieldHit(Name, field)), [])),
         ];
 }
 

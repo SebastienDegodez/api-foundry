@@ -10,6 +10,8 @@ const labels = {
   'ui.search.kind.api': 'API',
   'ui.search.kind.operation': 'Opération',
   'ui.search.kind.field': 'Champ',
+  'ui.search.kind.skill': 'Compétence',
+  'ui.search.result.skill': '{0} · {1}',
   'ui.search.more': '{0} résultats sur {1} : précisez la recherche',
   'ui.catalogue.owner.common': 'Sans propriétaire',
   'ui.catalogue.owner.unknown': 'propriétaire inconnu'
@@ -23,6 +25,7 @@ describe('catalogueSearch', () => {
   it('writes an API with its team and its version, an operation and a field with their API', () => {
     expect(foundText(label, api)).toBe('acme-payments · payments-team · version 2.1.0');
     expect(foundText(label, { ...api, kind: 'operation', operation: 'refunds.get' })).toBe('refunds.get · acme-payments');
+    expect(foundText(label, { ...api, kind: 'skill', skill: 'Rembourser un paiement' })).toBe('Rembourser un paiement · acme-payments');
     expect(foundText(label, { ...api, kind: 'field', operation: 'refunds.get', field: 'refundId' })).toBe('refundId dans refunds.get · acme-payments');
   });
 
@@ -32,8 +35,8 @@ describe('catalogueSearch', () => {
   });
 
   it('names what each result is', () => {
-    expect(['api', 'operation', 'field'].map(kind => foundKind(label, { ...api, kind: kind as CatalogueSearchResult['kind'] })))
-      .toEqual(['API', 'Opération', 'Champ']);
+    expect(['api', 'skill', 'operation', 'field'].map(kind => foundKind(label, { ...api, kind: kind as CatalogueSearchResult['kind'] })))
+      .toEqual(['API', 'Compétence', 'Opération', 'Champ']);
   });
 
   it('asks to refine the search only when Foundry found more than it shows', () => {

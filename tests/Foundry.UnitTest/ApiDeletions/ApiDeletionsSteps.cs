@@ -1,3 +1,4 @@
+using Foundry.UnitTest.AgentCards;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Access;
@@ -49,7 +50,7 @@ public sealed class ApiDeletionsSteps : IDisposable
 
     public ApiDeletionsSteps()
     {
-        search = new SearchCatalogueUseCase(Port<IKeptCatalogueGateway>(), Port<IKeptApiOperationsGateway>(), Claire);
+        search = new SearchCatalogueUseCase(Port<IKeptCatalogueGateway>(), Port<IKeptApiOperationsGateway>(), NoAgentCards.Instance, new AgentCardReader(), Claire);
     }
 
     public void Dispose() => host.Dispose();
