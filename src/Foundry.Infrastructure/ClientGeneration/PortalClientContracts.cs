@@ -18,6 +18,7 @@ namespace Foundry.Infrastructure.ClientGeneration;
 internal sealed class PortalClientContracts(FoundryInstance foundry, IContractOperations reader) : IClientContractsGateway
 {
     private const int Forbidden = 403;
+    private const string RouteClosedToToken = "PersonalTokenNotAccepted";
     private const string VersionNotServed = "ContractVersionNotServed";
 
     public async Task<ServedClientContract?> ServedAsync(ApiName api, ApiVersion? version, CancellationToken cancellationToken)
@@ -42,12 +43,24 @@ internal sealed class PortalClientContracts(FoundryInstance foundry, IContractOp
 
     /// <summary>
     /// The languages of the generator the « SDK » tab shows; one this command line does not know, as a newer instance may offer, is
-    /// left out, and an instance that names none it knows refuses none.
+    /// left out, and an instance that names none it knows refuses none. Nor does an instance older than the choice of the languages: it
+    /// tells no maturity of them (those it lists are the ones it could show), or keeps that route from a personal token.
     /// </summary>
     public async Task<OfferedLanguages> OfferedAsync(CancellationToken cancellationToken)
     {
-        var generator = await AskedAsync(() => foundry.ClientGeneratorAsync(cancellationToken), () => foundry.PartnerClientGeneratorAsync(cancellationToken));
-        string[] known = [.. generator.Path("languages").Elements().Select(offered => offered.Path("language").AsText())
+        try
+        {
+            return OfferedBy(await AskedAsync(() => foundry.ClientGeneratorAsync(cancellationToken), () => foundry.PartnerClientGeneratorAsync(cancellationToken)));
+        }
+        catch (FoundryRefusedException refused) when (refused.Reason == RouteClosedToToken)
+        {
+            return OfferedLanguages.All;
+        }
+    }
+
+    private static OfferedLanguages OfferedBy(JsonTree generator)
+    {
+        string[] known = [.. generator.Path("languages").Elements().Where(offered => !offered.Path("maturity").IsMissing).Select(offered => offered.Path("language").AsText())
             .Where(name => ClientLanguage.Delivered.Any(language => language.Value == name))];
         return known.Length == 0 ? OfferedLanguages.All : OfferedLanguages.Of(known);
     }

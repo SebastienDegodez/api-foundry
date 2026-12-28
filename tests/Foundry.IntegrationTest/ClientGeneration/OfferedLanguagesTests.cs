@@ -1,7 +1,11 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Foundry.Domain.Access;
 using Foundry.IntegrationTest.Api;
 using Foundry.IntegrationTest.Cli;
+using Foundry.IntegrationTest.Containers;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Foundry.IntegrationTest.ClientGeneration;
 
@@ -57,6 +61,39 @@ public sealed class OfferedLanguagesTests : IDisposable
         var refused = Assert.ThrowsAny<Exception>(() => host.CreateClient()).ToString();
 
         Assert.All(["foundry.clients.languages", wrong, "csharp, java, python, typescript, go, php, ruby, dart"], named => Assert.Contains(named, refused, StringComparison.Ordinal));
+    }
+
+    // The token the page tells to put in FOUNDRY_TOKEN: without this route, it generates no client any more.
+    [Fact]
+    public async Task A_personal_token_that_reads_is_told_the_languages_of_the_instance()
+    {
+        using var host = new PersonalTokenHost(PersonalTokenHost.StorageIn(repository.FullName, "file"), new FakeTimeProvider(new DateTimeOffset(2027, 1, 12, 9, 0, 0, TimeSpan.Zero)));
+        await host.GiveAsync(SpaceRole.Reader);
+
+        var (status, generator, _) = await host.WithAsync(await host.CreateAsync("reading"), HttpMethod.Get, "/api/portal/client-generator");
+
+        Assert.Equal((HttpStatusCode.OK, 8), (status, generator.GetProperty("languages").GetArrayLength()));
+    }
+
+    // An instance of before this choice lists the languages it could show, or closes the route to a personal token: it chose nothing.
+    [Theory]
+    [InlineData(200, """{ "generator": "Kiota", "version": "1.40.0", "languages": [{ "language": "csharp", "packages": [] }] }""")]
+    [InlineData(403, """{ "status": 403, "code": "PersonalTokenNotAccepted", "reason": "PersonalTokenNotAccepted" }""")]
+    public async Task An_older_instance_refuses_no_language_to_a_newer_command_line(int status, string generator)
+    {
+        var contract = JsonSerializer.Serialize(new
+        {
+            name = "acme-payments",
+            version = "2.3.0",
+            content = await File.ReadAllTextAsync(SharedInfrastructure.Simulation("reference/kiota-client/acme-payments-2.3.0.yaml"), TestContext.Current.CancellationToken),
+        });
+        using var instance = new LocalAnswers(target => target == "/api/portal/client-generator" ? (status, generator) : (200, contract));
+
+        var run = await CliRun.In(repository.FullName, new Dictionary<string, string> { ["LANG"] = "fr_FR.UTF-8", ["FOUNDRY_URL"] = instance.Address },
+            "client", "generate", "acme-payments", "--lang", "php");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.True(File.Exists(Path.Combine(repository.FullName, "generated", "AcmePayments", "kiota-lock.json")));
     }
 
     /// <summary>The host of an instance whose administrator gave this list.</summary>

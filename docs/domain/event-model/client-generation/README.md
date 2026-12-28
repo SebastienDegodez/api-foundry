@@ -261,7 +261,7 @@ Rules:
 - **It replaces, it does not add.** The « SDK » tab and « Vos outils » show the languages of the list alone, in its order, the first one chosen.
 - **A list that cannot be used stops the start.** A language Foundry does not deliver, or a list that names none, is told with the possible languages.
 - **Without `csharp`, no new .NET SDK repository.** A repository is neither given nor initialised any more (`ClientLanguageNotOffered`, 409), and the tab shows no button; a repository initialised before goes on being regenerated, and one whose pipeline was revoked can be given again.
-- **Nobody else is stopped.** A command line older than this list generates as before, and one that runs on a contract the person holds, without an instance, keeps every language.
+- **Nobody else is stopped.** A command line older than this list generates as before; an instance older than it refuses no language to a newer command line; and a command line that runs on a contract the person holds, without an instance, keeps every language.
 
 Observed: with `csharp, typescript`, the tab of acme-payments shows C# then TypeScript, and `foundry client generate acme-payments --lang php` writes nothing; with `csharp, cobol`, Foundry stops: « foundry.clients.languages: cobol is no language Foundry writes a client in. Possible languages: csharp, java, python, typescript, go, php, ruby, dart ».
 
