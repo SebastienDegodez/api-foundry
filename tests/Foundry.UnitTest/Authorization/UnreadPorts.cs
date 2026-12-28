@@ -19,13 +19,13 @@ public sealed class UnreadPorts
     public T Of<T>()
         where T : class
     {
-        var port = DispatchProxy.Create<T, Port>();
-        ((Port)(object)port).Calls = calls;
+        var port = DispatchProxy.Create<T, UnreadPort>();
+        ((UnreadPort)(object)port).Calls = calls;
         return port;
     }
 
     /// <summary>One port: every call is noted, then fails.</summary>
-    public class Port : DispatchProxy
+    public class UnreadPort : DispatchProxy
     {
         internal List<string> Calls { get; set; } = [];
 

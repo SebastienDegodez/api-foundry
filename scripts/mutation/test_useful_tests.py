@@ -104,6 +104,11 @@ class SelectionTest(unittest.TestCase):
     def test_keeps_the_tests_that_name_a_changed_helper(self):
         self.assertEqual({"c"}, self.select(report({}), UNIT + "Design/Prices.cs"))
 
+    def test_reads_no_private_type_in_a_changed_helper(self):
+        self.file(UNIT + "Design/Prices.cs", "namespace Foundry.UnitTest.Design;\npublic abstract class Prices\n{\n    private sealed record Basket(int Total);\n}\n")
+
+        self.assertEqual({"c"}, self.select(report({}), UNIT + "Design/Prices.cs"))
+
     def test_leaves_out_a_deleted_file(self):
         self.assertEqual(set(), self.select(report({}), UNIT + "Design/Gone.cs", "src/Foundry.Domain/Gone.cs"))
 
