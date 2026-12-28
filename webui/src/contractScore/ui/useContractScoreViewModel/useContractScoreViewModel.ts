@@ -44,10 +44,14 @@ export type CriterionDetail = {
   stateText: string;
   points: AudiencePoints[];
   why: string;
+  proof: CriterionProof;
   correction: CorrectionDetail | null;
   open: boolean;
   toggle: (open: boolean) => void;
 };
+
+// « Mesuré par une étude », and the page of the documentation that cites it; no source for a criterion that rests on a usage.
+export type CriterionProof = { text: string; source: { address: string; text: string; newWindow: string } | null };
 
 // What to do: « Ajouter 8 exemples conformes », the points that brings to each audience, whether a status waits for it, where
 // (« et 3 de plus ») and the screen that helps.
@@ -196,6 +200,14 @@ export function useContractScoreViewModel({ api, name, labels, onGenerate, onAud
     const own = points[audience];
     return own ? [{ ...named(audience), points: label('ui.score.points', own.earned, own.possible), width: `${Math.round((100 * own.earned) / own.possible)}%` }] : [];
   });
+  // The labels hold a source for each criterion but those a usage alone supports: a key without label comes back as it is.
+  const proofOf = (criterion: string): CriterionProof => {
+    const source = label(`ui.score.source.${criterion}`);
+    return {
+      text: label(`ui.score.proof.${criterion}`),
+      source: source === `ui.score.source.${criterion}` ? null : { address: source, text: label('ui.score.source'), newWindow: label('ui.score.source.newWindow') }
+    };
+  };
   const criterionOf = (version: string) => ({ criterion, state, points, correction }: CriterionLine): CriterionDetail => ({
     criterion,
     name: label(`ui.score.criterion.${criterion}`),
@@ -203,6 +215,7 @@ export function useContractScoreViewModel({ api, name, labels, onGenerate, onAud
     stateText: label(`ui.score.state.${state}`),
     points: barsOf(points),
     why: label(`ui.score.why.${criterion}`),
+    proof: proofOf(criterion),
     correction: correction && correctionOf(version, correction),
     open: opened.criterion === criterion,
     toggle: open => setOpened(current => (open ? { ...current, criterion } : { ...current, criterion: current.criterion === criterion ? null : current.criterion }))

@@ -49,6 +49,11 @@ const labels = {
   'ui.score.criterion.conforming-examples': 'Exemples conformes',
   'ui.score.criterion.guide': 'Guide',
   'ui.score.why.presentation': 'On sait à quoi sert l’API.',
+  'ui.score.source': 'Voir la source',
+  'ui.score.source.newWindow': '(nouvelle fenêtre)',
+  'ui.score.proof.conforming-examples': 'Mesuré par une étude',
+  'ui.score.source.conforming-examples': 'https://docs.example.test/fr/preuves#added-examples',
+  'ui.score.proof.guide': 'Usage, sans preuve directe',
   'ui.score.why.conforming-examples': 'Un exemple montre la forme d’un appel.',
   'ui.score.criterion.described-fields': 'Champs et paramètres décrits',
   'ui.score.criterion.presentation': 'API présentée',
@@ -249,6 +254,14 @@ describe('useContractScoreViewModel', () => {
       expect(criterion('declared-errors')?.correction?.more).toBeNull();
       expect(criterion('guide')?.correction).toMatchObject({ gains: [{ ...HUMANS, points: '+2' }], places: [], more: null });
       expect(criterion('presentation')).toMatchObject({ why: 'On sait à quoi sert l’API.', correction: null });
+    });
+
+    it('tells how each criterion is proven, with the source it rests on, none for a usage (#1020)', async () => {
+      const { criterion } = await read();
+      expect(criterion('conforming-examples')?.proof).toEqual({
+        text: 'Mesuré par une étude', source: { address: 'https://docs.example.test/fr/preuves#added-examples', text: 'Voir la source', newWindow: '(nouvelle fenêtre)' }
+      });
+      expect(criterion('guide')?.proof).toEqual({ text: 'Usage, sans preuve directe', source: null });
     });
 
     it('leads to Generate for the examples and to the Audit for the errors, on the version scored (AC-02, AC-03)', async () => {

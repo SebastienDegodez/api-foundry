@@ -76,6 +76,8 @@ test.describe('the points of a contract', () => {
     await expect(examples.getByText('Examples that match the contract', { exact: true }).locator('..')).toBeFocused();
     await expect(examples.getByText('Examples that match the contract', { exact: true })).toBeInViewport();
     await expect(examples).toContainText('An example shows the exact shape of a call.');
+    await expect(examples).toContainText('Measured by a study · See the source');
+    await expect(examples.getByRole('link', { name: 'See the source (new window)' })).toHaveAttribute('href', /contract-points-proofs#added-examples$/);
     await expect(examples).toContainText('Add 8 examples that match the contract🤖 +10 👤 +20');
     await expect(examples).toContainText('GET /payments/{paymentId} › 404and 3 more');
     await expect(examples).toContainText('Examples generated here count in what Foundry brings, not in these points.');

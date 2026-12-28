@@ -130,6 +130,9 @@ public sealed class ContractScoreApiTest : IDisposable
             (Told("unique-identifiers", "name"), Told("unique-identifiers", "why"), Told("unique-identifiers", "toDo")));
         Assert.Equal(("Encrypted connection", "The token travels with every call: without encryption, it can be read.", "Move 2 servers to https"),
             (Told("encrypted-calls", "name"), Told("encrypted-calls", "why"), Told("encrypted-calls", "toDo")));
+        // #1020: how each is proven, and the page that cites the proof.
+        Assert.Equal(("Defined by a standard", "https://sebastiendegodez.github.io/api-foundry.io/references/contract-points-proofs#rfc-9110"), (Told("encrypted-calls", "proof"), Told("encrypted-calls", "source")));
+        Assert.Equal(("Usage, without direct proof", null), (Told("contact", "proof"), Told("contact", "source")));
         // #1006 AC-02 and AC-03: what the grid checks and what a correction looks like, while points are left to earn.
         Assert.Equal(("Each complete server address is in https, except on the machine itself (localhost).", "servers:\n  - url: https://api.example.com/claims/v1"),
             (Told("encrypted-calls", "expected"), Told("encrypted-calls", "example")));

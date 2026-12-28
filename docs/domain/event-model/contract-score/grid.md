@@ -17,6 +17,10 @@ Every criterion counts in the points a contract could earn. One a standard or a 
 draft or a practice is worth 2, and only a standard or a measure may make a criterion mandatory for a status. The studies on
 agents are recent, often small and mostly not peer reviewed: they give a direction, never a figure to promise to a team.
 
+An open criterion of the page, and `explained` for an agent, tell this level and lead to the source, cited in full by the documentation of the site
+(`references/contract-points-proofs`, one page per language). A practice has no link. Both live in the labels: `ui.score.proof.<criterion>` and
+`ui.score.source.<criterion>`.
+
 ## How points are counted
 
 - **In proportion, rounded down.** 7 operations out of 10 in order give 7 points out of 10.

@@ -70,15 +70,23 @@ internal sealed record ExplainedLimitView(string Limit, string Text);
 internal sealed record ExplainedOverloadView(string Correction, string ToDo, string Why);
 
 /// <summary>
-/// The name of a criterion and why it counts; and how to earn its points: what to do, what the grid checks to give them all, and a
+/// The name of a criterion and why it counts, how it is proven (<c>Measured by a study</c>) and the address of the source, none for a
+/// criterion that rests on a usage; and how to earn its points: what to do, what the grid checks to give them all, and a
 /// piece of contract that earns them (<see cref="CorrectionExamples"/>), each none when nothing is left to gain there.
 /// </summary>
-internal sealed record ExplainedCriterionView(string Criterion, string Name, string Why, string? ToDo, string? Expected, string? Example)
+internal sealed record ExplainedCriterionView(string Criterion, string Name, string Why, string Proof, string? Source, string? ToDo)
 {
+    /// <summary>What the grid checks to give every point; none when nothing is left to gain there.</summary>
+    public string? Expected { get; init; }
+
+    /// <summary>A piece of contract that earns them; none when nothing is left to gain there.</summary>
+    public string? Example { get; init; }
+
     /// <summary>The words of a criterion, that lacks something at this many places.</summary>
     internal static ExplainedCriterionView Of(string criterion, int lacking, MessageBundle words)
     {
-        var told = new ExplainedCriterionView(criterion, words.Text("ui.score.criterion." + criterion), words.Text("ui.score.why." + criterion), null, null, null);
+        var told = new ExplainedCriterionView(criterion, words.Text("ui.score.criterion." + criterion), words.Text("ui.score.why." + criterion),
+            words.Text("ui.score.proof." + criterion), words.Has("ui.score.source." + criterion) ? words.Text("ui.score.source." + criterion) : null, null);
         var places = lacking == 1 ? "one" : "many";
         return lacking == 0 ? told : told with
         {

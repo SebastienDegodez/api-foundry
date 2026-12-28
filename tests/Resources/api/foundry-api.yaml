@@ -5571,7 +5571,7 @@ paths:
   /api/portal/agents/contract-score:
     get:
       operationId: "CatalogueResource_agentContractScore"
-      description: "The points of the contract of an API as an agent reads them through API Foundry MCP (get_contract_score), with the rights of the person who connected it: the document of /api/portal/apis/{name}/score under score; under scoring, the document of /api/portal/apis/{name}/scoring: whether these points are those of its last contract; its codes in words under explained: what keeps the status lower and, for the owner team alone, the name of each criterion, why it counts, what to do, what the grid checks (expected) and a piece of contract that earns its points (example), then how to lighten what is too heavy for an agent; and, under contribution, the document of /api/portal/apis/{name}/contribution: what Foundry and Microcks add beside the contract, and how it moved. Each null when there is none to read; all null for an API the person does not see, an unknown one, or without api."
+      description: "The points of the contract of an API as an agent reads them through API Foundry MCP (get_contract_score), with the rights of the person who connected it: the document of /api/portal/apis/{name}/score under score; under scoring, the document of /api/portal/apis/{name}/scoring: whether these points are those of its last contract; its codes in words under explained: what keeps the status lower and, for the owner team alone, the name of each criterion, why it counts, how it is proven (proof) and where the proof is cited (source), what to do, what the grid checks (expected) and a piece of contract that earns its points (example), then how to lighten what is too heavy for an agent; and, under contribution, the document of /api/portal/apis/{name}/contribution: what Foundry and Microcks add beside the contract, and how it moved. Each null when there is none to read; all null for an API the person does not see, an unknown one, or without api."
       parameters:
         - name: "api"
           in: "query"
@@ -10848,7 +10848,7 @@ components:
           nullable: true
           items:
             type: "object"
-            required: ["criterion", "name", "why", "toDo", "expected", "example"]
+            required: ["criterion", "name", "why", "proof", "source", "toDo", "expected", "example"]
             properties:
               criterion:
                 type: "string"
@@ -10856,6 +10856,13 @@ components:
                 type: "string"
               why:
                 type: "string"
+              proof:
+                type: "string"
+                description: "How the criterion is proven, in words: by a study, a standard, a draft of one, or a usage alone."
+              source:
+                type: "string"
+                nullable: true
+                description: "The address of the page that cites the proof in full, in the language of the answer; null for a usage."
               toDo:
                 type: "string"
                 nullable: true
