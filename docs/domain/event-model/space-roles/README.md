@@ -146,3 +146,18 @@ Rules:
 - **The administrators' group of the instance is never a team space**, whatever its role.
 - **A journal of the roles that cannot be read fails every request that asks a right in a team space** (500): no right is
   guessed. The roles are awaited five seconds at most. The Settings screen still says that the database does not answer.
+
+## Who administers the instance
+
+`IUserAuthorization.AdministersTheInstance` answers from the configuration of the instance alone (A2.1). A person administers it when the
+identity provider says, in the identity of the request:
+
+- they belong to the group `foundry.admin.group` (`foundry-admins` by default), or
+- their address is one of `foundry.admin.emails`, whatever its case, and the provider verified it (`email_verified` at `true`). An address
+  it leaves unsaid opens nothing. The same rule holds for a person signed in with GitHub.
+
+Rules:
+
+- **Never a partner, never a personal token**, whatever the group or the address they carry.
+- **Nobody withdraws them from the Administration.** They leave when the configuration no longer names them, at the next start.
+- **A value that is no address stops the start**, naming it.

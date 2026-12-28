@@ -8,12 +8,16 @@ namespace Foundry.IntegrationTest.Api;
 /// <summary>
 /// What an instance's security settings change for a caller (PRD H12): the page that embeds the element calls from the
 /// origins of <c>FOUNDRY_HOST_ORIGINS</c> only, listed with spaces and empty entries as an operator may write them, and
-/// reads <c>Content-Disposition</c>; the administrators are the group <c>foundry.admin.group</c> names; a token is accepted
+/// reads <c>Content-Disposition</c>; the administrators are the group <c>foundry.admin.group</c> names
+/// and the people <c>foundry.admin.emails</c> names; a token is accepted
 /// for the audience <c>FOUNDRY_OIDC_AUDIENCE</c> names.
 /// </summary>
 public sealed class HostSecurityApiTest(HostSecurityApiTest.SecuredHost host) : IClassFixture<HostSecurityApiTest.SecuredHost>
 {
     private const string Portal = "https://portal.example.com";
+
+    /// <summary>A signed-in person whose provider sends no group: an empty header would not be sent at all.</summary>
+    private const string NoGroup = ",";
 
     [Fact]
     public async Task A_listed_origin_is_allowed_to_call_the_API_from_the_page()
@@ -71,6 +75,23 @@ public sealed class HostSecurityApiTest(HostSecurityApiTest.SecuredHost host) : 
     }
 
     [Fact]
+    public async Task A_person_the_instance_names_by_their_address_administers_it_without_any_group()
+    {
+        using var client = host.CreateClient();
+        var named = Proposals.Request(HttpMethod.Get, "/api/admin/identity-provider", NoGroup);
+        named.Headers.Add(TestIdentity.EmailHeader, "nadia@acme.example");
+        var other = Proposals.Request(HttpMethod.Get, "/api/admin/identity-provider", NoGroup);
+        other.Headers.Add(TestIdentity.EmailHeader, "claire@acme.example");
+
+        var (read, provider) = await Proposals.SendAsync(client, named);
+        var (refused, refusal) = await Proposals.SendAsync(client, other);
+
+        Assert.Equal(HttpStatusCode.OK, read);
+        Assert.Equal(0, provider.GetProperty("person").GetProperty("groups").GetArrayLength());
+        Assert.Equal((HttpStatusCode.Forbidden, "NotAnAdministrator"), (refused, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
     public void A_token_is_accepted_for_the_audience_the_instance_names()
     {
         var bearer = host.Services.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);
@@ -78,13 +99,14 @@ public sealed class HostSecurityApiTest(HostSecurityApiTest.SecuredHost host) : 
         Assert.Equal("foundry-portal", bearer.TokenValidationParameters.ValidAudience);
     }
 
-    /// <summary>An Api host whose page is served from two origins, written with spaces and an empty entry, and whose administrators are platform-admins, its tokens for foundry-portal.</summary>
+    /// <summary>An Api host whose page is served from two origins, written with spaces and an empty entry, and whose administrators are platform-admins and Nadia, its tokens for foundry-portal.</summary>
     public sealed class SecuredHost : FoundryHost
     {
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
         {
             ["FOUNDRY_HOST_ORIGINS"] = " " + Portal + " , ,https://other.example.com",
             ["foundry.admin.group"] = "platform-admins",
+            ["FOUNDRY_ADMIN_EMAILS"] = "Nadia@acme.example",
             ["FOUNDRY_OIDC_AUDIENCE"] = "foundry-portal",
         };
     }

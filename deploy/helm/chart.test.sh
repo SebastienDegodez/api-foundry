@@ -294,6 +294,21 @@ fi
 refuses "a language Kiota does not write" "clients/languages" "${partners[@]}" --set 'clients.languages={csharp,cobol}'
 refuses "an empty list of languages" "clients/languages" "${partners[@]}" --set-json 'clients.languages=[]'
 
+# The administrators named by their e-mail address (PRD-access A2.1)
+output="$(render "${partners[@]}")" || fail "no adminEmails: $output"
+if grep -q 'FOUNDRY_ADMIN_EMAILS' <<<"$output"; then
+  fail "administrators are given to Foundry by their address though none was named"
+else
+  pass "without adminEmails, only the group names administrators"
+fi
+output="$(render "${partners[@]}" --set 'adminEmails={nadia@acme.example,paul@acme.example}')" || fail "adminEmails: $output"
+if grep -A1 'FOUNDRY_ADMIN_EMAILS' <<<"$output" | grep -q 'value: "nadia@acme.example,paul@acme.example"'; then
+  pass "adminEmails is given to Foundry"
+else
+  fail "adminEmails is not given to Foundry"
+fi
+refuses "an administrator who is no address" "adminEmails" "${partners[@]}" --set 'adminEmails={nadia}'
+
 if (( failures > 0 )); then
   echo "$failures chart test(s) failed"; exit 1
 fi
