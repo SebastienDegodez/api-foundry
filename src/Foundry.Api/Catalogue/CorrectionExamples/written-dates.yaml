@@ -1,0 +1,7 @@
+components:
+  schemas:
+    Claim:
+      type: object
+      properties:
+        declaredOn: { type: string, format: date }
+        createdAt: { type: string, format: date-time }
