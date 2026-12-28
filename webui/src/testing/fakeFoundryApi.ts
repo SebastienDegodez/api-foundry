@@ -435,6 +435,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     claimApi: async () => ({ claimable: false, withdrawable: true, claim: { id: 'c1', outcome: 'waiting', person: 'Claire', at: '2027-01-12T09:00:00Z' } }),
     withdrawApiClaim: async () => ({ claimable: true, withdrawable: false, claim: null }),
     closedApiClaims: async () => ({ claims: [] }),
+    identityProvider: async () => ({ provider: { kind: 'oidc', address: 'https://id.acme.example/realms/acme', organisations: [] }, person: { id: '7c1e', name: 'Nadia Platform', email: 'nadia@acme.example', groups: ['foundry-admins'] } }),
     trustedForges: async () => ({ forges: [], decisions: [] }),
     declareForge: async () => ({ forges: [], decisions: [] }),
     withdrawForge: async () => ({ forges: [], decisions: [] }),

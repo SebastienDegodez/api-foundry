@@ -56,6 +56,35 @@ public sealed class BrowserSessionTest(SharedInfrastructure infrastructure) : IC
         Assert.Equal(HttpStatusCode.OK, traffic.StatusCode);
     }
 
+    // A1.7: what Keycloak sent of Nadia and nothing else, no token among it; the same with a bearer token, as the page inside Microcks sends.
+    [Fact]
+    public async Task An_administrator_reads_the_provider_and_what_it_sent_of_her_and_nobody_else_does()
+    {
+        const string route = "/api/admin/identity-provider";
+        using var host = await HostAsync(administrators: "payments-team");
+        using var browser = Browser(host);
+        await SignInAsync(browser, "nadia", "/");
+        using var microcks = Browser(host);
+        microcks.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await BearerOfAsync("nadia"));
+        using var karim = Browser(host);
+        karim.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await BearerOfAsync("karim"));
+
+        using var answer = await browser.SendAsync(WithCsrf(HttpMethod.Get, route), TestContext.Current.CancellationToken);
+        using var embedded = await microcks.GetAsync(route, TestContext.Current.CancellationToken);
+        using var refused = await karim.GetAsync(route, TestContext.Current.CancellationToken);
+        using var user = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
+
+        var person = await user.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+        var read = await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Equal((HttpStatusCode.OK, true), (answer.StatusCode, answer.Headers.CacheControl?.NoStore));
+        Assert.NotEmpty(person.GetProperty("id").GetString()!);
+        Assert.Equal(
+            $$$"""{"provider":{"kind":"oidc","address":"{{{Realm()}}}","organisations":[]},"person":{"id":{{{person.GetProperty("id").GetRawText()}}},"name":"Nadia Platform","email":"nadia@example.test","groups":["payments-team"]}}""",
+            read);
+        Assert.Equal(read, await embedded.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+    }
+
     [Fact]
     public async Task Foundry_reaching_the_provider_at_another_address_than_its_issuer_signs_in_with_the_issuer_the_provider_announces()
     {
@@ -364,7 +393,7 @@ public sealed class BrowserSessionTest(SharedInfrastructure infrastructure) : IC
 
     /// <summary>The host as the Helm chart starts it with the web page's client, its key written where the setting points.</summary>
     /// <summary>A replica, its state kept in <paramref name="decisions"/> (a folder of its own when none is given).</summary>
-    private async Task<BrowserSessionHost> HostAsync(string? decisions = null, string? realm = null, HttpMessageHandler? providerChannel = null, TimeProvider? clock = null)
+    private async Task<BrowserSessionHost> HostAsync(string? decisions = null, string? realm = null, HttpMessageHandler? providerChannel = null, TimeProvider? clock = null, string administrators = "foundry-admins")
     {
         await KeycloakSignIn.RegisterAsync(infrastructure, "foundry", Key);
         var folder = Directory.CreateTempSubdirectory("foundry-bff-").FullName;
@@ -372,7 +401,7 @@ public sealed class BrowserSessionTest(SharedInfrastructure infrastructure) : IC
         await File.WriteAllTextAsync(file, Key.ExportPkcs8PrivateKeyPem(), TestContext.Current.CancellationToken);
         var cookieKey = Path.Combine(folder, "cookie.key");
         await File.WriteAllTextAsync(cookieKey, CookieKey, TestContext.Current.CancellationToken);
-        return new BrowserSessionHost(realm ?? Realm(), file, cookieKey, decisions ?? Path.Combine(folder, "decisions"), providerChannel, clock);
+        return new BrowserSessionHost(realm ?? Realm(), file, cookieKey, decisions ?? Path.Combine(folder, "decisions"), providerChannel, clock, administrators);
     }
 
     private static async Task<string[]> GroupsAsync(HttpClient browser)
@@ -478,7 +507,7 @@ public sealed class BrowserSessionTest(SharedInfrastructure infrastructure) : IC
     }
 
     /// <summary>The host with the web page's client on: the realm, the client and the file of its key.</summary>
-    private sealed class BrowserSessionHost(string realm, string keyFile, string cookieKeyFile, string decisions, HttpMessageHandler? providerChannel, TimeProvider? clock)
+    private sealed class BrowserSessionHost(string realm, string keyFile, string cookieKeyFile, string decisions, HttpMessageHandler? providerChannel, TimeProvider? clock, string administrators)
         : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -493,6 +522,7 @@ public sealed class BrowserSessionTest(SharedInfrastructure infrastructure) : IC
             builder.UseSetting("foundry:decisions:directory", decisions);
             builder.UseSetting("FOUNDRY_BFF_COOKIE_KEY_FILE", cookieKeyFile);
             builder.UseSetting("FOUNDRY_HOST_ORIGINS", MicrocksOrigin);
+            builder.UseSetting("foundry:admin:group", administrators);
             if (providerChannel is not null)
             {
                 builder.ConfigureTestServices(services => services.Configure<OpenIdConnectOptions>(

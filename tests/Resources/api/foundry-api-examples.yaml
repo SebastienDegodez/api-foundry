@@ -1397,6 +1397,29 @@ operations:
           reason: PartnerFileVersionUnknown
           parameters:
             - 7
+  # A1.7: the provider that gave the identity of the administrator, and what it sent of them.
+  GET /api/admin/identity-provider:
+    oidc:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+          Test-Subject: thomas
+          Test-Email: thomas@acme.example
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          provider:
+            kind: oidc
+            address: https://id.acme.example
+            organisations: []
+          person:
+            id: thomas
+            name: thomas
+            email: thomas@acme.example
+            groups: [foundry-admins]
   # EP-007: no organisation of Azure DevOps is trusted here; a name typed in place of the identifier, and one nobody declared.
   GET /api/admin/trusted-forges:
     none:

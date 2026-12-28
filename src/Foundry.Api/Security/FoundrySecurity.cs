@@ -116,6 +116,9 @@ internal static partial class FoundrySecurity
             provider => provider.GetRequiredService<IHttpContextAccessor>().HttpContext?.User ?? new ClaimsPrincipal(),
             provider => provider.GetRequiredService<PartnerProviders>().Known,
             provider => RightsOf(provider.GetRequiredService<IHttpContextAccessor>().HttpContext));
+        services.AddReceivedIdentity(
+            provider => provider.GetRequiredService<IHttpContextAccessor>().HttpContext?.User ?? new ClaimsPrincipal(),
+            github is null ? null : (github.Web, github.Organizations));
         services.AddFormerTeamSpaces(configuration,
             provider => provider.GetRequiredService<IHttpContextAccessor>().HttpContext?.User ?? new ClaimsPrincipal(),
             provider => provider.GetRequiredService<PartnerProviders>().Known,
