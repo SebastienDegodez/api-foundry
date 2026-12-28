@@ -148,9 +148,9 @@ test.describe('the SDK panel of an API', () => {
   }
 
   const OFFERED = [
-    { title: 'TypeScript', language: 'typescript', maturity: 'Preview in Kiota', install: /^npm install (@microsoft\/kiota-[a-z-]+@\S+ ?)+$/ },
-    { title: 'Go', language: 'go', maturity: null, install: /^go get (github\.com\/microsoft\/kiota-[a-z-]+@v\S+ ?)+$/ },
-    { title: 'Dart', language: 'dart', maturity: 'Experimental in Kiota', install: /^dart pub add (microsoft_kiota_[a-z_]+:\S+ ?)+$/ },
+    { title: 'TypeScript', language: 'typescript', maturity: 'Preview in Kiota', install: /^npm install @microsoft\/kiota-[a-z-]+@\S+( @microsoft\/kiota-[a-z-]+@\S+)*$/ },
+    { title: 'Go', language: 'go', maturity: null, install: /^go get github\.com\/microsoft\/kiota-[a-z-]+@v\S+( github\.com\/microsoft\/kiota-[a-z-]+@v\S+)*$/ },
+    { title: 'Dart', language: 'dart', maturity: 'Experimental in Kiota', install: /^dart pub add microsoft_kiota_[a-z_]+:\S+( microsoft_kiota_[a-z_]+:\S+)*$/ },
   ];
 
   for (const { title, language, maturity, install } of OFFERED) {
