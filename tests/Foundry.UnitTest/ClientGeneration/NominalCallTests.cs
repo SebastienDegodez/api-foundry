@@ -142,6 +142,51 @@ public sealed class NominalCallTests
         Assert.NotNull(NominalCall.Of(contract, KiotaSyntax.CSharp));
     }
 
+    [Theory]
+    [InlineData("{ type: string }", "a\"b", ".items().byId(\"a\\\"b\").get")]
+    [InlineData("{ type: integer }", "42", ".items().byId(42).get")]
+    [InlineData("{ type: integer, format: int64 }", "42", ".items().byId(42L).get")]
+    // Kiota writes a class of its own there.
+    [InlineData("{ type: string, format: uuid }", Uuid, null)]
+    public void In_Java_a_parameter_is_given_by_a_method_of_its_name(string schema, string example, string? call) =>
+        Assert.Equal(call, NominalCall.Of(Contract(Operation(schema, example)), KiotaSyntax.Java) is { } nominal ? nominal.Builder + "." + nominal.Method : null);
+
+    [Theory]
+    [InlineData("payment-methods", ".paymentMethods()")]
+    [InlineData("paymentMethods", ".paymentMethods()")]
+    [InlineData("payments", ".payments()")]
+    // A word of Java, of Object or of a request builder, a run of capitals, an underscore, a dot: Kiota writes these its own way.
+    [InlineData("import", null)]
+    [InlineData("get-class", null)]
+    [InlineData("notify", null)]
+    [InlineData("post", null)]
+    [InlineData("APIKeys", null)]
+    [InlineData("payment_methods", null)]
+    [InlineData("v1.0", null)]
+    public void In_Java_a_segment_is_a_method_or_leaves_no_nominal_call(string segment, string? builder) =>
+        Assert.Equal(builder, KiotaSyntax.Java.Segment(segment));
+
+    [Theory]
+    [InlineData("id", "other")]
+    [InlineData("import")]
+    public void In_Java_an_indexer_named_differently_or_by_a_reserved_word_leaves_no_nominal_call(params string[] names) =>
+        Assert.Null(KiotaSyntax.Java.Indexed(names, KiotaIndexer.Text, "a"));
+
+    [Theory]
+    [InlineData("RefundRequest", "RefundRequest")]
+    [InlineData("refund", "Refund")]
+    [InlineData("Import", null)]
+    [InlineData("Object", null)]
+    [InlineData("BaseRequestBuilder", null)]
+    [InlineData("refund_request", null)]
+    public void In_Java_a_model_is_named_by_its_schema_or_leaves_no_nominal_call(string schema, string? model) => Assert.Equal(model, KiotaSyntax.Java.Model(schema));
+
+    [Theory]
+    [InlineData("{ type: object, properties: { label: { type: string } } }", true)]
+    [InlineData("{ enum: [a, b] }", false)]
+    public void In_Java_an_answer_that_is_no_object_leaves_no_nominal_call(string component, bool called) =>
+        Assert.Equal(called, NominalCall.Of(Contract(Operation("{ type: string }", "a")).Replace("Item: { type: object, properties: { label: { type: string } } }", "Item: " + component, StringComparison.Ordinal), KiotaSyntax.Java) is not null);
+
     private static string Operation(string schema, string example) => "  /items/{id}:\n" + Get(schema, example);
 
     private static string Get(string schema, string example) => $$"""

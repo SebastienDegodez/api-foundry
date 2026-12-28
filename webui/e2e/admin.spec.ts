@@ -152,25 +152,25 @@ test.describe('standalone Administration', () => {
     });
   }
 
-  for (const [theme, picker] of [['light', 'paper'], ['dark', 'deep-ink']] as const) {
-    test(`Thomas chooses Python for the SDK repository he gives, on GitHub alone (${theme})`, async ({ page }) => {
+  for (const [theme, picker, title, language] of [['light', 'paper', 'Python', 'python'], ['dark', 'deep-ink', 'Python', 'python'], ['light', 'paper', 'Java', 'java'], ['dark', 'deep-ink', 'Java', 'java']] as const) {
+    test(`Thomas chooses ${title} for the SDK repository he gives, on GitHub alone (${theme})`, async ({ page }) => {
       await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), picker);
-      const repository = 'payments-team/acme-payments-sdk-python';
+      const repository = `payments-team/acme-payments-sdk-${language}`;
       let asked = '';
       await page.route('**/api/admin/sdk-repositories/**', route => {
         asked = new URL(route.request().url()).pathname;
-        return route.fulfill({ json: { repositories: [{ api: 'acme-payments', language: 'python', forge: 'github', repository, state: 'toInitialize' }] } });
+        return route.fulfill({ json: { repositories: [{ api: 'acme-payments', language, forge: 'github', repository, state: 'toInitialize' }] } });
       });
       await page.goto('/#admin');
       const zone = sdkZone(page);
       await zone.getByRole('combobox', { name: 'API' }).selectOption('acme-payments');
-      await zone.getByRole('combobox', { name: 'Language' }).selectOption('Python');
+      await zone.getByRole('combobox', { name: 'Language' }).selectOption(title);
       await expect(zone.getByRole('combobox', { name: 'Forge' }).getByRole('option')).toHaveText(['GitHub']);
-      await zone.getByRole('textbox', { name: 'Python SDK repository' }).fill(repository);
-      await zone.screenshot({ path: `e2e-captures/admin-sdk-repositories-python-${theme}.png` });
+      await zone.getByRole('textbox', { name: `${title} SDK repository` }).fill(repository);
+      await zone.screenshot({ path: `e2e-captures/admin-sdk-repositories-${language}-${theme}.png` });
       await zone.getByRole('button', { name: 'Give to Foundry' }).click();
-      await expect(zone.getByRole('row').nth(1)).toHaveText(`acme-paymentsPython${repository}to initialise`);
-      expect(asked).toBe('/api/admin/sdk-repositories/acme-payments/python');
+      await expect(zone.getByRole('row').nth(1)).toHaveText(`acme-payments${title}${repository}to initialise`);
+      expect(asked).toBe(`/api/admin/sdk-repositories/acme-payments/${language}`);
     });
   }
 

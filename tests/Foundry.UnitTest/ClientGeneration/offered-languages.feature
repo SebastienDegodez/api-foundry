@@ -74,6 +74,8 @@ Feature: Choisir par configuration les langages proposés pour les clients typé
       | Lina     | initialise  | .NET    | csharp |
       | Nadia    | donne       | Python  | python |
       | Lina     | initialise  | Python  | python |
+      | Nadia    | donne       | Java    | java   |
+      | Lina     | initialise  | Java    | java   |
 
   @Q3 @edge-case
   Scenario Outline: S8_L'onglet ne propose d'initialiser le dépôt que si son langage est dans la liste
@@ -88,6 +90,8 @@ Feature: Choisir par configuration les langages proposés pour les clients typé
       | typescript         | .NET    | sans de quoi l'initialiser    |
       | csharp, python     | Python  | avec de quoi l'initialiser    |
       | csharp             | Python  | sans de quoi l'initialiser    |
+      | csharp, java       | Java    | avec de quoi l'initialiser    |
+      | csharp, python     | Java    | sans de quoi l'initialiser    |
 
   @Q3 @happy-path
   Scenario: S9_Sans csharp dans la liste, un dépôt déjà donné dont le pipeline fut retiré reprend sa confiance

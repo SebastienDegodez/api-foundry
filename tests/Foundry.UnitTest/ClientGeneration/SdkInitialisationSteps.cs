@@ -69,7 +69,7 @@ public sealed class SdkInitialisationSteps : IDisposable
     [Given(@"^GitHub ne répond pas$")]
     public void GitHubDoesNotAnswer() => forge.Silent = true;
 
-    [Given(@"^([\w/.-]+) donné comme dépôt SDK (\.NET|Python) d'([\w-]+)$")]
+    [Given(@"^([\w/.-]+) donné comme dépôt SDK (\.NET|Python|Java) d'([\w-]+)$")]
     public Task Given(string repository, string language, string api) =>
         Store.RecordAsync(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(new SdkTarget(new ApiName(api), SdkLanguages.Named(language)), new RepositoryName(Forge.GitHub, repository)), TestContext.Current.CancellationToken);
 
@@ -101,7 +101,7 @@ public sealed class SdkInitialisationSteps : IDisposable
         forge.MergeAll();
     }
 
-    [When(@"^(?:Inès|Karim), (?:membre de )?((?:Lecteur de )?\S+), initialise le dépôt SDK (\.NET|Python) d'([\w-]+)$")]
+    [When(@"^(?:Inès|Karim), (?:membre de )?((?:Lecteur de )?\S+), initialise le dépôt SDK (\.NET|Python|Java) d'([\w-]+)$")]
     public async Task Initialises(string team, string language, string api) =>
         refusal = await Record.ExceptionAsync(() => InitialiseAsync(team, new SdkTarget(new ApiName(api), SdkLanguages.Named(language))));
 
@@ -141,11 +141,11 @@ public sealed class SdkInitialisationSteps : IDisposable
         Assert.DoesNotContain(generated + "/.kiota.log", paths);
     }
 
-    [Then(@"^elle contient ([\w/.]+)/ que Kiota écrit en Python sous l'espace de noms ([\w.]+)$")]
-    public void ItHoldsTheGeneratedPython(string generated, string space)
+    [Then(@"^elle contient ([\w/.]+)/ que Kiota écrit en (Python|Java) sous l'espace de noms ([\w.]+)$")]
+    public void ItHoldsTheGeneratedCode(string generated, string language, string space)
     {
         var plan = Assert.Single(kiota.Plans);
-        Assert.Equal((generated, "AcmePaymentsClient", space, "python"), (plan.Folder, plan.ClassName, plan.Namespace, plan.Language));
+        Assert.Equal((generated, "AcmePaymentsClient", space, SdkLanguages.Named(language).Value), (plan.Folder, plan.ClassName, plan.Namespace, plan.Language));
         Assert.Contains(generated + "/kiota-lock.json", Paths());
     }
 
@@ -158,6 +158,33 @@ public sealed class SdkInitialisationSteps : IDisposable
         var build = ((YamlMappingNode)Workflow().Children["jobs"]).Children["build"];
         Assert.Equal("python -m pip install \".[test]\"\npython -m pytest", Script((YamlMappingNode)build));
         Assert.Equal([oldest, latest], ((YamlSequenceNode)build["strategy"]["matrix"]["python"]).Select(version => version.ToString()));
+    }
+
+    [Then(@"^la CI du dépôt compile le client et lance son test par Maven, sur Java (\d+) et (\d+)$")]
+    public void TheCiBuildsWithMaven(string oldest, string latest)
+    {
+        var build = ((YamlMappingNode)Workflow().Children["jobs"]).Children["build"];
+        Assert.Equal("mvn --batch-mode --no-transfer-progress verify", Script((YamlMappingNode)build));
+        Assert.Equal([oldest, latest], ((YamlSequenceNode)build["strategy"]["matrix"]["java"]).Select(version => version.ToString()));
+    }
+
+    [Then(@"^le test Java appelle (.+) sur le mock et attend (\d+)$")]
+    public void TheJavaTestCalls(string call, string status)
+    {
+        var test = File("src/test/java/acmepayments/client/MockTest.java");
+        Assert.Contains("aimedClient." + call, test, StringComparison.Ordinal);
+        Assert.Contains("assertEquals(" + status + ", lastStatus);", test, StringComparison.Ordinal);
+    }
+
+    [Then(@"^Dependabot propose ensemble les versions mineures et correctives des librairies com\.microsoft\.kiota du client Java, jamais une majeure$")]
+    public void DependabotProposesTheRuntimeOfKiotaInJava()
+    {
+        var updates = DependabotUpdates.Of(File(".github/dependabot.yml"), "maven");
+        var packages = new PinnedKiota().PackagesOf(ClientLanguage.Java).Select(package => package.Name).ToList();
+        Assert.All(packages, package => Assert.Contains("<artifactId>" + package.Split(':')[1] + "</artifactId>", File("pom.xml"), StringComparison.Ordinal));
+        var kiota = packages.Where(package => package.StartsWith("com.microsoft.kiota:", StringComparison.Ordinal)).ToList();
+        Assert.All(kiota, package => Assert.Equal(["minor", "patch"], updates.ProposedOf(package)));
+        Assert.Single(kiota.Select(updates.GroupOf).Distinct(), group => group is not null);
     }
 
     [Then(@"^les tests appellent (.+) sur le mock et attendent (\d+)$")]

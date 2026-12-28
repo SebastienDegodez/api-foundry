@@ -51,6 +51,7 @@ export function callTime(at: string, language: string): string {
 // one on in that language and the way each forge names a repository.
 export const SDK_LANGUAGES: Record<string, Record<string, string>> = {
   csharp: { github: 'payments-team/acme-payments-sdk-dotnet', 'azure-devops': 'contoso/Payments/acme-payments-sdk-dotnet' },
+  java: { github: 'payments-team/acme-payments-sdk-java' },
   python: { github: 'payments-team/acme-payments-sdk-python' }
 };
 

@@ -266,3 +266,37 @@ Feature: Dire dans la PR de régénération ce que le contrat change et la nouve
     When la CI du dépôt SDK régénère le SDK
     Then la PR garde le projet et le CHANGELOG de l'équipe
     And la PR annonce la version 1.5.0
+
+  @AC-06 @java @happy-path
+  Scenario Outline: En Java, la version de pom.xml suit les mêmes règles
+    Given ce SDK est en Java
+    And le contrat <contrat> en vigueur, qui <changement>
+    When la CI du dépôt SDK régénère le SDK
+    Then le projet est en version <version>
+    And l'entrée <version> du CHANGELOG dit « <entrée> »
+    And le manifeste déclare la version du projet et l'entrée du CHANGELOG, et rien d'autre, comme écrites par une régénération
+
+    Examples:
+      | contrat | changement                                               | version | entrée                                                                 |
+      | 2.4.0   | ajoute refunds.list                                      | 1.4.0   | Ajouté : `refunds.list`                                                |
+      | 3.0.0   | renomme refundId en id dans la réponse de refunds.create | 2.0.0   | `body.refundId` retiré                                                 |
+      | 2.4.1   | ne change que des descriptions                           | 1.3.1   | Documentation du contrat mise à jour                                   |
+      | 2.4.1   | renomme un schéma                                        | 1.3.1   | Code généré modifié sans changement classé du contrat : à relire       |
+
+  @AC-06 @java @edge-case
+  Scenario: En Java, une version tenue par une propriété reste à l'équipe
+    Given ce SDK est en Java
+    And le projet Java dont la version est une propriété
+    And le contrat 2.4.0 en vigueur, qui ajoute refunds.list
+    When la CI du dépôt SDK régénère le SDK
+    Then le projet n'a pas changé
+
+  @AC-06 @java @edge-case
+  Scenario: En Java, la version que l'équipe a mise sur la PR est gardée
+    Given ce SDK est en Java
+    And le contrat 2.4.0 en vigueur, qui ajoute refunds.list
+    And la PR de régénération ouverte pour ce contrat
+    And l'équipe a mis sur la PR la version 1.5.0
+    When la CI du dépôt SDK régénère le SDK
+    Then la PR garde le projet et le CHANGELOG de l'équipe
+    And la PR annonce la version 1.5.0

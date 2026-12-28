@@ -60,7 +60,7 @@ describe('the SDK repositories of the Administration (EP-007)', () => {
 
   it('gives a repository in the languages it knows that the instance offers, in every one while it has not said (AC-05)', () => {
     const offering = (...languages: string[]) => ({ generator: 'Kiota', version: '1.40.0', languages: languages.map(language => ({ language })) }) as never;
-    expect(sdkLanguages(null, [], 'acme-payments')).toEqual(['csharp', 'python']);
+    expect(sdkLanguages(null, [], 'acme-payments')).toEqual(['csharp', 'java', 'python']);
     expect(sdkLanguages(offering('python', 'go', 'csharp'), [], 'acme-payments')).toEqual(['csharp', 'python']);
     expect(sdkLanguages(offering('csharp'), [], 'acme-payments')).toEqual(['csharp']);
     expect(sdkLanguages(offering('go'), [], 'acme-payments')).toEqual([]);

@@ -10,11 +10,17 @@ internal static class SdkCode
 {
     private const string Docstring = "\"\"\"";
 
+    /// <summary>The code of each language by its stack: the extension of its files, the start of the line of the address, its lines without the comments.</summary>
+    private static readonly Dictionary<string, (string Extension, string Address, Func<string[], IEnumerable<string>> Code)> Languages = new(StringComparer.Ordinal)
+    {
+        [ClientLanguage.CSharp.Stack] = (".cs", "RequestAdapter.BaseUrl = \"", lines => Without(lines, "///")),
+        [ClientLanguage.Java.Stack] = (".java", "requestAdapter.setBaseUrl(\"", lines => Without(lines, "/*", "*", "//")),
+        [ClientLanguage.Python.Stack] = (".py", "self.request_adapter.base_url = \"", WithoutComments),
+    };
+
     public static HashSet<SdkFile> Of(ClientLanguage language, IEnumerable<SdkFile> files)
     {
-        var (extension, address, code) = language == ClientLanguage.Python
-            ? (".py", "self.request_adapter.base_url = \"", (Func<string[], IEnumerable<string>>)WithoutComments)
-            : (".cs", "RequestAdapter.BaseUrl = \"", lines => lines.Select(line => line.TrimStart()).Where(line => !line.StartsWith("///", StringComparison.Ordinal)));
+        var (extension, address, code) = Languages[language.Stack];
         return
         [
             .. files.Where(file => file.Path.EndsWith(extension, StringComparison.Ordinal)).Select(file => file with
@@ -23,6 +29,10 @@ internal static class SdkCode
             }),
         ];
     }
+
+    /// <summary>The lines, whatever their margin, but those that start with one of these marks of a comment.</summary>
+    private static IEnumerable<string> Without(string[] lines, params string[] marks) =>
+        lines.Select(line => line.TrimStart()).Where(line => !marks.Any(mark => line.StartsWith(mark, StringComparison.Ordinal)));
 
     /// <summary>The lines out of the docstrings, each of which Kiota opens and closes on a line of its own, and of the comments, where it writes the description of a property.</summary>
     private static IEnumerable<string> WithoutComments(string[] lines)
