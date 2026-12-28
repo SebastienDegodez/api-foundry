@@ -1,0 +1,68 @@
+/* What is too heavy for an agent: one frame, in the tone of the theme that asks to act, a line for each correction between two
+   rules; what each operation weighs opens below, without a frame of its own. */
+@scope (.overloads) {
+  :scope {
+    margin-top: 1.8em;
+    padding: 0.9em 1em 0;
+    border: 1px solid var(--primary);
+    border-radius: 8px;
+  }
+  h4 {
+    margin: 0;
+  }
+  p,
+  ul {
+    margin: 0;
+    padding: 0;
+    max-width: 70ch;
+    list-style: none;
+  }
+  ul.lines {
+    max-width: none;
+    margin-top: 0.7em;
+  }
+  .lines > li {
+    border-top: 1px solid var(--line);
+  }
+  summary {
+    display: grid;
+    grid-template-columns: auto 1fr auto 16px;
+    gap: 0.4em 0.6em;
+    align-items: center;
+    min-height: 48px;
+    cursor: pointer;
+    list-style: none;
+  }
+  .name {
+    font-weight: 600;
+  }
+  .count {
+    font-size: 0.9em;
+    font-variant-numeric: tabular-nums;
+  }
+  .note,
+  .rest,
+  .fix {
+    font-size: 0.9em;
+  }
+  .note,
+  .count,
+  .rest,
+  .fix,
+  .chevron {
+    color: var(--muted);
+  }
+  details[open] > summary .chevron {
+    transform: rotate(90deg);
+  }
+  .more {
+    padding: 0 0 1.2em 1.9em;
+  }
+  .more > ul > li {
+    margin-top: 1em;
+  }
+  code {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}

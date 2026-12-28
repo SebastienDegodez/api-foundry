@@ -135,7 +135,7 @@ public sealed partial class ContractScoreSteps : IDisposable
     [Given(@"^(.+ API) (\S+) réimportée avec le contrat « (\S+) »$")]
     public void ImportedAgain(string name, string version, string contract) => held[ApiIdentity.Of(name, version)] = TextOf(contract);
 
-    [Given("^(.+ API) (\\S+) réimportée avec le contrat « (\\S+) », (sans clé d'idempotence|avec un commentaire|avec un contact|avec ses champs décrits, un contact et une licence)$")]
+    [Given("^(.+ API) (\\S+) réimportée avec le contrat « (\\S+) », (sans clé d'idempotence|avec un commentaire|avec un contact|avec ses champs décrits, un contact et une licence|avec un maximum à chaque liste et un envoi plus léger)$")]
     public void ImportedAgainWithAChange(string name, string version, string contract, string change)
     {
         ImportedAgain(name, version, contract);
@@ -378,6 +378,34 @@ public sealed partial class ContractScoreSteps : IDisposable
     [Then("^il ne lit pas quoi corriger$")]
     public void NoImprovement() => Assert.Null(Read.Improvements);
 
+    [Then("^elle lit ce qui est trop lourd pour un agent :$")]
+    public void TheOverloads(Table expected) => Assert.Equal(
+        expected.Rows.Select(row => string.Join(" | ", row.Values)),
+        Overloads(Read.Overloads).SelectMany(line => line.Operations.Select(one => $"{line.Correction} | {line.Count} | {one.Operation} | {Written(one)}")));
+
+    [Then("^elle lit que rien n'est trop lourd pour un agent$")]
+    public void NoOverload() => Assert.Empty(Overloads(Read.Overloads));
+
+    [Then("^il ne lit pas ce qui est trop lourd pour un agent$")]
+    public void OverloadsWithheld() => Assert.Null(Read.Overloads);
+
+    [Then("^ce contrat est trop lourd pour un agent :$")]
+    public void TheOverloadsOfTheAppraisal(Table expected) => Assert.Equal(
+        expected.Rows.Select(row => (row["correction"], row["combien"])),
+        Appraised.Overloads.Select(line => (line.Correction, line.Count.ToString(CultureInfo.InvariantCulture))));
+
+    [Then("^ce contrat n'a rien de trop lourd pour un agent$")]
+    public void NoOverloadInTheAppraisal() => Assert.Empty(Appraised.Overloads);
+
+    private static IReadOnlyList<OverloadViewModel> Overloads(IReadOnlyList<OverloadViewModel>? read) => Assert.IsAssignableFrom<IReadOnlyList<OverloadViewModel>>(read);
+
+    private static string Written(HeavyOperationViewModel heavy) => heavy switch
+    {
+        { Sent: { } sent } => $"{sent.Fields} champs, {sent.Levels} niveaux",
+        { Received: { } list } => $"{list.RowTokens} tokens par ligne, {list.TooManyRows} lignes de trop, {(list.Maximum is { } most ? most + " au maximum" : "sans maximum")}, {list.SuggestedMaximum} conseillées",
+        _ => string.Empty,
+    };
+
     [Then("^(?:il|elle) lit pourquoi la note a bougé :$")]
     public void TheMoves(Table expected) => Assert.Equal(
         expected.Rows.Select(row => string.Join(" | ", row.Values)),
@@ -445,6 +473,16 @@ public sealed partial class ContractScoreSteps : IDisposable
         if (change.StartsWith("avec ses champs décrits", StringComparison.Ordinal))
         {
             held[api] = Told().Replace(held[api], "$1type: $2\n$1description: Told in words.").Replace("info:\n", "info:\n  contact: { email: api@example.test }\n  license: { name: MIT }\n", StringComparison.Ordinal);
+            return;
+        }
+
+        if (change.StartsWith("avec un maximum", StringComparison.Ordinal))
+        {
+            held[api] = held[api]
+                .Replace("maximum: 1000 }", "maximum: 100 }", StringComparison.Ordinal)
+                .Replace("name: limit, in: query, schema: { type: integer }", "name: limit, in: query, schema: { type: integer, maximum: 50 }", StringComparison.Ordinal)
+                .Replace("{ type: array, items: { $ref: \"#/components/schemas/Shipment\" } }", "{ type: array, maxItems: 50, items: { $ref: \"#/components/schemas/Shipment\" } }", StringComparison.Ordinal)
+                .Replace("schema: { $ref: \"#/components/schemas/NewShipment\" }", "schema: { $ref: \"#/components/schemas/Shipment\" }", StringComparison.Ordinal);
             return;
         }
 

@@ -138,7 +138,7 @@ public sealed class ContractScoreApiTest : IDisposable
             owner.GetProperty("explained").GetProperty("criteria")[0].GetProperty("criterion").GetString());
         const string Limits = """[{"limit":"encrypted-calls","text":"A server is in clear http: “Basic” at best."}]""";
         Assert.Equal(Limits, owner.GetProperty("explained").GetProperty("limits").GetRawText());
-        Assert.Equal($$"""{"limits":{{Limits}},"criteria":null}""", other.GetProperty("explained").GetRawText());
+        Assert.Equal($$"""{"limits":{{Limits}},"criteria":null,"overloads":null}""", other.GetProperty("explained").GetRawText());
         using var client = replica.CreateClient();
         using var inFrench = Proposals.Request(HttpMethod.Get, Tool + "?api=api-paiement", "checkout", null);
         inFrench.Headers.AcceptLanguage.Clear();
@@ -174,6 +174,25 @@ public sealed class ContractScoreApiTest : IDisposable
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "ContractNotSelfContained", """["./a.yaml"]"""), (leaving, Proposals.Refusal(elsewhere), elsewhere.GetProperty("parameters").GetRawText()));
         Assert.Equal("Channels described", events.GetProperty("explained").GetProperty("criteria").EnumerateArray().Single(line => line.GetProperty("criterion").GetString() == "described-channels").GetProperty("name").GetString());
         Assert.Equal(before.GetRawText(), after.GetRawText());
+    }
+
+    // #1021 AC-08: what is too heavy, where, and how to lighten it.
+    [Fact]
+    public async Task An_agent_learns_what_a_contract_makes_it_carry_and_how_to_lighten_it()
+    {
+        await using var replica = new AssignmentsReplica(folder.FullName, new Dictionary<string, string> { ["foundry.microcks.url"] = microcks.Address });
+        await replica.SeedDeletableAsync();
+        var text = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "ContractScore", "shipments-api-1.0.yaml"), TestContext.Current.CancellationToken);
+
+        var (_, read) = await replica.SendAsync(HttpMethod.Post, Tool, "checkout", new { contract = text });
+
+        Assert.Equal(
+            """[{"correction":"lighten-sends","count":1,"operations":[{"operation":"POST /shipments","sent":{"fields":3,"levels":6},"received":null}]},{"correction":"write-maximum","count":2,"operations":[{"operation":"GET /carriers","sent":null,"received":{"rowTokens":20,"tooManyRows":501,"maximum":null,"suggestedMaximum":100}},{"operation":"GET /shipments","sent":null,"received":{"rowTokens":10,"tooManyRows":1001,"maximum":null,"suggestedMaximum":100}}]},{"correction":"lower-maximum","count":1,"operations":[{"operation":"GET /parcels","sent":null,"received":{"rowTokens":25,"tooManyRows":401,"maximum":1000,"suggestedMaximum":100}}]}]""",
+            read.GetProperty("score").GetProperty("overloads").GetRawText());
+        Assert.Equal(
+            ["Lighten what is too large to send", "Write the maximum of each list", "Lower the maximum of the pages that are too long"],
+            read.GetProperty("explained").GetProperty("overloads").EnumerateArray().Select(line => line.GetProperty("toDo").GetString()));
+        Assert.Equal("An agent reads the whole page: beyond 10,000 tokens, it answers less well.", read.GetProperty("explained").GetProperty("overloads")[2].GetProperty("why").GetString());
     }
 
     [Fact]

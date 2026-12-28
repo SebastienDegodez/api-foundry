@@ -12,7 +12,7 @@ namespace Foundry.Domain.ContractScores.Grid;
 public static class ScoringGrid
 {
     /// <summary>The version of the grid a score is kept with.</summary>
-    public const int Version = 7;
+    public const int Version = 8;
 
     /// <summary>
     /// What each version added, the first one first. Until the grid is frozen a criterion may change; the versions that can no
@@ -24,6 +24,7 @@ public static class ScoringGrid
         .. CallGrid.Added.Skip(1),
         [.. EventGrid.Grid.Criteria.Select(criterion => criterion.Name.Code)],
         CallGrid.AddedAfterTheEvents,
+        [], // The same criteria: every contract is scored again to tell what is too heavy for an agent.
     ];
 
     /// <summary>The criteria of the grid in force, by their code.</summary>
@@ -45,7 +46,7 @@ public static class ScoringGrid
         var release = new GridRelease(Added.Take(version).SelectMany(codes => codes).ToHashSet(StringComparer.Ordinal));
         return contract.Declared switch
         {
-            DeclaredContract calls => CallGrid.Grid.Appraise(calls, contract.HasBrokenReference, release),
+            DeclaredContract calls => CallGrid.Grid.Appraise(calls, contract.HasBrokenReference, release).Alerting(AgentLoads.TooHeavy(calls.Use.Calls.Operations)),
             EventContract events => EventGrid.Grid.Appraise(events, contract.HasBrokenReference, release),
             _ => throw new ArgumentOutOfRangeException(nameof(contract), contract.Declared, null),
         };

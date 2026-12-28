@@ -26,21 +26,27 @@ internal sealed record AgentContractAppraisalView(ContractAppraisalViewModel Sco
 /// <summary>What an agent gives to have a contract scored before it is imported: its text, in YAML or JSON.</summary>
 internal sealed record AgentContractBody(string? Contract);
 
-/// <summary>What keeps the status lower and, for the owner team alone, each criterion.</summary>
-internal sealed record ExplainedScoreView(IReadOnlyList<ExplainedLimitView> Limits, IReadOnlyList<ExplainedCriterionView>? Criteria)
+/// <summary>What keeps the status lower and, for the owner team alone, each criterion and what is too heavy for an agent.</summary>
+internal sealed record ExplainedScoreView(IReadOnlyList<ExplainedLimitView> Limits, IReadOnlyList<ExplainedCriterionView>? Criteria, IReadOnlyList<ExplainedOverloadView>? Overloads)
 {
     internal static ExplainedScoreView Of(ContractScoreViewModel score, MessageBundle words) => new(
         LimitsOf([score.Agents, score.Humans], words),
         score.Improvements is { } improvements
             ? CriteriaOf(improvements, [.. CountedIn([score.Agents, score.Humans]), .. score.Moves.SelectMany(move => (move.Agents.Criteria ?? []).Concat(move.Humans.Criteria ?? [])).Select(move => move.Criterion)], words)
-            : null);
+            : null,
+        OverloadsOf(score.Overloads, words));
 
     /// <summary>The same for a contract that is not imported, whoever holds it.</summary>
     internal static ExplainedScoreView Of(ContractAppraisalViewModel score, MessageBundle words) =>
-        new(LimitsOf([score.Agents, score.Humans], words), CriteriaOf(score.Improvements, CountedIn([score.Agents, score.Humans]), words));
+        new(LimitsOf([score.Agents, score.Humans], words), CriteriaOf(score.Improvements, CountedIn([score.Agents, score.Humans]), words), OverloadsOf(score.Overloads, words));
 
     private static IReadOnlyList<ExplainedLimitView> LimitsOf(IEnumerable<AudienceScoreViewModel> audiences, MessageBundle words) =>
         [.. audiences.SelectMany(audience => audience.Limits).Distinct(StringComparer.Ordinal).Select(limit => new ExplainedLimitView(limit, words.Text("ui.score.limit." + limit)))];
+
+    /// <summary>The corrections of what is too heavy; one the words do not know, kept by a more recent Foundry, is left out.</summary>
+    private static IReadOnlyList<ExplainedOverloadView>? OverloadsOf(IReadOnlyList<OverloadViewModel>? overloads, MessageBundle words) => overloads is null ? null :
+        [.. overloads.Select(overload => overload.Correction).Where(correction => words.Has("ui.score.load." + correction))
+            .Select(correction => new ExplainedOverloadView(correction, words.Text("ui.score.load." + correction), words.Text("ui.score.load.why." + correction)))];
 
     private static IEnumerable<string> CountedIn(IEnumerable<AudienceScoreViewModel> audiences) =>
         audiences.SelectMany(audience => audience.Criteria ?? []).Select(points => points.Criterion);
@@ -59,6 +65,9 @@ internal sealed record ExplainedScoreView(IReadOnlyList<ExplainedLimitView> Limi
 
 /// <summary>What keeps the status under the one its points give, in a sentence.</summary>
 internal sealed record ExplainedLimitView(string Limit, string Text);
+
+/// <summary>How to lighten what is too heavy for an agent: what to do, then why and how; it brings no point.</summary>
+internal sealed record ExplainedOverloadView(string Correction, string ToDo, string Why);
 
 /// <summary>
 /// The name of a criterion and why it counts; and how to earn its points: what to do, what the grid checks to give them all, and a

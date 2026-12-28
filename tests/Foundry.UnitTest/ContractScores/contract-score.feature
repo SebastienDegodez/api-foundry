@@ -624,3 +624,48 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
       | critère         | agents | humains | combien | où                       |
       | written-dates   | +2     | +2      | 1       | GET /guests › birthDate  |
       | one-way-to-page | +2     | +2      | 1       | GET /guests              |
+
+  # #1021 : ce qui est trop lourd pour un agent, sans effet sur les points.
+
+  @AC-01 @AC-03 @AC-04 @AC-05 @happy-path
+  Scenario: S57_Lina apprend ce que son API fait lire et écrire de trop à un agent
+    Given Shipments API 1.0, de claims-team, importée dans Microcks avec le contrat « shipments-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Lina, de claims-team, lit la note de Shipments API
+    Then elle lit ce qui est trop lourd pour un agent :
+      | correction    | combien | où              | poids                                                                      |
+      | lighten-sends | 1       | POST /shipments | 3 champs, 6 niveaux                                                        |
+      | write-maximum | 2       | GET /carriers   | 20 tokens par ligne, 501 lignes de trop, sans maximum, 100 conseillées    |
+      | write-maximum | 2       | GET /shipments  | 10 tokens par ligne, 1001 lignes de trop, sans maximum, 100 conseillées    |
+      | lower-maximum | 1       | GET /parcels    | 25 tokens par ligne, 401 lignes de trop, 1000 au maximum, 100 conseillées |
+
+  @AC-02 @AC-06 @AC-07 @happy-path
+  Scenario: S58_Lina écrit les maximums et allège l'envoi, l'alerte s'éteint et la note ne bouge pas
+    Given Shipments API 1.0, de claims-team, importée dans Microcks avec le contrat « shipments-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And Shipments API 1.0 réimportée avec le contrat « shipments-api-1.0.yaml », avec un maximum à chaque liste et un envoi plus léger
+    And une passe du catalogue le 2026-12-27 à 10:02
+    When Lina, de claims-team, lit la note de Shipments API
+    Then elle lit que rien n'est trop lourd pour un agent
+    And la note n'a jamais bougé
+
+  @AC-09 @edge-case
+  Scenario: S59_Karim, d'une autre équipe, ne lit pas ce qui est trop lourd
+    Given Shipments API 1.0, de claims-team, importée dans Microcks avec le contrat « shipments-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Karim, de checkout-team, lit la note de Shipments API
+    Then il ne lit pas ce qui est trop lourd pour un agent
+
+  @AC-08 @happy-path
+  Scenario: S60_L'agent de Lina apprend la même chose d'un contrat qu'elle n'a pas importé
+    When Lina, de claims-team, fait noter le contrat « shipments-api-1.0.yaml » qu'elle n'a pas importé
+    Then ce contrat est trop lourd pour un agent :
+      | correction    | combien |
+      | lighten-sends | 1       |
+      | write-maximum | 2       |
+      | lower-maximum | 1       |
+
+  @AC-01 @edge-case
+  Scenario: S61_Une API d'événements n'a rien de trop lourd à corriger
+    When Lina, de claims-team, fait noter le contrat « quotes-events-1.0.yaml » qu'elle n'a pas importé
+    Then ce contrat n'a rien de trop lourd pour un agent

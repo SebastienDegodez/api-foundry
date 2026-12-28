@@ -30,7 +30,7 @@
   background: var(--audience);
 }
 
-@scope (#contract-score) to (.tile, .family, .moves, .chips, .scoring) {
+@scope (#contract-score) to (.tile, .family, .moves, .chips, .scoring, .overloads) {
   .standings {
     display: grid;
     grid-template-columns: 1fr 1fr;

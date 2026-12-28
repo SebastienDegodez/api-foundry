@@ -86,6 +86,7 @@
     <None Include="../Resources/contract-score/claims-api-1.0.yaml" Link="ContractScore/claims-api-1.0.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/contract-score/quotes-events-1.0.yaml" Link="ContractScore/quotes-events-1.0.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/contract-score/quotes-api-1.0.yaml" Link="ContractScore/quotes-api-1.0.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/contract-score/shipments-api-1.0.yaml" Link="ContractScore/shipments-api-1.0.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/openai/openai-ai-engine.yaml"
           Link="Simulations/openai/openai-ai-engine.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/github/api.github.com.2022-11-28.yaml"

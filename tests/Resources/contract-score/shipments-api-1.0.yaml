@@ -1,0 +1,105 @@
+openapi: 3.1.0
+info:
+  title: Shipments API
+  version: "1.0"
+paths:
+  # A list without a maximum, whose rows are weighed in the example: about 10 tokens each.
+  /shipments:
+    get:
+      responses:
+        "200":
+          description: The shipments
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Shipment" } }
+              example:
+                - { id: "s-1", label: "Books for Lyon" }
+                - { id: "s-2", label: "Lamps for Lille" }
+    # Six levels to write, one of them read only.
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewShipment" }
+      responses:
+        "201": { description: The shipment }
+  # The same in an object that holds the list, whose rows are weighed in the schema.
+  /carriers:
+    get:
+      parameters:
+        - { name: limit, in: query, schema: { type: integer } }
+      responses:
+        "200":
+          description: The carriers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  carriers:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code: { type: string, enum: [road, air] }
+                        name: { type: string }
+                        createdAt: { type: string, format: date-time }
+  # A page of a thousand rows, of about 25 tokens each.
+  /parcels:
+    get:
+      parameters:
+        - { name: page_size, in: query, schema: { type: integer, maximum: 1000 } }
+      responses:
+        "200":
+          description: The parcels
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Parcel" } }
+  # A list that is short, and says so.
+  /depots:
+    get:
+      responses:
+        "200":
+          description: The depots
+          content:
+            application/json:
+              schema: { type: array, maxItems: 20, items: { $ref: "#/components/schemas/Parcel" } }
+components:
+  schemas:
+    Shipment:
+      type: object
+      properties:
+        id: { type: string }
+        label: { type: string }
+    Parcel:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        weight: { type: number }
+        fragile: { type: boolean }
+        sentOn: { type: string, format: date }
+    NewShipment:
+      type: object
+      properties:
+        id: { type: string, readOnly: true }
+        label: { type: string }
+        route:
+          type: object
+          properties:
+            legs:
+              type: array
+              items:
+                type: object
+                properties:
+                  stop:
+                    type: object
+                    properties:
+                      address:
+                        type: object
+                        properties:
+                          geo:
+                            type: object
+                            properties:
+                              lat: { type: number }
+                              lng: { type: number }

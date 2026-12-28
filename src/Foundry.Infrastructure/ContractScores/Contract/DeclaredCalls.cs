@@ -18,6 +18,7 @@ internal sealed partial class DeclaredCalls
 
     private readonly OpenApiDocument api;
     private readonly IReadOnlyDictionary<string, IReadOnlyList<string>> expectedErrors;
+    private readonly DeclaredLoads loads = new();
     private readonly Dictionary<OpenApiOperation, ReadOperation> read = new(ReferenceEqualityComparer.Instance);
 
     private DeclaredCalls(OpenApiDocument api, IReadOnlyDictionary<string, IReadOnlyList<string>> expectedErrors)
@@ -75,24 +76,24 @@ internal sealed partial class DeclaredCalls
     private ReadOperation Read(PathOperation found)
     {
         var operation = found.Operation;
-        var parameters = (found.Item.Parameters ?? []).Concat(operation.Parameters ?? []).Where(parameter => parameter?.In is not ParameterLocation.Path).Select(parameter => parameter?.Name).OfType<string>();
+        var parameters = (found.Item.Parameters ?? []).Concat(operation.Parameters ?? []).Where(parameter => parameter?.In is not ParameterLocation.Path).Where(parameter => parameter?.Name is not null).Select(parameter => new CallParameter(parameter.Name!, DeclaredLoads.Maximum(parameter)));
         return new ReadOperation(
-            new OperationInput(operation.RequestBody is not null, [.. parameters]),
+            new OperationInput(loads.Sent(operation.RequestBody), [.. parameters]),
             new OperationStanding(DeclaredAccess.Of(operation, api), operation.Deprecated),
             new DeclaredAnswers([.. (operation.Responses ?? []).Where(response => response.Value is not null).Select(Answer)]));
     }
 
-    private static DeclaredAnswer Answer(KeyValuePair<string, IOpenApiResponse> response) => new(
+    private DeclaredAnswer Answer(KeyValuePair<string, IOpenApiResponse> response) => new(
         new AnswerStatus(response.Key),
         new AnswerContent(BodyOf(response.Value), new AnswerSigns([.. response.Value.Headers?.Keys ?? []], response.Value.Links?.Count > 0)));
 
     /// <summary>The body of a response; one the contract refers to and does not hold may be anything, and nothing describes it.</summary>
-    private static AnswerBody BodyOf(IOpenApiResponse response) => response is OpenApiResponseReference { Target: null }
+    private AnswerBody BodyOf(IOpenApiResponse response) => response is OpenApiResponseReference { Target: null }
         ? new AnswerBody([new DescribedBody(new MediaType("*/*"), null)])
         : new AnswerBody([.. MediaTypes.Of(response).Select(Described)]);
 
-    private static DescribedBody Described(KeyValuePair<string, IOpenApiMediaType> content) =>
-        new(new MediaType(content.Key), DeclaredFields.SaysNothing(content.Value.Schema) ? null : new BodySchema((content.Value.Schema as OpenApiSchemaReference)?.Reference.Id, content.Value.Schema?.Type?.HasFlag(JsonSchemaType.Array) is true));
+    private DescribedBody Described(KeyValuePair<string, IOpenApiMediaType> content) =>
+        new(new MediaType(content.Key), DeclaredFields.SaysNothing(content.Value.Schema) ? null : new BodySchema((content.Value.Schema as OpenApiSchemaReference)?.Reference.Id, loads.Rows(content.Value)));
 
     [GeneratedRegex(@"\{([^{}]+)\}")]
     private static partial Regex Variable();

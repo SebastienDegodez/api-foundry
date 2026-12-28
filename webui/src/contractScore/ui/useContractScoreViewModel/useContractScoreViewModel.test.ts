@@ -101,6 +101,15 @@ describe('useContractScoreViewModel', () => {
     hook.unmount();
   });
 
+  it.each([['nothing is too heavy', [], null], ['an older Foundry says nothing of it', undefined, null], ['a list has no maximum',
+    [{ correction: 'write-maximum' as const, count: 1, operations: [{ operation: 'GET /claims', sent: null, received: { rowTokens: 490, tooManyRows: 21, maximum: null, suggestedMaximum: 20 } }] }], ['GET /claims']]
+  ])('tells what is too heavy for an agent when %s (#1021 AC-06)', async (_, overloads, operations) => {
+    const hook = setup(async () => (overloads ? { ...detailed, overloads } : detailed));
+    await waitFor(() => expect(hook.result.current.score).not.toBeNull());
+    expect(hook.result.current.score?.overloads?.flatMap(line => line.operations.map(one => one.operation)) ?? null).toEqual(operations);
+    hook.unmount();
+  });
+
   it('writes where each audience stands, what holds its status, the points of each family, the version scored and its day (AC-01, AC-02)', async () => {
     const hook = setup(async () => totals);
     expect(hook.result.current.score).toBeNull();
@@ -113,6 +122,7 @@ describe('useContractScoreViewModel', () => {
       reasons: [{ text: 'Une référence ne mène à rien.', audiences: [AGENTS] }, { text: 'Un serveur est en http.', audiences: [AGENTS] }],
       scored: 'Version 1.0, notée le 2026-12-27',
       first: null,
+      overloads: null,
       moves: null,
       families: [
         { family: 'understand', name: 'Comprendre', points: [{ ...AGENTS, points: '11 / 55', width: '20%' }, { ...HUMANS, points: '23 / 56', width: '41%' }], detail: null },

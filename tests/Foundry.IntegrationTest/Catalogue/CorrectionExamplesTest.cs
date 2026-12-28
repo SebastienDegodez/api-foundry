@@ -29,7 +29,7 @@ public sealed class CorrectionExamplesTest
 
         var appraisal = ScoringGrid.Appraise(Read(example));
 
-        Assert.DoesNotContain(criterion, appraisal.Improvements.Select(improvement => improvement.Lack.Criterion));
+        Assert.DoesNotContain(criterion, appraisal.Advice.Improvements.Select(improvement => improvement.Lack.Criterion));
         Assert.Contains(appraisal.Score.Agents.Criteria.Concat(appraisal.Score.Humans.Criteria), points => points.Criterion == criterion && points.Points.Earned > 0);
     }
 
