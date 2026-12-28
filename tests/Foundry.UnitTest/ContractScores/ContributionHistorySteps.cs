@@ -9,6 +9,7 @@ using Foundry.Domain.ContractScores.Grid;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractScores;
 using Foundry.Infrastructure.ContractScores.Contributions;
+using Foundry.Infrastructure.Stores;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
 using Reqnroll;

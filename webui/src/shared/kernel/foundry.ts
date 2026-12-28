@@ -717,6 +717,13 @@ export type ScoreMove = { at: string; version: string; cause: 'contract' | 'grid
 // The status is to confirm while it is only kept until a date, since the grid changed.
 export type AudienceStatus = Pick<AudienceScore, 'percent' | 'status'> & { keptUntil?: string | null };
 export type ApiScore = { api: string; agents: AudienceStatus; humans: AudienceStatus; contribution?: Pick<FamilyPoints, 'earned' | 'possible'> | null };
+// GET /api/portal/apis/{name}/guides: the guides the owner team wrote for its API in its repository, in its order, never verified; what
+// was left out of them, and both limits, for that team only (null for anyone else, and when nothing was).
+export type GuideOutline = { name: string; title: string; changedAt: string | null };
+export type GuidesLeftOut = { tooLong: string[]; tooMany: number; most: number; longestKilobytes: number };
+export type ApiGuides = { owner: CatalogueOwner; guides: GuideOutline[]; leftOut: GuidesLeftOut | null };
+// GET /api/portal/apis/{name}/guides/{guide}: one of them, by its file, its Markdown as written.
+export type ApiGuide = GuideOutline & { owner: CatalogueOwner; text: string };
 // GET /api/portal/apis/{name}/contribution: what Foundry and Microcks add to the API, apart from the points of its contract;
 // the points of each need for its owner team only (null for anyone else), and when its traffic was last compared with its
 // contract (null when it never was).

@@ -654,6 +654,12 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await reading(Response.json({ earned: 0, possible: 40, needs: null, trafficComparedAt: null }))).toEqual({ earned: 0, possible: 40, needs: null, trafficComparedAt: null });
   });
 
+  it('reads the guides of an API and one of them with a GET, each name escaped in its address', async () => {
+    const base = 'http://foundry/api/portal/apis/acme%20payments%2Fv2/guides';
+    expect(await asked(api => api.apiGuides('acme payments/v2'))).toMatchObject({ url: base, method: undefined, body: undefined });
+    expect(await asked(api => api.apiGuide('acme payments/v2', '01 début?.md'))).toMatchObject({ url: `${base}/01%20d%C3%A9but%3F.md`, method: undefined, body: undefined });
+  });
+
   it('reads who may read an API with a GET, and sends the choice of its owner team with a PUT of the visibility', async () => {
     const base = 'http://foundry/api/portal/apis/acme%20payments%2Fv2/visibility';
     expect(await asked(api => api.apiVisibility('acme payments/v2'))).toMatchObject({ url: base, method: undefined, body: undefined });

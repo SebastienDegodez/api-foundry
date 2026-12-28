@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Infrastructure.ContractScores;
+namespace Foundry.Infrastructure.Stores;
 
 /// <summary>One JSON document per API, where the instance keeps its state: in files (<see cref="ApiDocumentFiles"/>) or in a database (<see cref="ApiDocumentRows"/>), the very same.</summary>
 internal interface IApiDocuments

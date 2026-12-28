@@ -59,6 +59,10 @@ public static class ForgesModule
     internal static IReadOnlyDictionary<Forge, ISdkContractForge> SdkContractForgesOf(GitHubAccess gitHub, AzureDevOpsAccess azureDevOps) =>
         Configured((Forge.GitHub, gitHub.SdkContracts), (Forge.AzureDevOps, azureDevOps.SdkContracts));
 
+    /// <summary>The forges the guides of the APIs are read on: GitHub with a GitHub App, Azure DevOps with a token.</summary>
+    internal static IReadOnlyDictionary<Forge, IGuideForge> GuideForgesOf(GitHubAccess gitHub, AzureDevOpsAccess azureDevOps) =>
+        Configured((Forge.GitHub, gitHub.Guides), (Forge.AzureDevOps, azureDevOps.Guides));
+
     /// <summary>The address every issuer of the pipelines of Azure DevOps begins with, without its closing slash (EP-007): it only tells such a token from another one.</summary>
     public static string AzureDevOpsPipelinesIssuerOf(IConfiguration configuration) => AzureDevOpsIssuers.PlatformOf(configuration);
 

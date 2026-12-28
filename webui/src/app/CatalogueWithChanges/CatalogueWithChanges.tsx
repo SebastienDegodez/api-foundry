@@ -12,6 +12,9 @@ import { ClosedApiClaimsScreen } from '../../claims/ui/ClosedApiClaimsScreen/Clo
 import type { ApiClaimViewModelInput } from '../../claims/ui/useApiClaimViewModel/useApiClaimViewModel';
 import type { ClaimsToValidateViewModelInput } from '../../claims/ui/useClaimsToValidateViewModel/useClaimsToValidateViewModel';
 import type { ClosedApiClaimsViewModelInput } from '../../claims/ui/useClosedApiClaimsViewModel/useClosedApiClaimsViewModel';
+import type { GuidesGateway } from '../../guides/application/GuidesGateway';
+import { GuidesScreen } from '../../guides/ui/GuidesScreen/GuidesScreen';
+import { useApiGuides } from '../../guides/ui/useApiGuides/useApiGuides';
 import { MigrationGuidesScreen } from '../../migrationGuides/ui/MigrationGuidesScreen/MigrationGuidesScreen';
 import type { MigrationGuidesViewModelInput } from '../../migrationGuides/ui/useMigrationGuidesViewModel/useMigrationGuidesViewModel';
 import { OperationPageScreen } from '../../operations/ui/OperationPageScreen/OperationPageScreen';
@@ -38,7 +41,7 @@ export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges
     & ProposedContractViewModelInput['api'] & ApiCalendarViewModelInput['api'] & SdkViewModelInput['api'] & PartnerOpeningsViewModelInput['api']
     & ApiVisibilityViewModelInput['api'] & ApiRecetteViewModelInput['api'] & ApiClaimViewModelInput['api'] & ClaimsToValidateViewModelInput['api']
     & ClosedApiClaimsViewModelInput['api'] & PipelinesGateway & ContractScoreViewModelInput['api']
-    & ContributionViewModelInput['api'];
+    & ContributionViewModelInput['api'] & GuidesGateway;
   // The team space the person works in, as it is written; none for who has a role in no space: only a space claims an API (A4.4),
   // and only who changes one validates the claim of another (A4.6).
   teamSpace?: string | undefined;
@@ -73,6 +76,7 @@ export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, h
     onApiPage?.(apiPage);
     return () => onApiPage?.(false);
   }, [apiPage, onApiPage]);
+  const guides = useApiGuides(api, apiPage ? opened.name : null);
   const back = () => setOpened(null);
   if (opened === null && home === 'changes') {
     return <RecentChangesPageScreen api={api} labels={labels} onRefusal={onRefusal} onChanges={name => setOpened({ page: 'changes', name })} />;
@@ -113,6 +117,7 @@ export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, h
           <ApiPipelinesScreen key={`pipelines-${opened.name}`} api={api} name={opened.name} labels={labels} />
         </>
       )}
+      guidesPanel={guides ? <GuidesScreen key={`guides-${opened.name}`} api={api} name={opened.name} guides={guides} labels={labels} onRefusal={onRefusal} /> : null}
       partnersPanel={<PartnerOpeningsScreen key={`partners-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}
       claimPanels={{ ownerless: claims(true), owned: claims(false) }}
       recettePanel={<ApiRecetteScreen key={`recette-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}

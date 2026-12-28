@@ -24,6 +24,8 @@ internal sealed class ForgeHttp
     /// </summary>
     private static readonly HttpClient Client = new(new ReadRetry(new SocketsHttpHandler { AllowAutoRedirect = false }, TimeProvider.System)) { Timeout = Timeout.InfiniteTimeSpan };
 
+    private const int BufferSize = 81920;
+
     private readonly TimeSpan timeout;
 
     public ForgeHttp(TimeSpan timeout) => this.timeout = timeout;
@@ -62,32 +64,48 @@ internal sealed class ForgeHttp
     /// </summary>
     public async Task<(int Status, string Text, Uri? Location)> SendAsync(HttpRequestMessage request, CancellationToken cancellation)
     {
-        var (status, bytes, type, location) = await ExchangedAsync(request, cancellation).ConfigureAwait(false);
+        var (status, bytes, type, location) = await ExchangedAsync(request, long.MaxValue, cancellation).ConfigureAwait(false);
         return (status, await TextOfAsync(bytes, type, cancellation).ConfigureAwait(false), location);
     }
 
-    /// <summary>The status and the very bytes of the answer, as no charset reads them: what a file holds. Bounded and refused as <see cref="SendAsync"/> says.</summary>
-    public async Task<(int Status, byte[] Bytes)> SendForBytesAsync(HttpRequestMessage request, CancellationToken cancellation)
+    /// <summary>
+    /// The status and the very bytes of the answer, as no charset reads them: what a file holds, its first <paramref name="most"/> bytes when it is
+    /// longer. Bounded and refused as <see cref="SendAsync"/> says.
+    /// </summary>
+    public async Task<(int Status, byte[] Bytes)> SendForBytesAsync(HttpRequestMessage request, long most, CancellationToken cancellation)
     {
-        var (status, bytes, _, _) = await ExchangedAsync(request, cancellation).ConfigureAwait(false);
+        var (status, bytes, _, _) = await ExchangedAsync(request, most, cancellation).ConfigureAwait(false);
         return (status, bytes);
     }
 
-    private async Task<(int Status, byte[] Bytes, MediaTypeHeaderValue? Type, Uri? Location)> ExchangedAsync(HttpRequestMessage request, CancellationToken cancellation)
+    private async Task<(int Status, byte[] Bytes, MediaTypeHeaderValue? Type, Uri? Location)> ExchangedAsync(HttpRequestMessage request, long most, CancellationToken cancellation)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         deadline.CancelAfter(timeout);
-        using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseContentRead, deadline.Token).ConfigureAwait(false);
+        using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token).ConfigureAwait(false);
         if (SaysLater(response))
         {
             throw Later(response);
         }
 
-        var bytes = await response.Content.ReadAsByteArrayAsync(deadline.Token).ConfigureAwait(false);
+        var bytes = await FirstBytesAsync(response.Content, most, deadline.Token).ConfigureAwait(false);
         var type = response.Content.Headers.ContentType;
         return response.StatusCode == HttpStatusCode.Forbidden && (await TextOfAsync(bytes, type, deadline.Token).ConfigureAwait(false)).Contains("rate limit", StringComparison.OrdinalIgnoreCase)
             ? throw Later(response)
             : ((int)response.StatusCode, bytes, type, response.Headers.Location);
+    }
+
+    private static async Task<byte[]> FirstBytesAsync(HttpContent content, long most, CancellationToken cancellation)
+    {
+        await using var body = await content.ReadAsStreamAsync(cancellation).ConfigureAwait(false);
+        using var kept = new MemoryStream();
+        var buffer = new byte[BufferSize];
+        while (kept.Length < most && await body.ReadAsync(buffer.AsMemory(0, (int)Math.Min(BufferSize, most - kept.Length)), cancellation).ConfigureAwait(false) is var count and > 0)
+        {
+            kept.Write(buffer, 0, count);
+        }
+
+        return kept.ToArray();
     }
 
     private static async Task<string> TextOfAsync(byte[] bytes, MediaTypeHeaderValue? type, CancellationToken cancellation)

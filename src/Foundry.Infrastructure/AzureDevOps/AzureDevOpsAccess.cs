@@ -24,6 +24,7 @@ internal sealed class AzureDevOpsAccess
         Updates = pullRequests;
         Merges = merges;
         PullRequestReads = pullRequestReads;
+        Guides = sdk is null ? null : new AzureDevOpsGuides(sdk);
         SdkRepositories = sdk is null ? null : new AzureDevOpsSdkRepositories(sdk);
         SdkInitialisations = sdk is { InTheCloud: true } ? new AzureDevOpsSdkInitialisations(sdk) : null;
         SdkContracts = sdk is { InTheCloud: true } ? new AzureDevOpsSdkContracts(sdk) : null;
@@ -44,6 +45,9 @@ internal sealed class AzureDevOpsAccess
 
     /// <summary>The gateway that reads the pull requests of a bound repository and their contract files (FR-301).</summary>
     public IRepositoryPullRequestsGateway PullRequestReads { get; }
+
+    /// <summary>The guides the teams write beside their contracts; none without a token.</summary>
+    public IGuideForge? Guides { get; }
 
     /// <summary>The gateway that reads the rights and the root of an SDK repository (EP-007); none without a token.</summary>
     public ISdkRepositoryForgesGateway? SdkRepositories { get; }

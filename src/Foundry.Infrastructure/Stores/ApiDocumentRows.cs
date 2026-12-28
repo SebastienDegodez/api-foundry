@@ -1,7 +1,6 @@
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.Stores;
 
-namespace Foundry.Infrastructure.ContractScores;
+namespace Foundry.Infrastructure.Stores;
 
 /// <summary>
 /// The documents in the database of the instance's state, SQLite or PostgreSQL: one row per API in this table of the schema, a name
