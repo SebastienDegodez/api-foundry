@@ -56,6 +56,8 @@ Feature: Générer avec Kiota le client TypeScript, Go, PHP, Ruby ou Dart d'une 
     Examples:
       | ligne                                       | module                         |
       | module checkout                             | checkout                       |
+      | module gitlab.acme.dev/c++/checkout         | gitlab.acme.dev/c++/checkout   |
+      | module (⏎ github.com/acme/checkout ⏎)       | github.com/acme/checkout       |
       | module "github.com/Acme/checkout-api/v2"    | github.com/Acme/checkout-api/v2 |
       | module  gopkg.in/acme/checkout.v1 // public | gopkg.in/acme/checkout.v1      |
 

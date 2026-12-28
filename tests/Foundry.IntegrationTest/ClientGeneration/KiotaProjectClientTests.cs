@@ -35,7 +35,7 @@ public abstract class KiotaProjectClientTests<TConsumer>(TConsumer project) : IC
             "client", "generate", api, "--contract", "contract.yaml", "--lang", project.Language.Value);
 
         Assert.True(run.ExitCode == 0, run.Described);
-        Assert.Contains((project.Oldest is { } oldest ? " for " + oldest + " or later" : "Its packages, as Kiota lists them"), run.Output, StringComparison.Ordinal);
+        Assert.Contains((project.Oldest is { } oldest ? " for " + oldest + " or later" : "exactOptionalPropertyTypes"), run.Output, StringComparison.Ordinal);
         Assert.Contains(": " + project.Command + "\n", run.Output, StringComparison.Ordinal);
         var check = await project.CheckAsync(repository, ClientName.Of(new Domain.SharedKernel.ApiName(api), project.Language).Folder, token);
         Assert.True(check.ExitCode == 0, check.Output);

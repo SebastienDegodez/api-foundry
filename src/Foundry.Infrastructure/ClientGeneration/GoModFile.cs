@@ -6,7 +6,7 @@ namespace Foundry.Infrastructure.ClientGeneration;
 
 /// <summary>
 /// Adapter of <see cref="IGoModulesGateway"/>: the <c>module</c> line of the <c>go.mod</c> at the root of the repository at
-/// <paramref name="repository"/>, quoted or not, a comment after it left out. A path Go would refuse names no module.
+/// <paramref name="repository"/>, quoted or not, alone or in a block, a comment after it left out. A path Go would refuse names no module.
 /// </summary>
 internal sealed partial class GoModFile(string repository) : IGoModulesGateway
 {
@@ -29,6 +29,6 @@ internal sealed partial class GoModFile(string repository) : IGoModulesGateway
         }
     }
 
-    [GeneratedRegex("""^[ \t]*module[ \t]+(?<quote>["`]?)(?<path>[^\s"`]+)\k<quote>[ \t]*(//.*)?\r?$""", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    [GeneratedRegex("""^[ \t]*module(?:[ \t]+|[ \t]*\(\s*)(?<quote>["`]?)(?<path>[^\s"`()]+)\k<quote>[ \t]*(//.*)?\r?$""", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
     private static partial Regex ModuleLine();
 }

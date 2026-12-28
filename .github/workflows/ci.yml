@@ -33,6 +33,7 @@ jobs:
       deploy: ${{ steps.tested.outputs.run == '' && steps.zones.outputs.deploy }}
       mcp: ${{ steps.tested.outputs.run == '' && steps.zones.outputs.mcp }}
       kiota: ${{ steps.tested.outputs.run == '' && steps.zones.outputs.kiota }}
+      clients: ${{ steps.tested.outputs.run == '' && steps.zones.outputs.clients }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -460,7 +461,7 @@ jobs:
     # FR-410, FR-408: the languages Foundry offers without having called their client: the command line writes the clients of
     # the reference contract and of the hostile one in a project of that language, which compiles with them, or loads them
     # whole, once it has the packages the command gives. It calls no mock, so it keeps no record of a proof.
-    if: needs.changes.outputs.kiota == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    if: needs.changes.outputs.clients == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:

@@ -7,7 +7,7 @@ namespace Foundry.IntegrationTest.ClientGeneration;
 /// The parts of the integration tests leave out every proof of Kiota (<c>Category=KiotaProof</c>, <c>Category=KiotaHostileProof</c>,
 /// test-part.sh) and the job « Kiota proof » runs those of one language (<c>Proves=python</c>): a proof that names no language
 /// delivered would run nowhere, and its silence would read as a success. A client that is only compiled
-/// (<c>Category=KiotaClient</c>, job « Kiota clients », <c>Compiles=go</c>) is no proof: each language delivered has one or the other.
+/// (<c>Category=KiotaClient</c>, job « Kiota client », <c>Compiles=go</c>) is no proof: each language delivered has one or the other.
 /// </summary>
 public sealed class KiotaProofTraitsTests
 {

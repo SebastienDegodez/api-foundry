@@ -2522,7 +2522,7 @@ paths:
                       "ui.sdk.packages.php": "Kiota packages to install in the PHP project, once \"Generated\\\\\": \"generated/\" is in autoload.psr-4 of composer.json",
                       "ui.sdk.packages.python": "Kiota packages to install in the Python project",
                       "ui.sdk.packages.ruby": "Kiota gems to install for the Ruby project",
-                      "ui.sdk.packages.typescript": "Kiota packages to install in the TypeScript project",
+                      "ui.sdk.packages.typescript": "Kiota packages to install in the TypeScript project, once \"exactOptionalPropertyTypes\" is false in tsconfig.json",
                       "ui.sdk.proved": "Proved by Foundry",
                       "ui.sdk.repository.initialise": "Initialise the repository",
                       "ui.sdk.repository.line": "{0} · {1}",

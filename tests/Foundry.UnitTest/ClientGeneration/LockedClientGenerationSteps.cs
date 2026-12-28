@@ -82,7 +82,7 @@ public sealed class LockedClientGenerationSteps : IDisposable
         WriteLock(Folders[language], language, location, filter, null, new PinnedKiota().Generator().Version.Value);
 
     [Given(@"^le go\.mod du dépôt checkout contient « ([^»]+) »$")]
-    public void TheGoModHolds(string line) => File.WriteAllText(Path.Combine(repository.FullName, "go.mod"), "// checkout service\n\n" + line + "\n\ngo 1.26\n");
+    public void TheGoModHolds(string line) => File.WriteAllText(Path.Combine(repository.FullName, "go.mod"), "// checkout service\n\n" + line.Replace('⏎', '\n') + "\n\ngo 1.26\n");
 
     [Given(@"^le dépôt checkout n'a pas de go\.mod$")]
     public void NoGoMod() => File.Delete(Path.Combine(repository.FullName, "go.mod"));

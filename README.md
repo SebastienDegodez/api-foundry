@@ -198,7 +198,7 @@ ce qu'il faut pour ne plus deviner.
   que le service existe ou soit disponible.
 - **Les changements avant la casse.** Ce qui a changé depuis une version, cassant ou non, et qui consomme
   l'opération touchée.
-- **Des SDK typés, pour commencer en .NET, Python et Java.** Générés depuis le contrat vérifié, testés avec ses
+- **Des SDK typés, en .NET, Java, Python et dans les autres langages de Kiota.** Générés depuis le contrat vérifié, testés avec ses
   exemples contre le mock, versionnés comme lui. Le développeur appelle des méthodes ; l'agent ne peut plus inventer
   un champ, une valeur d'énumération ou une erreur : le typage le signale.
 - **Un serveur MCP.** Le catalogue exposé en outils pour les agents, en lecture, avec les droits de l'équipe. Une seule

@@ -52,7 +52,7 @@ public abstract class ProjectConsumer(string image, ClientLanguage language) : C
     private IEnumerable<string> Packages() => new PinnedKiota().PackagesOf(Language).Select(package => package.Name + Mark + package.Version);
 }
 
-/// <summary>A strict TypeScript project of modules, as <c>tsc --init</c> starts one, the types of the packages themselves left out.</summary>
+/// <summary>The TypeScript project <c>tsc --init</c> starts, but for the option the command says to turn off.</summary>
 public sealed class TypeScriptConsumer() : ProjectConsumer("node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e", ClientLanguage.TypeScript)
 {
     internal override string? Oldest => null;
@@ -64,10 +64,10 @@ public sealed class TypeScriptConsumer() : ProjectConsumer("node:22-slim@sha256:
     protected override IReadOnlyDictionary<string, string> Started { get; } = new Dictionary<string, string>
     {
         ["package.json"] = """{ "name": "checkout", "private": true, "type": "module" }""",
-        ["tsconfig.json"] = """{ "compilerOptions": { "strict": true, "module": "nodenext", "target": "es2022", "types": ["node"], "skipLibCheck": true, "noEmit": true, "rootDir": "src" }, "include": ["src"] }""",
     };
 
-    protected override string Prepared => "npm install --save-dev --save-exact typescript@7.1.2 @types/node@22.19.1";
+    protected override string Prepared => "npm install --save-dev --save-exact typescript@7.1.2 && npx --no-install tsc --init " +
+        "&& sed -i 's/\"exactOptionalPropertyTypes\": true/\"exactOptionalPropertyTypes\": false/' tsconfig.json && grep -q '\"exactOptionalPropertyTypes\": false' tsconfig.json";
 
     protected override string Check => "npx --no-install tsc --project . --listFilesOnly | grep -q \"/$1/\" && npx --no-install tsc --project .";
 }
