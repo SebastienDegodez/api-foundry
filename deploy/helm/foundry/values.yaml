@@ -3,7 +3,7 @@
 #   helm install foundry deploy/helm/foundry --namespace foundry \
 #     --set oidc.authServerUrl=https://sso.example.com/realms/foundry \
 #     --set decisions.volume.persistentVolumeClaim.claimName=foundry-decisions
-# The values are documented in values.schema.json and docs/architecture/deployment.md: oidc, decisions, adminGroup, traffic.tokens, otlp.endpoint, microcks.consoleUrl, catalogue.staleAfter
+# The values are documented in values.schema.json and docs/architecture/deployment.md: oidc, decisions, adminGroup, adminEmails, traffic.tokens, otlp.endpoint, microcks.consoleUrl, catalogue.staleAfter
 # and ai.openai; samples/kind/install.sh installs it on kind.
 
 # The state Foundry produces (proposals, journals, audits, catalogue, traffic
@@ -175,9 +175,15 @@ oidc:
       # become the groups, as organisation/team (team spaces, adminGroup).
       organizations: []
 
-# The OIDC group of the instance's administrators (E4.5): only they open the
-# Administration screen; never a team space.
+# The OIDC group of the instance's administrators (E4.5): they open the
+# Administration screen, as the people of adminEmails do; never a team space.
 adminGroup: foundry-admins
+
+# Administrators named by their e-mail address, beside the group, for instance
+# [nadia@acme.example]: needed when the identity provider sends no group. The
+# provider must say it verified the address (claim email_verified). Nobody can
+# withdraw them from the Administration: remove the address of a person who leaves.
+adminEmails: []
 
 # Integrated in Microcks (E5.6): the exact origins of the pages that load the web
 # component and call Foundry with the person's bearer token, for instance
