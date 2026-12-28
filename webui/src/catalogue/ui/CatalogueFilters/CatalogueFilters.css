@@ -1,6 +1,6 @@
 /* The filters of the catalogue: a row of chips for the scope, and « Filtrer et trier » at its end, which opens the others under
-   it; the chip chosen in the selected colour of the theme (--foundry-selected), its text in the primary colour. The radios
-   stay focusable under their chip. */
+   it; the chip chosen in the selected colour of the theme (--foundry-selected), its text in the primary colour. Each radio,
+   see-through, covers its chip whole: it is what a pointer, the keyboard and a screen reader reach. */
 @scope (#catalogue .filters) {
   :scope {
     margin-block: 1.4em 1.2em;
@@ -82,10 +82,12 @@
   }
   .chip input {
     position: absolute;
+    inset: 0;
     opacity: 0;
-    width: 1px;
-    height: 1px;
+    width: 100%;
+    height: 100%;
     margin: 0;
+    cursor: inherit;
   }
   .chip:has(input:focus-visible),
   button.chip:focus-visible {
