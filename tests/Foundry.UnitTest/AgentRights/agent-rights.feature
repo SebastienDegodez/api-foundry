@@ -55,3 +55,59 @@ Fonctionnalité: Un agent n'hérite pas des droits d'administration de la person
       | Nadia, administratrice de l'instance par son groupe | n'administre pas l'instance                |
       | Inès, administratrice de l'espace payments-team   | n'administre aucun espace                  |
       | Karim, à qui on a confié la gestion de cart-api   | ne gère l'API cart-api pour aucun espace   |
+
+  Plan du scénario: Un programme qui a le jeton d'une personne n'administre pas, même si rien ne dit que c'est un agent
+    Étant donné <personne>
+    Et aucun client déclaré comme celui d'une page
+    Quand un programme présente son jeton, du client « foundry-mcp »
+    Alors ce jeton <refus>
+    Et ce jeton n'est pas la personne connectée
+
+    Exemples:
+      | personne                                            | refus                                    |
+      | Nadia, administratrice de l'instance par son groupe | n'administre pas l'instance              |
+      | Nadia, administratrice de l'instance par son e-mail | n'administre pas l'instance              |
+      | Inès, administratrice de l'espace payments-team     | n'administre aucun espace                |
+      | Karim, à qui on a confié la gestion de cart-api     | ne gère l'API cart-api pour aucun espace |
+
+  Scénario: Un programme garde ce que fait un contributeur
+    Étant donné Inès, administratrice de l'espace payments-team
+    Et aucun client déclaré comme celui d'une page
+    Quand un programme présente son jeton, du client « foundry-mcp »
+    Alors ce jeton lit et change l'espace payments-team, et l'API cart-api
+
+  Plan du scénario: Seul le client déclaré d'une page garde l'administration de la personne
+    Étant donné Nadia, administratrice de l'instance par son groupe
+    Et les clients « microcks-app-js, portail » déclarés comme ceux d'une page
+    Quand un programme présente son jeton, du client « <client> » nommé par « <revendication> »
+    Alors ce jeton <résultat>
+
+    Exemples:
+      | client          | revendication | résultat                    |
+      | microcks-app-js | azp           | administre l'instance       |
+      | portail         | client_id     | administre l'instance       |
+      | portail         | appid         | administre l'instance       |
+      | foundry-mcp     | azp           | n'administre pas l'instance |
+      | Portail         | azp           | n'administre pas l'instance |
+      | portail         | autre         | n'administre pas l'instance |
+
+  Scénario: Le premier nom du client fait foi
+    Étant donné Nadia, administratrice de l'instance par son groupe
+    Et les clients « portail » déclarés comme ceux d'une page
+    Et un jeton qui porte aussi « client_id » à « portail »
+    Quand un programme présente son jeton, du client « foundry-mcp »
+    Alors ce jeton n'administre pas l'instance
+
+  Scénario: Un agent reste un agent, même par le client d'une page
+    Étant donné Nadia, administratrice de l'instance par son groupe
+    Et les clients « portail » déclarés comme ceux d'une page
+    Et un jeton qui porte aussi « foundry_space » à « payments-team »
+    Quand un programme présente son jeton, du client « portail »
+    Alors ce jeton n'administre pas l'instance
+
+  Scénario: La marque de Foundry ne vient jamais du jeton
+    Étant donné Nadia, administratrice de l'instance par son groupe
+    Et les clients « portail » déclarés comme ceux d'une page
+    Et un jeton qui porte aussi « Foundry_Program » à « true »
+    Quand un programme présente son jeton, du client « portail »
+    Alors ce jeton administre l'instance

@@ -192,7 +192,7 @@ jq -n --argjson items "$items" --arg issuer "$issuer" --arg microcks "$microcks_
   --arg repository "$repository" --arg tag "$tag" '{
   image: {repository: $repository, tag: $tag, pullPolicy: "Never"},
   ingress: {enabled: false},
-  oidc: {authServerUrl: $issuer},
+  oidc: {authServerUrl: $issuer, personClients: ["foundry-smoke"]},
   teamSpaces: {volume: {configMap: {name: "foundry-team-spaces", items: $items}}},
   decisions: {volume: {persistentVolumeClaim: {claimName: "foundry-decisions"}}},
   microcks: {url: $microcks, consoleUrl: "http://localhost:18585"},

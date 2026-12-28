@@ -404,6 +404,8 @@ public sealed class PartnerFederationTest(SharedInfrastructure infrastructure) :
             builder.UseSetting("foundry:decisions:directory", decisions);
             builder.UseSetting("foundry:partner-issuers:test-network", testNetwork ? "true" : "false");
             builder.UseSetting("FOUNDRY_OIDC_AUTH_SERVER_URL", realm);
+            // Its people act themselves with their token here, as from the page of Microcks: another token would administer nothing.
+            builder.UseSetting("FOUNDRY_OIDC_PERSON_CLIENTS", "microcks-foundry");
             builder.UseSetting("FOUNDRY_BFF_CLIENT_ID", KeycloakSignIn.Client);
             builder.UseSetting("FOUNDRY_BFF_CLIENT_KEY_FILE", keyFile);
             builder.UseSetting("FOUNDRY_BFF_COOKIE_KEY_FILE", cookieKeyFile);

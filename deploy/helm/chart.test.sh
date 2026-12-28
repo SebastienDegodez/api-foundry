@@ -310,6 +310,21 @@ fi
 refuses "an administrator who is no address" "adminEmails" "${partners[@]}" --set 'adminEmails={nadia}'
 refuses "administrators separated by a semicolon" "adminEmails" "${partners[@]}" --set 'adminEmails={nadia@acme.example;paul}'
 
+# A bearer token never administers, but those of the clients of a page (PRD-access, principle 5)
+output="$(render "${partners[@]}")" || fail "no personClients: $output"
+if grep -q 'FOUNDRY_OIDC_PERSON_CLIENTS' <<<"$output"; then
+  fail "a client keeps the administration of the person though none was named"
+else
+  pass "without personClients, no bearer token administers"
+fi
+output="$(render "${partners[@]}" --set 'oidc.personClients={microcks-app-js,portal}')" || fail "personClients: $output"
+if grep -A1 'FOUNDRY_OIDC_PERSON_CLIENTS' <<<"$output" | grep -q 'value: "microcks-app-js,portal"'; then
+  pass "personClients is given to Foundry"
+else
+  fail "personClients is not given to Foundry"
+fi
+refuses "clients separated by a space" "personClients" "${partners[@]}" --set 'oidc.personClients={microcks-app-js portal}'
+
 if (( failures > 0 )); then
   echo "$failures chart test(s) failed"; exit 1
 fi

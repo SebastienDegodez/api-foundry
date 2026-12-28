@@ -104,6 +104,32 @@ public static class UserAuthorizationModule
         }
     }
 
+    /// <summary>
+    /// Marks the identity the entry point has just read from a token as presented by a program, which never administers (PRD-access, principle 5):
+    /// a token says who the person is, not whether they are the one who acts. A token of one of <paramref name="personClients"/>, the clients of the
+    /// pages where the person acts themselves (Microcks embedding the element), is left as it is. The mark is Foundry's alone: one the token
+    /// carried is dropped.
+    /// </summary>
+    public static void MarkProgram(ClaimsPrincipal user, IReadOnlyCollection<string> personClients)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        foreach (var identity in user.Identities)
+        {
+            foreach (var claimed in identity.Claims.Where(ClaimsUserAuthorization.IsProgramMark).ToList())
+            {
+                identity.RemoveClaim(claimed);
+            }
+        }
+
+        if (ClientOf(user) is not { } client || !personClients.Contains(client, StringComparer.Ordinal))
+        {
+            user.Identities.First().AddClaim(new Claim(ClaimsUserAuthorization.ProgramClaim, "true"));
+        }
+    }
+
+    /// <summary>The client the provider issued the token to, under the first of the names the providers give it.</summary>
+    private static string? ClientOf(ClaimsPrincipal user) => (user.FindFirst("azp") ?? user.FindFirst("client_id") ?? user.FindFirst("appid"))?.Value;
+
     /// <summary>The authentication type of the identities <see cref="PersonOf"/> gives, and the scheme that checks the personal tokens.</summary>
     public const string PersonalTokens = PersonalTokenIdentity.Type;
 

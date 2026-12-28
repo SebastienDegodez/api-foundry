@@ -28,7 +28,7 @@ internal sealed class PersonSignedIn(Func<ClaimsPrincipal> currentUser, Func<Dat
     private static string? IssuerOf(ClaimsPrincipal user) => (user.FindFirst(ClaimsUserAuthorization.IssuerClaim) ?? user.FindFirst(UserAuthorizationModule.ProviderClaim))?.Value;
 
     private bool IsThePersonThemselves(ClaimsPrincipal user) =>
-        PersonalTokenIdentity.LimitsOf(user) is null && !ClaimsUserAuthorization.IsAnAgent(user) && IsInternal();
+        PersonalTokenIdentity.LimitsOf(user) is null && !ClaimsUserAuthorization.IsAProgram(user) && IsInternal();
 
     private bool IsInternal()
     {

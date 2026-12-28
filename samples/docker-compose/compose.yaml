@@ -97,6 +97,8 @@ services:
       # Sign-in (PRD H12): Keycloak's realm, the token's audience, the groups claim read as team spaces.
       FOUNDRY_OIDC_AUTH_SERVER_URL: http://keycloak:8080/realms/foundry
       FOUNDRY_OIDC_AUDIENCE: microcks-foundry
+      # A token never administers, but for smoke.sh, which stands in for the person: never the client of the agents here.
+      FOUNDRY_OIDC_PERSON_CLIENTS: foundry-smoke
       FOUNDRY_ADMIN_GROUP: foundry-admins
       # The web page the image carries, served by Foundry on localhost:8084, which signs people in itself (client
       # foundry-bff, private_key_jwt) and keeps only a session cookie in the browser.
