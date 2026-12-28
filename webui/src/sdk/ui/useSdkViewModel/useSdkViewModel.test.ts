@@ -7,8 +7,8 @@ import { useSdkViewModel, type SdkViewModelInput } from './useSdkViewModel';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const labels = {
-  'ui.sdk.ready': 'prêt',
-  'ui.sdk.notProved': 'non éprouvé',
+  'ui.sdk.proved': 'Éprouvé par Foundry',
+  'ui.sdk.notProved': 'Pas encore éprouvé par Foundry',
   'ui.sdk.origin.contractValue': 'v{0}, en vigueur',
   'ui.sdk.snippet.mock': 'Vise par défaut le mock de l\'API : {0}',
   'ui.sdk.language.csharp': '.NET',
@@ -33,10 +33,10 @@ describe('useSdkViewModel', () => {
     hook.unmount();
   });
 
-  it('gives the .NET card ready, the command of the API and where its client comes from (AC-05)', async () => {
+  it('gives the card of .NET, the command of the API and where its client comes from (AC-05)', async () => {
     const hook = setup();
     await waitFor(() => expect(hook.result.current.origin[0]?.value).toBe('v2.3.0, en vigueur'));
-    expect(hook.result.current.lines?.cards.map(card => card.state)).toEqual(['prêt', 'prêt', 'non éprouvé']);
+    expect(hook.result.current.lines?.cards.map(card => card.mentions.proof)).toEqual(['Éprouvé par Foundry', 'Éprouvé par Foundry', 'Pas encore éprouvé par Foundry']);
     expect(hook.result.current.lines?.call?.command).toBe('foundry client generate acme-payments --lang csharp');
     expect(hook.result.current.lines?.call?.snippet).toContain('https://microcks.acme.internal/rest/acme-payments/2.3.0');
     hook.unmount();
@@ -90,6 +90,8 @@ describe('useSdkViewModel', () => {
     expect([hook.result.current.lines?.chosen, hook.result.current.lines?.call?.command, hook.result.current.copied])
       .toEqual(['python', 'foundry client generate acme-payments --lang python', false]);
     expect(hook.result.current.checked).toContain('ui.sdk.checked.python');
+    act(() => hook.result.current.choose('typescript'));
+    expect(hook.result.current.checked).toContain('ui.sdk.checked.notProved');
     hook.rerender({ name: 'acme-ledger' });
     await waitFor(() => expect(hook.result.current.lines?.call?.command).toBe('foundry client generate acme-ledger --lang csharp'));
     hook.unmount();

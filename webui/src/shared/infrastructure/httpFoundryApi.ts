@@ -1,5 +1,4 @@
 import {
-  FoundryRefusal,
   type AiEngines,
   type AiProviders,
   type AiUsage,
@@ -51,6 +50,7 @@ import {
   type PartnerSearch,
   type TeamMigrations,
   type ClientGenerator,
+  type PartnerClientGenerator,
   type SandboxRepository,
   type SdkRepositories,
   type PublishedMigrationGuides,
@@ -126,6 +126,7 @@ import {
 } from '../kernel/foundry';
 import type { FoundryApi } from './FoundryApi';
 import { fileName } from './download';
+import { refusalOf } from './problem';
 import { authorization } from './session';
 
 export type HttpFoundryApiOptions = {
@@ -295,6 +296,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     auditOverview: () => ask<AuditOverview>('/api/audits'),
     runAudit: () => ask<AuditOverview>('/api/audits', 'post'),
     contractAudit: key => ask<ContractAudit>(`/api/audits/findings?${contract(key)}`),
+    contractUrl: name => `${base}/api/portal/apis/${encodeURIComponent(name)}/contract`,
     sarifUrl: key => `${base}/api/audits/sarif?${contract(key)}`,
     contractCorrection: key => ask<CorrectionPreview>(`/api/audits/correction?${contract(key)}`),
     openContractCorrection: (key, digest) =>
@@ -330,7 +332,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
       return answer.earned === undefined ? null : answer as Contribution;
     },
     apiGuides: name => ask<ApiGuides>(`/api/portal/apis/${encodeURIComponent(name)}/guides`),
-    apiGuide: (name, guide) => ask<ApiGuide>(`/api/portal/apis/${encodeURIComponent(name)}/guides/${encodeURIComponent(guide)}`),
+    apiGuide: (name, guide) => ask<ApiGuide>(`/api/portal/apis/${encodeURIComponent(name)}/guides/${encodeURIComponent(guide)}/text`),
     contractScores: async () => (await ask<{ scores: ApiScore[] }>('/api/portal/scores')).scores,
     apiVisibility: name => ask<ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`),
     chooseVisibility: (name, visibility) =>
@@ -355,7 +357,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     partnerChanges: name => ask<PartnerChanges>(`/api/partner/apis/${encodeURIComponent(name)}/changes`),
     partnerOperation: (name, operation) => ask<PartnerOperation>(partnerOperationPath(name, operation)),
     partnerOperationContext: (name, operation) => askText(`${partnerOperationPath(name, operation)}.md`),
-    partnerClientGenerator: () => ask<ClientGenerator>('/api/partner/client-generator'),
+    partnerClientGenerator: () => ask<PartnerClientGenerator>('/api/partner/client-generator'),
     clientGenerator: () => ask<ClientGenerator>('/api/portal/client-generator'),
     apiSdkRepositories: name => ask<SdkRepositories>(`/api/portal/apis/${encodeURIComponent(name)}/sdk-repositories`),
     initialiseSdkRepository: (name, language) =>
@@ -517,15 +519,6 @@ const ACCEPT = 'application/json, application/problem+json';
 const SCENARIO_WORKFLOWS = '/api/workflows/scenarios';
 const TRAFFIC_WORKFLOWS = '/api/workflows/traffic';
 const ARAZZO_EXAMPLES = '/api/workflows/arazzo-examples';
-
-// The problem Foundry answered a refusal with: its detail, its reason and the parameters of the reason.
-function refusalOf(statusText: string, answer: Record<string, unknown>): FoundryRefusal {
-  return new FoundryRefusal(
-    String(answer.detail || statusText),
-    answer.reason as string | undefined,
-    (answer.parameters as unknown[] | undefined) ?? []
-  );
-}
 
 // The contract and the feature files, each with its repository path (a folder picked) or its name.
 function gherkinForm({ contract, features }: GherkinWorkflowSources): FormData {

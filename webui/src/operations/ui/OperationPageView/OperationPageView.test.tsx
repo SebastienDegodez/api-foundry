@@ -43,6 +43,8 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
   exampleTabs: null,
   showExample: vi.fn(),
   showAllExamples: vi.fn(),
+  contract: null,
+  microcksUrl: null,
   openTrial: vi.fn(),
   closeTrial: vi.fn(),
   back: vi.fn(),
@@ -51,10 +53,10 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
 
 const refunds = {
   name: 'refunds.create', key: 'POST /refunds', verb: 'POST', path: '/refunds', group: 'remboursements', rows: [
-    { key: 'path paymentId', name: 'paymentId', place: 'chemin', type: 'chaîne', rule: 'requis', seen: null, added: null },
-    { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999', seen: null, added: null }
+    { key: 'path paymentId', name: 'paymentId', place: 'chemin', type: 'chaîne', rule: 'requis', seen: null, added: null, meaning: { deprecated: null, description: null, values: [] } },
+    { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999', seen: null, added: null, meaning: { deprecated: null, description: null, values: [] } }
   ],
-  divergences: '0 écart contrat / trafic · vérifié il y a 2 h',
+  answers: null, access: null, mockSkipsAccess: false, awaitsMeanings: false, divergences: '0 écart contrat / trafic · vérifié il y a 2 h',
   examples: { title: '[ui.operations.examples]', subtitle: null, reviewed: [], automatic: [] },
   traffic: null,
   trafficStale: false,
@@ -121,6 +123,13 @@ describe('OperationPageView', () => {
 
   // EP-002-S01 (FR-206, AC-01, AC-maquette): in the right column, under the card of the API and the mock, the dark card
   // « Pour votre agent IA » says what it copies, then its button copies the context of the operation chosen, and says so.
+  it('says that the next pass reads what the contract says of the fields, as long as they wait for it', () => {
+    const { queryByText, rerender } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: { ...refunds, awaitsMeanings: true } })} />);
+    expect(queryByText('[ui.operations.meaning.unknown]')).not.toBeNull();
+    rerender(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds })} />);
+    expect(queryByText('[ui.operations.meaning.unknown]')).toBeNull();
+  });
+
   it('offers, in the card for an agent under the mock, to copy the context of the operation chosen, and says once it is copied', () => {
     const copyContext = vi.fn();
     const { container, rerender } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds, copyContext })} />);
@@ -138,7 +147,24 @@ describe('OperationPageView', () => {
     expect(container.querySelector('.card.agent')).toBeNull();
   });
 
+  it('gives the contract in force from the card of the API, once there is one', () => {
+    const { getByRole, queryByRole, rerender } = render(<OperationPageView viewModel={viewModel({ contract: 'http://foundry/contract' })} />);
+    const link = getByRole('link', { name: '[ui.api.contract.download]' }) as HTMLAnchorElement;
+    expect([link.href, link.dataset.download, link.hasAttribute('download')]).toEqual(['http://foundry/contract', '', true]);
+    rerender(<OperationPageView viewModel={viewModel()} />);
+    expect(queryByRole('link', { name: '[ui.api.contract.download]' })).toBeNull();
+  });
+
   // EP-001-S08: « Essayer » on the card of the mock opens the panel of the trial, shown under the examples.
+  it('opens Microcks in a new tab from the card of the mock, once it has an address there', () => {
+    const address = 'https://microcks.acme.internal/#/services/acme-payments:2.3.0?operation=POST%20%2Frefunds';
+    const { getByRole, queryByRole, rerender } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds, microcksUrl: address })} trialPanel={null} />);
+    const link = getByRole('link', { name: '[ui.operations.openInMicrocks]' }) as HTMLAnchorElement;
+    expect([link.href, link.target, link.rel]).toEqual([address, '_blank', 'noopener noreferrer']);
+    rerender(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds })} trialPanel={null} />);
+    expect(queryByRole('link', { name: '[ui.operations.openInMicrocks]' })).toBeNull();
+  });
+
   it('offers « Essayer » on the card of the mock once the operation has a trial, and shows its panel under the examples once open', () => {
     const openTrial = vi.fn();
     const closed = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds, trial: anOperationTrial(), openTrial })}
@@ -318,7 +344,7 @@ describe('OperationPageView', () => {
   });
 
   it('says an operation has no field, and names an operation without id by its verb and path alone', () => {
-    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'GET /health', operation: { name: 'GET /health', key: 'GET /health', verb: 'GET', path: '/health', group: null, description: null, rows: [], examples: { title: '[ui.operations.examples]', subtitle: null, reviewed: [], automatic: [] }, traffic: null, trafficStale: false, seenColumn: false, consumers: null, divergences: 'pas de trafic observé' } })} />);
+    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'GET /health', operation: { name: 'GET /health', key: 'GET /health', verb: 'GET', path: '/health', group: null, description: null, rows: [], access: null, mockSkipsAccess: false, awaitsMeanings: false, answers: null, examples: { title: '[ui.operations.examples]', subtitle: null, reviewed: [], automatic: [] }, traffic: null, trafficStale: false, seenColumn: false, consumers: null, divergences: 'pas de trafic observé' } })} />);
     expect(container.querySelector('.operation .empty')?.textContent).toBe('[ui.operations.noField]');
     expect(container.querySelector('header.title .name')).toBeNull();
     expect(container.querySelector('nav.crumbs')?.textContent).toBe('[ui.operations.catalogue] › acme-payments');

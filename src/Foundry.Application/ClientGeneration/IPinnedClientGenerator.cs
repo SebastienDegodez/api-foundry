@@ -14,4 +14,7 @@ public interface IPinnedClientGenerator
 
     /// <summary>The packages a project adds to build the client of that language, in the order Kiota lists them.</summary>
     IReadOnlyList<ClientPackage> PackagesOf(ClientLanguage language);
+
+    /// <summary>How far the generator says it has brought that language, at the version pinned.</summary>
+    ClientMaturity MaturityOf(ClientLanguage language);
 }

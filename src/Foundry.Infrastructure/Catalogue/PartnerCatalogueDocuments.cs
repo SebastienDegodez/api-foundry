@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <summary>
 /// The document of a partner company as one JSON document (FR-601, FR-607, NFR-02), the same in the file and in the database
 /// of the state: the company and, for each API open to it, its name, its version, the instant of the pass that verified it,
-/// and its open part: what its contract says of it, its licence, its operations with the fields of their requests, and its verified
+/// and its open part: what its contract says of it, its licence, its operations with the fields of their requests and of their responses, and its verified
 /// examples, each by its name, its technique, the status of its response and the instant the owner team last reviewed it,
 /// and the breaking changes of that open part whose migration guide is published (FR-609).
 /// Nothing else is written: these records are the white list of what a partner may read. A document that cannot be read
@@ -49,8 +49,11 @@ internal static class PartnerCatalogueDocuments
     /// <summary>Whether the open part of an API holds every member it needs; none is readable, as written before it was.</summary>
     private static bool Readable(IReadOnlyList<StoredPartnerOperation>? operations) =>
         operations is null || operations.All(operation => operation is { Key.Length: > 0, Fields: not null, Examples: not null }
-            && operation.Fields.All(field => field is { Name: not null, Place: not null, Type: not null, Rules.Values: not null })
+            && operation.Fields.All(Readable)
+            && (operation.Answers ?? []).All(answer => answer is { Status: not null, Body.Fields: not null } && answer.Body.Fields.All(Readable))
             && operation.Examples.All(example => example is { Name.Length: > 0, Technique: not null }));
+
+    private static bool Readable(CatalogueField field) => field is { Name: not null, Place: not null, Type: not null, Rules.Values: not null };
 
     /// <summary>Whether the breaking changes of an API hold every member they need; none is readable, as written before they were.</summary>
     private static bool Readable(IReadOnlyList<StoredPartnerVersion>? changes) =>
@@ -62,7 +65,7 @@ internal static class PartnerCatalogueDocuments
         {
             Description = content?.Contract.Description,
             License = content?.Contract.License,
-            Operations = content is null ? null : [.. content.Contract.Operations.Select(operation => StoredOperation(operation, content.Examples))],
+            Operations = content is null ? null : [.. content.Contract.Operations.Select(operation => StoredOperation(operation, content))],
             Changes = content is { Changes.Count: > 0 } ? [.. content.Changes.Select(StoredVersion)] : null,
         };
 
@@ -84,24 +87,36 @@ internal static class PartnerCatalogueDocuments
         };
     }
 
-    private static StoredPartnerOperation StoredOperation(CatalogueOperation operation, PartnerExamples examples) =>
+    private static StoredPartnerOperation StoredOperation(CatalogueOperation operation, PartnerApiContent content) =>
         new(operation.Key, operation.Id, operation.Group, operation.Fields,
-            [.. examples.For(new OperationKey(operation.Key)).Select(example => new StoredPartnerExample(
+            [.. content.Examples.For(new OperationKey(operation.Key)).Select(example => new StoredPartnerExample(
                 example.Example.Name, example.Trace.Answer.Technique, example.Trace.Answer.Status,
                 example.Trace.ReviewedAt is { } at ? StoreFiles.InstantText(at) : null))])
         {
             Description = operation.Description,
+            Security = operation.Security,
+            SecurityOptional = operation.SecurityOptional,
+            Answers = StoredAnswersOf(operation, content.Contract.Answers),
         };
+
+    /// <summary>The responses of the operation; none when the pass kept nothing of what they carry.</summary>
+    private static List<StoredPartnerAnswer>? StoredAnswersOf(CatalogueOperation operation, IReadOnlyList<CatalogueAnswer> answers) =>
+        answers.Where(answer => answer.Operation == operation.Key && answer.Body is not null).Select(answer => new StoredPartnerAnswer(answer.Status, answer.Body!)).ToList()
+            is { Count: > 0 } kept ? kept : null;
 
     private static PartnerApiContent ContentOf(StoredPartnerApi api) => new(
         new ApiName(api.Name),
         new CatalogueOperationDescription([.. api.Operations!.Select(operation => new CatalogueOperation(operation.Key, operation.Id, operation.Group, operation.Fields)
         {
             Description = operation.Description,
+            Security = operation.Security,
+            SecurityOptional = operation.SecurityOptional,
         })])
         {
             Description = api.Description,
             License = api.License,
+            Answers = [.. api.Operations!.SelectMany(operation => (operation.Answers ?? []).Select(answer =>
+                new CatalogueAnswer(operation.Key, answer.Status, [.. answer.Body.Fields.Select(field => field.Name)]) { Body = answer.Body }))],
         },
         PartnerExamples.Of(api.Operations!.SelectMany(operation => operation.Examples.Select(example => new PartnerExample(
             new ExampleOfOperation(new OperationKey(operation.Key), example.Name),
@@ -182,9 +197,23 @@ internal sealed record StoredPartnerChange(
 /// <summary>An operation of the open part of an API: its key, its <c>operationId</c>, its group, the fields of its request and its verified examples.</summary>
 internal sealed record StoredPartnerOperation(string Key, string? Id, string? Group, IReadOnlyList<CatalogueField> Fields, IReadOnlyList<StoredPartnerExample> Examples)
 {
+    /// <summary>What each of its responses carries, but what is masked; none in a document written before it was.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<StoredPartnerAnswer>? Answers { get; init; }
+
+    /// <summary>The accesses that open it, but those that would name what is masked; none in a document written before they were.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? Security { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SecurityOptional { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Description { get; init; }
 }
+
+/// <summary>A response as a partner reads it: its status, and what of its content the owner team left open.</summary>
+internal sealed record StoredPartnerAnswer(string Status, CatalogueAnswerBody Body);
 
 /// <summary>A verified example as a partner reads it: its name, its technique, the status of its response, the instant the owner team last reviewed it.</summary>
 internal sealed record StoredPartnerExample(string Name, string Technique, string? Status, string? ReviewedAt);

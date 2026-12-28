@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
 
@@ -42,6 +43,9 @@ internal sealed record ApiOperationView(
 
     public string? Repository { get; init; }
 
+    /// <summary>Whether <c>GET /api/portal/apis/{name}/contract</c> gives its contract in force (P1.3).</summary>
+    public bool Downloadable { get; init; }
+
     public static ApiOperationView Of(ApiOperationViewModel page) =>
         new(page.Api.Name.Value, page.Api.Version.Value, CatalogueOwnerView.Of(page.Owner), page.MockAddress, page.VerifiedAt, page.Stale,
             page.Operations, page.Operation is { } operation ? OperationPageView.Of(operation) : null, page.Traffic is { } traffic ? ApiTrafficView.Of(traffic) : null)
@@ -52,6 +56,7 @@ internal sealed record ApiOperationView(
             Divergences = ApiDivergencesView.Of(page.Divergences),
             Examples = page.Examples,
             Repository = page.Repository,
+            Downloadable = page.Downloadable,
         };
 }
 
@@ -72,11 +77,29 @@ internal sealed record OperationPageView(
     public IReadOnlyList<string>? Responses { get; init; }
 
     /// <summary>
+    /// What each of these responses carries: its <c>status</c>, its <c>description</c>, whether Foundry could read it in the contract
+    /// (<c>readable</c>), the <c>type</c> of its content (<c>null</c> when it is declared without content) and its <c>fields</c>, those of
+    /// one item when it is a list; <c>null</c> while the last pass kept nothing of it.
+    /// </summary>
+    public IReadOnlyList<OperationAnswerViewModel>? Answers { get; init; }
+
+    /// <summary>
     /// The accesses that open the operation, any of them, as the contract declares them (<c>http bearer</c>, <c>apiKey header X-Api-Key</c>):
     /// how <c>foundry call --target recette</c> sends the secret of the person (FR-502); empty when it declares none, <c>null</c>
     /// while the last pass kept none of them.
     /// </summary>
     public IReadOnlyList<string>? Security { get; init; }
+
+    /// <summary>Whether the operation also opens without any of these accesses: the contract lists one that asks for nothing.</summary>
+    public bool SecurityOptional { get; init; }
+
+    /// <summary>Whether what the contract says of its fields waits for the next pass; left out once it was read.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AwaitsMeanings { get; init; }
+
+    /// <summary>The address of the operation in the console of Microcks (P1.4); left out when Foundry knows no Microcks.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MicrocksUrl { get; init; }
 
     /// <summary>The trial of the operation on its mock (EP-001-S08); <c>null</c> when Foundry knows no Microcks.</summary>
     public OperationTrialViewModel? Trial { get; init; }
@@ -90,7 +113,7 @@ internal sealed record OperationPageView(
     public static OperationPageView Of(OperationPageViewModel operation) =>
         new(operation.Operation, operation.Key, operation.Group, operation.Fields, operation.Examples,
             operation.Traffic is { } traffic ? OperationTrafficView.Of(traffic) : null)
-        { Description = operation.Description, Responses = operation.Responses, Security = operation.Security, Trial = operation.Trial, Added = operation.Added };
+        { Description = operation.Description, Responses = operation.Responses, Answers = operation.Answers, Security = operation.Security, SecurityOptional = operation.SecurityOptional, AwaitsMeanings = operation.AwaitsMeanings, MicrocksUrl = operation.MicrocksUrl, Trial = operation.Trial, Added = operation.Added };
 }
 
 /// <summary>The operations of the API observed, out of those of the version in force, dated, their age in whole minutes, as JSON.</summary>

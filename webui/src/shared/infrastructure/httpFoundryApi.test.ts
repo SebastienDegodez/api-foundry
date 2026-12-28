@@ -657,7 +657,7 @@ describe('the Review resources of the HTTP adapter', () => {
   it('reads the guides of an API and one of them with a GET, each name escaped in its address', async () => {
     const base = 'http://foundry/api/portal/apis/acme%20payments%2Fv2/guides';
     expect(await asked(api => api.apiGuides('acme payments/v2'))).toMatchObject({ url: base, method: undefined, body: undefined });
-    expect(await asked(api => api.apiGuide('acme payments/v2', '01 début?.md'))).toMatchObject({ url: `${base}/01%20d%C3%A9but%3F.md`, method: undefined, body: undefined });
+    expect(await asked(api => api.apiGuide('acme payments/v2', '01 début?.md'))).toMatchObject({ url: `${base}/01%20d%C3%A9but%3F.md/text`, method: undefined, body: undefined });
   });
 
   it('reads who may read an API with a GET, and sends the choice of its owner team with a PUT of the visibility', async () => {
@@ -838,6 +838,7 @@ describe('the resources of the Audit screen', () => {
     expect((await asked(api => api.contractCorrection('git:contracts/order-api.yaml'))).url)
       .toBe('http://foundry/api/audits/correction?contract=git%3Acontracts%2Forder-api.yaml');
     const api = httpFoundryApi({ base: 'http://foundry', language: () => 'en' });
+    expect(api.contractUrl('acme rates')).toBe('http://foundry/api/portal/apis/acme%20rates/contract');
     expect(api.sarifUrl('git:contracts/order-api.yaml')).toBe('http://foundry/api/audits/sarif?contract=git%3Acontracts%2Forder-api.yaml');
   });
 

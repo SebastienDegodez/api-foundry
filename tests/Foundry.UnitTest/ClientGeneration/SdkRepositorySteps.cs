@@ -180,7 +180,7 @@ public sealed class SdkRepositorySteps : IDisposable
     private Task GiveAsync(IUserAuthorization user, string repository, string api) => GiveAsync(user, Named(repository), api);
 
     private Task GiveAsync(IUserAuthorization user, RepositoryName repository, string api) =>
-        new GiveSdkRepositoryUseCase(user, forge, Store, Revocations, clock).HandleAsync(
+        new GiveSdkRepositoryUseCase(user, forge, Store, new SdkGiftSources(OfferedLanguages.All, Revocations), clock).HandleAsync(
             new GiveSdkRepositoryCommand(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(new SdkTarget(new ApiName(api), ClientLanguage.CSharp), repository), "Thomas"),
             TestContext.Current.CancellationToken);
 

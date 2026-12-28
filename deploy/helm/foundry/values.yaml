@@ -302,7 +302,9 @@ microcks:
   clientSecretKey: client-secret
   # Microcks console URL as the browser reaches it, for the links of the page and
   # the address of the mock of an API on the page of an operation.
-  # Empty: no link, and the address of the mock is formed from url.
+  # Empty: no link to the test launcher; the address of the mock and the link
+  # « Open in Microcks » of an operation are formed from url, which the browser of
+  # a person must then reach.
   consoleUrl: ""
   # Microcks as the partner companies reach it, http or https, without user, query
   # nor fragment: the default address of the typed clients their people generate.
@@ -337,6 +339,13 @@ catalogue:
   # https://foundry.example.com/mcp/api-foundry/catalogue. Empty: the page says the
   # instance publishes no address.
   mcpAddress: ""
+
+# The typed clients of the APIs (FR-410). Every language of Kiota is offered; `languages` replaces them, for the whole
+# instance, by yours, in the order the portal shows them. The command line connected to the instance follows the same list.
+#   clients:
+#     languages: [csharp, typescript]
+# Among csharp, java, python, typescript, go, php, ruby and dart; another one, or an empty list, is refused.
+clients: {}
 
 traffic:
   # The queue between the reception of exports and their keeping, in spans

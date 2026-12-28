@@ -811,6 +811,8 @@ operations:
           version: 1.40.0
           languages:
             - language: csharp
+              maturity: stable
+              proved: true
               packages:
                 - name: Microsoft.Kiota.Bundle
                   version: 2.2.0
@@ -1099,6 +1101,18 @@ operations:
           name: Foundry HTTP API
           version: reference
           content: "openapi: 3.0.3\nservers:\n- url: http://localhost:8585/rest/Foundry+HTTP+API/reference\n"
+  # P1.3: the same contract as Microcks imported it, as a file.
+  GET /api/portal/apis/{name}/contract:
+    file:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/yaml
+      response:
+        status: 200
+        mediaType: application/yaml
+        body: "openapi: 3.0.3\n"
   # A4.1: the assignments of the APIs, for an administrator: read, one made, then withdrawn.
   GET /api/admin/api-assignments:
     ownerless:
@@ -2650,6 +2664,7 @@ operations:
           version: 1.40.0
           languages:
             - language: csharp
+              maturity: stable
               packages:
                 - name: Microsoft.Kiota.Bundle
                   version: 2.2.0
@@ -2658,11 +2673,14 @@ operations:
                 client: "foundry client generate {api} --lang csharp"
                 operations: "foundry client generate {api} --ops {operation} --lang csharp"
             - language: python
+              maturity: stable
               packages:
                 - name: microsoft-kiota-bundle
                   version: 1.19.1
               proof: null
-              commands: null
+              commands:
+                client: "foundry client generate {api} --lang python"
+                operations: "foundry client generate {api} --ops {operation} --lang python"
   # EP-001-S15: the page of the proposed contract of a name the parity host's catalogue holds with a contract: empty.
   GET /api/portal/apis/{name}/proposed-contract:
     withContract:
@@ -2699,6 +2717,8 @@ operations:
             - name: get_operation
               use: read
             - name: get_changes
+              use: read
+            - name: get_guide
               use: read
             - name: get_contract_score
               use: read
@@ -3298,7 +3318,21 @@ operations:
           owner: {kind: team, teams: [payments-team]}
           guides: []
           leftOut: null
-  GET /api/portal/apis/{name}/guides/{guide}:
+  GET /api/portal/apis/{name}/guides.md:
+    none:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: text/markdown
+      response:
+        status: 200
+        mediaType: text/markdown
+        body: |
+          # Guides of an API for an agent
+
+          This API has no guide.
+  GET /api/portal/apis/{name}/guides/{guide}/text:
     unknown:
       request:
         parameters:

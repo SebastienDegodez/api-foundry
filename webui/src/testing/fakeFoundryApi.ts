@@ -1,4 +1,4 @@
-import type { ClientCommands, ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations, TokenPolicy } from '../shared/kernel/foundry';
+import type { ClientCommands, GeneratorProof, ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations, TokenPolicy } from '../shared/kernel/foundry';
 import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
 import { FoundryRefusal } from '../shared/kernel/foundry';
 
@@ -8,6 +8,11 @@ const ANY_TOKEN: TokenPolicy = { open: true, longestDays: 90, permissions: ['rea
 // The commands Foundry answers for a language it offers.
 export function clientCommands(language: string): ClientCommands {
   return { client: `foundry client generate {api} --lang ${language}`, operations: `foundry client generate {api} --ops {operation} --lang ${language}` };
+}
+
+// The last proof of a language, as Foundry tells it.
+export function aProof(overrides: Partial<GeneratorProof> = {}): GeneratorProof {
+  return { provedAt: '2026-12-08T06:00:00', contract: 'order-api-1.3', examples: 12, stale: false, ...overrides };
 }
 
 // The page of an API as Foundry shows it, before any operation is asked, each part replaceable by a test.
@@ -318,6 +323,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     auditOverview: async () => anAuditOverview(),
     runAudit: async () => anAuditOverview(),
     contractAudit: async key => aContractAudit({ key }),
+    contractUrl: name => `http://foundry/api/portal/apis/${encodeURIComponent(name)}/contract`,
     sarifUrl: key => `http://foundry/api/audits/sarif?contract=${encodeURIComponent(key)}`,
     contractCorrection: async key => aCorrection({ contract: key }),
     openContractCorrection: async () => ({ address: 'https://github.com/acme/payments/pull/21', branch: 'foundry/fix-order-api' }),
@@ -362,11 +368,11 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     partnerOperationContext: async () => { throw new FoundryRefusal('Page introuvable', 'PageNotFound'); },
     teamMigrations: async () => ({ oldVersion: null, newVersion: null, migrated: 0, total: 0, verifiedAt: null, silent: 0, remaining: null, silentTeams: null }),
     partnerClientGenerator: async () => ({ generator: 'Kiota', version: '1.40.0', languages: [
-      { language: 'csharp', packages: [{ name: 'Microsoft.Kiota.Bundle', version: '2.2.0' }], commands: clientCommands('csharp') }] }),
+      { language: 'csharp', maturity: 'stable', proved: true, packages: [{ name: 'Microsoft.Kiota.Bundle', version: '2.2.0' }], commands: clientCommands('csharp') }] }),
     clientGenerator: async () => ({ generator: 'Kiota', version: '1.40.0', languages: [
-      { language: 'csharp', packages: [{ name: 'Microsoft.Kiota.Bundle', version: '2.2.0' }], commands: clientCommands('csharp') },
-      { language: 'python', packages: [{ name: 'microsoft-kiota-bundle', version: '1.19.1' }], commands: clientCommands('python') },
-      { language: 'java', packages: [{ name: 'com.microsoft.kiota:microsoft-kiota-bundle', version: '1.9.0' }], commands: null },
+      { language: 'csharp', maturity: 'stable', packages: [{ name: 'Microsoft.Kiota.Bundle', version: '2.2.0' }], proof: aProof(), commands: clientCommands('csharp') },
+      { language: 'python', maturity: 'stable', packages: [{ name: 'microsoft-kiota-bundle', version: '1.19.1' }], proof: aProof(), commands: clientCommands('python') },
+      { language: 'typescript', maturity: 'preview', packages: [{ name: '@microsoft/kiota-bundle', version: '1.0.0' }], proof: null, commands: clientCommands('typescript') },
     ] }),
     apiPage: async name => anApiPage({ name }),
     operationPage: async name => anApiPage({ name }),

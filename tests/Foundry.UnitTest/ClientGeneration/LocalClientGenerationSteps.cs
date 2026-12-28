@@ -132,7 +132,7 @@ public sealed class LocalClientGenerationSteps : IDisposable
         try
         {
             var held = new HeldClientContract(new ContractIdentities(new YamlContractShapes()), contract);
-            plan = await new PlanApiClientUseCase(new PinnedKiota(), installed, held, new KiotaLockFiles(repository.FullName))
+            plan = await new PlanApiClientUseCase(new PinnedKiota(), installed, held, new KiotaLockFiles(repository.FullName), new GoModFile(repository.FullName))
                 .HandleAsync(new PlanApiClientQuery(api ?? held.Name, language) { Operations = operations, Update = true }, TestContext.Current.CancellationToken);
         }
         catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)

@@ -157,8 +157,12 @@ test.describe('the openings of an API to partner companies', () => {
       await expect(page.getByRole('heading', { level: 2, name: 'refunds.create' })).toBeVisible();
       await expect(page.getByText('POST /refunds')).toBeVisible();
       const fields = page.getByRole('table', { name: 'Fields of the request' });
-      await expect(fields.getByRole('row', { name: /amount/ }).getByRole('cell')).toHaveText(['integer in cents', /required · from 1 to 99,999,999/]);
-      await expect(fields.getByRole('row', { name: /currency/ }).getByRole('cell')).toHaveText(['string', /one of EUR, USD/]);
+      await expect(fields.getByRole('row', { name: /^amount/ }).getByRole('cell')).toHaveText(['integer in cents', /required · from 1 to 99,999,999/]);
+      await expect(fields.getByRole('row', { name: /^currency/ }).getByRole('cell')).toHaveText(['string', /one of EUR, USD/]);
+      await expect(page.getByRole('table', { name: 'Fields of the response 201' }).getByRole('rowheader')).toHaveText(['id', 'status']);
+      // What the contract says of a field, under its line (explained-fields.feature).
+      await expect(fields.getByText('The amount to refund, never more than the payment.')).toBeVisible();
+      await expect(fields.getByRole('rowheader', { name: /^currency.*Deprecated/ })).toBeVisible();
       const examples = page.getByRole('list', { name: 'Verified examples' }).getByRole('listitem');
       await expect(examples).toHaveCount(2);
       await expect(examples.first()).toContainText('remboursement-partiel-25-eur');

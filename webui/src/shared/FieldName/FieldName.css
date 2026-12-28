@@ -1,0 +1,16 @@
+/* A field the contract deprecates: its name struck, and « Abandonné » in words beside it. */
+@scope (code.deprecated-field) {
+  :scope {
+    text-decoration: line-through;
+    text-decoration-color: var(--muted);
+  }
+}
+@scope (span.deprecated-mark) {
+  :scope {
+    display: inline-block;
+    margin-inline-start: 0.2em;
+    font-weight: 600;
+    font-size: 0.88em;
+    color: var(--warning);
+  }
+}

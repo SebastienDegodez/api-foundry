@@ -136,6 +136,7 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
     [InlineData("GET", "/api/portal/apis/acme-nowhere/context.md")]
     [InlineData("GET", "/llms.txt")]
     [InlineData("GET", "/api/portal/apis/acme-payments/client-contract")]
+    [InlineData("GET", "/api/portal/apis/acme-payments/contract")]
     [InlineData("GET", "/api/portal/apis/acme-payments/proposed-contract")]
     [InlineData("GET", "/api/portal/apis/acme-payments/changes")]
     [InlineData("GET", "/api/portal/apis/acme-payments/changes.md")]
@@ -145,6 +146,7 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
     [InlineData("DELETE", "/api/portal/apis/acme-payments/recette")]
     [InlineData("GET", "/api/portal/apis/acme-payments/migration-guides")]
     [InlineData("GET", "/api/portal/apis/acme-payments/sdk-repositories")]
+    [InlineData("GET", "/api/portal/apis/acme-payments/operations/refunds.create")]
     [InlineData("GET", "/api/portal/apis/acme-payments/operations/refunds.create/context.md")]
     [InlineData("POST", "/api/portal/apis/acme-payments/operations/refunds.create/examples/remboursement-partiel-25-eur/try")]
     public async Task Lea_of_Lumen_Bank_is_refused_every_internal_route(string verb, string path)

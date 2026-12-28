@@ -23,6 +23,8 @@ Texte du contrat :
 https://microcks.acme.internal/rest/acme-payments/2.3.0
 ```
 
+Le mock ne vérifie pas la valeur de l'authentification.
+
 ## Opération
 
 Texte du contrat :
@@ -39,6 +41,14 @@ Texte du contrat :
 
 ```text
 Rembourse tout ou partie d'un paiement.
+```
+
+## Authentification
+
+Texte du contrat :
+
+```text
+Jeton porteur (en-tête Authorization)
 ```
 
 ## Champs
@@ -60,6 +70,8 @@ Texte du contrat :
 Champ : amount
 Type : entier en centimes
 Règle : requis · de 1 à 99 999 999
+Description : Montant à rembourser.
+  Jamais plus que le paiement.
 Vu dans le trafic : 1 284 sur 1 284 appels
 ```
 
@@ -69,16 +81,40 @@ Texte du contrat :
 Champ : currency
 Type : chaîne
 Règle : requis · parmi EUR, USD, GBP
+Par défaut : EUR
+Exemple du contrat : USD
 Vu dans le trafic : 0 sur 1 284 appels
 ```
 
 Texte du contrat :
 
 ```text
-Champ : reason
+Champ : reason · Abandonné
 Type : chaîne
 Règle : facultatif · 140 caractères au plus
 Vu dans le trafic : 1 102 sur 1 284 appels
+```
+
+## Réponses
+
+Texte du contrat :
+
+```text
+Réponse · 201
+Le remboursement créé
+objet
+refundId · chaîne · requis
+status · chaîne · requis · parmi pending, succeeded, failed · Exemple du contrat : pending
+  Le remboursement est en attente tant que la banque ne l'a pas confirmé.
+createdAt · chaîne, date-time · facultatif
+```
+
+Texte du contrat :
+
+```text
+Réponse · 422
+Liste, chaque élément : objet
+code · chaîne · requis
 ```
 
 ## Exemples relus et livrés

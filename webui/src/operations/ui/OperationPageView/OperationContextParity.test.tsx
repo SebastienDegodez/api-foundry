@@ -1,7 +1,7 @@
 // NFR-05, the web UI half of the test of coherence between the page of an operation and its context for an agent
 // (EP-002-S01, AC-05). The page of refunds.create is rendered from the document of reference Foundry answers
 // (tests/Resources/reference/operation-context/refunds-create.json), with the French labels of Foundry's message file; what
-// it shows (the card, the date, the mock, the operation, each field with its type and rule, each example) is compared with
+// it shows (the card, the date, the mock, the operation, each field with its type and rule, each response, each example) is compared with
 // the Markdown Foundry writes from the same document (refunds-create.fr.md), which Foundry.IntegrationTest's
 // OperationContextParityTest pins to the writing of Foundry, and which API Foundry MCP answers byte for byte
 // (ApiFoundryMcpOperationTest). A page that says other than the Markdown fails here.
@@ -55,17 +55,36 @@ const texts = (root: Element, selector: string) => [...root.querySelectorAll(sel
 // the operation, which the Markdown writes in UTC, then the titles of the request and the response an agent reads.
 const utc = (text: string) => text.replace(/(\d{4}-\d{2}-\d{2} \d{2}:\d{2})/, '$1 UTC');
 
+// The line of a field, then what the line under it says: its description first when it has one, then its values.
+const FIELD = 'tbody tr:not(.field-meaning)';
+
+function meaningOf(row: Element) {
+  const said = row.nextElementSibling?.matches('.field-meaning') ? texts(row.nextElementSibling, 'p') : [];
+  const isValue = (text: string) => ['default', 'example'].some(key => text.startsWith(label(`ui.operations.meaning.${key}`, '')));
+  return { mark: texts(row, '.deprecated-mark'), description: said.filter(text => !isValue(text)), values: said.filter(isValue) };
+}
+
 function shown(root: Element, reviewed: Reviewed[]): Context {
   const page = root.querySelector('#operations') as Element;
   const operation = page.querySelector('.operation') as Element;
   const crumbs = texts(page, 'nav.crumbs')[0]?.split(' › ') ?? [];
-  const fields = [...operation.querySelectorAll('tbody tr')].map(row => {
+  const fields = [...operation.querySelectorAll(`.fields ${FIELD}`)].map(row => {
+    const { mark, description, values } = meaningOf(row);
     const place = row.querySelector('.place')?.textContent;
     const name = row.querySelector('code')?.textContent ?? '';
-    return [line('ui.operations.field', place ? name + label('ui.operations.separator') + place : name),
+    return [line('ui.operations.field', [name, ...(place ? [place] : []), ...mark].join(label('ui.operations.separator'))),
       line('ui.operations.type', row.querySelector('.type')?.textContent ?? ''), line('ui.operations.rule', row.querySelector('.rule')?.textContent ?? ''),
+      ...description.flatMap(text => line('ui.operations.meaning.description', text).split('\n').map((written, index) => (index === 0 ? written : `  ${written}`))), ...values,
       ...[...row.querySelectorAll('.seen')].map(seen => line('ui.operations.traffic.column', seen.textContent ?? ''))];
   });
+  const answers = [...operation.querySelectorAll('.answer-list > li')].map(answer => [
+    label('ui.operations.examples.response', texts(answer, '.status')[0]), ...texts(answer, '.said'), ...texts(answer, '.content'),
+    ...[...answer.querySelectorAll(FIELD)].flatMap(row => {
+      const { mark, description, values } = meaningOf(row);
+      const said = [...texts(row, 'code'), ...mark, ...texts(row, 'td'), ...values].join(label('ui.operations.separator'));
+      return [said, ...description.flatMap(text => text.split('\n').map(written => `  ${written}`))];
+    })
+  ]);
   const automatic = [...operation.querySelectorAll('.examples ul.automatic li')].map(item => [...item.children].map(span => span.textContent ?? ''));
   const examples = [...reviewed.flatMap(example => example.blocks), ...automatic];
   return {
@@ -74,12 +93,15 @@ function shown(root: Element, reviewed: Reviewed[]): Context {
       [texts(page, '.mock code')[0] ?? ''],
       [...texts(page, '.title .name'), texts(page, '.title h3')[0] ?? '', ...crumbs.slice(2)],
       ...texts(page, 'p.description').map(description => description.split('\n')),
+      ...texts(page, '.page .access-line dd').map(access => [access]),
       ...fields,
+      ...answers,
       ...examples
     ],
     outside: [
       label('ui.operations.verified', `${texts(page, '.card.api .updated dd')[0]?.replace(label('ui.operations.verified', ''), '')} UTC`),
       ...texts(page, 'aside .card.api .traffic dd').map(utc),
+      ...texts(page, '.mock .unchecked'),
       ...texts(operation, '.fields .traffic').map(utc),
       ...reviewed.flatMap(example => example.titles)
     ]
@@ -121,7 +143,7 @@ async function renderedPage() {
   const api = fakeFoundryApi({ apiPage: async () => ({ ...document, operation: null }), operationPage: async () => document });
   const { container } = render(<OperationPageScreen api={api} name="acme-payments" operation="refunds.create" labels={labels}
     onRefusal={vi.fn()} onBack={vi.fn()} copyText={async () => {}} />);
-  await waitFor(() => expect(container.querySelectorAll('.operation tbody tr')).toHaveLength(4));
+  await waitFor(() => expect(container.querySelectorAll(`.operation .fields ${FIELD}`)).toHaveLength(4));
   return shown(container, reviewedByTab(container));
 }
 
@@ -131,10 +153,10 @@ describe('the page of refunds.create and its context for an agent', () => {
   afterAll(() => { process.env.TZ = zone; });
   afterEach(cleanup);
 
-  it('show the same card, date, mock, operation, fields, types, rules, calls of the traffic and examples', async () => {
+  it('show the same card, date, mock, operation, fields, types, rules, calls of the traffic, responses and examples', async () => {
     const page = await renderedPage();
-    expect(page.blocks).toHaveLength(13);
-    expect(page.outside).toHaveLength(5);
+    expect(page.blocks).toHaveLength(16);
+    expect(page.outside).toHaveLength(6);
     expect(differences(page, contextOf(reference('refunds-create.fr.md')))).toEqual([]);
   });
 
@@ -153,16 +175,31 @@ describe('the page of refunds.create and its context for an agent', () => {
     const page = await renderedPage();
     const diverging = reference('refunds-create.fr.md').replace('entier en centimes', 'entier');
     const rule = line('ui.operations.rule', `requis · de 1 à 99${label('ui.operations.number.group')}999${label('ui.operations.number.group')}999`);
+    const said = `${line('ui.operations.meaning.description', 'Montant à rembourser.')} |   Jamais plus que le paiement.`;
     const seen = line('ui.operations.traffic.column', `1${label('ui.operations.number.group')}284 sur 1${label('ui.operations.number.group')}284 appels`);
     expect(differences(page, contextOf(diverging))).toEqual([
-      `on the page only: ${line('ui.operations.field', 'amount')} | ${line('ui.operations.type', 'entier en centimes')} | ${rule} | ${seen}`,
-      `in the Markdown only: ${line('ui.operations.field', 'amount')} | ${line('ui.operations.type', 'entier')} | ${rule} | ${seen}`
+      `on the page only: ${line('ui.operations.field', 'amount')} | ${line('ui.operations.type', 'entier en centimes')} | ${rule} | ${said} | ${seen}`,
+      `in the Markdown only: ${line('ui.operations.field', 'amount')} | ${line('ui.operations.type', 'entier')} | ${rule} | ${said} | ${seen}`
     ]);
+  });
+
+  it('differ as soon as the Markdown leaves out what the contract says of a field', async () => {
+    const page = await renderedPage();
+    const diverging = reference('refunds-create.fr.md').replace('Champ : reason · Abandonné', 'Champ : reason').replace(/\n {2}Le remboursement est en attente.*/, '');
+    expect(differences(page, contextOf(diverging)).map(difference => difference.split(' | ')[0])).toEqual([
+      'on the page only: Champ : reason · Abandonné', 'on the page only: Réponse · 201', 'in the Markdown only: Champ : reason', 'in the Markdown only: Réponse · 201'
+    ]);
+  });
+
+  it('differ as soon as the Markdown says another rule of a field of a response than the page', async () => {
+    const page = await renderedPage();
+    const diverging = reference('refunds-create.fr.md').replace('refundId · chaîne · requis', 'refundId · chaîne · facultatif');
+    expect(differences(page, contextOf(diverging)).map(difference => difference.split(' | ')[3])).toEqual(['refundId · chaîne · requis', 'refundId · chaîne · facultatif']);
   });
 
   it('differ as soon as the Markdown says another status of a response than the page', async () => {
     const page = await renderedPage();
-    const diverging = reference('refunds-create.fr.md').replace('Réponse · 422', 'Réponse · 500');
+    const diverging = reference('refunds-create.fr.md').replace('\nRéponse · 422\n\nTexte', '\nRéponse · 500\n\nTexte');
     expect(differences(page, contextOf(diverging))).toEqual(['outside the blocks, on the page only: Réponse · 422']);
   });
 
@@ -173,8 +210,8 @@ describe('the page of refunds.create and its context for an agent', () => {
     const diverging = reference('refunds-create.fr.md').replace(`Vu dans le trafic : 0 sur 1${group}284 appels`, `Vu dans le trafic : 3 sur 1${group}284 appels`)
       .replace('1 opération observée sur 2', '2 opérations observées sur 2');
     expect(differences(page, contextOf(diverging))).toEqual([
-      `on the page only: ${line('ui.operations.field', 'currency')} | ${line('ui.operations.type', 'chaîne')} | ${line('ui.operations.rule', 'requis · parmi EUR, USD, GBP')} | ${line('ui.operations.traffic.column', `0 sur 1${group}284 appels`)}`,
-      `in the Markdown only: ${line('ui.operations.field', 'currency')} | ${line('ui.operations.type', 'chaîne')} | ${line('ui.operations.rule', 'requis · parmi EUR, USD, GBP')} | ${line('ui.operations.traffic.column', `3 sur 1${group}284 appels`)}`,
+      `on the page only: ${line('ui.operations.field', 'currency')} | ${line('ui.operations.type', 'chaîne')} | ${line('ui.operations.rule', 'requis · parmi EUR, USD, GBP')} | Par défaut : EUR | Exemple du contrat : USD | ${line('ui.operations.traffic.column', `0 sur 1${group}284 appels`)}`,
+      `in the Markdown only: ${line('ui.operations.field', 'currency')} | ${line('ui.operations.type', 'chaîne')} | ${line('ui.operations.rule', 'requis · parmi EUR, USD, GBP')} | Par défaut : EUR | Exemple du contrat : USD | ${line('ui.operations.traffic.column', `3 sur 1${group}284 appels`)}`,
       'outside the blocks, on the page only: 1 opération observée sur 2 · comptes du 2026-12-09 08:30 UTC · vu il y a 2 h 10 min'
     ]);
   });

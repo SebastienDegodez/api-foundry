@@ -5,11 +5,13 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.UnitTest.ClientGeneration;
 
 /// <summary>SDK repositories none initialised, of APIs no team of the caller owns: the « SDK » tab as before EP-007's initialisation.</summary>
-internal sealed class NeverInitialised : ISdkRepositoryStatesGateway, ISdkApiOwners
+internal sealed class NeverInitialised : ISdkRepositoryStatesGateway, ISdkInitialisationOffer
 {
     public static NeverInitialised Repositories { get; } = new();
 
     public Task<SdkRepositoryState> StateOfAsync(SdkRepository repository, CancellationToken cancellationToken) => Task.FromResult(SdkRepositoryState.ToInitialize);
+
+    public OfferedLanguages Offered() => OfferedLanguages.All;
 
     /// <summary>The page of a repository on its forge, as these repositories give it.</summary>
     public static string Address(string repository) => "https://forge.example/" + repository;

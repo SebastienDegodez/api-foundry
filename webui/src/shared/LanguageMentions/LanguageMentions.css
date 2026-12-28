@@ -1,0 +1,19 @@
+/* One mention per line: how far Kiota has brought the language, then the proof of Foundry. Shared, hence scoped to the page. */
+@scope (.foundry) {
+  .language-mentions {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.85em;
+  }
+  .language-mentions span {
+    display: block;
+  }
+  .language-mentions .maturity {
+    color: var(--warning);
+    font-weight: 600;
+  }
+  .language-mentions .proved {
+    color: var(--accepted);
+    font-weight: 600;
+  }
+}

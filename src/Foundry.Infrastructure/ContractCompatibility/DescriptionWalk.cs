@@ -6,13 +6,13 @@ namespace Foundry.Infrastructure.ContractCompatibility;
 
 /// <summary>
 /// One reading of the operations of a contract (FR-103): each operation of its paths, in the order of the contract, with the
-/// fields of its request, the statuses of its responses (FR-503) and the accesses that open it (FR-502). The parameters come first, those of the path item then those of the operation, one of the
+/// fields of its request, its responses with their fields (FR-503) and the accesses that open it (FR-502). The parameters come first, those of the path item then those of the operation, one of the
 /// operation replacing one of the path item of the same place and name; then the properties of the body of its first media
 /// type, a property of a property named <c>parent.child</c>, a property of the items of an array <c>parent[].child</c>. The
 /// walk follows the local references of <c>#/components/…</c> and the members of <c>allOf</c>; it leaves a reference to
 /// another file as it is, a field without type, and reads a recursive schema once: the field that refers to it again has
 /// its type but no nested field. A walk past its budget of fields, or nested deeper than <see cref="DepthLimit"/>, is
-/// refused as too large. No example nor default value of the contract is read.
+/// refused as too large. What the contract says of each field is read beside it (<see cref="FieldMeanings"/>).
 /// </summary>
 internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budget)
 {
@@ -34,6 +34,8 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
     /// <summary>The walk of the fields of the responses, on a budget of its own: too many of them never refuse the contract.</summary>
     private DescriptionWalk? answers;
 
+    private FieldMeanings? meanings;
+
     public ContractDescription Description() =>
         new([.. nodes.Entries(nodes.Child(root, "paths"))
             .Where(path => !path.Key.StartsWith("x-", StringComparison.Ordinal))
@@ -44,17 +46,25 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
             License = nodes.Path(root, "info", "license") is null ? null : new DescribedLicense(Written(nodes.Path(root, "info", "license", "name")), Written(nodes.Path(root, "info", "license", "url"))),
         };
 
-    private DescribedOperation Operation(string method, string path, YamlNode item, YamlNode operation) =>
-        new(method.ToUpperInvariant() + " " + path,
+    private DescribedOperation Operation(string method, string path, YamlNode item, YamlNode operation)
+    {
+        var responses = nodes.Entries(nodes.Child(operation, "responses")).Where(response => !response.Key.StartsWith("x-", StringComparison.Ordinal)).ToList();
+        var security = nodes.Child(operation, "security") ?? nodes.Child(root, "security");
+        var walk = answers ??= new DescriptionWalk(root, nodes, budget);
+        var answered = responses.Select(response => walk.Answer(response.Key, response.Value)).ToList();
+        return new(method.ToUpperInvariant() + " " + path,
             nodes.Text(operation, "operationId"),
             ShapeNodes.Items(nodes.Child(operation, "tags")).Select(ShapeNodes.Text).FirstOrDefault(tag => tag is not null),
             [.. Parameters(item, operation), .. RequestBody(nodes.Child(operation, "requestBody"))])
         {
             Description = Written(nodes.Child(operation, "description")) ?? Written(nodes.Child(operation, "summary")),
-            Responses = [.. nodes.Entries(nodes.Child(operation, "responses")).Select(response => response.Key).Where(status => !status.StartsWith("x-", StringComparison.Ordinal))],
-            Security = Accesses(nodes.Child(operation, "security") ?? nodes.Child(root, "security")),
-            ResponseFields = (answers ??= new DescriptionWalk(root, nodes, budget)).Answered(nodes.Child(operation, "responses")),
+            Responses = [.. responses.Select(response => response.Key)],
+            Security = Accesses(security),
+            SecurityOptional = ShapeNodes.Items(security).Any(access => access is YamlMapping { Entries.Count: 0 }),
+            Answers = [.. answered.Select(answer => answer.Answer)],
+            ResponseFields = [.. answered.SelectMany(answer => answer.Fields)],
         };
+    }
 
     /// <summary>The accesses of a <c>security</c>, any of which opens the operation; the empty one, which asks for nothing, is left out.</summary>
     private List<string> Accesses(YamlNode? security) =>
@@ -76,22 +86,63 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
     }
 
     /// <summary>
-    /// The fields of the body of each response, that of its first media type, each at the place <c>response 200</c> of its status
-    /// (FR-602); none when they cannot be read, or once those of the contract are more than the budget: only the fields of the
-    /// requests keep a contract from being described.
+    /// A response and the fields of its first media type, each at the place <c>response 200</c> of its status (FR-602). It is said
+    /// unreadable, and has no field, when a part of it is in another file, when it cannot be read, or once the fields of the
+    /// responses are more than the budget: only the fields of the requests keep a contract from being described.
     /// </summary>
-    private List<DescribedField> Answered(YamlNode? responses)
+    private (DescribedAnswer Answer, List<DescribedField> Fields) Answer(string status, YamlNode declared)
     {
         following.Clear();
+        var unread = new DescribedAnswer(status, null) { Readable = false };
         try
         {
-            return [.. nodes.Entries(responses).Where(response => !response.Key.StartsWith("x-", StringComparison.Ordinal))
-                .SelectMany(response => Properties("response " + response.Key, string.Empty, BodyOf(Local(response.Value, "responses") ?? response.Value), 0))];
+            if (Resolved(declared, "responses") is not { } response)
+            {
+                return (unread, []);
+            }
+
+            unread = unread with { Description = Written(nodes.Child(response, "description")) };
+            var described = unread with { Readable = true };
+            if (!MediaTypes(response).Any())
+            {
+                return (described, []);
+            }
+
+            var schema = BodyOf(response);
+            return IsWhollyHere(schema) ? (described with { Type = Type(Resolved(schema)) }, AnsweredFields("response " + status, schema)) : (unread, []);
         }
         catch (ContractNotReadableException)
         {
-            return [];
+            return (unread, []);
         }
+    }
+
+    /// <summary>The fields of the body of a response, those of one item when it is a list.</summary>
+    private List<DescribedField> AnsweredFields(string place, YamlNode? declared)
+    {
+        var schema = Resolved(declared);
+        return Kind(schema) == Array ? Properties(place, "[].", Fact(schema, "items", 0), 0) : Properties(place, string.Empty, declared, 0);
+    }
+
+    /// <summary>Whether the contract itself holds the schema, the members it combines and its items: none refers to another file, or to nothing.</summary>
+    private bool IsWhollyHere(YamlNode? declared)
+    {
+        var seen = new HashSet<YamlNode>(ReferenceEqualityComparer.Instance);
+        var parts = new Queue<YamlNode>(declared is null ? [] : [declared]);
+        while (parts.TryDequeue(out var part))
+        {
+            if (Resolved(part) is not { } schema)
+            {
+                return false;
+            }
+
+            if (seen.Add(schema))
+            {
+                ShapeNodes.Items(nodes.Child(schema, "allOf")).Concat(nodes.Child(schema, "items") is { } items ? [items] : []).ToList().ForEach(parts.Enqueue);
+            }
+        }
+
+        return true;
     }
 
     /// <summary>The text a contract writes, trimmed, as written (never interpreted); none when it is not a text or is blank (EP-001-S18).</summary>
@@ -100,25 +151,24 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
     /// <summary>The parameters of the path item, then of the operation, one per place and name, the operation's last.</summary>
     private List<DescribedField> Parameters(YamlNode item, YamlNode operation)
     {
-        var declared = new OrderedDictionary<(string Place, string Name), YamlNode>();
-        foreach (var parameter in ShapeNodes.Items(nodes.Child(item, "parameters")).Concat(ShapeNodes.Items(nodes.Child(operation, "parameters"))).Select(Parameter))
+        var declared = new OrderedDictionary<(string Place, string Name), (YamlNode Declared, YamlNode Parameter)>();
+        foreach (var parameter in ShapeNodes.Items(nodes.Child(item, "parameters")).Concat(ShapeNodes.Items(nodes.Child(operation, "parameters"))))
         {
             Declare(declared, parameter);
         }
 
         return [.. declared.Select(parameter =>
-            Field(parameter.Key.Name, parameter.Key.Place, Resolved(nodes.Child(parameter.Value, "schema")), ShapeNodes.IsTrue(nodes.Child(parameter.Value, "required"))))];
+            Field(parameter.Key.Name, parameter.Key.Place, nodes.Child(parameter.Value.Parameter, "schema"), ShapeNodes.IsTrue(nodes.Child(parameter.Value.Parameter, "required")), parameter.Value.Declared, parameter.Value.Parameter))];
     }
 
-    private void Declare(OrderedDictionary<(string Place, string Name), YamlNode> declared, YamlNode parameter)
+    private void Declare(OrderedDictionary<(string Place, string Name), (YamlNode Declared, YamlNode Parameter)> declared, YamlNode written)
     {
+        var parameter = Local(written, "parameters") ?? written;
         if (nodes.Text(parameter, "in") is { } place && nodes.Text(parameter, "name") is { } name)
         {
-            declared[(place, name)] = parameter;
+            declared[(place, name)] = (written, parameter);
         }
     }
-
-    private YamlNode Parameter(YamlNode declared) => Local(declared, "parameters") ?? declared;
 
     private List<DescribedField> RequestBody(YamlNode? declared)
     {
@@ -128,7 +178,11 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
 
     /// <summary>The schema of the first media type of a body.</summary>
     private YamlNode? BodyOf(YamlNode? declared) =>
-        nodes.Child(nodes.Entries(nodes.Child(declared, "content")).Select(media => media.Value).FirstOrDefault(), "schema");
+        nodes.Child(MediaTypes(declared).FirstOrDefault(), "schema");
+
+    /// <summary>What a body declares for each media type (<c>application/json</c>), its extensions left out.</summary>
+    private IEnumerable<YamlNode> MediaTypes(YamlNode? declared) =>
+        nodes.Entries(nodes.Child(declared, "content")).Where(media => media.Key.Contains('/', StringComparison.Ordinal)).Select(media => media.Value);
 
     /// <summary>The fields of the properties of the object a node declares, each followed by its own nested fields.</summary>
     private List<DescribedField> Properties(string place, string prefix, YamlNode? declared, int depth)
@@ -164,20 +218,22 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
     private List<DescribedField> Nested(string place, string name, YamlNode declared, bool required, int depth)
     {
         var schema = Resolved(declared);
-        var field = Field(name, place, schema, required);
+        var field = Field(name, place, declared, required);
         return field.Type.Kind == Array
             ? [field, .. Properties(place, name + "[].", Fact(schema, "items", 0), depth)]
             : [field, .. Properties(place, name + ".", declared, depth)];
     }
 
-    private DescribedField Field(string name, string place, YamlNode? schema, bool required)
+    private DescribedField Field(string name, string place, YamlNode? declared, bool required, params YamlNode?[] parameter)
     {
+        var schema = Resolved(declared);
+        var meaning = (meanings ??= new FieldMeanings(nodes, (node, key) => Fact(node, key, 0), example => Resolved(example, "examples"))).Of([.. parameter, declared], schema);
         if (++fields > budget)
         {
             throw new ContractNotReadableException(ContractNotReadableReason.TooLarge);
         }
 
-        return new DescribedField(name, place, Type(schema), required, Rules(schema));
+        return new DescribedField(name, place, Type(schema), required, Rules(schema)) { Meaning = meaning };
     }
 
     private DescribedType Type(YamlNode? schema)
@@ -244,18 +300,18 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
 
     /// <summary>The members of <c>allOf</c>, read no deeper than <see cref="DepthLimit"/>: members that hold one another end there.</summary>
     private IEnumerable<YamlNode> Members(YamlNode? schema, int depth) =>
-        depth > DepthLimit ? [] : ShapeNodes.Items(nodes.Child(schema, "allOf")).Select(Resolved).OfType<YamlNode>();
+        depth > DepthLimit ? [] : ShapeNodes.Items(nodes.Child(schema, "allOf")).Select(member => Resolved(member)).OfType<YamlNode>();
 
     /// <summary>
-    /// The schema a node declares: the one its local reference names, along a chain of references no longer than
+    /// The schema, or the component of this kind, a node declares: the one its local reference names, along a chain of references no longer than
     /// <see cref="DepthLimit"/>; none for a reference to another file, one that names nothing, or a chain that loops.
     /// </summary>
-    private YamlNode? Resolved(YamlNode? declared)
+    private YamlNode? Resolved(YamlNode? declared, string kind = "schemas")
     {
         var schema = declared;
         for (var hops = 0; nodes.Text(schema, "$ref") is not null; hops++)
         {
-            schema = hops < DepthLimit ? Local(schema!, "schemas") : null;
+            schema = hops < DepthLimit ? Local(schema!, kind) : null;
         }
 
         return schema;

@@ -46,7 +46,8 @@ public sealed class ReadApiOperationUseCase(
 
         last.RequireOwned(query.Api);
 
-        var described = (await operations.ReadAsync(entry.Api.Identity, cancellationToken))?.Operations ?? [];
+        var kept = await operations.ReadAsync(entry.Api.Identity, cancellationToken);
+        var described = kept?.Operations ?? [];
         var traffic = await operations.TrafficOfAsync(entry.Api.Identity, cancellationToken);
         var now = freshness.Clock.GetUtcNow();
         var asked = query.Operation is { } name ? await AskedAsync(entry, described, query, name, cancellationToken) : null;
@@ -71,6 +72,7 @@ public sealed class ReadApiOperationUseCase(
             Divergences = ApiDivergencesViewModel.Of(entry.Divergences, described, now),
             Examples = [.. described.Select(operation => ApiOperationExamplesViewModel.Of(operation, entry.Examples)).Where(examples => examples.Any())],
             Repository = entry.Import.Repository?.Value,
+            Downloadable = kept is not null && entry.Api.Protocol == ApiProtocol.Rest && last.LastVersionInForceOf(query.Api) is not null,
         };
     }
 
@@ -86,8 +88,8 @@ public sealed class ReadApiOperationUseCase(
         [.. operation.Fields.Select(field => new OperationFieldViewModel(field.Name, field.Place, field.Required))];
 
     /// <summary>
-    /// The page of the operation of that name, its examples and its trial read with the requests the last pass kept of the
-    /// examples of its API: only the page of an operation reads them.
+    /// The page of the operation of that name, its responses, its examples and its trial read with the requests the last pass kept of
+    /// the examples of its API: only the page of an operation reads them.
     /// </summary>
     private async Task<OperationPageViewModel> AskedAsync(
         CatalogueEntry entry, IReadOnlyList<CatalogueOperation> described, ReadApiOperationQuery query, string name, CancellationToken cancellationToken)
@@ -95,12 +97,18 @@ public sealed class ReadApiOperationUseCase(
         var operation = described.FirstOrDefault(operation => operation.Name == name)
             ?? throw new OperationNotFoundException(query.Api, name) { Known = [.. described.Select(known => known.Name)] };
         var requests = await operations.ExampleRequestsOfAsync(entry.Api.Identity, cancellationToken);
+        var examples = OperationExamplesViewModel.Of(entry.Examples, new OperationKey(operation.Key), requests);
+        var console = mocks is null ? null : MicrocksPage.Of(mocks, entry.Api.Identity, new OperationKey(operation.Key));
         return new OperationPageViewModel(operation.Name, operation.Key, operation.Group, operation.Fields)
         {
             Description = operation.Description,
             Responses = operation.Responses,
+            Answers = OperationAnswerViewModel.Of(operation, await operations.AnswersOfAsync(entry.Api.Identity, cancellationToken)),
             Security = operation.Security,
-            Examples = OperationExamplesViewModel.Of(entry.Examples, new OperationKey(operation.Key), requests),
+            SecurityOptional = operation.SecurityOptional,
+            AwaitsMeanings = operation is { Responses: not null, MeaningsRead: false },
+            Examples = console is null ? examples : examples.In(console),
+            MicrocksUrl = console?.Value,
             Trial = mocks is null ? null : Trial(entry, operation.Key, mocks, requests),
         };
     }

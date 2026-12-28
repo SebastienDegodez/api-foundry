@@ -58,7 +58,7 @@ public sealed class GeneratorProofSteps
     {
         clock.SetUtcNow(Instant(day));
         var proofs = new PublishedKiotaProof(language => records.TryGetValue(language.Value, out var record) ? new MemoryStream(System.Text.Encoding.UTF8.GetBytes(record)) : null);
-        read = new ReadClientGeneratorUseCase(new PinnedKiota(), proofs, staleAfter, clock).Handle(new ReadClientGeneratorQuery());
+        read = new ReadClientGeneratorUseCase(new PinnedKiota(), proofs, OfferedLanguages.All, staleAfter, clock).Handle(new ReadClientGeneratorQuery());
     }
 
     [Then(@"^le générateur est « ([^»]+) » à sa version épinglée$")]
@@ -77,26 +77,24 @@ public sealed class GeneratorProofSteps
     [Then(@"^les langages sont « ([^»]+) »$")]
     public void TheLanguagesAre(string languages) => Assert.Equal(languages, string.Join(", ", read!.Languages.Select(language => language.Language)));
 
-    [Then(@"^« ([^»]+) » est non éprouvé, sans commande$")]
+    [Then(@"^« ([^»]+) » est non éprouvé, avec sa commande$")]
     public void IsNotProved(string language)
     {
         Assert.Null(In(language).Proof);
-        Assert.Null(In(language).Commands);
+        Assert.Equal("foundry client generate {api} --lang " + language, In(language).Commands.Client);
     }
 
-    [Then(@"^« ([^»]+) » est prêt, éprouvé le (.+) sur ([\w.-]+) avec (\d+) exemples vérifiés$")]
+    [Then(@"^« ([^»]+) » est éprouvé le (.+) sur ([\w.-]+) avec (\d+) exemples vérifiés$")]
     public void IsReady(string language, string day, string contract, int examples)
     {
         chosen = language;
         Assert.Equal(new GeneratorProofViewModel(Instant(day), contract, examples, false), In(language).Proof);
-        Assert.NotNull(In(language).Commands);
     }
 
-    [Then(@"^« ([^»]+) » est prêt, sa preuve ancienne$")]
+    [Then(@"^« ([^»]+) » est éprouvé, sa preuve ancienne$")]
     public void IsReadyWithAnOldProof(string language)
     {
         Assert.True(In(language).Proof!.Stale);
-        Assert.NotNull(In(language).Commands);
     }
 
     [Then(@"^ses paquets sont ceux que liste Kiota, dont « ([^»]+) »$")]
@@ -108,14 +106,18 @@ public sealed class GeneratorProofSteps
 
     [Then(@"^la commande de « ([^»]+) » d'« ([^»]+) » est « ([^»]+) »$")]
     public void TheCommandOfTheOperationIs(string operation, string api, string command) =>
-        Assert.Equal(command, In(chosen).Commands!.Operations.Replace("{api}", api, StringComparison.Ordinal).Replace("{operation}", operation, StringComparison.Ordinal));
+        Assert.Equal(command, In(chosen).Commands.Operations.Replace("{api}", api, StringComparison.Ordinal).Replace("{operation}", operation, StringComparison.Ordinal));
 
     [Then(@"^la commande du client entier d'« ([^»]+) » est « ([^»]+) »$")]
     public void TheCommandOfTheClientIs(string api, string command) => TheCommandOfTheClientInIs(api, chosen, command);
 
     [Then(@"^la commande du client entier d'« ([^»]+) » en « ([^»]+) » est « ([^»]+) »$")]
     public void TheCommandOfTheClientInIs(string api, string language, string command) =>
-        Assert.Equal(command, In(language).Commands!.Client.Replace("{api}", api, StringComparison.Ordinal));
+        Assert.Equal(command, In(language).Commands.Client.Replace("{api}", api, StringComparison.Ordinal));
+
+    [Then(@"^Kiota annonce « ([^»]+) » en « (stable|préversion|expérimental) »$")]
+    public void KiotaSaysItsMaturity(string language, string maturity) =>
+        Assert.Equal(maturity switch { "stable" => ClientMaturity.Stable, "préversion" => ClientMaturity.Preview, _ => ClientMaturity.Experimental }, In(language).Maturity);
 
     private ClientLanguageViewModel In(string language) => Assert.Single(read!.Languages, read => read.Language == language);
 

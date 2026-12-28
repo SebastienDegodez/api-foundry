@@ -7,9 +7,10 @@ import type { Label } from '../../shared/kernel/labels';
 import { ageText, dayAndTime, versionText } from '../../shared/kernel/written';
 import { auditText, divergencesText, importText, ownerText } from '../../shared/kernel/apiFacts';
 import { fieldTypeText, numberText, ruleText } from '../../shared/kernel/fields';
+import { meaningView, type MeaningView } from '../../shared/kernel/meanings';
 
 // A field the version in force added carries that version, « v3.0.0 » (EP-001-S23, FR-301); none otherwise.
-export type FieldRow = { key: string; name: string; place: string | null; type: string; rule: string; seen: string | null; added: string | null };
+export type FieldRow = { key: string; name: string; place: string | null; type: string; rule: string; seen: string | null; added: string | null; meaning: MeaningView };
 
 // The cell of a field in the column « Vu dans le trafic » (EP-001-S11, FR-103, NFR-02): the calls it appears in out of
 // those of the operation, « 1 102 sur 1 284 appels », « 0 sur 1 284 appels » for a field no call carried, as Foundry
@@ -38,7 +39,8 @@ export function fieldRows(label: Label, fields: OperationField[], traffic?: Oper
     type: fieldTypeText(label, field.type),
     rule: ruleText(label, field),
     seen: seenText(label, field, traffic),
-    added: added?.fields.some(one => one.place === field.place && one.name === field.name) ? version : null
+    added: added?.fields.some(one => one.place === field.place && one.name === field.name) ? version : null,
+    meaning: meaningView(label, field)
   }));
 }
 

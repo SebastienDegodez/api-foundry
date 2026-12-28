@@ -1,4 +1,4 @@
-// Bindings of locked-client-generation.feature, python-client-generation.feature and java-client-generation.feature: the plan of the typed client of the operations a person calls, fixed by the
+// Bindings of locked-client-generation.feature, python-client-generation.feature, java-client-generation.feature and kiota-languages-client-generation.feature: the plan of the typed client of the operations a person calls, fixed by the
 // lock Kiota writes (EP-004-S04, FR-401, FR-405), at the use-case level. PlanApiClientUseCase reads the pinned Kiota (the real
 // PinnedKiota), the Kiota installed (a double), the lock of the repository through the real adapter over a temporary
 // checkout-service folder, and the contract the instance serves: the double of the instance answers through
@@ -26,13 +26,23 @@ namespace Foundry.UnitTest.ClientGeneration;
 [Scope(Tag = "locked-client-generation")]
 [Scope(Tag = "python-client-generation")]
 [Scope(Tag = "java-client-generation")]
+[Scope(Tag = "kiota-languages-client-generation")]
 [SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
 public sealed class LockedClientGenerationSteps : IDisposable
 {
     private static readonly string Contracts = Path.Combine(AppContext.BaseDirectory, "ClientGeneration", "reference");
 
     /// <summary>The folder of the client of acme-payments, by its language as a lock names it.</summary>
-    private static readonly Dictionary<string, string> Folders = new() { ["Python"] = "src/generated/acme_payments", ["Java"] = "src/main/java/generated/acmepayments" };
+    private static readonly Dictionary<string, string> Folders = new()
+    {
+        ["Python"] = "src/generated/acme_payments",
+        ["Java"] = "src/main/java/generated/acmepayments",
+        ["TypeScript"] = "src/api/generated/acmePayments",
+        ["Go"] = "internal/generated/acmepayments",
+        ["PHP"] = "generated/AcmePayments",
+        ["Ruby"] = "lib/generated/acme_payments",
+        ["Dart"] = "lib/src/generated/acme_payments",
+    };
 
     private static readonly DateTimeOffset PassedAt = new(2026, 12, 21, 9, 0, 0, TimeSpan.Zero);
 
@@ -64,12 +74,18 @@ public sealed class LockedClientGenerationSteps : IDisposable
     [Given(@"^le dépôt checkout n'a pas de verrou pour acme-payments$")]
     public void NoLock() => Assert.False(File.Exists(LockPath()));
 
-    [Given(@"^le dépôt checkout n'a pas de verrou (Python|Java) pour acme-payments$")]
+    [Given(@"^le dépôt checkout n'a pas de verrou (Python|Java|TypeScript|Go|PHP|Ruby|Dart) pour acme-payments$")]
     public void NoLockIn(string language) => Assert.False(File.Exists(Path.Combine(repository.FullName, Folders[language], "kiota-lock.json")));
 
-    [Given(@"^le verrou (Python|Java) du dépôt checkout désigne « ([^»]+) » avec le filtre « ([^»]+) »$")]
+    [Given(@"^le verrou (Python|Java|TypeScript|Go|PHP|Ruby|Dart) du dépôt checkout désigne « ([^»]+) » avec le filtre « ([^»]+) »$")]
     public void TheLockInThatLanguageNames(string language, string location, string filter) =>
         WriteLock(Folders[language], language, location, filter, null, new PinnedKiota().Generator().Version.Value);
+
+    [Given(@"^le go\.mod du dépôt checkout contient « ([^»]+) »$")]
+    public void TheGoModHolds(string line) => File.WriteAllText(Path.Combine(repository.FullName, "go.mod"), "// checkout service\n\n" + line.Replace('⏎', '\n') + "\n\ngo 1.26\n");
+
+    [Given(@"^le dépôt checkout n'a pas de go\.mod$")]
+    public void NoGoMod() => File.Delete(Path.Combine(repository.FullName, "go.mod"));
 
     [Given(@"^le dossier « ([^»]+) » tient un client écrit par Kiota en « ([^»]+) »$")]
     public void TheFolderHoldsAClientIn(string folder, string language) =>
@@ -255,6 +271,9 @@ public sealed class LockedClientGenerationSteps : IDisposable
     public void RefusedLockNotFromFoundry(string lockFile) =>
         Assert.Equal(lockFile, Assert.IsType<ClientLockNotFromFoundryException>(refusal).Lock);
 
+    [Then(@"^la préparation est refusée : aucun go\.mod ne nomme le module du projet$")]
+    public void RefusedWithoutGoModule() => Assert.IsType<GoModuleMissingException>(refusal);
+
     [Then(@"^la préparation est refusée : le verrou « ([^»]+) » est illisible$")]
     public void RefusedLockUnreadable(string lockFile) =>
         Assert.Equal(lockFile, Assert.IsType<ClientLockUnreadableException>(refusal).Lock);
@@ -267,7 +286,7 @@ public sealed class LockedClientGenerationSteps : IDisposable
     {
         try
         {
-            plan = await new PlanApiClientUseCase(new PinnedKiota(), installed, instance, new KiotaLockFiles(repository.FullName))
+            plan = await new PlanApiClientUseCase(new PinnedKiota(), installed, instance, new KiotaLockFiles(repository.FullName), new GoModFile(repository.FullName))
                 .HandleAsync(query, TestContext.Current.CancellationToken);
         }
         catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
@@ -297,6 +316,8 @@ public sealed class LockedClientGenerationSteps : IDisposable
     /// </summary>
     private sealed class CatalogueInstance(Func<ReadClientContractUseCase> read) : IClientContractsGateway
     {
+        public Task<OfferedLanguages> OfferedAsync(CancellationToken cancellationToken) => Task.FromResult(OfferedLanguages.All);
+
         public async Task<ServedClientContract?> ServedAsync(ApiName api, ApiVersion? version, CancellationToken cancellationToken)
         {
             try

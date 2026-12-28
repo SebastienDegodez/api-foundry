@@ -1,5 +1,9 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import type { OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
+import { AccessLine } from '../../../shared/AccessLine/AccessLine';
+import { AnswerList } from '../../../shared/AnswerList/AnswerList';
+import { FieldMeaning } from '../../../shared/FieldMeaning/FieldMeaning';
+import { FieldName } from '../../../shared/FieldName/FieldName';
 import { ApiMenuItem } from '../ApiMenuItem/ApiMenuItem';
 import { ExampleItems } from '../ExampleItems/ExampleItems';
 import { ExampleTabs } from '../ExampleTabs/ExampleTabs';
@@ -37,6 +41,7 @@ export const ApiOperationsTab = ({ vm, trialPanel, recettePanel = null }: { vm: 
           </header>
         ) : null}
         {vm.operation?.description ? <p className="description">{vm.operation.description}</p> : null}
+        {vm.operation?.access ? <AccessLine label={label} access={vm.operation.access} /> : null}
         {vm.notFound ? (
           <p className="not-found" role="alert">
             {vm.notFound}{' · '}
@@ -53,6 +58,7 @@ export const ApiOperationsTab = ({ vm, trialPanel, recettePanel = null }: { vm: 
                 <p className="divergences">{vm.operation.divergences}</p>
               </header>
               {vm.operation.traffic ? <p className={vm.operation.trafficStale ? 'traffic stale' : 'traffic'}>{vm.operation.traffic}</p> : null}
+              {vm.operation.awaitsMeanings ? <p className="empty">{label('ui.operations.meaning.unknown')}</p> : null}
               {vm.operation.rows.length === 0 ? <p className="empty">{label('ui.operations.noField')}</p> : (
                 <table>
                   <thead>
@@ -65,21 +71,30 @@ export const ApiOperationsTab = ({ vm, trialPanel, recettePanel = null }: { vm: 
                   </thead>
                   <tbody>
                     {vm.operation.rows.map(row => (
-                      <tr key={row.key}>
-                        <th scope="row">
-                          <code>{row.name}</code>
-                          {row.place ? <span className="place">{row.place}</span> : null}
-                          {row.added ? <span className="added">{row.added}</span> : null}
-                        </th>
-                        <td className="type">{row.type}</td>
-                        <td className="rule">{row.rule}</td>
-                        {row.seen === null ? null : <td className="seen">{row.seen}</td>}
-                      </tr>
+                      <Fragment key={row.key}>
+                        <tr>
+                          <th scope="row">
+                            <FieldName name={row.name} deprecated={row.meaning.deprecated} />
+                            {row.place ? <span className="place">{row.place}</span> : null}
+                            {row.added ? <span className="added">{row.added}</span> : null}
+                          </th>
+                          <td className="type">{row.type}</td>
+                          <td className="rule">{row.rule}</td>
+                          {row.seen === null ? null : <td className="seen">{row.seen}</td>}
+                        </tr>
+                        <FieldMeaning label={label} meaning={row.meaning} columns={vm.operation?.seenColumn ? 4 : 3} />
+                      </Fragment>
                     ))}
                   </tbody>
                 </table>
               )}
             </section>
+            {vm.operation.answers ? (
+              <section className="card" aria-labelledby="answers-title">
+                <h4 id="answers-title">{label('ui.operations.answers')}</h4>
+                <AnswerList label={label} labelledBy="answers-title" operation={vm.operation.key} answers={vm.operation.answers} />
+              </section>
+            ) : null}
             {vm.operation.consumers ? (
               <section className="consumers card" aria-labelledby="consumers-title">
                 <h4 id="consumers-title">{label('ui.operations.consumers.title')}</h4>
@@ -121,6 +136,7 @@ export const ApiOperationsTab = ({ vm, trialPanel, recettePanel = null }: { vm: 
               ))}
             </dl>
           ) : null}
+          {vm.contract ? <a className="secondary small contract" href={vm.contract} data-download="" download>{label('ui.api.contract.download')}</a> : null}
         </section>
         {vm.card ? (
           <section className="card mock">
@@ -131,10 +147,12 @@ export const ApiOperationsTab = ({ vm, trialPanel, recettePanel = null }: { vm: 
                   <code>{vm.mockUrl}</code>
                   <button type="button" className="secondary small" onClick={vm.copy}>{label('ui.operations.copy')}</button>
                 </p>
+                {vm.operation?.mockSkipsAccess ? <p className="unchecked">{label('ui.operations.access.mock')}</p> : null}
                 {vm.copied ? <p className="copied" role="status">{label('ui.operations.copied')}</p> : null}
                 {vm.trial ? (
                   <button type="button" className="primary small try" aria-expanded={vm.trialOpen} onClick={vm.openTrial}>{label('ui.operations.try.open')}</button>
                 ) : null}
+                {vm.microcksUrl ? <a className="secondary small microcks" href={vm.microcksUrl} target="_blank" rel="noopener noreferrer">{label('ui.operations.openInMicrocks')}</a> : null}
               </>
             ) : <p className="none">{label('ui.operations.noMock')}</p>}
           </section>

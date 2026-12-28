@@ -1,0 +1,14 @@
+/* What the contract says of the field of the line above: one block with it, the rule between two fields drawn under both. */
+@scope (tr.field-meaning) {
+  :scope > td {
+    border-top: none;
+    padding-top: 0;
+    max-width: 0;
+    color: var(--muted);
+    font-size: 0.92em;
+    line-height: 1.5;
+  }
+}
+tr:has(+ tr.field-meaning) > * {
+  border-bottom: none;
+}

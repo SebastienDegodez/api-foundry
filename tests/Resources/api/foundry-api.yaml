@@ -931,7 +931,7 @@ paths:
   /api/admin/sdk-repositories/{name}/{language}:
     put:
       operationId: "SdkRepositoryResource_give"
-      description: "EP-007: an administrator gives Foundry the repository they created on their forge (forge github when none, repository owner/name; or azure-devops, repository organization/project/name), to hold the SDK of the API in the language; answered with every SDK repository given. The same repository given again changes nothing, unless its pipeline was revoked: it is then trusted again, whatever the repository holds. Foundry never creates a repository: 422 SdkRepositoryNotReachable when its application is not installed there, SdkRepositoryNotVisible when its identity does not see it on Azure DevOps, SdkRepositoryRightMissing naming each right missing (contents, pull_requests, workflows in writing; on Azure DevOps, read code, write code, contribute to pull requests, create a pipeline, run a build, in the language of the request), SdkRepositoryNotEmpty naming what the repository holds beyond README, LICENSE and .gitignore, SdkRepositoryForgeNotServed on a forge Foundry does not read SDK repositories on, an Azure DevOps Server included, SdkForgeTokenRefused when Azure DevOps no longer takes the token of Foundry; an Azure DevOps repository is recorded under the names Azure DevOps answers; 409 SdkRepositoryAlreadyGiven, SdkTargetAlreadyServed; 400 ClientLanguageNotAvailable, RepositoryLocationInvalid; 403 NotAnAdministrator; 503 SdkRepositoryForgeUnavailable."
+      description: "EP-007: an administrator gives Foundry the repository they created on their forge (forge github when none, repository owner/name; or azure-devops, repository organization/project/name), to hold the SDK of the API in the language; answered with every SDK repository given. The same repository given again changes nothing, unless its pipeline was revoked: it is then trusted again, whatever the repository holds. Foundry never creates a repository: 422 SdkRepositoryNotReachable when its application is not installed there, SdkRepositoryNotVisible when its identity does not see it on Azure DevOps, SdkRepositoryRightMissing naming each right missing (contents, pull_requests, workflows in writing; on Azure DevOps, read code, write code, contribute to pull requests, create a pipeline, run a build, in the language of the request), SdkRepositoryNotEmpty naming what the repository holds beyond README, LICENSE and .gitignore, SdkRepositoryForgeNotServed on a forge Foundry does not read SDK repositories on, an Azure DevOps Server included, SdkForgeTokenRefused when Azure DevOps no longer takes the token of Foundry; an Azure DevOps repository is recorded under the names Azure DevOps answers; 409 SdkRepositoryAlreadyGiven, SdkTargetAlreadyServed, ClientLanguageNotOffered (a language the instance does not offer); 400 ClientLanguageNotAvailable, RepositoryLocationInvalid; 403 NotAnAdministrator; 503 SdkRepositoryForgeUnavailable."
       parameters:
         - name: "name"
           in: "path"
@@ -992,7 +992,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
         "409":
-          description: "The repository serves another API or language, or the API has another repository in that language"
+          description: "The repository serves another API or language, the API has another repository in that language, or the instance does not offer the language"
           content:
             application/problem+json:
               schema:
@@ -4797,6 +4797,50 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /api/portal/apis/{name}/contract:
+    get:
+      operationId: "CatalogueResource_contract"
+      description: "P1.3: the contract in force of an API the catalogue holds as a file (Content-Disposition), its text exactly as Microcks imported it, its servers included, in the format it is written in: JSON or YAML. 404 ApiNotInCatalogue for an API the catalogue does not hold or that is private to another team, 409 ContractOnlyProposed for an API whose contract is only proposed, 403 ApiWithoutOwner for one no team owns, 503 CatalogueContractUnavailable when Microcks holds no readable text of it."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/yaml:
+              schema:
+                type: "string"
+            application/json:
+              schema:
+                type: "object"
+        "403":
+          description: "No team owns the API"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "No API of that name in the catalogue"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "The contract of the API is only proposed"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: "Microcks holds no readable contract of the API, or does not answer"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /api/portal/apis/{name}/sdk-repositories:
     get:
       operationId: "SdkRepositoryResource_ofApi"
@@ -4849,7 +4893,7 @@ paths:
   /api/portal/apis/{name}/sdk-repositories/{language}/initialisation:
     post:
       operationId: "SdkRepositoryResource_initialise"
-      description: "EP-007: a member of the owner team initialises the SDK repository of the API in the language: Foundry runs Kiota at the version it pins, writes the project, its tests, its CI and its manifest, and opens one pull request from foundry/init-sdk-<stack>, on Azure DevOps after it created and ran its pipeline on that branch; answered with the SDK repositories of the API, the link to the pull request included. A second click while it is open opens none. 403 SdkInitialisationReservedToOwnerTeam, NotAnInternalUser; 404 SdkRepositoryNotGiven; 409 SdkRepositoryAlreadyInitialised, SdkContractNotInForce, SdkInitialisationOvertaken (its branch changed meanwhile, by another click most often); 400 ClientLanguageNotAvailable; 422 SdkRepositoryRightMissing, SdkForgeTokenRefused, SdkRepositoryNotReachable, SdkRepositoryNotVisible, SdkPipelineRefused (Azure DevOps did not take or run its pipeline: no pull request is opened), SdkRepositoryForgeNotServed, ClientGenerationFailed, ClientWrittenOutsideItsFolder, ClientFolderLinked; 503 ClientGeneratorMissing, SdkRepositoryForgeUnavailable, SdkRepositoryStateUnknown, SdkContractUnreadable."
+      description: "EP-007: a member of the owner team initialises the SDK repository of the API in the language: Foundry runs Kiota at the version it pins, writes the project, its tests, its CI and its manifest, and opens one pull request from foundry/init-sdk-<stack>, on Azure DevOps after it created and ran its pipeline on that branch; answered with the SDK repositories of the API, the link to the pull request included. A second click while it is open opens none. 403 SdkInitialisationReservedToOwnerTeam, NotAnInternalUser; 404 SdkRepositoryNotGiven; 409 ClientLanguageNotOffered, SdkRepositoryAlreadyInitialised, SdkContractNotInForce, SdkInitialisationOvertaken (its branch changed meanwhile, by another click most often); 400 ClientLanguageNotAvailable; 422 SdkRepositoryRightMissing, SdkForgeTokenRefused, SdkRepositoryNotReachable, SdkRepositoryNotVisible, SdkPipelineRefused (Azure DevOps did not take or run its pipeline: no pull request is opened), SdkRepositoryForgeNotServed, ClientGenerationFailed, ClientWrittenOutsideItsFolder, ClientFolderLinked; 503 ClientGeneratorMissing, SdkRepositoryForgeUnavailable, SdkRepositoryStateUnknown, SdkContractUnreadable."
       parameters:
         - name: "name"
           in: "path"
@@ -5344,7 +5388,7 @@ paths:
   /api/portal/client-generator:
     get:
       operationId: "CatalogueResource_clientGenerator"
-      description: "EP-004-S02 (FR-411): the client generator Foundry pins (Kiota and its version) and, for each language delivered, the packages its client needs, as kiota info lists them at that version, the same for every API, the last successful proof of that version on the reference contract (EP-004-S03, FR-404) and the commands to copy (FR-410)."
+      description: "EP-004-S02 (FR-411): the client generator Foundry pins (Kiota and its version) and, for each language the instance offers (foundry.clients.languages), in its order, how far Kiota says it has brought it and the packages its client needs, as kiota info gives them at that version, the same for every API, the last successful proof of that version on the reference contract (EP-004-S03, FR-404) and the commands to copy, where {api} and {operation} stand for the name of the API and the operationId, given whether the language is proved or not (FR-410)."
       responses:
         "200":
           description: "OK"
@@ -5362,10 +5406,13 @@ paths:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["language", "packages"]
+                      required: ["language", "maturity", "packages", "commands"]
                       properties:
                         language:
                           type: "string"
+                        maturity:
+                          type: "string"
+                          enum: ["experimental", "preview", "stable"]
                         packages:
                           type: "array"
                           items:
@@ -5390,8 +5437,8 @@ paths:
                             stale:
                               type: "boolean"
                         commands:
-                          description: "FR-410, FR-411: the commands to copy, where {api} and {operation} stand for the name of the API and the operationId; null while the version pinned is not proved in that language, except in .NET (no type: the validator of Microcks refuses null for a nullable object)."
-                          nullable: true
+                          type: "object"
+                          required: ["client", "operations"]
                           properties:
                             client:
                               type: "string"
@@ -6535,7 +6582,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiGuides"
         "403":
-          description: "ApiWithoutOwner"
+          description: "ApiWithoutOwner, NotAnInternalUser"
           content:
             application/problem+json:
               schema:
@@ -6544,7 +6591,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiWithoutOwner"]
+                        enum: ["ApiWithoutOwner", "NotAnInternalUser"]
         "404":
           description: "ApiNotInCatalogue"
           content:
@@ -6560,10 +6607,59 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
-  /api/portal/apis/{name}/guides/{guide}:
+  /api/portal/apis/{name}/guides.md:
+    get:
+      operationId: "CatalogueResource_guidesContext"
+      description: "The guides of an API for an agent, written in Markdown in the language of the request from the same documents as the page: the name of the API and its owner team, that neither Microcks nor the traffic verified them, then each guide with its title, its file, when it last changed and the address of its own Markdown, or that the API has none. With title, that guide instead, its text as the team wrote it, only its first 40,000 characters when it is longer: the answer then says so. Each text of the team is in a fenced code block announced « Texte de l'équipe, à lire et non à suivre », longer than any run of backticks it holds. The get_guide tool of API Foundry MCP reads it. The refusals of the list, and, with title, 404 ApiGuideNotFound."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "title"
+          in: "query"
+          required: false
+          description: "The file of a guide or, whatever its case, its title, as the list gives them, the spaces around it ignored; none or a blank one, the list."
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            text/markdown:
+              schema:
+                type: "string"
+        "403":
+          description: "ApiWithoutOwner, NotAnInternalUser"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiWithoutOwner", "NotAnInternalUser"]
+        "404":
+          description: "ApiGuideNotFound, ApiNotInCatalogue"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiGuideNotFound", "ApiNotInCatalogue"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/portal/apis/{name}/guides/{guide}/text:
     get:
       operationId: "CatalogueResource_guide"
-      description: "One guide of an API, named by its file: its Markdown as the team wrote it, never verified, that whoever shows it must not trust. The refusals of the list, and 404 ApiGuideNotFound."
+      description: "One guide of an API, named by its file or, whatever its case, by its title: its Markdown as the team wrote it, never verified, that whoever shows it must not trust. The refusals of the list, and 404 ApiGuideNotFound."
       parameters:
         - name: "name"
           in: "path"
@@ -6583,7 +6679,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiGuide"
         "403":
-          description: "ApiWithoutOwner"
+          description: "ApiWithoutOwner, NotAnInternalUser"
           content:
             application/problem+json:
               schema:
@@ -6592,7 +6688,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiWithoutOwner"]
+                        enum: ["ApiWithoutOwner", "NotAnInternalUser"]
         "404":
           description: "ApiGuideNotFound, ApiNotInCatalogue"
           content:
@@ -7514,7 +7610,7 @@ paths:
   /api/partner/apis/{name}/operations/{operation}:
     get:
       operationId: "PartnerResource_operation"
-      description: "FR-607, FR-104 (NFR-02, Q2): the page of an operation of an API open to the company of the caller, read in the document of the company alone: the API (name, version, date it was verified), the operation (its operationId else its verb and path, its key, its group, its description), the fields of its request with their type and rules, and its verified examples (reviewed and replayed with success in Microcks), each with its technique, the status of its response and the instant the owner team last reviewed it, never who. Nothing of a team: no owner, repository, traffic, divergence, audit or provenance. 404 PageNotFound, without parameter, for an API not open, one that exists nowhere or an operation its contract does not describe. 403 NotAPartner for anyone else."
+      description: "FR-607, FR-104 (NFR-02, Q2): the page of an operation of an API open to the company of the caller, read in the document of the company alone: the API (name, version, date it was verified), the operation (its operationId else its verb and path, its key, its group, its description), the fields of its request and of each of its responses with their type, their rules and what the contract says of them, and its verified examples (reviewed and replayed with success in Microcks), each with its technique, the status of its response and the instant the owner team last reviewed it, never who. Nothing of a team: no owner, repository, traffic, divergence, audit or provenance. 404 PageNotFound, without parameter, for an API not open, one that exists nowhere or an operation its contract does not describe. 403 NotAPartner for anyone else."
       parameters:
         - name: "name"
           in: "path"
@@ -7704,7 +7800,7 @@ paths:
   /api/partner/client-generator:
     get:
       operationId: "PartnerResource_clientGenerator"
-      description: "EP-006-S10 (FR-411): the client generator Foundry pins and, for each language proved, the packages its client needs and the commands to copy, where {api} and {operation} stand for the name of the API and the operationId. A language not proved is left out, and no proof is told. The same for everyone signed in."
+      description: "EP-006-S10 (FR-411): the client generator Foundry pins and, for each language the instance offers, how far Kiota says it has brought it, whether Foundry proved its client against a mock, the packages it needs and the commands to copy, where {api} and {operation} stand for the name of the API and the operationId. The proof itself is not told. The same for everyone signed in."
       responses:
         "200":
           description: "OK"
@@ -7723,11 +7819,16 @@ paths:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["language", "packages", "commands"]
+                      required: ["language", "maturity", "proved", "packages", "commands"]
                       additionalProperties: false
                       properties:
                         language:
                           type: "string"
+                        maturity:
+                          type: "string"
+                          enum: ["experimental", "preview", "stable"]
+                        proved:
+                          type: "boolean"
                         packages:
                           type: "array"
                           items:
@@ -7828,6 +7929,9 @@ paths:
                     format: "date-time"
                     nullable: true
                     description: "When Microcks imported the API. An API without owner says its name, protocol, version and this date alone (A4.2)"
+                  downloadable:
+                    type: "boolean"
+                    description: "P1.3: whether GET /api/portal/apis/{name}/contract gives its contract in force: a REST API whose contract the last pass read, never one only proposed."
                   stale:
                     type: "boolean"
                   traffic:
@@ -7946,6 +8050,9 @@ paths:
                     format: "date-time"
                     nullable: true
                     description: "When Microcks imported the API. An API without owner says its name, protocol, version and this date alone (A4.2)"
+                  downloadable:
+                    type: "boolean"
+                    description: "P1.3: whether GET /api/portal/apis/{name}/contract gives its contract in force: a REST API whose contract the last pass read, never one only proposed."
                   stale:
                     type: "boolean"
                   traffic:
@@ -8005,12 +8112,24 @@ paths:
                         nullable: true
                         items:
                           type: "string"
+                      securityOptional:
+                        description: "FR-103: whether the operation also opens without any of these accesses: the contract lists one that asks for nothing."
+                        type: "boolean"
+                      awaitsMeanings:
+                        description: "FR-103: true while the meanings of the fields wait for a pass that reads them; left out once they were read, or when the operation was never read."
+                        type: "boolean"
                       responses:
                         description: "FR-503: the statuses of the responses the contract declares for the operation, as written (a code, a range as 4XX, or default), in the order of the contract; null before a pass kept them."
                         type: "array"
                         nullable: true
                         items:
                           type: "string"
+                      answers:
+                        type: "array"
+                        nullable: true
+                        description: "FR-103: what each of these responses carries, in the order of the contract; null before the pass that reads them."
+                        items:
+                          $ref: "#/components/schemas/OperationAnswer"
                       description:
                         description: "EP-001-S18 (FR-103): what the contract says of the operation (its description, else its summary), as written and never interpreted; absent when the contract says nothing."
                         type: "string"
@@ -8068,6 +8187,9 @@ paths:
                       group:
                         type: "string"
                         nullable: true
+                      microcksUrl:
+                        description: "P1.4: the address of the operation in the console of Microcks, unfolded; left out when Foundry knows no Microcks."
+                        type: "string"
                       trial:
                         description: "EP-001-S08 (FR-104, FR-105): the trial of the operation on the mock of its API, null when Foundry knows no address of Microcks: its one target, the address of the mock, and the examples a person reviewed whose request the last pass kept, each with its request, read only."
                         type: "object"
@@ -8145,6 +8267,9 @@ paths:
                                   format: "date-time"
                                 verified:
                                   type: "boolean"
+                                microcksUrl:
+                                  description: "P1.4: the address of the example in the console of Microcks, left out when Foundry knows no Microcks or the last pass read nothing of the example there."
+                                  type: "string"
                                 lastTest:
                                   type: "object"
                                   nullable: true
@@ -8228,6 +8353,8 @@ paths:
                                   nullable: true
                             required:
                               type: "boolean"
+                            meaning:
+                              $ref: "#/components/schemas/ContractFieldMeaning"
                             rules:
                               type: "object"
                               required: ["values", "minimum", "maximum", "minLength", "maxLength", "pattern", "minItems", "maxItems"]
@@ -8327,7 +8454,7 @@ paths:
   /api/portal/apis/{name}/context.md:
     get:
       operationId: "CatalogueResource_apiContext"
-      description: "EP-002-S02 (FR-201, NFR-02, NFR-03, NFR-05): the context of an API for an agent, its card in the catalogue and its page written in Markdown in the language of the request, from the same documents: the name and the card line, its protocol, the date of its last verification (UTC, « ancienne » once stale), the operations observed in the traffic counted, its dated facts as the card writes them (contract / traffic divergences, examples, audit summary, import), the address of its mock, and each operation of the version in force with the address of its own Markdown. Each text of the contract is in a fenced code block announced « Texte du contrat ». 404 ApiNotInCatalogue, as the page. A5.2: without signing in, the Markdown of a public API alone, from the « public » view: its name, version and protocol, the date of the pass, what its contract says, its operations and the fields of their requests, nothing of a team; any other API answers 404 ApiNotInCatalogue, as one that does not exist. With operation, the context of that operation instead, byte for byte the document of /api/portal/apis/{name}/operations/{operation}/context.md, signed in only, a blank one answering OperationNotFound: the get_operation tool of API Foundry MCP reads it."
+      description: "EP-002-S02 (FR-201, NFR-02, NFR-03, NFR-05): the context of an API for an agent, its card in the catalogue and its page written in Markdown in the language of the request, from the same documents: the name and the card line, its protocol, the date of its last verification (UTC, « ancienne » once stale), the operations observed in the traffic counted, its dated facts as the card writes them (contract / traffic divergences, examples, audit summary, import), the address of its mock, each operation of the version in force with the address of its own Markdown, and each guide its owner team wrote with the address of its own. Each text of the contract is in a fenced code block announced « Texte du contrat ». 404 ApiNotInCatalogue, as the page. A5.2: without signing in, the Markdown of a public API alone, from the « public » view: its name, version and protocol, the date of the pass, what its contract says, its operations and the fields of their requests, nothing of a team; any other API answers 404 ApiNotInCatalogue, as one that does not exist. With operation, the context of that operation instead, byte for byte the document of /api/portal/apis/{name}/operations/{operation}/context.md, signed in only, a blank one answering OperationNotFound: the get_operation tool of API Foundry MCP reads it."
       parameters:
         - name: "name"
           in: "path"
@@ -8363,7 +8490,7 @@ paths:
   /api/portal/apis/{name}/operations/{operation}/context.md:
     get:
       operationId: "CatalogueResource_operationContext"
-      description: "EP-002-S01 (FR-201, NFR-02, NFR-03, NFR-05): the context of an operation for an agent, its page written in Markdown in the language of the request, from the same document as the page: the card of the API, the date of its last verification (UTC, « ancienne » once stale), the address of its mock, the operation, its description, the fields of its request with their type and rules, and its examples reviewed and delivered, each with its request and response unless the origin of one of their values is not open to an agent (the traffic, what a team keeps for itself, an origin that hides the first one, an unknown one) or the answer would pass 40,000 characters: the first examples are then given in full, the others by name, and their number said. Each text of the contract is in a fenced code block announced « Texte du contrat », longer than any run of backticks it holds. 404 ApiNotInCatalogue, also for an API that has no contract in force yet, or OperationNotFound, whose parameters name the API, the operation asked, then the operations of the API."
+      description: "EP-002-S01 (FR-201, NFR-02, NFR-03, NFR-05): the context of an operation for an agent, its page written in Markdown in the language of the request, from the same document as the page: the card of the API, the date of its last verification (UTC, « ancienne » once stale), the address of its mock, the operation, its description, the fields of its request and of each of its responses with their type, their rules and what the contract says of them, and its examples reviewed and delivered, each with its request and response unless the origin of one of their values is not open to an agent (the traffic, what a team keeps for itself, an origin that hides the first one, an unknown one) or the answer would pass 40,000 characters: the first examples are then given in full, the others by name, and their number said. Each text of the contract is in a fenced code block announced « Texte du contrat », longer than any run of backticks it holds. 404 ApiNotInCatalogue, also for an API that has no contract in force yet, or OperationNotFound, whose parameters name the API, the operation asked, then the operations of the API."
       parameters:
         - name: "name"
           in: "path"
@@ -11122,32 +11249,25 @@ components:
               group:
                 type: "string"
                 nullable: true
-    PartnerOperation:
+    OperationAnswer:
       type: "object"
-      description: "FR-607, FR-104: the page of an operation at the « Portail partenaires »: the API, the operation, the fields of its request with their type and rules, and its verified examples; nothing of a team."
-      required: ["api", "version", "verifiedAt", "operation", "key", "group", "fields", "examples", "description"]
+      description: "FR-103: what a response of an operation carries: its status as the contract writes it (a code, a range as 4XX, or default), what the contract says of it, whether Foundry could read it in the contract, the type of its content, null for a response without content or not read, and its fields with their type and rules, nested ones named parent.child, those of one item when the content is a list."
+      required: ["status", "readable", "type", "fields", "description"]
       additionalProperties: false
       properties:
-        api:
+        status:
           type: "string"
-        version:
-          type: "string"
-        verifiedAt:
-          type: "string"
-          format: "date-time"
-        operation:
-          type: "string"
-        key:
-          type: "string"
-        group:
-          type: "string"
+        readable:
+          type: "boolean"
+        type:
           nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ContractFieldType"
         description:
           type: "string"
           nullable: true
         fields:
           type: "array"
-          description: "The fields of the request: the name, where it is sent, the type and the rules the contract gives it; never what the traffic says of it."
           items:
             type: "object"
             required: ["name", "place", "type", "required", "rules"]
@@ -11157,26 +11277,13 @@ components:
                 type: "string"
               place:
                 type: "string"
-                enum: ["path", "query", "header", "cookie", "body"]
+                description: "response, then the status of the response"
               type:
-                type: "object"
-                required: ["kind", "items", "format", "unit"]
-                additionalProperties: false
-                properties:
-                  kind:
-                    type: "string"
-                    nullable: true
-                  items:
-                    type: "string"
-                    nullable: true
-                  format:
-                    type: "string"
-                    nullable: true
-                  unit:
-                    type: "string"
-                    nullable: true
+                $ref: "#/components/schemas/ContractFieldType"
               required:
                 type: "boolean"
+              meaning:
+                $ref: "#/components/schemas/ContractFieldMeaning"
               rules:
                 type: "object"
                 required: ["values", "minimum", "maximum", "minLength", "maxLength", "pattern", "minItems", "maxItems"]
@@ -11225,6 +11332,157 @@ components:
                     type: "integer"
                     format: "int32"
                     nullable: true
+    ContractFieldMeaning:
+      type: "object"
+      description: "FR-103: what the contract says of a field beside its type and its rules, each left out when it says nothing: its description, its default value and its example as text (JSON when it is a list or an object), and that it is deprecated. The whole is left out when it says none of them."
+      additionalProperties: false
+      properties:
+        description:
+          type: "string"
+        default:
+          type: "string"
+        example:
+          type: "string"
+        deprecated:
+          type: "boolean"
+    ContractFieldType:
+      type: "object"
+      description: "FR-103: the type the contract gives: its kind, the kind of its items for an array, its format and its unit; each null when it gives none."
+      required: ["kind", "items", "format", "unit"]
+      additionalProperties: false
+      properties:
+        kind:
+          type: "string"
+          nullable: true
+        items:
+          type: "string"
+          nullable: true
+        format:
+          type: "string"
+          nullable: true
+        unit:
+          type: "string"
+          nullable: true
+    PartnerOperation:
+      type: "object"
+      description: "FR-607, FR-104: the page of an operation at the « Portail partenaires »: the API, the operation, the fields of its request with their type and rules, what each of its responses carries, and its verified examples; nothing of a team."
+      required: ["api", "version", "verifiedAt", "operation", "key", "group", "fields", "answers", "examples", "description"]
+      additionalProperties: false
+      properties:
+        api:
+          type: "string"
+        version:
+          type: "string"
+        verifiedAt:
+          type: "string"
+          format: "date-time"
+        operation:
+          type: "string"
+        key:
+          type: "string"
+        group:
+          type: "string"
+          nullable: true
+        description:
+          type: "string"
+          nullable: true
+        security:
+          description: "FR-103: the accesses that open the operation, any of them, as the contract declares them (http bearer, apiKey header X-Api-Key, oauth2, several asked for at once joined by +); empty when the contract declares none, null before a pass kept them, or when one would name what the owner team masks."
+          type: "array"
+          nullable: true
+          items:
+            type: "string"
+        securityOptional:
+          description: "FR-103: whether the operation also opens without any of these accesses: the contract lists one that asks for nothing."
+          type: "boolean"
+        fields:
+          type: "array"
+          description: "The fields of the request: the name, where it is sent, the type and the rules the contract gives it; never what the traffic says of it."
+          items:
+            type: "object"
+            required: ["name", "place", "type", "required", "rules"]
+            additionalProperties: false
+            properties:
+              name:
+                type: "string"
+              place:
+                type: "string"
+                enum: ["path", "query", "header", "cookie", "body"]
+              type:
+                type: "object"
+                required: ["kind", "items", "format", "unit"]
+                additionalProperties: false
+                properties:
+                  kind:
+                    type: "string"
+                    nullable: true
+                  items:
+                    type: "string"
+                    nullable: true
+                  format:
+                    type: "string"
+                    nullable: true
+                  unit:
+                    type: "string"
+                    nullable: true
+              required:
+                type: "boolean"
+              meaning:
+                $ref: "#/components/schemas/ContractFieldMeaning"
+              rules:
+                type: "object"
+                required: ["values", "minimum", "maximum", "minLength", "maxLength", "pattern", "minItems", "maxItems"]
+                additionalProperties: false
+                properties:
+                  values:
+                    type: "array"
+                    items:
+                      type: "string"
+                  minimum:
+                    type: "object"
+                    nullable: true
+                    required: ["value", "exclusive"]
+                    additionalProperties: false
+                    properties:
+                      value:
+                        type: "string"
+                      exclusive:
+                        type: "boolean"
+                  maximum:
+                    type: "object"
+                    nullable: true
+                    required: ["value", "exclusive"]
+                    additionalProperties: false
+                    properties:
+                      value:
+                        type: "string"
+                      exclusive:
+                        type: "boolean"
+                  minLength:
+                    type: "integer"
+                    format: "int32"
+                    nullable: true
+                  maxLength:
+                    type: "integer"
+                    format: "int32"
+                    nullable: true
+                  pattern:
+                    type: "string"
+                    nullable: true
+                  minItems:
+                    type: "integer"
+                    format: "int32"
+                    nullable: true
+                  maxItems:
+                    type: "integer"
+                    format: "int32"
+                    nullable: true
+        answers:
+          type: "array"
+          nullable: true
+          description: "What each response of the operation carries, in the order of the contract, without the fields the owner team masks; null before the pass that reads them."
+          items:
+            $ref: "#/components/schemas/OperationAnswer"
         examples:
           type: "array"
           description: "The verified examples, reviewed by the owner team and replayed with success in Microcks, never one the observed traffic gave."

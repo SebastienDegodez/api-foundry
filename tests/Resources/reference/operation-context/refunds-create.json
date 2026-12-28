@@ -36,7 +36,128 @@
     "group": "remboursements",
     "description": "Rembourse tout ou partie d'un paiement.",
     "responses": ["201", "422"],
+    "answers": [
+      {
+        "status": "201",
+        "readable": true,
+        "type": {
+          "kind": "object",
+          "items": null,
+          "format": null,
+          "unit": null
+        },
+        "fields": [
+          {
+            "name": "refundId",
+            "place": "response 201",
+            "type": {
+              "kind": "string",
+              "items": null,
+              "format": null,
+              "unit": null
+            },
+            "required": true,
+            "rules": {
+              "values": [],
+              "minimum": null,
+              "maximum": null,
+              "minLength": null,
+              "maxLength": null,
+              "pattern": null,
+              "minItems": null,
+              "maxItems": null
+            }
+          },
+          {
+            "name": "status",
+            "place": "response 201",
+            "type": {
+              "kind": "string",
+              "items": null,
+              "format": null,
+              "unit": null
+            },
+            "required": true,
+            "rules": {
+              "values": [
+                "pending",
+                "succeeded",
+                "failed"
+              ],
+              "minimum": null,
+              "maximum": null,
+              "minLength": null,
+              "maxLength": null,
+              "pattern": null,
+              "minItems": null,
+              "maxItems": null
+            },
+            "meaning": {
+              "description": "Le remboursement est en attente tant que la banque ne l'a pas confirmé.",
+              "example": "pending"
+            }
+          },
+          {
+            "name": "createdAt",
+            "place": "response 201",
+            "type": {
+              "kind": "string",
+              "items": null,
+              "format": "date-time",
+              "unit": null
+            },
+            "required": false,
+            "rules": {
+              "values": [],
+              "minimum": null,
+              "maximum": null,
+              "minLength": null,
+              "maxLength": null,
+              "pattern": null,
+              "minItems": null,
+              "maxItems": null
+            }
+          }
+        ],
+        "description": "Le remboursement créé"
+      },
+      {
+        "status": "422",
+        "readable": true,
+        "type": {
+          "kind": "array",
+          "items": "object",
+          "format": null,
+          "unit": null
+        },
+        "fields": [
+          {
+            "name": "code",
+            "place": "response 422",
+            "type": {
+              "kind": "string",
+              "items": null,
+              "format": null,
+              "unit": null
+            },
+            "required": true,
+            "rules": {
+              "values": [],
+              "minimum": null,
+              "maximum": null,
+              "minLength": null,
+              "maxLength": null,
+              "pattern": null,
+              "minItems": null,
+              "maxItems": null
+            }
+          }
+        ],
+        "description": null
+      }
+    ],
     "security": ["http bearer"],
+    "securityOptional": false,
     "fields": [
       {
         "name": "paymentId",
@@ -84,6 +205,9 @@
           "pattern": null,
           "minItems": null,
           "maxItems": null
+        },
+        "meaning": {
+          "description": "Montant à rembourser.\nJamais plus que le paiement."
         }
       },
       {
@@ -109,6 +233,10 @@
           "pattern": null,
           "minItems": null,
           "maxItems": null
+        },
+        "meaning": {
+          "default": "EUR",
+          "example": "USD"
         }
       },
       {
@@ -130,6 +258,9 @@
           "pattern": null,
           "minItems": null,
           "maxItems": null
+        },
+        "meaning": {
+          "deprecated": true
         }
       }
     ],
@@ -249,5 +380,6 @@
     "operations": []
   },
   "examples": [],
-  "repository": null
+  "repository": null,
+  "downloadable": true
 }

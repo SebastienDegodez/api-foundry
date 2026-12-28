@@ -1,6 +1,6 @@
 # Typed client generation
 
-A person who calls an API of the catalogue has Kiota, the open-source generator Foundry adopts, write the typed client of its operations, all of them or only those they call, in their own repository, with one command of the `foundry` command line, fixed by the lock Kiota writes beside the code: no package of the API is published, the code generated is reviewed in a pull request of that repository. Foundry runs the Kiota command line it pins and reimplements nothing. The « SDK » panel of the page of an API gives the command to copy and the Kiota packages to add, and says where the code comes from: the contract with its dated audit and divergences, Kiota with the date of its last proof on the reference contract, and how many verified examples of the API were replayed against the mock. Foundry adopts a version of Kiota only once the CI proved it in each language, and offers Python and Java only once proved.
+A person who calls an API of the catalogue has Kiota, the open-source generator Foundry adopts, write the typed client of its operations, all of them or only those they call, in their own repository, with one command of the `foundry` command line, fixed by the lock Kiota writes beside the code: no package of the API is published, the code generated is reviewed in a pull request of that repository. Foundry runs the Kiota command line it pins and reimplements nothing. The « SDK » panel of the page of an API gives the command to copy and the Kiota packages to add, and says where the code comes from: the contract with its dated audit and divergences, Kiota with the date of its last proof on the reference contract, and how many examples of the API were verified on its mock. Foundry offers every language of Kiota, and says of each how far Kiota has brought it and whether Foundry proved its client by calling a mock with it.
 
 Contexts: Catalogue (the contract in force it serves, aimed at the mock), ClientGeneration (the language, the name of the client, the pinned generator, the footprint of the repository), entry points (the `foundry` command line, the HTTP API, the « SDK » panel). PRD: FR-401 (generation from the verified contract, one command), FR-405 (the lock and the reproducible generation), FR-404 (the proof of the generator), FR-408 (the texts of the contract escaped in the code generated), FR-102 (the dated audit and divergences), FR-410 (.NET first, Native AOT required for the .NET client, then Python and Java), FR-411 (the portal gives the generation command per language).
 
@@ -13,12 +13,14 @@ timeline
     … --contract acme-payments.yaml : the same client from a contract file or an https address, without a Foundry instance
     … --lang python : src/generated/acme_payments/ and its own kiota-lock.json
     … --lang java : src/main/java/generated/acmepayments/ and its own kiota-lock.json
+    … --lang typescript, go, php, ruby or dart : its own folder and its own kiota-lock.json
     foundry client generate acme-payments --lang csharp [--update] : the version and the filters of the lock, or the contract in force
   section CI of API Foundry
     Kiota proof : in each language, order-api-1.3, its 12 verified examples, the mock : one record per language on the branch memory
     Hostile proof : in each language, the hostile contract : nothing of the contract runs, nothing outside the folder
+    Kiota client : in each other language, the client compiles or loads : no record
   section Portal
-    SDK panel : one card per language, ready or not proved, the command, the packages, where the client comes from, the proof, the verified examples
+    SDK panel : one card per language, its logo, its maturity, proved or not, the command, the packages, where the client comes from, the proof, the verified examples
   section SDK repository
     Initialise : the owner team, the pinned Kiota in the image, the .NET model, its CI, its manifest : one pull request from foundry/init-sdk-dotnet
     Merged : the repository is the team's, autonomous on the contract it was initialised on
@@ -59,7 +61,8 @@ Context: ClientGeneration, entry point (the command line). Trigger: `foundry cli
 
 Rules:
 
-- **Three languages delivered: C#, Python and Java.** Any other is refused before anything is read: « language not available yet: go; delivered: csharp, python, java » (« langage pas encore disponible : go ; livrés : csharp, python, java »), exit code 64. What follows is said of the .NET client; [the Python one](#generate-the-python-client) and [the Java one](#generate-the-java-client) differ only where told. An SDK repository is given in .NET alone.
+- **Every language of Kiota: C#, Java, Python, TypeScript, Go, PHP, Ruby and Dart, in that order.** Any other is refused before anything is read: « language not available yet: cobol; delivered: csharp, java, python, typescript, go, php, ruby, dart » (« langage pas encore disponible : cobol ; livrés : … »), exit code 64. « HTTP », which Kiota also writes, is no client: it is not offered. What follows is said of the .NET client; [the Python one](#generate-the-python-client), [the Java one](#generate-the-java-client) and [the others](#generate-the-client-in-the-other-languages-of-kiota) differ only where told. An SDK repository is given in .NET alone.
+- **Only a language the instance offers.** Once the repository itself refuses nothing (a folder that holds another client, a lock to repair), the command asks the instance its languages, before the contract, and refuses another one, an update included: « php is not offered here. Languages offered: csharp, typescript » (« php n'est pas proposé ici. Langages proposés : csharp, typescript »), exit code 64, no contract read, nothing written; a client already there stays as it is. An instance that names none the command line knows refuses none. See [the languages an instance offers](#choose-the-languages-an-instance-offers).
 - **The name of the client.** Each run of letters and digits of the name of the API starts with a capital, the rest is dropped, « Api » before a leading digit: `acme-payments` gives the namespace `AcmePayments` and the class `AcmePaymentsClient`. A name without a letter or digit is refused (`ClientNameUnderivable`).
 - **The pinned Kiota, carried by the command line.** The version is the one of `.config/dotnet-tools.json`. The command holds Kiota as a library (`KiotaLibrary`): nothing to install, and a `kiota` of the PATH is not asked. It writes the same files, lock included, as the official binary of that version, which the server runs in a process of its own (`KiotaOnPath`), behind the same port (`IClientGeneratorGateway`), with the same settings (`ClientGeneratorSettings`) and the same checks around it (`KiotaClients`).
 - **The contract passed as a file.** Downloaded with the identity of the person, written beside the folders of the clients under a name that holds the client and the version (`src/Generated/AcmePayments-2.3.0.openapi.yaml`), removed after the run; Kiota writes the client and its lock in the repository, the lock naming the contract by `../AcmePayments-2.3.0.openapi.yaml`, the same on every machine, and the command line never changes the code produced nor the lock.
@@ -184,6 +187,32 @@ Rules:
 
 Observed: `foundry client generate acme-payments --ops refunds.create --lang java` writes one operation, `client.payments().byPaymentId("…").refunds().post(…)`, and a program that gives no address receives `rf_7Hk2Qa ACCEPTED` from the mock; with 2.4.0 in force and the code removed, the lock gives the same files back, byte for byte; `--update` moves the lock to 2.4.0 and leaves what is written beside the client.
 
+## Generate the client in the other languages of Kiota
+
+Context: ClientGeneration, Catalogue, entry point (the command line). Trigger: `foundry client generate <api> [--ops <operations>] [--update] --lang <typescript|go|php|ruby|dart>`.
+
+The same query, the same ports and the same rules as for .NET, Python and Java, the class `AcmePaymentsClient` included. What is of each language, for `acme-payments`:
+
+| | The folder and the lock | The namespace Kiota is given |
+| --- | --- | --- |
+| TypeScript | `src/api/generated/acmePayments/` | `src.api.generated.acmePayments` |
+| Go | `internal/generated/acmepayments/` | `<module of go.mod>/internal/generated/acmepayments` |
+| PHP | `generated/AcmePayments/` | `Generated\AcmePayments` |
+| Ruby | `lib/generated/acme_payments/` | `Generated.AcmePayments`, the module `Generated::AcmePayments` |
+| Dart | `lib/src/generated/acme_payments/` | `lib.src.generated.acme_payments` |
+
+Rules:
+
+- **Where a project of the language keeps its generated code.** Each command reads and writes the lock of its own language alone, and no two languages share a folder.
+- **A name the language takes.** A name that starts with a digit, or that is a word of the language or one Kiota keeps for its own code, is prefixed with `api`, whatever its case. PHP takes any word inside a namespace.
+- **In Go, the module of the project.** The code of a Go client imports its own packages by the path of the module, read in the `go.mod` of the folder the command runs in (`IGoModulesGateway`). Without one that names a module, the command is refused before Kiota runs, nothing written (`GoModuleMissing`): the client would not compile.
+- **In TypeScript, one option off.** `tsc --init` turns `exactOptionalPropertyTypes` on, with which the code Kiota writes does not compile: the command and the page say to put it to `false`.
+- **In PHP, Composer loads the folder.** The command says to put `"Generated\\": "generated/"` in `autoload.psr-4` of `composer.json`.
+- **The packages, as the language installs them.** `npm install`, `go get`, `composer require`, `gem install` or `dart pub add`, with the list of `kiota info` at the pinned version, whole, for the oldest version of the language these libraries accept.
+- **Compiled or loaded, not proved.** The CI job « Kiota client », one per language, has the command write the clients of order-api-1.3, of acme-payments and of the hostile contract in a project of the language, which has the packages the command gives: it compiles with them (TypeScript, Go) or loads every file of them (PHP, Ruby, Dart), nothing of the hostile contract run. No mock is called, so no proof is recorded: the « SDK » panel says « Pas encore éprouvé par Foundry ».
+
+Observed: in a module `github.com/acme/checkout`, `foundry client generate acme-payments --lang go` writes `internal/generated/acmepayments/`, whose code imports `github.com/acme/checkout/internal/generated/acmepayments/payments`; `go get` of the packages given, then `go vet ./...`, end well.
+
 ## Generate the client of the operations open to a partner company
 
 Context: Catalogue, ClientGeneration, entry points. Trigger: a person of a partner company runs `foundry client generate <api> [--ops <operations>] --lang <language>`, or opens « Vos outils » from the page of an API or of an operation of the « Portail partenaires ».
@@ -212,9 +241,29 @@ Rules:
 - **Regeneration.** The lock works as for anyone. The company reads one version alone: a lock on any other is refused as a version no longer served, whether it ever existed or not, and `--update` moves to the one it reads. An operation of the lock masked since is refused as one withdrawn.
 - **Sign-in.** `FOUNDRY_TOKEN` holds a token of the federated issuer of the company, for the audience of Foundry. The command line asks the internal portal first and, refused with 403 without a reason, the partner portal: the instance alone tells who the person is. A partner receives no personal token.
 - **Licence.** `info.license` of the contract is shown on « Vos outils », as a text; its address is kept only when it is `https` without a user. A licence that names something masked or internal is not shown.
-- **Proven languages alone.** « Vos outils » lists the languages of `ReadClientGenerator` whose command is offered; the others are left out, and no proof is told.
+- **The same languages.** « Vos outils » lists the languages of `ReadClientGenerator`, each with its logo, its maturity in Kiota and whether Foundry proved it; the proof itself, its date and its contract, is not told.
 
 Observed: Léa of Lumen Bank runs `foundry client generate acme-payments --ops refunds.create --lang csharp`; a program using that client, without an address, receives `201 rf_7Hk2Qa` from the mock `acme-payments--lumen-bank`.
+
+## Choose the languages an instance offers
+
+Context: ClientGeneration, entry point (the HTTP host). Trigger: the administrator sets `foundry.clients.languages` (`FOUNDRY_CLIENTS_LANGUAGES`, Helm value `clients.languages`) and starts the instance.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Reads | Setting | `foundry.clients.languages` | the languages as Kiota names them, separated by commas |
+| Outcome | Domain | `OfferedLanguages` | the languages offered, in their order, each once |
+| Read by | Query, commands | `ReadClientGenerator`, `GiveSdkRepository`, `InitialiseSdkRepository`, `ReadApiSdkRepositories`; `PlanApiClient` through the instance | what is shown, what is refused |
+
+Rules:
+
+- **For the whole instance.** One list, for every team and for the partner companies; every language of Kiota when it is not set.
+- **It replaces, it does not add.** The « SDK » tab and « Vos outils » show the languages of the list alone, in its order, the first one chosen.
+- **A list that cannot be used stops the start.** A language Foundry does not deliver, or a list that names none, is told with the possible languages.
+- **Without `csharp`, no new .NET SDK repository.** A repository is neither given nor initialised any more (`ClientLanguageNotOffered`, 409), and the tab shows no button; a repository initialised before goes on being regenerated, and one whose pipeline was revoked can be given again.
+- **Nobody else is stopped.** A command line older than this list generates as before; an instance older than it, with or without the route that tells its languages, refuses no language to a newer command line; and a command line that runs on a contract the person holds, without an instance, keeps every language.
+
+Observed: with `csharp, typescript`, the tab of acme-payments shows C# then TypeScript, and `foundry client generate acme-payments --lang php` writes nothing; with `csharp, cobol`, Foundry stops: « foundry.clients.languages: cobol is no language Foundry writes a client in. Possible languages: csharp, java, python, typescript, go, php, ruby, dart ».
 
 ## Prove the pinned Kiota on the reference contract
 
@@ -267,21 +316,23 @@ Context: entry point (the page of an API). Trigger: a person opens the tab « SD
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ReadClientGenerator` (`GET /api/portal/client-generator`) | the version pinned; for each language its packages, its `proof` (`provedAt`, `contract`, `examples`, `stale`) and its `commands` (`client`, `operations`) |
+| Trigger | Query | `ReadClientGenerator` (`GET /api/portal/client-generator`) | the version pinned; for each language its `maturity`, its packages, its `proof` (`provedAt`, `contract`, `examples`, `stale`) and its `commands` (`client`, `operations`) |
 | Reads | Query | `ReadApiPage`, `ReadCatalogue` | the version and the mock of the API; its dated audit, divergences and verified examples |
-| Outcome | Display | the « SDK » panel | one card per language (« ready » or « not proved »), then for the language chosen the command, the packages and in .NET a call of the client; « Where this client comes from », « Checked before release » |
+| Outcome | Display | the « SDK » panel | one card per language (its logo, « Expérimental » or « Préversion chez Kiota », « Éprouvé » or « Pas encore éprouvé par Foundry »), then for the language chosen the command, the packages and in .NET a call of the client; « Where this client comes from », « Checked before release » |
 
 Rules:
 
 - **No package of the API.** The command is `foundry client generate <api> --lang <language>`, copied as it is; never a `dotnet add package` of the API.
 - **The operations used.** Beside it, `foundry client generate <api> --ops <operation> --lang <language>`, with its own copy button and « Remplacez <operation> par les opérations que vous appelez »; the example is the operation of the API named by an `operationId` with the most reviewed examples, the first of the page on a tie; no such operation, no such command. « Opérations générées : celles que vous utilisez » is a row of « Where this client comes from ».
-- **Python and Java, once proved.** Without the proof of the version pinned in that language, the card says « non éprouvé », cannot be chosen and gives no command: Foundry does not answer one (`commands` null). The proof of another version is no proof. Each language stands on its own proof; .NET, delivered first, is ready without one.
+- **Offered, and said not proved.** Every language gives its command. Its card says « Pas encore éprouvé par Foundry » without the proof of the version pinned in that language, and « Checked before release » then tells to try one's calls on the mock: nothing on the page says that this client called it. The proof of another version is no proof. Each language stands on its own.
+- **How far Kiota has brought it.** « Expérimental chez Kiota », « Préversion chez Kiota », or nothing when stable: read in what `kiota info -l <language>` says at the pinned version, kept with the packages, never written by hand.
+- **Its logo is a decoration.** The name of the language is always beside it, and a screen reader passes over it; the source and the terms of each logo are in `webui/src/shared/LanguageLogo/LOGOS.md`.
 - **The command is Foundry's.** The query answers it with `{api}` and `{operation}` in the place of the names; the panel writes them as a shell reads them and adds nothing. The integration test takes it from the same query and runs it in a shell.
-- **The packages, as each project adds them.** The list to add in .NET, a `pip install` to copy in Python, the dependencies to declare in Maven or Gradle in Java, each at the version Kiota lists.
+- **The packages, as each project adds them.** The list to add in .NET, the dependencies to declare in Maven or Gradle in Java, the command to copy in the other languages, each at the version Kiota lists.
 - **Each zone on its own.** The generator and the page of the API are read apart: one failing leaves the other.
 - **Its tab.** The panel is the tab « SDK » of the page of an API, after « Exemples », as the mock-up places it.
 - **Where the code comes from.** The contract and its version in force, the dated summary of its audit and its contract / traffic divergences as the catalogue card writes them, never their detail; Kiota and its version pinned, « éprouvé le 2026-12-08 sur order-api-1.3 (12 exemples vérifiés) » in the language chosen, « · ancienne » beyond the staleness threshold of the portal (`foundry.catalogue.stale-after`, seven days by default), or « pas encore éprouvé » when the record proves another version or there is none.
-- **Verified examples.** « Vérifié » counts the verified examples of the API (reviewed, their last test in Microcks passed): « 7 exemples vérifiés rejoués contre le mock »; with none, « 0 exemple vérifié rejoué contre le mock » flagged « non vérifié », never hidden.
+- **Verified examples.** « Vérifié » counts the verified examples of the API (reviewed, their last test in Microcks passed): « 7 exemples de l'API vérifiés sur son mock »; with none, « 0 exemple de l'API vérifié sur son mock » flagged « non vérifié », never hidden.
 
 ## Give an SDK repository
 
@@ -422,10 +473,12 @@ Rules:
 | Generate without installing Kiota | #958 AC-01 (nothing to install), AC-02 (the files of the official binary), AC-03 (Native AOT, one documented exception) |
 | Generate the Python client | #579 AC-01 (only the operations asked, the lock), AC-02 (the mock answers without an address), AC-03 (`--update`, what is beside the client untouched), AC-04 (the lock gives the same code again), Q1 (the folder and the package), Q2 (the oldest Python supported), Q3 (one lock per language) |
 | Generate the Java client | #583 AC-01 (only the operations asked, the lock), AC-02 (the mock answers without an address), AC-03 (`--update`, what is beside the client untouched), AC-04 (the lock gives the same code again), Q1 (the folder and the package), Q2 (the oldest Java supported, Maven), Q3 (one lock per language) |
+| Generate the client in the other languages of Kiota | #1031 AC-02 (the command writes a client the project compiles or loads with the packages given) |
+| Choose the languages an instance offers | #1032 AC-01 (every language without a setting), AC-02 (the list replaces them, in its order), AC-03 (the command refuses another, nothing written), AC-04 (an unknown language stops the start), Q1 (the whole instance), Q2 (an empty list refused), Q3 (no new .NET SDK repository without `csharp`) |
 | Generate the client of the operations open to a partner company | #606 AC-01 (the open part alone, no internal name), AC-02 (masked refused as nonexistent), AC-03 (the mock of the company, `foundry.microcks.partners-url`), AC-04 (« Vos outils », the licence), Q1 (the token of the issuer), Q4 (no licence header in the code) |
 | Prove the pinned Kiota on the hostile contract | #573 AC-01 (the description stays a comment, Native AOT, nothing runs), AC-02 (the hostile value a string, the call answers, exit code 0), AC-04 (a case let through fails naming it), Q1 (a second category in the job « Kiota proof »), Q2 (the witness file), Q3 (`hostile/codegen/`); #580 AC-04 (Python: the description of a value of an enumeration let out fails naming it); #584 AC-04 (Java: the end of a documentation comment let out fails naming it) |
 | Prove the pinned Kiota on the reference contract | #566 AC-01 (12 verified examples answered on the mock), AC-02 (a changed answer fails naming the example; no record), Q1, Q3; #580 AC-01, #584 AC-01 (a verified example that fails: no record, the language not proved) |
-| Show the SDK panel | #565 AC-05; #567 AC-05 (the command of the operations used); #566 AC-01, AC-02 (the proof of the version pinned only), AC-03 (audit, divergences, proof, dated), AC-04, AC-05 (verified examples, « non vérifié »), Q2; #580 AC-01, #584 AC-01 (« non éprouvé », no command), AC-02 (« prêt », the packages, the command to copy), AC-03 (the command copied writes the code of refunds.create) |
+| Show the SDK panel | #565 AC-05; #567 AC-05 (the command of the operations used); #566 AC-01, AC-02 (the proof of the version pinned only), AC-03 (audit, divergences, proof, dated), AC-04, AC-05 (verified examples, « non vérifié »), Q2; #580 AC-01, #584 AC-01 (« non éprouvé », no command), AC-02 (« prêt », the packages, the command to copy), AC-03 (the command copied writes the code of refunds.create); #1031 AC-01 (the eight languages, in order), AC-03 (the maturity Kiota tells), AC-04 (not proved, said, the command given) |
 | Give an SDK repository | #789 AC-01 (recorded, « .NET · à initialiser » in the « SDK » tab, no repository created), AC-02 (a missing right named, nothing recorded), AC-03 (one repository serves one API and one language), AC-04 (not offered to a person who is not an administrator), Q1 (README, LICENSE and .gitignore alone, the names in excess listed); #795 AC-01 (a repository of Azure Repos recorded, « .NET · à initialiser »), AC-03 (the right to write code missing named, nothing recorded) |
 | Initialise an SDK repository | #790 AC-01 (one pull request, the code Kiota wrote, the files created once, the manifest, the link in the tab), AC-02 (the CI of the model: Native AOT, the tests on a Microcks started by Testcontainers), AC-03 (a second click opens none), AC-04 (autonomous once merged, on its contract), AC-05 (the owner team alone; 403 for anyone else), Q1 (Kiota in the image), Q2 (no Microcks of the instance, no token), Q3 (.NET and Kiota pinned at Foundry's versions), Q4 (`foundry/init-sdk-dotnet`); #791 AC-01 (a generated file changed, added or removed is named, `Custom/` proposed), AC-02 (the code of `Custom/` passes), AC-03 (the lock changed is named), Q1 (the contract of the repository, no call to Foundry); #795 AC-02 (the pull request with `azure-pipelines.yml`, its pipeline created and run on the branch before any merge) |
 | Regenerate an SDK repository of Azure DevOps | #904 AC-01 (one pull request, the generated code, the contract, the manifest, the version and its entry alone), AC-02 (a contract kept on Azure Repos, at the commit that declares the version), AC-03 (the nightly check catches a lost start up), AC-04 (the token of another repository refused), AC-05 (the organisation withdrawn, refused at the next call) |

@@ -389,6 +389,8 @@ public static class CatalogueModule
         // EP-002-S02: the context of an API for an agent, and the index of the catalogue that points to each one.
         services.TryAddSingleton<WriteApiContextUseCase>();
         services.TryAddSingleton<WriteChangesContextUseCase>();
+        services.TryAddSingleton<WriteGuidesContextUseCase>();
+        services.TryAddSingleton<WriteGuideContextUseCase>();
         services.TryAddSingleton<WriteCatalogueIndexUseCase>();
         services.TryAddSingleton<ReadProposedContractUseCase>();
         // EP-004-S02: the contract in force served to a typed client's generator, its only server the mock of the API as the
@@ -400,6 +402,8 @@ public static class CatalogueModule
         services.TryAddSingleton(provider => new ReadClientContractUseCase(
             provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IApiContractTextsGateway>(),
             provider.GetRequiredService<IMockServedContracts>(), MocksOf(configuration), provider.GetRequiredService<IUserAuthorization>()));
+        services.TryAddSingleton(provider => new DownloadContractUseCase(
+            provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IApiContractTextsGateway>(), provider.GetRequiredService<IUserAuthorization>()));
         // EP-006-S10: the contract open to a partner company, for the client its people generate, at the address they reach.
         var partnerMocks = PartnerMockSettings.AddressOf(configuration);
         services.TryAddSingleton<IPartnerClientContractSources, PartnerClientContractSources>();

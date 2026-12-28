@@ -36,6 +36,9 @@ internal sealed class HeldClientContract : IClientContractsGateway
     /// <summary>The name the contract gives its API, its title.</summary>
     public ApiName Name => new(contract.Name.Trim());
 
+    /// <summary>Every language: no instance is there to choose.</summary>
+    public Task<OfferedLanguages> OfferedAsync(CancellationToken cancellationToken) => Task.FromResult(OfferedLanguages.All);
+
     public Task<ServedClientContract?> ServedAsync(ApiName api, ApiVersion? version, CancellationToken cancellationToken) =>
         Task.FromResult<ServedClientContract?>(new ServedClientContract(
             new ApiIdentity(api, new ApiVersion(contract.Version)),

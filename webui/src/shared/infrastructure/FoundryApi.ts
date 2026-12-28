@@ -21,6 +21,7 @@ import type {
   Cancellation,
   Catalogue,
   ClientGenerator,
+  PartnerClientGenerator,
   PartnerMocks,
   SandboxRepository,
   SdkRepositories,
@@ -212,6 +213,8 @@ export interface FoundryApi {
   contractAudit(key: string): Promise<ContractAudit>;
   // Where the SARIF report of an audited contract is downloaded.
   sarifUrl(key: string): string;
+  // Where the contract in force of an API is downloaded, as Microcks imported it.
+  contractUrl(name: string): string;
   // The corrected contract as a pull request to preview, then that pull request opened onto the primary source of the
   // contract, holding the patch the preview showed (its digest).
   contractCorrection(key: string): Promise<CorrectionPreview>;
@@ -285,7 +288,7 @@ export interface FoundryApi {
   // Its breaking changes whose migration guide is published (FR-609, FR-607); PageNotFound in the same cases.
   partnerChanges(name: string): Promise<PartnerChanges>;
   // The generator of the typed clients and the languages a partner is offered (EP-006-S10).
-  partnerClientGenerator(): Promise<ClientGenerator>;
+  partnerClientGenerator(): Promise<PartnerClientGenerator>;
   // One operation of an API open to that company, its fields and verified examples; PageNotFound for an operation unknown or
   // of an API not open, exactly as for one that exists nowhere.
   partnerOperation(name: string, operation: string): Promise<PartnerOperation>;

@@ -1,0 +1,76 @@
+/* The responses of an operation: a line each, its status first; the ones with fields open on their table. */
+@scope (.answer-list) {
+  :scope {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: block;
+    padding: 0;
+    border: none;
+    border-top: 1px solid var(--line);
+  }
+  li:first-child {
+    border-top: none;
+  }
+  .heading {
+    display: flex;
+    align-items: baseline;
+    gap: 0.8em;
+    margin: 0;
+    padding: 0.7em 0;
+  }
+  summary {
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  /* The mark that turns once opened, on the right: drawn, so that no reader says it. */
+  summary::after {
+    content: '';
+    flex: none;
+    align-self: center;
+    width: 0.45em;
+    height: 0.45em;
+    margin-inline: auto 0.3em;
+    border: solid var(--muted);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(-45deg);
+  }
+  details[open] > summary::after {
+    transform: rotate(45deg);
+  }
+  .status {
+    flex: none;
+    min-width: 3.4em;
+    font-weight: 600;
+  }
+  .about {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .said,
+  .content {
+    display: block;
+  }
+  .content {
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  table {
+    width: 100%;
+    margin-bottom: 0.8em;
+    border-collapse: collapse;
+  }
+  /* The line of the next response already ends the table. */
+  tbody tr:last-child > * {
+    border-bottom: none;
+  }
+  tbody th {
+    font-weight: normal;
+    overflow-wrap: anywhere;
+  }
+}

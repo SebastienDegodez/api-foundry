@@ -44,6 +44,12 @@ public sealed record ApiOperationViewModel(
     /// importer reads no repository bound to a team.
     /// </summary>
     public string? Repository { get; init; }
+
+    /// <summary>
+    /// Whether its contract in force can be downloaded (P1.3): it is a REST API whose contract the last pass read in Microcks; never one
+    /// whose contract is only proposed.
+    /// </summary>
+    public bool Downloadable { get; init; }
 }
 
 /// <summary>An operation of the version in force: how the page names it (its <c>operationId</c>, else its key), its key and its group.</summary>
@@ -67,8 +73,20 @@ public sealed record OperationPageViewModel(string Operation, string Key, string
     /// <summary>The statuses of the responses the contract declares for it, as written (FR-503); none while the last pass kept none of them.</summary>
     public IReadOnlyList<string>? Responses { get; init; }
 
+    /// <summary>What each of these responses carries, in the order of the contract; none while the last pass kept nothing of it.</summary>
+    public IReadOnlyList<OperationAnswerViewModel>? Answers { get; init; }
+
     /// <summary>The accesses that open the operation, as the contract declares them (<c>http bearer</c>, FR-502); none while the last pass kept none of them.</summary>
     public IReadOnlyList<string>? Security { get; init; }
+
+    /// <summary>Whether the operation also opens without any of these accesses.</summary>
+    public bool SecurityOptional { get; init; }
+
+    /// <summary>Whether what the contract says of its fields is still to be read, by the next pass: it was kept before Foundry read it.</summary>
+    public bool AwaitsMeanings { get; init; }
+
+    /// <summary>The address of the operation in the console of Microcks (P1.4); none when Foundry knows no Microcks.</summary>
+    public string? MicrocksUrl { get; init; }
 
     /// <summary>Its examples delivered by a merged pull request: reviewed, then apart those the team's rule accepted (FR-104).</summary>
     public OperationExamplesViewModel Examples { get; init; } = OperationExamplesViewModel.None;

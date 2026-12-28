@@ -1,26 +1,20 @@
 // The « SDK » panel of an API (FR-401, FR-410, FR-411, EP-004-S02), as the mock-up draws it (docs/portal/maquettes/portal-sdk.png),
 // with the decision in force: no package of the API is published, Kiota generates the code in the person's repository. On
-// the left, one card per language: « prêt », its name is the button that chooses it, the chosen one outlined; « non éprouvé »,
-// it says so without any button nor command (EP-004-S20, EP-004-S22); under the cards, « Appeler acme-payments en C# »:
+// the left, one card per language: its logo, its name, which is the button that chooses it, how far Kiota has brought it and
+// whether Foundry proved it, the chosen one outlined; under the cards, « Appeler acme-payments en C# »:
 // the command to copy, beside it the one of the operations used with what to replace in it (EP-004-S04), each a group named
 // by what it is, the hint describing the second; the packages of Kiota to add, with the command that installs them when
 // there is one, then in .NET a call of the generated client aimed at the mock. On the right,
 // « D'où vient ce client » (the contract, its dated audit and divergences, Kiota and its last proof) and « Vérifié avant
-// publication » (how many verified examples were replayed against the mock, « non vérifié » when none). Above them, the SDK
+// publication » (how many examples of the API were verified on its mock, « non vérifié » when none). Above them, the SDK
 // repositories of the API (EP-007): to its owner team, « Initialiser le dépôt » with the logo of .NET; while the pull request
 // of the initialisation, or of a regeneration, is open, its link. The repository links its page on its forge, whatever its state; both links open
 // a new window, which their name says (RGAA 13.2). Every expression is a row of the ViewModel.
 import type { SdkViewModel } from '../useSdkViewModel/useSdkViewModel';
+import { LanguageLogo } from '../../../shared/LanguageLogo/LanguageLogo';
+import { LanguageMentions } from '../../../shared/LanguageMentions/LanguageMentions';
 import { SdkCallCard } from '../SdkCallCard/SdkCallCard';
 import './SdkView.css';
-
-// The logo of .NET on the button that initialises its repository: decorative, the button says what it does.
-const dotnetLogo = (
-  <svg className="logo" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
-    <rect width="24" height="24" rx="4" fill="#512BD4" />
-    <text x="12" y="15.5" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#FFFFFF" fontFamily="system-ui, sans-serif">.NET</text>
-  </svg>
-);
 
 export const SdkView = ({ viewModel: vm }: { viewModel: SdkViewModel }) => {
   const { label, lines } = vm;
@@ -35,14 +29,12 @@ export const SdkView = ({ viewModel: vm }: { viewModel: SdkViewModel }) => {
             <>
               <ul className="cards" aria-label={label('ui.sdk.languages')}>
                 {lines.cards.map(card => (
-                  <li key={card.language} className={card.ready ? 'card language ready' : 'card language'}>
-                    <p className="head">
-                      {card.ready ? (
-                        <button type="button" className="choose" aria-pressed={card.language === lines.chosen} onClick={() => vm.choose(card.language)}>{card.title}</button>
-                      ) : <strong>{card.title}</strong>}{' '}
-                      <span className="state">{card.state}</span>
-                    </p>
-                    <p className="line">{card.line}</p>
+                  <li key={card.language} className="card language">
+                    <LanguageLogo language={card.language} size={32} />
+                    <div>
+                      <button type="button" className="choose" aria-pressed={card.language === lines.chosen} onClick={() => vm.choose(card.language)}>{card.title}</button>
+                      <LanguageMentions mentions={card.mentions} />
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -69,7 +61,7 @@ export const SdkView = ({ viewModel: vm }: { viewModel: SdkViewModel }) => {
                     {line.initialise ? (
                       <button type="button" className="primary small initialise" disabled={vm.initialising}
                         onClick={() => vm.initialise(line.initialise!)}>
-                        {dotnetLogo}{label('ui.sdk.repository.initialise')}
+                        <LanguageLogo language={line.initialise} size={16} />{label('ui.sdk.repository.initialise')}
                       </button>
                     ) : null}
                   </li>

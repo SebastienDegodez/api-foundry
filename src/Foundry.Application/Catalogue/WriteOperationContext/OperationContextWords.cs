@@ -16,6 +16,7 @@ namespace Foundry.Application.Catalogue;
 internal static partial class OperationContextWords
 {
     private const long MinutesADay = 24 * 60;
+    private const string Inset = "  ";
 
     [GeneratedRegex(@"^(-?)(\d+)(?:\.(\d+))?$")]
     private static partial Regex Number { get; }
@@ -65,15 +66,59 @@ internal static partial class OperationContextWords
     /// <summary>
     /// A field as one row of the page: its name (and where it is sent, but in the body: a place Foundry has no word for, as
     /// the contract writes it), its type, its rules, and, once the operation was observed, the calls of recette traffic it
-    /// appears in (« Vu dans le trafic », EP-001-S11).
+    /// appears in (« Vu dans le trafic », EP-001-S11). What the contract says of it follows its rules, but « Abandonné », beside its name.
     /// </summary>
     public static IReadOnlyList<Phrase> Field(CatalogueField field, OperationTrafficViewModel? traffic)
     {
         var place = Phrase.LabelOr("ui.operations.place." + field.Place, field.Place);
-        var name = field.Place == "body" ? field.Name : Phrase.Joined(field.Name, Label("ui.operations.separator"), place);
-        Phrase[] row = [Line("ui.operations.field", name), Line("ui.operations.type", TypeText(field.Type)), Line("ui.operations.rule", RuleText(field))];
+        var name = Phrase.Separated(Label("ui.operations.separator"), [field.Name, .. field.Place == "body" ? (Phrase[])[] : [place], .. Deprecated(field)]);
+        Phrase[] row =
+        [
+            Line("ui.operations.field", name), Line("ui.operations.type", TypeText(field.Type)), Line("ui.operations.rule", RuleText(field)),
+            .. field.Meaning?.Description is { } description ? [Line("ui.operations.meaning.description", SetBack(description))] : (Phrase[])[],
+            .. ValuesText(field),
+        ];
         return traffic is { Observed: true } observed ? [.. row, Line("ui.operations.traffic.column", SeenText(field, observed))] : row;
     }
+
+    /// <summary>
+    /// A response as one block (« Réponse · 201 »): what the contract says of it, what it carries (« Liste, chaque élément : objet »,
+    /// « Aucun contenu »), then a line for each of its fields (« status · chaîne · requis · parmi pending, failed »).
+    /// </summary>
+    public static IReadOnlyList<Phrase> Answer(OperationAnswerViewModel answer) =>
+    [
+        Label("ui.operations.examples.response", answer.Status),
+        .. answer.Description is { } description ? [description] : (Phrase[])[],
+        ContentText(answer),
+        .. answer.Fields.SelectMany(AnsweredField),
+    ];
+
+    /// <summary>A field of a response on one line, then what the contract says of it, set back so that it is read as no other field.</summary>
+    private static Phrase[] AnsweredField(CatalogueField field) =>
+    [
+        Phrase.Separated(Label("ui.operations.separator"), [field.Name, .. Deprecated(field), TypeText(field.Type), RuleText(field), .. ValuesText(field)]),
+        .. field.Meaning?.Description is { } description ? [Inset + SetBack(description)] : (Phrase[])[],
+    ];
+
+    /// <summary>A text of the contract, its next lines set back so that none is read as another field or another rule.</summary>
+    private static string SetBack(string text) => text.ReplaceLineEndings("\n" + Inset);
+
+    private static Phrase[] Deprecated(CatalogueField field) => field.Meaning is { Deprecated: true } ? [Label("ui.operations.meaning.deprecated")] : [];
+
+    /// <summary>« Par défaut : EUR », « Exemple du contrat : USD »: the values the contract gives a field, never those of a reviewed example.</summary>
+    private static Phrase[] ValuesText(CatalogueField field) =>
+    [
+        .. field.Meaning?.Default is { } preset ? [Label("ui.operations.meaning.default", SetBack(preset))] : (Phrase[])[],
+        .. field.Meaning?.Example is { } example ? [Label("ui.operations.meaning.example", SetBack(example))] : (Phrase[])[],
+    ];
+
+    private static Phrase ContentText(OperationAnswerViewModel answer) => answer switch
+    {
+        { Readable: false } => Label("ui.operations.answers.unread"),
+        { Type: null } => Label("ui.operations.answers.empty"),
+        { Type.Kind: "array" } => Label("ui.operations.answers.list", KindText(new CatalogueFieldType(answer.Type.Items, null, null, null))),
+        _ => TypeText(answer.Type),
+    };
 
     /// <summary>
     /// The calls of the operation a field of its body appears in, out of all of them (« 1 102 sur 1 284 appels », « 0 sur
@@ -142,7 +187,7 @@ internal static partial class OperationContextWords
 
     private static Phrase Line(string label, Phrase text) => Label("operation.context.line", Label(label), text);
 
-    private static Phrase OwnerText(ApiOwner owner)
+    internal static Phrase OwnerText(ApiOwner owner)
     {
         if (owner.IsUnknown())
         {
@@ -213,6 +258,9 @@ internal static partial class OperationContextWords
         (null, { } upper) => [Label(key + ".atMost", Whole(upper))],
         _ => [],
     };
+
+    /// <summary>A count, grouped as the language groups it: « 40 000 ».</summary>
+    internal static Phrase Count(int count) => NumberText(Whole(count));
 
     /// <summary>A number of the contract as the person reads it (« 99 999 999 », « 0,01 »); written otherwise (« 1e3 »), as the contract writes it.</summary>
     private static Phrase NumberText(string written)

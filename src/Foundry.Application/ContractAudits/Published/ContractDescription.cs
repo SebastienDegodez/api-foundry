@@ -38,11 +38,31 @@ public sealed record DescribedOperation(string Key, string? Id, string? Group, I
     /// </summary>
     public IReadOnlyList<string> Security { get; init; } = [];
 
+    /// <summary>Whether the operation also opens without any of these accesses: its <c>security</c> lists one that asks for nothing.</summary>
+    public bool SecurityOptional { get; init; }
+
+    /// <summary>What each response it declares carries, in the order of the contract; the fields of each are among <see cref="ResponseFields"/>.</summary>
+    public IReadOnlyList<DescribedAnswer> Answers { get; init; } = [];
+
     /// <summary>
-    /// The fields of its responses, each at the place <c>response 200</c> of its status (FR-602); none when it declares none, or
-    /// when those of the whole contract are beyond the bound of a description.
+    /// The fields of its responses, each at the place <c>response 200</c> of its status (FR-602), one of the items of a response that
+    /// is an array named <c>[].id</c>; none for a response that declares none, or once those of the whole contract are beyond the
+    /// bound of a description.
     /// </summary>
     public IReadOnlyList<DescribedField> ResponseFields { get; init; } = [];
+}
+
+/// <summary>
+/// A response of an operation: its status as written (<c>201</c>, <c>4XX</c>, <c>default</c>) and the type of its content, that of
+/// its first media type; no type for a response declared without content.
+/// </summary>
+public sealed record DescribedAnswer(string Status, DescribedType? Type)
+{
+    /// <summary>What the contract says of the response, as written; none when it gives none.</summary>
+    public string? Description { get; init; }
+
+    /// <summary>Whether its content could be read: not when it is in another file, nested too deep, or beyond the bound of a description.</summary>
+    public bool Readable { get; init; } = true;
 }
 
 /// <summary>
@@ -50,7 +70,29 @@ public sealed record DescribedOperation(string Key, string? Id, string? Group, I
 /// for one of the items of an array), where it is sent (<c>path</c>, <c>query</c>, <c>header</c> or <c>body</c>), or the
 /// response that carries it (<c>response 200</c>), its type, whether it is required, and the rules the contract gives it.
 /// </summary>
-public sealed record DescribedField(string Name, string Place, DescribedType Type, bool Required, DescribedRules Rules);
+public sealed record DescribedField(string Name, string Place, DescribedType Type, bool Required, DescribedRules Rules)
+{
+    /// <summary>What else the contract says of it; none when it says nothing.</summary>
+    public DescribedMeaning? Meaning { get; init; }
+}
+
+/// <summary>
+/// What a contract says of a field to whoever fills or reads it, each as written and none when it says nothing: its description, its
+/// default value and its example, a list or an object as compact JSON, and whether it is deprecated.
+/// </summary>
+public sealed record DescribedMeaning
+{
+    /// <summary>The contract says nothing.</summary>
+    public static DescribedMeaning None { get; } = new();
+
+    public string? Description { get; init; }
+
+    public string? Default { get; init; }
+
+    public string? Example { get; init; }
+
+    public bool Deprecated { get; init; }
+}
 
 /// <summary>
 /// The type of a field as the contract declares it: its kind (<c>string</c>, <c>integer</c>, <c>number</c>, <c>boolean</c>,

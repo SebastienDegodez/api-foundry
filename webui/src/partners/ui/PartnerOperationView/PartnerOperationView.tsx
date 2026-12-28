@@ -1,9 +1,14 @@
 // The page of an operation at the « Portail partenaires » (FR-607, FR-104): « Retour à acme-payments », the operation, its
 // API with « version 2.3.0 » and « vérifiée le 2026-12-10 », its key, its group and what the contract says of it; the
-// fields of its request (« Champ », « Type », « Règle »); its verified examples, each « relu par l'équipe propriétaire le
+// fields of its request (« Champ », « Type », « Règle »), then of each of its responses; its verified examples, each « relu par l'équipe propriétaire le
 // 2027-01-05 »; « Markdown pour un agent », the same page in Markdown, shown once asked with the link to download it.
 // « Page introuvable » for an operation unknown or of an API not open, without its name. Every expression is a field of
 // the ViewModel.
+import { Fragment } from 'react';
+import { AccessLine } from '../../../shared/AccessLine/AccessLine';
+import { AnswerList } from '../../../shared/AnswerList/AnswerList';
+import { FieldMeaning } from '../../../shared/FieldMeaning/FieldMeaning';
+import { FieldName } from '../../../shared/FieldName/FieldName';
 import type { PartnerOperationViewModel } from '../usePartnerOperationViewModel/usePartnerOperationViewModel';
 import '../PartnerPortalView/PartnerPortalView.css';
 
@@ -29,6 +34,7 @@ export const PartnerOperationView = ({ viewModel: vm }: PartnerOperationViewProp
             {vm.page.group ? <span className="group">{vm.page.group}</span> : null}
           </p>
           {vm.page.description ? <p className="description">{vm.page.description}</p> : null}
+          {vm.page.access ? <AccessLine label={vm.label} access={vm.page.access} /> : null}
           <p><a href={vm.tools}>{vm.label('ui.partnerPortal.tools')}</a></p>
           <h3 id="partner-fields-title">{vm.label('ui.partnerPortal.fields')}</h3>
           {vm.page.fields.length === 0 ? <p className="empty">{vm.label('ui.operations.noField')}</p> : (
@@ -42,18 +48,27 @@ export const PartnerOperationView = ({ viewModel: vm }: PartnerOperationViewProp
               </thead>
               <tbody>
                 {vm.page.fields.map(row => (
-                  <tr key={row.key}>
-                    <th scope="row">
-                      <code>{row.name}</code>
-                      {row.place ? <span className="place">{row.place}</span> : null}
-                    </th>
-                    <td>{row.type}</td>
-                    <td>{row.rule}</td>
-                  </tr>
+                  <Fragment key={row.key}>
+                    <tr>
+                      <th scope="row">
+                        <FieldName name={row.name} deprecated={row.meaning.deprecated} />
+                        {row.place ? <span className="place">{row.place}</span> : null}
+                      </th>
+                      <td>{row.type}</td>
+                      <td>{row.rule}</td>
+                    </tr>
+                    <FieldMeaning label={vm.label} meaning={row.meaning} columns={3} />
+                  </Fragment>
                 ))}
               </tbody>
             </table>
           )}
+          {vm.page.answers ? (
+            <>
+              <h3 id="partner-answers-title">{vm.label('ui.operations.answers')}</h3>
+              <AnswerList label={vm.label} labelledBy="partner-answers-title" operation={vm.page.key} answers={vm.page.answers} />
+            </>
+          ) : null}
           <h3 id="partner-examples-title">{vm.label('ui.partnerPortal.examples')}</h3>
           {vm.page.examples.length === 0 ? <p className="empty">{vm.label('ui.partnerPortal.examples.none')}</p> : (
             <ul className="examples" aria-labelledby="partner-examples-title">

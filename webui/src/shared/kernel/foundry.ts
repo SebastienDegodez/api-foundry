@@ -722,7 +722,7 @@ export type ApiScore = { api: string; agents: AudienceStatus; humans: AudienceSt
 export type GuideOutline = { name: string; title: string; changedAt: string | null };
 export type GuidesLeftOut = { tooLong: string[]; tooMany: number; most: number; longestKilobytes: number };
 export type ApiGuides = { owner: CatalogueOwner; guides: GuideOutline[]; leftOut: GuidesLeftOut | null };
-// GET /api/portal/apis/{name}/guides/{guide}: one of them, by its file, its Markdown as written.
+// GET /api/portal/apis/{name}/guides/{guide}/text: one of them, by its file, its Markdown as written.
 export type ApiGuide = GuideOutline & { owner: CatalogueOwner; text: string };
 // GET /api/portal/apis/{name}/contribution: what Foundry and Microcks add to the API, apart from the points of its contract;
 // the points of each need for its owner team only (null for anyone else), and when its traffic was last compared with its
@@ -765,7 +765,12 @@ export type FieldRules = {
   maxItems: number | null;
 };
 export type FieldType = { kind: string | null; items: string | null; format: string | null; unit: string | null };
-export type OperationField = { name: string; place: string; type: FieldType; required: boolean; rules: FieldRules };
+export type OperationField = { name: string; place: string; type: FieldType; required: boolean; rules: FieldRules; meaning?: FieldMeaning };
+// What the contract says of a field beside them, each as written and left out when it says nothing.
+export type FieldMeaning = { description?: string; default?: string; example?: string; deprecated?: boolean };
+// What a response of an operation carries: its status as the contract writes it, what the contract says of it, whether Foundry
+// could read it, the type of its content, null for a response without content, and its fields, those of one item for a list.
+export type OperationAnswer = { status: string; readable: boolean; type: FieldType | null; fields: OperationField[]; description: string | null };
 // An example of an operation a merged pull request delivered (EP-001-S07, FR-104, NFR-02): its name, nominal or error with
 // the status of its response when known, its technique and the kinds of origin of its values (never a value), who
 // reviewed it and when (null for the team's rule, the date null for an older line of the journal), and when it merged.
@@ -786,6 +791,8 @@ export type OperationExample = {
   // Its request and its response as Microcks imported them from the example delivered, bodies as text (EP-001-S22); none
   // for one of the team's rule, or whose request the last pass did not keep.
   exchange?: ExampleExchange | null;
+  // Its address in the console of Microcks (P1.4), when the last pass read it there.
+  microcksUrl?: string;
 };
 export type ExampleExchange = { request: string; status: string | null; response: string | null };
 // Those a person reviewed, then apart those the team's rule accepted; never one whose pull request did not merge. Whether
@@ -827,7 +834,17 @@ export type OperationPage = {
   // What the contract says of the operation, as written; none when it says nothing (EP-001-S18, FR-103).
   description?: string | null;
   fields: OperationField[];
+  // The accesses that open it (« http bearer »), any of them, and whether it also opens without any; null before the pass that reads them.
+  security?: string[] | null;
+  securityOptional?: boolean;
+  // What the contract says of its fields waits for the next pass.
+  awaitsMeanings?: boolean;
+  // The statuses of the responses the contract declares, then what each carries; null before the pass that reads it.
+  responses?: string[] | null;
+  answers?: OperationAnswer[] | null;
   examples?: OperationExamples | null;
+  // The address of the operation in the console of Microcks (P1.4); none when Foundry knows no Microcks.
+  microcksUrl?: string;
   traffic?: OperationTraffic | null;
   trial?: OperationTrial | null;
   // The fields the version in force added to its request, with that version (EP-001-S23, FR-301); none when it added
@@ -865,9 +882,16 @@ export type SdkRepositories = { repositories: SdkRepository[] };
 // The commands that generate the client in a language, of the whole API and of the operations called alone: {api} and
 // {operation} stand for words the page writes as a shell reads them (EP-004-S20, EP-004-S22).
 export type ClientCommands = { client: string; operations: string };
-// A language of the client: its own proof, and no command while Foundry does not offer it, its Kiota not proved in it.
-export type ClientLanguage = { language: string; packages: ClientPackage[]; proof?: GeneratorProof | null; commands?: ClientCommands | null };
+// How far Kiota says it has brought a language.
+export type ClientMaturity = 'experimental' | 'preview' | 'stable';
+// A language a client is generated in, whether Foundry proved it or not: its packages and its commands.
+export type OfferedLanguage = { language: string; maturity: ClientMaturity; packages: ClientPackage[]; commands: ClientCommands };
+// The same with its own proof, none before the first one.
+export type ClientLanguage = OfferedLanguage & { proof?: GeneratorProof | null };
 export type ClientGenerator = { generator: string; version: string; languages: ClientLanguage[] };
+// GET /api/partner/client-generator (EP-006-S10): the same for a partner, told whether each language is proved, never the proof.
+export type PartnerClientLanguage = OfferedLanguage & { proved: boolean };
+export type PartnerClientGenerator = { generator: string; version: string; languages: PartnerClientLanguage[] };
 export type ApiPage = {
   name: string;
   version: string;
@@ -886,6 +910,8 @@ export type ApiPage = {
   examples?: ApiOperationExamples[];
   // The bound repository that carries its contract (EP-001-S23); none when Foundry knows none.
   repository?: string | null;
+  // Whether its contract in force can be downloaded: never one only proposed.
+  downloadable?: boolean;
   // When Microcks imported it; with its name, its protocol and its version, all that is read of an API no team owns (A4.2).
   importedAt?: string | null;
 };
@@ -1405,6 +1431,11 @@ export type PartnerOperation = {
   group: string | null;
   description: string | null;
   fields: OperationField[];
+  // The accesses that open it, null before the pass that reads them or when one would name what is masked, and whether it also opens without any.
+  security?: string[] | null;
+  securityOptional?: boolean;
+  // What each response carries, without what the owner team masks; null before the pass that reads it.
+  answers?: OperationAnswer[] | null;
   examples: PartnerExample[];
 };
 

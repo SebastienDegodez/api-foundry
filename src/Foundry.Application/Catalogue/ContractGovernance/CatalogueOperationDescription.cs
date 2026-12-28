@@ -32,8 +32,8 @@ public sealed record CatalogueOperationDescription(IReadOnlyList<CatalogueOperat
     public bool? ChangesTold { get; init; }
 
     /// <summary>
-    /// The fields of the responses of these operations (FR-602), kept apart so that the owner team can mask one from the
-    /// partners: no page shows them, and no reader of the operations is given them (<see cref="IKeptApiOperationsGateway.AnswersOfAsync"/>).
+    /// The responses of these operations, kept apart from them: the page of one operation reads them, and the masks of the owner
+    /// team (FR-602), never a list of operations (<see cref="IKeptApiOperationsGateway.AnswersOfAsync"/>).
     /// </summary>
     [JsonIgnore]
     public IReadOnlyList<CatalogueAnswer> Answers { get; init; } = [];
@@ -64,10 +64,26 @@ public sealed record CatalogueLicense(string Name, string? Url)
 }
 
 /// <summary>
-/// The names of the fields of the response of this status of an operation, named by its verb and path (FR-602): all a mask
-/// needs of them, neither their type nor their rules.
+/// The response of this status of an operation, named by its verb and path, with the names of its fields: all a mask needs of them
+/// (FR-602).
 /// </summary>
-public sealed record CatalogueAnswer(string Operation, string Status, IReadOnlyList<string> Fields);
+public sealed record CatalogueAnswer(string Operation, string Status, IReadOnlyList<string> Fields)
+{
+    /// <summary>What it carries, for the page of the operation; none when the document was kept before it was.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CatalogueAnswerBody? Body { get; init; }
+}
+
+/// <summary>
+/// What a response carries: whether Foundry could read it in the contract, the type of its content, none for a response declared
+/// without content, and its fields with their type and rules, those of an item when it is a list (<c>[].id</c>).
+/// </summary>
+public sealed record CatalogueAnswerBody(bool Readable, CatalogueFieldType? Type, IReadOnlyList<CatalogueField> Fields)
+{
+    /// <summary>What the contract says of the response, as written; none when it gives none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Description { get; init; }
+}
 
 /// <summary>
 /// An operation of a contract: its verb and path (<c>POST /refunds</c>), its <c>operationId</c> and its group, its first
@@ -96,6 +112,14 @@ public sealed record CatalogueOperation(string Key, string? Id, string? Group, I
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<string>? Security { get; init; }
 
+    /// <summary>Whether the operation also opens without any of these accesses; not said by a document kept before it was.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SecurityOptional { get; init; }
+
+    /// <summary>Whether the last pass read what the contract says of each field (<see cref="CatalogueField.Meaning"/>); not said by a document kept before it was.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool MeaningsRead { get; init; }
+
     /// <summary>
     /// The parameters of its path and of its query whose type the contract combines from several schemas or types, which the client Kiota
     /// generates may type otherwise; none when there is none, or when the document was kept before it was said. Never part of
@@ -121,11 +145,49 @@ public sealed record CatalogueOperation(string Key, string? Id, string? Group, I
 }
 
 /// <summary>
-/// A field of the request of an operation: its name (<c>billing.city</c> for a property of a property, <c>lines[].sku</c>
-/// for one of the items of an array), where it is sent (<c>path</c>, <c>query</c>, <c>header</c> or <c>body</c>), its type,
-/// whether it is required, and the rules the contract gives it.
+/// A field of an operation: its name (<c>billing.city</c> for a property of a property, <c>lines[].sku</c>
+/// for one of the items of an array), where it is sent (<c>path</c>, <c>query</c>, <c>header</c> <c>body</c>, or
+/// <c>response 201</c> for one of a response), its type, whether it is required, and the rules the contract gives it.
 /// </summary>
-public sealed record CatalogueField(string Name, string Place, CatalogueFieldType Type, bool Required, CatalogueFieldRules Rules);
+public sealed record CatalogueField(string Name, string Place, CatalogueFieldType Type, bool Required, CatalogueFieldRules Rules)
+{
+    /// <summary>What else the contract says of the field; none when it says nothing, or when the document was kept before it was read.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CatalogueFieldMeaning? Meaning { get; init; }
+}
+
+/// <summary>
+/// What the contract says of a field to whoever fills or reads it (P1.3), each as written and none when it says nothing: its
+/// description, its default value and its example, which is no example a person reviewed, and whether it is deprecated.
+/// </summary>
+public sealed record CatalogueFieldMeaning
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Description { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Default { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Example { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Deprecated { get; init; }
+
+    /// <summary>Its texts, those that may name what may not be read.</summary>
+    internal IEnumerable<string?> Texts() => [Description, Default, Example];
+
+    /// <summary>The same without its default value nor its example.</summary>
+    internal CatalogueFieldMeaning WithoutValues() => this with { Default = null, Example = null };
+
+    /// <summary>The same without the texts <paramref name="hidden"/> tells; none once nothing is left to say.</summary>
+    internal CatalogueFieldMeaning? Without(Predicate<string> hidden)
+    {
+        string? Left(string? text) => text is not null && hidden(text) ? null : text;
+        var left = this with { Description = Left(Description), Default = Left(Default), Example = Left(Example) };
+        return left.Deprecated || left.Texts().Any(text => text is not null) ? left : null;
+    }
+}
 
 /// <summary>
 /// The type of a field as the contract declares it: its kind (<c>string</c>, <c>integer</c>, <c>number</c>, <c>boolean</c>,

@@ -107,12 +107,12 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
 
     // Q1: a language not delivered yet is refused, in the person's language, before anything is asked.
     [Theory]
-    [InlineData("en_US.UTF-8", "language not available yet: go; delivered: csharp, python, java")]
-    [InlineData("fr_FR.UTF-8", "langage pas encore disponible : go ; livrés : csharp, python, java")]
+    [InlineData("en_US.UTF-8", "language not available yet: cobol; delivered: csharp, java, python, typescript, go, php, ruby, dart")]
+    [InlineData("fr_FR.UTF-8", "langage pas encore disponible : cobol ; livrés : csharp, java, python, typescript, go, php, ruby, dart")]
     public async Task A_language_not_delivered_yet_is_refused(string locale, string message)
     {
         var run = await CliRun.In(repository.FullName, new Dictionary<string, string> { ["LANG"] = locale, ["PATH"] = MachinePath() },
-            "client", "generate", "acme-payments", "--lang", "go");
+            "client", "generate", "acme-payments", "--lang", "cobol");
 
         Assert.True(run.ExitCode == 64, run.Described);
         Assert.Equal(message + "\n", run.Errors);
@@ -130,11 +130,16 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
         Assert.StartsWith(reason + "\nUsage: foundry client generate ", run.Errors, StringComparison.Ordinal);
     }
 
-    // AC-05, FR-411: the packages the « SDK » tab lists, and those the command line gives in Python and in Java, are those the pinned Kiota itself lists, run without any contract.
+    // AC-05, FR-411: the packages the « SDK » tab lists, and those the command line gives, are those the pinned Kiota itself lists, run without any contract, and so is its maturity.
     [Theory]
     [InlineData("csharp")]
     [InlineData("python")]
     [InlineData("java")]
+    [InlineData("typescript")]
+    [InlineData("go")]
+    [InlineData("php")]
+    [InlineData("ruby")]
+    [InlineData("dart")]
     public async Task The_packages_listed_are_those_the_pinned_Kiota_lists_without_any_contract(string language)
     {
         var token = TestContext.Current.CancellationToken;
@@ -145,6 +150,7 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
         var expected = listed.RootElement.GetProperty("dependencies").EnumerateArray()
             .Select(dependency => (dependency.GetProperty("name").GetString(), dependency.GetProperty("version").GetString()));
         Assert.Equal(expected, new PinnedKiota().PackagesOf(ClientLanguage.Of(language)).Select(package => ((string?)package.Name, (string?)package.Version)));
+        Assert.Equal(listed.RootElement.GetProperty("maturityLevel").GetString(), new PinnedKiota().MaturityOf(ClientLanguage.Of(language)).ToString());
     }
 
     private async Task<ClientHost> StartedAsync(CancellationToken token)

@@ -41,6 +41,11 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
             errors.Write(messages.Text("ClientLanguageNotAvailable", language.Language, string.Join(", ", language.Delivered.Select(delivered => delivered.Value))) + "\n");
             return ExitCode.Usage;
         }
+        if (refusal is ClientLanguageNotOfferedException elsewhere)
+        {
+            errors.Write(messages.Text(ClientLanguageNotOfferedException.Reason, elsewhere.Language.Value, elsewhere.Offered) + "\n");
+            return ExitCode.Usage;
+        }
         if (refusal is DeliveryBlockedException)
         {
             errors.Write(messages.Text("DeliveryBlocked") + "\n");
@@ -70,6 +75,7 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
         ImportedApiNotFoundException notFound => messages.Text("ImportedApiNotFound", notFound.Api.DisplayName()),
         ClientGeneratorMissingException { Installed: null } missing => messages.Text("ClientGeneratorMissing", missing.Expected.Value),
         ClientGeneratorMissingException other => messages.Text("ClientGeneratorOtherVersion", other.Expected.Value, other.Installed!.Value),
+        GoModuleMissingException => messages.Text(GoModuleMissingException.Reason),
         ClientGenerationFailedException { ExitCode: 0 } empty => messages.Text("ClientGenerationEmpty", empty.Output.Trim()),
         ClientGenerationFailedException failed => messages.Text("ClientGenerationFailed", failed.ExitCode, failed.Output.Trim()),
         ClientNameUnderivableException underivable => messages.Text("ClientNameUnderivable", underivable.Api.Value),

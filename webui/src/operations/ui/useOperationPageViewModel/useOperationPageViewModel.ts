@@ -9,6 +9,8 @@
 // shell. An answer is dropped when it is no longer the one asked for (another API or operation, a new gateway, or the end
 // of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { accessText } from '../../../shared/kernel/accesses';
+import { answersView, type AnswersView } from '../../../shared/kernel/answers';
 import type { ApiPage, OperationTrial } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, techniqueLabel, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { OperationsGateway } from '../../application/OperationsGateway';
@@ -55,7 +57,15 @@ export type OperationView = {
   group: string | null;
   // What the contract says of the operation, as written and never interpreted; none when it says nothing (EP-001-S18).
   description: string | null;
+  // The authentication it asks for, in words; none when Foundry never knows it.
+  access: string | null;
+  // The mock answers without the access the operation asks for: the page says so beside its address.
+  mockSkipsAccess: boolean;
   rows: FieldRow[];
+  // What the contract says of its fields waits for the next pass.
+  awaitsMeanings: boolean;
+  // Its responses with their fields; none while Foundry knows none of them.
+  answers: AnswersView | null;
   // Its contract / traffic divergences, dated, on the card of its fields (EP-001-S23); never a verdict.
   divergences: string;
   examples: ExampleLines;
@@ -88,6 +98,8 @@ export type OperationPageViewModel = {
   // The facts of the card of the API (EP-001-S23): owner, contract, traffic, audit and last pass.
   cardFacts: CardFact[];
   mockUrl: string | null;
+  // Where its contract in force is downloaded; none when there is none to give.
+  contract: string | null;
   copied: boolean;
   // Once the context of the operation chosen is in the clipboard (EP-002-S01).
   contextCopied: boolean;
@@ -108,6 +120,8 @@ export type OperationPageViewModel = {
   copyContext: () => void;
   // The tabs of the reviewed examples of the operation chosen, the example shown, and the way to show another or all (EP-001-S22).
   exampleTabs: ExampleTabsView | null;
+  // « Ouvrir dans Microcks »: the example shown there, else the operation; none without Microcks.
+  microcksUrl: string | null;
   showExample: (example: string) => void;
   showAllExamples: () => void;
   // Opens and closes the panel « Essayer » of the operation chosen (EP-001-S08).
@@ -131,6 +145,12 @@ function exampleTabs(reviewed: ExampleLine[], shownKey: string | null, all: bool
   }
   const tabs = all ? reviewed : reviewed.slice(0, EXAMPLE_TABS);
   return { tabs, more: reviewed.length - tabs.length, shown: tabs.find(line => line.key === shownKey) ?? tabs[0] ?? null };
+}
+
+// Where Microcks shows what the page shows: the example of the tab chosen, else the operation.
+function microcksAddress(operation: ApiPage['operation'], tabs: ExampleTabsView | null): string | null {
+  const example = operation?.examples?.reviewed.find(reviewed => reviewed.example === tabs?.shown?.key);
+  return example?.microcksUrl ?? operation?.microcksUrl ?? null;
 }
 
 // The tabs app/ gives a content for, beside those every page has.
@@ -175,6 +195,9 @@ function operationView(label: Label, technique: Technique, page: ApiPage, operat
   return {
     name: operation.operation, key: operation.key, ...verbAndPath(operation.key), group: operation.group, description: operation.description || null,
     rows: fieldRows(label, operation.fields, operation.traffic, operation.added),
+    awaitsMeanings: operation.awaitsMeanings ?? false,
+    access: accessText(label, operation), mockSkipsAccess: !!operation.security?.length,
+    answers: answersView(label, operation),
     divergences: operationDivergencesText(label, page, operation),
     examples: exampleLines(label, technique, operation.examples),
     traffic: operationTrafficText(label, operation.traffic),
@@ -229,6 +252,7 @@ export function useOperationPageViewModel({
   const operation = shown?.operation && shown.operation.operation === chosen && !notFound ? shown.operation : null;
   const technique: Technique = code => techniqueLabel(labels, code);
   const view = shown && operation && operationView(label, technique, shown, operation);
+  const reviewed = view && exampleTabs(view.examples.reviewed, shownExample, allExamples);
   return {
     ...(shown ? pageFacts(label, technique, shown) : UNREAD),
     label,
@@ -240,6 +264,7 @@ export function useOperationPageViewModel({
     contextCopied,
     trial: operation?.trial ?? null,
     trialOpen: trialOpen && Boolean(operation?.trial),
+    contract: shown?.downloadable ? api.contractUrl(name) : null,
     chosen,
     operation: view,
     notFound: notFound && refusalText(labels, notFound),
@@ -262,7 +287,8 @@ export function useOperationPageViewModel({
           .then(() => thisReading === reading.current && setContextCopied(true), error => onRefusal(refusalOf(error)));
       }
     },
-    exampleTabs: view && exampleTabs(view.examples.reviewed, shownExample, allExamples),
+    exampleTabs: reviewed,
+    microcksUrl: microcksAddress(operation, reviewed),
     showExample: setShownExample,
     showAllExamples: () => setAllExamples(true),
     openTrial: () => setTrialOpen(true),

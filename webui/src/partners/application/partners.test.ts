@@ -214,9 +214,11 @@ describe('the open part of an API at the « Portail partenaires »', () => {
         api: { name: 'acme-payments', version: 'version 2.3.0', verified: 'vérifiée le 2027-01-06' },
         key: 'POST /refunds', group: 'remboursements', description: 'Rembourse un paiement.',
         fields: [
-          { key: 'query dryRun', name: 'dryRun', place: 'requête', type: 'chaîne', rule: 'facultatif · valeurs : oui, non' },
-          { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis' }
+          { key: 'query dryRun', name: 'dryRun', place: 'requête', type: 'chaîne', rule: 'facultatif · valeurs : oui, non', meaning: { deprecated: null, description: null, values: [] } },
+          { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis', meaning: { deprecated: null, description: null, values: [] } }
         ],
+        access: null,
+        answers: null,
         examples: [
           { name: 'remboursement-partiel-25-eur', trace: 'nominal · technique : valeurs limites · relu par l\'équipe propriétaire le 2027-01-05' },
           { name: 'devise-inconnue', trace: 'erreur 422 · technique : declared-error · relu par l\'équipe propriétaire' },

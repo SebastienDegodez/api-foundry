@@ -35,6 +35,11 @@ public sealed class KiotaLibraryTests : IDisposable
     [InlineData("csharp", "hostile/codegen/hostile-api.yaml")]
     [InlineData("python", "hostile/codegen/hostile-api.yaml")]
     [InlineData("java", "hostile/codegen/hostile-api.yaml")]
+    [InlineData("typescript", "hostile/codegen/hostile-api.yaml")]
+    [InlineData("go", "hostile/codegen/hostile-api.yaml")]
+    [InlineData("php", "hostile/codegen/hostile-api.yaml")]
+    [InlineData("ruby", "hostile/codegen/hostile-api.yaml")]
+    [InlineData("dart", "hostile/codegen/hostile-api.yaml")]
     public async Task The_library_writes_the_files_of_the_official_binary(string language, string contract, params string[] operations)
     {
         var name = ClientName.Of(new ApiName("acme-payments"), ClientLanguage.Of(language));

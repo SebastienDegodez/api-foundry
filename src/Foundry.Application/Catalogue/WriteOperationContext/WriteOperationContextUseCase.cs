@@ -8,7 +8,7 @@ namespace Foundry.Application.Catalogue;
 /// written in Markdown for an agent, in the order of the page and with its words (<see cref="IOperationContextWording"/>):
 /// the card of the API, the date of its last verification (« ancienne » once stale), the address of its mock, the operation,
 /// the operations observed in the traffic counted, the fields of its request with their type and rules and, once the
-/// operation was observed, the calls of recette traffic each appears in (EP-001-S11), then its examples reviewed and delivered, each with its
+/// operation was observed, the calls of recette traffic each appears in (EP-001-S11), the content of each of its responses, then its examples reviewed and delivered, each with its
 /// request and its response when an agent may read their values and while the whole stays under the length an agent reads
 /// (<see cref="AgentAnswerCap"/>), and, apart, those the team's rule accepted. It writes what the page holds and nothing else:
 /// no other operation of the API, nothing read elsewhere. Each text that comes from the contract is in a block announced as such, which no text of the contract can
@@ -46,6 +46,11 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
         context.Heading(2, say(Phrase.Label("ui.operations.mock")));
         IReadOnlyList<IReadOnlyList<string>> mock = page.MockAddress is { } address ? [[address]] : [];
         context.Contracts(mock, say(Phrase.Label("ui.operations.noMock")));
+        if (page.MockAddress is not null && page.Operation is { Security.Count: > 0 })
+        {
+            context.Paragraph(say(Phrase.Label("ui.operations.access.mock")));
+        }
+
         if (page.Operation is { } operation)
         {
             WriteOperation(context, say, operation, exchanges);
@@ -76,13 +81,32 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
             context.Contract([description]);
         }
 
+        if (operation.Security is not null || operation.Responses is not null)
+        {
+            AccessesMarkdown.Write(context, say, operation.Security, operation.SecurityOptional);
+        }
+
         context.Heading(2, say(Phrase.Label("operation.context.fields")));
         if (operation.Traffic is { } traffic)
         {
             context.Paragraph(say(OperationContextWords.OperationTraffic(traffic)));
         }
 
+        if (operation.AwaitsMeanings)
+        {
+            context.Paragraph(say(Phrase.Label("ui.operations.meaning.unknown")));
+        }
+
         context.Contracts([.. operation.Fields.Select(field => SaidLines(say, OperationContextWords.Field(field, operation.Traffic)))], say(Phrase.Label("ui.operations.noField")));
+        if (operation.Answers is { } answers)
+        {
+            AnswersMarkdown.Write(context, say, answers);
+        }
+        else if (operation.Responses is not null)
+        {
+            AnswersMarkdown.WriteUnknown(context, say);
+        }
+
         context.Heading(2, say(Phrase.Label("ui.operations.examples")));
         WriteReviewed(context, say, operation.Examples.Reviewed, exchanges);
         if (operation.Examples.Automatic.Count > 0)
