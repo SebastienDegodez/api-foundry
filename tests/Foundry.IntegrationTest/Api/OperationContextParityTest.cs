@@ -51,6 +51,16 @@ public sealed class OperationContextParityTest
         {
             Description = "Rembourse tout ou partie d'un paiement.",
             Responses = ["201", "422"],
+            Answers =
+            [
+                new("201", true, new("object", null, null, null),
+                [
+                    new("refundId", "response 201", new("string", null, null, null), true, NoRule),
+                    new("status", "response 201", new("string", null, null, null), true, NoRule with { Values = ["pending", "succeeded", "failed"] }),
+                    new("createdAt", "response 201", new("string", null, "date-time", null), false, NoRule),
+                ]) { Description = "Le remboursement créé" },
+                new("422", true, new("array", "object", null, null), [new("code", "response 422", new("string", null, null, null), true, NoRule)]),
+            ],
             Security = ["http bearer"],
             Examples = new OperationExamplesViewModel(
                 [

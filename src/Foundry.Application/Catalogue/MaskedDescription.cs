@@ -6,8 +6,7 @@ namespace Foundry.Application.Catalogue;
 /// <summary>
 /// The contract of an API as a view written for people outside the company holds it (FR-602, NFR-07): without the operations,
 /// the fields and the examples its owner team masked, and without any text that would name one of them
-/// (<see cref="MaskedNames"/>): a description or a group is left out whole, an example whose name tells it too. The fields of
-/// the responses, kept to be masked, are never in such a view. Applied where the view is written, never where it is read.
+/// (<see cref="MaskedNames"/>): a description or a group is left out whole, an example whose name tells it too. Applied where the view is written, never where it is read.
 /// </summary>
 internal sealed class MaskedDescription
 {
@@ -53,6 +52,7 @@ internal sealed class MaskedDescription
         {
             Description = Untold(told, described.Description),
             License = Untold(told, described.License?.Text) is null ? null : described.License,
+            Answers = [.. shown.SelectMany(operation => ShownAnswersOf(operation.Maskable))],
         };
     }
 
@@ -74,14 +74,15 @@ internal sealed class MaskedDescription
         WithheldTypeNames.Of(names, internals, [.. read, .. Shown().Operations.SelectMany(WordsOf)]);
 
     /// <summary>
-    /// How many texts no partner reads because they name what is masked: the description and the licence of the API, the descriptions of its operations,
-    /// their groups, and the examples of these by their name. The owner team alone is told: a common word masks many.
+    /// How many texts no partner reads because they name what is masked: the description and the licence of the API, the descriptions of its operations and of their
+    /// responses, their groups, and the examples of these by their name. The owner team alone is told: a common word masks many.
     /// </summary>
     internal int Withheld(PartnerExamples examples)
     {
         var view = Shown();
         var operations = shown.Select(operation => operation.Operation).ToList();
         return Told([described.Description, described.License?.Text, .. operations.Select(operation => operation.Description)], [view.Description, view.License?.Text, .. view.Operations.Select(operation => operation.Description)])
+            + Told(shown.SelectMany(operation => AnswersOf(operation.Maskable)).Select(answer => answer.Body?.Description), view.Answers.Select(answer => answer.Body?.Description))
             + Told(operations.Select(operation => operation.Group).Distinct(), view.Operations.Select(operation => operation.Group).Distinct())
             + shown.Sum(operation => LeftOf(operation.Maskable, examples).Count()) - Shown(examples).All.Count;
     }
@@ -115,6 +116,21 @@ internal sealed class MaskedDescription
             Description = Untold(told, operation.Description),
         };
     }
+
+    /// <summary>The responses of the operation, but their masked fields and a description that would name what is masked.</summary>
+    private IEnumerable<CatalogueAnswer> ShownAnswersOf(MaskableOperation maskable)
+    {
+        var (told, about) = (texts.ButThoseLeftIn([maskable], masks), masks.About(maskable.Named));
+        return AnswersOf(maskable).Select(answer => answer with
+        {
+            Fields = [.. answer.Fields.Where(field => !about.Cover(new FieldSpot(MaskableField.PlaceOf(answer.Status), field)))],
+            Body = answer.Body is { } body
+                ? body with { Fields = [.. body.Fields.Where(field => !about.Cover(SpotOf(field)))], Description = Untold(told, body.Description) }
+                : null,
+        });
+    }
+
+    private IEnumerable<CatalogueAnswer> AnswersOf(MaskableOperation maskable) => described.Answers.Where(answer => answer.Operation == maskable.Named.Key.Value);
 
     private static IEnumerable<string> WordsOf(CatalogueOperation operation) =>
         ((string?[])[operation.Key[(operation.Key.IndexOf(' ', StringComparison.Ordinal) + 1)..], operation.Id, operation.Group, .. operation.Fields.Select(field => field.Name)]).OfType<string>();

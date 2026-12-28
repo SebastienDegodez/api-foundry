@@ -38,11 +38,28 @@ public sealed record DescribedOperation(string Key, string? Id, string? Group, I
     /// </summary>
     public IReadOnlyList<string> Security { get; init; } = [];
 
+    /// <summary>What each response it declares carries, in the order of the contract; the fields of each are among <see cref="ResponseFields"/>.</summary>
+    public IReadOnlyList<DescribedAnswer> Answers { get; init; } = [];
+
     /// <summary>
-    /// The fields of its responses, each at the place <c>response 200</c> of its status (FR-602); none when it declares none, or
-    /// when those of the whole contract are beyond the bound of a description.
+    /// The fields of its responses, each at the place <c>response 200</c> of its status (FR-602), one of the items of a response that
+    /// is an array named <c>[].id</c>; none for a response that declares none, or once those of the whole contract are beyond the
+    /// bound of a description.
     /// </summary>
     public IReadOnlyList<DescribedField> ResponseFields { get; init; } = [];
+}
+
+/// <summary>
+/// A response of an operation: its status as written (<c>201</c>, <c>4XX</c>, <c>default</c>) and the type of its content, that of
+/// its first media type; no type for a response declared without content.
+/// </summary>
+public sealed record DescribedAnswer(string Status, DescribedType? Type)
+{
+    /// <summary>What the contract says of the response, as written; none when it gives none.</summary>
+    public string? Description { get; init; }
+
+    /// <summary>Whether its content could be read: not when it is in another file, nested too deep, or beyond the bound of a description.</summary>
+    public bool Readable { get; init; } = true;
 }
 
 /// <summary>

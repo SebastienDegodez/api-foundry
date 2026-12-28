@@ -21,6 +21,6 @@ public sealed class ReadPartnerOperationUseCase(IKeptPartnerCataloguesGateway ca
         var api = view?.Catalogue.Find(new ApiName(query.Api));
         var content = api is null ? null : view!.Content(api.Name);
         var operation = content?.Operation(query.Operation);
-        return operation is null ? throw new PartnerPageNotFoundException() : PartnerOperationViewModel.Of(api!, operation, content!.Examples);
+        return operation is null ? throw new PartnerPageNotFoundException() : PartnerOperationViewModel.Of(api!, operation, content!);
     }
 }

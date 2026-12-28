@@ -1,7 +1,7 @@
 // NFR-05, the web UI half of the test of coherence between the page of an operation and its context for an agent
 // (EP-002-S01, AC-05). The page of refunds.create is rendered from the document of reference Foundry answers
 // (tests/Resources/reference/operation-context/refunds-create.json), with the French labels of Foundry's message file; what
-// it shows (the card, the date, the mock, the operation, each field with its type and rule, each example) is compared with
+// it shows (the card, the date, the mock, the operation, each field with its type and rule, each response, each example) is compared with
 // the Markdown Foundry writes from the same document (refunds-create.fr.md), which Foundry.IntegrationTest's
 // OperationContextParityTest pins to the writing of Foundry, and which API Foundry MCP answers byte for byte
 // (ApiFoundryMcpOperationTest). A page that says other than the Markdown fails here.
@@ -59,13 +59,17 @@ function shown(root: Element, reviewed: Reviewed[]): Context {
   const page = root.querySelector('#operations') as Element;
   const operation = page.querySelector('.operation') as Element;
   const crumbs = texts(page, 'nav.crumbs')[0]?.split(' › ') ?? [];
-  const fields = [...operation.querySelectorAll('tbody tr')].map(row => {
+  const fields = [...operation.querySelectorAll('.fields tbody tr')].map(row => {
     const place = row.querySelector('.place')?.textContent;
     const name = row.querySelector('code')?.textContent ?? '';
     return [line('ui.operations.field', place ? name + label('ui.operations.separator') + place : name),
       line('ui.operations.type', row.querySelector('.type')?.textContent ?? ''), line('ui.operations.rule', row.querySelector('.rule')?.textContent ?? ''),
       ...[...row.querySelectorAll('.seen')].map(seen => line('ui.operations.traffic.column', seen.textContent ?? ''))];
   });
+  const answers = [...operation.querySelectorAll('.answer-list > li')].map(answer => [
+    label('ui.operations.examples.response', texts(answer, '.status')[0]), ...texts(answer, '.said'), ...texts(answer, '.content'),
+    ...[...answer.querySelectorAll('tbody tr')].map(row => [...row.children].map(cell => cell.textContent ?? '').join(label('ui.operations.separator')))
+  ]);
   const automatic = [...operation.querySelectorAll('.examples ul.automatic li')].map(item => [...item.children].map(span => span.textContent ?? ''));
   const examples = [...reviewed.flatMap(example => example.blocks), ...automatic];
   return {
@@ -75,6 +79,7 @@ function shown(root: Element, reviewed: Reviewed[]): Context {
       [...texts(page, '.title .name'), texts(page, '.title h3')[0] ?? '', ...crumbs.slice(2)],
       ...texts(page, 'p.description').map(description => description.split('\n')),
       ...fields,
+      ...answers,
       ...examples
     ],
     outside: [
@@ -121,7 +126,7 @@ async function renderedPage() {
   const api = fakeFoundryApi({ apiPage: async () => ({ ...document, operation: null }), operationPage: async () => document });
   const { container } = render(<OperationPageScreen api={api} name="acme-payments" operation="refunds.create" labels={labels}
     onRefusal={vi.fn()} onBack={vi.fn()} copyText={async () => {}} />);
-  await waitFor(() => expect(container.querySelectorAll('.operation tbody tr')).toHaveLength(4));
+  await waitFor(() => expect(container.querySelectorAll('.operation .fields tbody tr')).toHaveLength(4));
   return shown(container, reviewedByTab(container));
 }
 
@@ -131,9 +136,9 @@ describe('the page of refunds.create and its context for an agent', () => {
   afterAll(() => { process.env.TZ = zone; });
   afterEach(cleanup);
 
-  it('show the same card, date, mock, operation, fields, types, rules, calls of the traffic and examples', async () => {
+  it('show the same card, date, mock, operation, fields, types, rules, calls of the traffic, responses and examples', async () => {
     const page = await renderedPage();
-    expect(page.blocks).toHaveLength(13);
+    expect(page.blocks).toHaveLength(15);
     expect(page.outside).toHaveLength(5);
     expect(differences(page, contextOf(reference('refunds-create.fr.md')))).toEqual([]);
   });
@@ -160,9 +165,15 @@ describe('the page of refunds.create and its context for an agent', () => {
     ]);
   });
 
+  it('differ as soon as the Markdown says another rule of a field of a response than the page', async () => {
+    const page = await renderedPage();
+    const diverging = reference('refunds-create.fr.md').replace('refundId · chaîne · requis', 'refundId · chaîne · facultatif');
+    expect(differences(page, contextOf(diverging)).map(difference => difference.split(' | ')[3])).toEqual(['refundId · chaîne · requis', 'refundId · chaîne · facultatif']);
+  });
+
   it('differ as soon as the Markdown says another status of a response than the page', async () => {
     const page = await renderedPage();
-    const diverging = reference('refunds-create.fr.md').replace('Réponse · 422', 'Réponse · 500');
+    const diverging = reference('refunds-create.fr.md').replace('\nRéponse · 422\n\nTexte', '\nRéponse · 500\n\nTexte');
     expect(differences(page, contextOf(diverging))).toEqual(['outside the blocks, on the page only: Réponse · 422']);
   });
 

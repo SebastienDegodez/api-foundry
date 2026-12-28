@@ -44,17 +44,23 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
             License = nodes.Path(root, "info", "license") is null ? null : new DescribedLicense(Written(nodes.Path(root, "info", "license", "name")), Written(nodes.Path(root, "info", "license", "url"))),
         };
 
-    private DescribedOperation Operation(string method, string path, YamlNode item, YamlNode operation) =>
-        new(method.ToUpperInvariant() + " " + path,
+    private DescribedOperation Operation(string method, string path, YamlNode item, YamlNode operation)
+    {
+        var responses = nodes.Entries(nodes.Child(operation, "responses")).Where(response => !response.Key.StartsWith("x-", StringComparison.Ordinal)).ToList();
+        var walk = answers ??= new DescriptionWalk(root, nodes, budget);
+        var answered = responses.Select(response => walk.Answer(response.Key, response.Value)).ToList();
+        return new(method.ToUpperInvariant() + " " + path,
             nodes.Text(operation, "operationId"),
             ShapeNodes.Items(nodes.Child(operation, "tags")).Select(ShapeNodes.Text).FirstOrDefault(tag => tag is not null),
             [.. Parameters(item, operation), .. RequestBody(nodes.Child(operation, "requestBody"))])
         {
             Description = Written(nodes.Child(operation, "description")) ?? Written(nodes.Child(operation, "summary")),
-            Responses = [.. nodes.Entries(nodes.Child(operation, "responses")).Select(response => response.Key).Where(status => !status.StartsWith("x-", StringComparison.Ordinal))],
+            Responses = [.. responses.Select(response => response.Key)],
             Security = Accesses(nodes.Child(operation, "security") ?? nodes.Child(root, "security")),
-            ResponseFields = (answers ??= new DescriptionWalk(root, nodes, budget)).Answered(nodes.Child(operation, "responses")),
+            Answers = [.. answered.Select(answer => answer.Answer)],
+            ResponseFields = [.. answered.SelectMany(answer => answer.Fields)],
         };
+    }
 
     /// <summary>The accesses of a <c>security</c>, any of which opens the operation; the empty one, which asks for nothing, is left out.</summary>
     private List<string> Accesses(YamlNode? security) =>
@@ -76,23 +82,42 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
     }
 
     /// <summary>
-    /// The fields of the body of each response, that of its first media type, each at the place <c>response 200</c> of its status
-    /// (FR-602); none when they cannot be read, or once those of the contract are more than the budget: only the fields of the
-    /// requests keep a contract from being described.
+    /// A response and the fields of its first media type, each at the place <c>response 200</c> of its status (FR-602). It is said
+    /// unreadable, and has no field, when it is in another file, or once the fields of the responses are more than the budget: only
+    /// the fields of the requests keep a contract from being described.
     /// </summary>
-    private List<DescribedField> Answered(YamlNode? responses)
+    private (DescribedAnswer Answer, List<DescribedField> Fields) Answer(string status, YamlNode declared)
     {
         following.Clear();
+        var response = Local(declared, "responses") ?? declared;
+        var described = new DescribedAnswer(status, null) { Description = Written(nodes.Child(response, "description")) };
+        var schema = BodyOf(response);
+        if (IsElsewhere(response) || IsElsewhere(Resolved(schema) ?? schema))
+        {
+            return (described with { Readable = false }, []);
+        }
+
+        if (!nodes.Entries(nodes.Child(response, "content")).Any())
+        {
+            return (described, []);
+        }
+
         try
         {
-            return [.. nodes.Entries(responses).Where(response => !response.Key.StartsWith("x-", StringComparison.Ordinal))
-                .SelectMany(response => Properties("response " + response.Key, string.Empty, BodyOf(Local(response.Value, "responses") ?? response.Value), 0))];
+            var type = Type(Resolved(schema));
+            var fields = type.Kind == Array
+                ? Properties("response " + status, "[].", Fact(Resolved(schema), "items", 0), 0)
+                : Properties("response " + status, string.Empty, schema, 0);
+            return (described with { Type = type }, fields);
         }
         catch (ContractNotReadableException)
         {
-            return [];
+            return (described with { Readable = false }, []);
         }
     }
+
+    /// <summary>Whether the node still refers to another one: to another file, or to nothing.</summary>
+    private bool IsElsewhere(YamlNode? node) => nodes.Text(node, "$ref") is not null;
 
     /// <summary>The text a contract writes, trimmed, as written (never interpreted); none when it is not a text or is blank (EP-001-S18).</summary>
     private static string? Written(YamlNode? node) => ShapeNodes.Text(node)?.Trim() is { Length: > 0 } text ? text : null;

@@ -209,6 +209,7 @@ public sealed partial class OperationContextSteps
             "# " + French.Text("operation.context.title"), French.Text("operation.context.preamble"), "## " + French.Text("operation.context.api"),
             "## " + French.Text("ui.operations.mock"), "## " + French.Text("operation.context.operation"), "## " + French.Text("operation.context.fields"),
             "## " + French.Text("ui.operations.examples"), French.Text("operation.context.contract"), French.Text("ui.operations.examples.none"),
+            "## " + French.Text("ui.operations.answers"), French.Text("ui.operations.answers.unknown"),
             "vérifié le 2026-12-09 10:20 UTC",
             "0 opération observée sur 2 · comptes du 2026-12-09 10:20 UTC · vu il y a 40 min",
             "opération non observée · comptes du 2026-12-09 10:20 UTC · vu il y a 40 min",

@@ -36,6 +36,122 @@
     "group": "remboursements",
     "description": "Rembourse tout ou partie d'un paiement.",
     "responses": ["201", "422"],
+    "answers": [
+      {
+        "status": "201",
+        "readable": true,
+        "type": {
+          "kind": "object",
+          "items": null,
+          "format": null,
+          "unit": null
+        },
+        "fields": [
+          {
+            "name": "refundId",
+            "place": "response 201",
+            "type": {
+              "kind": "string",
+              "items": null,
+              "format": null,
+              "unit": null
+            },
+            "required": true,
+            "rules": {
+              "values": [],
+              "minimum": null,
+              "maximum": null,
+              "minLength": null,
+              "maxLength": null,
+              "pattern": null,
+              "minItems": null,
+              "maxItems": null
+            }
+          },
+          {
+            "name": "status",
+            "place": "response 201",
+            "type": {
+              "kind": "string",
+              "items": null,
+              "format": null,
+              "unit": null
+            },
+            "required": true,
+            "rules": {
+              "values": [
+                "pending",
+                "succeeded",
+                "failed"
+              ],
+              "minimum": null,
+              "maximum": null,
+              "minLength": null,
+              "maxLength": null,
+              "pattern": null,
+              "minItems": null,
+              "maxItems": null
+            }
+          },
+          {
+            "name": "createdAt",
+            "place": "response 201",
+            "type": {
+              "kind": "string",
+              "items": null,
+              "format": "date-time",
+              "unit": null
+            },
+            "required": false,
+            "rules": {
+              "values": [],
+              "minimum": null,
+              "maximum": null,
+              "minLength": null,
+              "maxLength": null,
+              "pattern": null,
+              "minItems": null,
+              "maxItems": null
+            }
+          }
+        ],
+        "description": "Le remboursement créé"
+      },
+      {
+        "status": "422",
+        "readable": true,
+        "type": {
+          "kind": "array",
+          "items": "object",
+          "format": null,
+          "unit": null
+        },
+        "fields": [
+          {
+            "name": "code",
+            "place": "response 422",
+            "type": {
+              "kind": "string",
+              "items": null,
+              "format": null,
+              "unit": null
+            },
+            "required": true,
+            "rules": {
+              "values": [],
+              "minimum": null,
+              "maximum": null,
+              "minLength": null,
+              "maxLength": null,
+              "pattern": null,
+              "minItems": null,
+              "maxItems": null
+            }
+          }
+        ],
+        "description": null
+      }
+    ],
     "security": ["http bearer"],
     "fields": [
       {

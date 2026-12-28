@@ -159,6 +159,7 @@ test.describe('the openings of an API to partner companies', () => {
       const fields = page.getByRole('table', { name: 'Fields of the request' });
       await expect(fields.getByRole('row', { name: /amount/ }).getByRole('cell')).toHaveText(['integer in cents', /required · from 1 to 99,999,999/]);
       await expect(fields.getByRole('row', { name: /currency/ }).getByRole('cell')).toHaveText(['string', /one of EUR, USD/]);
+      await expect(page.getByRole('table', { name: 'Fields of the response 201' }).getByRole('rowheader')).toHaveText(['id', 'status']);
       const examples = page.getByRole('list', { name: 'Verified examples' }).getByRole('listitem');
       await expect(examples).toHaveCount(2);
       await expect(examples.first()).toContainText('remboursement-partiel-25-eur');

@@ -81,6 +81,27 @@ Règle : facultatif · 140 caractères au plus
 Vu dans le trafic : 1 102 sur 1 284 appels
 ```
 
+## Réponses
+
+Texte du contrat :
+
+```text
+Réponse · 201
+Le remboursement créé
+objet
+refundId · chaîne · requis
+status · chaîne · requis · parmi pending, succeeded, failed
+createdAt · chaîne, date-time · facultatif
+```
+
+Texte du contrat :
+
+```text
+Réponse · 422
+Liste, chaque élément : objet
+code · chaîne · requis
+```
+
 ## Exemples relus et livrés
 
 Texte du contrat :

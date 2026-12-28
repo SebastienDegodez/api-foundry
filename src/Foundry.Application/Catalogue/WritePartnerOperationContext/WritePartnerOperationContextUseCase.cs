@@ -3,7 +3,7 @@ namespace Foundry.Application.Catalogue;
 /// <summary>
 /// Handles <see cref="WritePartnerOperationContextQuery"/> (FR-607, FR-201, FR-104, NFR-02): the page of an operation at the
 /// « Portail partenaires » written in Markdown for an agent, in the order of the page and with its words: the API, its
-/// version and the day it was verified, the operation, the fields of its request with their type and rules, then its
+/// version and the day it was verified, the operation, the fields of its request with their type and rules, the content of each of its responses, then its
 /// verified examples, each with its technique and « relu par l'équipe propriétaire le … ». It writes what the page holds and
 /// nothing else: the page is read from the document of the company alone, which holds nothing of a team. Each text that
 /// comes from the contract is in a block announced as such, which no text of the contract can close.
@@ -24,6 +24,11 @@ public sealed class WritePartnerOperationContextUseCase(IOperationContextWording
         context.Contract(Named(page));
         context.Heading(2, Say(Phrase.Label("operation.context.fields")));
         context.Contracts([.. page.Fields.Select(field => Said(Say, OperationContextWords.Field(field, null)))], Say(Phrase.Label("ui.operations.noField")));
+        if (page.Answers is { } answers)
+        {
+            AnswersMarkdown.Write(context, Say, answers);
+        }
+
         context.Heading(2, Say(Phrase.Label("ui.partnerPortal.examples")));
         context.Contracts([.. page.Examples.Select(example => Said(Say, PartnerContextWords.Example(example)))], Say(Phrase.Label("ui.partnerPortal.examples.none")));
         return context.Text();
