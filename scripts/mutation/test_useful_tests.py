@@ -75,6 +75,19 @@ class SelectionTest(unittest.TestCase):
 
         self.assertEqual({"a", "b"}, self.select(report({}), "src/Foundry.Domain/Design/Basket.cs"))
 
+    def test_keeps_the_tests_that_name_a_user_of_an_internal_type_of_a_new_source_file(self):
+        self.file("src/Foundry.Domain/Design/Weight.cs", "namespace X;\n\ninternal static class Weight;")
+        self.file("src/Foundry.Domain/Design/Prices.cs", "public sealed class Prices { Weight x; }")
+        self.file("src/Foundry.Domain/Design/Basket.cs", "public sealed record Basket;")
+
+        self.assertEqual({"c"}, self.select(report({}), "src/Foundry.Domain/Design/Weight.cs"))
+
+    def test_leaves_out_the_users_of_a_public_type_of_a_new_source_file(self):
+        self.file("src/Foundry.Domain/Design/Weight.cs", "public sealed record Weight;")
+        self.file("src/Foundry.Domain/Design/Prices.cs", "public sealed class Prices { Weight x; }")
+
+        self.assertEqual(set(), self.select(report({}), "src/Foundry.Domain/Design/Weight.cs"))
+
     def test_reads_no_type_in_the_comments_of_a_new_source_file(self):
         self.file("src/Foundry.Domain/Design/Rate.cs", "/// The interface Prices reads.\n/* a class Prices */\npublic sealed record Rate;")
 

@@ -1,4 +1,5 @@
 using System.Text;
+using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.ContractAudits;
 
 namespace Foundry.Infrastructure.FoundryInstances;
@@ -39,6 +40,13 @@ public sealed class CommandFiles(string workingDirectory)
         var inside = target.StartsWith(root == "/" ? "/" : root + "/", StringComparison.Ordinal);
         return inside && target != root ? target : null;
     }
+
+    /// <summary>The names of the files of this extension the directory holds itself, sorted.</summary>
+    public IReadOnlyList<string> NamesIn(string directory, string extension) =>
+        Guarded(directory, () => (string[])[.. Directory.EnumerateFiles(Full(directory), "*" + extension).Select(file => Path.GetFileName(file)).Order(StringComparer.Ordinal)]);
+
+    /// <summary>The first place of <paramref name="path"/>, from <paramref name="directory"/> (the working directory when empty), that is a link, even one to nothing: a file would be written where it leads.</summary>
+    public string? LinkIn(string directory, string path) => KiotaClients.LinkIn(Full(directory), path);
 
     /// <summary>Writes the text as UTF-8 without a byte order mark, creating its directory.</summary>
     public static void WriteText(string absolute, string text) =>

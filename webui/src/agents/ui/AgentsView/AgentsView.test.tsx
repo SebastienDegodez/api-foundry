@@ -20,6 +20,9 @@ const viewModel = (overrides: Partial<AgentsViewModel> = {}): AgentsViewModel =>
   page,
   copied: false,
   copy: vi.fn(),
+  agentDoc: 'foundry agent-doc acme-payments',
+  agentDocCopied: false,
+  copyAgentDoc: vi.fn(),
   onCli: vi.fn(),
   ...overrides
 });
@@ -107,5 +110,20 @@ describe('AgentsView', () => {
 
     fireEvent.click(within(card('[ui.cli.title]')).getByRole('button', { name: '[ui.agents.cli.open]' }));
     expect(onCli).toHaveBeenCalledOnce();
+  });
+
+  it('gives the command that writes the sheets of an API for the agent, to copy; nothing without an API to call (P5.4, AC-06)', () => {
+    const vm = viewModel();
+    const { rerender } = render(<AgentsView viewModel={vm} />);
+
+    const cli = card('[ui.cli.title]');
+    expect(within(cli).getByText('foundry agent-doc acme-payments')).toBeTruthy();
+    fireEvent.click(within(cli).getByRole('button', { name: '[ui.cli.agentDoc.copy]' }));
+    expect(vm.copyAgentDoc).toHaveBeenCalledOnce();
+
+    rerender(<AgentsView viewModel={viewModel({ agentDocCopied: true })} />);
+    expect(within(cli).getByRole('button', { name: '[ui.agents.copied]' })).toBeTruthy();
+    rerender(<AgentsView viewModel={viewModel({ agentDoc: null })} />);
+    expect(within(cli).queryByRole('heading', { name: '[ui.cli.agentDoc]' })).toBeNull();
   });
 });

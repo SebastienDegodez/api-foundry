@@ -4,7 +4,6 @@ using Foundry.Application.Shared;
 using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
 using Foundry.Infrastructure.Security;
-using Foundry.UnitTest.Authorization;
 using Reqnroll;
 
 // Bindings of identity-provider.feature (PRD-access A1.7): the person is read from the claims of their identity, as a request does.
@@ -15,9 +14,8 @@ namespace Foundry.UnitTest.IdentityProvider;
 public sealed class IdentityProviderSteps
 {
     private readonly List<Claim> claims = [];
-    private string administrators = "foundry-admins";
+    private InstanceAdministrators administrators = new("foundry-admins", []);
     private AdmittedGitHub? github;
-    private IUserAuthorization? rights;
     private IdentityProviderViewModel? read;
     private Exception? refusal;
 
@@ -28,7 +26,7 @@ public sealed class IdentityProviderSteps
     [Given(@"^Nadia connectée par GitHub avec les équipes « (.*) »$")]
     public void SignedInByGitHub(string teams)
     {
-        administrators = "acme/platform";
+        administrators = new InstanceAdministrators("acme/platform", []);
         SignIn([new(UserAuthorizationModule.ProviderClaim, "https://api.github.com/"), new("sub", "4242"), new("name", "Nadia Platform")], "Nadia", teams);
     }
 
@@ -41,14 +39,18 @@ public sealed class IdentityProviderSteps
     [Given(@"^(?:que )?ce fournisseur envoie aussi la revendication (\S+)$")]
     public void SentToo(string claim) => claims.Add(new Claim(claim, "https://api.github.com/"));
 
-    [Given(@"^(?:que )?Nadia administre l'instance sans passer par un groupe$")]
-    public void AdministersWithoutGroup() => rights = SignedInUser.Administrator();
+    [Given(@"^(?:que )?la configuration nomme Nadia administratrice par son e-mail, que le fournisseur a vérifié$")]
+    public void NamedByAddress()
+    {
+        claims.Add(new Claim(ClaimsUserAuthorization.EmailVerifiedClaim, "true"));
+        administrators = new InstanceAdministrators(administrators.Group, [PersonEmail.Named("nadia@acme.example")!]);
+    }
 
     [When(@"^(?:Nadia|Claire) lit le fournisseur d'identité$")]
     public void Reads()
     {
         var identity = new ClaimsPrincipal(new ClaimsIdentity(claims, "test", "preferred_username", ClaimsUserAuthorization.GroupsClaim));
-        rights ??= new ClaimsUserAuthorization(() => identity, administrators, () => PartnerCompanies.None, () => InstanceRights.Undecided);
+        var rights = new ClaimsUserAuthorization(() => identity, administrators, () => PartnerCompanies.None, () => InstanceRights.Undecided);
         refusal = Record.Exception(() => read = new ReadIdentityProviderUseCase(new ReceivedIdentity(() => identity, github), rights).Handle());
     }
 

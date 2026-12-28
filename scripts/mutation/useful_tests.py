@@ -19,8 +19,9 @@ tests cover which file, so:
     python3 scripts/mutation/useful_tests.py owned --main <report> --changed <file> <report>
         leaves out of the score the survivors that main already has in the files left unchanged.
 
-Useful for a project: the tests that cover one of its changed source files, those that name the types of a new one, and
-those of a changed test file (the scenarios that use a file of steps, the tests that name a helper). <list> is what the test assembly prints with
+Useful for a project: the tests that cover one of its changed source files, those that name the types of a new one (for
+an internal type, which few tests name, also those that name a type of the project that uses it), and those of a changed
+test file (the scenarios that use a file of steps, the tests that name a helper). <list> is what the test assembly prints with
 `-list full/json -preEnumerateTheories`; an id depends on the path of the assembly, so the report of CI is recognised in CI.
 The mutants: every one of a changed source file; in the other files, those whose verdict a changed test may change, as the
 report of main tells: it covers them, and no unchanged test is known to kill them. --since alone does not hold that line: when a test hangs while Stryker captures its coverage, Stryker takes it as
@@ -201,10 +202,23 @@ def of_changed_test(path, unit):
     return unit.of_file(path) or unit.naming(declared(unit.sources.get(path, "")))
 
 
+def named_for(path, root):
+    """The types a test of this source file names: its own and, as a test seldom names an internal type, those of the files that use it."""
+    text = text_of(root, path)
+    types = declared(text)
+    if not re.search(r"^internal\b", text, re.MULTILINE):
+        return types
+    project = "/".join(path.split("/")[:2])
+    others = [text_of(root, os.path.join(project, os.path.relpath(os.path.join(folder, name), under(root, project))))
+              for folder, _, names in os.walk(under(root, project)) if not re.search(r"[/\\](?:bin|obj)(?:[/\\]|$)", folder)
+              for name in names if name.endswith(".cs")]
+    return types.union(*(declared(other) for other in others if types & set(re.findall(r"\w+", other))))
+
+
 def of_changed_source(path, known, unit, tests, root):
-    """The tests that cover a source file in the report of main, or those that name the types of a new one."""
+    """The tests that cover a source file in the report of main, or those that name the types of a new one or, when internal, its callers."""
     if path not in known:
-        return unit.naming(declared(text_of(root, path)))
+        return unit.naming(named_for(path, root))
     selected = set()
     for covered, killers in map(tests_of, known[path].get("mutants", [])):
         selected |= killers if len(covered) > BROAD * len(tests) else covered | killers

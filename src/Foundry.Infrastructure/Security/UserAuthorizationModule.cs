@@ -15,34 +15,29 @@ namespace Foundry.Infrastructure.Security;
 
 /// <summary>
 /// Composition of the user's rights (<see cref="IUserAuthorization"/>): the entry point gives how to find the current user
-/// (the identity of the HTTP request), the setting <c>foundry.admin.group</c> (<c>FOUNDRY_ADMIN_GROUP</c>, default
-/// <c>foundry-admins</c>) names the administrators' group, and the partner companies the entry point knows (FR-603) name the
+/// (the identity of the HTTP request), the settings <c>foundry.admin.group</c> and <c>foundry.admin.emails</c> name the administrators
+/// (<see cref="InstanceAdministrators"/>), and the partner companies the entry point knows (FR-603) name the
 /// federated issuers whose identities are partners', the rights it read for the request (A2.2) what each group and each person may do. Also the issuers that may federate one (<see cref="IPartnerIssuerSettings"/>).
 /// </summary>
 public static class UserAuthorizationModule
 {
-    /// <summary>The setting naming the OIDC group of the instance's administrators.</summary>
-    public const string AdministratorsGroupSetting = "foundry.admin.group";
-
     /// <summary>
     /// The claim by which Foundry names the provider of a person signed in without OpenID Connect (GitHub), whose identity has no issuer:
     /// kept apart from <c>iss</c>, which tells the partner companies.
     /// </summary>
     public const string ProviderClaim = "foundry_provider";
 
-    private const string DefaultAdministratorsGroup = "foundry-admins";
-
     public static IServiceCollection AddUserAuthorizationModule(
         this IServiceCollection services, IConfiguration configuration, Func<IServiceProvider, ClaimsPrincipal> currentUser,
         Func<IServiceProvider, PartnerCompanies> partners, Func<IServiceProvider, InstanceRights> rights)
     {
-        // A value that is no boolean stops the start, rather than the first declaration.
+        // A value that is no boolean, or no e-mail address, stops the start, rather than the first request that needs it.
         _ = AllowsTestNetwork(configuration);
-        var group = AdministratorsGroupOf(configuration);
-        services.TryAddSingleton<IUserAuthorization>(provider => new ClaimsUserAuthorization(() => currentUser(provider), group, () => partners(provider), () => rights(provider)));
+        var administrators = InstanceAdministrators.Of(configuration);
+        services.TryAddSingleton<IUserAuthorization>(provider => new ClaimsUserAuthorization(() => currentUser(provider), administrators, () => partners(provider), () => rights(provider)));
         services.TryAddSingleton<IRightsReadAgain>(provider => new RightsReadAgain(
             provider.GetRequiredService<IKeptRolesGateway>(), provider.GetRequiredService<IKeptApiRightsGateway>(), provider.GetRequiredService<IArchivedSpaces>(),
-            now => new ClaimsUserAuthorization(() => currentUser(provider), group, () => partners(provider), () => now)));
+            now => new ClaimsUserAuthorization(() => currentUser(provider), administrators, () => partners(provider), () => now)));
         services.TryAddSingleton<IPartnerIssuerSettings>(provider => new InstancePartnerIssuers(configuration, () => currentUser(provider)));
         return services;
     }
@@ -68,16 +63,12 @@ public static class UserAuthorizationModule
         this IServiceCollection services, IConfiguration configuration, Func<IServiceProvider, ClaimsPrincipal> currentUser,
         Func<IServiceProvider, PartnerCompanies> partners, Func<IServiceProvider, InstanceRights> whole)
     {
-        var group = AdministratorsGroupOf(configuration);
+        var administrators = InstanceAdministrators.Of(configuration);
         services.AddSpaceArchives(configuration);
         services.TryAddSingleton<IFormerTeamSpaces>(provider => new FormerTeamSpaces(
-            new ClaimsUserAuthorization(() => currentUser(provider), group, () => partners(provider), () => whole(provider)), provider.GetRequiredService<IArchivedSpaces>()));
+            new ClaimsUserAuthorization(() => currentUser(provider), administrators, () => partners(provider), () => whole(provider)), provider.GetRequiredService<IArchivedSpaces>()));
         return services;
     }
-
-    /// <summary>The group of the administrators of the instance.</summary>
-    internal static string AdministratorsGroupOf(IConfiguration configuration) =>
-        FoundrySettings.Text(configuration, AdministratorsGroupSetting) is { Length: > 0 } named ? named : DefaultAdministratorsGroup;
 
     /// <summary>
     /// The rights of the person who runs the command line on their own folder: a contributor of its team space alone. The run keeps

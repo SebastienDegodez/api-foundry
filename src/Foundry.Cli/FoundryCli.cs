@@ -90,6 +90,7 @@ internal static class FoundryCli
         : command == model.Call && scan.Flag(model.CallSchema) ? new OperationSchemaCommand(output, environment, files, model, scan)
         : command == model.Call && scan.Arguments.Count == 1 ? new OperationsCommand(output, errors, environment, files, model, scan)
         : command == model.Call ? new CallCommand(output, errors, environment, files, model, scan)
+        : command == model.AgentDoc ? new AgentDocCommand(output, errors, environment, files, model, scan)
         : command == model.Migrate ? new MigrateCommand(new MigrateCommand.Outputs(output, errors, files), environment, model, scan, workingDirectory)
         : new ReviewCommand(output, environment, files, model, scan);
 

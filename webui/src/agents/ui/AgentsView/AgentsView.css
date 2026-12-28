@@ -94,7 +94,7 @@
     gap: 1em;
     flex-wrap: wrap;
   }
-  .cli p {
+  .cli p:not(.field) {
     margin: 0 0 0.8em;
   }
   .count {

@@ -42,8 +42,8 @@ Rules:
 
 ## Limits
 
-- An administrator is recognised by their group (`foundry.admin.group`) and by nothing else. When the provider sends no group at all, nobody
-  administers the instance, so nobody reads here that no group was received: check the `groups` claim at the provider.
+- When the provider sends no group at all, only a person named by their verified e-mail address (`foundry.admin.emails`,
+  [who administers the instance](../space-roles/README.md#who-administers-the-instance)) reads here that no group was received.
 
 ## Traceability
 

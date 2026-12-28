@@ -539,6 +539,14 @@
       "type": "string",
       "minLength": 1
     },
+    "adminEmails": {
+      "description": "Administrators of the instance named by their e-mail address, beside adminGroup: the identity provider must say it verified the address (email_verified).",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[^\\s,;<>\"@]+@[^\\s,;<>\"@]+$"
+      }
+    },
     "ai": {
       "description": "AI engines; names an existing Secret and its key, never a key value.",
       "type": "object",
