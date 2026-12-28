@@ -162,7 +162,7 @@ public sealed class ApiClientGenerationSteps
         Assert.Equal((className, package, "src/main/java/" + package.Replace('.', '/')), (name.ClassName, name.Namespace, name.Folder));
     }
 
-    private PlanApiClientUseCase Planning() => new(new PinnedKiota(), installed, instance, new NoLock());
+    private PlanApiClientUseCase Planning() => new(new PinnedKiota(), installed, instance, new NoLock(), new NoGoModule());
 
     private ApiClientPlanViewModel Plan() => plan ?? throw new InvalidOperationException("no plan: " + refusal);
 
@@ -185,6 +185,12 @@ public sealed class ApiClientGenerationSteps
             var served = await read().HandleAsync(new ReadClientContractQuery(api) { Version = version }, cancellationToken);
             return new ServedClientContract(served.Api, served.Content, new ClientOperations([]));
         }
+    }
+
+    /// <summary>A repository that is no Go module.</summary>
+    private sealed class NoGoModule : IGoModulesGateway
+    {
+        public Task<GoModule?> ModuleAsync(CancellationToken cancellationToken) => Task.FromResult<GoModule?>(null);
     }
 
     /// <summary>A repository whose client has no lock of Kiota yet.</summary>

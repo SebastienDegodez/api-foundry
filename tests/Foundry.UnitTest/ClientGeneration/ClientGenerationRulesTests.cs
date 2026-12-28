@@ -15,15 +15,16 @@ public sealed class ClientGenerationRulesTests
     public void A_language_is_refused_without_a_text() =>
         Assert.Throws<ArgumentNullException>(() => ClientLanguage.Of(null!));
 
-    // A client is generated in Python and in Java, an SDK repository (EP-007) is not: .NET alone is.
+    // A client is generated in every language of Kiota, an SDK repository (EP-007) is not: .NET alone is.
     [Theory]
     [InlineData("python", true, false)]
     [InlineData("java", true, false)]
     [InlineData(" CSharp ", true, true)]
-    [InlineData("go", false, false)]
+    [InlineData("go", true, false)]
+    [InlineData("cobol", false, false)]
     public void An_SDK_repository_is_not_given_in_every_language_a_client_is_generated_in(string language, bool client, bool sdk)
     {
-        Assert.Equal(client ? null : ["csharp", "python", "java"], DeliveredInstead(() => ClientLanguage.Of(language)));
+        Assert.Equal(client ? null : ["csharp", "java", "python", "typescript", "go", "php", "ruby", "dart"], DeliveredInstead(() => ClientLanguage.Of(language)));
         Assert.Equal(sdk ? null : ["csharp"], DeliveredInstead(() => ClientLanguage.OfSdk(language)));
     }
 
@@ -86,19 +87,6 @@ public sealed class ClientGenerationRulesTests
         Assert.True(proof.Proves(new PinnedGenerator(GeneratorVersion.Of("1.40.0+baf6a48"))));
         Assert.False(proof.Proves(new PinnedGenerator(GeneratorVersion.Of("1.41.0"))));
         Assert.Throws<ArgumentNullException>(() => proof.Proves(null!));
-    }
-
-    // .NET was offered before its first proof; Python and Java wait for theirs.
-    [Theory]
-    [InlineData("csharp", true)]
-    [InlineData("python", false)]
-    [InlineData("java", false)]
-    public void A_language_is_offered_once_proved_and_NET_before_too(string language, bool withoutProof)
-    {
-        var proof = new GeneratorProof(GeneratorVersion.Of("1.40.0"), new ProofRun(DateTimeOffset.UnixEpoch, new ReferenceContract("order-api-1.3", 12)));
-
-        Assert.True(ClientLanguage.Of(language).IsOfferedWith(proof));
-        Assert.Equal(withoutProof, ClientLanguage.Of(language).IsOfferedWith(null));
     }
 
     [Theory]

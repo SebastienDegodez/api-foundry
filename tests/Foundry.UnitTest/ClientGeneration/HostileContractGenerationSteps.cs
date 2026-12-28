@@ -92,7 +92,7 @@ public sealed class HostileContractGenerationSteps : IDisposable
         before = Footprint();
         try
         {
-            var plan = await new PlanApiClientUseCase(new PinnedKiota(), installed, new HostileInstance(), new KiotaLockFiles(repository.FullName))
+            var plan = await new PlanApiClientUseCase(new PinnedKiota(), installed, new HostileInstance(), new KiotaLockFiles(repository.FullName), new GoModFile(repository.FullName))
                 .HandleAsync(new PlanApiClientQuery(new ApiName(api), language), token);
             await ClientGenerationModule.GenerateAsync(plan, tools.FullName, repository.FullName, token);
         }

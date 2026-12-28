@@ -874,9 +874,16 @@ export type SdkRepositories = { repositories: SdkRepository[] };
 // The commands that generate the client in a language, of the whole API and of the operations called alone: {api} and
 // {operation} stand for words the page writes as a shell reads them (EP-004-S20, EP-004-S22).
 export type ClientCommands = { client: string; operations: string };
-// A language of the client: its own proof, and no command while Foundry does not offer it, its Kiota not proved in it.
-export type ClientLanguage = { language: string; packages: ClientPackage[]; proof?: GeneratorProof | null; commands?: ClientCommands | null };
+// How far Kiota says it has brought a language.
+export type ClientMaturity = 'experimental' | 'preview' | 'stable';
+// A language a client is generated in, whether Foundry proved it or not: its packages and its commands.
+export type OfferedLanguage = { language: string; maturity: ClientMaturity; packages: ClientPackage[]; commands: ClientCommands };
+// The same with its own proof, none before the first one.
+export type ClientLanguage = OfferedLanguage & { proof?: GeneratorProof | null };
 export type ClientGenerator = { generator: string; version: string; languages: ClientLanguage[] };
+// GET /api/partner/client-generator (EP-006-S10): the same for a partner, told whether each language is proved, never the proof.
+export type PartnerClientLanguage = OfferedLanguage & { proved: boolean };
+export type PartnerClientGenerator = { generator: string; version: string; languages: PartnerClientLanguage[] };
 export type ApiPage = {
   name: string;
   version: string;

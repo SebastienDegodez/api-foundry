@@ -12,10 +12,9 @@ namespace Foundry.Cli;
 /// EP-004-S02, EP-004-S04): plans the typed client of the API (the language delivered, the Kiota Foundry
 /// holds, the lock Kiota wrote beside the client, the contract as the catalogue of the Foundry instance serves it to
 /// the person: at the version of the lock, or in force without a lock or with <c>--update</c>; the operations asked, else
-/// those of the lock), then has Kiota write it in <c>src/Generated/&lt;Api&gt;/</c> (.NET), <c>src/generated/&lt;api&gt;/</c> (Python) or
-/// <c>src/main/java/generated/&lt;api&gt;/</c> (Java) of the repository it runs in, with
+/// those of the lock), then has Kiota write it in the folder of its language (<c>src/Generated/&lt;Api&gt;/</c> in .NET) of the repository it runs in, with
 /// Kiota's <c>kiota-lock.json</c>; a lock written by another version of Kiota is warned of, then written again by the pinned
-/// one. In Python and in Java, it then gives the packages to install, those of .NET being on the « SDK » tab. Nothing is written when a check refuses. Distinct from
+/// one. In every other language than .NET, it then gives the packages to install, those of .NET being on the « SDK » tab. Nothing is written when a check refuses. Distinct from
 /// <c>foundry generate --contract</c>, the generation of examples, which it leaves as it is, and from <c>--project</c>
 /// (<see cref="ClientProjectCommand"/>), the code of an SDK repository.
 /// With <c>--contract &lt;file or https address&gt;</c> (FR-401), the contract is read there, without a Foundry instance nor a token: its title
@@ -24,7 +23,16 @@ namespace Foundry.Cli;
 internal sealed class ClientGenerateCommand(TextWriter output, CliEnvironment environment, CommandFiles files, CommandModel model, ArgumentScan scan, string workingDirectory) : ICommandRun
 {
     /// <summary>What stands between a package and its version where its language declares it; none for .NET, whose packages the « SDK » tab gives.</summary>
-    private static readonly Dictionary<ClientLanguage, string> VersionMarks = new() { [ClientLanguage.Python] = "==", [ClientLanguage.Java] = ":" };
+    private static readonly Dictionary<ClientLanguage, string> VersionMarks = new()
+    {
+        [ClientLanguage.Java] = ":",
+        [ClientLanguage.Python] = "==",
+        [ClientLanguage.TypeScript] = "@",
+        [ClientLanguage.Go] = "@",
+        [ClientLanguage.Php] = ":",
+        [ClientLanguage.Ruby] = ":",
+        [ClientLanguage.Dart] = ":",
+    };
 
     public MessageBundle Messages { get; } = MessageBundle.ForCommandLine(environment.Language(null));
 

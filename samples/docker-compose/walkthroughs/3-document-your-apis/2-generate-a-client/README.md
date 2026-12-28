@@ -29,5 +29,6 @@ developer. The first run builds the container.
 ## Good to know
 
 - `--ops createUnderwritingCase` generates only the operations you call.
-- Python and Java have their command too, once Kiota is proved in them: a released image carries that proof. The image
-  this sample builds from the code carries none, so their cards say « not proved ».
+- Each language of Kiota has its card and its command: take the one of your project, with its `--lang`. A released image
+  carries the proofs of .NET, Python and Java; the image this sample builds from the code carries none, so every card says
+  « Not proved by Foundry yet ».

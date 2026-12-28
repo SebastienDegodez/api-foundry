@@ -39,8 +39,8 @@ Feature: Générer par une commande, avec Kiota, le client .NET typé d'une API
   @Q1 @error-path
   Scenario: S4_Un langage qui n'est pas encore livré est refusé
     Given Kiota est installé à la version épinglée par Foundry
-    When Karim prépare le client « acme-payments » en « go »
-    Then la préparation est refusée : le langage « go » n'est pas encore disponible, seuls « csharp, python, java » sont livrés
+    When Karim prépare le client « acme-payments » en « cobol »
+    Then la préparation est refusée : le langage « cobol » n'est pas encore disponible, seuls « csharp, java, python, typescript, go, php, ruby, dart » sont livrés
     And le contrat d'acme-payments n'est pas demandé au catalogue
 
   @Q3 @error-path

@@ -1,0 +1,48 @@
+{
+  "maturityLevel": "Stable",
+  "supportExperience": "Microsoft",
+  "dependencies": [
+    {
+      "name": "microsoft/kiota-abstractions",
+      "version": "2.3.1",
+      "type": "Abstractions"
+    },
+    {
+      "name": "microsoft/kiota-http-guzzle",
+      "version": "2.3.1",
+      "type": "Http"
+    },
+    {
+      "name": "microsoft/kiota-serialization-json",
+      "version": "2.3.1",
+      "type": "Serialization"
+    },
+    {
+      "name": "microsoft/kiota-authentication-phpleague",
+      "version": "2.3.1",
+      "type": "Authentication"
+    },
+    {
+      "name": "microsoft/kiota-serialization-text",
+      "version": "2.3.1",
+      "type": "Serialization"
+    },
+    {
+      "name": "microsoft/kiota-serialization-multipart",
+      "version": "2.3.1",
+      "type": "Serialization"
+    },
+    {
+      "name": "microsoft/kiota-serialization-form",
+      "version": "2.3.1",
+      "type": "Serialization"
+    },
+    {
+      "name": "microsoft/kiota-bundle",
+      "version": "2.3.1",
+      "type": "Bundle"
+    }
+  ],
+  "clientClassName": "",
+  "clientNamespaceName": ""
+}

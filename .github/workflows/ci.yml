@@ -33,6 +33,7 @@ jobs:
       deploy: ${{ steps.tested.outputs.run == '' && steps.zones.outputs.deploy }}
       mcp: ${{ steps.tested.outputs.run == '' && steps.zones.outputs.mcp }}
       kiota: ${{ steps.tested.outputs.run == '' && steps.zones.outputs.kiota }}
+      clients: ${{ steps.tested.outputs.run == '' && steps.zones.outputs.clients }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -405,7 +406,7 @@ jobs:
   kiota-proof:
     name: Kiota proof (${{ matrix.language }}) on order-api-1.3 and the hostile contract
     needs: changes
-    # EP-004-S03, EP-004-S20, EP-004-S22 (FR-404): in each language Foundry delivers, one job of its own, the Kiota Foundry
+    # EP-004-S03, EP-004-S20, EP-004-S22 (FR-404): in each language Foundry has proved, one job of its own, the Kiota Foundry
     # pins generates the complete client of the reference contract order-api-1.3 (published in Native AOT for .NET, every
     # module imported in Python, every class compiled and loaded in Java) and calls it with each of its verified examples
     # against Microcks; a failure blocks the pull request, so a new version of Kiota is not adopted. On main it runs at each
@@ -454,11 +455,38 @@ jobs:
           LANGUAGE: ${{ matrix.language }}
         run: bash scripts/mutation/memory.sh save "$RUNNER_TEMP/kiota-proof" "$GITHUB_SHA" "kiota-proof/$LANGUAGE"
 
+  kiota-clients:
+    name: Kiota client (${{ matrix.language }}) compiled or loaded
+    needs: changes
+    # FR-410, FR-408: the languages Foundry offers without having called their client: the command line writes the clients of
+    # the reference contract and of the hostile one in a project of that language, which compiles with them, or loads them
+    # whole, once it has the packages the command gives. It calls no mock, so it keeps no record of a proof.
+    if: needs.changes.outputs.clients == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false # a language that fails stops none of the others
+      matrix:
+        language: [typescript, go, php, ruby, dart]
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Compile or load the client
+        env:
+          LANGUAGE: ${{ matrix.language }}
+        run: dotnet test --project tests/Foundry.IntegrationTest --configuration Release --filter-trait "Compiles=$LANGUAGE"
+
   ci-ok:
     name: CI ok
     # The one check to require on main: it always runs, and passes when every job passed or was skipped because its
     # zone did not change. A failed or cancelled job fails it.
-    needs: [changes, dotnet, coverage, aot, webui, tested-coverage, sonar, kind, mcp-image, kiota-proof]
+    needs: [changes, dotnet, coverage, aot, webui, tested-coverage, sonar, kind, mcp-image, kiota-proof, kiota-clients]
     if: always()
     runs-on: ubuntu-latest
     steps:

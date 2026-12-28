@@ -11,8 +11,13 @@ internal abstract record ClientNaming
     private static readonly Dictionary<ClientLanguage, Func<ClientNaming>> Namings = new()
     {
         [ClientLanguage.CSharp] = () => new DotNetClientNaming(),
-        [ClientLanguage.Python] = () => new PythonClientNaming(),
         [ClientLanguage.Java] = () => new JavaClientNaming(),
+        [ClientLanguage.Python] = () => new PythonClientNaming(),
+        [ClientLanguage.TypeScript] = () => new TypeScriptClientNaming(),
+        [ClientLanguage.Go] = () => new GoClientNaming(),
+        [ClientLanguage.Php] = () => new PhpClientNaming(),
+        [ClientLanguage.Ruby] = () => new RubyClientNaming(),
+        [ClientLanguage.Dart] = () => new DartClientNaming(),
     };
 
     /// <summary>The naming of this language, built alone; a language without one is refused, never named as another.</summary>
@@ -26,6 +31,9 @@ internal abstract record ClientNaming
 
     /// <summary>The namespace Kiota is given for the client of that name.</summary>
     public abstract string NamespaceOf(string space);
+
+    /// <summary>The namespace Kiota is given in a project whose Go module is this one, if any: Go alone names its code by it.</summary>
+    public virtual string NamespaceIn(GoModule? module, string space) => NamespaceOf(space);
 
     /// <summary>The name of its class.</summary>
     public abstract string ClassOf(IReadOnlyList<string> words);

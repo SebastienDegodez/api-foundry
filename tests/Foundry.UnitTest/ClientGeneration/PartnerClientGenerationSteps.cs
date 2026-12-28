@@ -397,7 +397,7 @@ public sealed class PartnerClientGenerationSteps : IDisposable
     {
         try
         {
-            plan = await new PlanApiClientUseCase(new PinnedKiota(), new InstalledKiota(), new PartnerInstance(Reading(PartnerUser.Of("lumen-bank"))), new KiotaLockFiles(repository.FullName))
+            plan = await new PlanApiClientUseCase(new PinnedKiota(), new InstalledKiota(), new PartnerInstance(Reading(PartnerUser.Of("lumen-bank"))), new KiotaLockFiles(repository.FullName), new GoModFile(repository.FullName))
                 .HandleAsync(query, Token);
         }
         catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)

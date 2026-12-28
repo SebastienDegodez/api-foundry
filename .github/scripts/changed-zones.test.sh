@@ -36,25 +36,27 @@ expect "dotnet mcp" deploy/mcp/Dockerfile deploy/mcp/templates/base.html
 expect "dotnet mcp" deploy/mcp/configuration/api-foundry-mcp.json
 expect "dotnet" samples/docker-compose/mcp/nginx.conf
 expect "dotnet mcp" docs/brand/lockup-light.svg LICENSE
-expect "deploy dotnet kiota" .config/dotnet-tools.json
-expect "deploy dotnet kiota" src/Foundry.Infrastructure/ClientGeneration/KiotaOnPath.cs
-expect "deploy dotnet" src/Foundry.Cli/KiotaLibrary.cs
-expect "dotnet kiota" tests/Resources/reference/order-api-1.3/order-api-1.3.yaml tests/Resources/reference/kiota-proof/order-api-1.3.examples.yaml
-expect "dotnet kiota" tests/Foundry.IntegrationTest/ClientGeneration/KiotaProofTests.cs
-expect "dotnet kiota" tests/Foundry.IntegrationTest/ClientGeneration/PythonKiotaProof.cs tests/Foundry.IntegrationTest/ClientGeneration/JavaKiotaProof.cs
-expect "deploy dotnet kiota" src/Foundry.Infrastructure/Resources/kiota/python.json src/Foundry.Infrastructure/Resources/kiota/java.json
-expect "deploy dotnet kiota" src/Foundry.Infrastructure/Resources/sdk/dotnet/ci.yml
-expect "dotnet kiota" tests/Resources/reference/kiota-client/acme-payments-2.3.0.yaml
-expect "deploy dotnet kiota" Directory.Packages.props
-expect "deploy dotnet kiota" global.json
-expect "deploy dotnet kiota" .config/kiota-binaries.sha256
-expect "dotnet kiota" tests/Resources/openapi/hostile/codegen/hostile-api.yaml
-expect "dotnet kiota" tests/Foundry.IntegrationTest/ClientGeneration/KiotaHostileProofTests.cs
+expect "clients deploy dotnet kiota" .config/dotnet-tools.json
+expect "clients deploy dotnet kiota" src/Foundry.Infrastructure/ClientGeneration/KiotaOnPath.cs
+expect "clients deploy dotnet" src/Foundry.Cli/KiotaLibrary.cs
+expect "clients dotnet" tests/Foundry.IntegrationTest/Cli/CliRun.cs
+expect "clients deploy dotnet webui" src/Foundry.Infrastructure/Resources/i18n/cli-messages_fr.properties
+expect "clients dotnet kiota" tests/Resources/reference/order-api-1.3/order-api-1.3.yaml tests/Resources/reference/kiota-proof/order-api-1.3.examples.yaml
+expect "clients dotnet kiota" tests/Foundry.IntegrationTest/ClientGeneration/KiotaProofTests.cs
+expect "clients dotnet kiota" tests/Foundry.IntegrationTest/ClientGeneration/PythonKiotaProof.cs tests/Foundry.IntegrationTest/ClientGeneration/JavaKiotaProof.cs
+expect "clients deploy dotnet kiota" src/Foundry.Infrastructure/Resources/kiota/python.json src/Foundry.Infrastructure/Resources/kiota/java.json
+expect "clients deploy dotnet kiota" src/Foundry.Infrastructure/Resources/sdk/dotnet/ci.yml
+expect "clients dotnet kiota" tests/Resources/reference/kiota-client/acme-payments-2.3.0.yaml
+expect "clients deploy dotnet kiota" Directory.Packages.props
+expect "clients deploy dotnet kiota" global.json
+expect "clients deploy dotnet kiota" .config/kiota-binaries.sha256
+expect "clients dotnet kiota" tests/Resources/openapi/hostile/codegen/hostile-api.yaml
+expect "clients dotnet kiota" tests/Foundry.IntegrationTest/ClientGeneration/KiotaHostileProofTests.cs
 expect "dotnet" tests/Resources/openapi/hostile/A.yaml
 expect "dotnet" tests/Resources/reference/order-api-1.3-microcks/order-api-1.3.yaml
 expect "" README.md docs/architecture/solution.md docs/architecture/pitfalls.md
-expect "actions deploy dotnet kiota mcp webui" .github/workflows/ci.yml
-expect "actions deploy dotnet kiota mcp webui" .github/scripts/changed-zones.sh
+expect "actions clients deploy dotnet kiota mcp webui" .github/workflows/ci.yml
+expect "actions clients deploy dotnet kiota mcp webui" .github/scripts/changed-zones.sh
 expect "actions" .github/dependabot.yml
 expect "deploy dotnet webui" webui/package.json src/Foundry.Domain/X.cs
 

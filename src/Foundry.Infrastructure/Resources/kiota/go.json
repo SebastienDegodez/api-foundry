@@ -1,0 +1,48 @@
+{
+  "maturityLevel": "Stable",
+  "supportExperience": "Microsoft",
+  "dependencies": [
+    {
+      "name": "github.com/microsoft/kiota-abstractions-go",
+      "version": "v1.12.4",
+      "type": "Abstractions"
+    },
+    {
+      "name": "github.com/microsoft/kiota-http-go",
+      "version": "v1.7.2",
+      "type": "Http"
+    },
+    {
+      "name": "github.com/microsoft/kiota-serialization-form-go",
+      "version": "v1.1.9",
+      "type": "Serialization"
+    },
+    {
+      "name": "github.com/microsoft/kiota-serialization-json-go",
+      "version": "v1.1.7",
+      "type": "Serialization"
+    },
+    {
+      "name": "github.com/microsoft/kiota-authentication-azure-go",
+      "version": "v1.3.1",
+      "type": "Authentication"
+    },
+    {
+      "name": "github.com/microsoft/kiota-serialization-text-go",
+      "version": "v1.1.8",
+      "type": "Serialization"
+    },
+    {
+      "name": "github.com/microsoft/kiota-serialization-multipart-go",
+      "version": "v1.1.7",
+      "type": "Serialization"
+    },
+    {
+      "name": "github.com/microsoft/kiota-bundle-go",
+      "version": "v1.5.2",
+      "type": "Bundle"
+    }
+  ],
+  "clientClassName": "",
+  "clientNamespaceName": ""
+}

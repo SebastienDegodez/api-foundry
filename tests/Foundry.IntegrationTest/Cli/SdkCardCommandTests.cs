@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ClientGeneration;
+using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.IntegrationTest.Containers;
@@ -13,10 +14,10 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Foundry.IntegrationTest.Cli;
 
 /// <summary>
-/// The command of the « SDK » tab (EP-004-S20, EP-004-S22, FR-410): in a language proved with the Kiota pinned, Karim copies
+/// The command of the « SDK » tab (EP-004-S20, EP-004-S22, FR-410): in a language of Kiota, Karim copies
 /// the command the portal answers, with the API and the operation in it, and pastes it in a shell opened in checkout-service,
 /// where <c>foundry</c> is in the PATH. The command run is the one the host answers, never written again here. A host that
-/// carries no proof in Python and in Java, or the proof of another Kiota, gives no command to copy in them.
+/// carries no proof, or the proof of another Kiota, gives the same commands without any proof beside them.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class SdkCardCommandTests(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>, IDisposable
@@ -34,11 +35,12 @@ public sealed class SdkCardCommandTests(SharedInfrastructure infrastructure) : I
     [InlineData("csharp", "src/Generated/AcmePayments", "Payments/Item/Refunds/RefundsRequestBuilder.cs")]
     [InlineData("python", "src/generated/acme_payments", "payments/item/refunds/refunds_request_builder.py")]
     [InlineData("java", "src/main/java/generated/acmepayments", "payments/item/refunds/RefundsRequestBuilder.java")]
+    [InlineData("typescript", "src/api/generated/acmePayments", "payments/item/refunds/index.ts")]
     public async Task The_command_copied_from_the_card_writes_the_code_of_refunds_create_as_it_is(string language, string folder, string operation)
     {
         var token = TestContext.Current.CancellationToken;
         using var host = await StartedAsync(ClientGenerateTests.Pinned(), token);
-        var copied = (await CommandsAsync(host, language, token))!.Value.GetProperty("operations").GetString()!
+        var copied = (await CardAsync(host, language, token)).GetProperty("commands").GetProperty("operations").GetString()!
             .Replace("{api}", "acme-payments", StringComparison.Ordinal).Replace("{operation}", "refunds.create", StringComparison.Ordinal);
 
         var run = await PastedAsync(copied, host.Address, token);
@@ -46,7 +48,8 @@ public sealed class SdkCardCommandTests(SharedInfrastructure infrastructure) : I
         Assert.True(run.ExitCode == 0, copied + "\n" + run.Output);
         var generated = Path.Combine(repository.FullName, folder);
         Assert.True(File.Exists(Path.Combine(generated, operation)), run.Output);
-        Assert.Equal((1, ClientGenerateTests.Pinned()), (Directory.EnumerateFiles(generated, Path.GetFileName(operation), SearchOption.AllDirectories).Count(),
+        Assert.Equal((1, ClientGenerateTests.Pinned()), (Directory.EnumerateFiles(generated, Path.GetFileName(operation), SearchOption.AllDirectories)
+                .Count(file => file.EndsWith(string.Join('/', operation.Split('/')[^2..]), StringComparison.Ordinal)),
             (await LockedClientGenerateTests.LockOf(generated, token)).Item3));
         Assert.Equal("/payments/{paymentId}/refunds#POST", (await LockedClientGenerateTests.LockOf(generated, token)).Item2);
     }
@@ -54,23 +57,26 @@ public sealed class SdkCardCommandTests(SharedInfrastructure infrastructure) : I
     [Theory]
     [InlineData(null)]
     [InlineData("1.39.0")]
-    public async Task Without_the_proof_of_the_Kiota_pinned_Python_and_Java_give_no_command(string? proved)
+    public async Task Without_the_proof_of_the_Kiota_pinned_each_language_gives_its_commands_and_no_proof(string? proved)
     {
         var token = TestContext.Current.CancellationToken;
         using var host = await StartedAsync(proved, token);
 
-        Assert.Null(await CommandsAsync(host, "python", token));
-        Assert.Null(await CommandsAsync(host, "java", token));
-        Assert.NotNull(await CommandsAsync(host, "csharp", token));
+        foreach (var language in ClientLanguage.Delivered)
+        {
+            var card = await CardAsync(host, language.Value, token);
+            Assert.Equal(JsonValueKind.Null, card.GetProperty("proof").ValueKind);
+            Assert.Equal("foundry client generate {api} --lang " + language.Value, card.GetProperty("commands").GetProperty("client").GetString());
+        }
+        Assert.Equal("experimental", (await CardAsync(host, "dart", token)).GetProperty("maturity").GetString());
     }
 
-    /// <summary>The commands the portal answers for the card of a language; none while it is not proved.</summary>
-    private static async Task<JsonElement?> CommandsAsync(ProvedHost host, string language, CancellationToken token)
+    /// <summary>What the portal answers for the card of a language.</summary>
+    private static async Task<JsonElement> CardAsync(ProvedHost host, string language, CancellationToken token)
     {
         using var client = new HttpClient { BaseAddress = new Uri(host.Address) };
         var generator = await client.GetFromJsonAsync<JsonElement>("api/portal/client-generator", token);
-        var card = generator.GetProperty("languages").EnumerateArray().Single(found => found.GetProperty("language").GetString() == language);
-        return card.TryGetProperty("commands", out var commands) && commands.ValueKind == JsonValueKind.Object ? commands : null;
+        return generator.GetProperty("languages").EnumerateArray().Single(found => found.GetProperty("language").GetString() == language);
     }
 
     /// <summary>The command, as copied, in a shell opened in the repository, the <c>foundry</c> of this build in the PATH.</summary>
