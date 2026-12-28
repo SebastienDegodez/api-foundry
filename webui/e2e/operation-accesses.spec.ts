@@ -18,7 +18,7 @@ test.describe('the authentication of an operation', () => {
   test('S1_S3_Karim lit les deux accès reliés par « or », et que le mock n\'en vérifie aucun', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto('/#catalogue');
-    await page.locator('#catalogue .api-card', { has: page.getByRole('heading', { name: 'acme-payments', exact: true }) }).getByRole('button', { name: /Operations/ }).click();
+    await page.locator('#catalogue .api-card', { has: page.getByRole('heading', { name: 'acme-payments', exact: true }) }).getByRole('heading').getByRole('button').click();
     await page.getByRole('navigation', { name: /acme-payments/ }).getByRole('button', { name: 'POST /refunds' }).click();
 
     await expect(page.getByRole('term').filter({ hasText: 'Authentication' })).toBeVisible();

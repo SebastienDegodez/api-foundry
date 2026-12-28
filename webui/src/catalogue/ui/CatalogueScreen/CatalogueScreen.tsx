@@ -1,7 +1,7 @@
 import { CatalogueView, type CatalogueViewProps } from '../CatalogueView/CatalogueView';
 import { useCatalogueViewModel, type CatalogueViewModelInput } from '../useCatalogueViewModel/useCatalogueViewModel';
 
-export type CatalogueScreenProps = CatalogueViewModelInput & Pick<CatalogueViewProps, 'aside'>;
+export type CatalogueScreenProps = CatalogueViewModelInput & Pick<CatalogueViewProps, 'notice'>;
 
 // Joins the ViewModel to the View; the only place that knows both.
-export const CatalogueScreen = ({ aside, ...input }: CatalogueScreenProps) => <CatalogueView viewModel={useCatalogueViewModel(input)} aside={aside} />;
+export const CatalogueScreen = ({ notice, ...input }: CatalogueScreenProps) => <CatalogueView viewModel={useCatalogueViewModel(input)} notice={notice} />;

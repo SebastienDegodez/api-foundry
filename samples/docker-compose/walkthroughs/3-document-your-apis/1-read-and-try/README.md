@@ -13,8 +13,8 @@ The script starts Foundry, Keycloak and Microcks if they are not up.
 
 ## 2. Find the API
 
-Sign in as `karim` (password `karim-password`) and open **Catalogue**. Each card tells what is verified: traffic seen,
-examples delivered, audit. On the card `Underwriting cases`, click **Operations**.
+Sign in as `karim` (password `karim-password`) and open **Catalogue**. Each card tells the type of the API, its team and its
+version. Open the card `Underwriting cases`. **Quality**, in the top bar, puts the APIs side by side.
 
 ## 3. Read an operation
 
@@ -29,11 +29,11 @@ panel: the mock answers 202 with the case UW-1002. No real system is called.
 ## 5. Give it to an agent
 
 Click **Copy the context for an agent**: the operation, its rules, its examples and the address of the mock, in
-Markdown. In the catalogue, **Index for AI agents (llms.txt)** lists every API for an agent.
+Markdown. Under **For agents**, the link to `llms.txt` lists every API for an agent.
 
 ## Good to know
 
 - The reviewed examples of this API are [sample data](../../../delivered-examples/underwriting-cases.jsonl): in real
   life they appear when the team merges a pull request opened from **Review**.
-- After journey 1, the card also shows the traffic of the advisors.
+- After journey 1, the tab **Quality** of the API also shows the traffic of the advisors.
 - **Tutorial** › **Discover an API** shows the same path in the page.

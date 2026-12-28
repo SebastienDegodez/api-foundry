@@ -19,7 +19,7 @@ test.describe('what the contract says of a field', () => {
   test('Karim lit la description, la valeur par défaut et l\'exemple du contrat sous chaque champ, et ouvre une longue description', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto('/#catalogue');
-    await page.getByRole('article', { name: 'acme-payments', exact: true }).getByRole('button', { name: /Operations/ }).click();
+    await page.getByRole('article', { name: 'acme-payments', exact: true }).getByRole('heading').getByRole('button').click();
     await page.getByRole('navigation', { name: /acme-payments/ }).getByRole('button', { name: 'POST /refunds' }).click();
 
     const fields = page.getByRole('region', { name: 'Request fields' });

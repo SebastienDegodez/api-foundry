@@ -20,7 +20,7 @@ const familiesOf = (page: Page) => points(page).getByRole('list', { name: 'Where
 
 async function openQualityOf(page: Page, name: string) {
   await page.goto('/#catalogue');
-  await page.getByTitle(`Operations of ${name}`, { exact: true }).click();
+  await page.getByTitle(`Page of ${name}`, { exact: true }).click();
   await page.getByRole('tab', { name: 'Quality' }).click();
   await expect(page.getByRole('region', { name: 'Audit' })).toBeVisible();
 }

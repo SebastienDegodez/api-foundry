@@ -12,7 +12,7 @@ const lines = [
 describe('RecentChangesPanel', () => {
   it('writes each recent change in the order given after the chip of its verdict, marks the breaking ones and opens the page of its API', () => {
     const onOpen = vi.fn();
-    const { container } = render(<RecentChangesPanel title="Changements récents" lines={lines} empty={null} onOpen={onOpen} />);
+    const { container } = render(<RecentChangesPanel title="Changements récents" lines={lines} divergences={null} empty={null} onOpen={onOpen} />);
     expect(container.querySelector('aside#recent-changes h3')?.textContent).toBe('Changements récents');
     expect([...container.querySelectorAll('li')].map(item => [item.querySelector('.verdict')?.textContent, item.querySelector('button')?.textContent, item.className])).toEqual([
       ['compatible', 'acme-payments v3.0.0 → v3.1.0 · 0 cassant · 2026-12-11', ''],
@@ -43,13 +43,13 @@ describe('RecentChangesPanel', () => {
   });
 
   it('says that no version is being compared, without a list', () => {
-    const { container } = render(<RecentChangesPanel title="Changements récents" lines={[]} empty="Aucune version proposée" onOpen={() => {}} />);
+    const { container } = render(<RecentChangesPanel title="Changements récents" lines={[]} divergences={null} empty="Aucune version proposée" onOpen={() => {}} />);
     expect(container.querySelector('.none')?.textContent).toBe('Aucune version proposée');
     expect(container.querySelector('ul')).toBeNull();
   });
 
   it('shows only its title until the catalogue is read', () => {
-    const { container } = render(<RecentChangesPanel title="Changements récents" lines={null} empty={null} onOpen={() => {}} />);
+    const { container } = render(<RecentChangesPanel title="Changements récents" lines={null} divergences={null} empty={null} onOpen={() => {}} />);
     expect(container.querySelector('h3')).not.toBeNull();
     expect(container.querySelector('ul, .none')).toBeNull();
   });

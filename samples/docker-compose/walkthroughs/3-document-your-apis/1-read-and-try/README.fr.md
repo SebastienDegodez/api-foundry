@@ -13,8 +13,9 @@ Le script démarre Foundry, Keycloak et Microcks s'ils ne tournent pas.
 
 ## 2. Trouver l'API
 
-Connectez-vous en tant que `karim` (mot de passe `karim-password`) et ouvrez **Catalogue**. Chaque carte dit ce qui est
-vérifié : trafic vu, exemples livrés, audit. Sur la carte `Underwriting cases`, cliquez sur **Opérations**.
+Connectez-vous en tant que `karim` (mot de passe `karim-password`) et ouvrez **Catalogue**. Chaque carte dit le type
+de l'API, son équipe et sa version. Ouvrez la carte `Underwriting cases`. **Qualité**, dans la barre du haut, met les API
+côte à côte.
 
 ## 3. Lire une opération
 
@@ -30,12 +31,12 @@ sur **Essayer** dans le panneau : le mock répond 202 avec le dossier UW-1002. A
 ## 5. La donner à un agent
 
 Cliquez sur **Copier le contexte pour un agent** : l'opération, ses règles, ses exemples et l'adresse du mock, en
-Markdown. Dans le catalogue, **Index pour les agents IA (llms.txt)** liste toutes les API pour un agent.
+Markdown. Sous **Pour les agents**, le lien vers `llms.txt` liste toutes les API pour un agent.
 
 ## Bon à savoir
 
 - Les exemples relus de cette API sont des
   [données de démonstration](../../../delivered-examples/underwriting-cases.jsonl) : en vrai, ils apparaissent quand
   l'équipe fusionne une pull request ouverte depuis **Revue**.
-- Après le parcours 1, la carte montre aussi le trafic des conseillers.
+- Après le parcours 1, l'onglet **Qualité** de l'API montre aussi le trafic des conseillers.
 - **Tutoriel** › **Découvrir une API** montre le même chemin dans la page.

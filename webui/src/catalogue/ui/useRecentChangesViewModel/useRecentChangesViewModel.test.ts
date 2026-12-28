@@ -12,7 +12,10 @@ const labels = {
   'ui.catalogue.recent.line': '{0} {1} → {2} · {3} cassant · {4}',
   'ui.catalogue.recent.empty': 'Aucune version proposée en cours de comparaison pour l\'instant.',
   'ui.catalogue.recent.breaking': 'cassant',
-  'ui.catalogue.recent.compatible': 'compatible'
+  'ui.catalogue.recent.compatible': 'compatible',
+  'ui.catalogue.recent.divergence.line': '{0} · {1} · {2} · {3}',
+  'ui.audit.rule.value-outside-enum': '{0} : une valeur hors de son enum',
+  'ui.changes.change.enum-value.response.removed': '{1} retirée de l\'énumération {0} de la réponse'
 };
 
 const aCatalogue = (overrides: Partial<Catalogue> = {}): Catalogue => ({
@@ -44,6 +47,21 @@ describe('useRecentChangesViewModel', () => {
       onRefusal: () => {}, onChanges: () => {} }));
     await waitFor(() => expect(result.current.empty).toBe('Aucune version proposée en cours de comparaison pour l\'instant.'));
     expect(result.current.lines).toEqual([]);
+  });
+
+  // EP-001-S21: what each version changes, with the words of the « Changements » page, and the divergences no team accepted.
+  it('says what each version proposed changes and lists the divergences no team accepted, the page then not empty', async () => {
+    const recentChanges = [{ api: 'acme-orders', currentVersion: '2.4.1', proposedVersion: '3.0.0', breaking: 1, comparedAt: '2026-12-09T09:50:00Z',
+      headline: { part: 'response', location: ['body', 'status'], kind: 'enum-value', value: 'PENDING', sign: 'removed', verdict: 'breaking' }, otherChanges: 0 }];
+    const recentDivergences = [{ api: 'acme-geo', operation: 'GET /zones', rule: 'value-outside-enum', part: '200', field: 'status', seenAt: '2026-12-08T10:00:00Z' }];
+    const read = (changes: Partial<Catalogue>) => renderHook(() => useRecentChangesViewModel({
+      api: fakeFoundryApi({ catalogue: async () => aCatalogue(changes) }), labels, onRefusal: () => {}, onChanges: () => {} })).result;
+    const both = read({ recentChanges, recentDivergences });
+    await waitFor(() => expect(both.current.lines?.map(line => line.said)).toEqual(['PENDING retirée de l\'énumération status de la réponse']));
+    expect(both.current.divergences?.map(line => line.text)).toEqual(['acme-geo · GET /zones · status : une valeur hors de son enum · 2026-12-08']);
+    const divergencesOnly = read({ recentChanges: [], recentDivergences });
+    await waitFor(() => expect(divergencesOnly.current.divergences).toHaveLength(1));
+    expect(divergencesOnly.current.empty).toBeNull();
   });
 
   it('hands a refusal to the shell', async () => {

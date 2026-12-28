@@ -2,8 +2,7 @@
 // AC-02, AC-03). The card of acme-payments in the catalogue and the page of the API are rendered from the documents of
 // reference Foundry answers (tests/Resources/reference/api-context/acme-payments.catalogue.json and .page.json), with the
 // French labels of Foundry's message file; what they show (the name and the card line, the protocol, the date of the last
-// verification, « ancienne » once stale, the operations observed, the divergences, the examples, the audit, the import, the
-// mock and each operation) is compared with the Markdown Foundry writes from the same documents (acme-payments.fr.md),
+// verification, « ancienne » once stale, the operations observed, the divergences, the audit, the mock and each operation) is compared with the Markdown Foundry writes from the same documents (acme-payments.fr.md),
 // which Foundry.IntegrationTest's ApiContextParityTest pins to the writing of Foundry. A fiche that says other than the
 // Markdown fails here. The page writes the person's time, the Markdown UTC, said so: the tests run in UTC.
 import { cleanup, render, waitFor } from '@testing-library/react';
@@ -55,9 +54,10 @@ const first = (root: Element, selector: string) => texts(root, selector)[0] ?? '
 const utc = (text: string) => text.replace(/(\d{2}:\d{2})(?!.*\d{2}:\d{2})/, '$1 UTC');
 
 // What the fiche shows, as the Markdown writes it: the blocks of the texts of the contract (the name and the card line, the
-// mock, each operation by its name, its verb and path, and its group), and the facts outside them, each dated. The card says
+// mock, each operation by its name, its verb and path, and its group), and the facts outside them, each dated: the protocol on
+// the card, the others on the page of the API, its divergences under its tab « Qualité ». The page says
 // how long ago the divergences were checked; the Markdown says it too, then their date, which the .NET half pins.
-function shown(card: Element, page: Element): Context & { divergences: string } {
+function shown(card: Element, page: Element, quality: Element): Context & { divergences: string } {
   const operations = [...page.querySelectorAll('nav.sidebar section')].flatMap(group => [...group.querySelectorAll('button.entry')]
     .map(entry => [entry.getAttribute('title') ?? '', (entry.textContent ?? '').trim(), first(group, 'h3')]));
   return {
@@ -67,11 +67,9 @@ function shown(card: Element, page: Element): Context & { divergences: string } 
       label('ui.operations.verified', `${first(page, 'aside .card.api .updated dd').replace(label('ui.operations.verified', ''), '').replace(/ · .*$/, '')} UTC`)
         + (page.querySelector('aside .card.api .updated.stale') ? ` · ${label('ui.operations.stale', '').replace(/^ · /, '')}` : ''),
       utc(first(page, 'aside .card.api .traffic dd')),
-      first(card, '.examples'),
-      utc(first(card, '.audit')),
-      utc(first(card, '.imported'))
+      utc(first(page, 'aside .card.api .audit dd'))
     ],
-    divergences: first(card, '.divergences')
+    divergences: first(quality, '.divergences .fact')
   };
 }
 
@@ -87,13 +85,18 @@ function differences(fiche: ReturnType<typeof shown>, context: Context): string[
 
 async function renderedFiche(changed: (page: ApiPage) => ApiPage = page => page) {
   const catalogue = JSON.parse(reference('acme-payments.catalogue.json')) as Catalogue;
-  const page = changed(JSON.parse(reference('acme-payments.page.json')) as ApiPage);
+  // The page of reference leaves out the audit and the divergences, which Foundry reads as those of the catalogue.
+  const [listed] = catalogue.apis;
+  const page = changed({ ...(JSON.parse(reference('acme-payments.page.json')) as ApiPage), audit: listed?.audit ?? null,
+    divergences: listed?.divergences ? { api: listed.divergences, operations: [] } : null });
   const api = fakeFoundryApi({ catalogue: async () => catalogue, apiPage: async () => page });
-  const { container: list } = render(<CatalogueScreen api={api} labels={labels} onRefusal={vi.fn()} onChanges={vi.fn()} onOperations={vi.fn()} onProposed={vi.fn()} />);
+  const { container: list } = render(<CatalogueScreen api={api} labels={labels} onRefusal={vi.fn()} onOpen={vi.fn()} />);
   const { container: fiche } = render(<OperationPageScreen api={api} name="acme-payments" labels={labels} onRefusal={vi.fn()} onBack={vi.fn()} copyText={async () => {}} />);
+  const { container: quality } = render(<OperationPageScreen api={api} name="acme-payments" tab="quality" labels={labels} onRefusal={vi.fn()} onBack={vi.fn()} copyText={async () => {}} />);
+  await waitFor(() => expect(quality.querySelector('.divergences .fact')).not.toBeNull());
   await waitFor(() => expect(list.querySelectorAll('article.api-card')).toHaveLength(1));
   await waitFor(() => expect(fiche.querySelectorAll('nav.sidebar button.entry')).toHaveLength(2));
-  return shown(list.querySelector('article.api-card') as Element, fiche.querySelector('#operations') as Element);
+  return shown(list.querySelector('article.api-card') as Element, fiche.querySelector('#operations') as Element, quality);
 }
 
 describe('the fiche of acme-payments and its context for an agent', () => {
@@ -102,14 +105,14 @@ describe('the fiche of acme-payments and its context for an agent', () => {
   afterAll(() => { process.env.TZ = zone; });
   afterEach(cleanup);
 
-  it('show the same card line, protocol, date, traffic, divergences, examples, audit, import, mock and operations', async () => {
+  it('show the same card line, protocol, date, traffic, divergences, audit, mock and operations', async () => {
     const fiche = await renderedFiche();
     expect(fiche.blocks).toHaveLength(4);
-    expect(fiche.outside).toHaveLength(6);
+    expect(fiche.outside).toHaveLength(4);
     expect(differences(fiche, contextOf(reference('acme-payments.fr.md')))).toEqual([]);
   });
 
-  it('differ as soon as the Markdown says another audit than the card', async () => {
+  it('differ as soon as the Markdown says another audit than the page', async () => {
     const fiche = await renderedFiche();
     const diverging = reference('acme-payments.fr.md').replace('2 avertissements', '3 avertissements');
     expect(differences(fiche, contextOf(diverging))).toEqual(['fact on the fiche only: audit : 0 erreur, 2 avertissements · audité le 2026-12-09 à 10:20 UTC']);

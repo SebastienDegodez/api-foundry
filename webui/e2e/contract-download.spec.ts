@@ -8,7 +8,7 @@ import { expect, test } from './a11ylint';
 
 const openOperations = async (page: Page, name: string) => {
   await page.goto('/#catalogue');
-  await page.getByRole('article', { name, exact: true }).getByRole('button', { name: /Operations/ }).click();
+  await page.getByRole('article', { name, exact: true }).getByRole('heading').getByRole('button').click();
   await expect(page.getByRole('navigation', { name: new RegExp(name) })).toBeVisible();
 };
 
