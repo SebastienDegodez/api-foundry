@@ -78,6 +78,23 @@ public sealed class DiscoveryCommandLineTests
         Assert.Equal(new DateTimeOffset(2027, 1, 8, 10, 40, 0, TimeSpan.Zero), apis[2].GetProperty("agents").GetProperty("keptUntil").GetDateTimeOffset());
     }
 
+    // #1055 AC-02: the four statuses of the agents, by the same names in both languages
+    [Theory]
+    [InlineData("human-only", "Human-only")]
+    [InlineData("machine-readable", "Machine-readable")]
+    [InlineData("agent-ready", "Agent-ready")]
+    [InlineData("agent-native", "Agent-native")]
+    public async Task The_line_names_what_an_agent_can_do_with_the_API(string status, string words)
+    {
+        using var foundry = new LocalAnswers(target => (200, target == "/api/portal/scores" ? Scores.Replace("\"machine-readable\"", $"\"{status}\"", StringComparison.Ordinal) : Catalogue));
+
+        var run = await CliRun.In(Variables(foundry.Address), "apis");
+        var french = await CliRun.In(new Dictionary<string, string>(Variables(foundry.Address)) { ["LANG"] = "fr_FR.UTF-8" }, "apis");
+
+        Assert.Contains($" · agents: {words}, 84% · ", run.Output, StringComparison.Ordinal);
+        Assert.Contains($" · agents : {words}, 84 % · ", french.Output, StringComparison.Ordinal);
+    }
+
     // An instance without the points, older or refusing them, still gives its list.
     [Theory]
     [InlineData(404, "")]

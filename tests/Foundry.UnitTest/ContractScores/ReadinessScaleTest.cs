@@ -45,6 +45,16 @@ public sealed class ReadinessScaleTest : IDisposable
     }
 
     [Fact]
+    public async Task A_move_that_starts_from_a_level_the_agents_no_longer_have_is_read_from_the_one_under_it()
+    {
+        var level = new Readiness(new ReachedLevel(ReadinessLevel.AlmostReady, []), null);
+
+        var move = Assert.Single((await ReadAgain(new Readiness(new ReachedLevel(ReadinessLevel.Best, []), null), from: level)).Moves).Moved;
+
+        Assert.Equal((ReadinessLevel.Basic, ReadinessLevel.AlmostReady), (move.Agents.Overall.From.Level, move.Humans.Overall.From.Level));
+    }
+
+    [Fact]
     public async Task A_status_kept_for_a_while_that_is_no_longer_above_the_one_reached_is_not_to_confirm_any_more()
     {
         var kept = (await ReadAgain(new Readiness(new ReachedLevel(ReadinessLevel.Basic, []), new Grace(ReadinessLevel.AlmostReady, At)))).Last.Appraisal.Score;
@@ -64,12 +74,12 @@ public sealed class ReadinessScaleTest : IDisposable
     private static ReadinessLevel Of(int percent, ReadinessScale scale) =>
         AudienceScore.Of([new CriterionPoints("described-fields", new Points(percent, 100))], scale, []).Readiness.Level;
 
-    /// <summary>The history of an API whose two audiences moved to this readiness, written then read again.</summary>
-    private async Task<ScoreHistory> ReadAgain(Readiness readiness)
+    /// <summary>The history of an API whose two audiences moved to this readiness, from « not ready » unless told, written then read again.</summary>
+    private async Task<ScoreHistory> ReadAgain(Readiness readiness, Readiness? from = null)
     {
         var stop = TestContext.Current.CancellationToken;
         var store = new ScoreStore(new ApiDocumentFiles(folder, ScoreStore.Folder), _ => { });
-        await store.WriteAsync(ScoreHistory.StartedBy(Score("first", 10, new Readiness(new ReachedLevel(ReadinessLevel.NotReady, []), null))).Then(Score("second", 20, readiness)), stop);
+        await store.WriteAsync(ScoreHistory.StartedBy(Score("first", 10, from ?? new Readiness(new ReachedLevel(ReadinessLevel.NotReady, []), null))).Then(Score("second", 20, readiness)), stop);
         return Assert.IsType<ScoreHistory>(await store.OfAsync(new ApiName("Claims"), stop));
     }
 
