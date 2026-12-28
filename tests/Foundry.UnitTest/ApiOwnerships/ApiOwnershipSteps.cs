@@ -84,9 +84,9 @@ public sealed partial class ApiOwnershipSteps
             new ExamplesNamedAfterTheApi(),
             new SeededDrawSource(),
             rights);
-        listAudits = new ListContractAuditsUseCase(owned);
+        listAudits = new ListContractAuditsUseCase(owned, Contributor.OfTheTeam);
         auditContracts = new AuditContractsUseCase(new AuditContractSourceReader(owned, new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))), new OutlinesOfSteps(outlined), new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices()))), new StoppedClock(), sources, new IgnoredLog(), Contributor.OfTheTeam);
-        retrieveAudit = new RetrieveContractAuditUseCase(owned);
+        retrieveAudit = new RetrieveContractAuditUseCase(owned, Contributor.OfTheTeam);
         correctContract = new ContractCorrectionAnswers(
             owned,
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),

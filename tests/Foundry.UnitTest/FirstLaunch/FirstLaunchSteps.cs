@@ -30,7 +30,7 @@ public sealed class FirstLaunchSteps
     {
         setUp = new SetUpTeamSpaceUseCase(setups, bindings, bindings, Contributor.OfTheTeam);
         retrieve = new RetrieveTeamSetupUseCase(setups, Contributor.OfTheTeam);
-        find = new FindRepositoryContractsUseCase(files, bindings);
+        find = new FindRepositoryContractsUseCase(files, bindings, Contributor.OfTheTeam);
     }
 
     [Given(@"l'administrateur a ouvert à l'espace « {word} » les dépôts GitHub « {word} »")]

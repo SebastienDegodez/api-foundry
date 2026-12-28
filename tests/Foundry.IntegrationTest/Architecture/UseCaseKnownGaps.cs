@@ -11,24 +11,9 @@ internal static class UseCaseKnownGaps
     [
     ];
 
-    /// <summary>
-    /// The use cases that read for a team space and do not check the user's right to it yet (src/AGENTS.md section 11): only
-    /// the API checks it, when it chooses the team space of the request. None changes anything. Each leaves the list when it is next changed.
-    /// </summary>
+    /// <summary>The use cases that act for a team space and do not check the user's right to it (src/AGENTS.md section 11), those of <see cref="ActingForNoUser"/> apart: none.</summary>
     public static readonly string[] NotCheckingTheUser =
     [
-        "Foundry.Application.Catalogue.ReadConsumerNoticesUseCase",
-        "Foundry.Application.ContractAudits.ListAuditRulesUseCase",
-        "Foundry.Application.ContractAudits.ListContractAuditsUseCase",
-        "Foundry.Application.ContractAudits.ListContractSourcesUseCase",
-        "Foundry.Application.ContractAudits.RetrieveContractAuditUseCase",
-        "Foundry.Application.TeamSpace.FindRepositoryContractsUseCase",
-        "Foundry.Application.TeamSpace.ListDictionariesUseCase",
-        "Foundry.Application.TeamSpace.ListTeamSkillsUseCase",
-        "Foundry.Application.TeamSpace.RetrieveTeamFolderUseCase",
-        "Foundry.Application.TeamSpace.RetrieveTeamMemoryUseCase",
-        "Foundry.Application.TeamSpace.RetrieveTeamSettingsUseCase",
-        "Foundry.Application.Traffic.ListObservedExchangesUseCase",
     ];
 
     /// <summary>

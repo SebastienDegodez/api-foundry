@@ -74,8 +74,8 @@ public sealed class AssignedApiReadersTest
 
         assigned.Give("api-facture", "paiements");
 
-        Assert.Equal(["git:api-panier.yaml"], (await new ListContractAuditsUseCase(audits).ListAsync(Checkout, Token)).Contracts.Select(contract => contract.Key));
-        await Assert.ThrowsAsync<ContractAuditNotFoundException>(async () => await new RetrieveContractAuditUseCase(audits).RetrieveAsync(Checkout, "git:api-facture.yaml", Token));
+        Assert.Equal(["git:api-panier.yaml"], (await new ListContractAuditsUseCase(audits, Contributor.OfTheTeam).ListAsync(Checkout, Token)).Contracts.Select(contract => contract.Key));
+        await Assert.ThrowsAsync<ContractAuditNotFoundException>(async () => await new RetrieveContractAuditUseCase(audits, Contributor.OfTheTeam).RetrieveAsync(Checkout, "git:api-facture.yaml", Token));
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class AssignedApiReadersTest
         sources.StopMicrocks();
         assigned.Give("api-facture", "paiements");
 
-        Assert.Equal(["git:api-panier.yaml"], (await new ListContractAuditsUseCase(audits).ListAsync(Checkout, Token)).Contracts.Select(contract => contract.Key));
+        Assert.Equal(["git:api-panier.yaml"], (await new ListContractAuditsUseCase(audits, Contributor.OfTheTeam).ListAsync(Checkout, Token)).Contracts.Select(contract => contract.Key));
     }
 
     [Fact]
@@ -182,7 +182,7 @@ public sealed class AssignedApiReadersTest
     private static TeamPrimarySources Primary() => new(new TeamSpacePrimarySources(new GitIsPrimary()));
 
     private Task<ContractSourceListViewModel> ListedAsync(TeamSpaceId space) =>
-        new ListContractSourcesUseCase(new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, Primary(), sources).ListAsync(space, Token);
+        new ListContractSourcesUseCase(new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, Primary(), sources, Contributor.OfTheTeam).ListAsync(space, Token);
 
     private Task<AuditOverviewViewModel> AuditAsync() => AuditAsync(Checkout);
 

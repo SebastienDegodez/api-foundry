@@ -41,7 +41,7 @@ public sealed class ReceptionWithoutHindranceSteps
 
     public ReceptionWithoutHindranceSteps()
     {
-        listObservedExchanges = new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic));
+        listObservedExchanges = new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic), Contributor.OfTheTeam);
         summarizeReception = new SummarizeTrafficReceptionUseCase(traffic, traffic, traffic, traffic, Contributor.OfTheTeam);
     }
 

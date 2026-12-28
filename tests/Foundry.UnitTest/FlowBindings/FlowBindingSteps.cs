@@ -85,7 +85,7 @@ public sealed class FlowBindingSteps
         listTrafficCandidates = new ListTrafficCandidatesUseCase(divergences, Contributor.OfTheTeam);
         var ownedAudits = new OwnedAuditSourceReader(sources, new OwnedApisOfDesign(ownership), new TeamDeclaredRepositories(declaredFiles), primarySource);
         auditContracts = new AuditContractsUseCase(new AuditContractSourceReader(ownedAudits, new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices()))), new StoppedClock(), sources, sources, Contributor.OfTheTeam);
-        listAudits = new ListContractAuditsUseCase(ownedAudits);
+        listAudits = new ListContractAuditsUseCase(ownedAudits, Contributor.OfTheTeam);
         correctContract = new ContractCorrectionAnswers(
             ownedAudits,
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
@@ -93,7 +93,7 @@ public sealed class FlowBindingSteps
                     new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
             sources,
             sources);
-        listSources = new ListContractSourcesUseCase(new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, primarySource, sources);
+        listSources = new ListContractSourcesUseCase(new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, primarySource, sources, Contributor.OfTheTeam);
     }
 
     [Given(@"^API Pastry 2\.0, avec « GET /pastry/\{name\} », et Order API 1\.3, avec « GET /orders/\{id\} », importées dans Microcks sans dépôt, donc communes$")]

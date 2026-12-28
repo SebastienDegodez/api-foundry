@@ -67,7 +67,7 @@ public sealed class TrafficReceptionSteps
         forgetExpiredTraffic = new ForgetExpiredTrafficUseCase(traffic, traffic, traffic);
         ingestTraces = new IngestTracesUseCase(traffic, traffic, traffic, queue);
         keepQueuedTraces = new KeepQueuedTracesUseCase(queue, traffic, traffic, traffic);
-        listObservedExchanges = new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic));
+        listObservedExchanges = new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic), Contributor.OfTheTeam);
         summarizeReception = new SummarizeTrafficReceptionUseCase(traffic, traffic, traffic, traffic, Contributor.OfTheTeam);
         var trafficCandidates = TrafficProposalWiring.Sources(contracts, contractReader, traffic);
         listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficCandidates, Contributor.OfTheTeam);

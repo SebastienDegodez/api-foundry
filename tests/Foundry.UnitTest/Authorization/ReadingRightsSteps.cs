@@ -21,8 +21,12 @@ public sealed class ReadingRightsSteps(UserRefusal refusal)
     private static readonly ProposalId Proposal = new("acme-payments-1.0");
     private static readonly ReviewItemKey Example = new(new OperationKey("GET /payments"), new ItemName("One payment"));
 
-    private static readonly Dictionary<string, Reading> Readings =
-        new(ProposalReadings.ByName.Concat(DesignReadings.ByName), StringComparer.Ordinal);
+    private static readonly Dictionary<string, Reading> Readings = new(
+        [
+            .. ProposalReadings.ByName, .. DesignReadings.ByName, .. TeamSpaceReadings.ByName,
+            .. ContractAuditsReadings.ByName, .. TrafficReadings.ByName, .. CatalogueReadings.ByName,
+        ],
+        StringComparer.Ordinal);
 
     private readonly InMemoryDecisionJournal journal = new();
     private readonly UnreadPorts ports = new();

@@ -115,7 +115,8 @@ public sealed class PersonalTokenRevocationApiTest : IDisposable
     [MemberData(nameof(Modes))]
     public async Task A_use_noted_is_written_before_the_instance_stops(string mode)
     {
-        var (first, second) = (await StartedAsync(mode), await StartedAsync(mode));
+        // Served by Kestrel, which ends the calls before it stops: the in-memory server lets a call note its use too late.
+        var (first, second) = (await StartedAsync(mode, served: true), await StartedAsync(mode));
         var token = await first.CreateAsync("reading");
 
         await first.WithAsync(token, HttpMethod.Get, Catalogue);

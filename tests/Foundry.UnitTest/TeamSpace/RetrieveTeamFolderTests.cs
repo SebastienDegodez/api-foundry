@@ -2,6 +2,7 @@ using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.TeamContext;
 using static Foundry.Application.TeamSpace.TeamFolderOverviewViewModel;
 using Foundry.Infrastructure.TeamContext;
@@ -60,7 +61,7 @@ public sealed class RetrieveTeamFolderTests
     private Task<TeamFolderOverviewViewModel> Retrieve() =>
         new RetrieveTeamFolderUseCase(folder, folder,
                 new TeamRepositoryReads(AdminBindings.Settings(_ => AllowedRepositories.None()),
-                    AdminBindings.Bindings(_ => new BoundRepositories([]))))
+                    AdminBindings.Bindings(_ => new BoundRepositories([]))), Contributor.OfTheTeam)
             .HandleAsync(new RetrieveTeamFolderQuery(Team), TestContext.Current.CancellationToken);
 
     /// <summary>
