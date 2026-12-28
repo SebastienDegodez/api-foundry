@@ -69,7 +69,7 @@ public sealed class TrafficDictionaryValuesSteps
             new OpenTeamFolderSources(access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())),
                 new FrenchPullRequests(), Contributor.OfTheTeam),
             revise, new FrenchTeamFolderWording(), forge, new PublishedEvents());
-        retrieveOpened = new RetrieveOpenedTeamFolderPullRequestUseCase(revise, forge);
+        retrieveOpened = new RetrieveOpenedTeamFolderPullRequestUseCase(revise, forge, Contributor.OfTheTeam);
     }
 
     [Given(@"^l'équipe de Claire tient le dictionnaire « ([^»]+) », champ « ([^»]+) », avec (.+)$")]

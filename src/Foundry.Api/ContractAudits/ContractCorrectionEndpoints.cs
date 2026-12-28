@@ -1,5 +1,6 @@
 using Foundry.Api.Proposals;
 using Foundry.Api.Security;
+using Foundry.Api.Shared;
 using Foundry.Application.Proposal;
 
 namespace Foundry.Api.ContractAudits;
@@ -29,7 +30,7 @@ internal static class ContractCorrectionEndpoints
             await open.HandleAsync(new OpenContractCorrectionPullRequestCommand(asking.TeamSpace, id, asking.Reviewer), lifetime.ApplicationStopping);
             var opened = await retrieve.HandleAsync(new RetrieveOpenedContractCorrectionQuery(asking.TeamSpace, id), context.RequestAborted);
             return TypedResults.Created(opened.Address, new OpenedPullRequestView(opened.Address.ToString(), opened.Branch.Value));
-        });
+        }).TakesAnIdempotencyKey();
         return api;
     }
 }

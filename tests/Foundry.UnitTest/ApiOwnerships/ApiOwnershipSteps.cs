@@ -198,7 +198,7 @@ public sealed partial class ApiOwnershipSteps
     public async Task TheTeamHasAProposalOfClaims(string team) =>
         Assert.Equal(
             Api("Claims API 0.9"),
-            (await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(new ProposalId(team + "-file"), new TeamSpaceId(team)), TestContext.Current.CancellationToken)).Subject.Api);
+            (await new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new RetrieveProposalQuery(new ProposalId(team + "-file"), new TeamSpaceId(team)), TestContext.Current.CancellationToken)).Subject.Api);
 
     [Given(@"{word} a audité ses contrats")]
     [When(@"{word} audite ses contrats")]

@@ -76,8 +76,10 @@ def text_of(root, path):
 
 
 def declared(text):
-    """Names of the types a C# file declares: its comments are left out, where « the interface of » declares nothing."""
+    """Names of the types a C# file declares: its comments are left out, where « the interface of » declares nothing, and its
+    private types, which no other file can name."""
     code = re.sub(r"//.*|/\*[\s\S]*?\*/", "", text)
+    code = re.sub(r"\bprivate\s+(?:(?:static|sealed|abstract|readonly|partial|ref)\s+)*(?:class|record|struct|interface|enum)\b", "", code)
     return set(re.findall(r"\b(?:class|record|struct|interface|enum)\s+(?!class\b|struct\b)(\w+)", code))
 
 

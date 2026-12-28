@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 41
+  version INTEGER NOT NULL DEFAULT 42
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -537,4 +537,13 @@ CREATE TABLE space_archive_decisions (
   position INTEGER NOT NULL PRIMARY KEY,
   id TEXT NOT NULL UNIQUE,
   line TEXT NOT NULL
+);
+
+-- The creations asked with an idempotency key (#1052), shared by every replica: one row per key, named by a print that tells neither the
+-- person nor the key, the JSON document the file mode writes (the print of what was asked, where the call stands and its answer, never one
+-- that held a secret) and the instant it is forgotten, in milliseconds since 1970.
+CREATE TABLE repeatable_calls (
+  id TEXT NOT NULL PRIMARY KEY,
+  document TEXT NOT NULL,
+  expires_at INTEGER NOT NULL
 );

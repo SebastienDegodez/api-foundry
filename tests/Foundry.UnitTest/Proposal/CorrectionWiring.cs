@@ -75,7 +75,7 @@ internal sealed class CorrectionWiring
 
     /// <summary>The query reading back the pull request a correction opened, from that contract changes journal.</summary>
     public static RetrieveOpenedContractCorrectionUseCase RetrieveOpened(IContractChangeJournalGateway journal) =>
-        new(new ContractChangeOpenings(journal));
+        new(new ContractChangeOpenings(journal), Contributor.OfTheTeam);
 
     private sealed class CountedCorrections(IContractCorrectionAnswers corrections) : IContractCorrectionAnswers
     {

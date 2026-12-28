@@ -73,7 +73,7 @@ public sealed class TrafficReceptionSteps
         listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficCandidates);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
             trafficCandidates, written, new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())), new SeededDrawSource(), Contributor.OfTheTeam);
-        retrieveProposal = new RetrieveProposalUseCase(proposals);
+        retrieveProposal = new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam);
     }
 
     private ReceptionReport Report => report ?? throw new InvalidOperationException("No export kept");

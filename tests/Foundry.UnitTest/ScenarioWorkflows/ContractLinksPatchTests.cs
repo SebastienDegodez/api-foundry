@@ -7,6 +7,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Proposals;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.ScenarioWorkflows;
 
@@ -100,9 +101,9 @@ public sealed class ContractLinksPatchTests
     {
         var composition = new DeducingComposition([.. deduced]);
         var proposals = new GovernedContractLinks(new ContractLinkAnswers(editor));
-        var preview = await new PreviewScenarioWorkflowsUseCase(composition, new NoDeliveryChecks(), proposals)
+        var preview = await new PreviewScenarioWorkflowsUseCase(composition, new NoDeliveryChecks(), proposals, Contributor.OfTheTeam)
             .PreviewAsync(new PreviewScenarioWorkflowsQuery(Team, Contract, []), TestContext.Current.CancellationToken);
-        return new PatchedContract(preview.Links, new DownloadContractLinksUseCase(composition, proposals));
+        return new PatchedContract(preview.Links, new DownloadContractLinksUseCase(composition, proposals, Contributor.OfTheTeam));
     }
 
     private IContractEditor AddsOneLine => new Editor((content, edits) =>

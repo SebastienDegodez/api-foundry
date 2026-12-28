@@ -8,6 +8,7 @@ using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
@@ -56,7 +57,7 @@ public sealed class DeclaredErrorsSteps
             writer,
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
-        retrieveProposal = new RetrieveProposalUseCase(proposals);
+        retrieveProposal = new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam);
     }
 
     // S1_Claire obtient un exemple pour la réponse « non trouvée » déclarée

@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 
@@ -9,15 +10,18 @@ namespace Foundry.Application.Proposal;
 /// (<see cref="IKeptMicrocksReadingsGateway"/>), dated, and stale beyond <paramref name="staleAfter"/>, the staleness
 /// threshold of the instance (NFR-03). It reads no proposal: the journal outlives them (FR-104). It never reads Microcks
 /// and changes nothing.
+/// Only a member of the team space reads it (<see cref="NotATeamSpaceMemberException"/>).
 /// </summary>
 public sealed class ListDeliveredExamplesUseCase(
     IKeptDeliveredExamplesGateway journal,
     IKeptMicrocksReadingsGateway readings,
     TimeSpan staleAfter,
-    TimeProvider clock)
+    TimeProvider clock,
+    IUserAuthorization user)
 {
     public async Task<DeliveredExamplesViewModel> HandleAsync(ListDeliveredExamplesQuery query, CancellationToken cancellationToken)
     {
+        user.RequireTeamMember(query.TeamSpaceId);
         var reading = await readings.ReadAsync(query.TeamSpaceId, cancellationToken);
         return new((await journal.JournalAsync(query.TeamSpaceId, cancellationToken)).Entries().Select(delivery => Entry(delivery, reading)).ToValueList(),
             reading?.ReadAt, reading?.IsStaleAt(clock.GetUtcNow(), staleAfter) ?? false);

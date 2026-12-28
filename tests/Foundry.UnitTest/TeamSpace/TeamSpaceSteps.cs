@@ -9,6 +9,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Reqnroll;
@@ -47,7 +48,7 @@ public sealed class TeamSpaceSteps
             new ExamplesEchoWriter(),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
-        retrieveProposal = new RetrieveProposalUseCase(proposals);
+        retrieveProposal = new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam);
     }
 
     // S1_Un membre de claims-team ne voit pas le dictionnaire de payments-team

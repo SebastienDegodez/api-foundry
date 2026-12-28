@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Proposal;
 
 namespace Foundry.Application.Proposal;
@@ -9,14 +10,17 @@ namespace Foundry.Application.Proposal;
 /// <see cref="TrafficContractOutdatedException"/>, or <see cref="TrafficContractEmptyException"/> when the flow still has
 /// no operation. The document passes the checks of E1.10 again, its whole text read for secrets (<c>DeliveryBlocked</c>).
 /// Nothing is written.
+/// Only a member of the team space reads it (<see cref="NotATeamSpaceMemberException"/>).
 /// </summary>
 public sealed class DownloadTrafficContractUseCase(
     IProposedContractRepository proposedContracts,
     IAsyncDeliveryChecks checks,
-    ITrafficContractConsolidation consolidation)
+    ITrafficContractConsolidation consolidation,
+    IUserAuthorization user)
 {
     public async ValueTask<TrafficContractFile> DownloadAsync(DownloadTrafficContractQuery query, CancellationToken cancellationToken)
     {
+        user.RequireTeamMember(query.TeamSpaceId);
         var proposed = await proposedContracts.FindAsync(new ProposedContractId(query.Previewed), query.TeamSpaceId, cancellationToken) is { } kept
             ? ProposedContractReading.Whole(kept)
             : null;

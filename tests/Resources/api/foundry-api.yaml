@@ -3927,6 +3927,8 @@ paths:
       operationId: "PersonalTokenResource_create"
       summary: "Create a personal token"
       description: "The person signed in to the web page creates a token for one team space where they have a role, with the most it allows (reading, generation, which includes reading, or proposal, which includes both) and its days: it always expires, at the end of its last day in UTC. The token, foundry_pat_ and 64 hexadecimal digits, is answered this once; Foundry keeps only its SHA-256 fingerprint. Never kept by a cache (Cache-Control: no-store). It is then sent as a bearer token: at each call it gives what it allows, within what the person may do in that space at that moment. It lasts 90 days at most, or less once an administrator said so (422 TokenDurationRefused). They may also withdraw a permission (422 TokenPermissionNotAllowed) or close the personal tokens: none is created and a call made with one is refused, both with 403 PersonalTokensClosed. A call made with it is refused with 401 PersonalTokenAsleep when its person has not signed in to Foundry for more than 30 days, and with 429 TooManyTokenCalls, Retry-After telling the seconds left, past 600 calls in a minute of the clock on one replica."
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -4022,10 +4024,17 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are not a member of team space livraison", reason: "NotATeamSpaceMember", parameters: ["livraison"]}
+        "409":
+          description: "SecretShownOnce: a first request with this Idempotency-Key created the token, shown that once and never kept. FirstCallRunning: it has no answer yet"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "The first request with this Idempotency-Key succeeded, and its answer held a secret Foundry shows once: revoke what it created, then create another with a new key", reason: "SecretShownOnce", parameters: []}
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
-          description: "TokenNameUnreadable, TokenPermissionUnreadable, TokenPermissionNotAllowed, TokenDurationRefused"
+          description: "TokenNameUnreadable, TokenPermissionUnreadable, TokenPermissionNotAllowed, TokenDurationRefused, IdempotencyKeyReused"
           content:
             application/problem+json:
               schema:
@@ -4034,7 +4043,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["TokenNameUnreadable", "TokenPermissionUnreadable", "TokenPermissionNotAllowed", "TokenDurationRefused"]
+                        enum: ["TokenNameUnreadable", "TokenPermissionUnreadable", "TokenPermissionNotAllowed", "TokenDurationRefused", "IdempotencyKeyReused"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Unprocessable Entity", status: 422, detail: "the name of a token holds at least one letter or digit, 100 characters at most and no invisible one", reason: "TokenNameUnreadable", parameters: []}
@@ -6567,13 +6576,17 @@ paths:
             type: "string"
             pattern: "^[0-9a-f]{64}$"
         - $ref: "#/components/parameters/TeamSpace"
+        - $ref: "#/components/parameters/IdempotencyKey"
       security:
         - identityToken: []
         - browserSession: []
         - personalToken: []
       responses:
-        "200":
-          description: "OK"
+        "201":
+          description: "Created"
+          headers:
+            Location:
+              $ref: "#/components/headers/PullRequestAddress"
           content:
             application/json:
               schema:
@@ -6604,6 +6617,10 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
+        "409":
+          $ref: "#/components/responses/PullRequestNotOpened"
+        "422":
+          $ref: "#/components/responses/ContentRefused"
         "429":
           $ref: "#/components/responses/TooManyTokenCalls"
         default:
@@ -15345,6 +15362,8 @@ paths:
       operationId: "ProposalResource_generate"
       summary: "Generate the examples of a contract file"
       description: "Generates the examples of a REST contract sent as a file and submits them as a proposal to review. Nothing is written in a repository until a person opens its pull request. Answers the proposal."
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         content:
           multipart/form-data:
@@ -15389,8 +15408,11 @@ paths:
         - browserSession: []
         - personalToken: []
       responses:
-        "200":
-          description: "OK"
+        "201":
+          description: "Created"
+          headers:
+            Location:
+              $ref: "#/components/headers/Created"
           content:
             application/json:
               schema:
@@ -15451,8 +15473,12 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "409":
+          $ref: "#/components/responses/FirstCallRunning"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          $ref: "#/components/responses/ContentRefused"
         "429":
           $ref: "#/components/responses/TooManyTokenCalls"
         default:
@@ -15464,6 +15490,8 @@ paths:
       operationId: "MicrocksProposalResource_generate"
       summary: "Generate the examples of an API in Microcks"
       description: "Generates the examples of an API imported in Microcks, named by its name and its version, and submits them as a proposal to review. Answers the proposal."
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         content:
           multipart/form-data:
@@ -15494,8 +15522,11 @@ paths:
         - browserSession: []
         - personalToken: []
       responses:
-        "200":
-          description: "OK"
+        "201":
+          description: "Created"
+          headers:
+            Location:
+              $ref: "#/components/headers/Created"
           content:
             application/json:
               schema:
@@ -15556,8 +15587,12 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "409":
+          $ref: "#/components/responses/FirstCallRunning"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          $ref: "#/components/responses/ContentRefused"
         "429":
           $ref: "#/components/responses/TooManyTokenCalls"
         default:
@@ -15601,6 +15636,8 @@ paths:
       operationId: "RepositoryProposalResource_generate"
       summary: "Generate the examples of a contract in a repository"
       description: "Generates the examples of the contract at a path of a branch of a repository the team space reaches, and submits them as a proposal to review. Answers the proposal."
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         content:
           multipart/form-data:
@@ -15641,8 +15678,11 @@ paths:
         - browserSession: []
         - personalToken: []
       responses:
-        "200":
-          description: "OK"
+        "201":
+          description: "Created"
+          headers:
+            Location:
+              $ref: "#/components/headers/Created"
           content:
             application/json:
               schema:
@@ -15703,8 +15743,12 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "409":
+          $ref: "#/components/responses/FirstCallRunning"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          $ref: "#/components/responses/ContentRefused"
         "429":
           $ref: "#/components/responses/TooManyTokenCalls"
         default:
@@ -15716,6 +15760,8 @@ paths:
       operationId: "ProposalResource_generateFromScenarios"
       summary: "Generate examples from Gherkin scenarios"
       description: "Reads files of Gherkin scenarios against a contract, sent as a file or imported in Microcks, and submits the examples they give as a proposal to review. Answers the proposal, with the operation each scenario is linked to and the scenarios left without one."
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         content:
           multipart/form-data:
@@ -15774,8 +15820,11 @@ paths:
         - browserSession: []
         - personalToken: []
       responses:
-        "200":
-          description: "OK"
+        "201":
+          description: "Created"
+          headers:
+            Location:
+              $ref: "#/components/headers/Created"
           content:
             application/json:
               schema:
@@ -15844,8 +15893,12 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "409":
+          $ref: "#/components/responses/FirstCallRunning"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          $ref: "#/components/responses/ContentRefused"
         "429":
           $ref: "#/components/responses/TooManyTokenCalls"
         default:
@@ -17088,6 +17141,7 @@ paths:
           schema:
             type: "string"
         - $ref: "#/components/parameters/TeamSpace"
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -17102,8 +17156,11 @@ paths:
         - browserSession: []
         - personalToken: []
       responses:
-        "200":
-          description: "OK"
+        "201":
+          description: "Created"
+          headers:
+            Location:
+              $ref: "#/components/headers/PullRequestAddress"
           content:
             application/json:
               schema:
@@ -17122,8 +17179,12 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "409":
+          $ref: "#/components/responses/PullRequestNotOpened"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          $ref: "#/components/responses/ContentRefused"
         "429":
           $ref: "#/components/responses/TooManyTokenCalls"
         default:
@@ -18006,6 +18067,7 @@ paths:
       description: "Opens the pull request that changes the confidence threshold of the team space; it holds once merged."
       parameters:
         - $ref: "#/components/parameters/TeamSpace"
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -18030,8 +18092,11 @@ paths:
         - identityToken: []
         - browserSession: []
       responses:
-        "200":
-          description: "OK"
+        "201":
+          description: "Created"
+          headers:
+            Location:
+              $ref: "#/components/headers/PullRequestAddress"
           content:
             application/json:
               schema:
@@ -18045,8 +18110,12 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "409":
+          $ref: "#/components/responses/PullRequestNotOpened"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          $ref: "#/components/responses/ContentRefused"
         default:
           description: "Error answered by the host"
       tags:
@@ -18131,6 +18200,7 @@ paths:
           schema:
             type: "string"
         - $ref: "#/components/parameters/TeamSpace"
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -18160,8 +18230,11 @@ paths:
         - identityToken: []
         - browserSession: []
       responses:
-        "200":
-          description: "OK"
+        "201":
+          description: "Created"
+          headers:
+            Location:
+              $ref: "#/components/headers/PullRequestAddress"
           content:
             application/json:
               schema:
@@ -18175,8 +18248,12 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "409":
+          $ref: "#/components/responses/PullRequestNotOpened"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          $ref: "#/components/responses/ContentRefused"
         default:
           description: "Error answered by the host"
       tags:
@@ -18250,6 +18327,7 @@ paths:
       description: "Opens the pull request that adds a value seen in the traffic to the dictionary it is proposed to; it holds once merged."
       parameters:
         - $ref: "#/components/parameters/TeamSpace"
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -18275,8 +18353,11 @@ paths:
         - identityToken: []
         - browserSession: []
       responses:
-        "200":
-          description: "OK"
+        "201":
+          description: "Created"
+          headers:
+            Location:
+              $ref: "#/components/headers/PullRequestAddress"
           content:
             application/json:
               schema:
@@ -18297,8 +18378,12 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "value CANCELLED of status is not proposed from this team space's traffic", reason: "ObservedValueNotFound", parameters: ["status", "CANCELLED"]}
+        "409":
+          $ref: "#/components/responses/PullRequestNotOpened"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          $ref: "#/components/responses/ContentRefused"
         default:
           description: "Error answered by the host"
       tags:
@@ -18363,6 +18448,7 @@ paths:
       description: "Opens the pull request that writes a value Foundry learned into the memory of the team space; it holds once merged."
       parameters:
         - $ref: "#/components/parameters/TeamSpace"
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -18388,8 +18474,11 @@ paths:
         - identityToken: []
         - browserSession: []
       responses:
-        "200":
-          description: "OK"
+        "201":
+          description: "Created"
+          headers:
+            Location:
+              $ref: "#/components/headers/PullRequestAddress"
           content:
             application/json:
               schema:
@@ -18403,8 +18492,12 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "409":
+          $ref: "#/components/responses/PullRequestNotOpened"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          $ref: "#/components/responses/ContentRefused"
         default:
           description: "Error answered by the host"
       tags:
@@ -18519,6 +18612,7 @@ paths:
       description: "Opens the pull request that changes these settings of the team space; they hold once merged."
       parameters:
         - $ref: "#/components/parameters/TeamSpace"
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -18543,8 +18637,11 @@ paths:
         - identityToken: []
         - browserSession: []
       responses:
-        "200":
-          description: "OK"
+        "201":
+          description: "Created"
+          headers:
+            Location:
+              $ref: "#/components/headers/PullRequestAddress"
           content:
             application/json:
               schema:
@@ -18575,8 +18672,12 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the settings of payments-qa-team: the right « Team context: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "ContextManagementMissing", parameters: ["payments-qa-team"]}
+        "409":
+          $ref: "#/components/responses/PullRequestNotOpened"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          $ref: "#/components/responses/ContentRefused"
         default:
           description: "Error answered by the host"
       tags:
@@ -19047,6 +19148,8 @@ paths:
       operationId: "TrafficResource_open"
       summary: "Propose the examples the traffic gives"
       description: "Submits the candidate examples of one version of an API as a proposal to review; answers the proposal."
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -19061,8 +19164,11 @@ paths:
         - browserSession: []
         - personalToken: []
       responses:
-        "200":
-          description: "OK"
+        "201":
+          description: "Created"
+          headers:
+            Location:
+              $ref: "#/components/headers/Created"
           content:
             application/json:
               schema:
@@ -19112,8 +19218,12 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "409":
+          $ref: "#/components/responses/FirstCallRunning"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          $ref: "#/components/responses/ContentRefused"
         "429":
           $ref: "#/components/responses/TooManyTokenCalls"
         default:
@@ -19573,12 +19683,16 @@ paths:
             type: "string"
             pattern: "^[0-9a-f]{64}$"
         - $ref: "#/components/parameters/TeamSpace"
+        - $ref: "#/components/parameters/IdempotencyKey"
       security:
         - identityToken: []
         - browserSession: []
       responses:
-        "200":
-          description: "OK"
+        "201":
+          description: "Created"
+          headers:
+            Location:
+              $ref: "#/components/headers/PullRequestAddress"
           content:
             application/json:
               schema:
@@ -19604,6 +19718,10 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
+        "409":
+          $ref: "#/components/responses/PullRequestNotOpened"
+        "422":
+          $ref: "#/components/responses/ContentRefused"
         default:
           description: "Error answered by the host"
       tags:
@@ -20200,6 +20318,8 @@ paths:
       operationId: "ArazzoExamplesResource_complete"
       summary: "Give examples to the steps of a workflow"
       description: "Gives each step of an Arazzo document an example, reused from its contract or new, or says why it has none. The new ones are submitted as a proposal to review; without any, no proposal is made."
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         content:
           multipart/form-data:
@@ -20242,7 +20362,7 @@ paths:
         - personalToken: []
       responses:
         "200":
-          description: "OK"
+          description: "Every step reused an example of the contract or was flagged: nothing is created"
           content:
             application/json:
               schema:
@@ -20277,8 +20397,85 @@ paths:
                           detail: ""
                   unreadWorkflows: 0
                 proposal: null
+        "201":
+          description: "A proposal was created with the new examples"
+          headers:
+            Location:
+              $ref: "#/components/headers/Created"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["examples", "proposal"]
+                properties:
+                  examples:
+                    $ref: "#/components/schemas/WorkflowExamples"
+                    description: "What each step was given"
+                  proposal:
+                    description: "The new examples to review, null when each step had one already"
+                    anyOf:
+                      - $ref: "#/components/schemas/Proposal"
+                      - type: "null"
+              example:
+                examples:
+                  file: "place-and-pay-an-order.arazzo.yaml"
+                  submitted: true
+                  workflows:
+                    - workflowId: "place-and-pay-an-order"
+                      steps:
+                        - position: 2
+                          stepId: "payOrder"
+                          operation: "POST /orders/{orderId}/payments"
+                          example: "paiement-accepte"
+                          reuse: "designed"
+                          values:
+                            - parameter: "orderId"
+                              expression: "$steps.createOrder.outputs.orderId"
+                              value: "ORD-104233"
+                          flag: ""
+                          detail: ""
+                  unreadWorkflows: 0
+                proposal:
+                  proposalId: "prop-0042"
+                  apiName: "Acme Payments API"
+                  apiVersion: "1.0.0"
+                  files:
+                    - path: "examples/acme-payments-api.examples.yaml"
+                      content: "apiVersion: mocks.microcks.io/v1alpha1"
+                  items:
+                    - operation: "POST /payments"
+                      itemName: "201 created"
+                      technique: "nominal"
+                      algorithm: "schema.example v1"
+                      decision: "pending"
+                      values:
+                        - path: "request.body.amount"
+                          value: "1250"
+                          origin: "contract"
+                          originText: "from the contract"
+                          kind: "contract"
+                      notes: []
+                      scenario: null
+                      observedCalls: null
+                      confidence:
+                        score: "0.90"
+                        belowThreshold: false
+                        shares:
+                          - kind: "generator"
+                            values: 1
+                            weight: "0.90"
+                            contribution: "0.90"
+                  uncovered: []
+                  pendingCount: 1
+                  approved: false
+                  notices: []
+                  notes: []
+                  threshold: "0.80"
+                  thresholdInvalid: false
+                  weights: "confidence.origins v1"
+                  automaticAcceptance: false
         "400":
-          description: "ArazzoFileMissing: the request carries no Arazzo document"
+          description: "ArazzoFileMissing: the request carries no Arazzo document. MalformedRequest: the Idempotency-Key cannot be read"
           content:
             application/problem+json:
               schema:
@@ -20287,7 +20484,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ArazzoFileMissing", ContractFileMissing]
+                        enum: ["ArazzoFileMissing", ContractFileMissing, "MalformedRequest"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Bad Request", status: 400, detail: "the request carries no Arazzo document", reason: "ArazzoFileMissing", parameters: []}
@@ -20295,10 +20492,12 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "409":
+          $ref: "#/components/responses/FirstCallRunning"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
-          description: "ArazzoNotReadable: the name of the document, then each finding as a parameter of its own"
+          description: "ArazzoNotReadable: the name of the document, then each finding as a parameter of its own. IdempotencyKeyReused: this Idempotency-Key already served for another request"
           content:
             application/problem+json:
               schema:
@@ -20307,7 +20506,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ArazzoNotReadable"]
+                        enum: ["ArazzoNotReadable", "IdempotencyKeyReused"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Unprocessable Entity", status: 422, detail: "broken.arazzo.yaml is not an Arazzo document Foundry can read: the YAML cannot be parsed", reason: "ArazzoNotReadable", parameters: ["broken.arazzo.yaml", "the YAML cannot be parsed"]}
@@ -20902,6 +21101,16 @@ components:
       schema:
         type: "string"
         pattern: "^[a-z0-9][a-z0-9-]*$"
+    IdempotencyKey:
+      name: "Idempotency-Key"
+      in: "header"
+      description: "A key you choose, one for each thing to create, such as a UUID. Without an answer, send the same request with the same key: Foundry gives its first answer again and creates nothing twice. The same key with another content is refused (422 IdempotencyKeyReused), and so is a second request while the first one runs (409 FirstCallRunning). A success is given again for 24 hours; a request Foundry refused is forgotten, and the same key makes it again. After an unexpected failure (500), nobody knows what was made: the key answers 409 FirstCallRunning for an hour, the time to look at what exists. The key is yours alone, in the team space you work in."
+      schema:
+        type: "string"
+        minLength: 1
+        maxLength: 255
+        pattern: "^[ -~]*[!-~][ -~]*$"
+      example: "8e03978e-40d5-43e8-bc93-6894a57f9324"
   securitySchemes:
     identityToken:
       type: "http"
@@ -20988,6 +21197,27 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
           example: {title: "Bad Request", status: 400, detail: "choose your team space with the Foundry-Team-Space header", reason: "TeamSpaceNotChosen", parameters: ["Foundry-Team-Space"]}
+    FirstCallRunning:
+      description: "FirstCallRunning: a first request with this Idempotency-Key has no answer yet"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Conflict", status: 409, detail: "The first request with this Idempotency-Key has no answer yet: ask again in a moment, or look at what exists before you give a new key", reason: "FirstCallRunning", parameters: []}
+    PullRequestNotOpened:
+      description: "The pull request cannot be opened as things stand, and the reason says why: what it changes was modified since, a check fails, a decision is missing, the branch exists already, or the forge refuses it. FirstCallRunning: a first request with this Idempotency-Key has no answer yet"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Conflict", status: 409, detail: "The first request with this Idempotency-Key has no answer yet: ask again in a moment, or look at what exists before you give a new key", reason: "FirstCallRunning", parameters: []}
+    ContentRefused:
+      description: "What was sent cannot be used, and the reason says why. IdempotencyKeyReused: this Idempotency-Key already served for another request"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Unprocessable Entity", status: 422, detail: "This Idempotency-Key already served for another request: give a new key, or send the first request again unchanged", reason: "IdempotencyKeyReused", parameters: []}
   schemas:
     Paged:
       type: "object"
@@ -27597,6 +27827,18 @@ components:
       description: "The seconds to wait before calling again"
       schema:
         type: "integer"
+    Created:
+      description: "The address of what was created"
+      schema:
+        type: "string"
+        format: "uri-reference"
+      example: "/api/proposals/5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11"
+    PullRequestAddress:
+      description: "The address of the pull request on its forge"
+      schema:
+        type: "string"
+        format: "uri"
+      example: "https://github.com/acme-payments/payments-api/pull/7"
   links:
     ReviewProposal:
       operationId: ProposalResource_retrieve

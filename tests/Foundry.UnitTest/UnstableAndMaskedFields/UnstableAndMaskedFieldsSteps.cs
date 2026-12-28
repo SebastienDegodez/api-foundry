@@ -56,7 +56,7 @@ public sealed partial class UnstableAndMaskedFieldsSteps
             written,
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             new SeededDrawSource(), Contributor.OfTheTeam);
-        retrieveProposal = new RetrieveProposalUseCase(proposals);
+        retrieveProposal = new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam);
     }
 
     [Given(@"^payments-team a la graine (\d+)$")]

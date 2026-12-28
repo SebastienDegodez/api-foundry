@@ -12,6 +12,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.ContractAudits;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
@@ -81,7 +82,7 @@ public sealed class GenerateScenariosSteps
     {
         summary = await Attached(path);
         await propose.HandleAsync(new GenerateExamplesFromScenariosQuery(Proposal.Value, LinasTeam, ClaimsContracts.Document, [files[path]]), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
-        review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Proposal, LinasTeam), TestContext.Current.CancellationToken);
+        review = await new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new RetrieveProposalQuery(Proposal, LinasTeam), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^le fichier est accepté avec (\d+) scénarios reliés à (\d+) opérations$")]
