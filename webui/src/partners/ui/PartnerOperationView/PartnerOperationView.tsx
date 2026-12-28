@@ -4,6 +4,7 @@
 // 2027-01-05 »; « Markdown pour un agent », the same page in Markdown, shown once asked with the link to download it.
 // « Page introuvable » for an operation unknown or of an API not open, without its name. Every expression is a field of
 // the ViewModel.
+import { AccessLine } from '../../../shared/AccessLine/AccessLine';
 import { AnswerList } from '../../../shared/AnswerList/AnswerList';
 import type { PartnerOperationViewModel } from '../usePartnerOperationViewModel/usePartnerOperationViewModel';
 import '../PartnerPortalView/PartnerPortalView.css';
@@ -30,6 +31,7 @@ export const PartnerOperationView = ({ viewModel: vm }: PartnerOperationViewProp
             {vm.page.group ? <span className="group">{vm.page.group}</span> : null}
           </p>
           {vm.page.description ? <p className="description">{vm.page.description}</p> : null}
+          {vm.page.access ? <AccessLine label={vm.label} access={vm.page.access} /> : null}
           <p><a href={vm.tools}>{vm.label('ui.partnerPortal.tools')}</a></p>
           <h3 id="partner-fields-title">{vm.label('ui.partnerPortal.fields')}</h3>
           {vm.page.fields.length === 0 ? <p className="empty">{vm.label('ui.operations.noField')}</p> : (

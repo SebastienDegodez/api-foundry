@@ -291,6 +291,7 @@
   .traffic,
   .empty,
   .mock .none,
+  .mock .unchecked,
   .copied {
     color: var(--muted);
   }
@@ -348,6 +349,7 @@
     font-size: 0.88em;
     overflow-wrap: anywhere;
   }
+  .mock .unchecked,
   .copied {
     font-size: 0.9em;
   }

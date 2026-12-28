@@ -103,6 +103,7 @@ public sealed class ReadApiOperationUseCase(
             Responses = operation.Responses,
             Answers = OperationAnswerViewModel.Of(operation, await operations.AnswersOfAsync(entry.Api.Identity, cancellationToken)),
             Security = operation.Security,
+            SecurityOptional = operation.SecurityOptional,
             Examples = console is null ? examples : examples.In(console),
             MicrocksUrl = console?.Value,
             Trial = mocks is null ? null : Trial(entry, operation.Key, mocks, requests),

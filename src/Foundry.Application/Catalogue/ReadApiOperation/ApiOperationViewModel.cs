@@ -73,6 +73,9 @@ public sealed record OperationPageViewModel(string Operation, string Key, string
     /// <summary>The accesses that open the operation, as the contract declares them (<c>http bearer</c>, FR-502); none while the last pass kept none of them.</summary>
     public IReadOnlyList<string>? Security { get; init; }
 
+    /// <summary>Whether the operation also opens without any of these accesses.</summary>
+    public bool SecurityOptional { get; init; }
+
     /// <summary>The address of the operation in the console of Microcks (P1.4); none when Foundry knows no Microcks.</summary>
     public string? MicrocksUrl { get; init; }
 
