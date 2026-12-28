@@ -181,7 +181,7 @@ public sealed class MigrateCommandLineTests : IDisposable
         var generated = await CliRun.In(repository.FullName, ClientGenerateTests.Variables(portal.Address, ClientGenerateTests.MachinePath()), "client", "generate", "acme-orders", "--lang", "csharp");
 
         Assert.True(generated.ExitCode == 0, generated.Described);
-        Assert.Equal(["GET /api/portal/apis/acme-orders/client-contract"], portal.Requests.Select(request => request.Line));
+        Assert.Equal(["GET /api/portal/client-generator", "GET /api/portal/apis/acme-orders/client-contract"], portal.Requests.Select(request => request.Line));
         Assert.Equal(("ClientAlreadyAtVersion", "the client of acme-orders is already generated at the version 3.0.0: nothing to migrate."),
             await RefusedAsync(1, portal.Address, "acme-orders", "--to", "3.0.0"));
     }

@@ -75,10 +75,11 @@ public sealed class OfferedLanguagesTests : IDisposable
         Assert.Equal((HttpStatusCode.OK, 8), (status, generator.GetProperty("languages").GetArrayLength()));
     }
 
-    // An instance of before this choice lists the languages it could show, or closes the route to a personal token: it chose nothing.
+    // An instance of before this choice lists the languages it could show, closes the route to a personal token, or has no such route: it chose nothing.
     [Theory]
     [InlineData(200, """{ "generator": "Kiota", "version": "1.40.0", "languages": [{ "language": "csharp", "packages": [] }] }""")]
     [InlineData(403, """{ "status": 403, "code": "PersonalTokenNotAccepted", "reason": "PersonalTokenNotAccepted" }""")]
+    [InlineData(404, """{ "status": 404, "title": "Not Found" }""")]
     public async Task An_older_instance_refuses_no_language_to_a_newer_command_line(int status, string generator)
     {
         var contract = JsonSerializer.Serialize(new

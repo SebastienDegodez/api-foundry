@@ -18,6 +18,7 @@ namespace Foundry.Infrastructure.ClientGeneration;
 internal sealed class PortalClientContracts(FoundryInstance foundry, IContractOperations reader) : IClientContractsGateway
 {
     private const int Forbidden = 403;
+    private const int NotFound = 404;
     private const string RouteClosedToToken = "PersonalTokenNotAccepted";
     private const string VersionNotServed = "ContractVersionNotServed";
 
@@ -44,7 +45,7 @@ internal sealed class PortalClientContracts(FoundryInstance foundry, IContractOp
     /// <summary>
     /// The languages of the generator the « SDK » tab shows; one this command line does not know, as a newer instance may offer, is
     /// left out, and an instance that names none it knows refuses none. Nor does an instance older than the choice of the languages: it
-    /// tells no maturity of them (those it lists are the ones it could show), or keeps that route from a personal token.
+    /// tells no maturity of them (those it lists are the ones it could show), keeps that route from a personal token, or has no such route.
     /// </summary>
     public async Task<OfferedLanguages> OfferedAsync(CancellationToken cancellationToken)
     {
@@ -52,7 +53,7 @@ internal sealed class PortalClientContracts(FoundryInstance foundry, IContractOp
         {
             return OfferedBy(await AskedAsync(() => foundry.ClientGeneratorAsync(cancellationToken), () => foundry.PartnerClientGeneratorAsync(cancellationToken)));
         }
-        catch (FoundryRefusedException refused) when (refused.Reason == RouteClosedToToken)
+        catch (FoundryRefusedException refused) when (refused is { Status: NotFound } or { Reason: RouteClosedToToken })
         {
             return OfferedLanguages.All;
         }
