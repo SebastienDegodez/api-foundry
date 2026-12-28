@@ -1,0 +1,18 @@
+/* The authentication of an operation: its name in the muted ink, then the accesses, which wrap under each other. */
+@scope (.access-line) {
+  :scope {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2em 0.8em;
+    margin: 0 0 1.4em;
+    line-height: 1.5;
+  }
+  dt {
+    color: var(--muted);
+  }
+  dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

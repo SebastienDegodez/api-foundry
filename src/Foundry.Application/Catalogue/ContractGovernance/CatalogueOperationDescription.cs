@@ -112,6 +112,10 @@ public sealed record CatalogueOperation(string Key, string? Id, string? Group, I
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<string>? Security { get; init; }
 
+    /// <summary>Whether the operation also opens without any of these accesses; not said by a document kept before it was.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SecurityOptional { get; init; }
+
     /// <summary>
     /// The parameters of its path and of its query whose type the contract combines from several schemas or types, which the client Kiota
     /// generates may type otherwise; none when there is none, or when the document was kept before it was said. Never part of

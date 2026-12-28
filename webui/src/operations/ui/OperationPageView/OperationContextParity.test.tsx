@@ -78,6 +78,7 @@ function shown(root: Element, reviewed: Reviewed[]): Context {
       [texts(page, '.mock code')[0] ?? ''],
       [...texts(page, '.title .name'), texts(page, '.title h3')[0] ?? '', ...crumbs.slice(2)],
       ...texts(page, 'p.description').map(description => description.split('\n')),
+      ...texts(page, '.page .access-line dd').map(access => [access]),
       ...fields,
       ...answers,
       ...examples
@@ -85,6 +86,7 @@ function shown(root: Element, reviewed: Reviewed[]): Context {
     outside: [
       label('ui.operations.verified', `${texts(page, '.card.api .updated dd')[0]?.replace(label('ui.operations.verified', ''), '')} UTC`),
       ...texts(page, 'aside .card.api .traffic dd').map(utc),
+      ...texts(page, '.mock .unchecked'),
       ...texts(operation, '.fields .traffic').map(utc),
       ...reviewed.flatMap(example => example.titles)
     ]
@@ -138,8 +140,8 @@ describe('the page of refunds.create and its context for an agent', () => {
 
   it('show the same card, date, mock, operation, fields, types, rules, calls of the traffic, responses and examples', async () => {
     const page = await renderedPage();
-    expect(page.blocks).toHaveLength(15);
-    expect(page.outside).toHaveLength(5);
+    expect(page.blocks).toHaveLength(16);
+    expect(page.outside).toHaveLength(6);
     expect(differences(page, contextOf(reference('refunds-create.fr.md')))).toEqual([]);
   });
 

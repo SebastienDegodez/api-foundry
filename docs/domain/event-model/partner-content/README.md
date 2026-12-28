@@ -20,7 +20,7 @@ timeline
     ProjectPartnerCatalogues : the pass writes, for each API open to a company, its operations and its verified examples
   section Query
     ReadPartnerApi : the page of an API open to the company, with its operations
-    ReadPartnerOperation : the page of one of its operations, its fields, its responses and its verified examples
+    ReadPartnerOperation : the page of one of its operations, its accesses, its fields, its responses and its verified examples
     WritePartnerOperationContext : the same page in Markdown for an agent
     WritePartnerIndex : the index of the portal of the company, for an agent
   section Read Model
@@ -38,7 +38,7 @@ Context: Catalogue. Trigger: the pass that writes the view of each partner compa
 | Reads | Gateway | `IKeptApiOperationsGateway.Read` | the description of the operations of each API (`CatalogueOperationDescription`) |
 | State change | Read Model | `PartnerView` (new) | `Catalogue: PartnerCatalogue`, `Contents: list of PartnerApiContent` (new: `Api: ApiName`, `Contract: CatalogueOperationDescription`, `Examples: PartnerExamples`) |
 | Domain | Value object | `PartnerExamples` (new), `PartnerExample` (new) | the verified examples of the API (`DeliveredApiExample.Verified`) but those the traffic gave (`DeliveredApiExample.Observed`), each its name, its operation, its answer (nominal or error, status, technique) and the day of its last review, never who |
-| Writes | Gateway | `IPartnerCatalogueStoreGateway.Write` | `.catalogue/partners/<slug>.json` whole, or the row of the company in `partner_catalogues`: each API with its operations (key, name, group, description, fields, responses with their fields) and their examples |
+| Writes | Gateway | `IPartnerCatalogueStoreGateway.Write` | `.catalogue/partners/<slug>.json` whole, or the row of the company in `partner_catalogues`: each API with its operations (key, name, group, description, accesses, fields, responses with their fields) and their examples |
 
 Rules:
 
@@ -82,7 +82,7 @@ of it is anonymous.
 | Trigger | Query | `WritePartnerIndex` (new) | `Language: text` |
 | Reads | Port | `IOperationContextWording` | the words of the page in the language asked |
 | Reads | Port, Gateway | `IUserAuthorization.PartnerCompany`, `IKeptPartnerCataloguesGateway.Read`, `IPartnerCompaniesGateway.Read` | the index: the company of the caller, its view and its name |
-| Outcome | Text | Markdown, Index | the page in Markdown: the API, the operation, its fields, its responses, its verified examples, each text of the contract in a fenced block announced « Texte du contrat »; the index: each API open to the company with the link to the Markdown of each operation |
+| Outcome | Text | Markdown, Index | the page in Markdown: the API, the operation, its accesses, its fields, its responses, its verified examples, each text of the contract in a fenced block announced « Texte du contrat »; the index: each API open to the company with the link to the Markdown of each operation |
 
 Rules:
 
@@ -106,5 +106,5 @@ agent », which shows the same page in Markdown, read with the session of the pa
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Write the open part into the view of each company | #594 AC-01, AC-02, AC-05; Q2, Q3, Q4; FR-607 (no example of the traffic) |
-| Read the open part of an API | #594 AC-01, AC-02, AC-05; Q1, Q3; #1023 AC-05 |
+| Read the open part of an API | #594 AC-01, AC-02, AC-05; Q1, Q3; #1023 AC-05; #1024 Q3 |
 | Write the open part for an agent | #594 AC-03, AC-04; Q1 |

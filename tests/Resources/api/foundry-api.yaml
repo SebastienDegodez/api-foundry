@@ -8005,6 +8005,9 @@ paths:
                         nullable: true
                         items:
                           type: "string"
+                      securityOptional:
+                        description: "FR-103: whether the operation also opens without any of these accesses: the contract lists one that asks for nothing."
+                        type: "boolean"
                       responses:
                         description: "FR-503: the statuses of the responses the contract declares for the operation, as written (a code, a range as 4XX, or default), in the order of the contract; null before a pass kept them."
                         type: "array"
@@ -11250,6 +11253,15 @@ components:
         description:
           type: "string"
           nullable: true
+        security:
+          description: "FR-103: the accesses that open the operation, any of them, as the contract declares them (http bearer, apiKey header X-Api-Key, oauth2, several asked for at once joined by +); empty when the contract declares none, null before a pass kept them, or when one would name what the owner team masks."
+          type: "array"
+          nullable: true
+          items:
+            type: "string"
+        securityOptional:
+          description: "FR-103: whether the operation also opens without any of these accesses: the contract lists one that asks for nothing."
+          type: "boolean"
         fields:
           type: "array"
           description: "The fields of the request: the name, where it is sent, the type and the rules the contract gives it; never what the traffic says of it."

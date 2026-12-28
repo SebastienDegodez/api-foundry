@@ -2,6 +2,7 @@
 // such a company, as use cases and pure functions. Foundry decides who may open an API and what a partner sees; the page
 // only writes what it answers.
 import type { PartnerApi, PartnerApiPage, PartnerCatalogue, PartnerCompanyOpening, PartnerExample, PartnerOpenings, PartnerOperation, PartnerSearch } from '../../shared/kernel/foundry';
+import { accessText } from '../../shared/kernel/accesses';
 import { answersView, type AnswersView } from '../../shared/kernel/answers';
 import { fieldTypeText, ruleText } from '../../shared/kernel/fields';
 import { labelOf, type Label, type Labels, type Refusal } from '../../shared/kernel/labels';
@@ -194,6 +195,8 @@ export type PartnerOperationPage = {
   key: string;
   group: string | null;
   description: string | null;
+  // The authentication it asks for, in words; none before the pass that reads it, or when it would name what is masked.
+  access: string | null;
   fields: PartnerFieldRow[];
   // Its responses with their fields; none before the pass that reads them.
   answers: AnswersView | null;
@@ -208,6 +211,7 @@ export function partnerOperationPage(labels: Labels, operation: PartnerOperation
     key: operation.key,
     group: operation.group,
     description: operation.description,
+    access: accessText(label, operation),
     fields: partnerFieldRows(label, operation),
     answers: answersView(label, operation),
     examples: partnerExampleLines(labels, operation)

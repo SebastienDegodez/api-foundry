@@ -46,6 +46,11 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
         context.Heading(2, say(Phrase.Label("ui.operations.mock")));
         IReadOnlyList<IReadOnlyList<string>> mock = page.MockAddress is { } address ? [[address]] : [];
         context.Contracts(mock, say(Phrase.Label("ui.operations.noMock")));
+        if (page.MockAddress is not null && page.Operation is { Security.Count: > 0 })
+        {
+            context.Paragraph(say(Phrase.Label("ui.operations.access.mock")));
+        }
+
         if (page.Operation is { } operation)
         {
             WriteOperation(context, say, operation, exchanges);
@@ -74,6 +79,11 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
         {
             context.Paragraph(say(Phrase.Label("operation.context.description")));
             context.Contract([description]);
+        }
+
+        if (operation.Security is not null || operation.Responses is not null)
+        {
+            AccessesMarkdown.Write(context, say, operation.Security, operation.SecurityOptional);
         }
 
         context.Heading(2, say(Phrase.Label("operation.context.fields")));
