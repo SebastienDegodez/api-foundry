@@ -70,9 +70,8 @@ def parsed(text, model):
 
 
 def assert_answers(answer, example):
-    """The answer is the example, each written by the model: it spells a date its own way, and leaves out what is null."""
+    """The answer is the example, each written by the model: it spells a date its own way, and leaves out what is null or only read."""
     assert written(answer) == written(parsed(example, type(answer)))
-    assert written(answer).keys() == {name for name, value in json.loads(example).items() if value is not None}
 
 
 def written(answer):

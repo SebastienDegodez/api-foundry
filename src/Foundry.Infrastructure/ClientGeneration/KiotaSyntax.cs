@@ -26,8 +26,8 @@ internal abstract class KiotaSyntax
     /// <summary>The class of the model of this schema.</summary>
     public abstract string? Model(string schema);
 
-    /// <summary>Whether Kiota is known to write a class of its own for a component that declares this.</summary>
-    public virtual bool IsModel(YamlMappingNode component) => true;
+    /// <summary>Whether Kiota is known to write a class of its own for this component of the contract.</summary>
+    public virtual bool IsModel(YamlMappingNode contract, YamlMappingNode component) => true;
 
     private sealed class CSharpKiotaSyntax : KiotaSyntax
     {
@@ -62,13 +62,7 @@ internal sealed partial class PythonKiotaSyntax : KiotaSyntax
 
     public override string? Model(string schema) => Plain().IsMatch(schema) && !Reserved.Contains(ModuleOf(schema)) ? char.ToUpperInvariant(schema[0]) + schema[1..] : null;
 
-    /// <summary>An object: neither a choice between schemas nor a list of values, which Kiota writes as a wrapper or as an enumeration.</summary>
-    public override bool IsModel(YamlMappingNode component)
-    {
-        var members = component.Children.Keys.OfType<YamlScalarNode>().Select(key => key.Value).ToHashSet();
-        var typed = !component.Children.TryGetValue(new YamlScalarNode("type"), out var type) || type is YamlScalarNode;
-        return typed && members.Overlaps(["type", "properties", "allOf", "$ref"]) && !members.Overlaps(["oneOf", "anyOf", "enum"]);
-    }
+    public override bool IsModel(YamlMappingNode contract, YamlMappingNode component) => new ObjectSchema(contract).Is(component);
 
     /// <summary>The module of this model: <c>refund_request</c>.</summary>
     public static string ModuleOf(string symbol) => Capital().Replace(symbol, found => (found.Index == 0 ? string.Empty : "_") + found.Value.ToLowerInvariant());

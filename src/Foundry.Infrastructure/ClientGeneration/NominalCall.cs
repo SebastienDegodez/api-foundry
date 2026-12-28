@@ -16,7 +16,7 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// its model (<c>RefundRequest</c>), the answer compared with the example once written back. None when no operation
 /// has such an example.
 /// </summary>
-internal sealed record NominalCall(string Operation, string Example, string Builder, string Method, RequestBody? Body, int Status, string Answer)
+internal sealed record NominalCall(string Operation, string Example, string Builder, string Method, ExampleBody? Body, int Status, ExampleBody Answer)
 {
     private const string Json = "application/json";
 
@@ -65,7 +65,7 @@ internal sealed record NominalCall(string Operation, string Example, string Buil
 
         foreach (var (status, response) in responses.Children.Select(pair => (StatusOf(pair.Key), Resolved(root, pair.Value))))
         {
-            if (status is not (>= 200 and < 300) || JsonContent(response) is not { } content || Model(paths, Member(content, "schema")) is null)
+            if (status is not (>= 200 and < 300) || JsonContent(response) is not { } content || Model(paths, Member(content, "schema")) is not { } model)
             {
                 continue;
             }
@@ -75,7 +75,7 @@ internal sealed record NominalCall(string Operation, string Example, string Buil
                 if (BuilderOf(paths, path, item, operation, name) is { } builder && BodyOf(paths, operation, name) is { } body)
                 {
                     yield return new NominalCall(Text(Member(operation, "operationId")) ?? method.ToUpperInvariant() + " " + path, name, builder,
-                        syntax.Method(method), body.Model is null ? null : body, status.Value, answer.ToJsonString());
+                        syntax.Method(method), body.Model is null ? null : body, status.Value, new ExampleBody(model, answer.ToJsonString()));
                 }
             }
         }
@@ -150,17 +150,17 @@ internal sealed record NominalCall(string Operation, string Example, string Buil
     private static bool SamePlace(string segment, string other) => segment == other || (IsParameter(segment) && IsParameter(other));
 
     /// <summary>The body of the request of this example: none for an operation without body, a model and its JSON otherwise; null when it names no such example.</summary>
-    private static RequestBody? BodyOf(ContractPaths paths, YamlMappingNode operation, string example)
+    private static ExampleBody? BodyOf(ContractPaths paths, YamlMappingNode operation, string example)
     {
         if (Member(operation, "requestBody") is not { } declared)
         {
-            return new RequestBody(null, string.Empty);
+            return new ExampleBody(null, string.Empty);
         }
 
         var content = JsonContent(Resolved(paths.Root, declared));
         var model = Model(paths, Member(content, "schema"));
         return model is not null && Examples(content).FirstOrDefault(found => found.Name == example) is { Value: { } value }
-            ? new RequestBody(model, value.ToJsonString())
+            ? new ExampleBody(model, value.ToJsonString())
             : null;
     }
 
@@ -180,26 +180,13 @@ internal sealed record NominalCall(string Operation, string Example, string Buil
     private static string? Model(ContractPaths paths, YamlNode? schema) =>
         Text(Member(schema as YamlMappingNode, "$ref")) is { } reference && reference.StartsWith("#/components/schemas/", StringComparison.Ordinal)
             && Member(Member(Member(paths.Root, "components") as YamlMappingNode, "schemas") as YamlMappingNode, reference[21..]) is YamlMappingNode found
-            && Text(Member(found, "type")) is null or "object" && paths.Syntax.IsModel(found)
+            && Text(Member(found, "type")) is null or "object" && paths.Syntax.IsModel(paths.Root, found)
             ? paths.Syntax.Model(reference[21..])
             : null;
 
     /// <summary>A node, or the one its local <c>$ref</c> names.</summary>
-    private static YamlNode? Resolved(YamlMappingNode root, YamlNode? node)
-    {
-        if (Text(Member(node as YamlMappingNode, "$ref")) is not { } reference || !reference.StartsWith("#/", StringComparison.Ordinal))
-        {
-            return node;
-        }
-
-        YamlNode? found = root;
-        foreach (var name in reference[2..].Split('/'))
-        {
-            found = Member(found as YamlMappingNode, name.Replace("~1", "/", StringComparison.Ordinal).Replace("~0", "~", StringComparison.Ordinal));
-        }
-
-        return found;
-    }
+    private static YamlNode? Resolved(YamlMappingNode root, YamlNode? node) =>
+        Text(Member(node as YamlMappingNode, "$ref")) is { } reference && reference.StartsWith("#/", StringComparison.Ordinal) ? ContractNodes.Referred(root, reference) : node;
 
     /// <summary>A name as Kiota writes it in C#: each run of letters and digits starting with a capital.</summary>
     internal static string Symbol(string name) =>
@@ -213,8 +200,7 @@ internal sealed record NominalCall(string Operation, string Example, string Buil
     private static int? StatusOf(YamlNode key) =>
         int.TryParse((key as YamlScalarNode)?.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var status) ? status : null;
 
-    private static YamlNode? Member(YamlMappingNode? node, string name) =>
-        node is not null && node.Children.TryGetValue(new YamlScalarNode(name), out var value) ? value : null;
+    private static YamlNode? Member(YamlMappingNode? node, string name) => ContractNodes.Member(node, name);
 
     private static string? Text(YamlNode? node) => (node as YamlScalarNode)?.Value;
 
@@ -239,8 +225,8 @@ internal sealed record NominalCall(string Operation, string Example, string Buil
     };
 }
 
-/// <summary>The body of a nominal call: the model Kiota generates for it, and the JSON of the example.</summary>
-internal sealed record RequestBody(string? Model, string Json);
+/// <summary>The body of a nominal call or of its answer: the model Kiota generates for it, and the JSON of the example.</summary>
+internal sealed record ExampleBody(string? Model, string Json);
 
 /// <summary>The contract a nominal call is looked for in, and how the language of its client writes one.</summary>
 internal sealed record ContractPaths(YamlMappingNode Root, KiotaSyntax Syntax);

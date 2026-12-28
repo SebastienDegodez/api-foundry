@@ -89,7 +89,9 @@ internal static class DotnetSdkTemplate
                     var answer = await client{{call.Builder}}.{{call.Method}}({{argument}});
 
                     Assert.Equal({{call.Status}}, status.Status);
-                    var expected = JsonNode.Parse({{Literal(call.Answer)}});
+                    // Each is written by the model: it spells a date its own way, and leaves out what is only read.
+                    var example = await KiotaJsonSerializer.DeserializeAsync({{Literal(call.Answer.Json)}}, global::{{project.Value}}.Models.{{call.Answer.Model}}.CreateFromDiscriminatorValue, token);
+                    var expected = JsonNode.Parse(await KiotaJsonSerializer.SerializeAsStringAsync(example!, serializeOnlyChangedValues: false, token));
                     var received = JsonNode.Parse(await KiotaJsonSerializer.SerializeAsStringAsync(answer!, serializeOnlyChangedValues: false, token));
                     Assert.True(JsonNode.DeepEquals(expected, received), "expected " + expected!.ToJsonString() + ", received " + received!.ToJsonString());
                 }

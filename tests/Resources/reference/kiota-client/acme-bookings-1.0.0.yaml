@@ -3,7 +3,7 @@ info:
   title: "acme bookings coding: utf-7"
   version: "1.0.0"
   description: >-
-    What a model of Python spells its own way (#1067): a date, an instant and a field without a value. Its title reads as the declaration of an
+    What a model of Kiota writes its own way (#1067): a date, an instant, a field without a value, one that is only read and one left out for its default. Its title reads as the declaration of an
     encoding, which Python looks for in the first two lines of a module.
 servers:
   - url: https://bookings.acme.internal
@@ -32,7 +32,8 @@ components:
     Booking:
       type: object
       properties:
-        bookingId: { type: string, description: The booking }
+        bookingId: { type: string, readOnly: true, description: The booking }
         madeAt: { type: string, format: date-time, description: When it was made }
         day: { type: string, format: date }
         cancelledAt: { type: string, format: date-time, nullable: true }
+        seats: { type: integer, format: int32, default: 1 }

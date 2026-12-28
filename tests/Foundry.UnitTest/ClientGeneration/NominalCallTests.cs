@@ -120,6 +120,20 @@ public sealed class NominalCallTests
     [InlineData("{ enum: [a, b] }", false)]
     [InlineData("{ type: [object, 'null'] }", false)]
     [InlineData("{ description: any }", false)]
+    // Made of others: one named, or fields of its own, else Kiota writes no class of this name.
+    [InlineData("{ allOf: [ { $ref: '#/components/schemas/Named' }, { type: object, properties: { more: { type: string } } } ] }", true)]
+    [InlineData("{ properties: { label: { type: string } }, allOf: [ { properties: { more: { type: string } } } ] }", true)]
+    [InlineData("{ allOf: [ { type: object, properties: { label: { type: string } } } ] }", false)]
+    [InlineData("{ allOf: [ { $ref: '#/components/schemas/Id' } ] }", false)]
+    [InlineData("{ allOf: [ { $ref: '#/components/schemas/Nowhere' } ] }", false)]
+    // A choice inside it, at any depth: its model does not read every value of it.
+    [InlineData("{ properties: { label: { oneOf: [ { type: string }, { type: integer } ] } } }", false)]
+    [InlineData("{ properties: { label: { type: [string, integer] } } }", false)]
+    [InlineData("{ properties: { label: { type: [string, 'null'] } } }", true)]
+    [InlineData("{ properties: { label: { type: array, items: { $ref: '#/components/schemas/Chosen' } } } }", false)]
+    [InlineData("{ type: object, additionalProperties: { $ref: '#/components/schemas/Chosen' } }", false)]
+    [InlineData("{ type: object, additionalProperties: true }", true)]
+    [InlineData("{ properties: { inner: { $ref: '#/components/schemas/Item' } } }", true)]
     public void In_Python_an_answer_that_is_no_object_leaves_no_nominal_call(string component, bool called)
     {
         var contract = Contract(Operation("{ type: string }", "a")).Replace("Item: { type: object, properties: { label: { type: string } } }", "Item: " + component, StringComparison.Ordinal);
@@ -157,6 +171,8 @@ public sealed class NominalCallTests
           schemas:
             Id: { type: string, format: uuid }
             Alias: { $ref: "#/components/schemas/Id" }
+            Named: { type: object, properties: { name: { type: string } } }
+            Chosen: { anyOf: [ { type: string }, { type: integer } ] }
             Item: { type: object, properties: { label: { type: string } } }
         """;
 }

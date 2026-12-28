@@ -79,7 +79,7 @@ internal static class PythonSdkTemplate
                 answer = asyncio.run(client{{call.Builder}}.{{call.Method}}({{argument}}))
 
                 assert statuses == [{{call.Status}}]
-                assert_answers(answer, r'''{{call.Answer}}''')
+                assert_answers(answer, r'''{{call.Answer.Json}}''')
 
             """;
     }
