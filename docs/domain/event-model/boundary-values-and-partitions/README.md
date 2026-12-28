@@ -59,7 +59,7 @@ Observed: `ProposalReview.Items` (`Technique` = `boundary-values`, `Algorithm` =
 
 Trigger and steps as [Generate boundary values](#generate-boundary-values), with the technique « partitions d'équivalence » (`equivalence-partitions`).
 
-Each constrained field (an enumeration, a supported format, a pattern) gives one valid representative and one invalid value, each an example labelled `equivalence.partitions v1`; the invalid value takes the declared validation error response.
+Each constrained field (an enumeration, a supported format, a pattern) gives one valid representative and one invalid value, each an example labelled `equivalence.partitions v1`; the invalid value takes the declared validation error response. The valid representative is left out when an earlier example of the operation, the nominal one in most cases, already sends the same request; the field is reported not covered (`NoErrorResponse`) when no other value gives it an example.
 
 Observed: `ProposalReview.Items` (`Algorithm` = `equivalence.partitions v1`), the APIExamples file (field value and response status of each example).
 

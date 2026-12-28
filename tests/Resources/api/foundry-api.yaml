@@ -387,7 +387,7 @@ paths:
     post:
       operationId: "PartnerCompanyResource_declare"
       summary: "Declare a partner company"
-      description: "An administrator of the instance declares a partner company by the issuer that federates its people and the e-mail address of its administrator, by a decision traced with the name of the caller, who and when; answered with every partner company. Its people sign in from then on. 422 PartnerIssuerReserved for an internal issuer, PartnerIssuerUnreadable for an address that is not https or carries credentials, parameters or a fragment, PartnerAdministratorUnreadable, PartnerCompanyNameUnreadable; 409 PartnerIssuerTaken, PartnerCompanyAlreadyDeclared (seeded or declared), PartnerPortalAddressTaken; 403 NotAnAdministrator."
+      description: "An administrator of the instance declares a partner company by the issuer that federates its people and the e-mail address of its administrator, by a decision traced with the name of the caller and when; answered with every partner company. Its people sign in from then on. 422 PartnerIssuerReserved for an internal issuer, PartnerIssuerUnreadable for an address that is not https or carries credentials, parameters or a fragment, PartnerAdministratorUnreadable, PartnerCompanyNameUnreadable; 409 PartnerIssuerTaken, PartnerCompanyAlreadyDeclared (seeded or declared), PartnerPortalAddressTaken; 403 NotAnAdministrator."
       requestBody:
         required: true
         content:
@@ -1362,7 +1362,7 @@ paths:
     get:
       operationId: "TrustedForgeResource_list"
       summary: "List the Azure DevOps organisations trusted"
-      description: "The organisations of Azure DevOps whose pipelines Foundry trusts, by name, each with the address of its issuer, and the journal, the most recent decision first. No operation accepts a token of these pipelines yet. 403 NotAnAdministrator for anyone who does not administer the instance, 403 WebSignInRequired for a personal token, an agent or an identity that does not come from the web page; 503 TrustedForgesUnreadable while the journal cannot be read: Foundry then trusts none."
+      description: "The organisations of Azure DevOps whose pipelines Foundry trusts, by name, each with the address of its issuer, and the journal, the most recent decision first. A pipeline of theirs reads the contract its SDK is generated from, and nothing else. 403 NotAnAdministrator for anyone who does not administer the instance, 403 WebSignInRequired for an agent or an identity that does not come from the web page; 503 TrustedForgesUnreadable while the journal cannot be read: Foundry then trusts none."
       security:
         - identityToken: []
         - browserSession: []
@@ -1568,7 +1568,7 @@ paths:
     get:
       operationId: "TrustedPipelineResource_all"
       summary: "List the pipelines trusted for every API"
-      description: "The pipelines trusted to read the contract of every API, by API then by repository, the SDK repositories given to Foundry included, and the journal, the most recent decision first. Those of a private API the administrator is not told of, and of an API deleted from the catalogue, are left out. 403 NotAnAdministrator for anyone who does not administer the instance, 403 WebSignInRequired for a personal token, an agent or an identity that does not come from the web page; 503 TrustedPipelinesUnreadable while the journal cannot be read: Foundry then trusts none."
+      description: "The pipelines trusted to read the contract of every API, by API then by repository, the SDK repositories given to Foundry included, and the journal, the most recent decision first. Those of a private API the administrator is not told of, and of an API deleted from the catalogue, are left out. 403 NotAnAdministrator for anyone who does not administer the instance, 403 WebSignInRequired for an agent or an identity that does not come from the web page; 503 TrustedPipelinesUnreadable while the journal cannot be read: Foundry then trusts none."
       security:
         - identityToken: []
         - browserSession: []
@@ -1919,7 +1919,7 @@ paths:
     post:
       operationId: "ApiClaimResource_claim"
       summary: "Claim an API without owner"
-      description: "A contributor or an administrator of the working team space claims an API without owner; answers how the claim stands. The API stays without owner until an administrator of the instance answers. One claim of a space on an API at a time; a claim refused or withdrawn can be made again. 403 ClaimNeedsAPerson for a personal token, an agent, a pipeline or an identity without a verified address; 404 ClaimedApiUnknown for an API the person is not told of, as for one the catalogue does not hold; 403 ApiOwnerUnknown while Foundry cannot tell its owner; 503 while the journals cannot be read."
+      description: "A contributor or an administrator of the working team space claims an API without owner; answers how the claim stands. The API stays without owner until an administrator of the instance answers. One claim of a space on an API at a time; a claim refused or withdrawn can be made again. 403 ClaimNeedsAPerson for an agent, a pipeline or an identity without a verified address; 404 ClaimedApiUnknown for an API the person is not told of, as for one the catalogue does not hold; 403 ApiOwnerUnknown while Foundry cannot tell its owner; 503 while the journals cannot be read."
       parameters:
         - $ref: "#/components/parameters/TeamSpace"
       requestBody:
@@ -2420,7 +2420,7 @@ paths:
     post:
       operationId: "OtherTeamClaimResource_validate"
       summary: "Validate the claim of another team"
-      description: "A contributor or an administrator of another team space, who belongs in no way to the one that claims, gives it the API, by an assignment traced with their name; answers the claims left. Their roles are those of the moment of the validation; the group of a team space Foundry knows by the session alone counts for none. 403 MemberOfClaimingTeam, ClaimMadeByThemselves or OtherTeamNeeded for who may not; 409 SeveralTeamsClaim while more than one team space claims the API and 409 ClaimKeptForAdministrator when partner companies or people who are not signed in would read the API again, without saying which, for what an administrator of the instance alone decides; 403 OtherTeamValidationDisabled once an administrator disabled it; 404 ApiClaimNotWaiting for a claim that no longer waits, or on an API the person is not told of; 403 ClaimNeedsAPerson for a personal token, an agent, a pipeline or an identity without a verified address; 503 while the journals cannot be read."
+      description: "A contributor or an administrator of another team space, who belongs in no way to the one that claims, gives it the API, by an assignment traced with their name; answers the claims left. Their roles are those of the moment of the validation; the group of a team space Foundry knows by the session alone counts for none. 403 MemberOfClaimingTeam, ClaimMadeByThemselves or OtherTeamNeeded for who may not; 409 SeveralTeamsClaim while more than one team space claims the API and 409 ClaimKeptForAdministrator when partner companies or people who are not signed in would read the API again, without saying which, for what an administrator of the instance alone decides; 403 OtherTeamValidationDisabled once an administrator disabled it; 404 ApiClaimNotWaiting for a claim that no longer waits, or on an API the person is not told of; 403 ClaimNeedsAPerson for an agent, a pipeline or an identity without a verified address; 503 while the journals cannot be read."
       parameters:
         - name: "id"
           description: "The identifier of the claim"
@@ -2608,7 +2608,7 @@ paths:
     get:
       operationId: "JoinRequestResource_mine"
       summary: "List the team spaces the caller may ask to join"
-      description: "The team spaces the person signed in to the web page may ask to join, with their names alone, and where their last request for each stands. address is the verified address a request carries, null, with no space, when the identity provider does not say that it verified it. 403 WebSignInRequired for a personal token, an agent or an identity that does not come from the web page; 403 NotAnInternalUser for a person of a partner company."
+      description: "The team spaces the person signed in to the web page may ask to join, with their names alone, and where their last request for each stands. address is the verified address a request carries, null, with no space, when the identity provider does not say that it verified it. 403 WebSignInRequired for an agent or an identity that does not come from the web page; 403 NotAnInternalUser for a person of a partner company."
       security:
         - identityToken: []
         - browserSession: []
@@ -2883,7 +2883,7 @@ paths:
     post:
       operationId: "JoinRequestResource_accept"
       summary: "Accept a request to join"
-      description: "An administrator of the space, or of the instance, accepts a request by giving a role, the one proposed when the body names none: the decision joins the journal of the roles of the space. Answers the requests that still wait. 404 JoinRequestNotWaiting, the same answer for a request answered, taken back, unknown, or of a space the caller does not administer. 403 WebSignInRequired for a personal token, an agent or an identity that does not come from the web page, and 403 AddressNotVerified for an identity without a verified address, such as a service account: a person answers, by themselves."
+      description: "An administrator of the space, or of the instance, accepts a request by giving a role, the one proposed when the body names none: the decision joins the journal of the roles of the space. Answers the requests that still wait. 404 JoinRequestNotWaiting, the same answer for a request answered, taken back, unknown, or of a space the caller does not administer. 403 WebSignInRequired for an agent or an identity that does not come from the web page, and 403 AddressNotVerified for an identity without a verified address, such as a service account: a person answers, by themselves."
       parameters:
         - name: "id"
           description: "The identifier of the request"
@@ -3044,7 +3044,7 @@ paths:
     get:
       operationId: "PersonalTokenResource_list"
       summary: "List the caller's personal tokens"
-      description: "The personal tokens of the person signed in to the web page, theirs alone, the most recent first, never a token nor its fingerprint, when their groups were last read (null before the first token), and what the instance allows its tokens. Never kept by a cache (Cache-Control: no-store). 403 WebSignInRequired for a personal token, an agent or an identity that does not come from the web page; 403 NotAnInternalUser for a person of a partner company; 503 PersonalTokensUnreadable while their storage cannot be read."
+      description: "The personal tokens of the person signed in to the web page, theirs alone, the most recent first, never a token nor its fingerprint, when their groups were last read (null before the first token), and what the instance allows its tokens. Never kept by a cache (Cache-Control: no-store). 403 WebSignInRequired for an agent or an identity that does not come from the web page; 403 NotAnInternalUser for a person of a partner company; 503 PersonalTokensUnreadable while their storage cannot be read."
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PageSize"
@@ -3206,7 +3206,7 @@ paths:
     delete:
       operationId: "PersonalTokenResource_revoke"
       summary: "Revoke a personal token"
-      description: "Revokes a personal token, for its person, whatever became of their roles, an administrator of its team space or one of the instance, signed in to the web page; traced with the name of the caller and when. Every replica refuses it from its next call on (401 PersonalTokenRevoked); a call already accepted goes to its end. A token already revoked or expired is left as it is and answered the same. 404 PersonalTokenNotFound for a token the caller may not revoke as for one nobody created; 403 WebSignInRequired for a personal token, an agent or an identity that does not come from the web page; 503 PersonalTokensUnreadable while their storage cannot be read, and nothing is revoked."
+      description: "Revokes a personal token, for its person, whatever became of their roles, an administrator of its team space or one of the instance, signed in to the web page; traced with the name of the caller and when. Every replica refuses it from its next call on (401 PersonalTokenRevoked); a call already accepted goes to its end. A token already revoked or expired is left as it is and answered the same. 404 PersonalTokenNotFound for a token the caller may not revoke as for one nobody created; 403 WebSignInRequired for an agent or an identity that does not come from the web page; 503 PersonalTokensUnreadable while their storage cannot be read, and nothing is revoked."
       parameters:
         - name: "id"
           description: "The identifier of the token, which is not the token"
@@ -6015,7 +6015,6 @@ paths:
                   url:
                     type: ["string", "null"]
                     description: "The address of Microcks, null when the instance is told none"
-                    format: uri
                   serviceAccount:
                     type: ["string", "null"]
                     description: "The account Foundry reads Microcks with, null when the instance is told no Microcks"
@@ -7770,12 +7769,10 @@ paths:
                               properties:
                                 rule:
                                   type: "string"
-                                  description: "The name of the rule"
-                                  pattern: "^(audit|security)\\.[a-z-]+$"
+                                  description: "The name of the rule, as the team wrote it"
                                 level:
                                   type: "string"
-                                  description: "The level of the rule, as the team wrote it"
-                                  enum: ["error", "warning", "disabled"]
+                                  description: "The level of the rule, as the team wrote it: error, warning or disabled are the ones the audit applies"
                             description: "The rules whose level the team wrote"
                         description: "The rules of the team, left out when it wrote none"
                       skills:
@@ -9585,7 +9582,7 @@ paths:
     put:
       operationId: "CatalogueResource_openToPartner"
       summary: "Open an API to a partner company"
-      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API opens it to the partner company the platform declares, by a decision traced with the name of the caller, who and when; a move that changes nothing traces nothing; answers the tab as it now is. 403 PartnerOpeningReservedToOwnerTeam (« réservé à l'équipe propriétaire », also for an API the catalogue does not hold), 403 PartnersManagementMissing for a member of the owner team without the right, 403 NotAnInternalUser for a person of a partner company, 404 PartnerCompanyUnknown."
+      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API opens it to the partner company the platform declares, by a decision traced with the name of the caller and when; a move that changes nothing traces nothing; answers the tab as it now is. 403 PartnerOpeningReservedToOwnerTeam (« réservé à l'équipe propriétaire », also for an API the catalogue does not hold), 403 PartnersManagementMissing for a member of the owner team without the right, 403 NotAnInternalUser for a person of a partner company, 404 PartnerCompanyUnknown."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -9645,7 +9642,7 @@ paths:
     delete:
       operationId: "CatalogueResource_closeToPartner"
       summary: "Close an API to a partner company"
-      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API closes it again to the partner company the platform declares, by a decision traced with the name of the caller, who and when; a move that changes nothing traces nothing; answers the tab as it now is. 403 PartnerOpeningReservedToOwnerTeam (« réservé à l'équipe propriétaire », also for an API the catalogue does not hold), 403 PartnersManagementMissing for a member of the owner team without the right, 403 NotAnInternalUser for a person of a partner company, 404 PartnerCompanyUnknown."
+      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API closes it again to the partner company the platform declares, by a decision traced with the name of the caller and when; a move that changes nothing traces nothing; answers the tab as it now is. 403 PartnerOpeningReservedToOwnerTeam (« réservé à l'équipe propriétaire », also for an API the catalogue does not hold), 403 PartnersManagementMissing for a member of the owner team without the right, 403 NotAnInternalUser for a person of a partner company, 404 PartnerCompanyUnknown."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -10001,7 +9998,7 @@ paths:
     put:
       operationId: "CatalogueResource_maskFromPartners"
       summary: "Mask a part of an API from the partners, or lift the mask"
-      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API masks an operation of the contract in force, one of its fields or one of its examples from every partner company, or lifts the mask (masked false), by a decision traced with the name of the caller, who and when; neither a field nor an example: the whole operation. A masked field masks what it holds. A decision that changes nothing traces nothing. The views the partners read are written again at once, without what is masked; answers the tab as it now is. 400 MalformedRequest without operation nor masked, or with a field and an example; 403 PartnerOpeningReservedToOwnerTeam, also for an API the catalogue does not hold; 403 PartnersManagementMissing for a member of the owner team without the right; 403 without a body for a person of a partner company; 404 PartnerMaskTargetUnknown when the contract in force does not hold it (a mask is lifted whatever the contract holds); 422 PartnerMaskRequiredField for a field a request requires."
+      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API masks an operation of the contract in force, one of its fields or one of its examples from every partner company, or lifts the mask (masked false), by a decision traced with the name of the caller and when; neither a field nor an example: the whole operation. A masked field masks what it holds. A decision that changes nothing traces nothing. The views the partners read are written again at once, without what is masked; answers the tab as it now is. 400 MalformedRequest without operation nor masked, or with a field and an example; 403 PartnerOpeningReservedToOwnerTeam, also for an API the catalogue does not hold; 403 PartnersManagementMissing for a member of the owner team without the right; 403 without a body for a person of a partner company; 404 PartnerMaskTargetUnknown when the contract in force does not hold it (a mask is lifted whatever the contract holds); 422 PartnerMaskRequiredField for a field a request requires."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -10666,7 +10663,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAPartner"
+          $ref: "#/components/responses/NotAllowed"
         default:
           description: "Error answered by the host"
       tags:
@@ -11108,7 +11105,7 @@ paths:
                                 status:
                                   type: ["string", "null"]
                                   description: "The status of its response, null when it is not known"
-                                  pattern: "^[1-5][0-9][0-9]$"
+                                  pattern: "^([1-5][0-9Xx][0-9Xx]|default)$"
                                 request:
                                   type: "object"
                                   required: ["method", "path", "query", "headers", "body"]
@@ -11157,7 +11154,7 @@ paths:
                                 status:
                                   type: ["string", "null"]
                                   description: "The status of its response, null when it is not known"
-                                  pattern: "^[1-5][0-9][0-9]$"
+                                  pattern: "^([1-5][0-9Xx][0-9Xx]|default)$"
                                 technique:
                                   type: "string"
                                   description: "The technique that gave the example"
@@ -11215,7 +11212,7 @@ paths:
                                 status:
                                   type: ["string", "null"]
                                   description: "The status of its response, null when it is not known"
-                                  pattern: "^[1-5][0-9][0-9]$"
+                                  pattern: "^([1-5][0-9Xx][0-9Xx]|default)$"
                                 technique:
                                   type: "string"
                                   description: "The technique that gave the example"
@@ -15477,7 +15474,6 @@ components:
           format: "date-time"
           description: "Until when the former status is kept since the grid changed, null when it is not"
     ReadinessStatus:
-      description: "What the points mean for the audience, from not-ready to exemplary"
       type: "string"
       description: "For the agents: human-only, machine-readable, agent-ready, then agent-native. For the humans: not-ready, basic, almost-ready, ready, then exemplary."
       enum: ["human-only", "machine-readable", "agent-ready", "agent-native", "not-ready", "basic", "almost-ready", "ready", "exemplary"]
@@ -15825,7 +15821,7 @@ components:
         status:
           type: ["string", "null"]
           description: "The status of the response the field stands in, null for a field of the request"
-          pattern: "^([1-5][0-9X][0-9X]|default)$"
+          pattern: "^([1-5][0-9Xx][0-9Xx]|default)$"
         path:
           type: "string"
           description: "The path of the field, its names joined by a dot, [] after a list"
@@ -15937,7 +15933,7 @@ components:
         verifiedAt:
           type: "string"
           format: "date-time"
-          description: "When Foundry last read the API in Microcks, in UTC; null before the first reading"
+          description: "When Foundry last read the API in Microcks, in UTC"
     PartnerApiPage:
       type: "object"
       description: "The page of an API at the « Portail partenaires »: its name, its version, the date it was verified, what its contract says of it, and the operations of its open part; nothing of a team."
@@ -15953,7 +15949,7 @@ components:
         verifiedAt:
           type: "string"
           format: "date-time"
-          description: "When Foundry last read the API in Microcks, in UTC; null before the first reading"
+          description: "When Foundry last read the API in Microcks, in UTC"
         description:
           type: ["string", "null"]
           description: "What the contract says of it, null when it says nothing"
@@ -15994,7 +15990,7 @@ components:
         status:
           type: "string"
           description: "The status of the response, as the contract writes it"
-          pattern: "^([1-5][0-9X][0-9X]|default)$"
+          pattern: "^([1-5][0-9Xx][0-9Xx]|default)$"
         readable:
           type: "boolean"
           description: "Whether Foundry could read the content of the response"
@@ -16133,7 +16129,7 @@ components:
         verifiedAt:
           type: "string"
           format: "date-time"
-          description: "When Foundry last read the API in Microcks, in UTC; null before the first reading"
+          description: "When Foundry last read the API in Microcks, in UTC"
         operation:
           type: "string"
           description: "The operation, by its operationId, else by its verb and its path"
@@ -16272,7 +16268,7 @@ components:
               status:
                 type: ["string", "null"]
                 description: "The status of its response, null when it is not known"
-                pattern: "^[1-5][0-9][0-9]$"
+                pattern: "^([1-5][0-9Xx][0-9Xx]|default)$"
               technique:
                 type: "string"
                 description: "The technique that gave the example"
@@ -17641,7 +17637,7 @@ components:
               verifiedAt:
                 type: "string"
                 format: "date-time"
-                description: "When Foundry last read the API in Microcks, in UTC; null before the first reading"
+                description: "When Foundry last read the API in Microcks, in UTC"
               operation:
                 type: ["string", "null"]
                 description: "The operation found, or that of the field, null for an API"
