@@ -25,6 +25,7 @@ const correction = (overrides: Partial<CorrectionDetail> = {}): CorrectionDetail
 });
 const criterion = (overrides: Partial<CriterionDetail> = {}): CriterionDetail => ({
   criterion: 'conforming-examples', name: 'Exemples', earned: false, stateText: 'À faire', points: [{ ...AGENTS, points: '0 / 10' }], why: 'Un exemple montre la forme.',
+  proof: { text: 'Mesuré par une étude', source: { address: 'https://docs.example.test/preuves#added-examples', text: 'Voir la source', newWindow: '(nouvelle fenêtre)' } },
   correction: correction(), open: false, toggle: () => undefined, ...overrides
 });
 const family = (overrides: Partial<NonNullable<FamilyLine['detail']>> = {}): FamilyLine => ({
@@ -65,6 +66,8 @@ describe('ContractScoreView', () => {
     for (const text of ['Un exemple montre la forme.', 'Ajouter 8 exemples', '+10', '+20', 'Débloque le statut', 'Une aide de Foundry']) {
       expect(screen.getByText(text)).toBeTruthy();
     }
+    expect(screen.getByRole('link', { name: 'Voir la source (nouvelle fenêtre)' }).getAttribute('href')).toBe('https://docs.example.test/preuves#added-examples');
+    expect(screen.getByRole('link', { name: 'Voir la source (nouvelle fenêtre)' }).parentElement?.textContent).toBe('Mesuré par une étude · Voir la source (nouvelle fenêtre)');
     expect(within(screen.getByText('POST /claims › 201').closest('ul') as HTMLElement).getAllByRole('listitem').map(one => one.textContent)).toEqual(['POST /claims › 201', 'et 7 de plus']);
     screen.getByRole('button', { name: 'Générer' }).click();
     expect(open).toHaveBeenCalledOnce();
@@ -73,11 +76,12 @@ describe('ContractScoreView', () => {
   it('shows neither place nor screen without any, and nothing to do on an earned criterion', () => {
     render(<ContractScoreView viewModel={shown(family({ criteria: [
       criterion({ open: true, correction: correction({ places: [], more: null, unlocks: null }) }),
-      criterion({ criterion: 'paths-without-verb', why: 'Le chemin nomme la ressource.', earned: true, stateText: 'Acquis', correction: null })
+      criterion({ criterion: 'paths-without-verb', why: 'Le chemin nomme la ressource.', proof: { text: 'Usage', source: null }, earned: true, stateText: 'Acquis', correction: null })
     ] }))} />);
     expect(within(screen.getByRole('list', { name: 'Comprendre' })).queryByRole('list')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.getByText('Le chemin nomme la ressource.').parentElement?.childElementCount).toBe(1);
+    expect(screen.getByText('Le chemin nomme la ressource.').parentElement?.childElementCount).toBe(2);
+    expect(within(screen.getByText('Le chemin nomme la ressource.').parentElement as HTMLElement).queryByRole('link')).toBeNull();
   });
 
   it('tells which family and which criterion the person opens or closes', async () => {
