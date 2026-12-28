@@ -63,12 +63,13 @@ public sealed partial record ContractOperation(OperationKey Operation, Operation
 
     /// <summary>
     /// The example of a designed value of one field, labelled and named after it, the value traced to the label's
-    /// technique, its other values resolved in the order of PRD §9; none when the operation declares no response for it.
+    /// technique, its other values resolved in the order of PRD §9; none when the operation declares no response for it, nor
+    /// when an earlier example already sends the same request.
     /// </summary>
     internal Example? ExampleWith(ExampleLabel label, NamedField field, DesignedValue value, ValueResolution resolution)
     {
         ExampleKey key = new(Operation, ExampleName.Of(label, field.Name, value.CaseName));
-        return new ExampleContext(Operation, resolution).Designed(values => Specification.ExchangeWith(field.Field, value, value.SetBy(label), values) is { } exchange
+        return new ExampleContext(Operation, resolution).DesignedApart(values => Specification.ExchangeWith(field.Field, value, value.SetBy(label), values) is { } exchange
             ? new Example(key, label, exchange, values.Traces())
             : null);
     }

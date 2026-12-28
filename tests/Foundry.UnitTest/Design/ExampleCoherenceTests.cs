@@ -124,7 +124,7 @@ public sealed class ExampleCoherenceTests
         var put = new ContractOperation(flag,
             new OperationSpecification(
                 new RequestSpecification(new ParameterSpecifications(parameters),
-                    Schemas.Object("quantity", Schemas.Bounded("integer", Schemas.Inclusive("1"), Schemas.Inclusive("2")))),
+                    Schemas.Object("quantity", Schemas.Bounded("integer", Schemas.Inclusive("1"), Schemas.Inclusive("3")))),
                 new ResponseSpecifications([ContentResponse.Of("200", null)])));
         var designer = WithBoundaries();
 
@@ -147,7 +147,7 @@ public sealed class ExampleCoherenceTests
     {
         var ids = OrderIds(Identifier("1", "2"));
 
-        Assert.Equal(["2", "1", "0", "2", "3", "2", "2", "2", "2"], ids);
+        Assert.Equal(["2", "1", "0", "3", "2", "2", "2"], ids);
     }
 
     [Fact]
