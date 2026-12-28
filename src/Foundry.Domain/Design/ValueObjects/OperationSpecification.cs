@@ -83,8 +83,6 @@ public sealed record OperationSpecification(RequestSpecification Request, Respon
         RequestField? Named(string name) => fields.FirstOrDefault(field => field.Path.Last() == name);
     }
 
-    internal bool DeclaresValidationError() => Responses.Validation() is not null;
-
     internal ValueList<RequestField> Fields() => Request.Fields();
 
     /// <summary>Its request's scalar fields, then those of the response body it declares for <c>status</c> (E2.16).</summary>

@@ -45,9 +45,10 @@ Rules:
 - `Techniques` absent or empty means the standard techniques, `nominal` then `declared-error` ([nominal examples](../nominal-examples/README.md), [declared errors](../declared-errors/README.md)). `declared-error` and `constraint-negative` select the same technique. Each selected technique runs once, in selection order, for each operation in contract order.
 - With `boundary-values`, each bounded field of a request gives its bounds and the values just outside them, each an example labelled `boundary.values v1`: a valid value takes the nominal response, an invalid value the declared validation error response.
 - The fields of a request are its path and query parameters and its body. A header gets no example of its own here, whatever its constraints, and no gap: the other examples send it with its nominal value.
+- The number `generators.format v1` draws for a bounded field is none of its valid boundary values while the range holds another number, so the nominal example and the boundary ones send different requests. When nothing else tells them apart (a range of one or two numbers, a declared `example` equal to a bound), a boundary example that repeats the request of an earlier example is not written, since the mock would never serve it, and the field is not reported as not covered for it.
 - Two fields of one request with the same name (`amount` in the query and in the body) keep examples of their own: when one of their example names would be the same, the field of the body keeps its name and the parameter is written `query-amount` or `path-amount`, prefixed again until its names are free. Of two fields of the body written the same (`a.b` and `b` inside `a`), the second is written `body-a.b`. Names that do not meet are unchanged.
 - A field without bound gives no example and a `CoverageGap` `no-constraint`.
-- A field is reported not covered only when its technique gives no example for it: an invalid value without declared validation error response gives no example, and the field gets a `CoverageGap` `no-error-response` only when none of its values gave one.
+- A field is reported not covered only when none of its values can give an example: an invalid value without declared validation error response gives no example, and the field gets a `CoverageGap` `no-error-response` only when the operation declares a response for none of its values.
 - Each `CoverageGap` is reported once: a path parameter and a body field of the same name (`name` of `PATCH /pastry/{name}`) make one line.
 - The value the technique sets is traced with `Origin` = `technique boundary.values v1` ([value resolution](../value-resolution/README.md#generate-examples-whose-values-are-traced)).
 
@@ -59,7 +60,7 @@ Observed: `ProposalReview.Items` (`Technique` = `boundary-values`, `Algorithm` =
 
 Trigger and steps as [Generate boundary values](#generate-boundary-values), with the technique « partitions d'équivalence » (`equivalence-partitions`).
 
-Each constrained field (an enumeration, a supported format, a pattern) gives one valid representative and one invalid value, each an example labelled `equivalence.partitions v1`; the invalid value takes the declared validation error response.
+Each constrained field (an enumeration, a supported format, a pattern) gives one valid representative and one invalid value, each an example labelled `equivalence.partitions v1`; the invalid value takes the declared validation error response. As for the boundary values, a representative an earlier example already sends in the same request is not written again.
 
 Observed: `ProposalReview.Items` (`Algorithm` = `equivalence.partitions v1`), the APIExamples file (field value and response status of each example).
 
@@ -77,6 +78,6 @@ Observed: `ProposalReview.Items[].Technique` and `.Algorithm` (`boundary.values 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Load the algorithm catalogue at start-up | #12 AC-04 |
-| Generate boundary values | #12 AC-01, AC-03 |
+| Generate boundary values | #12 AC-01, AC-03; #1040: every example reached by its own request |
 | Generate equivalence partitions | #12 AC-02 |
 | Show the algorithm and the coverage report in the review | #12 AC-01, AC-02, AC-03; #9 review fixes: no gap beside an example, each gap once (E1.2) |
