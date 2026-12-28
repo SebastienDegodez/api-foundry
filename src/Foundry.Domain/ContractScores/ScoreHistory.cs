@@ -16,21 +16,30 @@ public sealed record ScoreHistory(KeptScore Last, IReadOnlyList<ScoreMove> Moves
     public static ScoreHistory StartedBy(KeptScore first) => new(first, []);
 
     /// <summary>
-    /// The history of an API once this contract of it was read, the same whatever learnt of it, a pass of the catalogue or its
-    /// owner team; the very same one when nothing changed. The contract is read further, by <paramref name="contents"/>, only when
-    /// it is to be scored: neither when it holds its score already, nor when it comes before the one scored last, nor when a more recent grid scored it. One that cannot be
-    /// read (none) leaves the last score and its date. A grace that is over ends even then.
+    /// The history of an API whose last contract is this one; the very same one when nothing changed. The contract is read further, by
+    /// <paramref name="contents"/>, only when something is left to count for it. One that cannot be read (none) leaves the last score and
+    /// its date. A grace that is over ends even then.
     /// </summary>
-    public static ScoreHistory? After(ScoreHistory? kept, ReadText contract, Func<ContractToScore?> contents, DateTimeOffset now)
+    public static ScoreHistory? After(ScoreHistory? kept, ScoredText contract, Func<ContractToScore?> contents, DateTimeOffset now)
     {
         var history = kept?.At(now);
-        if (history?.Last.Holds(contract.Text) is true || kept?.Last.Outdates(contract) is true || contents() is not { } read)
+        if (history?.IsUpToDate(contract, now) is true || contents() is not { } read)
         {
             return history;
         }
 
-        return history?.Next(contract.Text, read, now) ?? StartedBy(KeptScore.Of(contract.Text, read, now));
+        return history?.Next(contract, read, now) ?? StartedBy(KeptScore.Of(contract, read, now));
     }
+
+    /// <summary>
+    /// Whether nothing is left to count for this contract: its last score is the one of this text, by the grid in force, with no
+    /// grace that is over; or a later grid made it of this text.
+    /// </summary>
+    public bool IsUpToDate(ScoredText contract, DateTimeOffset now) =>
+        IsOfALaterGrid() ? Last.Origin.Text == contract : Last.Holds(contract) && ReferenceEquals(At(now), this);
+
+    /// <summary>Whether a later grid made the last score: what follows it is another replica's to count, while the instance is updated.</summary>
+    public bool IsOfALaterGrid() => Last.Origin.Scoring.GridVersion > ScoringGrid.Version;
 
     /// <summary>
     /// This history once its contract, or the grid, changed. When both did, the contract is scored by the former grid first, so

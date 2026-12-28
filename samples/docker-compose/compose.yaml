@@ -111,6 +111,8 @@ services:
       # Microcks reads (Microcks runs without authentication here, so no service account).
       FOUNDRY_MICROCKS_URL: http://microcks:8080
       FOUNDRY_MICROCKS_CONSOLE_URL: http://localhost:8585
+      # Reads Microcks every minute instead of ten: a contract imported here shows its points a minute later.
+      FOUNDRY_CATALOGUE_PROJECTION_INTERVAL: PT1M
       # The address of API Foundry MCP (profile mcp) on the page « Pour les agents ».
       FOUNDRY_MCP_ADDRESS: http://localhost:7777/mcp/api-foundry/catalogue
       # The languages the typed clients are offered in, in the order of the portal: every one of Kiota. Keep yours alone, or

@@ -629,6 +629,10 @@ describe('the Review resources of the HTTP adapter', () => {
   });
 
   it('reads the points of the contract of an API with a GET', async () => {
+    expect(await asked(api => api.scoring('acme payments/v2')))
+      .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments%2Fv2/scoring', method: undefined, body: undefined });
+    expect(await asked(api => api.restartScoring('acme payments/v2')))
+      .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments%2Fv2/scoring/restart', method: 'POST', body: undefined });
     expect(await asked(api => api.contractScore('acme payments/v2')))
       .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments%2Fv2/score', method: undefined, body: undefined });
   });

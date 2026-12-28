@@ -73,7 +73,8 @@ public sealed class ApiContractTest(SharedInfrastructure infrastructure) : IClas
         await host.Services.GetRequiredService<ProjectCatalogueUseCase>().HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
         await host.Services.GetRequiredService<ProjectApiOperationsUseCase>().HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
         // Its contract scored, so that its points answer 200.
-        await host.Services.GetRequiredService<ScoreContractsUseCase>().HandleAsync(new ScoreContractsCommand(PassId.New()), TestContext.Current.CancellationToken);
+        await host.Services.GetRequiredService<PlanScoringsUseCase>().HandleAsync(new PlanScoringsCommand(PassId.New()), TestContext.Current.CancellationToken);
+        await host.Services.GetRequiredService<RunScoringsUseCase>().HandleAsync(new RunScoringsCommand(PassId.New()), TestContext.Current.CancellationToken);
         await host.Services.GetRequiredService<KeepContributionsUseCase>().HandleAsync(new KeepContributionsCommand(PassId.New()), TestContext.Current.CancellationToken);
 
         // A2.2: Karim administers payments-team, so that the preview of its settings answers 200.

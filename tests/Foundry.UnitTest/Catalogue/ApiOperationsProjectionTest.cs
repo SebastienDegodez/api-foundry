@@ -48,6 +48,8 @@ public sealed class ApiOperationsProjectionTest
 
         Assert.Same(before, (await kept.ReadAsync(ApiIdentity.Of("acme-payments", "2.3.0"), TestContext.Current.CancellationToken)));
         Assert.Equal(["refunds.create"], (await kept.ReadAsync(ApiIdentity.Of("ledger-export", "2.3.0"), TestContext.Current.CancellationToken))?.Operations.Select(operation => operation.Name));
+        // Its score must say that the last contract cannot be read: the text is kept apart when Microcks gave one.
+        Assert.Equal(failure == "not described" ? [(AcmePayments, "asyncapi: 3.0.0\n")] : [], kept.Undescribed);
     }
 
     // EP-001-S16 (Q1): Microcks holds no OpenAPI contract of an Events or GraphQL API, so none is described from a contract,
@@ -282,6 +284,14 @@ public sealed class ApiOperationsProjectionTest
     private sealed class KeptOperations : IApiOperationsStoreGateway, IOperationTrafficGateway
     {
         private readonly Dictionary<ApiIdentity, CatalogueOperationDescription> operations = [];
+
+        internal List<(ApiIdentity Api, string Text)> Undescribed { get; } = [];
+
+        public Task KeepUndescribedAsync(ApiIdentity api, string text, CancellationToken cancellationToken)
+        {
+            Undescribed.Add((api, text));
+            return Task.CompletedTask;
+        }
 
         public Task WriteAsync(ApiIdentity api, CatalogueOperationDescription described, OperationsTraffic traffic, IReadOnlyList<ImportedExampleRequest> requests, CancellationToken cancellationToken)
         {

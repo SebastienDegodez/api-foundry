@@ -65,7 +65,7 @@ public sealed class ApiPageTabsApiTest(SharedInfrastructure infrastructure) : IC
         Assert.Equal(["SUBSCRIBE orders/created"], page.GetProperty("operations").EnumerateArray().Select(operation => operation.GetProperty("key").GetString()));
         // Beside them, the text of its AsyncAPI contract, which is scored (#1013).
         var kept = await host.Services.GetRequiredService<IKeptContracts>().ContractOfAsync(ApiIdentity.Of("orders-events", "1.2.0"), token);
-        Assert.StartsWith("asyncapi: 2.6.0", kept?.Text, StringComparison.Ordinal);
+        Assert.StartsWith("asyncapi: 2.6.0", kept, StringComparison.Ordinal);
     }
 
     /// <summary>

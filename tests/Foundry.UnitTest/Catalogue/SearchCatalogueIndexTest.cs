@@ -104,6 +104,8 @@ public sealed class SearchCatalogueIndexTest
             return Task.CompletedTask;
         }
 
+        public Task KeepUndescribedAsync(ApiIdentity api, string text, CancellationToken cancellationToken) => Task.CompletedTask;
+
         public Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken)
         {
             Reads++;

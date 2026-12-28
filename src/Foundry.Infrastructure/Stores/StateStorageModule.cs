@@ -7,6 +7,7 @@ using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.ContractScores;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Settings;
@@ -130,6 +131,7 @@ public static class StateStorageModule
         services.TryAddSingleton<IApiOperationsStoreGateway>(provider => new SqliteApiOperationsStore(provider.GetRequiredService<SqliteStateDatabase>()));
         services.TryAddSingleton<ICatalogueProjectionLock>(_ => CatalogueProjectionLock.OneReplica());
         services.TryAddSingleton(_ => new PartnerMockPasses(CatalogueProjectionLock.OneReplica(), ICatalogueProjectionSlots.EveryPassRuns));
+        services.TryAddSingleton(_ => new ScoringPasses(CatalogueProjectionLock.OneReplica()));
         services.TryAddSingleton<IReplicaTrafficCountsRepository>(provider => new SqliteReplicaTrafficCounts(provider.GetRequiredService<SqliteStateDatabase>()));
         services.TryAddSingleton<ISummedTrafficCountsGateway>(provider => new SqliteSummedTrafficCounts(provider.GetRequiredService<SqliteStateDatabase>()));
         services.TryAddSingleton<IDivergenceDecisionJournalGateway>(provider => new SqliteDivergenceDecisionJournal(provider.GetRequiredService<SqliteStateDatabase>()));
@@ -152,6 +154,7 @@ public static class StateStorageModule
         services.TryAddSingleton<ICatalogueProjectionSlots>(provider => new PostgresCatalogueProjectionSlots(provider.GetRequiredService<PostgresStateDatabase>(),
             CatalogueModule.ProjectionIntervalOf(configuration)));
         services.TryAddSingleton(provider => PostgresPartnerMockPassesOf(provider.GetRequiredService<PostgresStateDatabase>(), configuration));
+        services.TryAddSingleton(provider => new ScoringPasses(new PostgresCatalogueProjectionLock(provider.GetRequiredService<PostgresStateDatabase>(), PostgresLockKinds.Scorings)));
         services.TryAddSingleton<IReplicaTrafficCountsRepository>(provider => new PostgresReplicaTrafficCounts(provider.GetRequiredService<PostgresStateDatabase>()));
         services.TryAddSingleton<ISummedTrafficCountsGateway>(provider => new PostgresSummedTrafficCounts(provider.GetRequiredService<PostgresStateDatabase>()));
         services.TryAddSingleton<IDivergenceDecisionJournalGateway>(provider => new PostgresDivergenceDecisionJournal(provider.GetRequiredService<PostgresStateDatabase>()));
@@ -175,6 +178,7 @@ public static class StateStorageModule
         services.TryAddSingleton<IApiOperationsStoreGateway>(_ => new FileApiOperationsStore(directory));
         services.TryAddSingleton<ICatalogueProjectionLock>(_ => new CatalogueProjectionLock(directory));
         services.TryAddSingleton(_ => new PartnerMockPasses(new CatalogueProjectionLock(directory, PartnerMockPasses.LockFile), ICatalogueProjectionSlots.EveryPassRuns));
+        services.TryAddSingleton(_ => new ScoringPasses(new CatalogueProjectionLock(directory, ScoringPasses.LockFile)));
         services.TryAddSingleton<IReplicaTrafficCountsRepository>(_ => new FileReplicaTrafficCounts(directory));
         services.TryAddSingleton<ISummedTrafficCountsGateway>(_ => new FileSummedTrafficCounts(directory));
         services.TryAddSingleton<IDivergenceDecisionJournalGateway>(_ => new FileDivergenceDecisionJournal(directory,

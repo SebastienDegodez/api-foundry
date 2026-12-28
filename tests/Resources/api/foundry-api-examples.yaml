@@ -3421,6 +3421,27 @@ operations:
                 from: {earned: 15, possible: 15, percent: 100, status: exemplary}
                 to: {earned: 15, possible: 15, percent: 100, status: exemplary}
                 criteria: []
+  # Where the scoring of its last contract stands, once the parity host has scored it; and a restart, which changes nothing then.
+  GET /api/portal/apis/{name}/scoring:
+    ownerTeam:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body: {version: reference, state: done, canRestart: false}
+  POST /api/portal/apis/{name}/scoring/restart:
+    nothingFailed:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 204
   # The status of every API of the catalogue the caller reads the points of.
   GET /api/portal/scores:
     statuses:

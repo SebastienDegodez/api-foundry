@@ -5567,7 +5567,7 @@ paths:
   /api/portal/agents/contract-score:
     get:
       operationId: "CatalogueResource_agentContractScore"
-      description: "The points of the contract of an API as an agent reads them through API Foundry MCP (get_contract_score), with the rights of the person who connected it: the document of /api/portal/apis/{name}/score under score, and its codes in words under explained: what keeps the status lower and, for the owner team alone, the name of each criterion, why it counts, what to do, what the grid checks (expected) and a piece of contract that earns its points (example); and, under contribution, the document of /api/portal/apis/{name}/contribution: what Foundry and Microcks add beside the contract, and how it moved. Each null when there is none to read; all null for an API the person does not see, an unknown one, or without api."
+      description: "The points of the contract of an API as an agent reads them through API Foundry MCP (get_contract_score), with the rights of the person who connected it: the document of /api/portal/apis/{name}/score under score; under scoring, the document of /api/portal/apis/{name}/scoring: whether these points are those of its last contract; its codes in words under explained: what keeps the status lower and, for the owner team alone, the name of each criterion, why it counts, what to do, what the grid checks (expected) and a piece of contract that earns its points (example); and, under contribution, the document of /api/portal/apis/{name}/contribution: what Foundry and Microcks add beside the contract, and how it moved. Each null when there is none to read; all null for an API the person does not see, an unknown one, or without api."
       parameters:
         - name: "api"
           in: "query"
@@ -5581,8 +5581,12 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["score", "explained", "contribution"]
+                required: ["score", "scoring", "explained", "contribution"]
                 properties:
+                  scoring:
+                    nullable: true
+                    allOf:
+                      - $ref: "#/components/schemas/Scoring"
                   contribution:
                     nullable: true
                     allOf:
@@ -6746,6 +6750,46 @@ paths:
                 $ref: "#/components/schemas/ContractScore"
         "204":
           description: "No points to read"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/portal/apis/{name}/scoring:
+    get:
+      operationId: "CatalogueResource_scoring"
+      description: "Whether the points of an API are those of its last contract: the version of this contract, where its scoring stands and whether the caller, of the owner team, may have it tried again. 204 without body when there is nothing to tell: an API without a contract to score or without owner, not seen by the catalogue yet, or that the caller does not see."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Scoring"
+        "204":
+          description: "Nothing to tell"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/portal/apis/{name}/scoring/restart:
+    post:
+      operationId: "CatalogueResource_restartScoring"
+      description: "Has a scoring that failed tried again, five times at most, the first within a minute. For the owner team alone: 204 whatever it changed, and nothing changes for anyone else, nor for a scoring that did not fail."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "204":
+          description: "Asked"
         default:
           description: "Error answered by the host"
       tags:
@@ -10677,6 +10721,18 @@ components:
                 type: "integer"
               possible:
                 type: "integer"
+    Scoring:
+      type: "object"
+      description: "Where the scoring of the last contract of an API stands. to-do: its points are not counted yet; done: they are; verified: they were read again and are those of this contract; failed: five attempts did not count them. To do or failed, the points shown are those of a contract before."
+      required: ["version", "state", "canRestart"]
+      properties:
+        version:
+          type: "string"
+        state:
+          type: "string"
+          enum: ["to-do", "done", "verified", "failed"]
+        canRestart:
+          type: "boolean"
     ContractScore:
       type: "object"
       description: "The last score of the contract of an API: the version scored, when, its points for each audience, and how to earn more for the owner team alone (null for anyone else)."

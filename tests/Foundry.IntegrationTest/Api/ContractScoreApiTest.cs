@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Foundry.Application.Catalogue;
+using Foundry.Domain.ContractScores;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractScores;
 using Foundry.IntegrationTest.Cli;
@@ -55,24 +56,34 @@ public sealed class ContractScoreApiTest : IDisposable
             (listed, statuses.GetRawText()));
     }
 
-    // #983: the owner team reads the contract it just imported, no pass in between; a silent Microcks leaves the last score.
+    // #1014 AC-04, AC-06, AC-08: opening a score counts nothing; a scoring that failed says so until its owner team has it tried again.
     [Fact]
-    public async Task The_contract_just_imported_is_scored_when_its_owner_team_opens_its_score()
+    public async Task Opening_a_score_counts_nothing_and_the_owner_team_restarts_a_scoring_that_failed()
     {
+        const string Scoring = "/api/portal/apis/api-paiement/scoring";
         await using var replica = new AssignmentsReplica(folder.FullName, new Dictionary<string, string> { ["foundry.microcks.url"] = microcks.Address });
         await replica.SeedDeletableAsync();
+        var (unplanned, _) = await replica.SendAsync(HttpMethod.Get, Scoring, "GRP-INES");
         await PassAsync(replica);
+        var (_, scored) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "GRP-INES");
 
         contract = Contract.Replace("responses:", "summary: Lire le solde, description: Donne le solde du compte de la personne connectée., responses:", StringComparison.Ordinal);
-        var (_, unmoved) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "checkout");
-        var (_, scored) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "GRP-INES");
-        contract = null;
-        var (silent, last) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "GRP-INES");
+        var (_, opened) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "GRP-INES");
+        var (_, done) = await replica.SendAsync(HttpMethod.Get, Scoring, "checkout");
+        var tasks = replica.Services.GetRequiredService<IScoringTaskRepository>();
+        var task = await tasks.OfAsync(new ApiName("api-paiement"), TestContext.Current.CancellationToken);
+        await tasks.WriteAsync(task! with { Progress = task.Progress with { State = ScoringState.Failed } }, TestContext.Current.CancellationToken);
+        var (_, failed) = await replica.SendAsync(HttpMethod.Get, Scoring, "GRP-INES");
+        var (_, agent) = await replica.SendAsync(HttpMethod.Get, Tool + "?api=api-paiement", "checkout");
+        var (restarted, _) = await replica.SendAsync(HttpMethod.Post, Scoring + "/restart", "GRP-INES");
+        var (_, again) = await replica.SendAsync(HttpMethod.Get, Scoring, "GRP-INES");
 
-        Assert.Equal((10, 0), (unmoved.GetProperty("agents").GetProperty("earned").GetInt32(), unmoved.GetProperty("moves").GetArrayLength()));
-        Assert.True(scored.GetProperty("agents").GetProperty("earned").GetInt32() > 10, scored.GetRawText());
-        Assert.Equal(1, scored.GetProperty("moves").GetArrayLength());
-        Assert.Equal((HttpStatusCode.OK, scored.GetRawText()), (silent, last.GetRawText()));
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.NoContent), (unplanned, restarted));
+        Assert.Equal(scored.GetRawText(), opened.GetRawText());
+        Assert.Equal("""{"version":"1.0.0","state":"done","canRestart":false}""", done.GetRawText());
+        Assert.Equal("""{"version":"1.0.0","state":"failed","canRestart":true}""", failed.GetRawText());
+        Assert.Equal("""{"version":"1.0.0","state":"failed","canRestart":false}""", agent.GetProperty("scoring").GetRawText());
+        Assert.Equal("""{"version":"1.0.0","state":"to-do","canRestart":false}""", again.GetRawText());
     }
 
     // #982 AC-01, AC-02: what API Foundry MCP asks for the agent of each person, with the token of that person
@@ -96,7 +107,7 @@ public sealed class ContractScoreApiTest : IDisposable
             found.GetProperty("results")[0].GetProperty("score").GetRawText());
         Assert.Equal(page.GetRawText(), owner.GetProperty("score").GetRawText());
         Assert.Equal(("null", "null"), (other.GetProperty("score").GetProperty("improvements").GetRawText(), other.GetProperty("score").GetProperty("agents").GetProperty("criteria").GetRawText()));
-        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, """{"score":null,"explained":null,"contribution":null}""", """{"score":null,"explained":null,"contribution":null}"""), (without, unknown, nothing.GetRawText(), none.GetRawText()));
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, """{"score":null,"scoring":null,"explained":null,"contribution":null}""", """{"score":null,"scoring":null,"explained":null,"contribution":null}"""), (without, unknown, nothing.GetRawText(), none.GetRawText()));
     }
 
     // #999: the words of the page beside the codes, what to correct for the owner team alone

@@ -30,7 +30,8 @@ const family = (overrides: Partial<NonNullable<FamilyLine['detail']>> = {}): Fam
   family: 'understand', name: 'Comprendre', points: bars,
   detail: { summary: '1 à corriger', earned: false, criteria: [criterion()], open: true, toggle: () => undefined, ...overrides }
 });
-const shown = (...families: FamilyLine[]): ContractScoreViewModel => ({ label, score: { ...totals, withheld: false, families } });
+const title = () => undefined;
+const shown = (...families: FamilyLine[]): Pick<ContractScoreViewModel, 'label' | 'score'> => ({ label, score: { ...totals, withheld: false, families } });
 
 describe('ContractScoreView', () => {
   it('shows to everyone where each audience stands, what holds its status, the points of each family, and that what to correct stays with the owner team', () => {
@@ -110,5 +111,28 @@ describe('ContractScoreView', () => {
   it('shows nothing without points', () => {
     const { container } = render(<ContractScoreView viewModel={{ label, score: null }} />);
     expect(container.textContent).toBe('');
+  });
+
+  it('says above the points that they are not up to date, with their date, and has them counted again (#1014 AC-04)', () => {
+    const act = vi.fn();
+    const scoring = { node: () => undefined, text: '5 essais.', last: 'Dernière note connue :', refusal: null,
+      failed: { outdated: 'Pas à jour', none: 'Pas calculée', owner: null, restart: { text: 'Relancer', busy: false, act } } };
+    const { rerender } = render(<ContractScoreView viewModel={{ label, score: totals }} scoring={{ title, note: scoring }} />);
+    expect(screen.getByRole('status').textContent).toBe('Pas à jour5 essais.Dernière note connue : Version 1.0, notée le 2026-12-27');
+    expect(screen.getAllByText(/Version 1.0, notée le/)).toHaveLength(1);
+    screen.getByRole('button', { name: 'Relancer' }).click();
+    expect(act).toHaveBeenCalledOnce();
+
+    rerender(<ContractScoreView viewModel={{ label, score: null }} scoring={{ title, note: { ...scoring, failed: { ...scoring.failed, owner: 'Demandez.', restart: null }, refusal: 'Refusé.' } }} />);
+    expect(screen.getByRole('region', { name: '[ui.score.title]' })).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('Pas calculée5 essais.Demandez.');
+    expect(screen.getByRole('alert').textContent).toBe('Refusé.');
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('says that the points of the last contract arrive, above the last ones or alone (#1014)', () => {
+    const scoring = { node: () => undefined, text: 'La note arrive.', last: 'Dernière note connue :', failed: null, refusal: null };
+    render(<ContractScoreView viewModel={{ label, score: null }} scoring={{ title, note: scoring }} />);
+    expect(screen.getByRole('status').textContent).toBe('La note arrive.');
   });
 });

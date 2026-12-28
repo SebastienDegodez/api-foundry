@@ -712,6 +712,9 @@ export type ScoreStanding = Omit<AudienceScore, 'limits' | 'families' | 'criteri
 export type CriterionMove = { criterion: string; from: { earned: number; possible: number }; to: { earned: number; possible: number } };
 export type AudienceMove = { from: ScoreStanding; to: ScoreStanding; criteria: CriterionMove[] | null };
 export type ScoreMove = { at: string; version: string; cause: 'contract' | 'grid'; agents: AudienceMove; humans: AudienceMove };
+// GET /api/portal/apis/{name}/scoring: whether the score is the one of the last contract, whose version it tells. To do or failed, it is not;
+// failed, its owner team alone may have it tried again (POST .../scoring/restart).
+export type Scoring = { version: string; state: 'to-do' | 'done' | 'verified' | 'failed'; canRestart: boolean };
 // GET /api/portal/scores: the status of every API whose points the person may read, by name, for the cards of the
 // catalogue; an API without points is not among them.
 // The status is to confirm while it is only kept until a date, since the grid changed.

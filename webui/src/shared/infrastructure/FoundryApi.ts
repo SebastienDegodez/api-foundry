@@ -30,6 +30,7 @@ import type {
   Conformance,
   ApiScore,
   ContractScore,
+  Scoring,
   Contribution,
   ContractAudit,
   ContractChange,
@@ -251,6 +252,9 @@ export interface FoundryApi {
   // The guides the owner team wrote for its API, and one of them by its file, its Markdown as written.
   apiGuides(name: string): Promise<ApiGuides>;
   apiGuide(name: string, guide: string): Promise<ApiGuide>;
+  // Whether these points are those of the last contract; none without a contract to score.
+  scoring(name: string): Promise<Scoring | null>;
+  restartScoring(name: string): Promise<void>;
   // What Foundry and Microcks add to an API; none when there is nothing to read.
   contribution(name: string): Promise<Contribution | null>;
   // The status of every API whose points the person may read.

@@ -672,6 +672,8 @@ public sealed class PartnerMocksSteps : IDisposable
             return operations.TextOfAsync(api, cancellationToken);
         }
 
+        public Task<string?> UndescribedOfAsync(ApiIdentity api, CancellationToken cancellationToken) => operations.UndescribedOfAsync(api, cancellationToken);
+
         public Task<string> RevisionAsync(CancellationToken cancellationToken) => operations.RevisionAsync(cancellationToken);
     }
 
