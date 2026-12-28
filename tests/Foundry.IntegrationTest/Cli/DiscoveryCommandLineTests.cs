@@ -27,8 +27,8 @@ public sealed class DiscoveryCommandLineTests
 
     private const string Scores = """
         {"scores":[
-        {"api":"legacy-orders","agents":{"percent":90,"status":"ready","keptUntil":null},"humans":{"percent":90,"status":"ready","keptUntil":null}},
-        {"api":"orders-events","agents":{"percent":84,"status":"almost-ready","keptUntil":null},"humans":{"percent":95,"status":"exemplary","keptUntil":null}},
+        {"api":"legacy-orders","agents":{"percent":90,"status":"agent-ready","keptUntil":null},"humans":{"percent":90,"status":"ready","keptUntil":null}},
+        {"api":"orders-events","agents":{"percent":84,"status":"machine-readable","keptUntil":null},"humans":{"percent":95,"status":"exemplary","keptUntil":null}},
         {"api":"\u001b[31mred\u009b","agents":{"percent":72,"status":"new\u001bstatus","keptUntil":"2027-01-08T10:40:00Z"},"humans":{"percent":40,"status":"basic","keptUntil":null}}]}
         """;
 
@@ -69,12 +69,12 @@ public sealed class DiscoveryCommandLineTests
 
         var lines = run.Output.Split('\n');
         Assert.Equal("legacy-orders v0.9.0 · REST · owner unknown", lines[0]);
-        Assert.StartsWith("orders-events v1.0.0 · EVENT · checkout-team, orders-team · agents: almost ready, 84% · 5 contract", lines[1], StringComparison.Ordinal);
+        Assert.StartsWith("orders-events v1.0.0 · EVENT · checkout-team, orders-team · agents: Machine-readable, 84% · 5 contract", lines[1], StringComparison.Ordinal);
         Assert.Equal("\\u001B[31mred\\u009B v1\\u000A2 · REST · checkout-team · agents: new\\u001Bstatus, to confirm, 72% · no traffic observed", lines[2]);
-        Assert.Contains(" · agents : presque prête, 84 % · ", french.Output, StringComparison.Ordinal);
+        Assert.Contains(" · agents : Machine-readable, 84 % · ", french.Output, StringComparison.Ordinal);
         var apis = document.GetProperty("apis").EnumerateArray().Select(api => api.GetProperty("score")).ToList();
         Assert.Equal(JsonValueKind.Null, apis[0].ValueKind);
-        Assert.Equal("""{"agents":{"percent":84,"status":"almost-ready","keptUntil":null},"humans":{"percent":95,"status":"exemplary","keptUntil":null}}""", apis[1].GetRawText());
+        Assert.Equal("""{"agents":{"percent":84,"status":"machine-readable","keptUntil":null},"humans":{"percent":95,"status":"exemplary","keptUntil":null}}""", apis[1].GetRawText());
         Assert.Equal(new DateTimeOffset(2027, 1, 8, 10, 40, 0, TimeSpan.Zero), apis[2].GetProperty("agents").GetProperty("keptUntil").GetDateTimeOffset());
     }
 
@@ -83,7 +83,7 @@ public sealed class DiscoveryCommandLineTests
     [InlineData(404, "")]
     [InlineData(403, """{"reason":"TokenNotAccepted","detail":"no"}""")]
     [InlineData(200, "<html>sign in</html>")]
-    [InlineData(200, """{"scores":[{"agents":{"percent":84,"status":"ready"}},{"api":"orders-events"},{"api":"orders-events","agents":{"percent":84,"status":"ready"},"humans":{"percent":84}},{"api":"orders-events","agents":{"status":"ready"},"humans":{"percent":84,"status":"ready"}}]}""")]
+    [InlineData(200, """{"scores":[{"agents":{"percent":84,"status":"agent-ready"}},{"api":"orders-events"},{"api":"orders-events","agents":{"percent":84,"status":"agent-ready"},"humans":{"percent":84}},{"api":"orders-events","agents":{"status":"agent-ready"},"humans":{"percent":84,"status":"ready"}}]}""")]
     public async Task Without_the_points_the_list_is_the_one_the_instance_serves(int status, string scores)
     {
         using var foundry = new LocalAnswers(target => target == "/api/portal/scores" ? (status, scores) : (200, Catalogue));

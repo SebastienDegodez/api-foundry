@@ -39,30 +39,20 @@ public sealed record AudienceScoreViewModel(int Earned, int Possible, int Percen
     /// <summary>What keeps this status since the grid changed; none when the contract reaches it.</summary>
     public GraceViewModel? Grace { get; init; }
 
-    internal static AudienceScoreViewModel OfAgents(ContractScore score, bool detailed) => Of(score.Agents, "agentic-native", detailed);
+    internal static AudienceScoreViewModel OfAgents(ContractScore score, bool detailed) => Of(score.Agents, StatusNames.OfAgents, detailed);
 
-    internal static AudienceScoreViewModel OfHumans(ContractScore score, bool detailed) => Of(score.Humans, "exemplary", detailed);
+    internal static AudienceScoreViewModel OfHumans(ContractScore score, bool detailed) => Of(score.Humans, StatusNames.OfHumans, detailed);
 
-    private static AudienceScoreViewModel Of(AudienceScore score, string best, bool detailed)
+    private static AudienceScoreViewModel Of(AudienceScore score, Func<ReadinessLevel, string> named, bool detailed)
     {
         var total = score.Total();
         CriterionPointsViewModel[] criteria = [.. score.Criteria.SelectMany(CriterionPointsViewModel.Of)];
-        return new(total.Earned, total.Possible, total.Percent(), Name(score.Readiness.Level, best), score.Readiness.Limits,
+        return new(total.Earned, total.Possible, total.Percent(), named(score.Readiness.Level), score.Readiness.Limits,
             FamilyPointsViewModel.Of(criteria), detailed ? criteria : null)
         {
             Grace = score.Readiness.Grace is { } grace ? new GraceViewModel(grace.Until, score.Missing()) : null,
         };
     }
-
-    internal static string Name(ReadinessLevel level, string best) => level switch
-    {
-        ReadinessLevel.NotReady => "not-ready",
-        ReadinessLevel.Basic => "basic",
-        ReadinessLevel.AlmostReady => "almost-ready",
-        ReadinessLevel.Ready => "ready",
-        ReadinessLevel.Best => best,
-        _ => throw new ArgumentOutOfRangeException(nameof(level), level, null),
-    };
 }
 
 /// <summary>Until when a status is kept since the grid changed, and the points that lack to keep it after; none when only a limit is in the way.</summary>

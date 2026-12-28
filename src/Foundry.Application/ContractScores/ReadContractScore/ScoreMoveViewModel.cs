@@ -13,24 +13,24 @@ public sealed record ScoreMoveViewModel(DateTimeOffset At, string Version, strin
         move.Trace.Origin.Scoring.At,
         move.Trace.Origin.Text.Api.Version.Value,
         move.Trace.Cause is MoveCause.Grid ? "grid" : "contract",
-        AudienceMoveViewModel.Of(move.Moved.Agents, "agentic-native", detailed),
-        AudienceMoveViewModel.Of(move.Moved.Humans, "exemplary", detailed));
+        AudienceMoveViewModel.Of(move.Moved.Agents, StatusNames.OfAgents, detailed),
+        AudienceMoveViewModel.Of(move.Moved.Humans, StatusNames.OfHumans, detailed));
 }
 
 /// <summary>What moved for one audience: its total and its status, before and after; the criteria whose points changed for its owner team alone, none for anyone else.</summary>
 public sealed record AudienceMoveViewModel(StandingViewModel From, StandingViewModel To, IReadOnlyList<CriterionMoveViewModel>? Criteria)
 {
-    internal static AudienceMoveViewModel Of(AudienceMove move, string best, bool detailed) => new(
-        StandingViewModel.Of(move.Overall.From, best),
-        StandingViewModel.Of(move.Overall.To, best),
+    internal static AudienceMoveViewModel Of(AudienceMove move, Func<ReadinessLevel, string> named, bool detailed) => new(
+        StandingViewModel.Of(move.Overall.From, named),
+        StandingViewModel.Of(move.Overall.To, named),
         detailed ? [.. move.Criteria.Select(CriterionMoveViewModel.Of)] : null);
 }
 
 /// <summary>A total, its share out of 100 and the status it had (<c>basic</c>).</summary>
 public sealed record StandingViewModel(int Earned, int Possible, int Percent, string Status)
 {
-    internal static StandingViewModel Of(Standing standing, string best) =>
-        new(standing.Total.Earned, standing.Total.Possible, standing.Total.Percent(), AudienceScoreViewModel.Name(standing.Level, best));
+    internal static StandingViewModel Of(Standing standing, Func<ReadinessLevel, string> named) =>
+        new(standing.Total.Earned, standing.Total.Possible, standing.Total.Percent(), named(standing.Level));
 }
 
 /// <summary>The points of a criterion before and after, none possible on the side where the contract had nothing to judge.</summary>

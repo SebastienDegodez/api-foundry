@@ -190,7 +190,7 @@ Trigger: `GET /api/portal/scores`, read by the page « Catalogue » beside the c
 | Refusal | Exception | `NotAnInternalUser` (403) | a partner |
 | Outcome | Read Model | `ContractScoresViewModel` | per API: `Agents` and `Humans`, each its `Status`, its `Percent` and `KeptUntil`; never the points; `Contribution` (`Earned`, `Possible`), what Foundry and Microcks add |
 
-- **A card shows « Agentic native · 93 % » for the agents and « Prête · 84 % » for the humans**, and nothing for an API without points.
+- **A card shows « Agent-native · 93 % » for the agents and « Prête · 84 % » for the humans**, and nothing for an API without points.
 - **The order by points follows the share**, as the points possible differ from a contract to another: the best first, by name for the same
   share, the APIs without points last. The page sorts: the catalogue does not know the points, so that neither context asks the other in return.
 - **The catalogue never waits for them**: without an answer, the cards show no status and the order by points is not offered.
@@ -336,9 +336,11 @@ never the conformity of an implementation (principle 7).
 | A key in the address earns nothing on the safe authentication | none | #973 AC-02 |
 | A deprecated operation that announces no end earns nothing on it | none | #973 AC-03 |
 | The status follows the share of the points | none | #974 AC-01 |
-| « Agentic native » asks for idempotency and stable errors | none | #974 AC-02 |
-| A broken reference gives « Not ready », and the page says why | none | #974 AC-03 |
-| A server in clear http gives « Basic » at best, and the page says why | none | #974 AC-04 |
+| « Agent-native » asks for idempotency and stable errors | none | #974 AC-02 |
+| A broken reference gives « Human-only » and « Not ready », and the page says why | none | #974 AC-03 |
+| A server in clear http gives « Machine-readable » and « Basic » at best, and the page says why | none | #974 AC-04 |
+| The agents have their own four statuses, named alike in every language | none | #1055 AC-01 |
+| What was kept with the former names is read with the new ones | none | #1055 AC-03 |
 | What was a bonus counts in the points a contract could earn, and its absence costs its points | none | #1008 AC-01 |
 | OpenAPI 3.1, a summary with a description, the duplicate foreseen and the reversible action are counted | none | #1008 AC-02 |
 | What a standard or a measure proves is worth five points at least, a practice two, which hold no status | none | #1008 AC-03 |

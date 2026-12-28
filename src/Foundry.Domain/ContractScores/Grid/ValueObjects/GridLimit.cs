@@ -10,8 +10,9 @@ public sealed record GridLimit(ReadinessLimit Limit, Func<JudgedContract, bool> 
 /// <summary>What the grid counts for an audience: its criteria, and its limits.</summary>
 public sealed record AudienceGrid(IReadOnlyList<GridCriterion> Criteria, IReadOnlyList<GridLimit> Limits)
 {
-    /// <summary>The score of this contract for the audience, by this version of the grid.</summary>
-    internal AudienceScore Score(JudgedContract contract, GridRelease release) => AudienceScore.Of(
+    /// <summary>The score of this contract for the audience, on its scale, by this version of the grid.</summary>
+    internal AudienceScore Score(JudgedContract contract, GridRelease release, ReadinessScale scale) => AudienceScore.Of(
         [.. Criteria.Where(criterion => release.Holds(criterion.Criterion.Code)).SelectMany(criterion => criterion.PointsOf(contract))],
+        scale,
         Limits.Where(limit => release.Holds(limit.Limit.Reason) && limit.Applies(contract)).Select(limit => limit.Limit));
 }

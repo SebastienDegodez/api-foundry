@@ -14,7 +14,7 @@ public sealed record Grid<TDeclared>(IReadOnlyList<Criterion<TDeclared>> Criteri
     internal ContractAppraisal Appraise(TDeclared declared, bool hasBrokenReference, GridRelease release)
     {
         var judged = new JudgedContract(Criteria.ToDictionary(criterion => criterion.Name.Code, criterion => criterion.Judge(declared)), hasBrokenReference);
-        var score = new ContractScore(Audiences.Agents.Score(judged, release), Audiences.Humans.Score(judged, release));
+        var score = new ContractScore(Audiences.Agents.Score(judged, release, ReadinessScale.Agents), Audiences.Humans.Score(judged, release, ReadinessScale.Humans));
         return new ContractAppraisal(score, new ContractAdvice(
         [
             .. from criterion in Audiences.Counted()

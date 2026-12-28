@@ -54,9 +54,9 @@ Feature: Karim découvre depuis son terminal les API qu'il voit et leurs opérat
 
   @AC-03 @happy-path
   Scenario: S5_Chaque API d'une équipe porte le statut de son contrat pour les agents et pour les humains
-    Given le contrat de checkout-api est « ready » à 84 % pour les agents et « almost-ready » à 71 % pour les humains
-    And le contrat de geo-referential est « basic » à 45 % pour les agents et « basic » à 50 % pour les humains
+    Given le contrat de checkout-api est « agent-ready » à 84 % pour les agents et « almost-ready » à 71 % pour les humains
+    And le contrat de geo-referential est « machine-readable » à 45 % pour les agents et « basic » à 50 % pour les humains
     When Karim demande « Toutes »
-    Then checkout-api porte « ready » à 84 % pour les agents et « almost-ready » à 71 % pour les humains
+    Then checkout-api porte « agent-ready » à 84 % pour les agents et « almost-ready » à 71 % pour les humains
     And loyalty-points ne porte aucun statut
     And geo-referential ne porte aucun statut

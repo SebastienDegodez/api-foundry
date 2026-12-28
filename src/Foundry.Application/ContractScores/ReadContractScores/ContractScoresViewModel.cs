@@ -20,7 +20,7 @@ public sealed record ApiScoreViewModel(string Api, AudienceStatusViewModel Agent
     }
 }
 
-/// <summary>The status for one audience (<c>almost-ready</c>) and the share of the points, out of 100, which compares two contracts whose totals differ; and until when the status is only kept since the grid changed, none otherwise.</summary>
+/// <summary>The status for one audience (<c>machine-readable</c>) and the share of the points, out of 100, which compares two contracts whose totals differ; and until when the status is only kept since the grid changed, none otherwise.</summary>
 public sealed record AudienceStatusViewModel(int Percent, string Status, DateTimeOffset? KeptUntil)
 {
     internal static AudienceStatusViewModel Of(AudienceScoreViewModel score) => new(score.Percent, score.Status, score.Grace?.Until);

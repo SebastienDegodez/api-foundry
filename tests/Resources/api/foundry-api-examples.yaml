@@ -2749,7 +2749,7 @@ operations:
               earned: 5
               possible: 10
               percent: 50
-              status: basic
+              status: machine-readable
               limits: []
               families:
                 - {family: call, earned: 0, possible: 5}
@@ -2866,7 +2866,7 @@ operations:
               earned: 10
               possible: 15
               percent: 66
-              status: almost-ready
+              status: machine-readable
               limits: []
               families:
                 - {family: understand, earned: 10, possible: 15}
@@ -3389,7 +3389,7 @@ operations:
             earned: 10
             possible: 15
             percent: 66
-            status: almost-ready
+            status: machine-readable
             limits: []
             families:
               - {family: understand, earned: 10, possible: 15}
@@ -3413,8 +3413,8 @@ operations:
               version: reference
               cause: contract
               agents:
-                from: {earned: 5, possible: 15, percent: 33, status: not-ready}
-                to: {earned: 10, possible: 15, percent: 66, status: almost-ready}
+                from: {earned: 5, possible: 15, percent: 33, status: human-only}
+                to: {earned: 10, possible: 15, percent: 66, status: machine-readable}
                 criteria:
                   - {criterion: described-operations, from: {earned: 5, possible: 10}, to: {earned: 10, possible: 10}}
               humans:
@@ -3454,7 +3454,7 @@ operations:
         body:
           scores:
             - api: Foundry HTTP API
-              agents: {percent: 66, status: almost-ready}
+              agents: {percent: 66, status: machine-readable}
               humans: {percent: 100, status: exemplary}
               contribution: {earned: 15, possible: 40}
   # A5.2: the visibility of an API the parity host's catalogue holds, internal before any decision, and its choice refused

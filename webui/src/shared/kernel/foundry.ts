@@ -707,7 +707,10 @@ export type HeavyOperation = { operation: string; sent: { fields: number; levels
 export type ScoreOverload = { correction: 'lighten-sends' | 'write-maximum' | 'lower-maximum'; count: number; operations: HeavyOperation[] };
 // The status for an audience follows the share of the points, in percent, unless a limit of the contract keeps it lower:
 // the reasons are then given, by code.
-export type ReadinessStatus = 'not-ready' | 'basic' | 'almost-ready' | 'ready' | 'agentic-native' | 'exemplary';
+// What an agent may do of the API, or how ready it is for a person.
+export type AgentStatus = 'human-only' | 'machine-readable' | 'agent-ready' | 'agent-native';
+export type HumanStatus = 'not-ready' | 'basic' | 'almost-ready' | 'ready' | 'exemplary';
+export type ReadinessStatus = AgentStatus | HumanStatus;
 // The status kept since the grid changed: until when, and the points that lack to keep it after, none when only a limit is in
 // the way; absent when the contract reaches its status.
 export type ScoreGrace = { until: string; missingPoints: number };

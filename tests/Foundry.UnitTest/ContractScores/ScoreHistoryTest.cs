@@ -125,7 +125,7 @@ public sealed class ScoreHistoryTest
 
     private static AudienceScore Audience(int earned, Grace? grace, params ReadinessLimit[] limits)
     {
-        var score = AudienceScore.Of([new CriterionPoints("presentation", new Points(earned, 100))], limits);
+        var score = AudienceScore.Of([new CriterionPoints("presentation", new Points(earned, 100))], ReadinessScale.Humans, limits);
         return score with { Readiness = score.Readiness with { Grace = grace } };
     }
 

@@ -6,7 +6,7 @@ namespace Foundry.Cli;
 
 /// <summary>
 /// The list of <c>foundry apis</c> as lines (FR-501), one per API:
-/// <c>loyalty-points v2.0.1 · REST · loyalty-team · agents : prête, 84 % · 2 écarts contrat / trafic dont 1 cassant · vu le 2026-12-09 à 10:20 UTC</c>;
+/// <c>loyalty-points v2.0.1 · REST · loyalty-team · agents : Agent-ready, 84 % · 2 écarts contrat / trafic dont 1 cassant · vu le 2026-12-09 à 10:20 UTC</c>;
 /// an API without owner with its import date, and nothing of a team nor of its divergences. The last line counts them and dates
 /// the reading of the catalogue (NFR-03). Everything the catalogue holds is untrusted: <see cref="TerminalText"/>.
 /// </summary>
@@ -14,7 +14,7 @@ internal sealed class ApiLines(MessageBundle messages)
 {
     private const string Between = " · ";
 
-    private static readonly HashSet<string> Known = ["not-ready", "basic", "almost-ready", "ready", "agentic-native"];
+    private static readonly HashSet<string> Known = ["human-only", "machine-readable", "agent-ready", "agent-native"];
 
     public IEnumerable<string> Of(ApiListReport report) =>
         report.Refusal is { } refusal ? [TerminalText.Of(refusal.Message)] : [.. report.Apis!.Select(Line), Summary(report.Apis!.Count, report.ReadAt)];
@@ -47,7 +47,7 @@ internal sealed class ApiLines(MessageBundle messages)
         }
     }
 
-    /// <summary>The status of the contract for the agents, « agents : prête, à confirmer, 84 % » while it is only kept since the grid changed; as the instance names it when this command does not know it.</summary>
+    /// <summary>The status of the contract for the agents, « agents : Agent-ready, à confirmer, 84 % » while it is only kept since the grid changed; as the instance names it when this command does not know it.</summary>
     private string Status(DiscoveredStatusViewModel agents)
     {
         var status = Known.Contains(agents.Status) ? messages.Text("apis.score." + agents.Status) : TerminalText.Of(agents.Status);

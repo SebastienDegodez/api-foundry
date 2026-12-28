@@ -300,26 +300,35 @@ sends.
 
 ## Status
 
-| Share of the points | Agents | Humans |
+| Share of the points | Agents | What it means |
 | --- | --- | --- |
-| 90 % and more | Agentic native | Exemplary |
-| 75 to 89 % | Ready | Ready |
-| 60 to 74 % | Almost ready | Almost ready |
-| 40 to 59 % | Basic | Basic |
-| Under 40 % | Not ready | Not ready |
+| 90 % and more | Agent-native | the agent uses the API alone, without risk |
+| 75 to 89 % | Agent-ready | the agent uses it, with a few gaps |
+| 40 to 74 % | Machine-readable | the agent reads it, but may be wrong |
+| Under 40 % | Human-only | a person is needed to understand it |
+
+| Share of the points | Humans |
+| --- | --- |
+| 90 % and more | Exemplary |
+| 75 to 89 % | Ready |
+| 60 to 74 % | Almost ready |
+| 40 to 59 % | Basic |
+| Under 40 % | Not ready |
+
+The names of the agents stay in English in every language. A score kept when the agents still had « Almost ready » is read as « Machine-readable ».
 
 Limits come before the points: a contract gets the lowest of the level its points give and of these, and the page tells each one that keeps it
 lower.
 
 | Limit (code) | Best level left | Audience |
 | --- | --- | --- |
-| A reference of the contract leads to nothing (`broken-reference`), as the [audit](../contract-audit/README.md) finds it | Not ready | both |
-| A complete address in clear `http`, `localhost` aside (`encrypted-calls`) | Basic | both |
-| A creation without idempotency key (`idempotent-creations`) | Ready | agents |
-| Less than half of the points of the stable errors: a shared schema at least (`stable-errors`) | Ready | agents |
+| A reference of the contract leads to nothing (`broken-reference`), as the [audit](../contract-audit/README.md) finds it | Human-only, Not ready | both |
+| A complete address in clear `http`, `localhost` aside (`encrypted-calls`) | Machine-readable, Basic | both |
+| A creation without idempotency key (`idempotent-creations`) | Agent-ready | agents |
+| Less than half of the points of the stable errors: a shared schema at least (`stable-errors`) | Agent-ready | agents |
 | An operation not described (`described-operations`) | Ready | humans |
 | Less than half of the contents with an example (`conforming-examples`) | Ready | humans |
-| For the events, a server with a protocol without encryption (`encrypted-broker`) | Basic | both |
-| For the events, a message without a schema of its content (`defined-contents`) | Ready | agents |
+| For the events, a server with a protocol without encryption (`encrypted-broker`) | Machine-readable, Basic | both |
+| For the events, a message without a schema of its content (`defined-contents`) | Agent-ready | agents |
 
-A criterion without object limits nothing: a read-only API may be « Agentic native ».
+A criterion without object limits nothing: a read-only API may be « Agent-native ».

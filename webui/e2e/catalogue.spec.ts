@@ -243,7 +243,7 @@ test.describe('the status of the contracts on the cards', () => {
   test("Karim compare les deux statuts et trie par note pour les agents, les API sans note à la fin (AC-01, AC-02, AC-03)", async ({ page }) => {
     await page.goto('/#catalogue');
 
-    await expect(statuses(page, 'acme-legacy').getByRole('listitem')).toHaveText(['Agents Agentic native, to confirm · 86%', 'Humans Ready · 84%', '+5 with Foundry and Microcks']);
+    await expect(statuses(page, 'acme-legacy').getByRole('listitem')).toHaveText(['Agents Agent-native, to confirm · 86%', 'Humans Ready · 84%', '+5 with Foundry and Microcks']);
     await expect(row(page, 'acme-geo')).toBeVisible();
     await expect(statuses(page, 'acme-geo')).toHaveCount(0);
 

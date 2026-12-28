@@ -19,7 +19,7 @@ public sealed record DiscoveredApiViewModel(ApiIdentity Api, CataloguedApi Facts
 /// <summary>The status of the contract of an API for the agents and for the humans.</summary>
 public sealed record DiscoveredScoreViewModel(DiscoveredStatusViewModel Agents, DiscoveredStatusViewModel Humans);
 
-/// <summary>A status (<c>almost-ready</c>), the share of the points out of 100, and until when it is only kept since the grid changed, none otherwise.</summary>
+/// <summary>A status (<c>machine-readable</c>), the share of the points out of 100, and until when it is only kept since the grid changed, none otherwise.</summary>
 public sealed record DiscoveredStatusViewModel(int Percent, string Status, DateTimeOffset? KeptUntil);
 
 /// <summary>The contract / traffic divergences of an API: a dated fact, never a verdict (NFR-02, NFR-03).</summary>

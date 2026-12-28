@@ -59,10 +59,10 @@ describe('ApiCard', () => {
 
   it('lists the status of its contract for the agents and for the humans, then what Foundry and Microcks add, and nothing without points', () => {
     const scores: CatalogueRow['scores'] = [
-      { audience: 'agents', name: 'Agents', status: 'Agentic native · 93 %' }, { audience: 'humans', name: 'Humains', status: 'Prête · 84 %' }];
+      { audience: 'agents', name: 'Agents', status: 'Agent-native · 93 %' }, { audience: 'humans', name: 'Humains', status: 'Prête · 84 %' }];
     const { unmount } = card({ ...payments, scores, contribution: '+10 avec Foundry et Microcks' });
     expect(within(screen.getByRole('list', { name: '[ui.catalogue.scores.of]' })).getAllByRole('listitem').map(item => item.textContent))
-      .toEqual(['Agents Agentic native · 93 %', 'Humains Prête · 84 %', '+10 avec Foundry et Microcks']);
+      .toEqual(['Agents Agent-native · 93 %', 'Humains Prête · 84 %', '+10 avec Foundry et Microcks']);
     unmount();
     card(payments);
     expect(screen.queryByRole('list', { name: '[ui.catalogue.scores.of]' })).toBeNull();

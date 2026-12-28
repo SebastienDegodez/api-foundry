@@ -638,7 +638,7 @@ describe('the Review resources of the HTTP adapter', () => {
   });
 
   it('reads the status of every API with a GET', async () => {
-    const scores = [{ api: 'acme-orders', agents: { percent: 93, status: 'agentic-native' }, humans: { percent: 84, status: 'ready' } }];
+    const scores = [{ api: 'acme-orders', agents: { percent: 93, status: 'agent-native' }, humans: { percent: 84, status: 'ready' } }];
     expect(await asked(api => api.contractScores())).toMatchObject({ url: 'http://foundry/api/portal/scores', method: undefined, body: undefined });
     expect(await httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: async () => Response.json({ scores }) }).contractScores()).toEqual(scores);
   });
