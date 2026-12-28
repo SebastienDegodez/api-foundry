@@ -375,8 +375,11 @@ test.describe('the page of an operation', () => {
     await expect(operations.locator('.operation .fields tbody tr')).toHaveText([
       /paymentId\s*string\s*required/,
       /amount\s*integer in centimes\s*required · from 1 to 99,999,999/,
+      /^Montant à rembourser/,
       /currency\s*string\s*required · one of EUR, USD, GBP/,
-      /reason\s*v2.3.0\s*string\s*optional · at most 140 characters/
+      'Default: EUR',
+      /reason\s*Deprecated\s*v2.3.0\s*string\s*optional · at most 140 characters/,
+      /^Raison du remboursement/
     ]);
     // FR-103: the fields of the request carry no value of an example; the examples show theirs in their tabs (EP-001-S22).
     await expect(operations.locator('.operation .fields')).not.toContainText('pay_31Fz9c');
@@ -711,7 +714,7 @@ test.describe('the search of the catalogue', () => {
 
     const operations = page.locator('#operations');
     await expect(operations.locator('nav.crumbs')).toHaveText('Catalogue › acme-payments › remboursements');
-    await expect(operations.locator('.operation .fields tbody tr')).toHaveCount(4);
+    await expect(operations.getByRole('region', { name: 'Request fields' }).getByRole('row', { name: /required|optional/ })).toHaveCount(4);
   });
 });
 
