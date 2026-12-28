@@ -25,4 +25,11 @@ public sealed class DownloadedContractTest
 
         Assert.Equal((true, "acme-rates-1.2.0.json", text), (file.Json, file.Name, file.Text));
     }
+
+    [Fact]
+    public void It_needs_an_API_and_a_text()
+    {
+        Assert.Equal("api", Assert.Throws<ArgumentNullException>(() => DownloadedContract.Of(null!, "openapi: 3.0.3")).ParamName);
+        Assert.Equal("text", Assert.Throws<ArgumentNullException>(() => DownloadedContract.Of(ApiIdentity.Of("acme-rates", "1.2.0"), null!)).ParamName);
+    }
 }

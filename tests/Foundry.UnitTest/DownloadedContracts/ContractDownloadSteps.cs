@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.Catalogue;
+using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Messages;
@@ -68,11 +69,10 @@ public sealed class ContractDownloadSteps : IKeptCatalogueGateway, IKeptApiOpera
     }
 
     [When(@"^Karim télécharge le contrat d'(\S+)$")]
-    public async Task KarimDownloads(string api)
-    {
-        refusal = await Record.ExceptionAsync(async () =>
-            file = await new DownloadContractUseCase(this, this, Karim).HandleAsync(new DownloadContractQuery(new ApiName(api)), Token));
-    }
+    public Task KarimDownloads(string api) => DownloadAsync(api, Karim);
+
+    [When(@"^Léa, de Lumen Bank, télécharge le contrat d'(\S+)$")]
+    public Task LeaDownloads(string api) => DownloadAsync(api, PartnerUser.Of("lumen-bank"));
 
     [Then(@"^il reçoit « (.+) », en (YAML|JSON), identique au texte importé par Microcks$")]
     public void HeReceives(string name, string format)
@@ -104,6 +104,9 @@ public sealed class ContractDownloadSteps : IKeptCatalogueGateway, IKeptApiOpera
 
     [Then(@"^il lit qu'aucune équipe ne possède l'API$")]
     public void OwnedByNobody() => Assert.IsType<ApiWithoutOwnerException>(refusal);
+
+    [Then(@"^elle est refusée$")]
+    public void ThePartnerIsRefused() => Assert.IsType<NotAnInternalUserException>(refusal);
 
     [Then(@"^il lit que le contrat ne peut pas être lu$")]
     public void Unreadable() => Assert.IsType<CatalogueContractUnavailableException>(refusal);
@@ -148,6 +151,9 @@ public sealed class ContractDownloadSteps : IKeptCatalogueGateway, IKeptApiOpera
         entries.Add(new CatalogueEntry(new ServedApi(api, protocol), new ApiImport(owner, new ImportDate(Pass))));
         texts[api] = text;
     }
+
+    private async Task DownloadAsync(string api, IUserAuthorization person) => refusal = await Record.ExceptionAsync(async () =>
+        file = await new DownloadContractUseCase(this, this, person).HandleAsync(new DownloadContractQuery(new ApiName(api)), Token));
 
     private Task<ApiOperationViewModel> PageOf(string api) =>
         new ReadApiOperationUseCase(this, this, Freshness, null, Karim).HandleAsync(new ReadApiOperationQuery(new ApiName(api), null), Token);

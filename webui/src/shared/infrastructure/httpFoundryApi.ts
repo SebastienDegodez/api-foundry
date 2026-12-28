@@ -1,5 +1,4 @@
 import {
-  FoundryRefusal,
   type AiEngines,
   type AiProviders,
   type AiUsage,
@@ -126,6 +125,7 @@ import {
 } from '../kernel/foundry';
 import type { FoundryApi } from './FoundryApi';
 import { fileName } from './download';
+import { refusalOf } from './problem';
 import { authorization } from './session';
 
 export type HttpFoundryApiOptions = {
@@ -518,15 +518,6 @@ const ACCEPT = 'application/json, application/problem+json';
 const SCENARIO_WORKFLOWS = '/api/workflows/scenarios';
 const TRAFFIC_WORKFLOWS = '/api/workflows/traffic';
 const ARAZZO_EXAMPLES = '/api/workflows/arazzo-examples';
-
-// The problem Foundry answered a refusal with: its detail, its reason and the parameters of the reason.
-function refusalOf(statusText: string, answer: Record<string, unknown>): FoundryRefusal {
-  return new FoundryRefusal(
-    String(answer.detail || statusText),
-    answer.reason as string | undefined,
-    (answer.parameters as unknown[] | undefined) ?? []
-  );
-}
 
 // The contract and the feature files, each with its repository path (a folder picked) or its name.
 function gherkinForm({ contract, features }: GherkinWorkflowSources): FormData {

@@ -220,7 +220,7 @@ Rules:
 - **The text, unchanged.** The file is the contract as Microcks imported it, comments and servers included. It may name internal addresses: a partner company never reads it.
 - **Never a proposal for a contract in force.** While Microcks serves a version a pull request proposes, the file is that of the version still in force.
 - **The name of the file.** The API and its version, `.json` when the text opens an object, `.yaml` otherwise; any other character than a letter, a digit, a dot, a dash or an underscore becomes a dash.
-- **Offered only when it can be given.** The page says `downloadable` for a REST API a team owns, with a version in force whose contract a pass described; the button and the link of the Markdown follow it.
+- **Offered only when it can be given.** The page says `downloadable` for a REST API a team owns, with a version in force whose contract a pass described; the button and the link of the Markdown follow it. It follows the last pass, which describes the version Microcks serves: while that one is only proposed, the version in force may have left Microcks since, and the download then says so.
 
 Refusals: `ApiNotInCatalogue` (404), a private API of another team included; `ApiWithoutOwner` (403); `ContractOnlyProposed` (409); `CatalogueContractUnavailable` (503) when Microcks does not answer or holds no text.
 

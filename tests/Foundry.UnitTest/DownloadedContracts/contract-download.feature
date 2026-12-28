@@ -59,3 +59,16 @@ Feature: Karim télécharge le contrat en vigueur d'une API
     Given acme-payments 3.0.0, servie par Microcks et seulement proposée par une pull request
     When Karim télécharge le contrat d'acme-payments
     Then il reçoit « acme-payments-2.3.0.yaml », en YAML, identique au texte importé par Microcks
+    And la page d'acme-payments et son Markdown proposent de le télécharger
+
+  @AC-03 @edge
+  Scenario: S8_Une API que Microcks ne sert que pour une pull request n'a pas de contrat en vigueur
+    Given acme-cards 1.0.0, servie par Microcks et seulement proposée par une pull request
+    When Karim télécharge le contrat d'acme-cards
+    Then il lit que son contrat est seulement proposé
+    And la page d'acme-cards et son Markdown ne proposent pas de le télécharger
+
+  @security
+  Scenario: S9_Une entreprise partenaire ne lit jamais le contrat de l'équipe
+    When Léa, de Lumen Bank, télécharge le contrat d'acme-payments
+    Then elle est refusée

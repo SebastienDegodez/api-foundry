@@ -9558,6 +9558,27 @@ paths:
                       "traffic": null, "operations": [], "operation": null, "protocol": "REST",
                       "audit": null, "divergences": null, "examples": []
                     }
+  /api/portal/apis/{name}/contract:
+    get:
+      operationId: contractInForce
+      summary: 'The contract in force of an API as a file, its text as Microcks imported it. One example: that of acme-payments, in YAML.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments:
+              value: acme-payments
+      responses:
+        '200':
+          description: The contract, as a file
+          content:
+            application/yaml:
+              schema: {type: string}
+              examples:
+                payments:
+                  value: "openapi: 3.0.3\ninfo: {title: acme-payments, version: 2.3.0}\npaths: {}\n"
   /api/portal/apis/{name}/operations/{operation}:
     get:
       operationId: operationPage

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
 
@@ -7,7 +8,7 @@ import { expect, test } from './a11ylint';
 
 const openOperations = async (page: Page, name: string) => {
   await page.goto('/#catalogue');
-  await page.locator('#catalogue .api-card', { has: page.getByRole('heading', { name, exact: true }) }).getByRole('button', { name: /Operations/ }).click();
+  await page.getByRole('article', { name, exact: true }).getByRole('button', { name: /Operations/ }).click();
   await expect(page.getByRole('navigation', { name: new RegExp(name) })).toBeVisible();
 };
 
@@ -27,8 +28,10 @@ test.describe('the contract in force of an API as a file', () => {
 
     const link = page.getByRole('link', { name: 'Download the contract' });
     await expect(link).toHaveAttribute('href', /\/api\/portal\/apis\/acme-payments\/contract$/);
-    await expect(link).toHaveAttribute('download', '');
     await capture(page, 'contract-download');
+    const saved = page.waitForEvent('download');
+    await link.click();
+    expect(await readFile(await (await saved).path(), 'utf8')).toContain('openapi: 3.0.3');
   });
 
   test('S5_La fiche d\'une API Événements ne propose pas de contrat', async ({ page }) => {
