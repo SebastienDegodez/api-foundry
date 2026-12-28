@@ -58,7 +58,7 @@ public sealed class GeneratorProofSteps
     {
         clock.SetUtcNow(Instant(day));
         var proofs = new PublishedKiotaProof(language => records.TryGetValue(language.Value, out var record) ? new MemoryStream(System.Text.Encoding.UTF8.GetBytes(record)) : null);
-        read = new ReadClientGeneratorUseCase(new PinnedKiota(), proofs, staleAfter, clock).Handle(new ReadClientGeneratorQuery());
+        read = new ReadClientGeneratorUseCase(new PinnedKiota(), proofs, OfferedLanguages.All, staleAfter, clock).Handle(new ReadClientGeneratorQuery());
     }
 
     [Then(@"^le générateur est « ([^»]+) » à sa version épinglée$")]

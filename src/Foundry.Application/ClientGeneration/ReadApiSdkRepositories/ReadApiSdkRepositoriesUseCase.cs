@@ -9,7 +9,7 @@ namespace Foundry.Application.ClientGeneration;
 /// initialise », « initialising » with the address of the pull request open, « autonomous » on the version of the contract
 /// its code was generated from, told against the version in force (<c>AutonomousRepository.FreshnessAgainst</c>): up to date, its
 /// regeneration in review with the address of its pull request, or expected; or « unknown » while its forge tells nothing of it, so that the tab is still read and links
-/// the repository; none before an administrator gives one. Its initialisation is offered to who may change the team space of its owner alone, while it
+/// the repository; none before an administrator gives one. Its initialisation is offered to who may change the team space of its owner alone, in a language the instance offers, while it
 /// is to initialise. Read by whoever reads the page of the API, as the catalogue is: an API private to teams of which the
 /// caller is none (A5.2) has none, as one that does not exist, so that its repositories never tell it exists. An identity of
 /// a partner company is refused (<see cref="IUserAuthorization.RequireInternalUser"/>, FR-603).
@@ -19,7 +19,7 @@ public sealed class ReadApiSdkRepositoriesUseCase(
     ISdkApiSightingsGateway apis,
     IUserAuthorization authorization,
     ISdkRepositoryStatesGateway states,
-    ISdkApiOwners owners)
+    ISdkInitialisationOffer offer)
 {
     public async Task<IReadOnlyList<SdkRepositoryViewModel>> HandleAsync(ReadApiSdkRepositoriesQuery query, CancellationToken cancellationToken)
     {
@@ -30,7 +30,7 @@ public sealed class ReadApiSdkRepositoriesUseCase(
             return [];
         }
 
-        var owned = await owners.OwnerTeamOfAsync(query.Api, authorization.ChangeableTeamSpaces(), cancellationToken) is not null;
+        var owned = await offer.OwnerTeamOfAsync(query.Api, authorization.ChangeableTeamSpaces(), cancellationToken) is not null;
         var inForce = await apis.VersionInForceAsync(query.Api, cancellationToken);
         var views = new List<SdkRepositoryViewModel>();
         foreach (var repository in (await repositories.ReadAsync(cancellationToken)).Of(query.Api))
@@ -39,7 +39,7 @@ public sealed class ReadApiSdkRepositoriesUseCase(
             views.Add(SdkRepositoryViews.Of(repository, state, inForce) with
             {
                 Address = states.AddressOf(repository.Repository).AbsoluteUri,
-                Initializable = owned && state is AwaitingInitialisation,
+                Initializable = owned && offer.Offered().Offers(repository.Target.Language) && state is AwaitingInitialisation,
             });
         }
 

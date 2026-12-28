@@ -320,6 +320,7 @@ internal static class Refusals
 
         // SDK repositories (EP-007): the language, then the gift of a repository.
         ClientLanguageNotAvailableException refusal => (400, ClientLanguageNotAvailableException.Reason, [refusal.Language]),
+        ClientLanguageNotOfferedException refusal => (409, ClientLanguageNotOfferedException.Reason, [refusal.Language.Value, refusal.Offered]),
         SdkRepositoryAlreadyGivenException refusal => (409, SdkRepositoryAlreadyGivenException.Reason,
             [refusal.Repository.Value, refusal.Holder.Api.Value, LanguageName(refusal.Holder.Language)]),
         SdkTargetAlreadyServedException refusal => (409, SdkTargetAlreadyServedException.Reason,

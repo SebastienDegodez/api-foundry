@@ -32,3 +32,5 @@ classe. Le fichier `kiota-lock.json` garde la version du contrat : la même comm
 - Chaque langage de Kiota a sa carte et sa commande : prenez celle de votre projet, avec son `--lang`. Une image publiée
   porte les preuves de .NET, Python et Java ; celle que cet exemple construit depuis le code n'en porte aucune : chaque carte
   dit « Pas encore éprouvé par Foundry ».
+- Votre entreprise n'en accepte que certains ? Démarrez avec `FOUNDRY_CLIENTS_LANGUAGES=csharp,typescript` : l'onglet ne montre
+  que ces deux-là, et la commande refuse les autres.

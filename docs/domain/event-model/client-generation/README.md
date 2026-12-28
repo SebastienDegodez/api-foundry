@@ -62,6 +62,7 @@ Context: ClientGeneration, entry point (the command line). Trigger: `foundry cli
 Rules:
 
 - **Every language of Kiota: C#, Java, Python, TypeScript, Go, PHP, Ruby and Dart, in that order.** Any other is refused before anything is read: « language not available yet: cobol; delivered: csharp, java, python, typescript, go, php, ruby, dart » (« langage pas encore disponible : cobol ; livrés : … »), exit code 64. « HTTP », which Kiota also writes, is no client: it is not offered. What follows is said of the .NET client; [the Python one](#generate-the-python-client), [the Java one](#generate-the-java-client) and [the others](#generate-the-client-in-the-other-languages-of-kiota) differ only where told. An SDK repository is given in .NET alone.
+- **Only a language the instance offers.** The command asks the instance its languages before anything else and refuses another one, an update included: « php is not offered here. Languages offered: csharp, typescript » (« php n'est pas proposé ici. Langages proposés : csharp, typescript »), exit code 64, no contract read, nothing written; a client already there stays as it is. An instance that names none the command line knows refuses none. See [the languages an instance offers](#choose-the-languages-an-instance-offers).
 - **The name of the client.** Each run of letters and digits of the name of the API starts with a capital, the rest is dropped, « Api » before a leading digit: `acme-payments` gives the namespace `AcmePayments` and the class `AcmePaymentsClient`. A name without a letter or digit is refused (`ClientNameUnderivable`).
 - **The pinned Kiota, carried by the command line.** The version is the one of `.config/dotnet-tools.json`. The command holds Kiota as a library (`KiotaLibrary`): nothing to install, and a `kiota` of the PATH is not asked. It writes the same files, lock included, as the official binary of that version, which the server runs in a process of its own (`KiotaOnPath`), behind the same port (`IClientGeneratorGateway`), with the same settings (`ClientGeneratorSettings`) and the same checks around it (`KiotaClients`).
 - **The contract passed as a file.** Downloaded with the identity of the person, written beside the folders of the clients under a name that holds the client and the version (`src/Generated/AcmePayments-2.3.0.openapi.yaml`), removed after the run; Kiota writes the client and its lock in the repository, the lock naming the contract by `../AcmePayments-2.3.0.openapi.yaml`, the same on every machine, and the command line never changes the code produced nor the lock.
@@ -243,6 +244,26 @@ Rules:
 - **The same languages.** « Vos outils » lists the languages of `ReadClientGenerator`, each with its logo, its maturity in Kiota and whether Foundry proved it; the proof itself, its date and its contract, is not told.
 
 Observed: Léa of Lumen Bank runs `foundry client generate acme-payments --ops refunds.create --lang csharp`; a program using that client, without an address, receives `201 rf_7Hk2Qa` from the mock `acme-payments--lumen-bank`.
+
+## Choose the languages an instance offers
+
+Context: ClientGeneration, entry point (the HTTP host). Trigger: the administrator sets `foundry.clients.languages` (`FOUNDRY_CLIENTS_LANGUAGES`, Helm value `clients.languages`) and starts the instance.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Reads | Setting | `foundry.clients.languages` | the languages as Kiota names them, separated by commas |
+| Outcome | Domain | `OfferedLanguages` | the languages offered, in their order, each once |
+| Read by | Query, commands | `ReadClientGenerator`, `GiveSdkRepository`, `InitialiseSdkRepository`, `ReadApiSdkRepositories`; `PlanApiClient` through the instance | what is shown, what is refused |
+
+Rules:
+
+- **For the whole instance.** One list, for every team and for the partner companies; every language of Kiota when it is not set.
+- **It replaces, it does not add.** The « SDK » tab and « Vos outils » show the languages of the list alone, in its order, the first one chosen.
+- **A list that cannot be used stops the start.** A language Foundry does not deliver, or a list that names none, is told with the possible languages.
+- **Without `csharp`, no new .NET SDK repository.** A repository is neither given nor initialised any more (`ClientLanguageNotOffered`, 409), and the tab shows no button; a repository initialised before goes on being regenerated, and one whose pipeline was revoked can be given again.
+- **Nobody else is stopped.** A command line older than this list generates as before, and one that runs on a contract the person holds, without an instance, keeps every language.
+
+Observed: with `csharp, typescript`, the tab of acme-payments shows C# then TypeScript, and `foundry client generate acme-payments --lang php` writes nothing; with `csharp, cobol`, Foundry stops: « foundry.clients.languages: cobol is no language Foundry writes a client in. Possible languages: csharp, java, python, typescript, go, php, ruby, dart ».
 
 ## Prove the pinned Kiota on the reference contract
 
@@ -453,6 +474,7 @@ Rules:
 | Generate the Python client | #579 AC-01 (only the operations asked, the lock), AC-02 (the mock answers without an address), AC-03 (`--update`, what is beside the client untouched), AC-04 (the lock gives the same code again), Q1 (the folder and the package), Q2 (the oldest Python supported), Q3 (one lock per language) |
 | Generate the Java client | #583 AC-01 (only the operations asked, the lock), AC-02 (the mock answers without an address), AC-03 (`--update`, what is beside the client untouched), AC-04 (the lock gives the same code again), Q1 (the folder and the package), Q2 (the oldest Java supported, Maven), Q3 (one lock per language) |
 | Generate the client in the other languages of Kiota | #1031 AC-02 (the command writes a client the project compiles or loads with the packages given) |
+| Choose the languages an instance offers | #1032 AC-01 (every language without a setting), AC-02 (the list replaces them, in its order), AC-03 (the command refuses another, nothing written), AC-04 (an unknown language stops the start), Q1 (the whole instance), Q2 (an empty list refused), Q3 (no new .NET SDK repository without `csharp`) |
 | Generate the client of the operations open to a partner company | #606 AC-01 (the open part alone, no internal name), AC-02 (masked refused as nonexistent), AC-03 (the mock of the company, `foundry.microcks.partners-url`), AC-04 (« Vos outils », the licence), Q1 (the token of the issuer), Q4 (no licence header in the code) |
 | Prove the pinned Kiota on the hostile contract | #573 AC-01 (the description stays a comment, Native AOT, nothing runs), AC-02 (the hostile value a string, the call answers, exit code 0), AC-04 (a case let through fails naming it), Q1 (a second category in the job « Kiota proof »), Q2 (the witness file), Q3 (`hostile/codegen/`); #580 AC-04 (Python: the description of a value of an enumeration let out fails naming it); #584 AC-04 (Java: the end of a documentation comment let out fails naming it) |
 | Prove the pinned Kiota on the reference contract | #566 AC-01 (12 verified examples answered on the mock), AC-02 (a changed answer fails naming the example; no record), Q1, Q3; #580 AC-01, #584 AC-01 (a verified example that fails: no record, the language not proved) |

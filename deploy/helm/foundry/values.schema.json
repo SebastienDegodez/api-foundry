@@ -430,6 +430,31 @@
         }
       }
     },
+    "clients": {
+      "description": "Typed clients of the APIs (FR-410): the languages the instance offers them in.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "languages": {
+          "description": "The languages offered, in the order the portal shows them, in place of every language of Kiota; absent: them all.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "csharp",
+              "java",
+              "python",
+              "typescript",
+              "go",
+              "php",
+              "ruby",
+              "dart"
+            ]
+          }
+        }
+      }
+    },
     "traffic": {
       "description": "Traffic reception: the spans the queue between reception and keeping holds, one team space at most half.",
       "type": "object",

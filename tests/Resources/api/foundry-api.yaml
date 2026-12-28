@@ -931,7 +931,7 @@ paths:
   /api/admin/sdk-repositories/{name}/{language}:
     put:
       operationId: "SdkRepositoryResource_give"
-      description: "EP-007: an administrator gives Foundry the repository they created on their forge (forge github when none, repository owner/name; or azure-devops, repository organization/project/name), to hold the SDK of the API in the language; answered with every SDK repository given. The same repository given again changes nothing, unless its pipeline was revoked: it is then trusted again, whatever the repository holds. Foundry never creates a repository: 422 SdkRepositoryNotReachable when its application is not installed there, SdkRepositoryNotVisible when its identity does not see it on Azure DevOps, SdkRepositoryRightMissing naming each right missing (contents, pull_requests, workflows in writing; on Azure DevOps, read code, write code, contribute to pull requests, create a pipeline, run a build, in the language of the request), SdkRepositoryNotEmpty naming what the repository holds beyond README, LICENSE and .gitignore, SdkRepositoryForgeNotServed on a forge Foundry does not read SDK repositories on, an Azure DevOps Server included, SdkForgeTokenRefused when Azure DevOps no longer takes the token of Foundry; an Azure DevOps repository is recorded under the names Azure DevOps answers; 409 SdkRepositoryAlreadyGiven, SdkTargetAlreadyServed; 400 ClientLanguageNotAvailable, RepositoryLocationInvalid; 403 NotAnAdministrator; 503 SdkRepositoryForgeUnavailable."
+      description: "EP-007: an administrator gives Foundry the repository they created on their forge (forge github when none, repository owner/name; or azure-devops, repository organization/project/name), to hold the SDK of the API in the language; answered with every SDK repository given. The same repository given again changes nothing, unless its pipeline was revoked: it is then trusted again, whatever the repository holds. Foundry never creates a repository: 422 SdkRepositoryNotReachable when its application is not installed there, SdkRepositoryNotVisible when its identity does not see it on Azure DevOps, SdkRepositoryRightMissing naming each right missing (contents, pull_requests, workflows in writing; on Azure DevOps, read code, write code, contribute to pull requests, create a pipeline, run a build, in the language of the request), SdkRepositoryNotEmpty naming what the repository holds beyond README, LICENSE and .gitignore, SdkRepositoryForgeNotServed on a forge Foundry does not read SDK repositories on, an Azure DevOps Server included, SdkForgeTokenRefused when Azure DevOps no longer takes the token of Foundry; an Azure DevOps repository is recorded under the names Azure DevOps answers; 409 SdkRepositoryAlreadyGiven, SdkTargetAlreadyServed, ClientLanguageNotOffered (a language the instance does not offer); 400 ClientLanguageNotAvailable, RepositoryLocationInvalid; 403 NotAnAdministrator; 503 SdkRepositoryForgeUnavailable."
       parameters:
         - name: "name"
           in: "path"
@@ -992,7 +992,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
         "409":
-          description: "The repository serves another API or language, or the API has another repository in that language"
+          description: "The repository serves another API or language, the API has another repository in that language, or the instance does not offer the language"
           content:
             application/problem+json:
               schema:
@@ -4849,7 +4849,7 @@ paths:
   /api/portal/apis/{name}/sdk-repositories/{language}/initialisation:
     post:
       operationId: "SdkRepositoryResource_initialise"
-      description: "EP-007: a member of the owner team initialises the SDK repository of the API in the language: Foundry runs Kiota at the version it pins, writes the project, its tests, its CI and its manifest, and opens one pull request from foundry/init-sdk-<stack>, on Azure DevOps after it created and ran its pipeline on that branch; answered with the SDK repositories of the API, the link to the pull request included. A second click while it is open opens none. 403 SdkInitialisationReservedToOwnerTeam, NotAnInternalUser; 404 SdkRepositoryNotGiven; 409 SdkRepositoryAlreadyInitialised, SdkContractNotInForce, SdkInitialisationOvertaken (its branch changed meanwhile, by another click most often); 400 ClientLanguageNotAvailable; 422 SdkRepositoryRightMissing, SdkForgeTokenRefused, SdkRepositoryNotReachable, SdkRepositoryNotVisible, SdkPipelineRefused (Azure DevOps did not take or run its pipeline: no pull request is opened), SdkRepositoryForgeNotServed, ClientGenerationFailed, ClientWrittenOutsideItsFolder, ClientFolderLinked; 503 ClientGeneratorMissing, SdkRepositoryForgeUnavailable, SdkRepositoryStateUnknown, SdkContractUnreadable."
+      description: "EP-007: a member of the owner team initialises the SDK repository of the API in the language: Foundry runs Kiota at the version it pins, writes the project, its tests, its CI and its manifest, and opens one pull request from foundry/init-sdk-<stack>, on Azure DevOps after it created and ran its pipeline on that branch; answered with the SDK repositories of the API, the link to the pull request included. A second click while it is open opens none. 403 SdkInitialisationReservedToOwnerTeam, NotAnInternalUser; 404 SdkRepositoryNotGiven; 409 ClientLanguageNotOffered, SdkRepositoryAlreadyInitialised, SdkContractNotInForce, SdkInitialisationOvertaken (its branch changed meanwhile, by another click most often); 400 ClientLanguageNotAvailable; 422 SdkRepositoryRightMissing, SdkForgeTokenRefused, SdkRepositoryNotReachable, SdkRepositoryNotVisible, SdkPipelineRefused (Azure DevOps did not take or run its pipeline: no pull request is opened), SdkRepositoryForgeNotServed, ClientGenerationFailed, ClientWrittenOutsideItsFolder, ClientFolderLinked; 503 ClientGeneratorMissing, SdkRepositoryForgeUnavailable, SdkRepositoryStateUnknown, SdkContractUnreadable."
       parameters:
         - name: "name"
           in: "path"
@@ -5344,7 +5344,7 @@ paths:
   /api/portal/client-generator:
     get:
       operationId: "CatalogueResource_clientGenerator"
-      description: "EP-004-S02 (FR-411): the client generator Foundry pins (Kiota and its version) and, for each language delivered, how far Kiota says it has brought it and the packages its client needs, as kiota info gives them at that version, the same for every API, the last successful proof of that version on the reference contract (EP-004-S03, FR-404) and the commands to copy, where {api} and {operation} stand for the name of the API and the operationId, given whether the language is proved or not (FR-410)."
+      description: "EP-004-S02 (FR-411): the client generator Foundry pins (Kiota and its version) and, for each language the instance offers (foundry.clients.languages), in its order, how far Kiota says it has brought it and the packages its client needs, as kiota info gives them at that version, the same for every API, the last successful proof of that version on the reference contract (EP-004-S03, FR-404) and the commands to copy, where {api} and {operation} stand for the name of the API and the operationId, given whether the language is proved or not (FR-410)."
       responses:
         "200":
           description: "OK"
@@ -7707,7 +7707,7 @@ paths:
   /api/partner/client-generator:
     get:
       operationId: "PartnerResource_clientGenerator"
-      description: "EP-006-S10 (FR-411): the client generator Foundry pins and, for each language delivered, how far Kiota says it has brought it, whether Foundry proved its client against a mock, the packages it needs and the commands to copy, where {api} and {operation} stand for the name of the API and the operationId. The proof itself is not told. The same for everyone signed in."
+      description: "EP-006-S10 (FR-411): the client generator Foundry pins and, for each language the instance offers, how far Kiota says it has brought it, whether Foundry proved its client against a mock, the packages it needs and the commands to copy, where {api} and {operation} stand for the name of the API and the operationId. The proof itself is not told. The same for everyone signed in."
       responses:
         "200":
           description: "OK"

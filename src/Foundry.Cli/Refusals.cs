@@ -41,6 +41,11 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
             errors.Write(messages.Text("ClientLanguageNotAvailable", language.Language, string.Join(", ", language.Delivered.Select(delivered => delivered.Value))) + "\n");
             return ExitCode.Usage;
         }
+        if (refusal is ClientLanguageNotOfferedException elsewhere)
+        {
+            errors.Write(messages.Text(ClientLanguageNotOfferedException.Reason, elsewhere.Language.Value, elsewhere.Offered) + "\n");
+            return ExitCode.Usage;
+        }
         if (refusal is DeliveryBlockedException)
         {
             errors.Write(messages.Text("DeliveryBlocked") + "\n");
