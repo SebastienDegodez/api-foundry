@@ -38,6 +38,9 @@ public sealed class IdentityProviderSteps
     [Given(@"^(?:que )?le fournisseur n'envoie pas la revendication (\S+)$")]
     public void NotSent(string claim) => claims.RemoveAll(sent => sent.Type == claim);
 
+    [Given(@"^(?:que )?ce fournisseur envoie aussi la revendication (\S+)$")]
+    public void SentToo(string claim) => claims.Add(new Claim(claim, "https://api.github.com/"));
+
     [Given(@"^(?:que )?Nadia administre l'instance sans passer par un groupe$")]
     public void AdministersWithoutGroup() => rights = SignedInUser.Administrator();
 
@@ -58,7 +61,7 @@ public sealed class IdentityProviderSteps
 
     [Then(@"^elle lit « (\S+) · (.+) · (.+) »$")]
     public void ReadsPerson(string id, string name, string email) =>
-        Assert.Equal((id, name, email), (read!.Person.Id, read.Person.Name, read.Person.Email ?? "rien"));
+        Assert.Equal((id, name, email), (read!.Person.Id, read.Person.Name ?? "rien", read.Person.Email ?? "rien"));
 
     [Then(@"^elle lit les groupes « (.+) »$")]
     public void ReadsGroups(string groups) => Assert.Equal(groups, string.Join(", ", read!.Person.Groups));

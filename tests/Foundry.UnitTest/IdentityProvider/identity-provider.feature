@@ -22,7 +22,7 @@ Fonctionnalité: Voir le fournisseur d'identité et ce qu'il envoie
 
     Exemples:
       | revendication | identité                           |
-      | name          | 7c1e · nadia · nadia@acme.example  |
+      | name          | 7c1e · rien · nadia@acme.example   |
       | email         | 7c1e · Nadia Platform · rien       |
 
   # AC-03
@@ -37,6 +37,7 @@ Fonctionnalité: Voir le fournisseur d'identité et ce qu'il envoie
   Scénario: L'identité lue est celle de la personne, d'où qu'elle vienne
     Étant donné une instance connectée à GitHub qui admet les organisations « acme »
     Et Nadia connectée par le fournisseur OIDC https://id.acme.example/realms/microcks avec les groupes « foundry-admins »
+    Et que ce fournisseur envoie aussi la revendication foundry_provider
     Quand Nadia lit le fournisseur d'identité
     Alors elle lit un fournisseur « oidc » à l'adresse https://id.acme.example/realms/microcks, sans organisation
 

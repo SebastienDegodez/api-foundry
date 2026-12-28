@@ -741,6 +741,8 @@ describe('App', () => {
       const urls = asked.map(call => call.url);
       expect(urls.some(url => url.endsWith('/api/admin/ai-providers'))).toBe(true);
       expect(urls.some(url => /\/api\/(audits|proposals\/open|traffic\/divergences)$/.test(url))).toBe(false);
+      const identity = within(await screen.findByRole('region', { name: 'ui.admin.identity.title' }));
+      expect(identity.queryByText('ui.admin.identity.microcks') !== null).toBe(host === 'microcks');
       cleanup();
     }
   });

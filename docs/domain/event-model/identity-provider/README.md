@@ -34,7 +34,7 @@ Rules:
 
 - **Read only.** The provider is set in the configuration of the instance ([deployment](../../../architecture/deployment.md)).
 - **As received.** The groups are those Foundry read at the sign-in or at the last renewal of the session. Foundry does not ask the provider again
-  for this page. What it did not send is said, never guessed; only a missing name is replaced by the user name.
+  for this page. What it did not send is said, never guessed.
 - **Themselves alone, and no secret.** No route gives the identity of another person. The answer holds no token, no secret and no key, and Foundry
   keeps and logs nothing of it.
 - **The provider of the person.** Inside Microcks, the person presents the token of Microcks: the zone shows the provider that issued it, and says

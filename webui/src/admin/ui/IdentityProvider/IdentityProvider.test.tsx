@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FoundryRefusal, type IdentityProvider } from '../../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../../testing/fakeFoundryApi';
@@ -17,8 +17,9 @@ const GITHUB: IdentityProvider = {
   provider: { kind: 'github', address: 'https://github.com/', organisations: ['acme', 'partners'] }, person: { ...nadia, groups: ['acme/platform', 'acme/payments'] }
 };
 
-const mount = (identityProvider: () => Promise<IdentityProvider>, inMicrocks = false) =>
-  render(<AdminScreen api={fakeFoundryApi({ identityProvider })} saveFile={vi.fn()} labels={labels} inMicrocks={inMicrocks} onBack={vi.fn()} onNamed={vi.fn()} onMembers={vi.fn()} onRefusal={vi.fn()} />);
+const screenOf = (identityProvider: () => Promise<IdentityProvider>, inMicrocks = false) =>
+  <AdminScreen api={fakeFoundryApi({ identityProvider })} saveFile={vi.fn()} labels={labels} inMicrocks={inMicrocks} onBack={vi.fn()} onNamed={vi.fn()} onMembers={vi.fn()} onRefusal={vi.fn()} />;
+const mount = (...input: Parameters<typeof screenOf>) => render(screenOf(...input));
 const zone = async () => within(await screen.findByRole('region', { name: 'Fournisseur d\'identité' }));
 const facts = (within_: Awaited<ReturnType<typeof zone>>) =>
   within_.getAllByRole('term').map((term, index) => `${term.textContent} : ${within_.getAllByRole('definition')[index]?.textContent}`);
@@ -56,7 +57,16 @@ describe('the zone « Fournisseur d\'identité » of the Administration (A1.7)',
 
   it('says what the provider did not send', async () => {
     mount(async () => ({ provider: { ...OIDC.provider, address: null }, person: { ...nadia, email: null } }));
-    expect(facts(await zone())).toEqual(expect.arrayContaining(['Adresse : Non envoyé', 'E-mail : Non envoyé']));
+    expect(facts(await zone())).toEqual(expect.arrayContaining(['Adresse : Le fournisseur ne l\'envoie pas', 'E-mail : Le fournisseur ne l\'envoie pas']));
+  });
+
+  it('drops the answer of an API it no longer reads from', async () => {
+    let answerLate: (read: IdentityProvider) => void = () => {};
+    const { rerender } = mount(() => new Promise(resolve => { answerLate = resolve; }));
+    rerender(screenOf(async () => GITHUB));
+    expect(facts(await zone())).toContain('Type : GitHub');
+    await act(async () => answerLate(OIDC));
+    expect(facts(await zone())).toContain('Type : GitHub');
   });
 
   it('Q1: inside Microcks, says that Microcks manages the sign-in', async () => {

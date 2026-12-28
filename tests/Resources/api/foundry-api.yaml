@@ -12046,7 +12046,7 @@ components:
             name:
               type: "string"
               nullable: true
-              description: "Their name, else their user name; null when the provider sent none"
+              description: "Their name; null when the provider sent none"
               example: "Nadia Platform"
             email:
               type: "string"

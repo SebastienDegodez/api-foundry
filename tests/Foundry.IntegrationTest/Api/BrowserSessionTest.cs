@@ -77,8 +77,9 @@ public sealed class BrowserSessionTest(SharedInfrastructure infrastructure) : IC
         var person = await user.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
         var read = await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.Equal((HttpStatusCode.OK, true), (answer.StatusCode, answer.Headers.CacheControl?.NoStore));
+        Assert.NotEmpty(person.GetProperty("id").GetString()!);
         Assert.Equal(
-            $$$"""{"provider":{"kind":"oidc","address":"{{{Realm()}}}","organisations":[]},"person":{"id":{{{person.GetProperty("id").GetRawText()}}},"name":"Nadia Platform","email":{{{person.GetProperty("email").GetRawText()}}},"groups":["payments-team"]}}""",
+            $$$"""{"provider":{"kind":"oidc","address":"{{{Realm()}}}","organisations":[]},"person":{"id":{{{person.GetProperty("id").GetRawText()}}},"name":"Nadia Platform","email":"nadia@example.test","groups":["payments-team"]}}""",
             read);
         Assert.Equal(read, await embedded.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);

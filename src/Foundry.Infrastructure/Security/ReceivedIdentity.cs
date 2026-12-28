@@ -9,12 +9,12 @@ namespace Foundry.Infrastructure.Security;
 /// </summary>
 internal sealed class ReceivedIdentity(Func<ClaimsPrincipal> currentUser, AdmittedGitHub? github) : IReceivedIdentity
 {
-    public ReceivedProvider Provider() => github is not null && currentUser().HasClaim(claim => claim.Type == UserAuthorizationModule.ProviderClaim)
+    public ReceivedProvider Provider() => github is not null && Sent(ClaimsUserAuthorization.IssuerClaim) is null && Sent(UserAuthorizationModule.ProviderClaim) is not null
         ? new ReceivedProvider("github", github.Address, [.. github.Organisations.Order(StringComparer.OrdinalIgnoreCase)])
         : new ReceivedProvider("oidc", Sent(ClaimsUserAuthorization.IssuerClaim), []);
 
     public ReceivedPerson Person() => new(
-        Sent("sub"), Sent("name") ?? currentUser().Identity?.Name, Sent(ClaimsUserAuthorization.EmailClaim),
+        Sent("sub"), Sent("name"), Sent(ClaimsUserAuthorization.EmailClaim),
         [.. currentUser().FindAll(ClaimsUserAuthorization.GroupsClaim).Select(group => group.Value)]);
 
     private string? Sent(string claim) => currentUser().FindFirst(claim)?.Value;
