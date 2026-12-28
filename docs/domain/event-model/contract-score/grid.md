@@ -39,6 +39,7 @@ agents are recent, often small and mostly not peer reviewed: they give a directi
 | Summary and description, which differ (`explained-operations`) | 5 | 5 | The summary helps to choose the operation in a list, the description to call it well | [OpenAPI](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#operation-object): a short summary, and a verbose explanation; [Rewritten descriptions](https://arxiv.org/html/2602.20426) help agents | Standard |
 | OpenAPI 3.1 or later (`standard-schemas`) | 5 |  | Its schemas are those of JSON Schema, which the tools of agents read as they are; before, they are close to it and need a translation | [OpenAPI 3.1](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.1.1.md#schema-object): the schema object is a superset of JSON Schema 2020-12 | Standard |
 | Consistent names (`consistent-names`) |  | 2 | A name can be guessed from the others | No direct proof found | Practice |
+| Dates with their format (`written-dates`) | 5 | 5 | Without a format, 03/04 is a day in March for some and in April for others | [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339); [OpenAPI, data types](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#data-types) | Standard |
 | Operations in groups (`grouped-operations`) |  | 2 | The operation one looks for is found sooner | No direct proof found | Practice |
 | Link to a guide (`guide`) |  | 2 | The guide explains what the contract cannot say | No direct proof found | Practice |
 
@@ -52,6 +53,7 @@ agents are recent, often small and mostly not peer reviewed: they give a directi
 | Paths without a verb (`paths-without-verb`) | | 10 | The path names the resource, the method the action | [Same experiment](https://link.springer.com/10.1007/s10664-023-10367-y): the strongest effect of the 12 rules tested | Measured |
 | Links between operations (`linked-operations`) | 5 |  | The answer shows the next call | [OpenAPI, Link](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#link-object) | Standard |
 | Lists given in pages (`paged-lists`) | 2 |  | A long list is read piece by piece | [AIP-158](https://google.aip.dev/158) | Practice |
+| One way to page (`one-way-to-page`) | 2 | 2 | What one learns on a list works on all the others | [AIP-158](https://google.aip.dev/158) | Practice |
 | Servers described (`described-servers`) |  | 2 | One knows which server is for trials and which is the real one | No direct proof found | Practice |
 
 ### Recover after an error
@@ -90,7 +92,7 @@ agents are recent, often small and mostly not peer reviewed: they give a directi
 | Contact (`contact`) |  | 2 | One knows whom to ask | No direct proof found | Practice |
 | Licence or terms of use (`terms-of-use`) |  | 2 | One knows what one may do with the API | No direct proof found | Practice |
 
-The whole grid: 30 criteria and 188 points for the agents, 19 criteria and 134 points for the humans, 39 criteria in all. How the points are shared out stays a
+The whole grid: 32 criteria and 195 points for the agents, 21 criteria and 141 points for the humans, 41 criteria in all. How the points are shared out stays a
 choice: no study found compares all these criteria.
 
 ### How each is checked
@@ -120,10 +122,12 @@ choice: no study found compares all these criteria.
 | `standard-schemas` | the version the document says it follows is 3.1 or later |
 | `explained-operations` | share of the operations with a summary and a description, neither blank, that differ whatever their case |
 | `consistent-names` | all or nothing: the names of the fields and of the parameters all join their words one way (`claimId`), headers and cookies aside; nothing to judge without a name of several words |
+| `written-dates` | share of the date fields and parameters written as a text that have a `format` or a `pattern`. A date is known by its format (`date`, `date-time`), or by a whole word of its name: the last one (`date`, `datetime`, `timestamp`, or `at` after another word), or `date` first, before a word that says of what (`dateOfBirth`, `dateDebut`); never `dateTimeZone`, nor a part of a word (`update`). A number is not judged, nor a text whose values are listed or composed, nor the name of a header or of a cookie |
 | `grouped-operations` | share of the operations with a tag |
 | `guide` | the document has `externalDocs` with an address |
 | `linked-operations` | one answer has an OpenAPI link; asked of a contract with a POST that answers `201` |
 | `paged-lists` | share of the GET that answer a list which take a page, a limit or a cursor; a list inside an object is seen by that parameter alone |
+| `one-way-to-page` | all or nothing: every GET that moves in a list takes the most common way of the contract, a cursor (`cursor`, `pageToken`), an offset (`offset`, `skip`) or a number of page (`page`, `pageNumber`); it may offer others too. The size of a page is not a way. A deprecated operation, or one that answers a file, is not judged. Nothing to judge with fewer than two of them |
 | `described-servers` | share of the servers with a description |
 | `declared-duplicates` | share of the POST answering `201` that declare `409`, as is or as its range |
 | `retry-delay` | share of the operations that declare `429` or `503` whose answers of these codes all have `Retry-After` |

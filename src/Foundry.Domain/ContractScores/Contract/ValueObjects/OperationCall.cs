@@ -10,6 +10,9 @@ public sealed record OperationCall(OperationRoute Route, OperationInput Input)
     /// <summary>The usual names of what asks for a part of a list, without case nor punctuation.</summary>
     private static readonly string[] Pages = ["page", "pagesize", "pagetoken", "pagenumber", "perpage", "limit", "offset", "cursor", "skip", "top"];
 
+    /// <summary>The usual names of what moves in a list: a mark given by the answer before, a number of rows, a number of page.</summary>
+    private static readonly string[][] Moves = [["cursor", "pagetoken"], ["offset", "skip"], ["page", "pagenumber"]];
+
     /// <summary>The usual names of what tries a change without making it.</summary>
     private static readonly string[] DryRuns = ["dryrun", "xdryrun", "validateonly"];
 
@@ -21,6 +24,9 @@ public sealed record OperationCall(OperationRoute Route, OperationInput Input)
 
     /// <summary>Whether the caller may ask for a part of what it lists.</summary>
     internal bool TakesAPage() => Input.HasOneOf(Pages);
+
+    /// <summary>The ways it lets the caller move in what it lists; none when it only takes a size, or does not read.</summary>
+    internal IEnumerable<string[]> WaysToPage() => Route.Method == "GET" ? Moves.Where(way => Input.HasOneOf(way)) : [];
 
     /// <summary>Whether a change may be tried without making it.</summary>
     internal bool TakesADryRun() => Route.Changes() && Input.HasOneOf(DryRuns);

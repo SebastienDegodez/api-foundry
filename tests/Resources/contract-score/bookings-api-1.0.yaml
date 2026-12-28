@@ -1,0 +1,26 @@
+openapi: 3.1.0
+info:
+  title: Bookings API
+  version: "1.0"
+paths:
+  /bookings:
+    get:
+      parameters:
+        - { name: page, in: query, schema: { type: integer } }
+        - { name: createdAt, in: query, schema: { type: string, format: date-time } }
+      responses:
+        "200": { description: The bookings }
+  /rooms:
+    get:
+      parameters:
+        - { name: page, in: query, schema: { type: integer } }
+        - { name: startDate, in: query, schema: { type: string, format: date } }
+      responses:
+        "200": { description: The rooms }
+  /guests:
+    get:
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: birthDate, in: query, schema: { type: string } }
+      responses:
+        "200": { description: The guests }

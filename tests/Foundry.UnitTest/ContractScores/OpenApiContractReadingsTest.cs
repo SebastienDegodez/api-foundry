@@ -193,7 +193,7 @@ public sealed class OpenApiContractReadingsTest
     [InlineData("{ type: [integer, number] }", "number")]
     [InlineData("{ type: [integer, 'null'] }", "integer")]
     [InlineData("{ type: [integer, string] }", null)]
-    public void The_type_of_a_field_is_the_one_it_gives(string schema, string? type) => Assert.Equal(type, FieldOf(schema).Schema.Keywords.Type);
+    public void The_type_of_a_field_is_the_one_it_gives(string schema, string? type) => Assert.Equal(type, FieldOf(schema).Schema.Keywords.Type.Name);
 
     [Fact]
     public void The_fields_of_the_definitions_of_a_schema_are_read() =>
