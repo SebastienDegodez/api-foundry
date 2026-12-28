@@ -109,6 +109,7 @@ GET /api/portal/apis/{name}/proposed-contract
 # EP-004-S02 (FR-401, FR-411): the contract in force of an API the parity host's catalogue holds, served to a typed
 # client's generator, and the generator Foundry pins with the packages of its client.
 GET /api/portal/apis/{name}/client-contract
+GET /api/portal/apis/{name}/contract
 GET /api/portal/client-generator
 # FR-603: the partner companies of the platform, one declared by an administrator, one refused, none changed nor withdrawn.
 GET /api/admin/partner-companies

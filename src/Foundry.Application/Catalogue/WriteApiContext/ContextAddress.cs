@@ -17,5 +17,8 @@ internal static class ContextAddress
     /// <summary>« /api/portal/apis/acme-payments/operations/refunds.create/context.md ».</summary>
     public static string Of(ApiName api, string operation) => Apis + Segment(api.Value) + "/operations/" + Segment(operation) + "/context.md";
 
+    /// <summary>« /api/portal/apis/acme-payments/contract », the contract in force as a file.</summary>
+    public static string OfContract(ApiName api) => Apis + Segment(api.Value) + "/contract";
+
     private static string Segment(string name) => Uri.EscapeDataString(name);
 }

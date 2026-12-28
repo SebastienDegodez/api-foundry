@@ -1,3 +1,4 @@
+using System.Text;
 using Foundry.Api.Security;
 using Foundry.Api.Shared;
 using Foundry.Application.Catalogue;
@@ -87,6 +88,13 @@ internal static class CatalogueEndpoints
         api.MapGet("/portal/apis/{name}/client-contract", async (string name, string? version, ReadClientContractUseCase read, CancellationToken cancellationToken) =>
             ClientContractView.Of(await read.HandleAsync(
                 new ReadClientContractQuery(new ApiName(name)) { Version = string.IsNullOrWhiteSpace(version) ? null : new ApiVersion(version) }, cancellationToken)));
+        // P1.3: the contract in force of an API as Microcks imported it, unchanged, as a file.
+        api.MapGet("/portal/apis/{name}/contract", async (string name, HttpContext context, DownloadContractUseCase download, CancellationToken cancellationToken) =>
+        {
+            var file = await download.HandleAsync(new DownloadContractQuery(new ApiName(name)), cancellationToken);
+            context.Response.Headers.ContentDisposition = "attachment; filename=\"" + file.Name + "\"";
+            return Results.Text(file.Text, file.Json ? "application/json" : "application/yaml", Encoding.UTF8);
+        });
         // EP-004-S02: the generator Foundry pins and the packages of its client, the same for every API (FR-411, AC-05).
         api.MapGet("/portal/client-generator", (ReadClientGeneratorUseCase read) => read.Handle(new ReadClientGeneratorQuery()));
         // EP-003-S06: the notices to the consumers kept for the team space of the caller (FR-303, Q3).

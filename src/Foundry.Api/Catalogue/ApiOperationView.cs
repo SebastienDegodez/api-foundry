@@ -43,6 +43,9 @@ internal sealed record ApiOperationView(
 
     public string? Repository { get; init; }
 
+    /// <summary>Whether <c>GET /api/portal/apis/{name}/contract</c> gives its contract in force (P1.3).</summary>
+    public bool Downloadable { get; init; }
+
     public static ApiOperationView Of(ApiOperationViewModel page) =>
         new(page.Api.Name.Value, page.Api.Version.Value, CatalogueOwnerView.Of(page.Owner), page.MockAddress, page.VerifiedAt, page.Stale,
             page.Operations, page.Operation is { } operation ? OperationPageView.Of(operation) : null, page.Traffic is { } traffic ? ApiTrafficView.Of(traffic) : null)
@@ -53,6 +56,7 @@ internal sealed record ApiOperationView(
             Divergences = ApiDivergencesView.Of(page.Divergences),
             Examples = page.Examples,
             Repository = page.Repository,
+            Downloadable = page.Downloadable,
         };
 }
 

@@ -62,6 +62,7 @@ public sealed class ApiContextParityTest
         null)
     {
         Protocol = "REST",
+        Downloadable = true,
         Traffic = new ApiTrafficViewModel(1, 2, LastPass, Age, false),
     };
 

@@ -130,6 +130,7 @@ export const ApiOperationsTab = ({ vm, trialPanel, recettePanel = null }: { vm: 
               ))}
             </dl>
           ) : null}
+          {vm.contract ? <a className="secondary small contract" href={vm.contract} data-download="" download>{label('ui.api.contract.download')}</a> : null}
         </section>
         {vm.card ? (
           <section className="card mock">

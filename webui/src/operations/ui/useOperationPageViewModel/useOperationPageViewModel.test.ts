@@ -109,6 +109,16 @@ describe('useOperationPageViewModel', () => {
     hook.unmount();
   });
 
+  it('leads to the contract in force of an API that has one, and nowhere for a contract only proposed', async () => {
+    const opened = async (downloadable: boolean) => {
+      const hook = setup({ apiPage: async () => ({ ...apiPage, downloadable }) });
+      await waitFor(() => expect(hook.result.current.card).not.toBeNull());
+      return hook.result.current.contract;
+    };
+    expect(await opened(true)).toBe('http://foundry/api/portal/apis/acme-payments/contract');
+    expect(await opened(false)).toBeNull();
+  });
+
   it('leads to the example shown in Microcks, else to the operation, and nowhere without Microcks', async () => {
     const reviewed = ['imported', 'delivered'].map(example => ({ ...delivered, example, reviewedBy: 'Inès Garnier' }));
     const opened = async (more: object, examples: typeof reviewed) => {
