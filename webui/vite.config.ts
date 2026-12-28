@@ -1,4 +1,5 @@
 import react from '@vitejs/plugin-react';
+import type { ProxyOptions } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 // Two builds (npm run build):
@@ -9,8 +10,9 @@ export default defineConfig(({ mode }) => {
   // /api, and /bff which signs people in, go to FOUNDRY_API (default http://localhost:8080). The Playwright run sets FOUNDRY_API_MOCK to the
   // mock endpoint of Microcks (http://host:port/rest/<API>/<version>): /api/x then goes to <endpoint>/api/x.
   const mock = process.env.FOUNDRY_API_MOCK;
+  // /bff keeps the address the browser used: the provider sends the person back to it.
   const foundry = process.env.FOUNDRY_API ?? 'http://localhost:8080';
-  const proxy = mock
+  const proxy: Record<string, string | ProxyOptions> = mock
     ? {
         '/api': {
           target: new URL(mock).origin,
@@ -18,7 +20,7 @@ export default defineConfig(({ mode }) => {
           rewrite: (path: string) => `${new URL(mock).pathname.replace(/\/$/, '')}${path}`
         }
       }
-    : { '/api': foundry, '/bff': foundry };
+    : { '/api': foundry, '/bff': { target: foundry, changeOrigin: false } };
   const component = mode === 'component';
   return {
     plugins: [react()],
