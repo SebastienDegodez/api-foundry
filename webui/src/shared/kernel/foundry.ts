@@ -722,7 +722,7 @@ export type ApiScore = { api: string; agents: AudienceStatus; humans: AudienceSt
 export type GuideOutline = { name: string; title: string; changedAt: string | null };
 export type GuidesLeftOut = { tooLong: string[]; tooMany: number; most: number; longestKilobytes: number };
 export type ApiGuides = { owner: CatalogueOwner; guides: GuideOutline[]; leftOut: GuidesLeftOut | null };
-// GET /api/portal/apis/{name}/guides/{guide}: one of them, by its file, its Markdown as written.
+// GET /api/portal/apis/{name}/guides/{guide}/text: one of them, by its file, its Markdown as written.
 export type ApiGuide = GuideOutline & { owner: CatalogueOwner; text: string };
 // GET /api/portal/apis/{name}/contribution: what Foundry and Microcks add to the API, apart from the points of its contract;
 // the points of each need for its owner team only (null for anyone else), and when its traffic was last compared with its
