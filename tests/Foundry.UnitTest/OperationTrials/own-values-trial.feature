@@ -100,3 +100,17 @@ Feature: Karim essaie une opération sur son mock avec ses propres valeurs
       | /payments/pay_31Fz9c/refunds |           |       |
     When Karim essaie l'exemple avec le corps « {} »
     Then Foundry refuse la valeur de « body », et rien ne part
+
+  @AC-05 @edge
+  Scenario: S11_Un exemple que personne n'a relu ne part pas, même avec des valeurs
+    Given son exemple non relu « remboursement-partiel » :
+      | chemin                       | recherche | corps         |
+      | /payments/pay_31Fz9c/refunds |           | {"amount":10} |
+    When Karim essaie l'exemple avec le corps « {"amount":20} »
+    Then Foundry ne propose pas cet exemple, et rien ne part
+
+  @edge
+  Scenario: S12_Tant que les opérations de l'API ne sont pas décrites, rien ne part
+    Given aucune opération d'acme-payments n'est encore décrite
+    When Karim essaie l'exemple avec le corps « {} »
+    Then Foundry ne connaît pas l'opération, et rien ne part

@@ -17,13 +17,6 @@ public sealed record TrialAddressChanges(IReadOnlyDictionary<string, string> Pat
     /// </summary>
     public string PathOn(OperationKey operation, string written, IEnumerable<OperationKey> described)
     {
-        ArgumentNullException.ThrowIfNull(operation);
-        ArgumentNullException.ThrowIfNull(written);
-        if (Path.Count == 0)
-        {
-            return written;
-        }
-
         var places = PathTemplate.AddressOf(operation).Split('/').Select(TrialPathSegment.Of).ToList();
         var changed = string.Join('/', Path.Aggregate(written.Split('/'), (segments, value) => With(segments, places, value)));
         return changed.Length > LongestWritten || described.Any(other => IsReached(other, operation, written, changed))
@@ -34,7 +27,6 @@ public sealed record TrialAddressChanges(IReadOnlyDictionary<string, string> Pat
     /// <summary>The query string to send in place of the one the example writes; refused for a parameter neither the example nor the contract names, or when it is too long.</summary>
     public string QueryOn(string written, IEnumerable<string> declared)
     {
-        ArgumentNullException.ThrowIfNull(written);
         if (Query is null)
         {
             return written;
@@ -50,13 +42,10 @@ public sealed record TrialAddressChanges(IReadOnlyDictionary<string, string> Pat
         return changed.Length <= LongestWritten ? changed : throw new TrialValueRefusedException(Query.MaxBy(parameter => parameter.Value.Length)!.Name);
     }
 
-    private static string[] With(string[] segments, List<TrialPathSegment?> places, KeyValuePair<string, string> value)
-    {
-        var place = places.FindIndex(segment => segment?.Parameter == value.Key);
-        return place < 0 || segments.Length != places.Count
-            ? throw new TrialValueRefusedException(value.Key)
-            : [.. segments[..place], places[place]!.With(value.Value), .. segments[(place + 1)..]];
-    }
+    private static string[] With(string[] segments, List<TrialPathSegment?> places, KeyValuePair<string, string> value) =>
+        segments.Length == places.Count && places.Any(place => place?.Parameter == value.Key)
+            ? [.. segments.Zip(places, (segment, place) => place?.Parameter == value.Key ? place.With(value.Value) : segment)]
+            : throw new TrialValueRefusedException(value.Key);
 
     /// <summary>Whether the changed path is one this other operation of the same verb reads, when the path of the example was not: <c>/methods/default</c> for <c>/methods/{id}</c>.</summary>
     private static bool IsReached(OperationKey other, OperationKey tried, string written, string changed) =>

@@ -53,7 +53,5 @@ public sealed class TryExampleOnMockUseCase(
 
     /// <summary>The request kept of this example when the page offers it for the trial: reviewed by a person, its request kept; none otherwise.</summary>
     private static ImportedExampleRequest? TryableRequest(ApiExamples examples, ExampleOfOperation asked, IReadOnlyList<ImportedExampleRequest> requests) =>
-        examples.TryableOf(asked.Operation, requests.Select(request => request.ExampleOf())).Any(example => example.Example == asked)
-            ? requests.First(request => request.ExampleOf() == asked)
-            : null;
+        requests.FirstOrDefault(request => request.ExampleOf() == asked && examples.TryableOf(asked.Operation, [asked]).Count > 0);
 }

@@ -19,10 +19,11 @@ public sealed class OwnValuesTrialSteps
     private static readonly DateTimeOffset Pass = new(2027, 1, 6, 10, 0, 0, TimeSpan.Zero);
     private static readonly string[] Origins = ["dictionary"];
 
-    private readonly CatalogueSources kept = new();
+    private CatalogueSources kept = new();
     private readonly ReceivingMock mock = new();
     private CatalogueOperation operation = new(string.Empty, null, null, []);
     private ImportedExampleRequest? request;
+    private string tried = "remboursement-nominal";
     private MockAnswerViewModel? answer;
     private Exception? refusal;
 
@@ -36,6 +37,16 @@ public sealed class OwnValuesTrialSteps
         request = new ImportedExampleRequest(operation.Key, example, "POST", table.Rows[0]["chemin"], table.Rows[0]["recherche"], new Dictionary<string, string> { ["Content-Type"] = "application/json" }, table.Rows[0]["corps"]);
         return KeepAsync(operation);
     }
+
+    [Given("^son exemple non relu « (.+) » :$")]
+    public Task AnExampleNobodyReviewed(string example, Table table)
+    {
+        tried = example;
+        return TheExample(example, table);
+    }
+
+    [Given("^aucune opération d'acme-payments n'est encore décrite$")]
+    public void NothingDescribed() => kept = new CatalogueSources();
 
     [Given("^l'API a aussi l'opération « (.+) »$")]
     public Task AnotherOperation(string key) => KeepAsync(new CatalogueOperation(key, "refunds.latest", null, []), operation);
@@ -90,6 +101,20 @@ public sealed class OwnValuesTrialSteps
         Assert.Null(mock.Received);
     }
 
+    [Then("^Foundry ne propose pas cet exemple, et rien ne part$")]
+    public void ExampleRefused()
+    {
+        Assert.IsType<ExampleNotTryableException>(refusal);
+        Assert.Null(mock.Received);
+    }
+
+    [Then("^Foundry ne connaît pas l'opération, et rien ne part$")]
+    public void OperationRefused()
+    {
+        Assert.IsType<OperationNotFoundException>(refusal);
+        Assert.Null(mock.Received);
+    }
+
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
 
     private static TrialAddressChanges Address(IReadOnlyList<TrialParameter>? query = null) => new(new Dictionary<string, string>(), query);
@@ -105,9 +130,9 @@ public sealed class OwnValuesTrialSteps
         try
         {
             answer = await new TryExampleOnMockUseCase(Catalogue(), kept, new Uri("https://microcks.acme.internal"), mock, SignedInUser.MemberOf())
-                .HandleAsync(new TryExampleOnMockQuery(Payments.Name, "refunds.create", "remboursement-nominal") { Changes = changes }, Stop);
+                .HandleAsync(new TryExampleOnMockQuery(Payments.Name, "refunds.create", tried) { Changes = changes }, Stop);
         }
-        catch (Exception refused) when (refused is TrialValueRefusedException or TrialBodyTooLongException)
+        catch (Exception refused) when (refused is TrialValueRefusedException or TrialBodyTooLongException or ExampleNotTryableException or OperationNotFoundException)
         {
             refusal = refused;
         }
