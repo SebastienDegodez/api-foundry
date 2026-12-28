@@ -11,6 +11,6 @@ internal interface IApiDocuments
     /// <summary>The document of this API; none while none was written.</summary>
     Task<string?> OfAsync(ApiName api, CancellationToken cancellationToken);
 
-    /// <summary>The documents of these APIs, in no order; one that does not open is told to <paramref name="unopened"/>, with why, and hides no other.</summary>
-    Task<IReadOnlyList<string>> AmongAsync(IReadOnlyCollection<ApiName> apis, Action<string> unopened, CancellationToken cancellationToken);
+    /// <summary>The document of each of these APIs that has one; one that does not open is told to <paramref name="unopened"/>, with why, and hides no other.</summary>
+    Task<IReadOnlyDictionary<ApiName, string>> AmongAsync(IReadOnlyCollection<ApiName> apis, Action<string> unopened, CancellationToken cancellationToken);
 }

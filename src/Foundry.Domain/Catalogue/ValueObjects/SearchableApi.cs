@@ -41,9 +41,12 @@ public sealed record SearchableApi(ApiLabel Label, SearchableContents Contents)
 /// <summary>What a search finds inside an API: its operations, and what its agent can do.</summary>
 public sealed record SearchableContents(ValueList<SearchableOperation> Operations, ValueList<AgentSkill> Skills)
 {
+    /// <summary>The longest name of a skill a result shows: a card may write one as long as itself.</summary>
+    private const int LongestSkill = 120;
+
     /// <summary>Each name of a skill once: two skills of the same name are found by the words of either.</summary>
     internal IEnumerable<IndexedName> SkillNames(ApiIdentity api) => Skills
-        .GroupBy(skill => skill.Name, StringComparer.Ordinal)
+        .GroupBy(skill => skill.Name.CutAfter(LongestSkill), StringComparer.Ordinal)
         .Select(named => IndexedName.Of(new SearchHit(api, new SkillHit(named.Key)), named.SelectMany(skill => skill.Tags.Append(skill.Description))));
 }
 

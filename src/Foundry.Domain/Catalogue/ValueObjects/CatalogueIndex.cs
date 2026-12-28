@@ -6,8 +6,8 @@ namespace Foundry.Domain.Catalogue;
 /// The inverted index of the names of one view of the catalogue (FR-106, NFR-02), written by hand and kept in memory: each
 /// word of each name (<see cref="SearchWords"/>) gives the names that hold it. It knows only what the projection of the
 /// view keeps for everyone, the names of the APIs, of their operations and of the fields of their requests, the teams that
-/// own an API, the group of an operation (EP-002-S03) and the skills on the published card of its agent, never a record of a team. A search finds the names in which each word typed starts a word, the APIs first, then the skills, then the operations, then
-/// the fields; in each kind the exact names first, then in alphabetical order, regardless of case, then by operation and
+/// own an API, the group of an operation (EP-002-S03) and the skills on the published card of its agent, never a record of a team. A search finds the names in which each word typed starts a word, the APIs first, then the skills found by their name, then the operations, then
+/// the fields, then the skills found by what they do or their keywords, three of one API at most; in each kind the exact names first, then in alphabetical order, regardless of case, then by operation and
 /// by API; it shows <see cref="SearchAnswer.MostShown"/> at most, and counts them all (Q1, Q2).
 /// </summary>
 public sealed class CatalogueIndex
@@ -46,11 +46,17 @@ public sealed class CatalogueIndex
             .Aggregate((kept, next) => kept.Intersect(next))
             .Select(position => names[position])
             .Where(name => seen is null || Shows(seen, name.Hit))
-            .OrderBy(name => name.Hit.Rank())
+            .OrderBy(name => name.Rank(typed))
             .ThenBy(name => !name.Words.IsExactly(typed))
+            .Select(name => name.Hit)
             .ToList();
-        return new SearchAnswer([.. found.Take(SearchAnswer.MostShown).Select(name => name.Hit)], found.Count);
+        return new SearchAnswer([.. found.Except(SkillsBeyondTheMost(found)).Take(SearchAnswer.MostShown)], found.Count);
     }
+
+    private static IEnumerable<SearchHit> SkillsBeyondTheMost(IEnumerable<SearchHit> found) => found
+        .Where(hit => hit.Spot.Skill is not null)
+        .GroupBy(hit => hit.Api)
+        .SelectMany(skills => skills.Skip(SearchAnswer.MostSkillsOfAnApi));
 
     private static bool Shows(CatalogueEntries seen, SearchHit hit) =>
         seen.Named(hit.Api.Name) is { } entry && (hit.Spot == HitSpot.TheApi || !entry.Owner().IsCommon());

@@ -14,5 +14,5 @@ public sealed record SearchHit(ApiIdentity Api, HitSpot Spot)
     /// <summary>The name of the operation it is in, none for the API itself.</summary>
     internal string? OperationName() => Spot.Operation;
 
-    internal int Rank() => Spot.Rank();
+    internal int Rank(bool named) => Spot.Rank(named);
 }

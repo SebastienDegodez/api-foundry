@@ -18,12 +18,13 @@ public abstract record HitSpot
     /// <summary>The name found there; none for the API itself.</summary>
     internal string? Name() => Field ?? Operation ?? Skill;
 
-    /// <summary>The order of its kind among the results (Q2): the APIs, then the skills of their agents, then the operations, then the fields.</summary>
-    internal abstract int Rank();
+    /// <summary>The order of its kind among the results (Q2): the APIs, then the skills of their agents, then the operations, then the fields; a skill not found by its own name comes after them all.</summary>
+    /// <param name="named">Whether the words typed are found in its own name.</param>
+    internal abstract int Rank(bool named);
 
     private sealed record ApiHit : HitSpot
     {
-        internal override int Rank() => 0;
+        internal override int Rank(bool named) => 0;
     }
 }
 
@@ -32,7 +33,7 @@ public sealed record SkillHit(string Called) : HitSpot
 {
     public override string? Skill => Called;
 
-    internal override int Rank() => 1;
+    internal override int Rank(bool named) => named ? 1 : 4;
 }
 
 /// <summary>An operation, as its page names it.</summary>
@@ -40,7 +41,7 @@ public sealed record OperationHit(string Called) : HitSpot
 {
     public override string? Operation => Called;
 
-    internal override int Rank() => 2;
+    internal override int Rank(bool named) => 2;
 }
 
 /// <summary>A field of the request of an operation.</summary>
@@ -50,5 +51,5 @@ public sealed record FieldHit(string Of, string Called) : HitSpot
 
     public override string? Field => Called;
 
-    internal override int Rank() => 3;
+    internal override int Rank(bool named) => 3;
 }

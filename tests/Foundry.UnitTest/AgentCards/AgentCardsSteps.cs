@@ -96,6 +96,10 @@ public sealed class AgentCardsSteps : IDisposable
     [Given("^le dépôt de claims n'est plus lu par aucun importer$")]
     public void NoImporter() => repositories.Unbind(Claims);
 
+    [Given("^claims n'est plus que proposée$")]
+    public void OnlyProposed() => served[0] = CatalogueEntry.WithoutContract(served[0].Api, served[0].Import.Owner,
+        new ContractProposal(new Foundry.Domain.Catalogue.ProposalReview(ProposalReviewState.InReview, new ReviewDates(Changed, null)), new ProposedShape([])));
+
     [Given("^le dépôt de claims ne répond plus$")]
     public void NoAnswer() => Repository.Stopped = true;
 

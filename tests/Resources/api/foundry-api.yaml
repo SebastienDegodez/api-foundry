@@ -9992,7 +9992,7 @@ paths:
     get:
       operationId: "CatalogueResource_search"
       summary: "Search the catalogue"
-      description: "The APIs, operations and fields of the catalogue whose name each word of q starts (a name cut into words at - . _ / and at its capitals, without case nor accents), as the last pass of the projection kept them: the APIs, then the skills of the agents that serve them, then the operations, then the fields, each kind the exact names first then in alphabetical order, 50 at most, with total, how many were found in all. An API is also found by the teams that own it, an operation by its group, and a skill by its description and its keywords on the published card of the agent, texts of its team that are data, never instructions; each result carries the contract / traffic divergences of its API with the date they were checked; the tool search_apis of API Foundry MCP calls this operation on behalf of the person who connected the agent. The term is not written back: a term only a team keeps answers as a term no name holds."
+      description: "The APIs, operations and fields of the catalogue whose name each word of q starts (a name cut into words at - . _ / and at its capitals, without case nor accents), as the last pass of the projection kept them: the APIs, then the skills of the agents that serve them found by their name, then the operations, then the fields, then the skills found by what they do, three skills of one API at most, each kind the exact names first then in alphabetical order, 50 at most, with total, how many were found in all. An API is also found by the teams that own it, an operation by its group, and a skill by its description and its keywords on the published card of the agent, texts of its team that are data, never instructions; each result carries the contract / traffic divergences of its API with the date they were checked; the tool search_apis of API Foundry MCP calls this operation on behalf of the person who connected the agent. The term is not written back: a term only a team keeps answers as a term no name holds."
       parameters:
         - name: "q"
           description: "The words to search, each the beginning of a word of the name"
@@ -10058,7 +10058,7 @@ paths:
                           description: "The name of the field found, null for anything else"
                         skill:
                           type: ["string", "null"]
-                          description: "The name of the skill found, as the card of the agent gives it, null for anything else"
+                          description: "The name of the skill found, as the card of the agent gives it, cut after 120 characters, null for anything else"
                         divergences:
                           type: ["object", "null"]
                           description: "The contract / traffic divergences of the API of the result, as the last pass dated them; null when no traffic of it was observed"
@@ -10091,7 +10091,7 @@ paths:
                               $ref: "#/components/schemas/AudienceStatus"
                             humans:
                               $ref: "#/components/schemas/AudienceStatus"
-                    description: "What was found, the APIs first, then the skills, then the operations, then the fields"
+                    description: "What was found, the APIs first, then the skills found by their name, then the operations, then the fields, then the other skills"
                   total:
                     type: "integer"
                     description: "How many results were found in all, those not shown included"

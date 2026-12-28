@@ -31,9 +31,31 @@ Feature: L'agent de Marc trouve l'agent d'une API par sa compétence, et lit sa 
     Then il trouve, dans l'ordre : sinistre-archive, Déclarer un sinistre, claims.sinistre
 
   @AC-01 @edge
-  Scenario: S3_Une compétence changée se trouve dès la passe qui lit la carte, sans autre import
+  Scenario: S11_Une compétence trouvée par sa seule description passe après l'opération cherchée par son nom
+    Given claims a l'opération « claims.create »
+    And l'agent de claims sait aussi « Relancer un assuré », « Appelle claims.create. », mots-clés « relance »
+    When Marc, de checkout-team, cherche « claims.create »
+    Then il trouve, dans l'ordre : claims.create, Relancer un assuré
+
+  @AC-01 @edge
+  Scenario: S12_Une carte de soixante compétences ne cache pas les autres résultats
+    Given claims a l'opération « claims.dossier »
+    And l'agent de claims sait aussi traiter 60 dossiers, un par compétence
+    When Marc, de checkout-team, cherche « dossier »
+    Then il trouve, dans l'ordre : Dossier 01, Dossier 02, Dossier 03, claims.dossier
+    And 61 résultats sont annoncés
+
+  @AC-01 @edge
+  Scenario: S13_Un nom de compétence sans fin est coupé dans les résultats
+    Given l'agent de claims sait aussi une compétence dont le nom a 5000 lettres
+    When Marc, de checkout-team, cherche « interminable »
+    Then il lit un nom de 120 caractères
+
+  @AC-01 @edge
+  Scenario: S3_Une compétence changée se trouve quelques secondes après la passe qui lit la carte, sans autre import
     Given Marc, de checkout-team, a cherché « sinistre »
     When la carte de claims dit maintenant « Suivre un dossier », « Donne l'avancement. », mots-clés « suivi »
+    And cinq secondes passent
     Then Marc, de checkout-team, trouve « Suivre un dossier » en cherchant « suivi »
     And Marc, de checkout-team, ne trouve rien en cherchant « sinistre »
 
@@ -41,6 +63,7 @@ Feature: L'agent de Marc trouve l'agent d'une API par sa compétence, et lit sa 
   Scenario: S4_Une carte retirée ne se trouve plus
     Given Marc, de checkout-team, a cherché « sinistre »
     When la carte de claims est retirée
+    And cinq secondes passent
     Then Marc, de checkout-team, ne trouve rien en cherchant « sinistre »
 
   @AC-01 @edge
@@ -68,6 +91,7 @@ Feature: L'agent de Marc trouve l'agent d'une API par sa compétence, et lit sa 
   @AC-04 @security
   Scenario: S9_L'agent d'une API privée ne se trouve ni ne se lit
     Given dommages-team a rendu claims privée
+    And Lina, de dommages-team, a cherché « sinistre »
     When Marc, de checkout-team, cherche « sinistre »
     Then il ne trouve rien
     And Marc, de checkout-team, reçoit pour la carte de claims la réponse d'une API inconnue
@@ -79,3 +103,8 @@ Feature: L'agent de Marc trouve l'agent d'une API par sa compétence, et lit sa 
     When Marc, de checkout-team, cherche « sinistre »
     Then il ne trouve rien
     And Marc, de checkout-team, est refusé pour la carte de claims : l'API n'a pas de propriétaire
+
+  @AC-04 @security
+  Scenario: S14_Une personne d'une entreprise partenaire ne lit pas la carte
+    When Ana, de l'entreprise partenaire lumen-bank, demande la carte de claims
+    Then elle est refusée : le catalogue interne est réservé aux personnes internes

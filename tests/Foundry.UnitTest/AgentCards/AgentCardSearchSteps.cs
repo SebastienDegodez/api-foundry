@@ -1,9 +1,10 @@
 // Bindings of agent-card-search.feature, at the use-case level: the catalogue and the cards as a pass kept them (the cards in the real store
-// of files, read by the real reader), then the one search of the portal and of search_apis (SearchCatalogueUseCase, one instance for the
-// scenario as the host keeps it) and the reading of get_agent_card (ReadRawAgentCardUseCase). The tools have their own integration test.
+// of files, read by the real reader), then the one search of the portal and of search_apis (SearchCatalogueUseCase, one instance for
+// everyone as the host keeps it) and the reading of get_agent_card (ReadRawAgentCardUseCase). The tools have their own integration test.
 using System.Text.Json;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
+using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
@@ -12,6 +13,7 @@ using Foundry.Infrastructure.Stores;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
 using Foundry.UnitTest.Guides;
+using Microsoft.Extensions.Time.Testing;
 using Reqnroll;
 
 namespace Foundry.UnitTest.AgentCards;
@@ -29,7 +31,9 @@ public sealed class AgentCardSearchSteps : IDisposable
     private readonly AgentCardsStore store;
     private readonly List<CatalogueEntry> served = [];
     private readonly List<string> skills = [];
-    private readonly Dictionary<string, SearchCatalogueUseCase> searches = [];
+    private readonly FakeTimeProvider clock = new(Pass);
+    private readonly List<TeamSpaceId> person = [];
+    private SearchCatalogueUseCase? search;
     private IKeptCatalogueGateway seen;
     private string written = string.Empty;
     private CatalogueSearchViewModel? found;
@@ -38,7 +42,7 @@ public sealed class AgentCardSearchSteps : IDisposable
 
     public AgentCardSearchSteps()
     {
-        store = new AgentCardsStore(new ApiDocumentFiles(shared.FullName, AgentCardsStore.Folder));
+        store = new AgentCardsStore(new ApiDocumentFiles(shared.FullName, AgentCardsStore.Folder), clock: clock);
         seen = catalogue;
     }
 
@@ -65,6 +69,21 @@ public sealed class AgentCardSearchSteps : IDisposable
         written = WrittenCard.With("skills", "[" + string.Join(',', skills) + "]") + " \r\n";
         return PublishAsync(api, written);
     }
+
+    [Given(@"^l'agent de (\S+) sait aussi traiter (\d+) dossiers, un par compétence$")]
+    public async Task ManySkills(string api, int count)
+    {
+        foreach (var number in Enumerable.Range(1, count))
+        {
+            await AlsoCan(api, $"Dossier {number:00}", "Traite un dossier.", "dossier");
+        }
+    }
+
+    [Given(@"^l'agent de (\S+) sait aussi une compétence dont le nom a (\d+) lettres$")]
+    public Task AnEndlessName(string api, int letters) => AlsoCan(api, "Interminable " + new string('x', letters), "Un nom.", "nom");
+
+    [When("^cinq secondes passent$")]
+    public void SecondsLater() => clock.Advance(AgentCardsStore.KeptAtMost);
 
     [Given(@"^(\S+) a l'opération « (\S+) »$")]
     public Task WithOperation(string api, string operation) =>
@@ -105,6 +124,13 @@ public sealed class AgentCardSearchSteps : IDisposable
         refusal = await Record.ExceptionAsync(async () => received = await CardAsync(team, api));
     }
 
+    [When(@"^\S+, de l'entreprise partenaire (\S+), demande la carte de (\S+)$")]
+    public async Task APartnerAsks(string company, string api) => refusal = await Record.ExceptionAsync(() =>
+        new ReadRawAgentCardUseCase(seen, store, PartnerUser.Of(company)).HandleAsync(new ReadRawAgentCardQuery(new ApiName(api)), Stop));
+
+    [Then("^elle est refusée : le catalogue interne est réservé aux personnes internes$")]
+    public void RefusedAsAPartner() => Assert.IsType<NotAnInternalUserException>(refusal);
+
     [Then(@"^il trouve la compétence « (.+) » de (\S+), de (\S+)$")]
     public void TheSkill(string skill, string api, string team)
     {
@@ -115,6 +141,12 @@ public sealed class AgentCardSearchSteps : IDisposable
 
     [Then("^il trouve, dans l'ordre : (.+)$")]
     public void InOrder(string names) => Assert.Equal(names.Split(", "), found!.Results.Select(result => result.Skill ?? result.Operation ?? result.Api.Name.Value));
+
+    [Then(@"^(\d+) résultats sont annoncés$")]
+    public void Announced(int total) => Assert.Equal(total, found!.Total);
+
+    [Then(@"^il lit un nom de (\d+) caractères$")]
+    public void ANameOf(int length) => Assert.Equal(length, Assert.Single(found!.Results).Skill!.Length);
 
     [Then("^il ne trouve rien$")]
     public void Nothing() => Assert.Equal((0, 0), (found!.Results.Count, found.Total));
@@ -154,7 +186,9 @@ public sealed class AgentCardSearchSteps : IDisposable
 
     private Task<CatalogueSearchViewModel> FoundAsync(string team, string text)
     {
-        var search = searches.TryGetValue(team, out var known) ? known : searches[team] = new SearchCatalogueUseCase(seen, operations, store, reader, SignedInUser.MemberOf(team));
+        person.Clear();
+        person.Add(new TeamSpaceId(team));
+        search ??= new SearchCatalogueUseCase(seen, operations, store, reader, new SignedInUser(person, administrator: false));
         return search.HandleAsync(new SearchCatalogueQuery(text), Stop);
     }
 
