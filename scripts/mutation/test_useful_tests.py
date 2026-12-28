@@ -114,6 +114,22 @@ class SelectionTest(unittest.TestCase):
 
         self.assertEqual({"s"}, self.select(report({}), UNIT + "Shared/RefusalSteps.cs"))
 
+    def scoped(self, attributes):
+        steps = "Design/Scoped/ScopedSteps.cs"
+        self.file(UNIT + steps, f"namespace Foundry.UnitTest.Design.Scoped;\n[Binding]\n{attributes}public sealed class ScopedSteps\n{{\n"
+                  '    [Given(@"^an order$")]\n    public void Order() {}\n}\n')
+        self.file(UNIT + "Design/order.feature", "@orders @design\nFeature: Orders\n  Scenario: One\n    Given an order\n")
+        return self.select(report({}), UNIT + steps)
+
+    def test_leaves_out_the_scenarios_without_the_tag_the_changed_steps_are_scoped_to(self):
+        self.assertEqual(set(), self.scoped('[Scope(Tag = "invoices")]\n'))
+
+    def test_keeps_the_scenarios_with_a_tag_the_changed_steps_are_scoped_to(self):
+        self.assertEqual({"s"}, self.scoped('[Scope(Tag = "invoices")]\n[Scope(Tag = "orders")]\n'))
+
+    def test_keeps_every_scenario_that_uses_changed_steps_without_a_tag(self):
+        self.assertEqual({"s"}, self.scoped(""))
+
     def test_keeps_the_tests_that_name_a_changed_helper(self):
         self.assertEqual({"c"}, self.select(report({}), UNIT + "Design/Prices.cs"))
 

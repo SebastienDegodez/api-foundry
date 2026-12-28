@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -9,14 +10,17 @@ namespace Foundry.Application.Design;
 /// Handles <see cref="ReadTrafficCountsQuery"/> (FR-102, FR-103, NFR-02): the summed counts of each API the team space owns
 /// or shares, an API in both sources being one, each operation of its contract with its counts, or « no traffic
 /// observed » when none counted it, never an alert (E2.10). Reads the counts only, never the traffic in memory.
+/// Only a member of the team space reads it (<see cref="NotATeamSpaceMemberException"/>).
 /// </summary>
 public sealed class ReadTrafficCountsUseCase(
     IKeptSummedTrafficCountsGateway summed,
     ITeamContractSources teamContracts,
-    IContractReaderGateway contractReader)
+    IContractReaderGateway contractReader,
+    IUserAuthorization user)
 {
     public async ValueTask<TrafficCountsViewModel> HandleAsync(ReadTrafficCountsQuery query, CancellationToken cancellationToken)
     {
+        user.RequireTeamMember(query.TeamSpaceId);
         var teamSpaceId = query.TeamSpaceId;
         var sum = await summed.ReadAsync(teamSpaceId, cancellationToken);
         var shown = new HashSet<ApiIdentity>();

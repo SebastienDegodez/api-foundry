@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using static Foundry.Application.Design.DivergenceFollowUpsViewModel;
@@ -9,15 +10,18 @@ namespace Foundry.Application.Design;
 /// now, in their order, by the team's divergence settings and the decisions of its journal; the team's mode, update mode,
 /// the treatment of each rule of the catalogue and the APIs whose mode it overrides. An alert is computed when read, as
 /// the divergences are; nothing is written, no pull request is opened and no pipeline fails.
+/// Only a member of the team space reads it (<see cref="NotATeamSpaceMemberException"/>).
 /// </summary>
 public sealed class ListDivergenceFollowUpsUseCase(
     ITrafficDesignSources sources,
     ITeamDivergenceSettingsGateway settings,
     IKeptDivergenceDecisionsGateway journal,
-    DivergenceDecisionsBound bound)
+    DivergenceDecisionsBound bound,
+    IUserAuthorization user)
 {
     public async ValueTask<DivergenceFollowUpsViewModel> HandleAsync(ListDivergenceFollowUpsQuery query, CancellationToken cancellationToken)
     {
+        user.RequireTeamMember(query.TeamSpaceId);
         var listed = await TrafficReads.Of(sources).ListedAsync(query.TeamSpaceId, cancellationToken);
         var handling = await settings.HandlingOfAsync(query.TeamSpaceId, cancellationToken);
         var decisions = new DivergenceDecisions(await journal.DecisionsAsync(query.TeamSpaceId, bound.Most, cancellationToken));

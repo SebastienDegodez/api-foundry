@@ -81,8 +81,8 @@ public sealed class FlowBindingSteps
             trafficMappings,
             observedExchanges,
             new NoPathDecisions());
-        bindTrafficFlows = new BindTrafficFlowsUseCase(teamContracts, contractReader, sources, trafficMappings, observedExchanges);
-        listTrafficCandidates = new ListTrafficCandidatesUseCase(divergences);
+        bindTrafficFlows = new BindTrafficFlowsUseCase(divergences, Contributor.OfTheTeam);
+        listTrafficCandidates = new ListTrafficCandidatesUseCase(divergences, Contributor.OfTheTeam);
         var ownedAudits = new OwnedAuditSourceReader(sources, new OwnedApisOfDesign(ownership), new TeamDeclaredRepositories(declaredFiles), primarySource);
         auditContracts = new AuditContractsUseCase(new AuditContractSourceReader(ownedAudits, new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices()))), new StoppedClock(), sources, sources, Contributor.OfTheTeam);
         listAudits = new ListContractAuditsUseCase(ownedAudits);

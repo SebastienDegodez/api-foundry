@@ -4,6 +4,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.UnitTest.TeamContext;
 using Foundry.Infrastructure.TeamContext;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.Design;
 
@@ -21,7 +22,7 @@ public sealed class RetrieveRepositoryContractTests
     private static readonly IDesignRepositoryReads PaymentsOnly = AdminBindings.DeclaredAndBound(AdminBindings.Settings(teamSpace =>
         new AllowedRepositories(Payments.Equals(teamSpace) ? new[] { OpenApi.Branch.Repository } : [])));
 
-    private static readonly RetrieveRepositoryContractUseCase Retrieve = new(new Repositories(OpenApi, OrderContract), PaymentsOnly);
+    private static readonly RetrieveRepositoryContractUseCase Retrieve = new(new Repositories(OpenApi, OrderContract), PaymentsOnly, Contributor.OfTheTeam);
 
     private sealed class Repositories(ContractLocation location, ContractDocument document) : IRepositoryContractsGateway
     {
