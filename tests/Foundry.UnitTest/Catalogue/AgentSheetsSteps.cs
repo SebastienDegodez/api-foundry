@@ -37,6 +37,10 @@ public sealed class AgentSheetsSteps
     [Given("^le contrat ne range pas les remboursements$")]
     public void SomeWithoutGroup() => contract = contract.Replace("tags: [Remboursements]", "deprecated: false", StringComparison.Ordinal);
 
+    [Given("^le contrat nomme « (.+) » la lecture de l'état et la range dans « (.+) »$")]
+    public void TheHealthRead(string operation, string group) =>
+        contract = contract.Replace("tags: [Remboursements]\n      responses:\n        '200'", $"operationId: {operation}\n      tags: [{group}]\n      responses:\n        '200'", StringComparison.Ordinal);
+
     [Given("^le contrat ne nomme aucune opération$")]
     public void NoName() => contract = Regex.Replace(contract, @"^ *operationId: .*\n", string.Empty, RegexOptions.Multiline);
 
@@ -96,6 +100,9 @@ public sealed class AgentSheetsSteps
         Assert.Contains("Par défaut, un appel va au mock de l'API", sheets[sheet], StringComparison.Ordinal);
         Assert.Contains("Hors du mock, l'écriture est désactivée par défaut.", sheets[sheet], StringComparison.Ordinal);
     }
+
+    [Then("^la fiche « (.+) » est exactement :$")]
+    public void TheWholeSheet(string sheet, string text) => Assert.Equal(text.ReplaceLineEndings("\n") + "\n", sheets[sheet]);
 
     [Then("^elle donne pour « (.+) » la commande, les champs « (.+) », les valeurs « (.+) » et l'erreur « (.+) »$")]
     public void TheOperation(string operation, string fields, string values, string error)
