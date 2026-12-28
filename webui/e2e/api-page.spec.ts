@@ -79,7 +79,7 @@ test.describe('the page of an API by tabs', () => {
     const panel = page.getByRole('tabpanel', { name: 'Quality' });
     await expect(panel.getByRole('region', { name: 'Audit' })).toContainText('audit: 2 errors, 5 warnings · audited on 2026-12-09 at 10:20');
     await expect(panel.getByRole('region', { name: 'Audit' })).toContainText('The detail of the audit stays with the owner team');
-    const rows = panel.getByRole('table').getByRole('row');
+    const rows = panel.getByRole('region', { name: 'Contract / traffic divergences' }).getByRole('table').getByRole('row');
     await expect(rows).toHaveText([
       /Operation\s*Breaking\s*Non-breaking\s*Accepted/,
       /POST \/payments\/\{paymentId\}\/capture\s*0\s*2\s*1/,

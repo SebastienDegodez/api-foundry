@@ -247,7 +247,7 @@ public sealed class CallCriteriaTest
         var contract = "openapi: 3.1.0\ninfo: { title: Quotes, version: '1' }\npaths:\n" + paths
             + "\ncomponents: { pathItems: { Shared: { parameters: [" + parameters + "], post: { responses: { '201': {} } } } } }";
 
-        var operations = Assert.IsType<ContractToScore>(Reading().Read(contract, TestContext.Current.CancellationToken)).Declared.Use.Calls.Operations.All;
+        var operations = Assert.IsType<ContractToScore>(Reading().Read(contract, TestContext.Current.CancellationToken)).Calls().Use.Calls.Operations.All;
 
         Assert.Equal(2000, operations.Count);
         Assert.Single(operations.Select(operation => operation.Terms.Call.Input).Distinct(ReferenceEqualityComparer.Instance));

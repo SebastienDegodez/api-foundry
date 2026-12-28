@@ -1,0 +1,8 @@
+asyncapi: 3.0.0
+defaultContentType: application/json
+channels:
+  claimDeclared:
+    address: claims/declared
+    messages:
+      ClaimDeclared:
+        payload: { type: object }

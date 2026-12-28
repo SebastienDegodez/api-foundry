@@ -34,7 +34,7 @@ public static class ContractScoresModule
         services.TryAddSingleton<IScoreReaders, CatalogueScoreReaders>();
         services.TryAddSingleton<IApisInUse, CatalogueApisInUse>();
         services.TryAddSingleton<IContractExpectations>(_ => Expectations());
-        services.TryAddSingleton<IContractReadingsGateway, OpenApiContractReadings>();
+        services.TryAddSingleton<IContractReadingsGateway>(provider => new ContractReadings(new OpenApiContractReadings(provider.GetRequiredService<IContractExpectations>())));
         if (services.TryAddDatabaseOfState(configuration))
         {
             services.TryAddSingleton<IScoreStoreGateway>(provider => new ScoreStore(new ApiDocumentRows(provider.GetRequiredService<IStateDatabase>(), ScoreStore.Table)));
@@ -57,7 +57,7 @@ public static class ContractScoresModule
     }
 
     /// <summary>The reading of a contract alone, for an entry point without an instance.</summary>
-    public static IContractReadingsGateway Readings() => new OpenApiContractReadings(Expectations());
+    public static IContractReadingsGateway Readings() => new ContractReadings(new OpenApiContractReadings(Expectations()));
 
     private static ContractExpectationsReads Expectations() => new(ContractAuditsModule.Outlines());
 

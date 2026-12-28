@@ -1,10 +1,13 @@
 namespace Foundry.Domain.ContractScores.Contract;
 
 /// <summary>A contract to score: what it declares, and whether one of its references leads to nothing.</summary>
-public sealed record ContractToScore(DeclaredContract Declared, bool HasBrokenReference);
+public sealed record ContractToScore(IDeclaredContract Declared, bool HasBrokenReference);
 
-/// <summary>What a contract declares that the criteria judge: its words, and how it is used.</summary>
-public sealed record DeclaredContract(ContractWording Wording, ContractUse Use);
+/// <summary>What a contract declares that the criteria of its grid judge: <see cref="DeclaredContract"/> for calls (OpenAPI), <see cref="EventContract"/> for events (AsyncAPI).</summary>
+public interface IDeclaredContract;
+
+/// <summary>What an OpenAPI contract declares that the criteria judge: its words, and how it is used.</summary>
+public sealed record DeclaredContract(ContractWording Wording, ContractUse Use) : IDeclaredContract;
 
 /// <summary>The words of a contract: the presentation of the API, and those of its operations.</summary>
 public sealed record ContractWording(ContractPresentation Presentation, OperationWordings Operations);

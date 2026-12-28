@@ -1,0 +1,6 @@
+# The channels and the operations are written apart: an operation refers to its channel.
+asyncapi: 3.0.0
+channels:
+  claimDeclared: { address: claims/declared }
+operations:
+  announceClaim: { action: send, channel: { $ref: '#/channels/claimDeclared' } }

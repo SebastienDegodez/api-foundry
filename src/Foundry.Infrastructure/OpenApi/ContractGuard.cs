@@ -54,6 +54,37 @@ internal static partial class ContractGuard
 
     private static string Guard(string text)
     {
+        var (plain, repeats) = Plain(text, IsOpenApi3);
+        Scan(plain, Role.Keywords, false);
+        RefusePointerChains(plain);
+        var spelled = OpenObjects.Spelled(plain);
+        return repeats || spelled ? Written(plain) : text;
+    }
+
+    /// <summary>
+    /// The document of an AsyncAPI 2.x or 3.x contract as plain YAML, within the same limits; none when it is hostile,
+    /// unreadable or another sort of document. Its references are read by the one who walks it, which opens no other document.
+    /// </summary>
+    internal static string? GuardedEvents(string text)
+    {
+        try
+        {
+            var (plain, repeats) = Plain(text, IsAsyncApi);
+            RefusePointerChains(plain);
+            return repeats ? Written(plain) : text;
+        }
+        catch (Exception unreadable) when (unreadable is RefusedException or YamlException or ArgumentException or InvalidOperationException or InvalidCastException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The root of the one document of the text, its aliases and merge keys expanded, and whether it held any. A text that
+    /// names no anchor, alias or merge key is already plain YAML: its tree is given as it is, without a copy.
+    /// </summary>
+    private static (YamlMappingNode Root, bool Repeats) Plain(string text, Predicate<YamlMappingNode> isExpected)
+    {
         if (text.Length > ReadingLimits.Characters)
         {
             throw new RefusedException();
@@ -64,23 +95,16 @@ internal static partial class ContractGuard
         stream.Load(measured);
 
         var root = stream.Documents.Count == 1 ? stream.Documents[0].RootNode as YamlMappingNode : null;
-        if (root is null || !IsOpenApi3(root))
+        if (root is null || !isExpected(root))
         {
             throw new RefusedException();
         }
 
-        // A text that names no anchor, alias or merge key and opens no object by additionalProperties: true is already
-        // plain YAML: its tree is checked as it is and the text handed back as it came, without a copy of the tree or a
-        // second text of the same size.
-        var plain = measured.Repeats ? (YamlMappingNode)Expanded(root, new Budget(), 0) : root;
-        Scan(plain, Role.Keywords, false);
-        RefusePointerChains(plain);
-        var spelled = OpenObjects.Spelled(plain);
-        if (!measured.Repeats && !spelled)
-        {
-            return text;
-        }
+        return (measured.Repeats ? (YamlMappingNode)Expanded(root, new Budget(), 0) : root, measured.Repeats);
+    }
 
+    private static string Written(YamlMappingNode plain)
+    {
         using var writer = new StringWriter();
         new YamlStream(new YamlDocument(plain)).Save(new Emitter(writer, EmitterSettings.Default.WithBestWidth(int.MaxValue)), false);
         return writer.ToString();
@@ -183,10 +207,13 @@ internal static partial class ContractGuard
         }
     }
 
-    private static bool IsOpenApi3(YamlMappingNode root) =>
-        root.Children.TryGetValue(new YamlScalarNode("openapi"), out var version)
-        && version is YamlScalarNode { Value: { } number }
-        && number.StartsWith("3.", StringComparison.Ordinal);
+    private static bool IsOpenApi3(YamlMappingNode root) => Version(root, "openapi")?.StartsWith("3.", StringComparison.Ordinal) is true;
+
+    private static bool IsAsyncApi(YamlMappingNode root) =>
+        Version(root, "asyncapi") is { } version && (version.StartsWith("2.", StringComparison.Ordinal) || version.StartsWith("3.", StringComparison.Ordinal));
+
+    private static string? Version(YamlMappingNode root, string sort) =>
+        root.Children.TryGetValue(new YamlScalarNode(sort), out var version) ? (version as YamlScalarNode)?.Value : null;
 
     /// <summary>A copy of the node with every alias and merge key expanded; <see langword="null"/> when the copy is over the reading limits.</summary>
     internal static YamlNode? WithoutAliases(YamlNode node)

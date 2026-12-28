@@ -1,0 +1,54 @@
+asyncapi: 3.0.0
+info:
+  title: Quotes Events
+  version: "1.0"
+  contact: { email: quotes@example.test }
+  license: { name: MIT }
+defaultContentType: application/json
+servers:
+  production:
+    host: broker.quotes.example.test:9093
+    protocol: kafka-secure
+    security:
+      - $ref: '#/components/securitySchemes/desk'
+channels:
+  quoteAccepted:
+    address: quotes.accepted
+    description: Every quote a customer accepts, in the order of the acceptances.
+    messages:
+      accepted:
+        $ref: '#/components/messages/QuoteAccepted'
+operations:
+  announceAcceptance:
+    action: send
+    summary: Announce an accepted quote, so that the policy can be written.
+    channel: { $ref: '#/channels/quoteAccepted' }
+components:
+  securitySchemes:
+    desk: { type: scramSha256, description: Ask the quotes desk for an account. }
+  messageTraits:
+    followed:
+      headers:
+        type: object
+        properties:
+          event-id: { type: string, description: Unique to this event; a duplicate carries the same. }
+          trace-id: { type: string, description: The request that led to this event. }
+      correlationId: { location: '$message.header#/trace-id' }
+      bindings:
+        kafka: { key: { type: string } }
+  messages:
+    QuoteAccepted:
+      title: Quote accepted
+      summary: A customer accepted a quote.
+      traits:
+        - $ref: '#/components/messageTraits/followed'
+      payload: { $ref: '#/components/schemas/Quote' }
+      examples:
+        - payload: { quoteId: QUO-7, premium: 312.4 }
+  schemas:
+    Quote:
+      type: object
+      required: [quoteId]
+      properties:
+        quoteId: { type: string, description: The number of the quote. }
+        premium: { type: number, description: 'The price of a year, in euros.' }

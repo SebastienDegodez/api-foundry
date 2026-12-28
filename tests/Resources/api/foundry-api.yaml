@@ -5601,7 +5601,7 @@ paths:
         - "catalogue"
     post:
       operationId: "CatalogueResource_agentScoreContract"
-      description: "The points of the OpenAPI contract in the body, before it is imported, as an agent reads them through API Foundry MCP (score_contract): the reading of the GET without its date, its moves nor what Foundry and Microcks add, by the same grid; what is left to correct is given to whoever holds the text. Nothing is kept: neither the text nor the points. Refused with 403 to a partner, and with 422 when the text cannot be read: ContractNotReadable, whose parameter says why (NOT_OPENAPI, DUPLICATE_KEY, ALIASES, LONG_KEYS, TOO_LARGE), ContractNotSelfContained, whose parameter is the reference to another document, or ContractNotSupported."
+      description: "The points of the OpenAPI or AsyncAPI contract in the body, before it is imported, as an agent reads them through API Foundry MCP (score_contract): the reading of the GET without its date, its moves nor what Foundry and Microcks add, by the same grid; what is left to correct is given to whoever holds the text. Nothing is kept: neither the text nor the points. Refused with 403 to a partner, and with 422 when the text cannot be read: ContractNotReadable, whose parameter says why (NEITHER_OPENAPI_NOR_ASYNCAPI, DUPLICATE_KEY, ALIASES, LONG_KEYS, TOO_LARGE), ContractNotSelfContained, whose parameter is the reference to another document, or ContractNotSupported."
       requestBody:
         required: true
         content:

@@ -1,0 +1,44 @@
+asyncapi: 2.6.0
+info:
+  title: Claims Events
+  version: "1.0"
+servers:
+  production:
+    url: broker.claims.example.test:9092
+    protocol: kafka
+channels:
+  claims/declared:
+    description: Every claim a customer declares.
+    subscribe:
+      summary: Follow the claims as they are declared.
+      message:
+        $ref: '#/components/messages/ClaimDeclared'
+  claims/closed:
+    subscribe:
+      message:
+        $ref: '#/components/messages/ClaimClosed'
+components:
+  messages:
+    ClaimDeclared:
+      name: ClaimDeclared
+      summary: A customer declared a claim.
+      contentType: application/json
+      headers:
+        type: object
+        properties:
+          event-id: { type: string, description: Unique to this event. }
+      payload:
+        $ref: '#/components/schemas/Claim'
+      examples:
+        - payload: { claimId: CLM-1, amount: 120.5 }
+    ClaimClosed:
+      payload:
+        $ref: '#/components/schemas/Claim'
+      examples:
+        - payload: { claimId: CLM-1, amount: a lot }
+  schemas:
+    Claim:
+      type: object
+      properties:
+        claimId: { type: string, description: The number of the claim. }
+        amount: { type: number }

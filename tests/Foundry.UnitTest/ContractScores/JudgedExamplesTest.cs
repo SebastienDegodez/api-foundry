@@ -68,7 +68,7 @@ public sealed class JudgedExamplesTest
 
         var read = ContractScoresModule.Readings().Read(text, limit.Token);
 
-        var judged = Assert.IsType<ContractToScore>(read).Declared.Use.Exchanges.Contents;
+        var judged = Assert.IsType<ContractToScore>(read).Calls().Use.Exchanges.Contents;
         Assert.DoesNotContain(judged.All, content => content.HasConformingExample);
     }
 

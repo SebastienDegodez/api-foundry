@@ -61,11 +61,12 @@ internal static class DeclaredExamples
         return own.OfType<JsonNode>().ToList() is { Count: > 0 } given ? given : [.. shared.OfType<JsonNode>()];
     }
 
-    private static bool Conform(List<JsonNode> examples, Func<ContractSchema> schema, JudgementBudget budget, CancellationToken cancellationToken)
+    /// <summary>Whether this schema accepts all these examples; one the validator cannot evaluate accepts none.</summary>
+    internal static bool Conform(IReadOnlyList<JsonNode> examples, Func<ContractSchema> schema, JudgementBudget budget, CancellationToken cancellationToken)
     {
         try
         {
-            return examples.TrueForAll(example =>
+            return examples.All(example =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 return budget.Accepts(schema(), AsWritten(example));

@@ -1,0 +1,54 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using Foundry.Infrastructure.Checks;
+using Foundry.Infrastructure.OpenApi;
+
+namespace Foundry.Infrastructure.ContractScores.Contract;
+
+/// <summary>An AsyncAPI document as a tree, and the references it holds. A part that is not written as the specification says reads as an absent one.</summary>
+internal sealed class EventDocument
+{
+    private readonly ToldOnce<JsonNode, IReadOnlyList<JsonNode>> parts;
+
+    private EventDocument(JsonObject root)
+    {
+        Root = root;
+        References = new EventReferences(root);
+        parts = new ToldOnce<JsonNode, IReadOnlyList<JsonNode>>(own => [own, .. Elements(Member(own, "traits")).Select(References.Target).OfType<JsonNode>().Distinct(ReferenceEqualityComparer.Instance).OfType<JsonNode>()]);
+    }
+
+    internal JsonObject Root { get; }
+
+    internal EventReferences References { get; }
+
+    /// <summary>Whether it follows the third version, which tells the operations from the channels.</summary>
+    internal bool IsThird => Words(Root, "asyncapi")!.StartsWith("3.", StringComparison.Ordinal);
+
+    /// <summary>The document of this text; none when it is no AsyncAPI 2.x or 3.x document.</summary>
+    internal static EventDocument? Of(string content) =>
+        ContractGuard.GuardedEvents(content) is { } guarded && YamlDocument.Read(guarded).Tree is JsonObject root ? new EventDocument(root) : null;
+
+    /// <summary>The members of a map of the document, each by its name.</summary>
+    internal static IEnumerable<KeyValuePair<string, JsonNode?>> Members(JsonNode? map) => map as JsonObject ?? [];
+
+    /// <summary>The elements of a list of the document.</summary>
+    internal static IEnumerable<JsonNode?> Elements(JsonNode? list) => list as JsonArray ?? [];
+
+    /// <summary>The member of a node; none for a node that has no member.</summary>
+    internal static JsonNode? Member(JsonNode? node, string name) => (node as JsonObject)?[name];
+
+    /// <summary>The text a node writes under this name; none when it is absent, blank or no text.</summary>
+    internal static string? Words(JsonNode? node, string name) => Member(node, name) switch
+    {
+        JsonValue value when value.TryGetValue<string>(out var text) => string.IsNullOrWhiteSpace(text) ? null : text,
+        JsonValue value when value.TryGetValue<decimal>(out var number) => number.ToString(CultureInfo.InvariantCulture),
+        _ => null,
+    };
+
+    /// <summary>The shared parts of this kind (<c>messages</c>, <c>schemas</c>).</summary>
+    internal IEnumerable<KeyValuePair<string, JsonNode?>> Components(string kind) => Members(Member(Root["components"], kind));
+
+    /// <summary>A part, then the traits it takes, which complete it: each where it is declared.</summary>
+    internal IReadOnlyList<JsonNode> WithTraits(JsonNode? part) =>
+        References.Target(part) is { } own ? parts.Of(own) : [];
+}

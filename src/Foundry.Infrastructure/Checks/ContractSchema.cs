@@ -42,12 +42,16 @@ internal sealed class ContractSchema
     private const string LocalName = "local-";
 
     private readonly JsonObject tree;
+    private readonly int levels;
     private readonly JsonSchema schema;
 
-    private ContractSchema(JsonObject tree)
+    private ContractSchema(JsonObject tree, Action<long>? charge = null)
     {
         this.tree = tree;
-        schema = SchemaErrors.Schema(tree.ToJsonString());
+        var text = tree.ToJsonString();
+        charge?.Invoke(text.Length);
+        levels = DeepStack.Levels(tree);
+        schema = DeepStack.For(levels, () => SchemaErrors.Schema(text));
     }
 
     /// <summary>The root's schema, with the schemas of the contract (<paramref name="document"/>, as the library writes it) it may refer to.</summary>
@@ -57,7 +61,11 @@ internal sealed class ContractSchema
     /// The same schema for one direction of a call: a field <paramref name="withheld"/> there (<c>readOnly</c> in a request,
     /// <c>writeOnly</c> in a response) is no longer required, as OpenAPI says.
     /// </summary>
-    internal static ContractSchema Of(JsonObject document, IOpenApiSchema root, string? withheld) => new(new Bundle(document, withheld).Tree(Json(root)));
+    internal static ContractSchema Of(JsonObject document, IOpenApiSchema root, string? withheld) => new(new Bundle(document, withheld, false).Tree(Json(root)));
+
+    /// <summary>A schema the contract (<paramref name="document"/>) writes as JSON Schema itself, as AsyncAPI does, with those it may refer to; what an older dialect writes otherwise is read as it means.</summary>
+    /// <remarks><paramref name="charge"/> is told the characters to build, those it refers to included, before they are.</remarks>
+    internal static ContractSchema Of(JsonObject document, JsonNode root, Action<long> charge) => new(new Bundle(document, null, true, charge).Tree(root.DeepClone()), charge);
 
     /// <summary>The contract as the library writes it in OpenAPI 3.1: what a pointer of a schema points into.</summary>
     internal static JsonObject Document(OpenApiDocument api)
@@ -68,7 +76,7 @@ internal sealed class ContractSchema
     }
 
     /// <summary>What the schema refuses in that value.</summary>
-    internal IReadOnlyList<SchemaError> Violations(JsonNode? value) => SchemaErrors.Explained(schema, value, true);
+    internal IReadOnlyList<SchemaError> Violations(JsonNode? value) => DeepStack.For(levels, () => SchemaErrors.Explained(schema, value, true));
 
     /// <summary>Whether the schema accepts that value, without what it refuses in it.</summary>
     internal bool Accepts(JsonNode? value) => SchemaErrors.Accepts(schema, value);
@@ -144,33 +152,61 @@ internal sealed class ContractSchema
     /// every other pointer inside the contract, each copied once under a name of its own (a target that contains itself
     /// stays a reference). Takes the annotations and extensions off every schema it holds.
     /// </summary>
-    private sealed class Bundle(JsonObject document, string? withheld)
+    private sealed class Bundle(JsonObject document, string? withheld, bool olderDialects, Action<long>? charge = null)
     {
         private readonly JsonObject definitions = [];
-        private readonly Dictionary<string, string> named = new(StringComparer.Ordinal);
+        private readonly Dictionary<JsonNode, string> named = new(ReferenceEqualityComparer.Instance);
+        private readonly Queue<(string Name, JsonNode Target)> copied = new();
         private readonly JsonObject components = document["components"]?["schemas"] as JsonObject ?? [];
         private readonly HashSet<string> reached = new(StringComparer.Ordinal);
         private readonly Queue<string> awaited = new();
+        private long nodes;
+        private int names;
 
         internal JsonObject Tree(JsonNode? root)
         {
             var tree = root as JsonObject ?? [];
             var own = tree[Definitions] as JsonObject;
             tree.Remove(Definitions);
-            foreach (var definition in (own ?? []).Where(definition => !components.ContainsKey(definition.Key)).ToList())
+            var kept = (own ?? []).Where(definition => !components.ContainsKey(definition.Key)).ToList();
+
+            // Every name first: a copy made while one is cleaned takes the name of none of them.
+            foreach (var definition in kept)
+            {
+                definitions[definition.Key] = null;
+            }
+
+            foreach (var definition in kept)
             {
                 definitions[definition.Key] = Cleaned(definition.Value?.DeepClone());
             }
 
             Cleaned(tree);
-            while (awaited.TryDequeue(out var name))
+            while (awaited.Count + copied.Count > 0)
             {
-                definitions[name] = Cleaned(components[name]?.DeepClone());
+                var (name, target) = copied.TryDequeue(out var local) ? local : (awaited.Peek(), components[awaited.Dequeue()]);
+                Copy(name, target);
             }
 
             tree[Definitions] = definitions;
             tree["$schema"] = Draft202012;
             return tree;
+        }
+
+        /// <summary>
+        /// Copies a schema among the definitions, in its turn and never inside another copy, however long the chain of references.
+        /// The pointers may name a part and each of those it holds: what they copy together is bounded, as the parts of a contract are.
+        /// </summary>
+        private void Copy(string name, JsonNode? target)
+        {
+            nodes += DeepStack.Nodes(target);
+            if (nodes > OpenApi.ReadingLimits.ExpandedNodes)
+            {
+                charge?.Invoke(nodes);
+                throw new JsonSchemaException("The references of this schema copy too much of the contract.");
+            }
+
+            definitions[name] = Cleaned(target?.DeepClone());
         }
 
         /// <summary>Takes the annotations and extensions off a schema and off every schema it holds; points its references at <c>$defs</c>.</summary>
@@ -182,6 +218,11 @@ internal sealed class ContractSchema
             }
 
             Withhold(members);
+            if (olderDialects)
+            {
+                OlderDialects.Translate(members);
+            }
+
             foreach (var name in members.Select(member => member.Key).Where(name => Annotations.Contains(name) || name.StartsWith("x-", StringComparison.Ordinal)).ToList())
             {
                 members.Remove(name);
@@ -207,7 +248,8 @@ internal sealed class ContractSchema
         /// </summary>
         private string? Pointed(string target)
         {
-            if (target.StartsWith(Components, StringComparison.Ordinal))
+            // A pointer inside a component may go through what an older dialect writes otherwise: its target is copied as any other.
+            if (target.StartsWith(Components, StringComparison.Ordinal) && !(olderDialects && target.IndexOf('/', Components.Length) >= 0))
             {
                 Reach(target);
                 return "#/" + Definitions + "/" + target[Components.Length..];
@@ -224,19 +266,32 @@ internal sealed class ContractSchema
                 return null;
             }
 
-            if (!named.TryGetValue(target, out var name))
+            if (Target(target) is not { } found)
             {
-                if (Target(target) is not { } found)
-                {
-                    return null;
-                }
+                return null;
+            }
 
-                name = LocalName + named.Count.ToString(CultureInfo.InvariantCulture);
-                named[target] = name;
-                definitions[name] = Cleaned(found.DeepClone());
+            // Named by what it points to: a pointer may be spelt in many ways.
+            if (!named.TryGetValue(found, out var name))
+            {
+                name = FreeName();
+                named[found] = name;
+                copied.Enqueue((name, found));
             }
 
             return "#/" + Definitions + "/" + name;
+        }
+
+        /// <summary>A name neither a component nor a definition of the root has.</summary>
+        private string FreeName()
+        {
+            string name;
+            do
+            {
+                name = LocalName + (++names).ToString(CultureInfo.InvariantCulture);
+            }
+            while (components.ContainsKey(name) || definitions.ContainsKey(name));
+            return name;
         }
 
         /// <summary>The component a pointer names, or goes through, is copied in its turn, once: never inside this copy, however long the chain of references.</summary>

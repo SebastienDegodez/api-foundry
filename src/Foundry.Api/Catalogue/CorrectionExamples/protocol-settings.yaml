@@ -1,0 +1,9 @@
+asyncapi: 3.0.0
+channels:
+  claimDeclared:
+    address: claims/declared
+    messages:
+      ClaimDeclared:
+        bindings:
+          kafka:
+            key: { type: string, description: The number of the claim. }

@@ -151,6 +151,7 @@ public sealed class ContractScoreApiTest : IDisposable
         var (unreadable, refusal) = await replica.SendAsync(HttpMethod.Post, Tool, "checkout", new { contract = "info: {}" });
         var (empty, _) = await replica.SendAsync(HttpMethod.Post, Tool, "checkout", new { });
         var (leaving, elsewhere) = await replica.SendAsync(HttpMethod.Post, Tool, "checkout", new { contract = text + "  /a: { $ref: './a.yaml' }\n" });
+        var (_, events) = await replica.SendAsync(HttpMethod.Post, Tool, "checkout", new { contract = "asyncapi: 3.0.0\nchannels: { claims: {} }\n" });
         var (_, after) = await replica.SendAsync(HttpMethod.Get, Tool + "?api=api-paiement", "GRP-INES");
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.UnprocessableEntity, HttpStatusCode.UnprocessableEntity), (same, unreadable, empty));
@@ -158,8 +159,9 @@ public sealed class ContractScoreApiTest : IDisposable
             Assert.Equal(before.GetProperty("score").GetProperty(part).GetRawText(), unchanged.GetProperty("score").GetProperty(part).GetRawText()));
         Assert.Equal(before.GetProperty("explained").GetRawText(), unchanged.GetProperty("explained").GetRawText());
         Assert.True(corrected.GetProperty("score").GetProperty("agents").GetProperty("earned").GetInt32() > unchanged.GetProperty("score").GetProperty("agents").GetProperty("earned").GetInt32());
-        Assert.Equal(("ContractNotReadable", """["NOT_OPENAPI"]"""), (Proposals.Refusal(refusal), refusal.GetProperty("parameters").GetRawText()));
+        Assert.Equal(("ContractNotReadable", """["NEITHER_OPENAPI_NOR_ASYNCAPI"]"""), (Proposals.Refusal(refusal), refusal.GetProperty("parameters").GetRawText()));
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "ContractNotSelfContained", """["./a.yaml"]"""), (leaving, Proposals.Refusal(elsewhere), elsewhere.GetProperty("parameters").GetRawText()));
+        Assert.Equal("Channels described", events.GetProperty("explained").GetProperty("criteria").EnumerateArray().Single(line => line.GetProperty("criterion").GetString() == "described-channels").GetProperty("name").GetString());
         Assert.Equal(before.GetRawText(), after.GetRawText());
     }
 
