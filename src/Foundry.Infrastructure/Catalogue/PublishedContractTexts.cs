@@ -59,10 +59,15 @@ internal sealed class PublishedContractTexts(IDesignImportedContractTexts texts,
             Answers = [.. described.Operations.SelectMany(AnswersOf)],
         };
 
-    /// <summary>The names of the fields of each response of the operation, the place <c>response 200</c> read back as its status (FR-602).</summary>
-    private static IEnumerable<CatalogueAnswer> AnswersOf(DescribedOperation operation) =>
-        operation.ResponseFields.GroupBy(field => MaskableField.StatusOf(field.Place)!, field => field.Name)
-            .Select(answer => new CatalogueAnswer(operation.Key, answer.Key, [.. answer]));
+    /// <summary>Each response of the operation with its fields, those at the place <c>response 200</c> of its status (FR-602).</summary>
+    private static IEnumerable<CatalogueAnswer> AnswersOf(DescribedOperation operation)
+    {
+        var fields = operation.ResponseFields.ToLookup(field => MaskableField.StatusOf(field.Place));
+        return operation.Answers.Select(answer => new CatalogueAnswer(operation.Key, answer.Status, [.. fields[answer.Status].Select(field => field.Name)])
+        {
+            Body = new CatalogueAnswerBody(answer.Readable, answer.Type is { } type ? Type(type) : null, [.. fields[answer.Status].Select(Field)]) { Description = answer.Description },
+        });
+    }
 
     private static CatalogueOperation Operation(DescribedOperation operation) =>
         new(operation.Key, operation.Id, operation.Group, [.. operation.Fields.Select(Field)])

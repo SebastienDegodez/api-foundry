@@ -1,9 +1,10 @@
 // The page of an operation at the « Portail partenaires » (FR-607, FR-104): « Retour à acme-payments », the operation, its
 // API with « version 2.3.0 » and « vérifiée le 2026-12-10 », its key, its group and what the contract says of it; the
-// fields of its request (« Champ », « Type », « Règle »); its verified examples, each « relu par l'équipe propriétaire le
+// fields of its request (« Champ », « Type », « Règle »), then of each of its responses; its verified examples, each « relu par l'équipe propriétaire le
 // 2027-01-05 »; « Markdown pour un agent », the same page in Markdown, shown once asked with the link to download it.
 // « Page introuvable » for an operation unknown or of an API not open, without its name. Every expression is a field of
 // the ViewModel.
+import { AnswerList } from '../../../shared/AnswerList/AnswerList';
 import type { PartnerOperationViewModel } from '../usePartnerOperationViewModel/usePartnerOperationViewModel';
 import '../PartnerPortalView/PartnerPortalView.css';
 
@@ -54,6 +55,12 @@ export const PartnerOperationView = ({ viewModel: vm }: PartnerOperationViewProp
               </tbody>
             </table>
           )}
+          {vm.page.answers ? (
+            <>
+              <h3 id="partner-answers-title">{vm.label('ui.operations.answers')}</h3>
+              <AnswerList label={vm.label} labelledBy="partner-answers-title" operation={vm.page.key} answers={vm.page.answers} />
+            </>
+          ) : null}
           <h3 id="partner-examples-title">{vm.label('ui.partnerPortal.examples')}</h3>
           {vm.page.examples.length === 0 ? <p className="empty">{vm.label('ui.partnerPortal.examples.none')}</p> : (
             <ul className="examples" aria-labelledby="partner-examples-title">

@@ -1,7 +1,7 @@
 # Open part of an API at the partner portal
 
 A person of a partner company reads, for each API open to their company, the open part of it: its operations, the fields
-of the request of each with their type and rules, and its verified examples, each « relu par l'équipe propriétaire le … »;
+of the request and of the responses of each with their type and rules, and its verified examples, each « relu par l'équipe propriétaire le … »;
 in a page of the « Portail partenaires », in Markdown for an agent, and in a text index of the portal. Nothing internal
 goes out: no traffic, no divergence, no audit, no owner team, no repository, no reviewer, no dictionary, no provenance
 (FR-607, FR-104, FR-201, FR-202, NFR-02, principle 7).
@@ -20,7 +20,7 @@ timeline
     ProjectPartnerCatalogues : the pass writes, for each API open to a company, its operations and its verified examples
   section Query
     ReadPartnerApi : the page of an API open to the company, with its operations
-    ReadPartnerOperation : the page of one of its operations, its fields and its verified examples
+    ReadPartnerOperation : the page of one of its operations, its fields, its responses and its verified examples
     WritePartnerOperationContext : the same page in Markdown for an agent
     WritePartnerIndex : the index of the portal of the company, for an agent
   section Read Model
@@ -38,7 +38,7 @@ Context: Catalogue. Trigger: the pass that writes the view of each partner compa
 | Reads | Gateway | `IKeptApiOperationsGateway.Read` | the description of the operations of each API (`CatalogueOperationDescription`) |
 | State change | Read Model | `PartnerView` (new) | `Catalogue: PartnerCatalogue`, `Contents: list of PartnerApiContent` (new: `Api: ApiName`, `Contract: CatalogueOperationDescription`, `Examples: PartnerExamples`) |
 | Domain | Value object | `PartnerExamples` (new), `PartnerExample` (new) | the verified examples of the API (`DeliveredApiExample.Verified`) but those the traffic gave (`DeliveredApiExample.Observed`), each its name, its operation, its answer (nominal or error, status, technique) and the day of its last review, never who |
-| Writes | Gateway | `IPartnerCatalogueStoreGateway.Write` | `.catalogue/partners/<slug>.json` whole, or the row of the company in `partner_catalogues`: each API with its operations (key, name, group, description, fields) and their examples |
+| Writes | Gateway | `IPartnerCatalogueStoreGateway.Write` | `.catalogue/partners/<slug>.json` whole, or the row of the company in `partner_catalogues`: each API with its operations (key, name, group, description, fields, responses with their fields) and their examples |
 
 Rules:
 
@@ -82,7 +82,7 @@ of it is anonymous.
 | Trigger | Query | `WritePartnerIndex` (new) | `Language: text` |
 | Reads | Port | `IOperationContextWording` | the words of the page in the language asked |
 | Reads | Port, Gateway | `IUserAuthorization.PartnerCompany`, `IKeptPartnerCataloguesGateway.Read`, `IPartnerCompaniesGateway.Read` | the index: the company of the caller, its view and its name |
-| Outcome | Text | Markdown, Index | the page in Markdown: the API, the operation, its fields, its verified examples, each text of the contract in a fenced block announced « Texte du contrat »; the index: each API open to the company with the link to the Markdown of each operation |
+| Outcome | Text | Markdown, Index | the page in Markdown: the API, the operation, its fields, its responses, its verified examples, each text of the contract in a fenced block announced « Texte du contrat »; the index: each API open to the company with the link to the Markdown of each operation |
 
 Rules:
 
@@ -95,7 +95,8 @@ Rules:
 
 Observed: at `#partners/<name>`, the page of an API lists « Opérations », each a link to its page with its key and its
 group. At `#partners/<name>/<operation>`, « Retour à acme-payments », the operation, its API with « version 2.3.0 » and
-« vérifiée le … », its key, its group, « Champs de la requête » (« Champ », « Type », « Règle »), « Exemples vérifiés »,
+« vérifiée le … », its key, its group, « Champs de la requête » (« Champ », « Type », « Règle »), « Réponses », once a
+pass read them, « Exemples vérifiés »,
 each « nominal · technique : valeurs limites · relu par l'équipe propriétaire le 2027-01-05 », and « Markdown pour un
 agent », which shows the same page in Markdown, read with the session of the page, and « Télécharger refunds.create.md »;
 « Page introuvable » for an operation unknown or of an API not open, without its name.
@@ -105,5 +106,5 @@ agent », which shows the same page in Markdown, read with the session of the pa
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Write the open part into the view of each company | #594 AC-01, AC-02, AC-05; Q2, Q3, Q4; FR-607 (no example of the traffic) |
-| Read the open part of an API | #594 AC-01, AC-02, AC-05; Q1, Q3 |
+| Read the open part of an API | #594 AC-01, AC-02, AC-05; Q1, Q3; #1023 AC-05 |
 | Write the open part for an agent | #594 AC-03, AC-04; Q1 |

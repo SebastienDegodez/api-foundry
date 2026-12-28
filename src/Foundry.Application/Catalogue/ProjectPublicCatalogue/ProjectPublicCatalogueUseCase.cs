@@ -31,7 +31,7 @@ public sealed class ProjectPublicCatalogueUseCase(
             var identity = entry.Api.Identity;
             if ((await visibilities.ReadAsync(identity.Name, cancellationToken)).Current == ApiVisibility.Public)
             {
-                var masked = await MaskedDescriptions.ReadAsync(operations, entry, masks.InForce(identity.Name), cancellationToken);
+                var masked = await MaskedDescriptions.ReadRequestsAsync(operations, entry, masks.InForce(identity.Name), cancellationToken);
                 published.Add(new PublicApiView(identity.Name.Value, identity.Version.Value, entry.Api.Protocol.Name, masked?.Shown()));
             }
         }

@@ -372,7 +372,7 @@ test.describe('the page of an operation', () => {
     await expect(operations.locator('nav.crumbs')).toHaveText('Catalogue › acme-payments › remboursements');
     await expect(operations.locator('header.title h3')).toHaveText('POST /refunds');
     await expect(operations.locator('header.title .name')).toHaveText('refunds.create');
-    await expect(operations.locator('.operation tbody tr')).toHaveText([
+    await expect(operations.locator('.operation .fields tbody tr')).toHaveText([
       /paymentId\s*string\s*required/,
       /amount\s*integer in centimes\s*required · from 1 to 99,999,999/,
       /currency\s*string\s*required · one of EUR, USD, GBP/,
@@ -459,7 +459,7 @@ test.describe('the calls of recette traffic of each field of an operation', () =
 
     const operation = operations.locator('.operation');
     await expect(operation.locator('p.traffic')).toHaveText('1,284 calls observed · counts of 2026-12-09 08:30 · seen 2 h ago');
-    await expect(operation.locator('thead th').last()).toHaveText('Seen in traffic');
+    await expect(operation.locator('.fields thead th').last()).toHaveText('Seen in traffic');
     await expect(operation.locator('tbody td.seen')).toHaveText(['1,284 of 1,284 calls', '1,284 of 1,284 calls', '0 of 1,284 calls', '1,102 of 1,284 calls']);
   });
 });
@@ -711,7 +711,7 @@ test.describe('the search of the catalogue', () => {
 
     const operations = page.locator('#operations');
     await expect(operations.locator('nav.crumbs')).toHaveText('Catalogue › acme-payments › remboursements');
-    await expect(operations.locator('.operation tbody tr')).toHaveCount(4);
+    await expect(operations.locator('.operation .fields tbody tr')).toHaveCount(4);
   });
 });
 

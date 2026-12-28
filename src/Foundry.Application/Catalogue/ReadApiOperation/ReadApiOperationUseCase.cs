@@ -88,8 +88,8 @@ public sealed class ReadApiOperationUseCase(
         [.. operation.Fields.Select(field => new OperationFieldViewModel(field.Name, field.Place, field.Required))];
 
     /// <summary>
-    /// The page of the operation of that name, its examples and its trial read with the requests the last pass kept of the
-    /// examples of its API: only the page of an operation reads them.
+    /// The page of the operation of that name, its responses, its examples and its trial read with the requests the last pass kept of
+    /// the examples of its API: only the page of an operation reads them.
     /// </summary>
     private async Task<OperationPageViewModel> AskedAsync(
         CatalogueEntry entry, IReadOnlyList<CatalogueOperation> described, ReadApiOperationQuery query, string name, CancellationToken cancellationToken)
@@ -101,6 +101,7 @@ public sealed class ReadApiOperationUseCase(
         {
             Description = operation.Description,
             Responses = operation.Responses,
+            Answers = OperationAnswerViewModel.Of(operation, await operations.AnswersOfAsync(entry.Api.Identity, cancellationToken)),
             Security = operation.Security,
             Examples = OperationExamplesViewModel.Of(entry.Examples, new OperationKey(operation.Key), requests),
             Trial = mocks is null ? null : Trial(entry, operation.Key, mocks, requests),
