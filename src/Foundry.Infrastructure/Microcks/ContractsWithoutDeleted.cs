@@ -23,7 +23,20 @@ internal sealed class ContractsWithoutDeleted(IMicrocksContractsGateway whole, I
     /// <summary>Every API Microcks holds, those deleted from the catalogue included.</summary>
     internal static IMicrocksContractsGateway WholeOf(IMicrocksContractsGateway contracts) => contracts is ContractsWithoutDeleted shown ? shown.Whole : contracts;
 
+    /// <summary>
+    /// The APIs Microcks serves, and among them those shown to the person who asks: the owner of a name is told from every version it has,
+    /// never from those a person may read (§11 Isolation).
+    /// </summary>
+    internal static async Task<(IReadOnlyList<ImportedApi> All, IReadOnlyList<ImportedApi> Shown)> ServedOfAsync(IMicrocksContractsGateway contracts, CancellationToken cancellationToken)
+    {
+        // Theirs first: a person Microcks refuses is told so, and nothing else is read.
+        var shown = await contracts.ServedApisAsync(cancellationToken).ConfigureAwait(false);
+        return (contracts is ContractsWithoutDeleted { ReadsAsThePerson: true } split ? await split.Whole.ServedApisAsync(cancellationToken).ConfigureAwait(false) : shown, shown);
+    }
+
     private IMicrocksContractsGateway Whole => whole;
+
+    private bool ReadsAsThePerson => !ReferenceEquals(whole, asked);
 
     public async ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
         await ShownAsync(await asked.ImportedApisAsync(cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);

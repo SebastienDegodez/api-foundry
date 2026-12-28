@@ -5563,7 +5563,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedInMicrocks"
         "404":
           description: "No API of that name in the catalogue, no Microcks known, or no text of the version asked"
           content:
@@ -5606,7 +5606,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "No team owns the API"
+          description: "MicrocksAccessRefused, or: No team owns the API"
           content:
             application/problem+json:
               schema:

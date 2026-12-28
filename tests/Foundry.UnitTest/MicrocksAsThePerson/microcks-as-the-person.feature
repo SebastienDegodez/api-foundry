@@ -13,6 +13,12 @@ Fonctionnalité: Lire Microcks au nom de la personne
     Quand elle liste les API importées
     Alors Microcks n'a reçu que le jeton de Claire
 
+  # AC-01
+  Scénario: Le contrat que Claire télécharge du catalogue est lu avec son jeton
+    Étant donné Claire, qui a un jeton pour Microcks
+    Quand elle télécharge le contrat d'une API du catalogue
+    Alors Microcks n'a reçu que le jeton de Claire
+
   # AC-02, AC-04
   Scénario: Sans jeton de la personne, le compte de service lit
     Étant donné une lecture que personne ne demande, ou dont la personne n'a pas de jeton pour Microcks
@@ -67,3 +73,8 @@ Fonctionnalité: Lire Microcks au nom de la personne
       | 403     | MicrocksAccessRefused |
       | 404     | MicrocksUnavailable   |
       | 503     | MicrocksUnavailable   |
+
+  Scénario: Une réponse sans jeton n'est pas un jeton
+    Étant donné un realm de Microcks qui répond 200 sans jeton
+    Quand Foundry lui présente l'attestation de Claire
+    Alors l'échange donne « MicrocksUnavailable »

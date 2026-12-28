@@ -97,8 +97,11 @@ internal sealed class BrowserSessionTickets(
         }
     }
 
-    /// <summary>Keeps that token for <paramref name="time"/>, unless the session ended meanwhile.</summary>
-    public async Task KeepMicrocksTokenAsync(AuthenticationProperties session, string token, TimeSpan time, CancellationToken cancellation)
+    /// <summary>
+    /// Keeps that token for <paramref name="time"/>, never past the session, and not at all when the session ended meanwhile: a request
+    /// that gives up does not stop this half-way.
+    /// </summary>
+    public async Task KeepMicrocksTokenAsync(AuthenticationProperties session, string token, TimeSpan time)
     {
         if (time <= TimeSpan.Zero)
         {
@@ -106,11 +109,12 @@ internal sealed class BrowserSessionTickets(
         }
 
         var key = KeyOf(session);
-        var until = new DistributedCacheEntryOptions { AbsoluteExpiration = clock.GetUtcNow() + time };
-        await sessions.SetAsync(MicrocksTokenKey(key), protector.Protect(Encoding.UTF8.GetBytes(token)), until, cancellation);
-        if (await sessions.GetAsync(key, cancellation) is null)
+        var expires = clock.GetUtcNow() + time;
+        var until = new DistributedCacheEntryOptions { AbsoluteExpiration = session.ExpiresUtc < expires ? session.ExpiresUtc : expires };
+        await sessions.SetAsync(MicrocksTokenKey(key), protector.Protect(Encoding.UTF8.GetBytes(token)), until);
+        if (await sessions.GetAsync(key) is null)
         {
-            await sessions.RemoveAsync(MicrocksTokenKey(key), cancellation);
+            await sessions.RemoveAsync(MicrocksTokenKey(key));
         }
     }
 

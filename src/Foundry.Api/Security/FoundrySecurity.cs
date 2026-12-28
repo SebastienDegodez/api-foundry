@@ -77,12 +77,14 @@ internal static partial class FoundrySecurity
         services.AddSingleton<PartnerProviders>();
         services.AddPortalAddressLimit();
         services.AddSingleton<IConfigureOptions<JwtBearerOptions>, PartnerBearerOptions>();
+        // Read whatever the sign-in, so that a mistake in the setting stops the start.
+        var readAsThePerson = MicrocksPersonSettings.Of(configuration);
         if (session is not null)
         {
             authentication.AddBrowserSession(issuer!, session);
             services.AddSingleton(session);
             services.AddSingleton<IConfigureOptions<OpenIdConnectOptions>, PartnerSignInOptions>();
-            AddMicrocksReadAsThePerson(services, configuration);
+            AddMicrocksReadAsThePerson(services, readAsThePerson);
         }
 
         if (github is not null)
@@ -138,9 +140,9 @@ internal static partial class FoundrySecurity
     }
 
     /// <summary>What a person reads of Microcks is read with their own token, when the instance is set so (<see cref="MicrocksPersonSettings"/>).</summary>
-    private static void AddMicrocksReadAsThePerson(IServiceCollection services, IConfiguration configuration)
+    private static void AddMicrocksReadAsThePerson(IServiceCollection services, MicrocksPersonSettings? settings)
     {
-        if (MicrocksPersonSettings.Of(configuration) is { } settings)
+        if (settings is not null)
         {
             services.AddSingleton(settings);
             services.AddSingleton<MicrocksPersonToken>();

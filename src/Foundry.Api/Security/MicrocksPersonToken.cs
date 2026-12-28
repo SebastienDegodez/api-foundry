@@ -28,8 +28,7 @@ internal sealed partial class MicrocksPersonToken(
     /// <summary>The token of the person of <paramref name="request"/>, the same for all its reads; none when the service account reads.</summary>
     public async Task<string?> OfAsync(HttpContext? request, CancellationToken cancellation)
     {
-        if (request is null || IdentityReading.SessionOf(request) is not { } session || PartnerSession.CompanyOf(session) is not null
-            || session.GetTokenValue("access_token") is not { } signedIn)
+        if (request is null || IdentityReading.SessionOf(request) is not { } session || PartnerSession.CompanyOf(session) is not null)
         {
             return null;
         }
@@ -37,30 +36,35 @@ internal sealed partial class MicrocksPersonToken(
         Task<string> asked;
         lock (request.Items)
         {
-            asked = request.Items.TryGetValue(typeof(MicrocksPersonToken), out var started) ? (Task<string>)started! : KeptOrNewAsync(session, signedIn, request.RequestAborted);
+            asked = request.Items.TryGetValue(typeof(MicrocksPersonToken), out var started) ? (Task<string>)started! : KeptOrNewAsync(session, request.RequestAborted);
             request.Items[typeof(MicrocksPersonToken)] = asked;
         }
 
         return await asked.WaitAsync(cancellation);
     }
 
-    private async Task<string> KeptOrNewAsync(AuthenticationProperties session, string signedIn, CancellationToken cancellation)
+    private async Task<string> KeptOrNewAsync(AuthenticationProperties session, CancellationToken cancellation)
     {
         if (await tickets.MicrocksTokenOfAsync(session, cancellation) is { } kept)
         {
             return kept;
         }
 
-        var (token, lifetime) = await NewAsync(signedIn, cancellation);
-        await tickets.KeepMicrocksTokenAsync(session, token, lifetime - (lifetime / 2 < Ahead ? lifetime / 2 : Ahead), cancellation);
+        var (token, lifetime) = await NewAsync(session.GetTokenValue("access_token"), cancellation);
+        await tickets.KeepMicrocksTokenAsync(session, token, lifetime - (lifetime / 2 < Ahead ? lifetime / 2 : Ahead));
         return token;
     }
 
-    private async Task<(string Token, TimeSpan Lifetime)> NewAsync(string signedIn, CancellationToken cancellation)
+    private async Task<(string Token, TimeSpan Lifetime)> NewAsync(string? signedIn, CancellationToken cancellation)
     {
         try
         {
-            var exchanged = await ExchangedAsync(signedIn, cancellation) ?? throw new MicrocksAccessRefusedException();
+            var exchanged = await ExchangedAsync(signedIn ?? throw new MicrocksAccessRefusedException(), cancellation) ?? throw new MicrocksAccessRefusedException();
+            if (string.IsNullOrEmpty(exchanged.AccessToken))
+            {
+                throw new MicrocksUnavailableException();
+            }
+
             return settings.HasItsOwnRealm
                 ? await MicrocksPersonModule.RedeemAsync(configuration, exchanged.AccessToken, cancellation)
                 : (exchanged.AccessToken, TimeSpan.FromSeconds(int.TryParse(exchanged.ExpiresIn, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) ? seconds : 0));

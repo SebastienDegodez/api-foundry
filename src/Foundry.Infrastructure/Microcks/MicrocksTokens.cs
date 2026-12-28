@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
+using Foundry.Application.Design.Published;
 using Foundry.Infrastructure.JsonTrees;
 
 namespace Foundry.Infrastructure.Microcks;
@@ -39,7 +40,7 @@ internal static class MicrocksTokens
         request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
         request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(account.ClientId + ":" + account.ClientSecret)));
         var answer = (await MicrocksExchange.SendAsync(request, timeout, isAbsent: _ => false, isRefusal, cancellation).ConfigureAwait(false))!;
-        return (answer.Path("access_token").AsText(), LifetimeOf(answer));
+        return answer.Path("access_token").AsText() is { Length: > 0 } token ? (token, LifetimeOf(answer)) : throw new MicrocksUnavailableException();
     }
 
     private static TimeSpan LifetimeOf(JsonTree answer) =>

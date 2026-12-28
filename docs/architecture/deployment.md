@@ -143,7 +143,11 @@ By default Foundry reads Microcks as its service account, whoever asks. With `mi
 | A person signed in with GitHub, the CLI, a personal token, the page inside Microcks | The service account's: no exchange is possible |
 | Anyone, without `microcks.tokenUrl` | None |
 
-The token is asked for at the first read, kept in the session on the server, protected like it, and removed with it; the token people sign in to Foundry with never goes to Microcks. When the provider or Microcks refuses, the person reads « Microcks vous refuse l'accès » (HTTP 403, `MicrocksAccessRefused`) and the service account does not read in their place; the journal of Foundry names the audience asked for, that of the provider says why.
+The token is asked for at the first read, kept in the session on the server, protected like it, and removed with it; the token people sign in to Foundry with never goes to Microcks. When the provider or Microcks refuses, the person reads « Microcks vous refuse l'accès » (HTTP 403, `MicrocksAccessRefused`) and the service account does not read in their place. When it is the provider, the journal of Foundry names the audience asked for, and that of the provider says why.
+
+The catalogue itself is what the passes kept, filtered by the rights of Foundry: a person Microcks refuses still sees it, but neither the APIs imported in Microcks nor the contract to download, both read when they ask.
+
+The provider must give a refresh token at the sign-in (Keycloak does): without one, the token of the session is not renewed, and Microcks refuses the person from the time it expires to their next sign-in.
 
 What to prepare in Keycloak, in a release that supports what the mode uses:
 

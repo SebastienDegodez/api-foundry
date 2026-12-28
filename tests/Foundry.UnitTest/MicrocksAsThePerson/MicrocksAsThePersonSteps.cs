@@ -2,9 +2,11 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
 using Foundry.Application.Shared;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Microcks;
 using Microsoft.Extensions.Configuration;
@@ -29,6 +31,7 @@ public sealed class MicrocksAsThePersonSteps : IDisposable
     private int microcksAnswers = 200;
     private int realmAnswers = 200;
     private string? tokenRequest;
+    private string tokenAnswer = """{"access_token":"jeton-du-realm","expires_in":300}""";
     private string result = string.Empty;
 
     public MicrocksAsThePersonSteps()
@@ -64,11 +67,17 @@ public sealed class MicrocksAsThePersonSteps : IDisposable
     [Given(@"^un realm de Microcks qui répond (\d+)$")]
     public void RealmAnswers(int status) => realmAnswers = status;
 
+    [Given("^un realm de Microcks qui répond 200 sans jeton$")]
+    public void RealmGivesNoToken() => tokenAnswer = "{}";
+
     [When("^elle liste les API importées$")]
-    public Task Lists() => ReadAsync(contracts => contracts);
+    public Task Lists() => ReadAsync(provider => ShownBy(provider).ImportedApisAsync(CancellationToken.None).AsTask());
+
+    [When("^elle télécharge le contrat d'une API du catalogue$")]
+    public Task Downloads() => ReadAsync(provider => provider.GetRequiredService<IApiContractTextsGateway>().TextOfAsync(ApiIdentity.Of("Claims", "1.0"), CancellationToken.None).AsTask());
 
     [When("^Foundry cherche à qui est l'API que Claire veut changer$")]
-    public Task LooksForTheOwner() => ReadAsync(ContractsWithoutDeleted.WholeOf);
+    public Task LooksForTheOwner() => ReadAsync(provider => ContractsWithoutDeleted.WholeOf(ShownBy(provider)).ImportedApisAsync(CancellationToken.None).AsTask());
 
     [When("^Foundry lui présente l'attestation de Claire$")]
     public async Task Redeems()
@@ -103,13 +112,18 @@ public sealed class MicrocksAsThePersonSteps : IDisposable
 
     public void Dispose() => listener.Close();
 
-    private async Task ReadAsync(Func<IMicrocksContractsGateway, IMicrocksContractsGateway> read)
+    private static IMicrocksContractsGateway ShownBy(IServiceProvider provider) => provider.GetRequiredService<IMicrocksContractsGateway>();
+
+    private async Task ReadAsync(Func<IServiceProvider, Task> read)
     {
+        var configuration = Settings();
         var services = new ServiceCollection().AddSingleton<IDeletedApis>(new NothingDeleted()).AddMicrocksReadAsThePerson((_, _) => Task.FromResult(person));
+        services.AddDesignModule(configuration);
+        services.AddCatalogueModule(configuration);
         await using var provider = services.BuildServiceProvider();
         try
         {
-            await read(DesignModule.ShownContractsOf(provider, Settings())).ImportedApisAsync(CancellationToken.None);
+            await read(provider);
         }
         catch (Exception refused)
         {
@@ -154,7 +168,7 @@ public sealed class MicrocksAsThePersonSteps : IDisposable
         }
 
         context.Response.StatusCode = isToken ? realmAnswers : microcksAnswers;
-        await context.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes(isToken ? """{"access_token":"jeton-du-realm","expires_in":300}""" : "[]"));
+        await context.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes(isToken ? tokenAnswer : "[]"));
         context.Response.Close();
     }
 

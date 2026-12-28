@@ -48,7 +48,10 @@ public sealed class MicrocksAsThePersonTest(SharedInfrastructure infrastructure)
         Assert.All(hers, token => Assert.Equal(
             (MicrocksRealm, "microcks-app", """{"microcks-app":{"roles":["user"]}}"""),
             (token.Issuer, Assert.Single(token.Audiences), token.GetPayloadValue<JsonElement>("resource_access").GetRawText())));
-        Assert.All(received.Except(hers), token => Assert.Equal(ServiceAccount, NameIn(token)));
+        // The owner of each API is told from all Microcks holds, read by the service account.
+        var others = received.Except(hers).ToList();
+        Assert.NotEmpty(others);
+        Assert.All(others, token => Assert.Equal(ServiceAccount, NameIn(token)));
     }
 
     [Fact]

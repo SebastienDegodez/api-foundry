@@ -25,7 +25,7 @@ public sealed class BrowserSessionTicketsTest
     {
         var (key, session) = await SignedInAsync();
 
-        await tickets.KeepMicrocksTokenAsync(session, "claire-token", Minute, Cancellation);
+        await tickets.KeepMicrocksTokenAsync(session, "claire-token", Minute);
 
         Assert.Equal("claire-token", await tickets.MicrocksTokenOfAsync((await tickets.RetrieveAsync(key))!.Properties, Cancellation));
         Assert.DoesNotContain("claire-token", await storage.GetStringAsync("microcks-token:" + key, Cancellation), StringComparison.Ordinal);
@@ -38,7 +38,7 @@ public sealed class BrowserSessionTicketsTest
     public async Task The_token_goes_with_the_session_whether_the_person_or_the_provider_ends_it(bool byThePerson)
     {
         var (key, session) = await SignedInAsync();
-        await tickets.KeepMicrocksTokenAsync(session, "claire-token", Minute, Cancellation);
+        await tickets.KeepMicrocksTokenAsync(session, "claire-token", Minute);
 
         await (byThePerson ? tickets.RemoveAsync(key) : tickets.EndProviderSessionAsync("provider-session-of-claire", Cancellation));
 
@@ -51,7 +51,7 @@ public sealed class BrowserSessionTicketsTest
         var (key, session) = await SignedInAsync();
         await tickets.RemoveAsync(key);
 
-        await tickets.KeepMicrocksTokenAsync(session, "claire-token", Minute, Cancellation);
+        await tickets.KeepMicrocksTokenAsync(session, "claire-token", Minute);
 
         Assert.Null(await tickets.MicrocksTokenOfAsync(session, Cancellation));
     }
@@ -61,7 +61,7 @@ public sealed class BrowserSessionTicketsTest
     {
         var (_, session) = await SignedInAsync();
 
-        await tickets.KeepMicrocksTokenAsync(session, "claire-token", TimeSpan.Zero, Cancellation);
+        await tickets.KeepMicrocksTokenAsync(session, "claire-token", TimeSpan.Zero);
 
         Assert.Null(await tickets.MicrocksTokenOfAsync(session, Cancellation));
     }

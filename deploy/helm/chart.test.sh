@@ -274,6 +274,8 @@ fi
 refuses "microcks.personToken.mode that is unknown" "microcks/personToken/mode" "${partners[@]}" "${session[@]}" "${token[@]}" --set microcks.personToken.mode=both
 refuses "separate realms without the issuer of Microcks" "microcks.personToken.audience" "${partners[@]}" "${session[@]}" "${token[@]}" --set microcks.personToken.mode=separate-realms
 refuses "microcks.personToken without the session of the web page" "oidc.browserSession.clientId" "${partners[@]}" "${token[@]}" --set microcks.personToken.mode=same-realm
+refuses "microcks.personToken with a sign-in at GitHub" "GitHub exchanges no token" "${partners[@]}" "${session[@]}" "${token[@]}" \
+  --set oidc.browserSession.provider=github --set 'oidc.browserSession.github.organizations={acme}' --set microcks.personToken.mode=same-realm
 refuses "microcks.personToken without the token endpoint of Microcks" "microcks.tokenUrl" "${partners[@]}" "${session[@]}" --set microcks.personToken.mode=same-realm
 
 # The languages the typed clients are offered in (FR-410)
