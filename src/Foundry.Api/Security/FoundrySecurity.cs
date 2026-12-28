@@ -133,10 +133,11 @@ internal static partial class FoundrySecurity
         services.AddSingleton<TokenUseRecorder>();
         services.AddSingleton<TokenCallIntake>();
         services.AddSingleton<RepeatableCalls>();
+        services.AddSingleton<WriteLimit>();
         services.AddHostedService(provider => provider.GetRequiredService<TokenUseRecorder>());
         services.AddSingleton<CallerTeamSpace>();
         services.AddCors(cors => cors.AddPolicy(HostOrigins, policy => policy
-            .WithOrigins(origins).AllowAnyMethod().AllowAnyHeader().WithExposedHeaders("Content-Disposition")));
+            .WithOrigins(origins).AllowAnyMethod().AllowAnyHeader().WithExposedHeaders("Content-Disposition", "ETag", "RateLimit", "RateLimit-Policy", "Retry-After")));
         return services;
     }
 
@@ -168,6 +169,7 @@ internal static partial class FoundrySecurity
         app.Use(IdentityReading.RefreshAsync);
         app.UseAuthorization();
         app.Use(PersonalTokenRoutes.RequireAsync);
+        app.Use(WriteLimit.PassAsync);
         app.Use(RepeatableCalls.PassAsync);
         if (app.Services.GetService<BrowserSessionSettings>() is not null || app.Services.GetService<GitHubSettings>() is not null)
         {

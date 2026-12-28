@@ -50,7 +50,7 @@ public sealed class TeamSkillsSteps
             .WithSkills(skillFiles)
             .Build();
         retrieveProposal = new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam);
-        listSkills = new ListTeamSkillsUseCase(skillFiles);
+        listSkills = new ListTeamSkillsUseCase(skillFiles, Contributor.OfTheTeam);
     }
 
     [Given(@"^l'instance active l'IA « ([^»]+) » avec le modèle « ([^»]+) » pour tous les espaces$")]

@@ -31,6 +31,23 @@ public sealed class WebPageTest
     }
 
     [Fact]
+    public async Task The_page_and_its_scripts_let_the_browser_run_no_foreign_script_and_guess_no_type()
+    {
+        using var host = new WebPageHost(BuiltPage());
+        using var browser = host.CreateClient();
+        var policy = await BrowserProtectionTest.PolicyOfTheJourneysAsync();
+
+        using var page = await browser.GetAsync("/", TestContext.Current.CancellationToken);
+        using var script = await browser.GetAsync("/assets/shell.js", TestContext.Current.CancellationToken);
+
+        Assert.All([page, script], answer =>
+        {
+            Assert.Equal([policy], answer.Headers.GetValues("Content-Security-Policy"));
+            Assert.Equal(["nosniff"], answer.Headers.GetValues("X-Content-Type-Options"));
+        });
+    }
+
+    [Fact]
     public void A_folder_that_holds_no_built_page_stops_the_start_naming_the_setting()
     {
         using var host = new WebPageHost(Directory.CreateTempSubdirectory("foundry-no-page-").FullName);

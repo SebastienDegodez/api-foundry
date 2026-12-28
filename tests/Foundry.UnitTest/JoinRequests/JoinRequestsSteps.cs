@@ -284,7 +284,7 @@ public sealed class JoinRequestsSteps : IDisposable
     public void Unknown() => Assert.IsType<SpaceUnknownException>(refusal);
 
     [Then(@"^sa demande est refusée car elle en a fait 10 en un jour$")]
-    public void TooMany() => Assert.IsType<TooManyJoinRequestsException>(refusal);
+    public void TooMany() => Assert.Equal(86_400, Assert.IsType<TooManyJoinRequestsException>(refusal).RetryAfterSeconds);
 
     [Then(@"^sa demande est refusée car elle doit se connecter à la page web$")]
     public void WebSignIn() => Assert.IsType<WebSignInRequiredException>(refusal);

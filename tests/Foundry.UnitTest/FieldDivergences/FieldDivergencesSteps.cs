@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
@@ -68,7 +69,7 @@ public sealed class FieldDivergencesSteps
             sources,
             new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())),
             new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic)),
-            new NoPathDecisions()));
+            new NoPathDecisions()), Contributor.OfTheTeam);
     }
 
     private FieldDivergenceListViewModel Listed => listed ?? throw new InvalidOperationException("the divergences were not opened");

@@ -121,6 +121,9 @@
     list-style: none;
     line-height: 1.5;
   }
+  .repositories li + li {
+    margin-top: 12px;
+  }
   /* The links of the panel as everywhere else: in the primary colour, the text and its underline alike. */
   .repositories a {
     color: var(--primary);

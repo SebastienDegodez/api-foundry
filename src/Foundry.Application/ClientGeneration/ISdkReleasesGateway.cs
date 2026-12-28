@@ -12,5 +12,5 @@ public interface ISdkReleasesGateway
     /// The changes from the contract the repository holds to this one, classified as the portal classifies them, each with whether
     /// its guide is among these; <see cref="SdkChanges.Unclassified"/> when either contract cannot be compared.
     /// </summary>
-    Task<SdkChanges> ChangesToAsync(SdkContract next, IReadOnlyList<SdkGuidedChangeViewModel> guides, CancellationToken cancellationToken);
+    Task<SdkChanges> ChangesToAsync(SdkProject project, SdkContract next, IReadOnlyList<SdkGuidedChangeViewModel> guides, CancellationToken cancellationToken);
 }

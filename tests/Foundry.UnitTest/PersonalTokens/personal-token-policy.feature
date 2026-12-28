@@ -101,6 +101,16 @@ Fonctionnalité: Limiter les jetons personnels de l'instance, ou les désactiver
       | Thomas | 2027-01-11 | non     | 30    | Lecture, Génération, Proposition |
       | Nadia  | 2027-01-01 | oui     | 30    | Lecture, Génération, Proposition |
 
+  Scénario: Une décision prise sur des limites changées depuis ne les écrase pas
+    Étant donné que Nadia a lu les limites
+    Et que Thomas fixe la durée maximale à 30 jours
+    Quand Nadia désactive les jetons personnels d'après ce qu'elle a lu
+    Alors c'est refusé : limites changées depuis
+    Et « Mes jetons » les dit activés
+    Quand Nadia relit les limites
+    Et Nadia désactive les jetons personnels d'après ce qu'elle a lu
+    Alors l'instance refuse les jetons, limités à 30 jours et à « Lecture, Génération, Proposition »
+
   Plan du scénario: Une limite que Foundry ne connaît pas ne change rien
     Quand Nadia tente de fixer <limite>
     Alors elle lit « <refus> »

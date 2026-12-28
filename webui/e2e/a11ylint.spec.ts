@@ -12,7 +12,9 @@ test('the RGAA check finds an image, a link, a field, a heading and a contrast t
       <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
       <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="">
       <a href="/somewhere"></a>
-      <p style="color: #777; background: #888">Faint text</p>`;
+      <p>Faint text</p>`;
+    // Set by script: the policy of the page refuses a style written in the markup.
+    Object.assign(zone.querySelector('p')!.style, { color: '#777', background: '#888' });
     const host = document.createElement('div');
     host.attachShadow({ mode: 'open' }).innerHTML = '<input id="nameless"><label>Named <input></label>';
     document.body.append(zone, host);

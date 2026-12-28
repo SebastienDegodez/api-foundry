@@ -11,6 +11,7 @@ using Foundry.Infrastructure.ApiExamples;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Plugin;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.PipelineGeneration;
 using Foundry.UnitTest.TeamSpace;
@@ -157,7 +158,7 @@ public sealed class RequestHeadersSteps : IDisposable
         var reads = new ExampleGenerationReads(
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), new OpenApiContractReader(),
             new YamlApiExamplesWriter(), new SeededDrawSource(), AlgorithmCatalog.Of(new RegisteredAlgorithmDeclarations().Declared()));
-        return await new GeneratePipelineExamplesUseCase(reads, DesignModule.ApiMetadataWriter(), metadata)
+        return await new GeneratePipelineExamplesUseCase(reads, DesignModule.ApiMetadataWriter(), metadata, Contributor.OfTheTeam)
             .GenerateAsync(
                 new GenerateExamplesQuery("proposal-headers", TeamSpace, new ContractDocument("payments.yaml", PaymentsContract.Yaml), []),
                 TestContext.Current.CancellationToken);

@@ -10,6 +10,6 @@ public sealed class ReadTokenPolicyUseCase(IKeptTokenPolicyGateway policies, IPe
         authorization.RequireAdministrator();
         _ = signedIn.Read() ?? throw new WebSignInRequiredException();
         var held = await policies.ReadAsync(cancellationToken);
-        return new(TokenPolicyViewModel.Of(held.InForce()), [.. held.Journal().Select(TokenPolicyDecisionViewModel.Of)]);
+        return new(TokenPolicyViewModel.Of(held.InForce()), [.. held.Journal().Select(TokenPolicyDecisionViewModel.Of)], held.Version());
     }
 }

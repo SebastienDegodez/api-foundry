@@ -41,7 +41,7 @@ jobs:
       actions: write # the CI started on it
       id-token: write # the identity of this run, for API Foundry
     env:
-      BRANCH: foundry/regenerate-sdk-dotnet
+      BRANCH: foundry/regenerate-sdk-{{Stack}}
       CONTRACT: contract/{{ContractFile}}
       GENERATED: {{Generated}}
       MANIFEST: .foundry/manifest.json

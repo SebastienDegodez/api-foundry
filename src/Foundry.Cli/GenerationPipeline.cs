@@ -51,7 +51,7 @@ internal sealed class GenerationPipeline
         var deliveries = ProposalModule.DeliverySourcesOf(settings, new MessagesPullRequestWording(), reviewPage);
         var generation = DesignModule.ExampleGenerationReadsOf(settings);
         var person = UserAuthorizationModule.ContributorOf(folder.TeamSpace);
-        generate = new GeneratePipelineExamplesUseCase(generation, DesignModule.ApiMetadataWriter(), apiFolder);
+        generate = new GeneratePipelineExamplesUseCase(generation, DesignModule.ApiMetadataWriter(), apiFolder, person);
         submit = new SubmitProposalUseCase(unitOfWork, person);
         coverage = new ReportOperationCoverageUseCase(proposals, person);
         notes = new ReportValueNotesUseCase(proposals, person);

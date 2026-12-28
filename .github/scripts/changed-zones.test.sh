@@ -22,6 +22,7 @@ expect "deploy dotnet" src/Foundry.Api/Program.cs
 expect "dotnet" tests/Foundry.UnitTest/Features/x.feature
 expect "dotnet" tests/Resources/api/served-operations.txt
 expect "dotnet webui" tests/Resources/reference/operation-context/refunds-create.fr.md
+expect "dotnet webui" tests/Resources/reference/web-page/content-security-policy.txt
 expect "dotnet" scripts/aot-check.sh
 expect "dotnet" scripts/mutation/merge.py
 expect "dotnet" stryker-config.api.json

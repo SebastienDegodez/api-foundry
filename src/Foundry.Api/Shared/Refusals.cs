@@ -43,6 +43,9 @@ namespace Foundry.Api.Shared;
 /// </summary>
 internal static class Refusals
 {
+    /// <summary>The seconds to wait for what Foundry cannot read or reach for now, unless the refusal knows better.</summary>
+    private const long Unavailable = 30;
+
     public static RefusalAnswer? Of(Exception exception, Language language)
     {
         if (exception is RetentionDaysInvalidException retention)
@@ -132,7 +135,14 @@ internal static class Refusals
             { RetryAfterSeconds = 30 };
         }
 
-        return Mapped(exception) is var (status, reason, parameters) ? Answer(status, reason, parameters, language) : null;
+        if (exception is TooManyJoinRequestsException joins)
+        {
+            return Answer(StatusCodes.Status429TooManyRequests, TooManyJoinRequestsException.Reason, [JoinRequests.MostInADay], language) with { RetryAfterSeconds = joins.RetryAfterSeconds };
+        }
+
+        return Mapped(exception) is var (status, reason, parameters)
+            ? Answer(status, reason, parameters, language) with { RetryAfterSeconds = status == StatusCodes.Status503ServiceUnavailable ? Unavailable : null }
+            : null;
     }
 
     /// <summary>What a repository given to Foundry holds in excess, or the rights it lacks there, each named.</summary>
@@ -181,7 +191,7 @@ internal static class Refusals
     }
 
     /// <summary>A language as a person names it: <c>csharp</c> is .NET.</summary>
-    private static string LanguageName(ClientLanguage language) => language == ClientLanguage.CSharp ? ".NET" : language.Value;
+    private static string LanguageName(ClientLanguage language) => language == ClientLanguage.CSharp ? ".NET" : char.ToUpperInvariant(language.Value[0]) + language.Value[1..];
 
     private static RefusalAnswer Answer(int status, string reason, object[] parameters, Language language) =>
         new(Refusal.Of(status, reason, MessageBundle.For(language).Text(reason, parameters), [.. parameters.Select(Text)]));
@@ -210,6 +220,7 @@ internal static class Refusals
         PersonalTokenNotAcceptedException => (403, PersonalTokenNotAcceptedException.Reason, []),
         TokenPermissionMissingException missing => (403, missing.Message, []),
         // The creations asked with an idempotency key.
+        SettingChangedException => (412, SettingChangedException.Reason, []),
         IdempotencyKeyReusedException => (422, IdempotencyKeyReusedException.Reason, []),
         FirstCallRunningException => (409, FirstCallRunningException.Reason, []),
         SecretShownOnceException => (409, SecretShownOnceException.Reason, []),
@@ -217,7 +228,6 @@ internal static class Refusals
         AddressNotVerifiedException => (403, AddressNotVerifiedException.Reason, []),
         AlreadyInTeamSpaceException refusal => (409, AlreadyInTeamSpaceException.Reason, [refusal.Space.Value]),
         JoinRequestAlreadyWaitingException => (409, JoinRequestAlreadyWaitingException.Reason, []),
-        TooManyJoinRequestsException => (429, TooManyJoinRequestsException.Reason, [JoinRequests.MostInADay]),
         JoinRequestNotWaitingException => (404, JoinRequestNotWaitingException.Reason, []),
         JoinRequestsUnreadableException => (503, JoinRequestsUnreadableException.Reason, []),
         // The organisations of Azure DevOps whose pipelines Foundry trusts (EP-007).
@@ -334,6 +344,7 @@ internal static class Refusals
             [refusal.Target.Api.Value, LanguageName(refusal.Target.Language), refusal.Repository.Value]),
         SdkRepositoryNotReachableException refusal => (422, refusal.Code, [refusal.Repository.Value]),
         SdkPipelineRefusedException refusal => (422, SdkPipelineRefusedException.Reason, [refusal.Repository.Value]),
+        SdkLanguageNotOnForgeException refusal => (422, SdkLanguageNotOnForgeException.Reason, [LanguageName(refusal.Language), refusal.Forge.DisplayName]),
         SdkRepositoryForgeNotServedException refusal => (422, SdkRepositoryForgeNotServedException.Reason, [refusal.Named]),
         SdkForgeTokenRefusedException refusal => (422, SdkForgeTokenRefusedException.Reason, [refusal.Forge.DisplayName]),
         SdkInitialisationOvertakenException refusal => (409, SdkInitialisationOvertakenException.Reason, [refusal.Repository.Value]),

@@ -8,6 +8,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using static Foundry.UnitTest.ContractAudits.ContractFixtures;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.NominalExamples;
 
 namespace Foundry.UnitTest.ContractAudits;
@@ -54,7 +55,7 @@ public sealed class AuditContractUseCaseTests
             new KeptAudits([new ContractAudited(audit, DateTimeOffset.UnixEpoch)], null),
             new OwnedApisOfDesign(new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new Bindings(Binding(Payments, "payments/*")))), new InMemoryContractReader())),
             new TeamDeclaredRepositories(new TeamSpaceContracts(new Setups(null))),
-            new TeamPrimarySources(new TeamSpacePrimarySources(new GitSource()))));
+            new TeamPrimarySources(new TeamSpacePrimarySources(new GitSource()))), Contributor.OfTheTeam);
 
         Assert.Equal(audit, (await retrieve.RetrieveAsync(Payments, "microcks:Payment API-2.1.yaml", TestContext.Current.CancellationToken)).Audit);
         await Assert.ThrowsAsync<ContractAuditNotFoundException>(async () => await retrieve.RetrieveAsync(Payments, "git:payment-api.yaml", TestContext.Current.CancellationToken));

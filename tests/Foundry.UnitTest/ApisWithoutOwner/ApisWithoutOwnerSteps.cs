@@ -264,7 +264,7 @@ public sealed class ApisWithoutOwnerSteps : IDisposable, IMicrocksContractsGatew
     private Task<CatalogueSearchViewModel> SearchAsync(string space, string text) => new SearchCatalogueUseCase(Kept(), operations, NoAgentCards.Instance, new AgentCardReader(), SignedInUser.MemberOf(space)).HandleAsync(new SearchCatalogueQuery(text), Token);
 
     private async Task ChangeAsync(string space, string api) =>
-        Assert.NotNull(await new RetrieveChangeableImportedContractUseCase(Owned(), this).RetrieveAsync(new TeamSpaceId(space), Identity(api), Token));
+        Assert.NotNull(await new RetrieveChangeableImportedContractUseCase(Owned(), this, Contributor.OfTheTeam).RetrieveAsync(new TeamSpaceId(space), Identity(api), Token));
 
     private ProposeImportedApiExamplesUseCase Proposing()
     {

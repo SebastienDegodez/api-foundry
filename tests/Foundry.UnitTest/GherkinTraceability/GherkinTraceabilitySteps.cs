@@ -53,7 +53,7 @@ public sealed class GherkinTraceabilitySteps
             new RecordingWriter(writtenFiles),
             new SeededDrawSource(),
             new AdmittingOwnedApis());
-        trace = new TraceScenariosUseCase(contractReader, scenarioLinks);
+        trace = new TraceScenariosUseCase(contractReader, scenarioLinks, Contributor.OfTheTeam);
         retrieveProposal = new RetrieveProposalUseCase(proposals, Contributor.OfTheTeam);
     }
 

@@ -9,6 +9,6 @@ public sealed class ReadOtherTeamValidationUseCase(IKeptOtherTeamValidationGatew
     {
         authorization.RequireAdministrator();
         var held = await validation.ReadAsync(cancellationToken);
-        return new(held.IsActive(), [.. held.Journal().Select(OtherTeamValidationDecisionViewModel.Of)]);
+        return new(held.IsActive(), [.. held.Journal().Select(OtherTeamValidationDecisionViewModel.Of)], held.Version());
     }
 }

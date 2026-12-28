@@ -15,7 +15,7 @@ public sealed record SdkInitialisation(SdkRepository Repository, SdkManifest Man
     public BranchName Branch => BranchOf(Repository.Target.Language);
 
     /// <summary>The project of the SDK of the API.</summary>
-    public SdkProject Project => SdkProject.Of(Repository.Target.Api);
+    public SdkProject Project => SdkProject.Of(Repository.Target);
 
     /// <summary>The branch every initialisation of an SDK in this language opens its pull request from.</summary>
     public static BranchName BranchOf(ClientLanguage language)

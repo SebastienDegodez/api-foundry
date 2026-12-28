@@ -148,6 +148,13 @@ def steps_of(feature):
     return steps
 
 
+def tags_of(text):
+    """The tags its classes of steps are scoped to, or none when one of them serves every scenario."""
+    classes = re.findall(r"^\[Binding\]\s*((?:^\[[^\n]*\]\s*)*)", text, re.MULTILINE)
+    tags = [re.findall(r'^\[Scope\(Tag = "([^"]+)"\)\]', attributes, re.MULTILINE) for attributes in classes]
+    return set().union(*tags) if all(tags) else set()
+
+
 class UnitTests:
     """The tests of the build, found from the files of Foundry.UnitTest."""
 
@@ -158,6 +165,7 @@ class UnitTests:
             self.classes.setdefault(test["Class"], set()).add(test["ID"])
         self.sources = {}
         self.features = {}
+        self.tags = {}
         for folder, folders, names in os.walk(under(root, UNIT)):
             folders[:] = [name for name in folders if name not in ("bin", "obj", "StrykerOutput")]
             for name in names:
@@ -165,7 +173,9 @@ class UnitTests:
                 if name.endswith(".cs"):
                     self.sources[path] = text_of(root, path)
                 elif name.endswith(FEATURE):
-                    self.features[path] = steps_of(text_of(root, path))
+                    text = text_of(root, path)
+                    self.features[path] = steps_of(text)
+                    self.tags[path] = set(re.findall(r"(?<!\S)@(\S+)", text))
 
     def held_by(self, text):
         namespace = re.search(r"^\s*namespace\s+([\w.]+)", text, re.MULTILINE)
@@ -177,9 +187,10 @@ class UnitTests:
         text = self.sources[path]
         if "Scope(" not in text and re.search(r"\[(?:Before|After|StepArgumentTransformation)", text):
             return set().union(*(ids for name, ids in self.classes.items() if name.endswith("Feature")))
-        bindings = bindings_of(text)
+        bindings, tags = bindings_of(text), tags_of(text)
         return self.scenarios_beside(path).union(*(self.of_scenarios(feature) for feature, steps in self.features.items()
-                                                   if any(each.search(step) for each in bindings for step in steps)))
+                                                   if (not tags or tags & self.tags[feature])
+                                                   and any(each.search(step) for each in bindings for step in steps)))
 
     def scenarios_beside(self, path):
         folder = NAMESPACE + path[len(UNIT):].rpartition("/")[0].replace("/", ".") + "."

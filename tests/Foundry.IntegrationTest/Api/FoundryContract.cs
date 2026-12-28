@@ -24,6 +24,10 @@ internal sealed class FoundryContract(Dictionary<object, object> document)
     internal IReadOnlyCollection<string>? AnswerOf(string method, string path, string status) =>
         Of(Operation(method, path)["responses"]).TryGetValue(status, out var answer) ? ContentOf(Referred(answer)) : null;
 
+    /// <summary>The headers declared for the status, none for a status not declared by its number.</summary>
+    internal IReadOnlyCollection<string> HeadersOf(string method, string path, string status) =>
+        Of(Operation(method, path)["responses"]).TryGetValue(status, out var answer) && Referred(answer).TryGetValue("headers", out var headers) ? [.. Of(headers).Keys.Cast<string>()] : [];
+
     /// <summary>The JSON the operation reads, then the JSON of each answer that succeeds; none for an operation without any.</summary>
     internal IEnumerable<ContractContent> JsonOf(string method, string path)
     {

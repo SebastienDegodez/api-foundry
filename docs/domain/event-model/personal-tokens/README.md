@@ -112,12 +112,13 @@ Trigger: `PATCH /api/admin/personal-token-policy`, from the Administration, « P
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `DecideTokenPolicy` | `RoleDecisionId`, what was typed: open, longest days, strongest permission, each left out when it does not change |
+| Trigger | Command | `DecideTokenPolicy` | `RoleDecisionId`, what was typed: open, longest days, strongest permission, each left out when it does not change; the versions of the policy it was decided on, when `If-Match` names them |
 | Reads | Ports | `IUserAuthorization.RequireAdministrator`, `IPersonSignedIn` | an administrator of the instance, signed in to the web page |
 | State change | Gateway | `ITokenPolicyJournalGateway.Record`, rule `TokenPolicies.Decide` | `TokenPolicyDecision`: the whole policy it leaves, the name of the administrator and when |
 | Outcome | Read Model | `TokenPolicyJournalViewModel` (`ReadTokenPolicy`) | the policy, and the decisions, the most recent first |
 | Refusal | Exception | `NotAnAdministrator`, `WebSignInRequired` (403) | anyone else, an agent included; an identity that does not come from the web page |
 | Refusal | Exception | `TokenDurationRefused`, `TokenPermissionUnreadable` (422) | the days are out of 1 to 90; the permission is none of the three |
+| Refusal | Exception | `SettingChanged` (412) | the policy changed since the versions named: nothing is decided |
 | Refusal | Exception | `PersonalTokensUnreadable` (503) | the decisions cannot be read: no token is accepted either |
 | Refusal | Exception | `TokenPolicyNotKept` (503) | the decision cannot be written: nothing changed, and the tokens still serve as before |
 
@@ -131,6 +132,9 @@ Trigger: `PATCH /api/admin/personal-token-policy`, from the Administration, « P
 - **Withdrawing a permission withdraws those that include it**: without Generation there is no Proposal.
 - **A decision carries only what changes**, applied to the policy as it stands: an administrator who shortens the tokens never opens
   again those another just closed. A decision that changes nothing is not recorded.
+- **A decision may say what it was decided on.** `GET` and `PATCH` give the version of the policy in `ETag`, the number of decisions that led
+  there (`SettingVersion`). A `PATCH` that names it in `If-Match` is refused once another decision was recorded, compared under the lock of
+  the journal; without `If-Match`, it is made as before.
 - **It counts at the next call, on every replica**: each call reads the policy, as it reads the token.
 - **Closed, the lists and the revocation go on.** « My tokens » says that the administrator closed them.
 - **A policy that cannot be read closes the tokens** (503): Foundry never falls back to the widest one.

@@ -34,6 +34,10 @@ internal abstract partial class SdkRepositoryRuns
 
     private protected readonly DirectoryInfo folder = Directory.CreateTempSubdirectory("foundry-sdk-regeneration-");
     private readonly List<string> held = [];
+
+    /// <summary>The project of the SDK, in its language.</summary>
+    public SdkProject Project { get; private protected init; } = SdkProject.Of(new SdkTarget(new ApiName("acme-payments"), ClientLanguage.CSharp));
+
     private int clones;
 
     private protected int Clones => clones;
@@ -135,11 +139,10 @@ internal abstract partial class SdkRepositoryRuns
     {
         var api = ApiIdentity.Of("acme-payments", "2.3.0");
         var contract = new SdkContract(api, new YamlMockServedContracts().PointedAt(await Contract230Async(), MockAddress.Of(Mocks, api)));
-        var project = SdkProject.Of(api.Name);
         var kiota = new PinnedKiota();
         var projects = new KiotaSdkProjects((plan, place, cancellation) => ClientGenerationModule.GenerateAsync(plan, Environment.GetEnvironmentVariable("PATH"), place, cancellation), kiota);
-        var files = (await projects.GeneratedAsync(project, contract, Token)).And(projects.CreatedOnce(project, contract, repository.Forge));
-        var target = new SdkRepository(new SdkTarget(api.Name, ClientLanguage.CSharp), repository);
+        var files = (await projects.GeneratedAsync(Project, contract, Token)).And(projects.CreatedOnce(Project, contract, repository.Forge));
+        var target = new SdkRepository(new SdkTarget(api.Name, Project.Language), repository);
         var proposed = new Proposed();
         await new ForgeSdkInitialisations(new Dictionary<Forge, ISdkRepositoryForge> { [repository.Forge] = proposed }, new FrenchPullRequests(), web)
             .OpenAsync(new SdkInitialisationId(Guid.NewGuid()), new SdkInitialisation(target, new SdkManifest(new SdkBuild(api, kiota.Generator().Version), files)), new TeamSpaceId("payments-team"), Token);

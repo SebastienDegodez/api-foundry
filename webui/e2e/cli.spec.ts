@@ -74,6 +74,9 @@ const giveCatalogueOfKarim = (page: Page) => page.route('**/api/portal/catalogue
 test.describe('the page of the command line', () => {
   test.use({ permissions: ['clipboard-read', 'clipboard-write'], deviceScaleFactor: 2 });
 
+  // The page may ask for the catalogue again as a test ends: its answer is then gone, which is no failure of the page.
+  test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
   for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const) {
     test(`S4_Karim copie la commande de refunds.create depuis la page « La CLI de vos API » (${name})`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });

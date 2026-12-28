@@ -41,7 +41,7 @@ public sealed class TeamSpaceSteps
     public TeamSpaceSteps()
     {
         settings = new TeamSpaceSettings(teamFolder, new NoTeamAiChoices());
-        listDictionaries = new ListDictionariesUseCase(teamFolder);
+        listDictionaries = new ListDictionariesUseCase(teamFolder, Contributor.OfTheTeam);
         generateExamples = ContractExampleProposals.Of(
             new TeamGenerationSettings(settings),
             contractReader,

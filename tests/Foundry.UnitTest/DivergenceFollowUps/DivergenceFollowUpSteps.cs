@@ -118,9 +118,9 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         var divergences = new TrafficDesignSourceReader(teamContracts, contractReader, sources, mappings, observedExchanges, doubles);
         decide = new DecideDivergenceUseCase(divergences, new DivergenceDecisionSources(doubles, user), journal, doubles, bound);
-        followUps = new ListDivergenceFollowUpsUseCase(divergences, doubles, journal, bound);
-        readFollowUp = new ReadDivergenceFollowUpUseCase(divergences, doubles, journal, bound);
-        proposeTest = new ProposeMicrocksTestUseCase(divergences, doubles);
+        followUps = new ListDivergenceFollowUpsUseCase(divergences, doubles, journal, bound, Contributor.OfTheTeam);
+        readFollowUp = new ReadDivergenceFollowUpUseCase(divergences, doubles, journal, bound, Contributor.OfTheTeam);
+        proposeTest = new ProposeMicrocksTestUseCase(divergences, doubles, Contributor.OfTheTeam);
         var coverage = new ContractCoverageSourceReader(
             divergences,
             new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), new NoTeamAiChoices()))),

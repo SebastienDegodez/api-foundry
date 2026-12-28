@@ -11,41 +11,9 @@ internal static class UseCaseKnownGaps
     [
     ];
 
-    /// <summary>
-    /// The use cases that read for a team space and do not check the user's right to it yet (src/AGENTS.md section 11): only
-    /// the API checks it, when it chooses the team space of the request. None changes anything. Each leaves the list when it is next changed.
-    /// </summary>
+    /// <summary>The use cases that act for a team space and do not check the user's right to it (src/AGENTS.md section 11), those of <see cref="ActingForNoUser"/> apart: none.</summary>
     public static readonly string[] NotCheckingTheUser =
     [
-        "Foundry.Application.Catalogue.ReadConsumerNoticesUseCase",
-        "Foundry.Application.ContractAudits.ListAuditRulesUseCase",
-        "Foundry.Application.ContractAudits.ListContractAuditsUseCase",
-        "Foundry.Application.ContractAudits.ListContractSourcesUseCase",
-        "Foundry.Application.ContractAudits.RetrieveContractAuditUseCase",
-        "Foundry.Application.Design.BindTrafficFlowsUseCase",
-        "Foundry.Application.Design.CheckScenarioFileUseCase",
-        "Foundry.Application.Design.GeneratePipelineExamplesUseCase",
-        "Foundry.Application.Design.ListAlgorithmsUseCase",
-        "Foundry.Application.Design.ListDictionaryProposalsUseCase",
-        "Foundry.Application.Design.ListDivergenceFollowUpsUseCase",
-        "Foundry.Application.Design.ListFieldDivergencesUseCase",
-        "Foundry.Application.Design.ListTrafficCandidatesUseCase",
-        "Foundry.Application.Design.MeasureContractCoverageUseCase",
-        "Foundry.Application.Design.ProposeMicrocksTestUseCase",
-        "Foundry.Application.Design.ReadArazzoExamplesUseCase",
-        "Foundry.Application.Design.ReadDivergenceFollowUpUseCase",
-        "Foundry.Application.Design.ReadTrafficCountsUseCase",
-        "Foundry.Application.Design.ReportTransitionCoverageUseCase",
-        "Foundry.Application.Design.RetrieveChangeableImportedContractUseCase",
-        "Foundry.Application.Design.RetrieveRepositoryContractUseCase",
-        "Foundry.Application.Design.TraceScenariosUseCase",
-        "Foundry.Application.TeamSpace.FindRepositoryContractsUseCase",
-        "Foundry.Application.TeamSpace.ListDictionariesUseCase",
-        "Foundry.Application.TeamSpace.ListTeamSkillsUseCase",
-        "Foundry.Application.TeamSpace.RetrieveTeamFolderUseCase",
-        "Foundry.Application.TeamSpace.RetrieveTeamMemoryUseCase",
-        "Foundry.Application.TeamSpace.RetrieveTeamSettingsUseCase",
-        "Foundry.Application.Traffic.ListObservedExchangesUseCase",
     ];
 
     /// <summary>

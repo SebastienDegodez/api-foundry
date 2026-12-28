@@ -120,16 +120,14 @@ public sealed class ArazzoExamplesSteps
         var workflowContracts = new PreparedWorkflowContracts(orderApi.Contract);
         var draws = new SeededDrawSource();
         var document = new ArazzoDocument(arazzo.File, "arazzo: 1.1.0");
-        var generation = new GenerateArazzoExamplesUseCase(
-            new ArazzoExampleSourceReader(
-                new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
-                settings,
-                arazzo,
-                workflowContracts,
-                contractReader),
-            new WrittenExamples(this),
-            draws, Contributor.OfTheTeam);
-        var reading = new ReadArazzoExamplesUseCase(settings, arazzo, workflowContracts, contractReader, draws);
+        var reads = new ArazzoExampleSourceReader(
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
+            settings,
+            arazzo,
+            workflowContracts,
+            contractReader);
+        var generation = new GenerateArazzoExamplesUseCase(reads, new WrittenExamples(this), draws, Contributor.OfTheTeam);
+        var reading = new ReadArazzoExamplesUseCase(reads, draws, Contributor.OfTheTeam);
         try
         {
             await generation.GenerateAsync(new GenerateArazzoExamplesQuery(Proposal, PaymentsTeam, Contract, document), TestContext.Current.CancellationToken).SubmittedIfDrafted(proposals, TestContext.Current.CancellationToken);

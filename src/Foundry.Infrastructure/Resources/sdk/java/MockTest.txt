@@ -1,0 +1,70 @@
+package {{Project}};
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import {{Namespace}}.{{ClassName}};
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import com.microsoft.kiota.RequestAdapter;
+import com.microsoft.kiota.authentication.AnonymousAuthenticationProvider;
+import com.microsoft.kiota.bundle.DefaultRequestAdapter;
+import com.microsoft.kiota.http.KiotaClientFactory;
+import com.microsoft.kiota.serialization.KiotaJsonSerialization;
+import com.microsoft.kiota.serialization.Parsable;
+import com.microsoft.kiota.serialization.ParsableFactory;
+import io.github.microcks.testcontainers.MicrocksContainer;
+import java.io.File;
+import java.io.IOException;
+import java.net.URI;
+import okhttp3.Response;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.testcontainers.utility.DockerImageName;
+
+// The client of {{Api|javaLine}} {{Version|javaLine}} against its mock: a Microcks started for these tests with the
+// contract of this repository, never another one. Created once by API Foundry: add your own tests beside it.
+class MockTest {
+    private static final MicrocksContainer MICROCKS =
+        new MicrocksContainer(DockerImageName.parse("{{MicrocksImage}}").asCompatibleSubstituteFor("quay.io/microcks/microcks-uber"));
+
+    /** The address of the mock of the API in the Microcks of these tests. */
+    private static String mockAddress;
+
+    /** The status of the last answer of the mock. */
+    private int lastStatus;
+
+    @BeforeAll
+    static void start() throws Exception {
+        MICROCKS.start();
+        MICROCKS.importAsMainArtifact(new File("{{Contract}}"));
+        mockAddress = MICROCKS.getHttpEndpoint() + new URI(null, null, "/rest/{{Api|java}}/{{Version|java}}", null).toASCIIString();
+    }
+
+    @AfterAll
+    static void stop() {
+        MICROCKS.stop();
+    }
+
+{{Test}}
+    /** The request adapter of the client, aimed at the mock, the status of each answer recorded. */
+    private RequestAdapter adapter() {
+        RequestAdapter aimed = new DefaultRequestAdapter(new AnonymousAuthenticationProvider(), null, null,
+            KiotaClientFactory.create().addInterceptor(chain -> {
+                Response response = chain.proceed(chain.request());
+                lastStatus = response.code();
+                return response;
+            }).build());
+        aimed.setBaseUrl(mockAddress);
+        return aimed;
+    }
+
+    /** The answer is the example, each written by the model: it spells a date its own way, and leaves out what is null or only read. */
+    private static <T extends Parsable> void assertAnswers(String example, ParsableFactory<T> model, T answer) throws IOException {
+        assertEquals(written(KiotaJsonSerialization.deserialize(example, model)), written(answer));
+    }
+
+    private static JsonElement written(Parsable value) throws IOException {
+        return JsonParser.parseString(KiotaJsonSerialization.serializeAsString(value));
+    }
+}

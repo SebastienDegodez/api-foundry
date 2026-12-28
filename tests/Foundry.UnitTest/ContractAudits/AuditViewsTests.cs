@@ -9,6 +9,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.ContractAudits;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.NominalExamples;
 
 namespace Foundry.UnitTest.ContractAudits;
@@ -38,7 +39,7 @@ public sealed class AuditViewsTests
     [Fact]
     public async Task ARuleHasNoCategoryUnlessItIsASecurityRuleOfAnOwaspCategory()
     {
-        var rules = new ListAuditRulesUseCase(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)));
+        var rules = new ListAuditRulesUseCase(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)), Contributor.OfTheTeam);
         Assert.Equal([string.Empty], (await rules.ListAsync(Payments, TestContext.Current.CancellationToken)).Rules.Select(row => row.Category).Distinct());
 
         sources.EnableSet(Payments, "security", 1);

@@ -104,7 +104,7 @@ Rules to maintain:
 - `Published` depends only on the domain and itself, and contains no `*UseCase` and no domain entity; a published event implements `IDomainEvent` of `Foundry.SharedKernel.Events` (that interface alone: never the publisher), the one kernel besides the domain's it may reference;
 - a command handler (any public method of a use case taking one `*Command`) returns nothing (`void` or `Task`), and its command carries an identifier (`Guid` or a `*Id`; in the TeamSpace context `TeamSpaceId` is that identifier, §6). The architecture test counts `TeamSpaceId` only for a command whose namespace is `Foundry.Application.TeamSpace` or below; in every other context the team space alone does not count;
 - only use cases, handlers and `Published` hold a port;
-- a use case that acts for a team space (a public method takes a `TeamSpaceId`, or a command or query carrying one or several) takes `IUserAuthorization` (§11). Known gaps: the use cases written before the rule, each leaving the list when it is next changed;
+- a use case that acts for a team space (a public method takes a `TeamSpaceId`, or a command or query carrying one or several) takes `IUserAuthorization` (§11). No known gap;
 - a constructor of `Domain`, `Application` and `Infrastructure` takes at most six parameters (public and internal constructors of hand-written classes); services only: records and dependency-free data types are not counted.
 
 ATDD approach: write the use case's acceptance test first, then the code that makes it pass.
@@ -133,11 +133,17 @@ After: each use case orchestrates with ports; the decision lives in the domain a
 public sealed class DeliveryGate { public DeliveryVerdict Decide(Proposal proposal) { /* business rule */ } }
 
 // Application: orchestration only
-public sealed class CheckDeliveryUseCase(IProposalRepository proposals, DeliveryGate gate)
-{ public DeliveryVerdict Handle(CheckDeliveryQuery q) => gate.Decide(proposals.Find(q.ProposalId, q.TeamSpaceId) ?? throw new ProposalNotFoundException(q.ProposalId)); }
+public sealed class CheckDeliveryUseCase(IProposalRepository proposals, DeliveryGate gate, IUserAuthorization user)
+{
+    public DeliveryVerdict Handle(CheckDeliveryQuery q)
+    {
+        user.RequireTeamMember(q.TeamSpaceId);   // first, before anything is read (section 11)
+        return gate.Decide(proposals.Find(q.ProposalId, q.TeamSpaceId) ?? throw new ProposalNotFoundException(q.ProposalId));
+    }
+}
 
-public sealed class GeneratePipelineExamplesUseCase(IExampleGenerationReads reads)
-{ /* reads through its port, decides through the domain: never a *UseCase */ }
+public sealed class GeneratePipelineExamplesUseCase(IExampleGenerationReads reads, IUserAuthorization user)
+{ /* checks the right, reads through its port, decides through the domain: never a *UseCase */ }
 ```
 
 The orchestration plumbing duplicated between use cases is thin; that cost is acceptable compared with coupling use cases together. If it becomes heavy, the orchestrator belongs in the entry adapter (Cli, Api): `Foundry.Cli.GenerationPipeline` sequences `GeneratePipelineExamplesUseCase`, `SubmitProposalUseCase`, `CheckDeliveryUseCase` and the others, each of which reads its own ports.
@@ -184,4 +190,4 @@ Checking the user's right is part of the use case (Martin). The entry point may 
 - **The API reuses the same port.** A route filter (`MapAdministration`) or the choice of the working team space (`CallerTeamSpace`) asks `IUserAuthorization`; it never rewrites the rule. No filter refuses a change to a reader: the use case does. The refusal reaches the client as ProblemDetails (403).
 - **A personal token never gives more than its person, in one space.** `ClaimsUserAuthorization` bounds every answer of the port by the token, so a use case has nothing to add for it. A route is closed to tokens until `PersonalTokenRoutes` names it with its permission. A use case that opens a pull request or decides on a proposal asks `RequireTokenPermission(TokenAbility.Proposal)`; `RequireChange` asks Generation by itself.
 - **A hosted worker** acts for the instance, not for a user: its command carries a `PassId` and no team space, so its use case needs no right. Outside a request the port sees an anonymous user and refuses; a worker that one day acts for a team space runs with the rights declared for its task, never with every right.
-- **Pace.** Every use case that changes something follows the rule, without known gap: only `UseCaseKnownGaps.ActingForNoUser` names those that run for no user. A query written before the rule is moved when it is next changed (known gaps, §8). The architecture rule names a command handler without the port, unless its command carries a `PassId`; it sees the port in the constructor, not its call, nor a query that saves through a repository of the domain: the acceptance scenarios refuse the user at the use case, without the route filter.
+- **No exception.** Every use case of a team space follows the rule, without known gap: only `UseCaseKnownGaps.ActingForNoUser` names those that run for no user. The architecture rule names a command handler without the port, unless its command carries a `PassId`; it sees the port in the constructor, not its call, nor a query that saves through a repository of the domain: the acceptance scenarios refuse the user at the use case, without the route filter.

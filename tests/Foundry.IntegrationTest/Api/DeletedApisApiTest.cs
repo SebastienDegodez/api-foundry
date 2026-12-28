@@ -203,7 +203,7 @@ public sealed partial class DeletedApisApiTest : IDisposable
             request.Headers.Add(TestIdentity.SubjectHeader, "ines");
             request.Headers.Add(TestIdentity.EmailHeader, "ines@acme.example");
             using var answer = await client.SendAsync(request, TestContext.Current.CancellationToken);
-            var headers = answer.Headers.Concat(answer.Content.Headers).Where(header => header.Key is not ("Date" or "Content-Length"))
+            var headers = answer.Headers.Concat(answer.Content.Headers).Where(header => header.Key is not ("Date" or "Content-Length" or "RateLimit"))
                 .Select(header => $"{header.Key}: {string.Join(',', header.Value)}").Order(StringComparer.Ordinal);
             var body = await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
             answers.Add($"{route}\n{answer.StatusCode}\n{string.Join('\n', headers)}\n{Instant().Replace(body.Replace(api, "{0}", StringComparison.Ordinal), "now")}");

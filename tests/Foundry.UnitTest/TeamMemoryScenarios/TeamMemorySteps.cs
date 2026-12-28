@@ -59,7 +59,7 @@ public sealed class TeamMemorySteps
                 ? new AllowedRepositories([new RepositoryName(Forge.GitHub, repository)])
                 : AllowedRepositories.None()));
         remember = new RememberProposalCorrectionHandler(journal);
-        retrieveMemory = new RetrieveTeamMemoryUseCase(journal, folder);
+        retrieveMemory = new RetrieveTeamMemoryUseCase(journal, folder, Contributor.OfTheTeam);
         discard = new DiscardLearnedValueUseCase(journal, folder, Contributor.OfTheTeam);
         ITeamFolderRevisionSources revise = new TeamFolderRevisionSources(new TeamSpaceFolderTexts(folder), new TeamSpaceMemory(folder, journal));
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording(), Contributor.OfTheTeam);

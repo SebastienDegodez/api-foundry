@@ -10,7 +10,7 @@ namespace Foundry.Api.Catalogue;
 /// The APIs deleted from the catalogue of Foundry (A2.9, principle 7), for an administrator of the instance alone, as the use cases decide
 /// (<c>NotAnAdministrator</c>, 403, whatever is asked). <c>GET /api/admin/deleted-apis</c>: the APIs that may be deleted, those deleted and
 /// the journal, the most recent first. <c>POST</c> of the same path, body <c>{ "api": "api-legacy", "confirmed": ["lumen-bank"] }</c>,
-/// deletes one; <c>DELETE</c>, with <c>api</c> in the query and <c>{ "confirmed": ["lumen-bank"] }</c> in the body, restores it. Either is
+/// deletes one; <c>DELETE</c>, with <c>api</c> and each <c>confirmed=lumen-bank</c> in the query, restores it. Either is
 /// refused (409) with the names of the partner companies that lose the API, or see it again, until <c>confirmed</c> gives the slug of each.
 /// Both answer the list as it now is.
 /// </summary>
@@ -25,9 +25,9 @@ internal static class ApiDeletionEndpoints
             await delete.HandleAsync(new DeleteApiCommand(NewId(), body?.Api, ToldIn(body?.Confirmed), CallerName.Of(context).Name), lifetime.ApplicationStopping);
             return await list.HandleAsync(new ListDeletedApisQuery(), context.RequestAborted);
         });
-        deleted.MapDelete("", async (string? api, [FromBody] ConfirmedBody? body, HttpContext context, RestoreApiUseCase restore, ListDeletedApisUseCase list, IHostApplicationLifetime lifetime) =>
+        deleted.MapDelete("", async (string? api, string[]? confirmed, [FromBody] ConfirmedBody? body, HttpContext context, RestoreApiUseCase restore, ListDeletedApisUseCase list, IHostApplicationLifetime lifetime) =>
         {
-            await restore.HandleAsync(new RestoreApiCommand(NewId(), api, ToldIn(body?.Confirmed), CallerName.Of(context).Name), lifetime.ApplicationStopping);
+            await restore.HandleAsync(new RestoreApiCommand(NewId(), api, ToldIn(ConfirmedBody.Of(confirmed, body)), CallerName.Of(context).Name), lifetime.ApplicationStopping);
             return await list.HandleAsync(new ListDeletedApisQuery(), context.RequestAborted);
         });
         return api;
