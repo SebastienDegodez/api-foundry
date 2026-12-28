@@ -6582,7 +6582,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiGuides"
         "403":
-          description: "ApiWithoutOwner"
+          description: "ApiWithoutOwner, NotAnInternalUser"
           content:
             application/problem+json:
               schema:
@@ -6591,7 +6591,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiWithoutOwner"]
+                        enum: ["ApiWithoutOwner", "NotAnInternalUser"]
         "404":
           description: "ApiNotInCatalogue"
           content:
@@ -6631,7 +6631,7 @@ paths:
               schema:
                 type: "string"
         "403":
-          description: "ApiWithoutOwner"
+          description: "ApiWithoutOwner, NotAnInternalUser"
           content:
             application/problem+json:
               schema:
@@ -6640,7 +6640,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiWithoutOwner"]
+                        enum: ["ApiWithoutOwner", "NotAnInternalUser"]
         "404":
           description: "ApiGuideNotFound, ApiNotInCatalogue"
           content:
@@ -6656,7 +6656,7 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
-  /api/portal/apis/{name}/guides/{guide}:
+  /api/portal/apis/{name}/guides/{guide}/text:
     get:
       operationId: "CatalogueResource_guide"
       description: "One guide of an API, named by its file or, whatever its case, by its title: its Markdown as the team wrote it, never verified, that whoever shows it must not trust. The refusals of the list, and 404 ApiGuideNotFound."
@@ -6679,7 +6679,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiGuide"
         "403":
-          description: "ApiWithoutOwner"
+          description: "ApiWithoutOwner, NotAnInternalUser"
           content:
             application/problem+json:
               schema:
@@ -6688,7 +6688,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiWithoutOwner"]
+                        enum: ["ApiWithoutOwner", "NotAnInternalUser"]
         "404":
           description: "ApiGuideNotFound, ApiNotInCatalogue"
           content:

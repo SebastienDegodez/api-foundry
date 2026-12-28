@@ -37,6 +37,13 @@ public sealed class AgentGuidesSteps
         return catalogue.WriteAsync(InternalCatalogue.Of([new CatalogueEntry(new ServedApi(Payments, ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null)))], Pass), Stop);
     }
 
+    [Given(@"^acme-payments a aussi les guides :$")]
+    public void MoreGuides(Table table) =>
+        guides.Kept = [.. guides.Kept.Concat(table.Rows.Select(row => Guide(row["fichier"], "# " + row["titre"], null))).OrderBy(guide => guide.File.Name, StringComparer.Ordinal)];
+
+    [Given(@"^un guide dont le titre fait (\d+) caractères$")]
+    public void ALongTitle(int length) => guides.Kept = [Guide("long.md", "# " + new string('t', length), null)];
+
     [Given("^acme-payments n'a plus de guide$")]
     public void NoGuide() => guides.Kept = [];
 
@@ -62,6 +69,15 @@ public sealed class AgentGuidesSteps
 
     [When("^l'agent de Karim lit le Markdown d'acme-payments$")]
     public Task ReadsTheApi() => TryAsync(ApiMarkdownAsync);
+
+    [Then(@"^il en lit un titre de (\d+) caractères, qui lui ouvre ce guide$")]
+    public async Task ACutTitle(int length)
+    {
+        var title = new string('t', length);
+        Assert.Contains("```text\n" + title + "\nlong.md\n", answer, StringComparison.Ordinal);
+        await Reads(title);
+        TheGuide("long.md");
+    }
 
     [Then("^il reçoit exactement :$")]
     public void HeReceives(string expected) => Assert.Equal(expected.ReplaceLineEndings("\n") + "\n", answer);

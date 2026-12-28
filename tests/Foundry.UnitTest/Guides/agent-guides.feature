@@ -119,6 +119,32 @@ Feature: L'agent de Karim trouve et lit les guides d'une API, comme Karim les li
       | 02-remboursement-partiel.md |
 
   @AC-02 @edge
+  Scenario Outline: S9_Un fichier ne désigne qu'un guide, un titre partagé le premier
+    Given acme-payments a aussi les guides :
+      | fichier                 | titre                       |
+      | 00-piege.md             | 02-remboursement-partiel.md |
+      | 98-doublon.md           | Doublon                     |
+      | 99-doublon.md           | Doublon                     |
+    When l'agent de Karim lit le guide « <demandé> »
+    Then il reçoit le guide « <reçu> »
+
+    Examples:
+      | demandé                     | reçu                        |
+      | 02-remboursement-partiel.md | 02-remboursement-partiel.md |
+      | Doublon                     | 98-doublon.md               |
+
+  @AC-01 @edge
+  Scenario Outline: S10_Un titre sans fin est coupé dans la liste, et le guide se demande par ce titre
+    Given un guide dont le titre fait <écrits> caractères
+    When l'agent de Karim demande les guides d'acme-payments
+    Then il en lit un titre de <lus> caractères, qui lui ouvre ce guide
+
+    Examples:
+      | écrits | lus |
+      | 200    | 200 |
+      | 201    | 200 |
+
+  @AC-02 @edge
   Scenario Outline: S6_Un guide très long est coupé, et l'agent le sait
     Given un guide de <écrits> caractères
     When l'agent de Karim lit ce guide

@@ -6,6 +6,9 @@ namespace Foundry.Domain.Catalogue;
 /// </summary>
 public sealed record ApiGuide(GuideFile File, GuideText Text)
 {
-    /// <summary>Its first heading, else the name of its file.</summary>
-    public string Title => Text.Title() ?? File.BareName();
+    /// <summary>The most characters of a title: a longer heading is a line of the text, that a list never repeats whole.</summary>
+    public const int LongestTitle = 200;
+
+    /// <summary>Its first heading, else the name of its file, cut after <see cref="LongestTitle"/> characters.</summary>
+    public string Title => (Text.Title() ?? File.BareName()).CutAfter(LongestTitle);
 }

@@ -95,7 +95,7 @@ Observed: the agent of Karim, of checkout-team, calls `get_changes` with acme-pa
 
 ## Write the context of an API
 
-Context: Catalogue. Trigger: a signed-in person or their agent reads `GET /api/portal/apis/{name}/context.md`, the address the index gives; no team space is asked. The entry point reads the page of the API (`ReadApiOperation`, no operation) the catalogue (`ReadCatalogue`, every API) and the guides of its owner team (`ReadApiGuides`), then hands them to `WriteApiContext`: no use case calls another, and the Markdown never reads anything the fiche did not.
+Context: Catalogue. Trigger: a signed-in person or their agent reads `GET /api/portal/apis/{name}/context.md`, the address the index gives; no team space is asked. The entry point reads the page of the API (`ReadApiOperation`, no operation), the catalogue (`ReadCatalogue`, every API) and the guides of its owner team (`ReadApiGuides`), then hands them to `WriteApiContext`: no use case calls another, and the Markdown never reads anything the fiche did not.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -104,13 +104,13 @@ Context: Catalogue. Trigger: a signed-in person or their agent reads `GET /api/p
 | Reads | Query | `ReadApiGuides` (unchanged) | `Api: ApiName`; not asked for an API without owner |
 | Trigger | Query | `WriteApiContext` (new) | `Catalogue: CatalogueViewModel`, `Page: ApiOperationViewModel`, `Guides: the list of ReadApiGuides`, `Language: Language` (from `Accept-Language`) |
 | Reads | Port | `IOperationContextWording` (unchanged) | the labels of the card (`ui.catalogue.*`), of the page (`ui.operations.*`) and of the Markdown alone (`api.context.*`, `operation.context.*`) |
-| Outcome | Read Model | Markdown (`text/markdown; charset=utf-8`) | the title and preamble; « API »: the name and the card line in a block, « Protocole : REST », « vérifié le 2026-12-09 10:20 UTC » (« · ancienne » once stale), the operations observed; « Faits datés »: the divergences as the card says them then their date (« 0 écart contrat / trafic · vérifié il y a 40 min · le 2026-12-09 10:20 UTC »), the examples (« 61 exemples relus et livrés au 2026-12-08 »), the summary of the audit (« audit : 0 erreur, 2 avertissements · audité le 2026-12-09 à 10:20 UTC »), the import or the review of the proposed contract; the address of the mock; the link to its contract in force as a file, when it can be downloaded; each operation in a block, then the link to its Markdown |
+| Outcome | Read Model | Markdown (`text/markdown; charset=utf-8`) | the title and preamble; « API »: the name and the card line in a block, « Protocole : REST », « vérifié le 2026-12-09 10:20 UTC » (« · ancienne » once stale), the operations observed; « Faits datés »: the divergences as the card says them then their date (« 0 écart contrat / trafic · vérifié il y a 40 min · le 2026-12-09 10:20 UTC »), the examples (« 61 exemples relus et livrés au 2026-12-08 »), the summary of the audit (« audit : 0 erreur, 2 avertissements · audité le 2026-12-09 à 10:20 UTC »), the import or the review of the proposed contract; the address of the mock; the link to its contract in force as a file, when it can be downloaded; each operation in a block, then the link to its Markdown; each guide of its owner team, then the link to its text |
 
 Rules:
 
 - **One source.** The Markdown writes the card and the page the fiche reads, at the same instant; the card of an API of another name is never used.
 - **The words of the card.** The same labels and the same choices as the card: audit and divergences for a REST API only, verified examples before reviewed ones, messages for an Events API; only the hours differ, written in UTC, and the divergences carry their date besides their age.
-- **A text of the contract stays in its block.** Names, keys and groups of the operations are in fenced blocks; the address of the Markdown of an operation escapes its name whole, so that no text of the contract can end the link.
+- **A text of the contract stays in its block.** Names, keys and groups of the operations are in fenced blocks; the address of the Markdown of an operation escapes its name whole, so that no text of the contract can end the link. The titles of the guides are in blocks of their own, [announced as texts of the team](../api-guides/README.md#give-the-guides-to-an-agent).
 - **Nothing else.** Never the detail of the audit, a dictionary, a memory note, a rule or a skill of a team, nor a value of the traffic: the internal view holds none.
 
 Observed: `GET /api/portal/apis/acme-payments/context.md` in French gives « payments-team · version 2.3.0 » in a block « Texte du contrat », the dated facts of the card of acme-payments, and one link per operation, `/api/portal/apis/acme-payments/operations/refunds.create/context.md` among them.

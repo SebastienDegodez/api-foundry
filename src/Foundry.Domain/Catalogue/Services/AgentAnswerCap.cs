@@ -12,16 +12,8 @@ public static class AgentAnswerCap
     /// <summary>The most characters of an answer that gives a part in full.</summary>
     public const int Most = 40_000;
 
-    /// <summary>The first <see cref="Most"/> characters of a text, one fewer rather than half of a character written in two; the whole of a shorter one.</summary>
-    public static string StartOf(string text)
-    {
-        if (text.Length <= Most)
-        {
-            return text;
-        }
-
-        return text[..(char.IsHighSurrogate(text[Most - 1]) ? Most - 1 : Most)];
-    }
+    /// <summary>The first <see cref="Most"/> characters of a text; the whole of a shorter one.</summary>
+    public static string StartOf(string text) => text.CutAfter(Most);
 
     /// <summary>
     /// How many of the first parts are given in full, of which <paramref name="parts"/> are the lengths as written,

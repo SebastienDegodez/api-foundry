@@ -39,7 +39,7 @@ public sealed class ApiGuidesApiTest : IDisposable
         await replica.Services.GetRequiredService<KeepApiGuidesUseCase>().HandleAsync(new KeepApiGuidesCommand(PassId.New()), Token);
 
         var (listed, guides) = await replica.SendAsync(HttpMethod.Get, Route, "paiements");
-        var (opened, guide) = await replica.SendAsync(HttpMethod.Get, Route + "/01-premi%C3%A8re.md", "paiements");
+        var (opened, guide) = await replica.SendAsync(HttpMethod.Get, Route + "/01-premi%C3%A8re.md/text", "paiements");
 
         const string Outline = "\"name\":\"01-première.md\",\"title\":\"Première facture\",\"changedAt\":\"2026-12-20T09:00:00+00:00\"";
         var owner = guides.GetProperty("owner").GetRawText();
@@ -56,7 +56,7 @@ public sealed class ApiGuidesApiTest : IDisposable
 
         var (unknown, noApi) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-inconnue/guides", "checkout");
         var (unowned, noOwner) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/guides", "checkout");
-        var (missing, noGuide) = await replica.SendAsync(HttpMethod.Get, Route + "/02.md", "checkout");
+        var (missing, noGuide) = await replica.SendAsync(HttpMethod.Get, Route + "/02.md/text", "checkout");
         using var client = replica.CreateClient();
         using var signedOut = await client.GetAsync(new Uri(Route, UriKind.Relative), Token);
 

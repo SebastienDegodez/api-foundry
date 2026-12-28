@@ -3332,7 +3332,7 @@ operations:
           # Guides of an API for an agent
 
           This API has no guide.
-  GET /api/portal/apis/{name}/guides/{guide}:
+  GET /api/portal/apis/{name}/guides/{guide}/text:
     unknown:
       request:
         parameters:
