@@ -51,6 +51,9 @@ Feature: Karim lit dans le portail les guides qu'une équipe a écrits pour son 
       | #sans-espace                             | premier-pas        |
       | #\n#### ** **                            | premier-pas        |
       | juste du texte                           | premier-pas        |
+      | - un point\n---\n1. un autre\n---\n# Vrai | Vrai               |
+      | \n    # du code\n# Après le code         | Après le code      |
+      | # Lire [la suite](02-suite.md) [ici]     | Lire la suite [ici] |
 
   @AC-05
   Scenario: S4_Une API sans guide n'en montre aucun
@@ -76,6 +79,18 @@ Feature: Karim lit dans le portail les guides qu'une équipe a écrits pour son 
     When une passe du catalogue dit que le dépôt d'acme-payments n'a pas répondu
     Then Karim lit pour acme-payments les titres « Premier remboursement »
     And Karim lit pour acme-rates les titres « Lire un taux »
+
+  @edge
+  Scenario: S15_Le dépôt s'arrête au milieu de la lecture : les guides déjà lus sont gardés, et les autres restent comme avant
+    Given le guide « 01-a.md » intitulé « A »
+    And le guide « 02-b.md » intitulé « B »
+    And une passe du catalogue
+    And le guide « 01-a.md » intitulé « A corrigé »
+    And le guide « 02-b.md » intitulé « B corrigé »
+    And le guide « 03-c.md » intitulé « C »
+    And le dépôt d'acme-payments cesse de répondre après 1 guide
+    When une passe du catalogue dit que le dépôt d'acme-payments n'a pas répondu
+    Then Karim lit pour acme-payments les titres « A corrigé, B »
 
   @edge
   Scenario: S7_Un guide modifié, renommé ou retiré suit le dépôt, et un guide inchangé n'est pas relu

@@ -38,6 +38,9 @@ internal sealed class GuideRepository
 
     public bool Stopped { get; set; }
 
+    /// <summary>How many texts it still gives before it stops.</summary>
+    public int AnswersLeft { get; set; } = int.MaxValue;
+
     public List<string> Readings { get; } = [];
 
     public void Write(string file, string text, DateTimeOffset changedAt) => files[file] = new GuideText(text, changedAt);
@@ -47,14 +50,21 @@ internal sealed class GuideRepository
     public string TextOf(string file) => files[file].Written;
 
     public IReadOnlyList<GuideFile> Files() => Stopped
-        ? throw new CatalogueRepositoryUnavailableException(new InvalidOperationException("the repository does not answer"))
+        ? throw NoAnswer()
         : [.. files.Select(file => new GuideFile(file.Key, ContentOf(Encoding.UTF8.GetBytes(file.Value.Written))))];
 
     public GuideText? Read(string file)
     {
+        if (AnswersLeft-- == 0)
+        {
+            throw NoAnswer();
+        }
+
         Readings.Add(file);
         return files.GetValueOrDefault(file);
     }
+
+    private static CatalogueRepositoryUnavailableException NoAnswer() => new(new InvalidOperationException("the repository does not answer"));
 
     private GuideContent ContentOf(byte[] bytes) => new(new BlobId(Convert.ToHexStringLower(SHA256.HashData(bytes))[..40]), TellsSizes ? bytes.Length : null);
 }

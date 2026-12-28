@@ -26,17 +26,17 @@ public sealed record ApiGuides(ValueList<ApiGuide> Guides, GuidesLeftOut LeftOut
     public IReadOnlyList<GuideFile> ToRead(IReadOnlyList<GuideFile> folder) => [.. FirstOf(folder).Where(file => !IsKept(file) && !IsTooLong(file))];
 
     /// <summary>
-    /// The guides of this folder, those that did not change as they are kept and the others as they were just read; a file nobody could
-    /// read any more is no guide.
+    /// The guides of this folder, those that did not change as they are kept and the others as they were just read. A guide that changed but
+    /// was not read stays as it was kept, until a pass reads it; a new one that was not read is no guide yet.
     /// </summary>
     public ApiGuides Following(IReadOnlyList<GuideFile> folder, IReadOnlyList<ApiGuide> read)
     {
         var known = Guides.Concat(read.Where(guide => guide.Text.Size() <= Longest)).ToDictionary(guide => guide.File);
         var tooLong = read.Where(guide => guide.Text.Size() > Longest).Select(guide => guide.File).ToHashSet();
-        var first = FirstOf(folder).ToList();
+        var first = FirstOf(folder).ToLookup(file => tooLong.Contains(file) || IsTooLong(file));
         return new ApiGuides(
-            [.. first.Where(known.ContainsKey).Select(file => known[file])],
-            new GuidesLeftOut([.. first.Where(file => tooLong.Contains(file) || IsTooLong(file))], OrderedIn(folder).Skip(Most).Count()));
+            [.. first[false].Select(file => known.GetValueOrDefault(file) ?? Named(file.Name)).OfType<ApiGuide>()],
+            new GuidesLeftOut([.. first[true]], OrderedIn(folder).Skip(Most).Count()));
     }
 
     private bool IsKept(GuideFile file) => Guides.Any(guide => guide.File == file);

@@ -1399,6 +1399,8 @@ paths:
                       "ui.guides.of": "Guides of {0}",
                       "ui.guides.origin": "Written by {0}. Not verified by Microcks or by traffic.",
                       "ui.guides.reading": "Reading the guide…",
+                      "ui.guides.retry": "Try again",
+                      "ui.guides.unread": "This guide could not be read.",
                       "ui.join.address": "Your requests carry your address {0}.",
                       "ui.join.again": "Ask again",
                       "ui.join.againFor": "Ask again to join {0}",

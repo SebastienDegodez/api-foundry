@@ -1,7 +1,7 @@
 // The tab « Guides » of the page of an API: on the left its guides by their title, in the order of its team, when there are several;
 // beside them the one opened, who wrote it and that nothing verified it said before its text. The owner team alone reads, above them,
 // which guides are not shown and why.
-import { GuideMarkdown } from '../GuideMarkdown/GuideMarkdown';
+import { GuideText } from '../GuideText/GuideText';
 import type { GuidesViewModel } from '../useGuidesViewModel/useGuidesViewModel';
 import './GuidesView.css';
 
@@ -28,9 +28,13 @@ export const GuidesView = ({ viewModel: vm }: { viewModel: GuidesViewModel }) =>
           </nav>
         ) : null}
         {guide ? (
-          <article aria-label={guide.title} aria-busy={guide.text === null}>
+          <article aria-label={guide.title} aria-busy={guide.text === null && !guide.failed}>
             <p className="origin">{guide.origin}{guide.changed ? <>{' '}<span className="changed">{guide.changed}</span></> : null}</p>
-            {guide.text === null ? <p className="reading">{label('ui.guides.reading')}</p> : <GuideMarkdown text={guide.text} label={label} />}
+            {guide.failed ? (
+              <p className="reading"><span>{label('ui.guides.unread')}</span> <button type="button" className="secondary small" onClick={() => vm.open(guide.name)}>{label('ui.guides.retry')}</button></p>
+            ) : null}
+            {guide.text === null && !guide.failed ? <p className="reading">{label('ui.guides.reading')}</p> : null}
+            {guide.text === null ? null : <GuideText key={guide.name} text={guide.text} label={label} />}
           </article>
         ) : null}
       </div>

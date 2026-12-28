@@ -35,7 +35,8 @@ Rules:
 - The files are listed at each pass; only those whose identity in git changed are read, with the date of the last commit that changed them.
 - At most 50 guides per API, the first by name, and 200 KB per guide. The others are left out.
 - The title of a guide is its first heading outside a block of code, else the name of its file without `.md`.
-- A repository that does not answer leaves the last guides of its APIs as they are; those of the others are read, and the pass tells it at its end. A folder, a file or a repository Foundry does not find or may not read holds no guide.
+- A repository that does not answer, or that Foundry may no longer read, leaves the last guides of its APIs as they are; those read before it stopped are kept, those of the others are read, and the pass tells it at its end. A folder, a file or a repository Foundry does not find holds no guide.
+- APIs whose contracts are in the same folder share its guides: each page shows them to whoever sees its API, a private one beside a public one included. A guide for one of them alone goes with its contract in a folder of its own.
 - The document that cannot be read again counts as no guide: the next pass reads the repository.
 
 ## Read the guides of an API

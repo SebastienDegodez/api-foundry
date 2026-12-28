@@ -38,3 +38,14 @@ export function leftOutLines(label: Label, { leftOut }: ApiGuides): string[] {
 export function openedAddress(href: string | undefined): string | null {
   return href !== undefined && /^(https?:\/\/|mailto:)/i.test(href) ? href : null;
 }
+
+// The cells a guide may lay out: far more than a person reads in one, far less than what freezes a browser.
+const MOST_CELLS = 50_000;
+
+// Whether a guide is laid out, or shown as written: each line under a header of n columns makes n cells, whatever it holds, so that a
+// short text could ask for millions of them.
+export function isLaidOut(text: string): boolean {
+  const lines = text.split(/\r\n|\r|\n/);
+  const columns = lines.filter(line => /^[\s>|:-]+$/.test(line)).map(line => line.split('|').length);
+  return Math.max(0, ...columns) * lines.length <= MOST_CELLS;
+}

@@ -14,6 +14,9 @@ internal sealed class AzureDevOpsGuides(AzureDevOpsApi api) : IGuideForge
 {
     private const string Descriptor = "versionDescriptor";
 
+    /// <summary>Enough of a file to tell that it is too long, its mark of UTF-8 and its last cut letter put aside: a file of any size is never read whole.</summary>
+    private const long MostBytes = (ApiGuides.LongestKilobytes + 1) * 1024L;
+
     public Task<IReadOnlyList<GuideFile>> FilesInAsync(GuideFolder folder, CancellationToken cancellationToken) => ReadAsync<IReadOnlyList<GuideFile>>(folder, async repository =>
     {
         var listed = await api.GetAsync(repository + "/items?scopePath=" + Item(folder.Path) + "&recursionLevel=OneLevel" + AzureDevOpsRevision.On(Descriptor, folder.Revision), cancellationToken).ConfigureAwait(false);
@@ -27,7 +30,7 @@ internal sealed class AzureDevOpsGuides(AzureDevOpsApi api) : IGuideForge
     public Task<GuideText?> TextOfAsync(GuideFolder folder, GuideFile file, CancellationToken cancellationToken) => ReadAsync<GuideText?>(folder, async repository =>
     {
         var path = Item(folder.Path + "/" + file.Name);
-        var (answer, bytes) = await api.GetBytesAsync(repository + "/items?path=" + path + AzureDevOpsRevision.On(Descriptor, folder.Revision) + "&$format=octetStream", cancellationToken).ConfigureAwait(false);
+        var (answer, bytes) = await api.GetBytesAsync(repository + "/items?path=" + path + AzureDevOpsRevision.On(Descriptor, folder.Revision) + "&$format=octetStream", MostBytes, cancellationToken).ConfigureAwait(false);
         if (Missing(answer))
         {
             return null;
@@ -42,8 +45,8 @@ internal sealed class AzureDevOpsGuides(AzureDevOpsApi api) : IGuideForge
 
     private static string NameIn(string path) => path[(path.LastIndexOf('/') + 1)..];
 
-    /// <summary>Whether Azure DevOps finds no such repository, folder, file or revision (400, 404), or does not let the identity read the code (403).</summary>
-    private static bool Missing(AzureDevOpsAnswer answer) => answer.Is(400) || answer.Is(403) || answer.Is(404);
+    /// <summary>Whether Azure DevOps finds no such repository, folder, file or revision (400, 404).</summary>
+    private static bool Missing(AzureDevOpsAnswer answer) => answer.Is(400) || answer.Is(404);
 
     private static async Task<T> ReadAsync<T>(GuideFolder folder, Func<string, Task<T>> exchange, T nothing)
     {

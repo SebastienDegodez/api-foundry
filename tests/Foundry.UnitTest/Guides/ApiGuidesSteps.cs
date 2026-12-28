@@ -84,6 +84,9 @@ public sealed class ApiGuidesSteps : IDisposable
     [Given("^le dépôt d'acme-payments ne répond plus$")]
     public void NoAnswer() => repositories.Of(Payments).Stopped = true;
 
+    [Given(@"^le dépôt d'acme-payments cesse de répondre après (\d+) guide$")]
+    public void StopsAfter(int readings) => repositories.Of(Payments).AnswersLeft = readings;
+
     [Given("^payments-team a rendu acme-payments privée$")]
     public void MadePrivate() => seen = new HidingCatalogue(catalogue, PrivateApis.Of([KeyValuePair.Create(new ApiName(Payments), MadePrivateByPayments())]));
 

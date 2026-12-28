@@ -7,7 +7,7 @@ namespace Foundry.Application.Catalogue;
 /// Handles <see cref="KeepApiGuidesCommand"/>, after <see cref="ProjectCatalogueUseCase"/> in the same pass: for each API of the
 /// catalogue with a contract, the files of the folder of its guides are listed, and only those that changed are read
 /// (<see cref="ApiGuides.ToRead"/>). An API without folder, or whose repository is no longer bound to a team, has no guide any more. One whose repository does not answer
-/// keeps its last guides, the others are read, and the pass tells it at its end.
+/// keeps its last guides, and those read before it stopped; the others are read, and the pass tells it at its end.
 /// </summary>
 public sealed class KeepApiGuidesUseCase(ICatalogueStoreGateway catalogue, IGuideFoldersGateway folders, IApiGuidesStoreGateway guides)
 {
@@ -22,11 +22,7 @@ public sealed class KeepApiGuidesUseCase(ICatalogueStoreGateway catalogue, IGuid
         var failures = new List<Exception>();
         foreach (var api in last.Entries.Where(entry => entry.Proposal is null).Select(entry => entry.Api.Identity))
         {
-            try
-            {
-                await KeepAsync(api.Name, known.GetValueOrDefault(api), cancellationToken);
-            }
-            catch (CatalogueRepositoryUnavailableException unavailable)
+            if (await KeepAsync(api.Name, known.GetValueOrDefault(api), cancellationToken) is { } unavailable)
             {
                 failures.Add(new ApiGuidesNotReadException(api.Name, unavailable));
             }
@@ -38,29 +34,55 @@ public sealed class KeepApiGuidesUseCase(ICatalogueStoreGateway catalogue, IGuid
         }
     }
 
-    private async Task KeepAsync(ApiName api, GuideFolder? folder, CancellationToken cancellationToken)
+    /// <summary>Keeps the guides of this API, and gives what stopped their reading; none when they were read whole.</summary>
+    private async Task<CatalogueRepositoryUnavailableException?> KeepAsync(ApiName api, GuideFolder? folder, CancellationToken cancellationToken)
     {
         var kept = await guides.OfAsync(api, cancellationToken);
-        var next = folder is null ? ApiGuides.None : await ReadAsync(folder, kept, cancellationToken);
+        var (next, stopped) = folder is null ? (ApiGuides.None, null) : await ReadAsync(folder, kept, cancellationToken);
         if (next != kept)
         {
             // The guides of an API are its one write: each API stands alone.
             await guides.WriteAsync(api, next, cancellationToken);
         }
+
+        return stopped;
     }
 
-    private async Task<ApiGuides> ReadAsync(GuideFolder folder, ApiGuides kept, CancellationToken cancellationToken)
+    private async Task<(ApiGuides Guides, CatalogueRepositoryUnavailableException? Stopped)> ReadAsync(GuideFolder folder, ApiGuides kept, CancellationToken cancellationToken)
     {
-        var files = await folders.FilesInAsync(folder, cancellationToken);
-        var read = new List<ApiGuide>();
-        foreach (var file in kept.ToRead(files))
+        IReadOnlyList<GuideFile> files;
+        try
         {
-            if (await folders.TextOfAsync(folder, file, cancellationToken) is { } text)
-            {
-                read.Add(new ApiGuide(file, text));
-            }
+            files = await folders.FilesInAsync(folder, cancellationToken);
+        }
+        catch (CatalogueRepositoryUnavailableException unavailable)
+        {
+            return (kept, unavailable);
         }
 
-        return kept.Following(files, read);
+        var (read, stopped) = await TextsAsync(folder, kept.ToRead(files), cancellationToken);
+        return (kept.Following(files, read), stopped);
+    }
+
+    /// <summary>The guides of these files, up to the first the repository did not answer for.</summary>
+    private async Task<(IReadOnlyList<ApiGuide> Read, CatalogueRepositoryUnavailableException? Stopped)> TextsAsync(GuideFolder folder, IReadOnlyList<GuideFile> files, CancellationToken cancellationToken)
+    {
+        var read = new List<ApiGuide>();
+        try
+        {
+            foreach (var file in files)
+            {
+                if (await folders.TextOfAsync(folder, file, cancellationToken) is { } text)
+                {
+                    read.Add(new ApiGuide(file, text));
+                }
+            }
+        }
+        catch (CatalogueRepositoryUnavailableException unavailable)
+        {
+            return (read, unavailable);
+        }
+
+        return (read, null);
     }
 }

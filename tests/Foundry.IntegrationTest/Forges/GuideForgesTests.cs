@@ -47,6 +47,7 @@ public sealed class GuideForgesTests : IDisposable
         Assert.Equal([Guide, new GuideFile("schema.png", new GuideContent(new BlobId("cc33"), 9))], await GitHub().FilesInAsync(folder, Token));
         Assert.Equal(new GuideText(Written, new DateTimeOffset(2026, 12, 20, 8, 30, 0, TimeSpan.Zero)), await GitHub().TextOfAsync(folder, Guide, Token));
         var asked = server.Requests.Where(request => request.Line.StartsWith("POST", StringComparison.Ordinal)).Select(request => JsonNode.Parse(request.Body)!).ToList();
+        Assert.Equal(2, asked.Count);
         Assert.All(asked, token => Assert.Equal("""{"contents":"read"}""", token["permissions"]!.ToJsonString()));
         Assert.All(server.Requests.Except(server.Requests.Where(request => request.Line.Contains("/app/installations/", StringComparison.Ordinal))), read => Assert.StartsWith("GET ", read.Line, StringComparison.Ordinal));
     }
@@ -120,9 +121,8 @@ public sealed class GuideForgesTests : IDisposable
 
     [Theory]
     [InlineData(400)]
-    [InlineData(403)]
     [InlineData(404)]
-    public async Task What_Azure_DevOps_does_not_hold_or_does_not_let_read_is_nothing(int status)
+    public async Task What_Azure_DevOps_does_not_hold_is_nothing(int status)
     {
         Azure(AzureRepository + "/items?scopePath=%2Fguides&recursionLevel=OneLevel", (status, "{}"));
         Azure(AzureRepository + "/items?path=%2Fguides%2F01%20premier.md&$format=octetStream", (status, "{}"));
@@ -133,6 +133,7 @@ public sealed class GuideForgesTests : IDisposable
 
     [Theory]
     [InlineData(401)]
+    [InlineData(403)]
     [InlineData(500)]
     public async Task An_Azure_DevOps_that_does_not_answer_is_never_an_absence(int status)
     {
@@ -141,6 +142,17 @@ public sealed class GuideForgesTests : IDisposable
 
         await Assert.ThrowsAsync<CatalogueRepositoryUnavailableException>(() => AzureDevOps().FilesInAsync(OnAzure("guides"), Token));
         await Assert.ThrowsAsync<CatalogueRepositoryUnavailableException>(() => AzureDevOps().TextOfAsync(OnAzure("guides"), Guide, Token));
+    }
+
+    [Fact]
+    public async Task A_file_of_Azure_DevOps_far_longer_than_a_guide_is_never_read_whole()
+    {
+        Azure(AzureRepository + "/items?path=%2Fguides%2F01%20premier.md&$format=octetStream", (200, new string('a', 5_000_000)));
+        Azure(AzureRepository + "/commits?searchCriteria.itemPath=%2Fguides%2F01%20premier.md&searchCriteria.$top=1", (200, "{}"));
+
+        var read = await AzureDevOps().TextOfAsync(OnAzure("guides"), Guide, Token);
+
+        Assert.InRange(read!.Written.Length, (ApiGuides.LongestKilobytes * 1024) + 1, (ApiGuides.LongestKilobytes + 1) * 1024);
     }
 
     private static GuideFolder OnGitHub(string path, string? revision = null) => new(new RepositoryName(Forge.GitHub, "acme/payments"), path, revision);

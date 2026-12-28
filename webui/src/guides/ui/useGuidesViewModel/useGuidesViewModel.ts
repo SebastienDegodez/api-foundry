@@ -1,5 +1,5 @@
 // The ViewModel of the tab « Guides » of an API: the list of its guides, the first one opened, and the text of the one chosen, read
-// when it is asked. The texts are kept while the tab is open. An answer is dropped once another guide is chosen or the tab is closed.
+// when it is asked. The texts are kept while the tab is open; one that could not be read is asked again when its guide is chosen again. An answer is dropped once another guide is chosen or the tab is closed.
 import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import type { ApiGuides } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
@@ -22,8 +22,8 @@ export type GuidesViewModel = {
   listed: string;
   // Each guide by its title, in the order of the team; the one opened.
   entries: { name: string; title: string; opened: boolean }[];
-  // The guide opened, its Markdown once read; none when every guide was left out.
-  guide: { name: string; title: string; origin: string; changed: string | null; text: string | null } | null;
+  // The guide opened, its Markdown once read, and whether it could not be; none when every guide was left out.
+  guide: { name: string; title: string; origin: string; changed: string | null; text: string | null; failed: boolean } | null;
   // What the owner team alone is told of the guides that are not shown.
   leftOut: string[];
   open: (guide: string) => void;
@@ -34,8 +34,9 @@ export function useGuidesViewModel({ api, name, guides, labels, onRefusal }: Gui
   const reportRefusal = useEffectEvent((refusal: Refusal) => onRefusal(refusal));
   const [chosen, setChosen] = useState<string | null>(null);
   const [texts, setTexts] = useState<Record<string, string>>({});
+  const [failed, setFailed] = useState<string | null>(null);
   const opened = guides.guides.find(guide => guide.name === chosen) ?? guides.guides[0] ?? null;
-  const asked = opened && texts[opened.name] === undefined ? opened.name : null;
+  const asked = opened && texts[opened.name] === undefined && opened.name !== failed ? opened.name : null;
 
   useEffect(() => {
     let open = true;
@@ -46,6 +47,7 @@ export function useGuidesViewModel({ api, name, guides, labels, onRefusal }: Gui
         }
       }, error => {
         if (open) {
+          setFailed(asked);
           reportRefusal(refusalOf(error));
         }
       });
@@ -60,9 +62,12 @@ export function useGuidesViewModel({ api, name, guides, labels, onRefusal }: Gui
     listed: label('ui.guides.of', name),
     entries: guides.guides.map(guide => ({ name: guide.name, title: guide.title, opened: guide === opened })),
     guide: opened && {
-      name: opened.name, title: opened.title, origin: originText(label, guides), changed: changedText(label, opened), text: texts[opened.name] ?? null
+      name: opened.name, title: opened.title, origin: originText(label, guides), changed: changedText(label, opened), text: texts[opened.name] ?? null, failed: opened.name === failed
     },
     leftOut: leftOutLines(label, guides),
-    open: setChosen
+    open: guide => {
+      setChosen(guide);
+      setFailed(null);
+    }
   };
 }

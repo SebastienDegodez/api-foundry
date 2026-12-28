@@ -26,7 +26,7 @@ describe('GuidesScreen', () => {
     const guide = screen.getByRole('article', { name: 'Premier remboursement' });
     expect(within(guide).getByText('Lecture du guide…')).toBeTruthy();
     expect(await within(guide).findByText('Texte de 01-premier.md')).toBeTruthy();
-    expect(within(guide).getByText('Écrit par l\'équipe payments-team. Non vérifié par Microcks ni par le trafic. Modifié le 2026-12-20.')).toBeTruthy();
+    expect(guide.textContent).toContain('Écrit par l\'équipe payments-team. Non vérifié par Microcks ni par le trafic. Modifié le 2026-12-20.');
   });
 
   it('lists the guides in the order of the team, opens the one chosen and reads each text once', async () => {
@@ -65,6 +65,17 @@ describe('GuidesScreen', () => {
     expect(told.getByText('Plus longs que 200 Ko : long.md.')).toBeTruthy();
     expect(screen.queryByRole('article')).toBeNull();
     expect(apiGuide).not.toHaveBeenCalled();
+  });
+
+  it('says that a guide could not be read, and reads it again when asked', async () => {
+    const apiGuide = vi.fn(async (_api: string, guide: string) => textOf(guide)).mockRejectedValueOnce(new Error('no answer'));
+    shown(both, apiGuide);
+    expect(await screen.findByText(/^Ce guide n'a pas pu être lu\.$/)).toBeTruthy();
+    expect(screen.queryByText('Lecture du guide…')).toBeNull();
+    expect(screen.getByRole('article').getAttribute('aria-busy')).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(await screen.findByText('Texte de 01-premier.md')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
   });
 
   it('gives the refusal of Foundry to the shell', async () => {

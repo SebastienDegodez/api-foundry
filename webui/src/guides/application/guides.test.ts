@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ApiGuides } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
-import { changedText, leftOutLines, openedAddress, originText, readGuides } from './guides';
+import { changedText, isLaidOut, leftOutLines, openedAddress, originText, readGuides } from './guides';
 
 const label: Label = (key, ...parameters) => [key, ...parameters].join(' ');
 const guides = (changes: Partial<ApiGuides> = {}): ApiGuides => ({
@@ -29,6 +29,11 @@ describe('guides', () => {
     expect(leftOutLines(label, guides({ leftOut }))).toEqual(['ui.guides.leftOut.tooMany 2 50', 'ui.guides.leftOut.tooLong a.md, b.md 200']);
     expect(leftOutLines(label, guides({ leftOut: { ...leftOut, tooMany: 0 } }))).toEqual(['ui.guides.leftOut.tooLong a.md, b.md 200']);
     expect(leftOutLines(label, guides({ leftOut: { ...leftOut, tooLong: [] } }))).toEqual(['ui.guides.leftOut.tooMany 2 50']);
+  });
+
+  it('lays out a guide, unless its tables would hold more cells than a browser draws', () => {
+    const table = (columns: number, rows: number) => `${'|a'.repeat(columns)}|\n${'|-'.repeat(columns)}|\n${'|1|\n'.repeat(rows)}`;
+    expect([isLaidOut(''), isLaidOut('# Guide\n\n---\n'), isLaidOut(table(8, 2000)), isLaidOut(table(1000, 5000))]).toEqual([true, true, true, false]);
   });
 
   it('opens another site or a mail, and nothing else', () => {
