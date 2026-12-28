@@ -19,7 +19,7 @@ public sealed class MockAddressTest
     [InlineData("https://microcks.acme.internal", "API (beta)", "1.0.0", "https://microcks.acme.internal/rest/API+(beta)/1.0.0")]
     [InlineData("https://microcks.acme.internal", "l'API", "1.0.0", "https://microcks.acme.internal/rest/l'API/1.0.0")]
     [InlineData("https://microcks.acme.internal", "a!$&'()*,:=@b", "1:2", "https://microcks.acme.internal/rest/a!$&'()*,:=@b/1:2")]
-    [InlineData("https://microcks.acme.internal", "a?b;c%26", "1.0.0", "https://microcks.acme.internal/rest/a%3Fb%3Bc%2526/1.0.0")]
+    [InlineData("https://microcks.acme.internal", "a?b;c%26+d", "1.0.0", "https://microcks.acme.internal/rest/a%3Fb%3Bc%2526%2Bd/1.0.0")]
     public void The_address_of_the_mock_is_the_microcks_then_rest_the_name_and_the_version(string microcks, string name, string version, string address)
     {
         Assert.Equal(address, MockAddress.Of(new Uri(microcks), ApiIdentity.Of(name, version)).Value);
