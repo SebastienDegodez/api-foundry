@@ -94,6 +94,7 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Delete an API from the catalogue](api-deletion/README.md) | Catalogue, Team context, Access, entry point |
 | [Personal token for the command line](personal-tokens/README.md) | Access, Shared (security), entry points |
 | [Ask to join a team space](join-requests/README.md) | Access, entry point |
+| [Identity provider](identity-provider/README.md) | Access, entry point |
 | [Trusted forges](trusted-forges/README.md) | Access, entry point |
 | [Trusted pipelines](trusted-pipelines/README.md) | Access, entry point |
 | [Points of a contract](contract-score/README.md) | Contract scores, Catalogue, entry point |

@@ -383,6 +383,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
             labels={speech.labels}
             language={speech.language}
             teamSpace={teamSpace}
+            inMicrocks={!standalone}
             onNamed={space.askAgain}
             onMembers={named => {
               setMembersOf(named);

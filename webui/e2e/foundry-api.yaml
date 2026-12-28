@@ -144,6 +144,23 @@ paths:
                       "ui.admin.forges.withdraw.consequence": "To trust them again, declare the organisation again. The journal keeps this withdrawal.",
                       "ui.admin.forges.withdraw.loss": "Foundry no longer trusts the pipelines of {0} ({1}).",
                       "ui.admin.forges.withdraw.title": "Withdraw {0}",
+                      "ui.admin.identity.address": "Address",
+                      "ui.admin.identity.email": "E-mail",
+                      "ui.admin.identity.groups": "Groups",
+                      "ui.admin.identity.groups.none.github": "No team received in the admitted organisations",
+                      "ui.admin.identity.groups.none.oidc": "No group received in the groups claim",
+                      "ui.admin.identity.id": "Identifier",
+                      "ui.admin.identity.intro": "It signs people in. It is set in the configuration of the instance, never here.",
+                      "ui.admin.identity.kind": "Type",
+                      "ui.admin.identity.kind.github": "GitHub",
+                      "ui.admin.identity.kind.oidc": "OIDC",
+                      "ui.admin.identity.microcks": "Sign-in managed by Microcks",
+                      "ui.admin.identity.name": "Name",
+                      "ui.admin.identity.notSent": "Not sent",
+                      "ui.admin.identity.organisations": "Admitted organisations",
+                      "ui.admin.identity.sent": "What it sends for you",
+                      "ui.admin.identity.sent.hint": "As read when you signed in, or when your session was last renewed. To give a group a role in a team space, write its name exactly as here.",
+                      "ui.admin.identity.title": "Identity provider",
                       "ui.admin.intro": "AI providers, spaces of the teams and partner companies. The administrator of the instance enables the AI providers in the settings of Foundry; each space chooses among those enabled for it, or none.",
                       "ui.admin.partners.actions": "Actions",
                       "ui.admin.partners.administrator": "Administrator",
@@ -3251,6 +3268,8 @@ paths:
                       "ui.tutorial.step.admin.deletions.title": "Deleted APIs",
                       "ui.tutorial.step.admin.forges.text": "Foundry only trusts the pipelines of the Azure DevOps organisations declared here. You type the identifier, never an address: Foundry works out the address of the issuer and asks it for its keys. « Organisation not found » means that Azure DevOps publishes nothing for this identifier.\n\nFor example, declare contoso with 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913, and withdraw it when your company leaves it. The journal keeps who did it and when.\n\nDeclaring opens no contract by itself: only the pipeline of an SDK repository given to Foundry, on its default branch, reads the contract of its API.",
                       "ui.tutorial.step.admin.forges.title": "Trusted forges",
+                      "ui.tutorial.step.admin.identity.text": "This is who signs people in, and what it sends for you: your identifier, your name, your e-mail and your groups. Foundry shows it and changes nothing.\n\nRead here how the groups of your company are written, then give one a role in a team space. For example, copy GRP-SEC-PAY-0042 into the members of payments.",
+                      "ui.tutorial.step.admin.identity.title": "Identity provider",
                       "ui.tutorial.step.admin.pipelines.text": "Every pipeline that may read the contract of an API, for all the APIs, the SDK repositories included, on GitHub or Azure DevOps. Each reads the contract of its own API only.\n\nAdd one of GitHub by choosing the API, then the repository, which must be attached to the space that owns this API. For example, payments-team/acme-payments-docs for acme-payments.\n\nRevoke one that nobody knows: it reads nothing from its next call on. The journal keeps who did it and when.",
                       "ui.tutorial.step.admin.pipelines.title": "Trusted pipelines",
                       "ui.tutorial.step.admin.spaces.text": "Each team works in its own space, whatever its groups are called at the identity provider. The identifier is chosen once, because the APIs and the addresses rely on it; the name can change at any time.\n\nCreate the space, then open Members to name a group or a person. For example, payments, shown as Payments Team, open to GRP-SEC-PAY-0042.\n\nOpen Repositories to attach the repositories of the team: the APIs imported from them belong to its space at once. Before a detachment takes an API away from partners, their names are shown. Those the settings of the instance attach are only detached there.\n\nWhen a team stops, Archive closes its space once its APIs are transferred: nothing is erased, and Restore brings it back with its members. For example, « 2 APIs to transfer first: api-facture, api-paiement » says what is left to assign elsewhere.",
@@ -7313,6 +7332,20 @@ paths:
               examples:
                 disabled:
                   value: {"active": false, "decisions": [{"person": "Nadia", "at": "2027-01-14T09:00:00Z", "active": false}]}
+  /api/admin/identity-provider:
+    get:
+      operationId: identityProvider
+      summary: The identity provider and what it sent of the administrator who asks (A1.7). One example, Nadia at an OIDC provider.
+      responses:
+        '200':
+          description: The provider and the person
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityProvider'
+              examples:
+                oidc:
+                  value: {"provider": {"kind": "oidc", "address": "https://id.acme.example/realms/acme", "organisations": []}, "person": {"id": "7c1e0b52-93d4-4b1f-8a55-1f6f0f2f9d10", "name": "Nadia Platform", "email": "nadia@acme.example", "groups": ["foundry-admins", "GRP-SEC-PAY-0042"]}}
   /api/admin/trusted-forges:
     get:
       operationId: trustedForges
@@ -11889,6 +11922,25 @@ components:
               api: {type: string}
               space: {type: string}
               assigned: {type: boolean}
+    IdentityProvider:
+      type: object
+      required: [provider, person]
+      properties:
+        provider:
+          type: object
+          required: [kind, address, organisations]
+          properties:
+            kind: {type: string, enum: [oidc, github]}
+            address: {type: string, nullable: true}
+            organisations: {type: array, items: {type: string}}
+        person:
+          type: object
+          required: [id, name, email, groups]
+          properties:
+            id: {type: string, nullable: true}
+            name: {type: string, nullable: true}
+            email: {type: string, nullable: true}
+            groups: {type: array, items: {type: string}}
     TrustedForges:
       type: object
       required: [forges, decisions]

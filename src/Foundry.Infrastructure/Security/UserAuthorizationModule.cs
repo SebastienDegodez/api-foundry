@@ -48,6 +48,19 @@ public static class UserAuthorizationModule
     }
 
     /// <summary>
+    /// What the identity provider sent of the current user (A1.7); <paramref name="github"/> gives the web address of the GitHub the web page
+    /// signs in at and the organisations whose members may, none when it signs in elsewhere.
+    /// </summary>
+    public static IServiceCollection AddReceivedIdentity(
+        this IServiceCollection services, Func<IServiceProvider, ClaimsPrincipal> currentUser, (string Address, IReadOnlyCollection<string> Organisations)? github)
+    {
+        var admitted = github is var (address, organisations) ? new AdmittedGitHub(address, organisations) : null;
+        services.TryAddSingleton<IReceivedIdentity>(provider => new ReceivedIdentity(() => currentUser(provider), admitted));
+        services.TryAddSingleton<ReadIdentityProviderUseCase>();
+        return services;
+    }
+
+    /// <summary>
     /// The archived team spaces the current user had a role in (A2.2): the same user and partner companies as above, and <paramref name="whole"/>,
     /// the rights it read for the request as if no space were archived.
     /// </summary>

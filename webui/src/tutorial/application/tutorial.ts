@@ -34,7 +34,7 @@ const tab = (key: string, name: string): Zone => ({ key, target: `api-tab-${name
 
 // The zones of each screen, in the order of its mock-up (PRD §19).
 const ZONES: Record<string, Zone[]> = {
-  admin: [ABOUT, { key: 'spaces', target: 'team-spaces-title' }, { key: 'claims', target: 'api-claims-title' }, { key: 'apis', target: 'api-assignments-title' }, { key: 'deletions', target: 'api-deletions-title' },
+  admin: [ABOUT, { key: 'spaces', target: 'team-spaces-title' }, { key: 'identity', target: 'identity-provider-title' }, { key: 'claims', target: 'api-claims-title' }, { key: 'apis', target: 'api-assignments-title' }, { key: 'deletions', target: 'api-deletions-title' },
     { key: 'forges', target: 'trusted-forges-title' }, { key: 'pipelines', target: 'instance-pipelines-title' },
     { key: 'tokens', target: 'instance-tokens-title' }],
   overview: [ABOUT, { key: 'proposedContracts', target: 'proposed-contracts-title' },

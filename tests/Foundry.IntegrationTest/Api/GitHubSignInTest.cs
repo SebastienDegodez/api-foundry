@@ -191,6 +191,25 @@ public sealed class GitHubSignInTest
         Assert.Equal((HttpStatusCode.Redirect, HttpStatusCode.Unauthorized), (signedOut.StatusCode, after.StatusCode));
     }
 
+    // A1.7: the administrator reads the GitHub she signed in at, the organisations admitted and her teams in them, and nothing secret.
+    [Theory]
+    [InlineData("https://github.com/")]
+    [InlineData("https://git.acme.example/")]
+    public async Task An_administrator_reads_the_admitted_organisations_and_her_teams_in_them(string address)
+    {
+        var github = new GitHubStandIn(address) { Teams = [("acme", "platform"), ("acme", "payments"), ("other-org", "core")] };
+        using var host = new GitHubHost(github, new FakeTimeProvider(Start), administrators: "acme/platform");
+        using var browser = Browser(host);
+        await SignInAsync(browser, github, "/");
+
+        using var answer = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/api/admin/identity-provider"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+        Assert.Equal(
+            $$$"""{"provider":{"kind":"github","address":"{{{address}}}","organisations":["acme","partners"]},"person":{"id":"4242","name":"Nadia Platform","email":"nadia@acme.example","groups":["acme/platform","acme/payments"]}}""",
+            await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
     // A6.1: the page creates a token with its session, never without X-CSRF; the token then opens the API through the scheme the entry point
     // picks itself, and what GitHub says next of its person closes it once they come back to the page.
     [Fact]
@@ -371,7 +390,7 @@ public sealed class GitHubSignInTest
     }
 
     /// <summary>The host with GitHub as the provider of the web page: admitted organisation <c>acme</c>, a secret in a file.</summary>
-    private sealed class GitHubHost(GitHubStandIn github, TimeProvider clock, string? state = null) : WebApplicationFactory<Program>
+    private sealed class GitHubHost(GitHubStandIn github, TimeProvider clock, string? state = null, string administrators = "foundry-admins") : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -386,6 +405,7 @@ public sealed class GitHubSignInTest
             builder.UseSetting("foundry:team-spaces:directory", Path.Combine(AppContext.BaseDirectory, "Simulations", "team-spaces"));
             builder.UseSetting("foundry:decisions:directory", state ?? Path.Combine(folder, "decisions"));
             builder.UseSetting("FOUNDRY_BFF_GITHUB_URL", github.Address);
+            builder.UseSetting("foundry:admin:group", administrators);
             builder.UseSetting("FOUNDRY_BFF_PROVIDER", "github");
             builder.UseSetting("FOUNDRY_BFF_CLIENT_ID", GitHubStandIn.Client);
             builder.UseSetting("FOUNDRY_BFF_CLIENT_SECRET_FILE", secret);

@@ -559,6 +559,10 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await asked(api => api.closedApiClaims('Payments & Refunds'))).toMatchObject({ url: 'http://foundry/api/my-api-claims/closed?api=Payments%20%26%20Refunds', method: undefined });
   });
 
+  it('reads the identity provider with a GET (A1.7)', async () => {
+    expect(await asked(api => api.identityProvider())).toMatchObject({ url: 'http://foundry/api/admin/identity-provider', method: undefined });
+  });
+
   it('reads what the instance allows its personal tokens with a GET, changes what is named alone with a PATCH (A6.2)', async () => {
     const policy = 'http://foundry/api/admin/personal-token-policy';
     expect(await asked(api => api.tokenPolicy())).toMatchObject({ url: policy, method: undefined });
