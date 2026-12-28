@@ -28,7 +28,7 @@ internal sealed partial class RepeatableCalls(
     {
         var context = asked.Context;
         var key = IdempotencyKey.Read(asked.Key) ?? throw new MalformedRequestException(RepeatableCreation.Header);
-        var id = RepeatableCallId.Of(new KeyHolder(PersonOf(context), caller.WorkingIn(context)), key);
+        var id = RepeatableCallId.Of(new KeyHolder(CallerIdentity.Of(context), caller.WorkingIn(context)), key);
         var print = await CallPrints.OfAsync(context.Request, context.RequestAborted);
         if (await read.HandleAsync(new ReadFirstAnswerQuery(id, print), context.RequestAborted) is { } first)
         {
@@ -95,11 +95,6 @@ internal sealed partial class RepeatableCalls(
             LogUnkept(log, unkept.Message);
         }
     }
-
-    /// <summary>The caller as their provider names them; one without identifier, by their name.</summary>
-    private static PersonId PersonOf(HttpContext context) => new(
-        (context.User.FindFirst("iss") ?? context.User.FindFirst(UserAuthorizationModule.ProviderClaim))?.Value ?? string.Empty,
-        context.User.FindFirst("sub")?.Value ?? CallerName.Of(context).Name);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The end of a call with an idempotency key could not be kept: until it is forgotten, the same key answers that the first call has no answer yet: {Reason}")]
     private static partial void LogUnkept(ILogger logger, string reason);

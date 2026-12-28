@@ -37,7 +37,7 @@ public sealed class HostSecurityApiTest(HostSecurityApiTest.SecuredHost host) : 
     }
 
     [Fact]
-    public async Task The_page_of_a_listed_origin_reads_the_name_of_a_downloaded_file()
+    public async Task The_page_of_a_listed_origin_reads_the_name_of_a_downloaded_file_the_version_of_a_setting_and_when_to_ask_again()
     {
         using var client = host.CreateClient();
         var request = Proposals.Request(HttpMethod.Get, "/api/proposals/open");
@@ -46,7 +46,7 @@ public sealed class HostSecurityApiTest(HostSecurityApiTest.SecuredHost host) : 
         using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal([Portal], response.Headers.GetValues("Access-Control-Allow-Origin"));
-        Assert.Equal(["Content-Disposition"], response.Headers.GetValues("Access-Control-Expose-Headers"));
+        Assert.Equal(["Content-Disposition,ETag,RateLimit,RateLimit-Policy,Retry-After"], response.Headers.GetValues("Access-Control-Expose-Headers"));
     }
 
     [Fact]

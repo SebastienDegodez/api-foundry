@@ -43,6 +43,9 @@ namespace Foundry.Api.Shared;
 /// </summary>
 internal static class Refusals
 {
+    /// <summary>The seconds to wait for what Foundry cannot read or reach for now, unless the refusal knows better.</summary>
+    private const long Unavailable = 30;
+
     public static RefusalAnswer? Of(Exception exception, Language language)
     {
         if (exception is RetentionDaysInvalidException retention)
@@ -132,7 +135,14 @@ internal static class Refusals
             { RetryAfterSeconds = 30 };
         }
 
-        return Mapped(exception) is var (status, reason, parameters) ? Answer(status, reason, parameters, language) : null;
+        if (exception is TooManyJoinRequestsException joins)
+        {
+            return Answer(StatusCodes.Status429TooManyRequests, TooManyJoinRequestsException.Reason, [JoinRequests.MostInADay], language) with { RetryAfterSeconds = joins.RetryAfterSeconds };
+        }
+
+        return Mapped(exception) is var (status, reason, parameters)
+            ? Answer(status, reason, parameters, language) with { RetryAfterSeconds = status == StatusCodes.Status503ServiceUnavailable ? Unavailable : null }
+            : null;
     }
 
     /// <summary>What a repository given to Foundry holds in excess, or the rights it lacks there, each named.</summary>
@@ -210,6 +220,7 @@ internal static class Refusals
         PersonalTokenNotAcceptedException => (403, PersonalTokenNotAcceptedException.Reason, []),
         TokenPermissionMissingException missing => (403, missing.Message, []),
         // The creations asked with an idempotency key.
+        SettingChangedException => (412, SettingChangedException.Reason, []),
         IdempotencyKeyReusedException => (422, IdempotencyKeyReusedException.Reason, []),
         FirstCallRunningException => (409, FirstCallRunningException.Reason, []),
         SecretShownOnceException => (409, SecretShownOnceException.Reason, []),
@@ -217,7 +228,6 @@ internal static class Refusals
         AddressNotVerifiedException => (403, AddressNotVerifiedException.Reason, []),
         AlreadyInTeamSpaceException refusal => (409, AlreadyInTeamSpaceException.Reason, [refusal.Space.Value]),
         JoinRequestAlreadyWaitingException => (409, JoinRequestAlreadyWaitingException.Reason, []),
-        TooManyJoinRequestsException => (429, TooManyJoinRequestsException.Reason, [JoinRequests.MostInADay]),
         JoinRequestNotWaitingException => (404, JoinRequestNotWaitingException.Reason, []),
         JoinRequestsUnreadableException => (503, JoinRequestsUnreadableException.Reason, []),
         // The organisations of Azure DevOps whose pipelines Foundry trusts (EP-007).
