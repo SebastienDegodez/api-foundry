@@ -38,7 +38,10 @@ class ShardsTest(unittest.TestCase):
                 file = Path(root) / path
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_text("code", encoding="utf-8")
-            self.assertEqual({"src/Foundry.Api/Program.cs": 4}, shards.sources(root))
+            self.assertEqual(["src/Foundry.Api/Program.cs"], list(shards.sources(root)))
+
+    def test_a_dense_file_weighs_more_than_a_longer_one_full_of_comments(self):
+        self.assertGreater(shards.weight("return a < b && c > d || !e;"), shards.weight("// a < b && c > d\n" * 50 + "return a;"))
 
     def test_a_large_folder_is_spread_over_the_shards(self):
         sizes = {f"src/Foundry.Api/Security/{number}.cs": 100 for number in range(2 * shards.COUNT)}

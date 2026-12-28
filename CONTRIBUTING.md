@@ -48,12 +48,10 @@ dotnet test --project tests/Foundry.IntegrationTest -c Release --filter-namespac
 
 Run the core mutation gate (Stryker.NET, pinned in `.config/dotnet-tools.json`, on `Foundry.Domain` and
 `Foundry.Application` through `Foundry.UnitTest`, one combined score; it fails under 90 %). On a branch, mutate only
-the files changed since `main`, as the `Mutation` workflow does on a pull request; `full` mutates everything, as it
-does on `main` (hours):
+the files changed since `main`, as the `Mutation` workflow does on a pull request:
 
 ```shell
 bash scripts/mutation/mutation.sh since origin/main
-bash scripts/mutation/mutation.sh full
 ```
 
 In CI (`.github/workflows/mutation.yml`), the report of `main` is kept on the `memory` branch with the commit it was
@@ -62,7 +60,8 @@ only the files they change (`--since`, gate 90 %), with only the tests that cove
 (`scripts/mutation/useful_tests.py`), and merge the result with the report
 (`scripts/mutation/merge.py`): the complete score of Domain + Application must stay at 80 % or more. On `main`,
 Stryker does not run: the report takes the results of the merged pull requests (`scripts/mutation/adopt.py`). The
-complete run, which rebuilds it from scratch, runs every Sunday when the code changed, or by hand.
+complete run, which rebuilds it from scratch, runs every Sunday when the code changed, or by hand, in jobs side by side
+(`scripts/mutation/parts.py`).
 
 The CI runs the .NET tests in parts, side by side (`.github/scripts/test-part.sh`). On `main`, nothing is built or tested
 again when the pull request passed on exactly the same files (`.github/scripts/tested-run.sh`): only the SonarQube Cloud

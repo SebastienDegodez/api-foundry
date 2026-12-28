@@ -24,7 +24,7 @@ expect "dotnet" tests/Resources/api/served-operations.txt
 expect "dotnet webui" tests/Resources/reference/operation-context/refunds-create.fr.md
 expect "dotnet" scripts/aot-check.sh
 expect "dotnet" scripts/mutation/merge.py
-expect "dotnet" stryker-config.api.json stryker-config.json
+expect "dotnet" stryker-config.api.json
 expect "deploy dotnet webui" src/Foundry.Infrastructure/Resources/i18n/messages.properties
 expect "deploy" deploy/helm/foundry/values.yaml
 expect "deploy dotnet" schemas/generate-report.v1.json
