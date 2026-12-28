@@ -1,4 +1,5 @@
 using Foundry.Api.Proposals;
+using Foundry.Api.Shared;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Proposal;
@@ -39,6 +40,22 @@ internal sealed record AuditOverviewView(
             summary.Ruleset, summary.Errors, summary.Warnings, DecisionHistoryView.InstantText(summary.AuditedAt), summary.Role))],
         overview.Unreached,
         overview.Unreadable);
+}
+
+/// <summary>A page of the contracts of the audit, and all the rest of <see cref="AuditOverviewView"/>.</summary>
+internal sealed record AuditOverviewPageView(
+    string Ruleset,
+    IReadOnlyList<string> DisabledRules,
+    IReadOnlyList<AuditOverviewView.AuditSummaryView> Contracts,
+    IReadOnlyList<string> Unreached,
+    IReadOnlyList<string> Unreadable,
+    PageView Page)
+{
+    public static AuditOverviewPageView Of(AuditOverviewView overview, Paging paging)
+    {
+        var (rows, page) = paging.Cut(overview.Contracts);
+        return new(overview.Ruleset, overview.DisabledRules, rows, overview.Unreached, overview.Unreadable, page);
+    }
 }
 
 /// <summary>The audit of one contract (zone 3 of the Audit screen, E1.9): the contract, and each finding with its rule, version, family, level, arguments and places.</summary>
