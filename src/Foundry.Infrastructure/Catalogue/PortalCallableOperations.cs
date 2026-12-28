@@ -20,24 +20,13 @@ internal sealed class PortalCallableOperations(FoundryInstance foundry) : ICalla
 {
     public async Task<ServedOperation> ServedAsync(ApiName api, OperationId operation, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(api);
-        ArgumentNullException.ThrowIfNull(operation);
-        try
-        {
-            var page = PortalPages.ApiPage(await foundry.ApiOperationAsync(api.Value, operation.Text, cancellationToken));
-            var served = page.Path("operation");
-            return new ServedOperation(ApiOf(page), PortalPages.NameOf(served) is { Identifier: { } named } name && named == operation
-                ? new CallableOperation(name, new CallableContract(PortalPages.FieldsOf(served.Path("fields")), ResponsesOf(served, api)))
-                : throw new OperationNotFoundException(api, operation.Text))
-            { Accesses = AccessesOf(served) };
-        }
-        catch (FoundryRefusedException refused) when (refused.Reason == OperationNotFoundException.Reason)
-        {
-            throw new OperationNotFoundException(api, operation.Text);
-        }
+        var (page, name) = await PortalPages.OperationPageAsync(foundry, api, operation, cancellationToken);
+        var served = page.Path("operation");
+        return new ServedOperation(
+            PortalPages.CallableApiOf(page),
+            new CallableOperation(name, new CallableContract(PortalPages.FieldsOf(served.Path("fields")), ResponsesOf(served, api))))
+        { Accesses = AccessesOf(served) };
     }
-
-    private static CallableApi ApiOf(JsonTree page) => new(PortalPages.OwnerOf(page), MockAddress.Served(page.Path("mockUrl").AsText()));
 
     private static DeclaredAccesses AccessesOf(JsonTree page) => page.Path("security") switch
     {

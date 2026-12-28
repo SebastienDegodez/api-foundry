@@ -1,7 +1,7 @@
 // The page « La CLI de vos API » of the portal (FR-501, FR-502), in the order of its mock-up: the title and its sentence, the
-// terminal with a call of the operation chosen and its answer, « Copier », then « Ce que la CLI apporte », « Lire la réponse »
-// and « Codes de sortie » (FR-503), « D'où vient cette CLI » and how to create the token it signs in with (A6.1). The mock-up also draws what a later story brings (the
-// schema): the page shows only what the command line does today.
+// terminal with a call of the operation chosen and its answer, « Copier », the command that describes the operation as JSON, then « Ce que la CLI apporte », « Lire la réponse »
+// and « Codes de sortie » (FR-503), « D'où vient cette CLI » and how to create the token it signs in with (A6.1). The page
+// shows only what the command line does today.
 import { CliFacts } from '../CliFacts/CliFacts';
 import type { CliViewModel } from '../useCliViewModel/useCliViewModel';
 
@@ -43,7 +43,19 @@ export const CliView = ({ viewModel: vm }: CliViewProps) => {
               </>
             ) : null}
           </section>
-          <p className="copied" role="status">{vm.copied ? label('ui.cli.copied') : ''}</p>
+          {vm.schema ? (
+            <section className="schema" aria-labelledby="cli-schema">
+              <h3 id="cli-schema">{label('ui.cli.schema')}</h3>
+              <p>{label('ui.cli.schema.text')}</p>
+              <div className="terminal">
+                <header>
+                  <p className="command"><span aria-hidden="true">$ </span><code>{vm.schema}</code></p>
+                  <button type="button" className="secondary small" onClick={vm.copySchema}>{label('ui.cli.schema.copy')}</button>
+                </header>
+              </div>
+            </section>
+          ) : null}
+          <p className="copied" role="status">{vm.copied ? label(vm.copied === 'schema' ? 'ui.cli.schema.copied' : 'ui.cli.copied') : ''}</p>
         </div>
         <aside aria-label={label('ui.cli.about')}>
           <CliFacts id="cli-brings" title={label('ui.cli.brings')} facts={vm.benefits} />

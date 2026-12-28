@@ -1,8 +1,8 @@
 # Call of an operation from the command line
 
-One command, `foundry call <api> <operation> [values] [--field value]`, calls an operation of any API of the catalogue on its mock, or with `--target recette` on the recette its owner team declared, without a client, a binary per API or an address to give. The page « La CLI de vos API » of the portal gives the command ready to paste.
+One command, `foundry call <api> <operation> [values] [--field value]`, calls an operation of any API of the catalogue on its mock, or with `--target recette` on the recette its owner team declared, without a client, a binary per API or an address to give. With `--schema`, the same command describes the operation as JSON instead of calling it. The page « La CLI de vos API » of the portal gives both commands ready to paste.
 
-Contexts: Catalogue (a query of its own), entry points (`Foundry.Cli`, the page of the portal). PRD: P5.1, P5.2, FR-501, FR-502, FR-503, FR-506, NFR-04, A4.2.
+Contexts: Catalogue (queries of its own), entry points (`Foundry.Cli`, the page of the portal). PRD: P5.1, P5.2, P5.3, FR-501, FR-502, FR-503, FR-506, NFR-04, A4.2.
 
 ```mermaid
 timeline
@@ -10,9 +10,10 @@ timeline
   section Query
     CallOperation : an API, an operation by its operationId, the arguments typed : the answer of the mock, and what it is for the contract
     CallRecetteOperation : the same, sent to the declared recette with the secret of the person, a write only when the person allows it
+    DescribeOperation : an API and an operation : what it takes, what it gives, its errors, and whether it writes
   section Display
     Terminal : the answer on one line, which names the mock or the recette, or as a JSON document, and an exit code
-    « La CLI de vos API » : the command of a reviewed example, to copy
+    « La CLI de vos API » : the command of a reviewed example and the one that describes the operation, to copy
 ```
 
 ## Call an operation on the mock of its API
@@ -32,7 +33,7 @@ Rules:
 - **The operation has the name of the contract**, its `operationId`, the one `foundry client generate --ops` takes. An operation the contract in force does not name, or that has no `operationId`, is refused by one message that names it.
 - **What the catalogue serves is what can be called.** Every API a team owns, whatever the teams of the person; an API without owner is refused until a team owns it; an API the person may not read is one that does not exist. Without the catalogue, the call is refused: nothing is kept on the machine. Without an operation, nothing is called and [the operations of the API are listed](../api-discovery/README.md).
 - **The rules are the contract's.** Required fields, kinds, listed values and bounds come from the contract, and a refusal names the field and what the contract expects. The other rules (length, pattern) are left to the mock.
-- **Where a field goes.** The path takes the values in order; the query, the headers and the body take named fields, a member of an object by its path (`--billing.city`), an array of plain values once per item, an array of objects as JSON. After `--`, every argument is the contract's, even one named as an option of Foundry. The body is sent as JSON; a body that is an array is not supported, nor a property whose name holds a dot, read as a path. A cookie or a header of the connection (`Host`…), required or given, is refused: no request carries it. `--version` after the operation is refused rather than answered: after an operation, `0` always says that the mock answered. `--json` before `--` is the option of Foundry, so a field of the contract named `json` goes after `--`, as do those named `target` and `allow-write`.
+- **Where a field goes.** The path takes the values in order; the query, the headers and the body take named fields, a member of an object by its path (`--billing.city`), an array of plain values once per item, an array of objects as JSON. After `--`, every argument is the contract's, even one named as an option of Foundry. The body is sent as JSON; a body that is an array is not supported, nor a property whose name holds a dot, read as a path. A cookie or a header of the connection (`Host`…), required or given, is refused: no request carries it. `--version` after the operation is refused rather than answered: after an operation, `0` always says that the mock answered. `--json` before `--` is the option of Foundry, so a field of the contract named `json` goes after `--`, as do those named `target`, `allow-write` and `schema`.
 - **Writing is free on the mock**, with or without `--allow-write`, which changes nothing there.
 
 ## Call an operation on the recette of its API
@@ -115,6 +116,41 @@ Its schema is published in [`schemas/call-answer.v1.json`](../../../../schemas/c
 {"schemaVersion":1,"outcome":"declared-error","api":"acme-payments","operation":"refunds.create","target":"mock","status":422,"error":{"code":"AMOUNT_EXCEEDS_PAYMENT","message":"le montant d\u00E9passe le reste \u00E0 rembourser"},"refusal":null,"mediaType":"application/json","body":{"code":"AMOUNT_EXCEEDS_PAYMENT","message":"le montant d\u00E9passe le reste \u00E0 rembourser"},"text":null,"notices":null}
 ```
 
+## Describe an operation
+
+Context: Catalogue. Trigger: a person, or their agent, runs `foundry call acme-payments refunds.create --schema` before the call.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `DescribeOperation` | `ApiName`, `OperationId` |
+| Reads | Gateway | `IOperationDescriptionsGateway`: the page of the operation, asked of the Foundry instance with the person's identity (`GET /api/portal/apis/{name}/operations/{operation}`) | `ServedDescription`: the version in force, `CataloguedApi`, the signature, the fields with their type, rules and texts, the responses |
+| Decides | Value object | `DeclaredStatuses.OfSuccess`, `OfErrors` | the responses of a success (under 400, or `default` when the contract declares no other), those of an error (`4XX`, `5XX`, `default`) |
+| Outcome | View model | `DescribedOperationViewModel` | the inputs, the outputs, the errors, whether it writes, what Foundry does not know |
+
+Rules:
+
+- **Described from the page, called never.** The contract is not read a second time, and nothing is sent to the mock nor to the recette. The page, its Markdown and the document say the same thing: a test compares them.
+- **A description takes no value.** `--schema` with a value or a field of the contract is refused (exit code `1`) rather than ignored, and so is `--schema` without an operation.
+- **Always JSON.** With or without `--json`: a script or an agent reads it. A person reads the page of the portal.
+- **Refused as a call is**: an unknown operation or API, an API without owner, an instance that does not answer, with the same messages and exit codes. An operation no call takes (a required cookie) is described, with `usage` at `null`.
+- **What Foundry does not know is said.** When the last pass kept nothing of the responses, or the instance is older, `outputs` and `errors` are `null`, never an empty list, and `notices` says why. An empty `errors` means that the contract declares none.
+- **The texts of the contract are data.** They stay in `description`, apart from the rules Foundry reads (`minimum`, `values`…), so that a rule only written as a text is not taken for a bound.
+
+Its schema is published in [`schemas/operation-schema.v1.json`](../../../../schemas/operation-schema.v1.json). The keys below are there at each description, `null` when they have nothing to say; inside a field or a response, what the contract does not say is left out. The version follows the rule of the document of a call.
+
+| Key | Value |
+| --- | --- |
+| `schemaVersion` | `1` |
+| `outcome` | `described`, `usage-error` or `unavailable` |
+| `api`, `operation` | as typed |
+| `version`, `key`, `description` | the version in force, the verb and the path, what the contract says of the operation |
+| `usage` | how a call is typed: the values of the path between braces, an optional field between brackets |
+| `writeOption` | `--allow-write` when the operation writes, `null` for a reading |
+| `inputs` | each field: `name`, `place`, `required`, `argument` (how it is typed), its type, its rules, its texts |
+| `outputs`, `errors` | each response: `status` as the contract writes it, `readable`, its type and its fields |
+| `notices` | what Foundry does not know, each a `reason` and a `message` |
+| `refusal` | `reason` and `message` when nothing is described |
+
 ## Show the command on the portal
 
 Context: entry point. Trigger: a person opens « La CLI de vos API » from « Pour les agents », or by `#cli`.
@@ -127,7 +163,8 @@ Context: entry point. Trigger: a person opens « La CLI de vos API » from « Po
 Rules:
 
 - **The command comes from a reviewed example**, nominal, of the operation chosen, its fields in the order of the contract and quoted for a shell, and only when it carries the whole request of the example (no null, no empty list, no cookie); without one, the page says so and offers nothing to copy.
-- **Only what exists is shown.** The schema the mock-up also draws is not announced. « D'où vient cette CLI » says that writing is off by default outside the mock, and names the option.
+- **The operation is described by a second command**, with `--schema`, to copy apart; it is there for any operation chosen, with or without an example.
+- **Only what exists is shown.** « D'où vient cette CLI » says that writing is off by default outside the mock, and names the option.
 - **Both forms and each exit code are described**: the line by default, `--json`, and the value of each case.
 
 ## Traceability
@@ -137,4 +174,5 @@ Rules:
 | Call an operation on the mock of its API | #585 AC-01 (a refund on the mock, without a target given), #589 AC-04 (writing free on the mock), #585 AC-02 (the same command for another API), AC-03 (an unknown operation refused) |
 | Call an operation on the recette of its API | #588 AC-01 (the declared recette, by an explicit option), AC-02 (no other target), AC-03, AC-04, AC-05 (no part of the secret in any output), #589 AC-01, AC-03 (a write refused, a search in `POST` included; a reading sent), AC-02 (a write allowed) |
 | Tell what the answer is for the contract | #587 AC-01 (the answer as a line), AC-02 (`--json`), AC-03 (a declared error), AC-04 (an undeclared answer) |
-| Show the command on the portal | #585 AC-04 (the command copied from the page), #587 AC-05 (both forms and the exit codes), #589 AC-05 (writing off by default) |
+| Describe an operation | #1062 AC-01 to AC-04 |
+| Show the command on the portal | #585 AC-04 (the command copied from the page), #587 AC-05 (both forms and the exit codes), #589 AC-05 (writing off by default), #1062 AC-05 (the command that describes the operation) |

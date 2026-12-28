@@ -49,8 +49,13 @@ export function callExample(api: string, operation: OperationPage | null): CallE
   return null;
 }
 
+// The command that describes the operation as JSON, before any call. It needs no example.
+export function schemaCommand(api: string, operation: string): string {
+  return ['foundry', 'call', shellWord(api), shellWord(operation), '--schema'].join(' ');
+}
+
 // The names Foundry's own options have: a field of the contract named so is written after « -- ».
-const FOUNDRY_OPTIONS = new Set(['json', 'foundry-url', 'team-space-id', 'target', 'allow-write', 'help', 'version']);
+const FOUNDRY_OPTIONS = new Set(['json', 'foundry-url', 'team-space-id', 'target', 'allow-write', 'schema', 'help', 'version']);
 const HEADERS_OF_THE_CLIENT = new Set(['accept', 'content-type', 'authorization']);
 
 type Given = { name: string; value: string };

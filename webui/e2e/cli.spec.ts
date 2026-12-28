@@ -23,11 +23,17 @@ import { expect, test } from './a11ylint';
 //     When il ouvre la page « La CLI de vos API »
 //     Then « D'où vient cette CLI » porte la ligne « écriture désactivée par défaut hors mock »
 //
+//   @AC-05 @happy-path (operation-call)
+//   Scenario: Karim copie la commande qui décrit l'opération en JSON
+//     When il ouvre la page « La CLI de vos API » et choisit refunds.create
+//     Then la commande avec --schema se copie, à côté de l'appel
+//
 // The page of refunds.create other journeys read has no parameter in its path: this one gives it the contract of
 // acme-payments the command line is tested with (tests/Resources/reference/foundry-call), its reviewed example included.
 // English labels only. The captures go to e2e-captures/, in Paper and Deep Ink.
 
 const COMMAND = 'foundry call acme-payments refunds.create pay_31Fz9c --amount 2500 --currency EUR --reason CUSTOMER_REQUEST';
+const SCHEMA = 'foundry call acme-payments refunds.create --schema';
 const ANSWER = '201 · refundId rf_7Hk2Qa · status ACCEPTED (mock)';
 const KEY = 'POST /payments/{paymentId}/refunds';
 
@@ -84,6 +90,11 @@ test.describe('the page of the command line', () => {
       await terminal.getByRole('button', { name: 'Copy the command' }).click();
       await expect(cli.getByRole('status')).toHaveText('Command copied');
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(COMMAND);
+      const schema = cli.getByRole('region', { name: 'Describe the operation' });
+      await expect(schema.getByText(SCHEMA, { exact: true })).toBeVisible();
+      await schema.getByRole('button', { name: 'Copy the --schema command' }).click();
+      await expect(cli.getByRole('status')).toHaveText('--schema command copied');
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(SCHEMA);
       const output = cli.getByRole('region', { name: 'Read the answer' });
       await expect(output.getByRole('term')).toHaveText(['By default', '--json']);
       const exit = cli.getByRole('region', { name: 'Exit codes' });
@@ -97,7 +108,7 @@ test.describe('the page of the command line', () => {
       await expect(brings.getByRole('term')).toHaveText(['Mock or recette', 'One CLI', 'Discover', 'Same names']);
       await expect(brings.getByRole('definition').first()).toContainText('--target recette');
       await expect(brings.getByRole('definition').first()).toContainText('FOUNDRY_RECETTE_SECRET_');
-      expect(await cli.innerText()).not.toMatch(/--format|--schema|production/);
+      expect(await cli.innerText()).not.toMatch(/--format|production/);
       expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
       await page.screenshot({ path: `e2e-captures/cli-${name}.png`, fullPage: true });
 

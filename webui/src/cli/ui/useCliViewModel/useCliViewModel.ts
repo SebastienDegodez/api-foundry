@@ -1,13 +1,13 @@
 // The ViewModel of the page « La CLI de vos API » (FR-501, FR-502): the API and the operation chosen, the command that
 // calls the operation on the mock of its API, copied as it is, and the answer it prints. The page opens on an API and an
-// operation with reviewed examples. A refusal is shown by the shell; an answer is dropped when it is no longer the one asked
+// operation with reviewed examples. A second command describes the operation as JSON. A refusal is shown by the shell; an answer is dropped when it is no longer the one asked
 // for (another API, another operation, a new gateway, or the end of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { ApiPage, CatalogueApi, OperationPage } from '../../../shared/kernel/foundry';
 import { namedOperations } from '../../../shared/kernel/apiFacts';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { CliGateway } from '../../application/CliGateway';
-import { benefits, callExample, exitCodes, firstApi, origins, outputs, readApi, readCallableApis, readOperation, type CallExample, type Fact, type MyApis } from '../../application/cli';
+import { benefits, callExample, exitCodes, firstApi, origins, outputs, readApi, readCallableApis, readOperation, schemaCommand, type CallExample, type Fact, type MyApis } from '../../application/cli';
 
 export type CliViewModelInput = {
   api: CliGateway;
@@ -25,6 +25,9 @@ export type CliViewModelInput = {
 // null when the catalogue holds no example to write it from.
 export type CliCall = 'loading' | 'unread' | CallExample | null;
 
+// The command last copied: the call, or the description of the operation.
+export type Copied = 'call' | 'schema' | null;
+
 export type CliViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
   // Null until the catalogue is read.
@@ -35,8 +38,11 @@ export type CliViewModel = {
   chosenOperation: string | null;
   chooseOperation: (name: string) => void;
   call: CliCall;
-  copied: boolean;
+  // The command that describes the operation chosen; null until one is.
+  schema: string | null;
+  copied: Copied;
   copy: () => void;
+  copySchema: () => void;
   benefits: Fact[];
   outputs: Fact[];
   exitCodes: Fact[];
@@ -63,7 +69,7 @@ export function useCliViewModel({ api, labels, onRefusal, onAgents, onTokens, co
   const [chosenOperation, setChosenOperation] = useState<string | null>(null);
   const [reading, setReading] = useState<Reading | null>(null);
   const [refused, setRefused] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<Copied>(null);
   // The call shown now: a copy that ends after another one is chosen says nothing.
   const showing = useRef(0);
 
@@ -108,7 +114,7 @@ export function useCliViewModel({ api, labels, onRefusal, onAgents, onTokens, co
     setRefused(false);
     showing.current++;
     setReading(null);
-    setCopied(false);
+    setCopied(null);
     if (chosenApi && chosenOperation) {
       readOperation(api, chosenApi, chosenOperation).then(found => {
         if (current) {
@@ -127,6 +133,11 @@ export function useCliViewModel({ api, labels, onRefusal, onAgents, onTokens, co
   const read = reading && reading.api === chosenApi && reading.name === chosenOperation ? reading : null;
   const waiting: CliCall = refused ? 'unread' : 'loading';
   const call: CliCall = read || nothingToRead ? callExample(chosenApi ?? '', read?.operation ?? null) : waiting;
+  const schema = chosenApi && chosenOperation ? schemaCommand(chosenApi, chosenOperation) : null;
+  const copyCommand = (command: string, which: Copied) => {
+    const thisCall = showing.current;
+    copyText(command).then(() => thisCall === showing.current && setCopied(which), error => onRefusal(refusalOf(error)));
+  };
   return {
     label,
     apis: apis && apis.map(found => found.name),
@@ -136,11 +147,16 @@ export function useCliViewModel({ api, labels, onRefusal, onAgents, onTokens, co
     chosenOperation,
     chooseOperation: setChosenOperation,
     call,
+    schema,
     copied,
     copy: () => {
       if (call && typeof call === 'object') {
-        const thisCall = showing.current;
-        copyText(call.command).then(() => thisCall === showing.current && setCopied(true), error => onRefusal(refusalOf(error)));
+        copyCommand(call.command, 'call');
+      }
+    },
+    copySchema: () => {
+      if (schema) {
+        copyCommand(schema, 'schema');
       }
     },
     benefits: benefits(label),

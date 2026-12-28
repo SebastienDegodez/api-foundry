@@ -1,6 +1,7 @@
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.FoundryInstances;
 using Foundry.Infrastructure.JsonTrees;
 
 namespace Foundry.Infrastructure.Catalogue;
@@ -16,6 +17,31 @@ internal static class PortalPages
 
     /// <summary>The page of an API, which always names its owner; <see cref="CatalogueAnswerUnreadableException"/> for any other answer.</summary>
     public static JsonTree ApiPage(JsonTree answer) => answer.Path("owner").IsMissing ? throw new CatalogueAnswerUnreadableException() : answer;
+
+    /// <summary>
+    /// The page of an operation asked by its <c>operationId</c>, with the person's identity, and its name. An operation the version in
+    /// force does not name, or names only by its verb and path, is <see cref="OperationNotFoundException"/>, as <c>foundry client
+    /// generate --ops</c> does not take it either; any other refusal of the instance passes as it is, in the person's language.
+    /// </summary>
+    public static async Task<(JsonTree Page, OperationName Name)> OperationPageAsync(FoundryInstance foundry, ApiName api, OperationId operation, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(api);
+        ArgumentNullException.ThrowIfNull(operation);
+        try
+        {
+            var page = ApiPage(await foundry.ApiOperationAsync(api.Value, operation.Text, cancellationToken));
+            return NameOf(page.Path("operation")) is { Identifier: { } named } name && named == operation
+                ? (page, name)
+                : throw new OperationNotFoundException(api, operation.Text);
+        }
+        catch (FoundryRefusedException refused) when (refused.Reason == OperationNotFoundException.Reason)
+        {
+            throw new OperationNotFoundException(api, operation.Text);
+        }
+    }
+
+    /// <summary>The API of the page: its owner, and the address of its mock.</summary>
+    public static CallableApi CallableApiOf(JsonTree page) => new(OwnerOf(page), MockAddress.Served(page.Path("mockUrl").AsText()));
 
     /// <summary>The owner a page names: its teams, no team, or one Foundry cannot tell, which an owner of any other kind is.</summary>
     public static ApiOwner OwnerOf(JsonTree page)

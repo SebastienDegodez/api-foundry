@@ -120,6 +120,9 @@ public static class CatalogueModule
     public static CallOperationUseCase Calling(FoundryInstance foundry) =>
         new(new PortalCallableOperations(foundry), new JsonCallBodies(), new MicrocksMocks(TargetPatience));
 
+    /// <summary>What an operation of the catalogue of this instance takes and gives, described by the command line (P5.3): nothing is sent to its mock.</summary>
+    public static DescribeOperationUseCase DescribingOperation(FoundryInstance foundry) => new(new PortalOperationDescriptions(foundry));
+
     /// <summary>
     /// The call of an operation of the recette of an API from the command line (FR-502, NFR-04): the operation and the address its
     /// owner team declared read in the catalogue of this instance with the identity of the person, the request sent to that address
