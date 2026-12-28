@@ -544,7 +544,7 @@
       "type": "array",
       "items": {
         "type": "string",
-        "pattern": "^[^\\s,@]+@[^\\s,@]+$"
+        "pattern": "^[^\\s,;<>\"@]+@[^\\s,;<>\"@]+$"
       }
     },
     "ai": {

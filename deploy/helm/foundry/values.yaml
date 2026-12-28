@@ -175,14 +175,14 @@ oidc:
       # become the groups, as organisation/team (team spaces, adminGroup).
       organizations: []
 
-# The OIDC group of the instance's administrators (E4.5): only they open the
-# Administration screen; never a team space.
+# The OIDC group of the instance's administrators (E4.5): they open the
+# Administration screen, as the people of adminEmails do; never a team space.
 adminGroup: foundry-admins
 
 # Administrators named by their e-mail address, beside the group, for instance
 # [nadia@acme.example]: needed when the identity provider sends no group. The
 # provider must say it verified the address (claim email_verified). Nobody can
-# withdraw them from the Administration.
+# withdraw them from the Administration: remove the address of a person who leaves.
 adminEmails: []
 
 # Integrated in Microcks (E5.6): the exact origins of the pages that load the web

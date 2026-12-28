@@ -92,11 +92,26 @@ public sealed class HostSecurityApiTest(HostSecurityApiTest.SecuredHost host) : 
     }
 
     [Fact]
+    public void An_administrator_named_by_no_address_stops_the_start()
+    {
+        using var misnamed = new MisnamedHost();
+
+        var refusal = Record.Exception(misnamed.CreateClient);
+
+        Assert.Contains("foundry.admin.emails names nadia,", Assert.IsType<ArgumentException>(refusal).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_token_is_accepted_for_the_audience_the_instance_names()
     {
         var bearer = host.Services.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);
 
         Assert.Equal("foundry-portal", bearer.TokenValidationParameters.ValidAudience);
+    }
+
+    private sealed class MisnamedHost : FoundryHost
+    {
+        protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string> { ["FOUNDRY_ADMIN_EMAILS"] = "nadia" };
     }
 
     /// <summary>An Api host whose page is served from two origins, written with spaces and an empty entry, and whose administrators are platform-admins and Nadia, its tokens for foundry-portal.</summary>

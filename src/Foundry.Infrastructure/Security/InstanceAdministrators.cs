@@ -21,6 +21,9 @@ internal sealed class InstanceAdministrators(string group, IReadOnlyCollection<P
 
     private const string DefaultGroup = "foundry-admins";
 
+    /// <summary>What another separator or a pasted address leaves: such a value would start Foundry and name nobody.</summary>
+    private const string NeverInAnAddress = ";<>\"";
+
     /// <summary>The group of the administrators, which never names a team space.</summary>
     internal string Group => group;
 
@@ -36,6 +39,6 @@ internal sealed class InstanceAdministrators(string group, IReadOnlyCollection<P
         [.. (FoundrySettings.Text(configuration, EmailsSetting) ?? string.Empty)
             .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(AddressOf)]);
 
-    private static PersonEmail AddressOf(string written) => PersonEmail.Named(written)
+    private static PersonEmail AddressOf(string written) => (written.Any(NeverInAnAddress.Contains) ? null : PersonEmail.Named(written))
         ?? throw new ArgumentException($"{EmailsSetting} names {written}, which is no e-mail address: write addresses separated by commas");
 }

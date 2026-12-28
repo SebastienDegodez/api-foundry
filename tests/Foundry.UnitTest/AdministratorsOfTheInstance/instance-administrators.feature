@@ -98,3 +98,6 @@ Fonctionnalité: Reconnaître les administrateurs de l'instance
       | nadia                                 | nadia                                 |
       | paul@acme.example, nadia              | nadia                                 |
       | nadia@acme.example;paul@acme.example  | nadia@acme.example;paul@acme.example  |
+      | nadia@acme.example;paul               | nadia@acme.example;paul               |
+      | <nadia@acme.example>                  | <nadia@acme.example>                  |
+      | "nadia@acme.example"                  | "nadia@acme.example"                  |

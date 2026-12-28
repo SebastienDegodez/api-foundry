@@ -154,10 +154,24 @@ identity provider says, in the identity of the request:
 
 - they belong to the group `foundry.admin.group` (`foundry-admins` by default), or
 - their address is one of `foundry.admin.emails`, whatever its case, and the provider verified it (`email_verified` at `true`). An address
-  it leaves unsaid opens nothing. The same rule holds for a person signed in with GitHub.
+  it leaves unsaid opens nothing. A person signed in with GitHub is known by
+  their primary address, when it is verified.
 
 Rules:
 
 - **Never a partner, never a personal token**, whatever the group or the address they carry.
-- **Nobody withdraws them from the Administration.** They leave when the configuration no longer names them, at the next start.
+- **Nobody withdraws them from the Administration.** A member of the group leaves with the group, at the provider; a person named leaves
+  when the configuration no longer names them, at the next start. An address given to someone else makes them an administrator: remove it
+  when the person leaves.
 - **A value that is no address stops the start**, naming it.
+
+### Traceability
+
+| Criterion | PRD | Story |
+| --- | --- | --- |
+| A person named administers the instance without any group | A2.1 | #1075 AC-01 |
+| The group keeps its effect | A2.1 | #1075 AC-02 |
+| An address the provider does not say verified gives nothing | A2.1 | #1075 AC-03 |
+| Never a partner, never a personal token | A2.1 | #1075 AC-04 |
+| Nothing withdraws a person named from the Administration | A2.1 | #1075 AC-05 |
+| A value that is no address stops the start | A2.1 | #1075 AC-06 |

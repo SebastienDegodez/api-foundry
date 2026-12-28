@@ -308,6 +308,7 @@ else
   fail "adminEmails is not given to Foundry"
 fi
 refuses "an administrator who is no address" "adminEmails" "${partners[@]}" --set 'adminEmails={nadia}'
+refuses "administrators separated by a semicolon" "adminEmails" "${partners[@]}" --set 'adminEmails={nadia@acme.example;paul}'
 
 if (( failures > 0 )); then
   echo "$failures chart test(s) failed"; exit 1
