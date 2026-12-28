@@ -2,7 +2,7 @@
 // sentence; the card of the server: « Serveur MCP », its address and « Copier », the connection by authorization flow (the
 // command that adds it to Claude Code, the sign-in in the browser, no token to copy), « Accès » as pills, « Aussi
 // disponible »; then the card « Outils exposés à l'agent », their count and one row per tool; then the way to the page of
-// the command line (FR-501). Read only; every text is a
+// the command line (FR-501), and the command that writes the sheets of an API (P5.4). Read only; every text is a
 // row of the ViewModel, and no token is ever shown.
 import type { AgentsViewModel } from '../useAgentsViewModel/useAgentsViewModel';
 
@@ -82,6 +82,18 @@ export const AgentsView = ({ viewModel: vm }: AgentsViewProps) => {
             <h3 id="agents-cli">{label('ui.cli.title')}</h3>
             <p>{label('ui.agents.cli')}</p>
             <button type="button" className="secondary small" onClick={vm.onCli}>{label('ui.agents.cli.open')}</button>
+            {vm.agentDoc ? (
+              <>
+                <h4 id="agents-doc">{label('ui.cli.agentDoc')}</h4>
+                <p>{label('ui.cli.agentDoc.text')}</p>
+                <p className="field">
+                  <code className="address">{vm.agentDoc}</code>
+                  <button type="button" className="secondary small" aria-describedby="agents-doc" onClick={vm.copyAgentDoc}>
+                    {label(vm.agentDocCopied ? 'ui.agents.copied' : 'ui.cli.agentDoc.copy')}
+                  </button>
+                </p>
+              </>
+            ) : null}
           </article>
         </>
       ) : null}

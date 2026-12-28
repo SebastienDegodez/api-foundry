@@ -28,6 +28,11 @@ import { expect, test } from './a11ylint';
 //     When il ouvre la page « La CLI de vos API » et choisit refunds.create
 //     Then la commande avec --schema se copie, à côté de l'appel
 //
+//   @AC-06 @happy-path (agent-sheets)
+//   Scenario: Karim copie la commande qui écrit les fiches d'une API pour son agent
+//     When il ouvre la page « La CLI de vos API » et choisit acme-payments
+//     Then « foundry agent-doc acme-payments » se copie
+//
 // The page of refunds.create other journeys read has no parameter in its path: this one gives it the contract of
 // acme-payments the command line is tested with (tests/Resources/reference/foundry-call), its reviewed example included.
 // English labels only. The captures go to e2e-captures/, in Paper and Deep Ink.
@@ -95,6 +100,10 @@ test.describe('the page of the command line', () => {
       await schema.getByRole('button', { name: 'Copy the --schema command' }).click();
       await expect(schema.getByRole('status')).toHaveText('--schema command copied');
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(SCHEMA);
+      const sheets = cli.getByRole('region', { name: 'Give your agent the operations of an API' });
+      await sheets.getByRole('button', { name: 'Copy the agent-doc command' }).click();
+      await expect(sheets.getByRole('status')).toHaveText('agent-doc command copied');
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('foundry agent-doc acme-payments');
       const output = cli.getByRole('region', { name: 'Read the answer' });
       await expect(output.getByRole('term')).toHaveText(['By default', '--json']);
       const exit = cli.getByRole('region', { name: 'Exit codes' });

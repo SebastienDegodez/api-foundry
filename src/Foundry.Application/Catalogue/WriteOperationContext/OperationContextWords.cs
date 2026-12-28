@@ -93,10 +93,19 @@ internal static partial class OperationContextWords
         .. answer.Fields.SelectMany(AnsweredField),
     ];
 
-    /// <summary>A field of a response on one line, then what the contract says of it, set back so that it is read as no other field.</summary>
-    private static Phrase[] AnsweredField(CatalogueField field) =>
+    /// <summary>A field of a request on one line, for a text to keep short: as one of a response, with where it is sent, but in the body, and whether a call has no argument for it.</summary>
+    public static IReadOnlyList<Phrase> ShortField(DescribedInputViewModel input) => OnOneLine(input.Field,
     [
-        Phrase.Separated(Label("ui.operations.separator"), [field.Name, .. Deprecated(field), TypeText(field.Type), RuleText(field), .. ValuesText(field)]),
+        .. input.Field.Place == "body" ? [] : (Phrase[])[Phrase.LabelOr("ui.operations.place." + input.Field.Place, input.Field.Place)],
+        .. input.Typed ? [] : (Phrase[])[Label("agent.sheet.field.untyped")],
+    ]);
+
+    private static Phrase[] AnsweredField(CatalogueField field) => OnOneLine(field, []);
+
+    /// <summary>A field on one line, then what the contract says of it, set back so that it is read as no other field.</summary>
+    private static Phrase[] OnOneLine(CatalogueField field, Phrase[] place) =>
+    [
+        Phrase.Separated(Label("ui.operations.separator"), [field.Name, .. place, .. Deprecated(field), TypeText(field.Type), RuleText(field), .. ValuesText(field)]),
         .. field.Meaning?.Description is { } description ? [Inset + SetBack(description)] : (Phrase[])[],
     ];
 

@@ -4,11 +4,8 @@
 // (Cli/OperationSchemaTests).
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.Catalogue;
-using Foundry.Application.ContractAudits;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.Catalogue;
-using Foundry.Infrastructure.ContractCompatibility;
 using Reqnroll;
 
 namespace Foundry.UnitTest.Catalogue;
@@ -18,7 +15,7 @@ namespace Foundry.UnitTest.Catalogue;
 [SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
 public sealed class OperationSchemaSteps
 {
-    private Instance instance = null!;
+    private DescribedInstance instance = null!;
     private DescribedOperationViewModel? described;
     private Exception? refusal;
 
@@ -27,8 +24,8 @@ public sealed class OperationSchemaSteps
     [Given(@"^(\S+) v(\S+) de (\S+) dans la vue interne du catalogue, dont le contrat dit :$")]
     public async Task TheCatalogueHolds(string api, string version, string team, string contract)
     {
-        var texts = new PublishedContractTexts(null!, new ContractOperationsDescriptions(new YamlContractDescriptions()), NoEventOperations.Instance);
-        instance = new Instance(ApiIdentity.Of(api, version), (await texts.OperationsAsync(contract, TestContext.Current.CancellationToken))!) { Owner = ApiOwner.Of([new TeamSpaceId(team)]) };
+        instance = await DescribedInstance.OfAsync(ApiIdentity.Of(api, version), contract);
+        instance.Owner = ApiOwner.Of([new TeamSpaceId(team)]);
     }
 
     [Given("^acme-payments n'a plus de propriétaire$")]
@@ -99,27 +96,4 @@ public sealed class OperationSchemaSteps
         string.Join(", ", answers!.Select(answer => $"{answer.Status} ({string.Join(", ", answer.Fields.Select(field => field.Name))})"));
 
     private static string Rule(CatalogueFieldRules rules) => rules.Minimum is { } minimum ? $"de {minimum.Value} à {rules.Maximum!.Value}" : string.Join(", ", rules.Values);
-
-    /// <summary>The Foundry instance: the page of each operation of the contract, as a pass kept it.</summary>
-    private sealed class Instance(ApiIdentity api, CatalogueOperationDescription kept) : IOperationDescriptionsGateway
-    {
-        public ApiOwner Owner { get; set; } = ApiOwner.Common();
-
-        public Func<ServedDescription, ServedDescription> Altered { get; set; } = served => served;
-
-        public Task<ServedDescription> ServedAsync(ApiName name, OperationId operation, CancellationToken cancellationToken)
-        {
-            var found = kept.Operations.FirstOrDefault(candidate => candidate.Id == operation.Text) ?? throw new OperationNotFoundException(name, operation.Text);
-            var signature = new OperationSignature(new OperationName(new OperationKey(found.Key), operation), new CallableFields(found.Fields.Select(Callable)));
-            return Task.FromResult(Altered(new ServedDescription(api.Version, new CallableApi(Owner, null), signature, found.Fields)
-            {
-                Description = found.Description,
-                Answers = OperationAnswerViewModel.Of(found, kept.Answers),
-            }));
-        }
-
-        private static CallableField Callable(CatalogueField field) => new(
-            new CallableSpot(Enum.Parse<CallPlace>(field.Place, ignoreCase: true), field.Name),
-            new CallableRule(field.Required, new CallableType(new CallableKind(field.Type.Kind, field.Type.Items), new CallableValues([], new CallableRange(null, null)))));
-    }
 }

@@ -30,6 +30,8 @@ internal sealed class CallRefusals(MessageBundle messages, string failed)
         DeclaredResponsesUnknownException unread => Told(ExitCode.CallUnexpected, DeclaredResponsesUnknownException.Reason, unread.Api.Value),
         DeclaredResponsesNotServedException old => Told(ExitCode.CallUnexpected, DeclaredResponsesNotServedException.Reason, old.Api.Value),
         OperationFieldsNotServedException old => Told(ExitCode.CallUnexpected, OperationFieldsNotServedException.Reason, old.Api.Value),
+        NoCallableOperationException none => Told(ExitCode.CallUsage, NoCallableOperationException.Reason, none.Api.Value),
+        VersionChangedMeanwhileException changed => Told(ExitCode.CallUnexpected, VersionChangedMeanwhileException.Reason, changed.Api.Value),
         CatalogueAnswerUnreadableException => Told(ExitCode.CallUnexpected, CatalogueAnswerUnreadableException.Reason),
         WriteOnRecetteRefusedException => Told(ExitCode.CallUsage, WriteOnRecetteRefusedException.Reason),
         RecetteAccessUnsupportedException { Declared.Count: 0 } none => Told(ExitCode.CallUsage, RecetteAccessUnsupportedException.Reason + ".None", none.Api.Value),

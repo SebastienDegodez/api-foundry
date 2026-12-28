@@ -2,7 +2,9 @@
 // receives, the tools API Foundry MCP exposes, what else an agent reads of the portal, and the command that adds the server
 // to Claude Code. Foundry decides each of them: the page only writes its answer, and never shows a token.
 import type { AgentConnection } from '../../shared/kernel/foundry';
+import { agentDocCommand, callableApis, firstApi } from '../../shared/kernel/cliCommands';
 import { labelOf, type Labels } from '../../shared/kernel/labels';
+import type { AgentsGateway } from './AgentsGateway';
 
 // A tool of the server: its name in code, what it does, its use (« lecture », or « revue humaine » when a person reviews
 // what it proposes).
@@ -48,4 +50,10 @@ export function alsoAvailable(labels: Labels, connection: AgentConnection, index
 // The command that adds the server to Claude Code, by its address alone; none while the instance publishes no address.
 export function connectCommand(connection: AgentConnection): string | null {
   return connection.address === null ? null : `claude mcp add --transport http ${SERVER_NAME} ${connection.address}`;
+}
+
+// The command that writes the sheets of an API for an agent (P5.4), with an API of the catalogue; none when the command line calls none.
+export async function readAgentDocCommand(gateway: Pick<AgentsGateway, 'catalogue'>): Promise<string | null> {
+  const api = firstApi(callableApis(await gateway.catalogue({ scope: 'all', protocol: null })));
+  return api === null ? null : agentDocCommand(api);
 }

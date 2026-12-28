@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type AgentConnection } from '../../../shared/kernel/foundry';
+import { FoundryRefusal, type AgentConnection, type Catalogue } from '../../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../../testing/fakeFoundryApi';
 import { useAgentsViewModel, type AgentsViewModelInput } from './useAgentsViewModel';
 
@@ -23,6 +23,8 @@ const karim: AgentConnection = {
   alsoAvailable: ['llms.txt']
 };
 
+const catalogue = { apis: [{ name: 'acme-payments', version: '2.3.0', protocol: 'REST', owner: { kind: 'team', teams: ['payments-team'] } }], verifiedAt: null, ageMinutes: null, stale: false, protocols: [], recentChanges: [] } as Catalogue;
+
 function deferred<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>(done => { resolve = done; });
@@ -31,7 +33,7 @@ function deferred<T>() {
 
 function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}, copyText = vi.fn(async () => undefined)) {
   const onRefusal = vi.fn();
-  const api = fakeFoundryApi({ agentConnection: async () => karim, ...overrides });
+  const api = fakeFoundryApi({ agentConnection: async () => karim, catalogue: async () => catalogue, ...overrides });
   const hook = renderHook((props: Partial<AgentsViewModelInput>) =>
     useAgentsViewModel({ api, labels, onRefusal, onCli: vi.fn(), copyText, ...props }), { initialProps: {} });
   return { ...hook, api, onRefusal, copyText };
@@ -64,6 +66,28 @@ describe('useAgentsViewModel', () => {
     expect(copyText).toHaveBeenCalledWith('https://foundry.acme.local/mcp/api-foundry/catalogue');
   });
 
+  it('gives the command that writes the sheets of an API, copied apart from the address (P5.4, AC-06)', async () => {
+    const { result, copyText } = setup();
+    act(() => result.current.copyAgentDoc());
+    expect(copyText).not.toHaveBeenCalled();
+    await waitFor(() => expect(result.current.agentDoc).toBe('foundry agent-doc acme-payments'));
+
+    act(() => result.current.copyAgentDoc());
+    await waitFor(() => expect(result.current.agentDocCopied).toBe(true));
+    expect(copyText).toHaveBeenCalledExactlyOnceWith('foundry agent-doc acme-payments');
+    expect(result.current.copied).toBe(false);
+  });
+
+  it('leaves the command out, and nothing else, when the catalogue has no API to call or cannot be read', async () => {
+    const empty = setup({ catalogue: async () => ({ ...catalogue, apis: [] }) });
+    const unread = setup({ catalogue: async () => { throw new FoundryRefusal('indisponible', 'Unavailable'); } });
+    for (const { result, onRefusal } of [empty, unread]) {
+      await waitFor(() => expect(result.current.page).not.toBeNull());
+      expect(result.current.agentDoc).toBeNull();
+      expect(onRefusal).not.toHaveBeenCalled();
+    }
+  });
+
   it('without an address published, gives none to copy and no command', async () => {
     const { result, copyText } = setup({ agentConnection: async () => ({ ...karim, address: null }) });
     await waitFor(() => expect(result.current.page).not.toBeNull());
@@ -80,6 +104,17 @@ describe('useAgentsViewModel', () => {
 
     await waitFor(() => expect(onRefusal).toHaveBeenCalledWith(expect.objectContaining({ reason: 'Forbidden' })));
     expect(result.current.page).toBeNull();
+  });
+
+  it('drops a catalogue that arrives after a new gateway', async () => {
+    const late = deferred<Catalogue>();
+    const { result, rerender } = setup({ catalogue: () => late.promise });
+    const orders = { ...catalogue, apis: catalogue.apis.map(api => ({ ...api, name: 'acme-orders' })) };
+
+    rerender({ api: fakeFoundryApi({ agentConnection: async () => karim, catalogue: async () => orders }) });
+    await waitFor(() => expect(result.current.agentDoc).toBe('foundry agent-doc acme-orders'));
+    await act(async () => late.resolve(catalogue));
+    expect(result.current.agentDoc).toBe('foundry agent-doc acme-orders');
   });
 
   it('drops an answer that arrives after a new gateway', async () => {

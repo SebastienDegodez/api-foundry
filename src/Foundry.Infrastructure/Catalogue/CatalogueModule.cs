@@ -123,6 +123,12 @@ public static class CatalogueModule
     /// <summary>What an operation of the catalogue of this instance takes and gives, described by the command line (P5.3): nothing is sent to its mock.</summary>
     public static DescribeOperationUseCase DescribingOperation(FoundryInstance foundry) => new(new PortalOperationDescriptions(foundry));
 
+    /// <summary>What every operation of an API of the catalogue of this instance takes and gives, for the sheets of an agent (P5.4): nothing is sent to its mock.</summary>
+    public static DescribeApiUseCase DescribingApi(FoundryInstance foundry) => new(new PortalOperationSignatures(foundry), new PortalOperationDescriptions(foundry));
+
+    /// <summary>The sheet of a group of operations for an agent (P5.4), in the words of the page of an operation.</summary>
+    public static WriteAgentSheetUseCase WritingAgentSheet() => new(new MessagesOperationContextWording());
+
     /// <summary>
     /// The call of an operation of the recette of an API from the command line (FR-502, NFR-04): the operation and the address its
     /// owner team declared read in the catalogue of this instance with the identity of the person, the request sent to that address

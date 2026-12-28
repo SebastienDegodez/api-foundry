@@ -31,6 +31,45 @@ public sealed record DescribedOperationViewModel(
 
     /// <summary>What Foundry does not know of the operation, in this order; empty when it knows all the contract says.</summary>
     public IReadOnlyList<DescriptionNotice> Notices { get; init; } = [];
+
+    /// <summary>What the page served says, the same for one operation described alone and for all those of an API.</summary>
+    internal static DescribedOperationViewModel Of(ServedDescription served)
+    {
+        var arguments = served.Signature.Arguments();
+        var declared = new DeclaredStatuses([.. (served.Answers ?? []).Select(answer => answer.Status)]);
+        return new DescribedOperationViewModel(
+            served.Version,
+            served.Signature.Name.Key,
+            [.. served.Fields.Select(field => new DescribedInputViewModel(field, arguments.Any(argument => IsOf(argument.Spot, field))))],
+            AnswersOf(served, declared.OfSuccess()),
+            AnswersOf(served, declared.OfErrors()))
+        {
+            Description = served.Description,
+            Callable = served.Signature.IsCallable(),
+            Writes = served.Signature.Name.Writes(),
+            Arguments = arguments,
+            Repeated = [.. arguments.Where(served.Signature.IsRepeated)],
+            Notices = [.. NoticesOf(served)],
+        };
+    }
+
+    private static List<OperationAnswerViewModel>? AnswersOf(ServedDescription served, IReadOnlyCollection<string> statuses) =>
+        served.Answers is { } answers ? [.. answers.Where(answer => statuses.Contains(answer.Status))] : null;
+
+    private static bool IsOf(CallableSpot spot, CatalogueField field) =>
+        spot.Name == field.Name && spot.Place.ToString().Equals(field.Place, StringComparison.OrdinalIgnoreCase);
+
+    private static IEnumerable<DescriptionNotice> NoticesOf(ServedDescription served)
+    {
+        if (served.Answers is null)
+        {
+            yield return served.ServesAnswers ? DescriptionNotice.AnswersUnknown : DescriptionNotice.AnswersNotServed;
+        }
+        if (served.AwaitsTexts)
+        {
+            yield return DescriptionNotice.TextsUnknown;
+        }
+    }
 }
 
 /// <summary>A field of the request, and whether a call types it itself: a member of the items of an array is given with the whole array.</summary>
