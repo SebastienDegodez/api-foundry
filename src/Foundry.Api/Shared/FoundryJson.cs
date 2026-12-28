@@ -73,6 +73,7 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(AgentContractBody))]
 [JsonSerializable(typeof(ContributionViewModel))]
 [JsonSerializable(typeof(ApiGuidesView))]
+[JsonSerializable(typeof(ApiAgentCardView))]
 [JsonSerializable(typeof(ApiGuideView))]
 [JsonSerializable(typeof(ScoringViewModel))]
 [JsonSerializable(typeof(VisibilityBody))]

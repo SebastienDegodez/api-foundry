@@ -39,6 +39,7 @@ import {
   type FollowUp,
   type MicrocksTestProposal,
   type MigrationGuidesReview,
+  type ApiAgentCard,
   type ApiCalendar,
   type PartnerApiPage,
   type PartnerCatalogue, PartnerChanges,
@@ -352,6 +353,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     },
     apiGuides: name => ask<ApiGuides>(`/api/portal/apis/${encodeURIComponent(name)}/guides`),
     apiGuide: (name, guide) => ask<ApiGuide>(`/api/portal/apis/${encodeURIComponent(name)}/guides/${encodeURIComponent(guide)}/text`),
+    apiAgentCard: name => ask<ApiAgentCard>(`/api/portal/apis/${encodeURIComponent(name)}/agent-card`),
     contractScores: async () => (await ask<{ scores: ApiScore[] }>('/api/portal/scores')).scores,
     apiVisibility: name => ask<ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`),
     chooseVisibility: (name, visibility) =>

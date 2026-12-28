@@ -7,7 +7,7 @@
 -- The version of this schema, one per dialect: the default of its only column, so that the schema alone carries it, no
 -- row needed. Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version bigint NOT NULL DEFAULT 40
+  version bigint NOT NULL DEFAULT 41
 );
 
 -- One proposal per row (EP-008-S06): the JSON document the file mode writes, as text (jsonb would rewrite it), and the
@@ -514,6 +514,14 @@ CREATE TABLE api_contributions (
 -- writes (the text of each guide, the identity of its file in git, its last change, and what was left out), replaced when a pass of the
 -- catalogue finds that a guide changed. A copy: the repository stays the source.
 CREATE TABLE api_guides (
+  api text NOT NULL PRIMARY KEY,
+  document text NOT NULL
+);
+
+-- The card of the agent that serves each API, written by its team beside its contract, in its repository: one row per API, the JSON document
+-- the file mode writes (the text of the last valid card, the identity of its file in git, its last change, and what to correct in the file
+-- refused since), replaced when a pass of the catalogue finds that the card changed. A copy: the repository stays the source.
+CREATE TABLE agent_cards (
   api text NOT NULL PRIMARY KEY,
   document text NOT NULL
 );

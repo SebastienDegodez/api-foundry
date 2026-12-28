@@ -3,8 +3,8 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
 
-/// <summary>Who reads the guides of an API: whoever sees it in the catalogue, once a team owns it. Takes its ports as arguments.</summary>
-internal static class GuideReaders
+/// <summary>Who reads what the team of an API wrote beside its contract, its guides and the card of its agent: whoever sees it in the catalogue, once a team owns it. Takes its ports as arguments.</summary>
+internal static class TeamWordsReaders
 {
     /// <summary>The owner of the API this person sees; refused as an unknown API, or as one no team owns.</summary>
     internal static async Task<ApiOwner> OwnerForAsync(IKeptCatalogueGateway catalogue, IUserAuthorization person, ApiName api, CancellationToken cancellationToken)

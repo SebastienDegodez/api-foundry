@@ -69,6 +69,7 @@ import type {
   StorageConnection,
   MicrocksTestProposal,
   MigrationGuidesReview,
+  ApiAgentCard,
   ApiCalendar,
   TeamMigrations,
   PartnerApiPage,
@@ -253,6 +254,8 @@ export interface FoundryApi {
   // The guides the owner team wrote for its API, and one of them by its file, its Markdown as written.
   apiGuides(name: string): Promise<ApiGuides>;
   apiGuide(name: string, guide: string): Promise<ApiGuide>;
+  // The card of the agent that serves an API, and what its owner team corrects in one that is not published.
+  apiAgentCard(name: string): Promise<ApiAgentCard>;
   // Whether these points are those of the last contract; none without a contract to score.
   scoring(name: string): Promise<Scoring | null>;
   restartScoring(name: string): Promise<void>;

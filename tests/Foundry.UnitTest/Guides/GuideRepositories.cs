@@ -19,20 +19,20 @@ internal sealed class GuideRepositories : IGuideFoldersGateway
 
     public GuideRepository Of(string api) => bound.Single(one => one.Key.Name.Value == api).Value;
 
-    public Task<IReadOnlyDictionary<ApiIdentity, GuideFolder>> FoldersAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyDictionary<ApiIdentity, GuideFolder>>(bound.Keys.ToDictionary(api => api, api => new GuideFolder(new RepositoryName(Forge.GitHub, Owner + api.Name.Value), "guides", "main")));
+    public Task<IReadOnlyDictionary<ApiIdentity, RepositoryFolder>> FoldersAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<ApiIdentity, RepositoryFolder>>(bound.Keys.ToDictionary(api => api, api => new RepositoryFolder(new RepositoryName(Forge.GitHub, Owner + api.Name.Value), "guides", "main")));
 
-    public Task<IReadOnlyList<GuideFile>> FilesInAsync(GuideFolder folder, CancellationToken cancellationToken) => Task.FromResult(In(folder).Files());
+    public Task<IReadOnlyList<RepositoryFile>> FilesInAsync(RepositoryFolder folder, CancellationToken cancellationToken) => Task.FromResult(In(folder).Files());
 
-    public Task<GuideText?> TextOfAsync(GuideFolder folder, GuideFile file, CancellationToken cancellationToken) => Task.FromResult(In(folder).Read(file.Name));
+    public Task<RepositoryText?> TextOfAsync(RepositoryFolder folder, RepositoryFile file, CancellationToken cancellationToken) => Task.FromResult(In(folder).Read(file.Name));
 
-    private GuideRepository In(GuideFolder folder) => Of(folder.Repository.Value[Owner.Length..]);
+    private GuideRepository In(RepositoryFolder folder) => Of(folder.Repository.Value[Owner.Length..]);
 }
 
 /// <summary>The files of the folder, the names read since, and whether the forge answers and tells the sizes.</summary>
 internal sealed class GuideRepository
 {
-    private readonly Dictionary<string, GuideText> files = [];
+    private readonly Dictionary<string, RepositoryText> files = [];
 
     public bool TellsSizes { get; set; } = true;
 
@@ -43,17 +43,17 @@ internal sealed class GuideRepository
 
     public List<string> Readings { get; } = [];
 
-    public void Write(string file, string text, DateTimeOffset changedAt) => files[file] = new GuideText(text, changedAt);
+    public void Write(string file, string text, DateTimeOffset changedAt) => files[file] = new RepositoryText(text, changedAt);
 
     public void Withdraw(string file) => files.Remove(file);
 
     public string TextOf(string file) => files[file].Written;
 
-    public IReadOnlyList<GuideFile> Files() => Stopped
+    public IReadOnlyList<RepositoryFile> Files() => Stopped
         ? throw NoAnswer()
-        : [.. files.Select(file => new GuideFile(file.Key, ContentOf(Encoding.UTF8.GetBytes(file.Value.Written))))];
+        : [.. files.Select(file => new RepositoryFile(file.Key, ContentOf(Encoding.UTF8.GetBytes(file.Value.Written))))];
 
-    public GuideText? Read(string file)
+    public RepositoryText? Read(string file)
     {
         if (AnswersLeft-- == 0)
         {
@@ -66,5 +66,5 @@ internal sealed class GuideRepository
 
     private static CatalogueRepositoryUnavailableException NoAnswer() => new(new InvalidOperationException("the repository does not answer"));
 
-    private GuideContent ContentOf(byte[] bytes) => new(new BlobId(Convert.ToHexStringLower(SHA256.HashData(bytes))[..40]), TellsSizes ? bytes.Length : null);
+    private RepositoryContent ContentOf(byte[] bytes) => new(new BlobId(Convert.ToHexStringLower(SHA256.HashData(bytes))[..40]), TellsSizes ? bytes.Length : null);
 }

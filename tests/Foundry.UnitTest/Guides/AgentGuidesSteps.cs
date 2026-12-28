@@ -126,7 +126,7 @@ public sealed class AgentGuidesSteps
 
     private static SignedInUser Karim => SignedInUser.MemberOf("checkout-team");
 
-    private static ApiGuide Guide(string file, string text, DateTimeOffset? changedAt) => new(new GuideFile(file, new GuideContent(new BlobId("aa11"), text.Length)), new GuideText(text, changedAt));
+    private static ApiGuide Guide(string file, string text, DateTimeOffset? changedAt) => new(new RepositoryFile(file, new RepositoryContent(new BlobId("aa11"), text.Length)), new RepositoryText(text, changedAt));
 
     private Task<ApiGuidesViewModel> ListAsync() => new ReadApiGuidesUseCase(seen, guides, Karim).HandleAsync(new ReadApiGuidesQuery(Payments.Name), Stop);
 

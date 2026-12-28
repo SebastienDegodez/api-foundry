@@ -3354,6 +3354,21 @@ operations:
           detail: Foundry HTTP API has no version 2.4.1 that a proposed version replaces
           reason: ServiceEndVersionUnknown
           parameters: [Foundry HTTP API, 2.4.1]
+  # The card of the agent of an API: the parity host reads no repository, so no agent serves any.
+  GET /api/portal/apis/{name}/agent-card:
+    none:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          owner: {kind: team, teams: [payments-team]}
+          card: null
+          refused: null
   # The guides of an API: the parity host reads no repository, so it keeps none, and refuses any one of them.
   GET /api/portal/apis/{name}/guides:
     none:
