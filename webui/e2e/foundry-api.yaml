@@ -1469,7 +1469,7 @@ paths:
                       "ui.operations.access.key.cookie": "Key in a cookie ({0})",
                       "ui.operations.access.key.header": "Key in the {0} header",
                       "ui.operations.access.key.query": "Key in the address ({0})",
-                      "ui.operations.access.mock": "The mock does not check the authentication.",
+                      "ui.operations.access.mock": "The mock does not check the value of the authentication.",
                       "ui.operations.access.mutualTLS": "Client certificate",
                       "ui.operations.access.none": "No authentication",
                       "ui.operations.access.noneOf": "none",

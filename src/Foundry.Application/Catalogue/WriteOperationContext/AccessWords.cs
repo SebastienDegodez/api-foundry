@@ -12,6 +12,15 @@ internal static class AccessWords
     internal static Phrase Choice(IReadOnlyList<string> accesses, bool optional) =>
         Phrase.Separated(Word("or"), [.. accesses.Select(AllOf), .. optional ? [Word("noneOf")] : (Phrase[])[]]);
 
+    /// <summary>What these accesses let a person read that the contract may name elsewhere: the name of a key, that of an undefined scheme, the header of a token.</summary>
+    internal static IEnumerable<string> NamesIn(IReadOnlyList<string> accesses) =>
+        accesses.SelectMany(access => access.Split(" + ")).Select(Cut).Select(scheme => scheme.Kind switch
+        {
+            "http" => scheme.Detail.Equals("bearer", StringComparison.OrdinalIgnoreCase) ? "Authorization" : scheme.Detail,
+            "apiKey" => Cut(scheme.Detail).Detail,
+            _ => scheme.Detail,
+        });
+
     private static Phrase AllOf(string access) => Phrase.Separated(Word("and"), [.. access.Split(" + ").Select(One)]);
 
     private static Phrase One(string scheme)

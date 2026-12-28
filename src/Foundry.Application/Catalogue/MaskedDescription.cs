@@ -112,10 +112,12 @@ internal sealed class MaskedDescription
     private CatalogueOperation Shown(CatalogueOperation operation, MaskableOperation maskable)
     {
         var (told, about) = (texts.ButThoseLeftIn([maskable], masks), masks.About(maskable.Named));
+        var silent = AccessWords.NamesIn(operation.Security ?? []).Any(told.ToldBy);
         return operation with
         {
             Group = Untold(told, operation.Group),
-            Security = operation.Security?.Any(told.ToldBy) is true ? null : operation.Security,
+            Security = silent ? null : operation.Security,
+            SecurityOptional = !silent && operation.SecurityOptional,
             Fields = [.. LeftBy(about, operation.Fields).Select(field => Untold(told, field))],
             Description = Untold(told, operation.Description),
         };

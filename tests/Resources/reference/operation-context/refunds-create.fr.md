@@ -23,7 +23,7 @@ Texte du contrat :
 https://microcks.acme.internal/rest/acme-payments/2.3.0
 ```
 
-Le mock ne vérifie pas l'authentification.
+Le mock ne vérifie pas la valeur de l'authentification.
 
 ## Opération
 

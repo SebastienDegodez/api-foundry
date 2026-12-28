@@ -59,7 +59,7 @@ Feature: Karim lit l'authentification qu'une opération demande
   @AC-01
   Scenario: S3_Le mock ne vérifie pas l'authentification, et le dit à côté de son adresse
     When Karim ouvre la page de refunds.create
-    Then son agent lit sous l'adresse du mock « Le mock ne vérifie pas l'authentification. »
+    Then son agent lit sous l'adresse du mock « Le mock ne vérifie pas la valeur de l'authentification. »
 
   @edge
   Scenario: S4_Une authentification pas encore lue ne se confond pas avec une absence
@@ -79,9 +79,21 @@ Feature: Karim lit l'authentification qu'une opération demande
       | health.read  |
 
   @security
-  Scenario: S6_Un accès qui cite un nom masqué n'est pas dit à Léa, et l'équipe lit qu'un texte est retiré
-    Given le contrat nomme sa clé « X-Risk-Score » et la réponse de rates.partner porte « riskScore »
-    And Inès, de rates-team, masque « riskScore » de la réponse 200 de « GET /rates/partner »
-    When Léa, de Lumen Bank, ouvre la page de rates.partner
+  Scenario Outline: S6_Un accès qui cite un nom masqué n'est pas dit à Léa, et l'équipe lit combien de textes sont retirés
+    Given le contrat nomme sa clé « <clé> » et la réponse de rates.partner porte « <champ> »
+    And Inès, de rates-team, masque « <champ> » de la réponse 200 de « GET /rates/partner »
+    When Léa, de Lumen Bank, ouvre la page de <opération>
     Then ni sa page ni son Markdown ne parlent d'authentification
-    And Inès lit que 2 textes sont retirés
+    And Inès lit que <retirés> textes sont retirés
+
+    Examples:
+      | clé          | champ         | opération     | retirés |
+      | X-Risk-Score | riskScore     | rates.partner | 2       |
+      | X-Api-Key    | authorization | rates.public  | 3       |
+
+  @AC-04
+  Scenario: S7_Un champ masqué qui porte un mot de Foundry ne retire pas l'authentification
+    Given le contrat nomme sa clé « X-Token » et la réponse de rates.partner porte « apiKey »
+    And Inès, de rates-team, masque « apiKey » de la réponse 200 de « GET /rates/partner »
+    When Léa, de Lumen Bank, ouvre la page de rates.partner
+    Then sa page et son Markdown disent la même authentification que la page de Karim

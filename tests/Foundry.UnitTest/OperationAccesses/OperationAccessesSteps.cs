@@ -121,6 +121,7 @@ public sealed class OperationAccessesSteps : IDisposable
     {
         var page = await LeasPageAsync();
         Assert.Null(page.Security);
+        Assert.False(page.SecurityOptional);
         Assert.DoesNotContain("Authentification", Markdown(page), StringComparison.Ordinal);
         Assert.DoesNotContain("Risk", Markdown(page), StringComparison.OrdinalIgnoreCase);
     }

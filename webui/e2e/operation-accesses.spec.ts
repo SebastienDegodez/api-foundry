@@ -23,7 +23,7 @@ test.describe('the authentication of an operation', () => {
 
     await expect(page.getByRole('term').filter({ hasText: 'Authentication' })).toBeVisible();
     await expect(page.getByRole('definition').filter({ hasText: 'Key in the X-Api-Key header or Bearer token (Authorization header)' })).toBeVisible();
-    await expect(page.getByText('The mock does not check the authentication.')).toBeVisible();
+    await expect(page.getByText('The mock does not check the value of the authentication.')).toBeVisible();
 
     await capture(page, 'operation-accesses');
   });
