@@ -39,6 +39,8 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(SubscriptionInput))]
 [JsonSerializable(typeof(ApiOperationView))]
 [JsonSerializable(typeof(MockAnswerViewModel))]
+[JsonSerializable(typeof(TrialChangesRequest))]
+[JsonSerializable(typeof(TrialChangesRequest.Parameter), TypeInfoPropertyName = "TrialChangesParameter")]
 [JsonSerializable(typeof(MigrationGuidesReviewViewModel))]
 [JsonSerializable(typeof(PublishedMigrationGuidesViewModel))]
 [JsonSerializable(typeof(MigrationGuideAcceptance))]

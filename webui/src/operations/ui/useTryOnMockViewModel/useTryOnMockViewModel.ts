@@ -1,14 +1,16 @@
 // The ViewModel of the panel « Essayer » of an operation (EP-001-S08, FR-104, FR-105): its one target, the address of the
 // mock of the API, shown as text; the reviewed examples whose request Foundry kept, the first chosen by default; the
-// request of the example chosen, read only; « Essayer » sends it through Foundry, then the answer of the mock as it is,
-// its status and its body, or « mock injoignable » and nothing else. No input: neither another target nor another request.
+// values of the request of the example chosen, which the person changes (P1.5), each with what the contract expects in its place,
+// without stopping the trial; the request as it leaves; « Essayer » sends it through Foundry, then the answer of the mock as it is,
+// its status and its body, or « mock injoignable » and nothing else. No other target can be written.
 // A refusal of Foundry is said in the panel, which leaves the page as it is. An answer that arrives after another example
-// was chosen, or after the panel closed, is dropped.
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { OperationTrial } from '../../../shared/kernel/foundry';
+// was chosen, a value changed, or after the panel closed, is dropped.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { OperationPage, OperationTrial } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, type Labels } from '../../../shared/kernel/labels';
 import type { OperationsGateway } from '../../application/OperationsGateway';
 import { requestText, trialChoices, tryOnMock, type TrialChoice, type TrialOutcome } from '../../application/tryOnMock';
+import { changesOf, departureOf, requestWith, trialFields, valueIn, type TrialEdits, type TrialField, type TrialPlace } from '../../application/trialValues';
 
 export type TryOnMockViewModelInput = {
   api: Pick<OperationsGateway, 'tryExample'>;
@@ -16,6 +18,8 @@ export type TryOnMockViewModelInput = {
   name: string;
   operation: string;
   trial: OperationTrial;
+  // What the contract says of its request.
+  contract: Pick<OperationPage, 'key' | 'fields'>;
   labels: Labels;
   onClose: () => void;
 };
@@ -23,12 +27,23 @@ export type TryOnMockViewModelInput = {
 // The answer of the mock as the panel shows it: « statut 201 », its media type and its body, as they came.
 export type ShownAnswer = { status: string; mediaType: string; body: string };
 
+// A value of the request to change, under its name, with what the contract expects in its place when it departs from it.
+export type TrialValue = { id: string; name: string; value: string; whole: boolean; departure: string | null };
+export type TrialValues = { place: TrialPlace; title: string; values: TrialValue[] };
+
+const PLACES: TrialPlace[] = ['path', 'query', 'body'];
+
 export type TryOnMockViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
   target: string;
   choices: TrialChoice[];
   chosen: string | null;
-  // The request of the example chosen, read only, as it is sent.
+  // The values of the request of the example chosen, by their place in it, and whether one is changed.
+  values: TrialValues[];
+  changed: boolean;
+  change: (id: string, value: string) => void;
+  reset: () => void;
+  // The request as it is sent.
   request: string | null;
   sending: boolean;
   answer: ShownAnswer | null;
@@ -39,9 +54,10 @@ export type TryOnMockViewModel = {
   close: () => void;
 };
 
-export function useTryOnMockViewModel({ api, name, operation, trial, labels, onClose }: TryOnMockViewModelInput): TryOnMockViewModel {
+export function useTryOnMockViewModel({ api, name, operation, trial, contract, labels, onClose }: TryOnMockViewModelInput): TryOnMockViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const [chosen, setChosen] = useState<string | null>(trial.examples[0]?.example ?? null);
+  const [edits, setEdits] = useState<TrialEdits>({});
   const [sending, setSending] = useState(false);
   const [outcome, setOutcome] = useState<TrialOutcome | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -53,12 +69,44 @@ export function useTryOnMockViewModel({ api, name, operation, trial, labels, onC
   }, []);
 
   const example = trial.examples.find(offered => offered.example === chosen) ?? null;
+  const fields = useMemo(() => (example ? trialFields(contract.key, example.request, contract.fields) : []), [example, contract]);
+  const changes = example && changesOf(example.request, fields, edits);
+
+  // What was answered to another request is no answer to this one.
+  const startAgain = () => {
+    trying.current++;
+    setOutcome(null);
+    setRefusal(null);
+    setSending(false);
+  };
+  // Two values of one name, a parameter given twice, are told apart by their rank.
+  const nameOf = (field: TrialField) => {
+    const same = fields.filter(other => other.place === field.place && other.name === field.name);
+    const name = field.name || label('ui.operations.try.wholeBody');
+    return same.length > 1 ? label('ui.operations.try.repeated', name, same.indexOf(field) + 1) : name;
+  };
   return {
     label,
     target: trial.target,
     choices: trialChoices(label, trial),
     chosen: example?.example ?? null,
-    request: example && requestText(example.request),
+    values: PLACES.map(place => ({
+      place,
+      title: label(`ui.operations.try.group.${place}`),
+      values: fields.filter(field => field.place === place).map(field => ({
+        id: field.id, name: nameOf(field), value: valueIn(edits, field), whole: place === 'body' && !field.scalar, departure: departureOf(label, field, edits)
+      }))
+    })).filter(({ values }) => values.length > 0),
+    changed: changes !== null,
+    change: (id, value) => {
+      startAgain();
+      setEdits(written => ({ ...written, [id]: value }));
+    },
+    reset: () => {
+      startAgain();
+      setEdits({});
+    },
+    request: example && requestText(requestWith(contract.key, example.request, changes)),
     sending,
     answer: outcome?.kind === 'answer'
       ? { status: label('ui.operations.try.status', outcome.status), mediaType: outcome.mediaType, body: outcome.body }
@@ -66,11 +114,9 @@ export function useTryOnMockViewModel({ api, name, operation, trial, labels, onC
     unreachable: outcome?.kind === 'unreachable',
     refusal,
     choose: picked => {
-      trying.current++;
+      startAgain();
       setChosen(picked);
-      setOutcome(null);
-      setRefusal(null);
-      setSending(false);
+      setEdits({});
     },
     send: () => {
       if (!example) {
@@ -80,7 +126,7 @@ export function useTryOnMockViewModel({ api, name, operation, trial, labels, onC
       setSending(true);
       setOutcome(null);
       setRefusal(null);
-      tryOnMock(api, name, operation, example.example).then(answered => {
+      tryOnMock(api, name, operation, example.example, changes).then(answered => {
         if (thisTrial === trying.current) {
           setOutcome(answered);
           setSending(false);

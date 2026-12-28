@@ -62,11 +62,12 @@ internal static class CatalogueEndpoints
         // EP-001-S08: the trial of a reviewed example of an operation on the mock of its API, relayed by the server to the
         // mock and nowhere else (FR-104, FR-105): the answer of the mock as it is, whatever its status, in its envelope; a
         // mock that does not answer is a bare 502, no answer invented. A query: it changes nothing in Foundry.
-        api.MapPost("/portal/apis/{name}/operations/{operation}/examples/{example}/try", async Task<IResult> (string name, string operation, string example, TryExampleOnMockUseCase trying, CancellationToken cancellationToken) =>
+        // The body, when there is one, holds the values the person changed (P1.5), which Foundry neither keeps nor logs.
+        api.MapPost("/portal/apis/{name}/operations/{operation}/examples/{example}/try", async Task<IResult> (string name, string operation, string example, TrialChangesRequest? changes, TryExampleOnMockUseCase trying, CancellationToken cancellationToken) =>
         {
             try
             {
-                return TypedResults.Ok(await trying.HandleAsync(new TryExampleOnMockQuery(new ApiName(name), OperationSegment.Of(operation), example), cancellationToken));
+                return TypedResults.Ok(await trying.HandleAsync(new TryExampleOnMockQuery(new ApiName(name), OperationSegment.Of(operation), example) { Changes = changes?.ToChanges() }, cancellationToken));
             }
             catch (MockUnreachableException)
             {

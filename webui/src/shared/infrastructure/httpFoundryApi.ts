@@ -68,6 +68,7 @@ import {
   type MaskableParts,
   type Messages,
   type MockAnswer,
+  type TrialChanges,
   type MyTeamSpaces,
   type CreatedPersonalToken,
   type JoinableSpaces,
@@ -187,9 +188,11 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
 
   // The trial of an example on the mock of its API (EP-001-S08): a POST without body; the answer of the mock in its
   // envelope, « unreachable » on the bare 502 of a mock that does not answer, the refusal of Foundry otherwise.
-  async function askTrial(path: string): Promise<MockAnswer | 'unreachable'> {
+  async function askTrial(path: string, changes?: TrialChanges): Promise<MockAnswer | 'unreachable'> {
     const headers: Record<string, string> = { Accept: ACCEPT, 'Accept-Language': language(), ...authorization(await token(), teamSpace) };
-    const response = await (fetcher ?? fetch)(`${base}${path}`, { method: 'POST', headers });
+    const response = await (fetcher ?? fetch)(`${base}${path}`, changes
+      ? { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(changes) }
+      : { method: 'POST', headers });
     if (response.status === 502) {
       return 'unreachable';
     }
@@ -367,8 +370,8 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
       ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}`),
     operationContext: (name, operation) =>
       askText(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}/context.md`),
-    tryExample: (name, operation, example) =>
-      askTrial(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}/examples/${encodeURIComponent(example)}/try`),
+    tryExample: (name, operation, example, changes) =>
+      askTrial(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}/examples/${encodeURIComponent(example)}/try`, changes),
     proposedApiContract: name => ask<ProposedApiContract>(`/api/portal/apis/${encodeURIComponent(name)}/proposed-contract`),
     searchCatalogue: text => ask<CatalogueSearch>(`/api/portal/search?q=${encodeURIComponent(text)}`),
     aiProviders: () => ask<AiProviders>('/api/admin/ai-providers'),

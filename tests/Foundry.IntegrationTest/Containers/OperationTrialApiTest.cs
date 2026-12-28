@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Foundry.Application.Catalogue;
 using Foundry.IntegrationTest.Api;
@@ -100,6 +101,42 @@ public sealed class OperationTrialApiTest(SharedInfrastructure infrastructure) :
         Assert.Equal(["body", "mediaType", "status"], answer.EnumerateObject().Select(member => member.Name).Order(StringComparer.Ordinal));
         Assert.Equal((status, "application/json"), (answer.GetProperty("status").GetInt32(), answer.GetProperty("mediaType").GetString()));
         Assert.Equal(value, JsonDocument.Parse(answer.GetProperty("body").GetString()!).RootElement.GetProperty(field).GetString());
+    }
+
+    // P1.5: the values Karim writes reach the mock of acme-payments, whose answer comes back as it is.
+    [Theory]
+    [InlineData("""{"paymentId":"pay_9","amount":1,"currency":"XYZ"}""", 422, "unsupported_currency")]
+    [InlineData("""{"paymentId":"pay_9","amount":"abc","currency":"EUR"}""", 201, "rf_1042")]
+    public async Task Karim_tries_a_reviewed_example_with_his_own_values_and_gets_the_answer_of_the_mock(string body, int status, string said)
+    {
+        var (code, answer) = await TriedWithAsync(new { body });
+
+        Assert.Equal((HttpStatusCode.OK, status), (code, answer.GetProperty("status").GetInt32()));
+        Assert.Contains(said, answer.GetProperty("body").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_value_that_has_no_place_in_the_operation_and_a_body_too_long_are_refused()
+    {
+        var (host, refused) = await TriedWithAsync(new { path = new Dictionary<string, string> { ["host"] = "recette.acme" }, query = (object?)null });
+        var (query, unknown) = await TriedWithAsync(new { query = new[] { new { name = "cible", value = "recette" } } });
+        var (length, tooLong) = await TriedWithAsync(new { body = new string('x', 256 * 1024 + 1) });
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "TrialValueRefused", """["host"]"""), (host, refused.GetProperty("reason").GetString(), refused.GetProperty("parameters").GetRawText()));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, """["cible"]"""), (query, unknown.GetProperty("parameters").GetRawText()));
+        Assert.Equal((HttpStatusCode.RequestEntityTooLarge, "TrialBodyTooLong", """["256"]"""), (length, tooLong.GetProperty("reason").GetString(), tooLong.GetProperty("parameters").GetRawText()));
+    }
+
+    private async Task<(HttpStatusCode Status, JsonElement Body)> TriedWithAsync(object changes)
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var host = await StartedAsync(null, token);
+        using var client = host.CreateClient();
+        await OnceReviewed(client, token);
+        using var request = ContractApiTest.Request(HttpMethod.Post, RefundsCreate + "/examples/remboursement-nominal/try", Karim);
+        request.Content = JsonContent.Create(changes);
+        using var response = await client.SendAsync(request, token);
+        return (response.StatusCode, await ContractApiTest.Body(response));
     }
 
     // An example the page does not offer (the team's rule accepted it, never reviewed; or none of that name) is refused: nothing is sent.

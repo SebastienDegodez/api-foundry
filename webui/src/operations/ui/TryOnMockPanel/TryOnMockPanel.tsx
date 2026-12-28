@@ -1,8 +1,10 @@
 // The panel « Essayer sur le mock » of an operation (EP-001-S08, FR-104, FR-105), opened by « Essayer » of the card of the
 // mock and shown in the main column under the examples (docs/portal/maquettes/portal-api.png): its one target, the address
-// of the mock, as text; the reviewed examples to choose from; the request of the one chosen, read only; « Essayer »; then
-// the answer of the mock as it is, its status and its body, or « mock injoignable » and nothing else. No input field:
-// neither another target nor another request. Read only; every expression is a row of the ViewModel.
+// of the mock, as text; the reviewed examples to choose from; the values of its request to change (P1.5), each with
+// what the contract expects in its place, « Revenir à l'exemple », and the request as it leaves; « Essayer »; then
+// the answer of the mock as it is, its status and its body, or « mock injoignable » and nothing else. No field
+// writes another target, a header nor a verb. Every expression is a row of the ViewModel.
+import { TrialValueField } from '../TrialValueField/TrialValueField';
 import type { TryOnMockViewModel } from '../useTryOnMockViewModel/useTryOnMockViewModel';
 
 export type TryOnMockPanelProps = { viewModel: TryOnMockViewModel };
@@ -32,6 +34,21 @@ export const TryOnMockPanel = ({ viewModel: vm }: TryOnMockPanelProps) => {
               </li>
             ))}
           </ul>
+          {vm.values.length > 0 ? (
+            <section className="values" aria-labelledby="trial-values">
+              <header>
+                <h5 id="trial-values">{label('ui.operations.try.values')}</h5>
+                {vm.changed ? <button type="button" className="secondary small" onClick={vm.reset}>{label('ui.operations.try.reset')}</button> : null}
+              </header>
+              <p className="note">{label('ui.operations.try.valuesNote')}</p>
+              {vm.values.map(({ place, title, values }) => (
+                <fieldset key={`${vm.chosen}-${place}`}>
+                  <legend>{title}</legend>
+                  {values.map(value => <TrialValueField key={value.id} value={value} onChange={vm.change} />)}
+                </fieldset>
+              ))}
+            </section>
+          ) : null}
           <h5>{label('ui.operations.try.request')}</h5>
           <pre className="request">{vm.request}</pre>
           <button type="button" className="primary" disabled={vm.sending} onClick={vm.send}>

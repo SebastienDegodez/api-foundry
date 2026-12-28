@@ -194,11 +194,11 @@ Observed: beside the fields above, `protocol`, `audit` (`errors`, `warnings`, `a
 
 ## Try an example on the mock
 
-Context: Catalogue. Trigger: on the page of an operation, a signed-in person clicks « Essayer » in the trial panel, one of the reviewed examples of the operation chosen (`POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try`, without body); no team space is asked, as for the page. Writes nothing in Foundry: a query in the sense of CQS.
+Context: Catalogue. Trigger: on the page of an operation, a signed-in person clicks « Essayer » in the trial panel, one of the reviewed examples of the operation chosen (`POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try`, with the values they changed, without body when they changed none); no team space is asked, as for the page. Writes nothing in Foundry: a query in the sense of CQS.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `TryExampleOnMock` (new) | `Api: ApiName`, `Operation: text`, `Example: text`; never an address nor a body |
+| Trigger | Query | `TryExampleOnMock` (new) | `Api: ApiName`, `Operation: text`, `Example: text`, `Changes: TrialChanges?` (`Address: TrialAddressChanges` (`Path: map of text`, `Query: list of TrialParameter?`), `Body: text?`); never an address |
 | Reads | Gateway | `IKeptCatalogueGateway` | the `InternalCatalogue` of the last pass: the entry of the API, its version in force and the examples a person reviewed |
 | Reads | Gateway | `IKeptApiOperationsGateway` | the operation of the version in force and the request kept of the example: `ImportedExampleRequest` (`Operation: text` — `VERB /path` —, `Example: text`, `Method: text`, `Path: text`, `Query: text`, `Headers: map of text`, `Body: text`) |
 | Reads | Setting | the address of Microcks as the server reaches it | `foundry.microcks.url` |
@@ -207,9 +207,10 @@ Context: Catalogue. Trigger: on the page of an operation, a signed-in person cli
 
 Rules:
 
-- **The trial on the page.** `ReadApiOperation` gives the page of an operation its trial, `Trial: OperationTrialViewModel?` (`Target: text`, the `MockAddress` the page shows, the only target; `Examples: list of` the reviewed examples of the operation whose request the pass kept, each with its request, read only); none when Foundry knows no address of Microcks. An example accepted by the team's rule, « non relu », is never offered.
-- **The mock, and nowhere else.** The request goes to the mock of the API, under `/rest/{api}/{version}` of the Microcks the server reaches, and to no other address: the query carries neither an address nor a body, and a path that would leave the mock (`..`, an absolute address, `//`) is refused (`MockCall`, built of the `MockAddress` before anything is sent; the adapter decides no address).
-- **The request as the example writes it.** Its verb, its path, its query string, its body and the headers the example declares, never `Authorization`, `Cookie`, `Host` nor a hop-by-hop header; no redirection is followed.
+- **The trial on the page.** `ReadApiOperation` gives the page of an operation its trial, `Trial: OperationTrialViewModel?` (`Target: text`, the `MockAddress` the page shows, the only target; `Examples: list of` the reviewed examples of the operation whose request the pass kept, each with its request, whose values a person may change); none when Foundry knows no address of Microcks. An example accepted by the team's rule, « non relu », is never offered.
+- **The mock, and nowhere else.** The request goes to the mock of the API, under `/rest/{api}/{version}` of the Microcks the server reaches, and to no other address: the query carries no address, and a path that would leave the mock (`..`, an absolute address, `//`) is refused (`MockCall`, built of the `MockAddress` before anything is sent; the adapter decides no address).
+- **One's own values.** A person changes the values of the path, of the query string and of the body of the request, starting from a reviewed example; never its verb, its headers nor the mock. Each value of the address is escaped, and one that no segment of a path carries (empty, `.`, `..`, a `/`) is refused, as is a parameter neither the example nor the contract names. The page writes what the contract expects in place of a value it does not take, « amount : un nombre entier est attendu », and sends it all the same; it does not check a pattern. « Revenir à l'exemple » gives the example back. A body of more than 60 values, or that is not JSON, is changed as one text. Foundry neither keeps nor logs what the person wrote.
+- **The rest as the example writes it.** Its verb, its path, its query string, its body and the headers the example declares, never `Authorization`, `Cookie`, `Host` nor a hop-by-hop header; no redirection is followed.
 - **The answer as it is.** Whatever its status, an error of the mock (`422`, `5xx`, no matching answer) included, the status, the media type and the body of the mock come back unchanged; Foundry never makes up an answer.
 - **Out of reach.** Connection refused, unknown host, no answer within `foundry.microcks.timeout`, or a body beyond 1 MiB: « mock injoignable » and no answer, nothing truncated.
 
@@ -217,10 +218,12 @@ Refusals:
 
 - `ApiNotInCatalogue` (404), `OperationNotFound` (404): as for the page.
 - `ExampleNotTryable` (404): the example is unknown, accepted by the team's rule, or has no request kept.
+- `TrialValueRefused` (422): a value changed has no place in the operation, or would leave its path; the refusal names it, never says it.
+- `TrialBodyTooLong` (413): the body changed is longer than 256 KB.
 - `MockAddressUnknown` (404): Foundry knows no `foundry.microcks.url`.
 - `MockUnreachable` (502, without body): the mock does not answer.
 
-Observed: `status`, `mediaType`, `body` (`POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try`). On the page of refunds.create, the trial panel shows the target « https://microcks.acme.internal/rest/acme-payments/2.3.0 » as text, only « remboursement-nominal », reviewed by Inès on 2027-01-05, never « remboursement-partiel », « non relu »; its request read only, amount 4990 (entier en centimes) and currency EUR; « Essayer » shows the answer of the mock, the refund rf_1042 at the status « pending », and for « devise-inconnue » the error « unsupported_currency », as it is; the mock out of reach, « mock injoignable » and no answer.
+Observed: `status`, `mediaType`, `body` (`POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try`). On the page of refunds.create, the trial panel shows the target « https://microcks.acme.internal/rest/acme-payments/2.3.0 » as text, only « remboursement-nominal », reviewed by Inès on 2027-01-05, never « remboursement-partiel », « non relu »; its request, amount 4990 (entier en centimes) and currency EUR; « Essayer » shows the answer of the mock, the refund rf_1042 at the status « pending », and for « devise-inconnue » the error « unsupported_currency », as it is; the mock out of reach, « mock injoignable » and no answer.
 
 ## Download the contract in force of an API
 
@@ -253,7 +256,7 @@ Observed: `GET /api/portal/apis/acme-payments/contract` answers the text with `C
 | Describe the operations of a contract | #534 AC-01 (fields, types, required, values, bounds, lengths), AC-07 (number, boolean, array, object, format, unit) |
 | Count the calls of each field of an operation | #541 AC-01 (calls of each field out of the total), AC-02 (never a value of the traffic), AC-04 (the window of the threshold), AC-05 (« 0 sur 1 284 appels »); #553 AC-01 (the calls of each caller), AC-04 (names and numbers only), AC-05 (the window of 7 days) |
 | Keep the requests of the reviewed examples | #538 AC-04 (only the reviewed examples pre-fill the trial), AC-01 (the request of the example, amount 4990, currency EUR) |
-| Try an example on the mock | #538 AC-01 (the answer of the mock as it is, rf_1042 « pending », « unsupported_currency »), AC-02 (the mock the only target), AC-03 (« mock injoignable », no answer), AC-04 (only the reviewed examples pre-fill the trial) |
+| Try an example on the mock | #1026 AC-01 to AC-05 (one's own values); #538 AC-01 (the answer of the mock as it is, rf_1042 « pending », « unsupported_currency »), AC-02 (the mock the only target), AC-03 (« mock injoignable », no answer), AC-04 (only the reviewed examples pre-fill the trial) |
 | Read the page of an API and of an operation | #541 AC-01, AC-03 (« 12 opérations observées sur 14 »), AC-04 (« ancienne » strictly beyond seven days), AC-05, AC-06 (« opération non observée », dated); #534 AC-01 (no value of the traffic), AC-02 (card and mock address, copied as shown), AC-03 (« propriétaire inconnu »), AC-04 (« vérifié le »), AC-05 (Microcks stopped, « ancienne » strictly beyond seven days), AC-06 (« Opération introuvable dans la version en vigueur », link to the page of the API), AC-07; #533 AC-04 (no private data of a team on the page of an operation); #553 AC-01 (« checkout-service · 1 284 appels », « vu le 2026-12-09 à 10:20 »), AC-02 (loyalty-batch named by its header), AC-03 (« appelant non identifié · 40 appels »), AC-04 (no value nor private context of the calling team), AC-05 (« aucun consommateur vu dans le trafic ») |
 | Read the page of an API and of an operation | #1025 AC-01 (the operation unfolded in Microcks, in a new tab), AC-02 (the example chosen), AC-03 (no link without Microcks), AC-04 (nothing for a partner) |
 | List the operations of an Events API | #675 AC-04 (the operations Événements in the menu, « PUB », « SUB », without link) |

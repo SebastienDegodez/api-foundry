@@ -1,0 +1,40 @@
+/* A value to change: its name in monospace, its field, then what the contract expects, in the colour of a warning. */
+@scope (.trial-value) {
+  :scope {
+    display: grid;
+    align-content: start;
+    gap: 0.25em;
+    min-width: 0;
+  }
+  :scope:has(textarea) {
+    grid-column: 1 / -1;
+  }
+  label {
+    font-family: var(--mono);
+    font-size: 0.8em;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  :is(input, textarea) {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.45em 0.6em;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+  textarea {
+    resize: vertical;
+  }
+  .departure {
+    margin: 0;
+    font-size: 0.8em;
+    color: var(--warning);
+  }
+  .departure:empty {
+    display: none;
+  }
+}

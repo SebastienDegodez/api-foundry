@@ -1011,6 +1011,13 @@ describe('the trial of an example on the mock', () => {
     expect(sent[0]?.headers).toMatchObject({ 'Accept-Language': 'fr', Authorization: 'Bearer abc' });
   });
 
+  it('posts the values the person changed, and only them', async () => {
+    const sent: Sent[] = [];
+    await trying(200, { status: 201, mediaType: '', body: '' }, sent).tryExample('acme-payments', 'refunds.create', 'remboursement-nominal', { path: { id: 'a' }, body: '{}' });
+    expect(JSON.parse(String(sent[0]?.body))).toEqual({ path: { id: 'a' }, body: '{}' });
+    expect(sent[0]?.headers).toMatchObject({ 'Content-Type': 'application/json' });
+  });
+
   it('says the mock unreachable on the bare 502 of Foundry, with no answer', async () => {
     expect(await trying(502, undefined).tryExample('acme-payments', 'refunds.create', 'remboursement-nominal')).toBe('unreachable');
   });

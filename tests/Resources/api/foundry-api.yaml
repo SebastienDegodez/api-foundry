@@ -8474,7 +8474,7 @@ paths:
   /api/portal/apis/{name}/operations/{operation}/examples/{example}/try:
     post:
       operationId: "CatalogueResource_tryExample"
-      description: "EP-001-S08 (FR-104, FR-105): the trial of a reviewed example of an operation on the mock of its API, relayed by the server to the address of the mock the projection gives and nowhere else, no body: the answer of the mock as it is, whatever its status, its body as text. 404 ApiNotInCatalogue, OperationNotFound, ExampleNotTryable (an example the page does not offer for the trial) or MockAddressUnknown; a bare 502 when the mock does not answer."
+      description: "EP-001-S08 (FR-104, FR-105): the trial of a reviewed example of an operation on the mock of its API, relayed by the server to the address of the mock the projection gives and nowhere else: the answer of the mock as it is, whatever its status, its body as text. 404 ApiNotInCatalogue, OperationNotFound, ExampleNotTryable (an example the page does not offer for the trial) or MockAddressUnknown; a bare 502 when the mock does not answer. P1.5: the body, when there is one, holds the values the person changed in the request of the example, which Foundry neither keeps nor logs: never its verb, its headers nor the address of the mock. 422 TrialValueRefused, whose parameter names the value, for one the operation has no place for or that would leave its path; 413 TrialBodyTooLong past 256 KB."
       parameters:
         - name: "name"
           in: "path"
@@ -8491,6 +8491,35 @@ paths:
           required: true
           schema:
             type: "string"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                path:
+                  description: "The values changed of the parameters of the path, by their names, not escaped; the others stay as the example writes them."
+                  type: "object"
+                  nullable: true
+                  additionalProperties:
+                    type: "string"
+                query:
+                  description: "The whole query string, not escaped, in place of the one of the example, of parameters the example or the contract names; absent, that one."
+                  type: "array"
+                  nullable: true
+                  items:
+                    type: "object"
+                    required: ["name", "value"]
+                    properties:
+                      name:
+                        type: "string"
+                      value:
+                        type: "string"
+                body:
+                  description: "The whole body as text, 256 KB at most, in place of the one of the example, which must have one; absent, that one."
+                  type: "string"
+                  nullable: true
       responses:
         "200":
           description: "OK: the answer of the mock"
@@ -8518,6 +8547,28 @@ paths:
                     properties:
                       reason:
                         enum: ["ApiNotInCatalogue", "OperationNotFound", "ExampleNotTryable", "MockAddressUnknown"]
+        "413":
+          description: "TrialBodyTooLong"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TrialBodyTooLong"]
+        "422":
+          description: "TrialValueRefused"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TrialValueRefused"]
         "502":
           description: "The mock does not answer: no body"
       tags:

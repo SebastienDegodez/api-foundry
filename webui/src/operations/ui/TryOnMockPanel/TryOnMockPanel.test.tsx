@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TryOnMockViewModel } from '../useTryOnMockViewModel/useTryOnMockViewModel';
 import { TryOnMockPanel } from './TryOnMockPanel';
@@ -10,6 +10,10 @@ const viewModel = (overrides: Partial<TryOnMockViewModel> = {}): TryOnMockViewMo
   target: 'https://microcks.acme.internal/rest/acme-payments/2.3.0',
   choices: [{ name: 'remboursement-nominal', kind: 'nominal' }],
   chosen: 'remboursement-nominal',
+  values: [],
+  changed: false,
+  change: vi.fn(),
+  reset: vi.fn(),
   request: 'POST /refunds\nContent-Type: application/json\n\n{"amount":4990,"currency":"EUR"}',
   sending: false,
   answer: null,
@@ -22,12 +26,37 @@ const viewModel = (overrides: Partial<TryOnMockViewModel> = {}): TryOnMockViewMo
 });
 
 describe('TryOnMockPanel', () => {
-  it('shows the mock as its one target, as text, and no field to type another target or another request', () => {
+  it('shows the mock as its one target, as text, and no field to type another target', () => {
     const { container, getByText } = render(<TryOnMockPanel viewModel={viewModel()} />);
     expect(container.querySelector('.target code')?.textContent).toBe('https://microcks.acme.internal/rest/acme-payments/2.3.0');
     expect(getByText('[ui.operations.try.targetNote]')).toBeTruthy();
     expect(container.querySelectorAll('input, textarea, select, [contenteditable]')).toHaveLength(0);
     expect(container.querySelector('pre.request')?.textContent).toContain('"amount":4990');
+  });
+
+  it('lets each value be changed under its name, says what the contract expects, and goes back to the example', () => {
+    const vm = viewModel({
+      changed: true,
+      values: [
+        { place: 'path', title: 'Chemin', values: [{ id: 'path:id', name: 'id', value: 'pay_1', whole: false, departure: null }] },
+        { place: 'body', title: 'Corps', values: [{ id: 'body:0', name: 'amount', value: 'abc', whole: false, departure: 'amount : un nombre entier est attendu' }] }
+      ]
+    });
+    const { getByRole } = render(<TryOnMockPanel viewModel={vm} />);
+    const amount = within(getByRole('group', { name: 'Corps' })).getByRole('textbox', { name: 'amount', description: 'amount : un nombre entier est attendu' });
+    fireEvent.change(amount, { target: { value: '12' } });
+    expect(vm.change).toHaveBeenCalledWith('body:0', '12');
+    expect(within(getByRole('group', { name: 'Chemin' })).getByRole('textbox', { name: 'id' }).getAttribute('aria-describedby')).toBeNull();
+    fireEvent.click(getByRole('button', { name: '[ui.operations.try.reset]' }));
+    expect(vm.reset).toHaveBeenCalled();
+    expect((getByRole('button', { name: '[ui.operations.try.send]' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('writes a body that is one text in a field of several lines, and offers no way back while nothing changed', () => {
+    const { getByRole, queryByRole } = render(<TryOnMockPanel viewModel={viewModel({
+      values: [{ place: 'body', title: 'Corps', values: [{ id: 'body', name: 'Corps entier', value: 'a=1', whole: true, departure: null }] }] })} />);
+    expect(getByRole('textbox', { name: 'Corps entier' }).tagName).toBe('TEXTAREA');
+    expect(queryByRole('button', { name: '[ui.operations.try.reset]' })).toBeNull();
   });
 
   it('lists only the examples offered, the one chosen pressed, and sends it with « Essayer »', () => {
