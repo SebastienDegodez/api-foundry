@@ -70,6 +70,12 @@ Feature: Karim essaie une opération sur son mock avec ses propres valeurs
       | host      | recette.acme |
 
   @AC-05 @security
+  Scenario: S10_Une valeur qui écrirait le chemin d'une autre opération est refusée, et rien ne part
+    Given l'API a aussi l'opération « POST /payments/latest/refunds »
+    When Karim essaie l'exemple avec « latest » pour « paymentId »
+    Then Foundry refuse la valeur de « paymentId », et rien ne part
+
+  @AC-05 @security
   Scenario: S7_Un paramètre de recherche que ni l'exemple ni le contrat ne connaissent est refusé
     When Karim essaie l'exemple avec la recherche :
       | nom  | valeur |

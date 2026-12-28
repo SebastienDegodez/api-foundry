@@ -120,10 +120,12 @@ public sealed class OperationTrialApiTest(SharedInfrastructure infrastructure) :
     {
         var (host, refused) = await TriedWithAsync(new { path = new Dictionary<string, string> { ["host"] = "recette.acme" }, query = (object?)null });
         var (query, unknown) = await TriedWithAsync(new { query = new[] { new { name = "cible", value = "recette" } } });
+        var (nothing, _) = await TriedWithAsync(new { query = new object?[] { null } });
         var (length, tooLong) = await TriedWithAsync(new { body = new string('x', 256 * 1024 + 1) });
 
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "TrialValueRefused", """["host"]"""), (host, refused.GetProperty("reason").GetString(), refused.GetProperty("parameters").GetRawText()));
         Assert.Equal((HttpStatusCode.UnprocessableEntity, """["cible"]"""), (query, unknown.GetProperty("parameters").GetRawText()));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, nothing);
         Assert.Equal((HttpStatusCode.RequestEntityTooLarge, "TrialBodyTooLong", """["256"]"""), (length, tooLong.GetProperty("reason").GetString(), tooLong.GetProperty("parameters").GetRawText()));
     }
 

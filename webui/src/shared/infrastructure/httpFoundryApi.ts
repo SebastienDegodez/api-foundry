@@ -186,7 +186,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     return response.text();
   }
 
-  // The trial of an example on the mock of its API (EP-001-S08): a POST without body; the answer of the mock in its
+  // The trial of an example on the mock of its API (EP-001-S08): a POST, with the values the person changed (P1.5) or without body; the answer of the mock in its
   // envelope, « unreachable » on the bare 502 of a mock that does not answer, the refusal of Foundry otherwise.
   async function askTrial(path: string, changes?: TrialChanges): Promise<MockAnswer | 'unreachable'> {
     const headers: Record<string, string> = { Accept: ACCEPT, 'Accept-Language': language(), ...authorization(await token(), teamSpace) };

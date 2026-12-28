@@ -126,6 +126,16 @@ describe('useTryOnMockViewModel', () => {
     hook.unmount();
   });
 
+  it('writes in several lines a text that holds line breaks, even once they are gone', () => {
+    const [example] = trial.examples;
+    const hook = setup(async () => aMockAnswer(), { trial: anOperationTrial({ examples: [{ ...example!, request: { ...example!.request, body: '{"note":"a\\nb","currency":"EUR"}' } }] }) });
+    const several = () => hook.result.current.values.find(({ place }) => place === 'body')!.values.map(value => value.several);
+    expect(several()).toEqual([true, false]);
+    act(() => hook.result.current.change('body:0', 'ab'));
+    expect(several()).toEqual([true, false]);
+    hook.unmount();
+  });
+
   it('offers nothing to send when Foundry kept no reviewed example to try, and closes on demand', () => {
     const tryExample = vi.fn(async () => aMockAnswer());
     const hook = setup(tryExample, { trial: anOperationTrial({ examples: [] }) });

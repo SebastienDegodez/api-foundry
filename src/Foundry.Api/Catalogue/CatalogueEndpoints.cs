@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using System.Text;
 using Foundry.Api.Security;
 using Foundry.Api.Shared;
@@ -30,8 +31,8 @@ namespace Foundry.Api.Catalogue;
 /// team space asked: the APIs, operations and fields of the catalogue whose name each word typed starts (FR-106).
 /// <c>GET /api/portal/apis/{name}/operations/{operation}/context.md</c>: the context of an operation for an agent, its page
 /// written in Markdown (<c>text/markdown</c>) in the language of the request (FR-201, NFR-05).
-/// <c>POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try</c>, signed in, no team space asked, no
-/// body: the trial of a reviewed example on the mock of the API, <c>{ status, mediaType, body }</c> as the mock answered, or
+/// <c>POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try</c>, signed in, no team space asked:
+/// the trial of a reviewed example on the mock of the API, with the values the person changed when there is a body (P1.5), <c>{ status, mediaType, body }</c> as the mock answered, or
 /// a bare 502 when the mock does not answer (FR-104, FR-105).
 /// </summary>
 internal static class CatalogueEndpoints
@@ -73,7 +74,7 @@ internal static class CatalogueEndpoints
             {
                 return TypedResults.StatusCode(StatusCodes.Status502BadGateway);
             }
-        });
+        }).WithMetadata(new RequestSizeLimitAttribute(TrialChangesRequest.Largest));
         // EP-001-S05: the APIs, operations and fields whose name a word typed starts, as the last pass kept them (FR-106, NFR-02).
         api.MapGet("/portal/search", async (string? q, SearchCatalogueUseCase search, ReadContractScoresUseCase scores, CancellationToken cancellationToken) =>
         {

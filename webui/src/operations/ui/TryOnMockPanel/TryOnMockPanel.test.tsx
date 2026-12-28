@@ -38,8 +38,8 @@ describe('TryOnMockPanel', () => {
     const vm = viewModel({
       changed: true,
       values: [
-        { place: 'path', title: 'Chemin', values: [{ id: 'path:id', name: 'id', value: 'pay_1', whole: false, departure: null }] },
-        { place: 'body', title: 'Corps', values: [{ id: 'body:0', name: 'amount', value: 'abc', whole: false, departure: 'amount : un nombre entier est attendu' }] }
+        { place: 'path', title: 'Chemin', values: [{ id: 'path:id', name: 'id', value: 'pay_1', several: false, departure: null }] },
+        { place: 'body', title: 'Corps', values: [{ id: 'body:0', name: 'amount', value: 'abc', several: false, departure: 'amount : un nombre entier est attendu' }] }
       ]
     });
     const { getByRole } = render(<TryOnMockPanel viewModel={vm} />);
@@ -49,12 +49,13 @@ describe('TryOnMockPanel', () => {
     expect(within(getByRole('group', { name: 'Chemin' })).getByRole('textbox', { name: 'id' }).getAttribute('aria-describedby')).toBeNull();
     fireEvent.click(getByRole('button', { name: '[ui.operations.try.reset]' }));
     expect(vm.reset).toHaveBeenCalled();
+    expect(document.activeElement?.textContent).toBe('[ui.operations.try.values]');
     expect((getByRole('button', { name: '[ui.operations.try.send]' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('writes a body that is one text in a field of several lines, and offers no way back while nothing changed', () => {
     const { getByRole, queryByRole } = render(<TryOnMockPanel viewModel={viewModel({
-      values: [{ place: 'body', title: 'Corps', values: [{ id: 'body', name: 'Corps entier', value: 'a=1', whole: true, departure: null }] }] })} />);
+      values: [{ place: 'body', title: 'Corps', values: [{ id: 'body', name: 'Corps entier', value: 'a=1', several: true, departure: null }] }] })} />);
     expect(getByRole('textbox', { name: 'Corps entier' }).tagName).toBe('TEXTAREA');
     expect(queryByRole('button', { name: '[ui.operations.try.reset]' })).toBeNull();
   });

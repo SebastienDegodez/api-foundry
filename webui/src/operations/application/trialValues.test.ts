@@ -77,11 +77,28 @@ describe('the values of a trial', () => {
     expect([shown.path, shown.query, shown.body]).toEqual(['/v1/payments/a%20b/refunds', 'q=%C3%A9%26', 'x']);
     expect(requestWith(KEY, request(), null)).toEqual(request());
   });
+
+  it('are escaped in it as Foundry sends them, half a character included', () => {
+    expect(requestWith(KEY, request(), { path: { paymentId: "a(b)*'!" } }).path).toBe('/v1/payments/a%28b%29%2A%27%21/refunds');
+    expect(requestWith(KEY, request(), { query: [{ name: 'q', value: 'é\ud800😀' }] }).query).toBe('q=%C3%A9%EF%BF%BD%F0%9F%98%80');
+  });
+
+  it('leave no type of a body once it is cleared', () => {
+    const headers = { 'Content-Type': 'text/plain', 'X-Trace': '1' };
+    expect(requestWith(KEY, request({ headers }), { body: '' }).headers).toEqual({ 'X-Trace': '1' });
+    expect(requestWith(KEY, request({ headers }), { body: 'x' }).headers).toEqual(headers);
+  });
 });
 
 describe('what the contract expects in place of a value', () => {
+  it('compares two integers to the last digit', () => {
+    const id = field('query', 'id', 'integer', { rules: { maximum: { value: '9223372036854775807', exclusive: false } } });
+    const [shown] = trialFields('GET /p', request({ path: '/p', query: 'id=1', body: '' }), [id]);
+    expect(['9223372036854775807', '9223372036854775808'].map(value => departureOf(label, shown!, { [shown!.id]: value }) === null)).toEqual([true, false]);
+  });
+
   it.each([
-    ['amount', 'abc', 'try.expected.integer|amount'], ['amount', '1.5', 'try.expected.integer|amount'], ['amount', '', 'try.expected.integer|amount'],
+    ['amount', 'abc', 'try.expected.integer|amount'], ['page', ' 2 ', 'try.expected.integer|page'], ['amount', '1.5', 'try.expected.integer|amount'], ['amount', '', 'try.expected.integer|amount'],
     ['rate', 'x', 'try.expected.number|rate'], ['full', 'yes', 'try.expected.boolean|full'], ['tags[0]', 'x', 'try.expected.integer|tags[0]'],
     ['amount', '0', 'try.expected.rule|amount|rule.atLeast|1 | rule.below|100'], ['amount', '100', 'try.expected.rule|amount|rule.atLeast|1 | rule.below|100'],
     ['mode', 'other', 'try.expected.rule|mode|rule.values|full, light'], ['note', 'long', 'try.expected.rule|note|rule.length.between|1|3'],

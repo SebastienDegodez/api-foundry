@@ -29,7 +29,13 @@ export type TrialEdits = Record<string, string>;
 // Beyond this many values, the body is one text to edit: a list nobody reads would hide it.
 const MOST_FIELDS = 60;
 const NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
+const INTEGER = /^-?\d+$/;
+const LONE_SURROGATE = /\p{Surrogate}/gu;
 const LITERAL = /^(?:true|false|null)$/;
+
+// A value escaped as Foundry sends it, which escapes more than encodeURIComponent and replaces half a character.
+const escaped = (value: string): string => encodeURIComponent(value.replace(LONE_SURROGATE, '\ufffd'))
+  .replace(/[!'()*]/g, character => `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
 
 const decoded = (written: string): string => {
   try {
@@ -140,13 +146,16 @@ export function requestWith(key: string, request: ExampleRequest, changes: Trial
   const path = segmentsOf(key).map((segment, index) => {
     const [, before = '', name = '', after = ''] = parameterOf(segment) ?? [];
     const value = changes?.path?.[name];
-    return value === undefined ? written[index] ?? '' : before + encodeURIComponent(value) + after;
+    return value === undefined ? written[index] ?? '' : before + escaped(value) + after;
   });
+  const body = changes?.body ?? request.body;
   return {
     ...request,
+    // Without a body, nothing says its type.
+    headers: body ? request.headers : Object.fromEntries(Object.entries(request.headers).filter(([name]) => !/^content-/i.test(name))),
     path: changes?.path ? path.join('/') : request.path,
-    query: changes?.query ? changes.query.map(({ name, value }) => `${encodeURIComponent(name)}=${encodeURIComponent(value)}`).join('&') : request.query,
-    body: changes?.body ?? request.body
+    query: changes?.query ? changes.query.map(({ name, value }) => `${escaped(name)}=${escaped(value)}`).join('&') : request.query,
+    body
   };
 }
 
@@ -159,19 +168,23 @@ const isOfKind = (kind: string, value: string): boolean => {
   }
 };
 
+// Which of two numbers comes first; two integers to the last digit.
+const compared = (left: string, right: string): number =>
+  (INTEGER.test(left) && INTEGER.test(right) ? Number(BigInt(left) - BigInt(right)) : Number(left) - Number(right));
+
 function keepsRules(rules: FieldRules, kind: string | null, value: string): boolean {
-  const number = Number(value);
   const isNumber = kind === 'integer' || kind === 'number';
   const { minimum, maximum, minLength, maxLength } = rules;
   const length = [...value].length;
   return (rules.values.length === 0 || rules.values.includes(value))
-    && (!isNumber || !minimum || (minimum.exclusive ? number > Number(minimum.value) : number >= Number(minimum.value)))
-    && (!isNumber || !maximum || (maximum.exclusive ? number < Number(maximum.value) : number <= Number(maximum.value)))
+    && (!isNumber || !minimum || (minimum.exclusive ? compared(value, minimum.value) > 0 : compared(value, minimum.value) >= 0))
+    && (!isNumber || !maximum || (maximum.exclusive ? compared(value, maximum.value) < 0 : compared(value, maximum.value) <= 0))
     && (isNumber || (length >= (minLength ?? 0) && length <= (maxLength ?? length)));
 }
 
 // What the contract expects in place of a value the person changed (« amount : un nombre entier est attendu »); none for a value it
-// takes, one it says nothing of, or one of the example, which was reviewed. A pattern is not checked: the page would run it.
+// takes, one it says nothing of, or one of the example, which was reviewed. A pattern is not checked: the page would run it; nor are a
+// format, the rules of the items of a list, nor whether null is allowed, which the page does not know.
 export function departureOf(label: Label, field: TrialField, edits: TrialEdits): string | null {
   if (!isChanged(edits, field)) {
     return null;
@@ -183,7 +196,8 @@ export function departureOf(label: Label, field: TrialField, edits: TrialEdits):
   if (field.place !== 'body' && value === '') {
     return field.required ? label('ui.operations.try.expected.required', field.name) : null;
   }
-  const isText = !field.kind || field.kind === 'string';
+  // Only the body, written again as JSON, drops the spaces around a number.
+  const isText = field.place !== 'body' || !field.kind || field.kind === 'string';
   const read = isText ? value : value.trim();
   if (field.kind && !isOfKind(field.kind, read)) {
     return label(`ui.operations.try.expected.${field.kind}`, field.name);

@@ -22,6 +22,7 @@ public sealed class OwnValuesTrialSteps
     private readonly CatalogueSources kept = new();
     private readonly ReceivingMock mock = new();
     private CatalogueOperation operation = new(string.Empty, null, null, []);
+    private ImportedExampleRequest? request;
     private MockAnswerViewModel? answer;
     private Exception? refusal;
 
@@ -30,12 +31,14 @@ public sealed class OwnValuesTrialSteps
         operation = new CatalogueOperation(key, "refunds.create", null, [Field("paymentId", "path"), .. query.Split(", ").Select(name => Field(name, "query")), Field("amount", "body")]);
 
     [Given("^son exemple relu « (.+) » :$")]
-    public Task TheExample(string example, Table table) => kept.WriteAsync(
-        Payments,
-        new CatalogueOperationDescription([operation]),
-        new OperationsTraffic(Pass, []),
-        [new ImportedExampleRequest(operation.Key, example, "POST", table.Rows[0]["chemin"], table.Rows[0]["recherche"], new Dictionary<string, string> { ["Content-Type"] = "application/json" }, table.Rows[0]["corps"])],
-        Stop);
+    public Task TheExample(string example, Table table)
+    {
+        request = new ImportedExampleRequest(operation.Key, example, "POST", table.Rows[0]["chemin"], table.Rows[0]["recherche"], new Dictionary<string, string> { ["Content-Type"] = "application/json" }, table.Rows[0]["corps"]);
+        return KeepAsync(operation);
+    }
+
+    [Given("^l'API a aussi l'opération « (.+) »$")]
+    public Task AnotherOperation(string key) => KeepAsync(new CatalogueOperation(key, "refunds.latest", null, []), operation);
 
     [Given(@"^le mock répond (\d+) « (.+) »$")]
     public void TheMockAnswers(int status, string body) => mock.Answer = new MockAnswer(status, "application/json", body);
@@ -93,6 +96,9 @@ public sealed class OwnValuesTrialSteps
 
     private static CatalogueField Field(string name, string place) =>
         new(name, place, new CatalogueFieldType("string", null, null, null), false, new CatalogueFieldRules([], null, null, null, null, null, null, null));
+
+    private Task KeepAsync(params CatalogueOperation[] operations) =>
+        kept.WriteAsync(Payments, new CatalogueOperationDescription(operations), new OperationsTraffic(Pass, []), [request!], Stop);
 
     private async Task TryAsync(TrialChanges? changes)
     {

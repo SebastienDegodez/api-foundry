@@ -37,16 +37,16 @@ public sealed class TryExampleOnMockUseCase(
             ?? throw new OperationNotFoundException(query.Api, query.Operation) { Known = [.. described.Select(known => known.Name)] };
         var reviewed = TryableRequest(entry.Examples, new ExampleOfOperation(new OperationKey(operation.Key), query.Example), await operations.ExampleRequestsOfAsync(api, cancellationToken))
             ?? throw new ExampleNotTryableException(query.Api, query.Operation, query.Example);
-        var request = query.Changes is { } changes ? Changed(reviewed, changes, operation) : reviewed;
+        var request = query.Changes is { } changes ? Changed(reviewed, changes, operation, described) : reviewed;
         var call = MockCall.Of(MockAddress.Of(server, api), request.Path, request.Query)
             ?? throw new ExampleNotTryableException(query.Api, query.Operation, query.Example);
         var answer = await mocks.SendAsync(call, request.Sent(), cancellationToken);
         return new MockAnswerViewModel(answer.Status, answer.MediaType, answer.Body);
     }
 
-    private static ImportedExampleRequest Changed(ImportedExampleRequest reviewed, TrialChanges changes, CatalogueOperation operation) => reviewed with
+    private static ImportedExampleRequest Changed(ImportedExampleRequest reviewed, TrialChanges changes, CatalogueOperation operation, IEnumerable<CatalogueOperation> described) => reviewed with
     {
-        Path = changes.Address.PathOn(new OperationKey(operation.Key), reviewed.Path),
+        Path = changes.Address.PathOn(new OperationKey(operation.Key), reviewed.Path, described.Select(known => new OperationKey(known.Key))),
         Query = changes.Address.QueryOn(reviewed.Query, operation.Fields.Where(field => field.Place == QueryPlace).Select(field => field.Name)),
         Body = changes.BodyOn(reviewed.Body),
     };

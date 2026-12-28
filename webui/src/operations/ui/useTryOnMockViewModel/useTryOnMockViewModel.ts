@@ -27,10 +27,12 @@ export type TryOnMockViewModelInput = {
 // The answer of the mock as the panel shows it: « statut 201 », its media type and its body, as they came.
 export type ShownAnswer = { status: string; mediaType: string; body: string };
 
-// A value of the request to change, under its name, with what the contract expects in its place when it departs from it.
-export type TrialValue = { id: string; name: string; value: string; whole: boolean; departure: string | null };
+// A value of the request to change, under its name, in one line or several, with what the contract expects in its place when it departs from it.
+export type TrialValue = { id: string; name: string; value: string; several: boolean; departure: string | null };
 export type TrialValues = { place: TrialPlace; title: string; values: TrialValue[] };
 
+// A whole body, or a text whose line breaks a field of one line would lose.
+const isSeveralLines = (field: TrialField) => (field.place === 'body' && !field.scalar) || /[\r\n]/.test(field.written);
 const PLACES: TrialPlace[] = ['path', 'query', 'body'];
 
 export type TryOnMockViewModel = {
@@ -94,7 +96,7 @@ export function useTryOnMockViewModel({ api, name, operation, trial, contract, l
       place,
       title: label(`ui.operations.try.group.${place}`),
       values: fields.filter(field => field.place === place).map(field => ({
-        id: field.id, name: nameOf(field), value: valueIn(edits, field), whole: place === 'body' && !field.scalar, departure: departureOf(label, field, edits)
+        id: field.id, name: nameOf(field), value: valueIn(edits, field), several: isSeveralLines(field), departure: departureOf(label, field, edits)
       }))
     })).filter(({ values }) => values.length > 0),
     changed: changes !== null,
