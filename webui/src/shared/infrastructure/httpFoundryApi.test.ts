@@ -748,6 +748,8 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(api).toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments%2Fv2/operations', method: undefined, body: undefined });
     const operation = await asked(foundry => foundry.operationPage('acme-payments', 'GET /health'));
     expect(operation).toMatchObject({ url: 'http://foundry/api/portal/apis/acme-payments/operations/GET%20%2Fhealth', method: undefined, body: undefined });
+    const channel = await asked(foundry => foundry.eventChannel('orders events', 'SUBSCRIBE orders/created'));
+    expect(channel).toMatchObject({ url: 'http://foundry/api/portal/apis/orders%20events/channels/SUBSCRIBE%20orders%2Fcreated', method: undefined, body: undefined });
   });
 
   it('searches the catalogue with the text typed, escaped in the query, with a GET sending nothing but the session', async () => {

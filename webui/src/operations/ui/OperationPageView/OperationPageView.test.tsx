@@ -24,6 +24,7 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
     { key: 'audit', term: 'Audit', detail: 'audit : 0 erreur, 2 avertissements · audité le 2026-12-09 à 10:20', stale: false },
     { key: 'updated', term: 'Mise à jour', detail: 'vérifié le 2026-12-09 10:40', stale: false }
   ],
+  events: false,
   mockUrl: 'https://microcks.acme.internal/rest/acme-payments/2.3.0',
   copied: false,
   contextCopied: false,
@@ -439,14 +440,14 @@ describe('OperationPageView', () => {
     expect(screen.queryByText('recette of acme-payments')).toBeNull();
   });
 
-  // EP-001-S24 (AC-04, Q4): an operation Événements is listed by its direction and its channel, without link.
-  it('lists an operation Événements by its direction and its channel, without link', () => {
+  // EP-001-S24 (AC-04, Q4): an operation Événements is listed by its direction and its channel.
+  it('lists an operation Événements by its direction and its channel', () => {
     render(<OperationPageView viewModel={viewModel({ groups: [{ name: 'Événements', operations: [
       { operation: 'SUBSCRIBE orders/created', key: 'SUBSCRIBE orders/created', group: null, verb: 'SUB', path: 'orders/created', event: true }
     ] }] })} />);
     const menu = screen.getByRole('navigation', { name: '[ui.operations.of acme-payments]' });
     expect(menu.textContent).toContain('SUB orders/created');
-    expect(screen.queryByRole('button', { name: /orders\/created/ })).toBeNull();
+    expect(within(menu).getByRole('button', { name: 'SUB orders/created' })).toBeTruthy();
   });
 
   // EP-001-S24 (AC-02): « Exemples » groups the examples of every operation, with the same lines as the page of an operation.

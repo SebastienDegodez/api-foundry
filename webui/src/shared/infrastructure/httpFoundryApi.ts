@@ -9,6 +9,7 @@ import {
   type ApiGuides,
   type ApiSubscriptions,
   type ApiPage,
+  type EventChannelPage,
   type ApiRecette,
   type ApiVisibility,
   type ApiScore,
@@ -392,6 +393,8 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     apiPage: name => ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations`),
     operationPage: (name, operation) =>
       ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}`),
+    eventChannel: (name, operation) =>
+      ask<EventChannelPage>(`/api/portal/apis/${encodeURIComponent(name)}/channels/${encodeURIComponent(operation)}`),
     operationContext: (name, operation) =>
       askText(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}/context.md`),
     tryExample: (name, operation, example, changes) =>

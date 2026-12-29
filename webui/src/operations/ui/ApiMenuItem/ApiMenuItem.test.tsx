@@ -17,9 +17,10 @@ describe('ApiMenuItem', () => {
     expect(choose).toHaveBeenCalledWith('refunds.create');
   });
 
-  it('lists an operation Événements by its direction and its channel, without link', () => {
-    render(<ApiMenuItem vm={vm()} operation={{ operation: 'PUBLISH orders/cancel', key: 'PUBLISH orders/cancel', group: null, verb: 'PUB', path: 'orders/cancel', event: true }} />);
-    expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.getByText('orders/cancel')).toBeTruthy();
+  it('lists an operation Événements by its direction and its channel, and opens it', () => {
+    const choose = vi.fn();
+    render(<ApiMenuItem vm={vm(choose)} operation={{ operation: 'PUBLISH orders/cancel', key: 'PUBLISH orders/cancel', group: null, verb: 'PUB', path: 'orders/cancel', event: true }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'PUB orders/cancel' }));
+    expect(choose).toHaveBeenCalledWith('PUBLISH orders/cancel');
   });
 });

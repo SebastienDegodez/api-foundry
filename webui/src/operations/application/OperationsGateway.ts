@@ -1,4 +1,4 @@
-import type { ApiPage, MockAnswer, TrialChanges } from '../../shared/kernel/foundry';
+import type { ApiPage, EventChannelPage, MockAnswer, TrialChanges } from '../../shared/kernel/foundry';
 
 // What the page of an API and of its operations asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface OperationsGateway {
@@ -6,6 +6,8 @@ export interface OperationsGateway {
   apiPage(name: string): Promise<ApiPage>;
   // The page of one of its operations, by its name (its operationId, else « VERB /path »); the page never reads Microcks.
   operationPage(name: string, operation: string): Promise<ApiPage>;
+  // The channel of one of the operations of an Events API: its messages, their fields and its servers.
+  eventChannel(name: string, operation: string): Promise<EventChannelPage>;
   // The context of one of its operations for an agent: the same page, written in Markdown (FR-201, FR-206).
   operationContext(name: string, operation: string): Promise<string>;
   // Where its contract in force is downloaded, as Microcks imported it.

@@ -103,7 +103,8 @@ export function apiTrafficText(label: Label, traffic: ApiTraffic | null | undefi
 // (« SUBSCRIBE orders/created »): its chip reads « SUB » or « PUB », as the mock-up draws them, and it is an event.
 export type VerbAndPath = { verb: string | null; path: string; event?: boolean };
 
-const EVENT_VERBS: Record<string, string> = { PUBLISH: 'PUB', SUBSCRIBE: 'SUB' };
+// AsyncAPI 3 writes them from the side of the API: what it sends is what a client subscribes to.
+const EVENT_VERBS: Record<string, string> = { PUBLISH: 'PUB', SUBSCRIBE: 'SUB', SEND: 'SUB', RECEIVE: 'PUB' };
 
 export function verbAndPath(key: string): VerbAndPath {
   const parts = /^([A-Z]+) (\S.*)$/.exec(key);

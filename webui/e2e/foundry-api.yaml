@@ -810,6 +810,32 @@ paths:
                       "ui.changes.verdict.risky": "risky for clients",
                       "ui.changes.verified": "verified on {0} at {1}",
                       "ui.changes.versions": "{0} → {1}",
+                      "ui.channels.access.unsaid": "The contract says nothing of it.",
+                      "ui.channels.address": "Channel",
+                      "ui.channels.content": "Content",
+                      "ui.channels.content.format": "Described in {0}: Foundry does not show these fields. Download the contract to read them.",
+                      "ui.channels.content.none": "The contract does not describe it.",
+                      "ui.channels.content.unread": "Foundry could not read these fields: they are in another file, or too many. Download the contract to read them.",
+                      "ui.channels.direction": "Direction",
+                      "ui.channels.direction.receives": "The API receives the messages. Publish them on the channel.",
+                      "ui.channels.direction.sends": "The API sends the messages. Subscribe to the channel to receive them.",
+                      "ui.channels.direction.unsaid": "The contract does not say whether the API sends or receives.",
+                      "ui.channels.headers": "Headers",
+                      "ui.channels.message": "Message",
+                      "ui.channels.message.choose": "Choose the message to read",
+                      "ui.channels.message.none": "The contract describes no message on this channel.",
+                      "ui.channels.message.unnamed": "Message {0}",
+                      "ui.channels.messages": "Messages",
+                      "ui.channels.parameters": "Parameters of the address",
+                      "ui.channels.purpose": "Use",
+                      "ui.channels.reading.awaited": "This channel is not known yet: the next pass of the catalogue reads it.",
+                      "ui.channels.reading.tooLarge": "The contract is too large for Foundry to show this channel. Download it to read it.",
+                      "ui.channels.reading.undescribed": "Microcks serves this channel, but the contract in force does not describe it.",
+                      "ui.channels.reading.unreadable": "Foundry could not read the AsyncAPI contract of this API: its messages and its servers are not shown.",
+                      "ui.channels.server.noAddress": "address not specified",
+                      "ui.channels.server.noProtocol": "protocol not specified",
+                      "ui.channels.servers": "Connect",
+                      "ui.channels.servers.none": "The contract gives no server.",
                       "ui.claim.action": "Claim",
                       "ui.claim.closed.archived": "Request closed: space archived",
                       "ui.claim.closed.archived.for": "{0}, asked by {1} on {2}",
@@ -1665,12 +1691,16 @@ paths:
                       "ui.notices": "Notices",
                       "ui.operations.access": "Authentication",
                       "ui.operations.access.and": " and ",
+                      "ui.operations.access.asymmetricEncryption": "Asymmetric encryption",
                       "ui.operations.access.basic": "User name and password",
                       "ui.operations.access.bearer": "Bearer token (Authorization header)",
+                      "ui.operations.access.gssapi": "Kerberos (SASL GSSAPI)",
                       "ui.operations.access.http": "HTTP authentication {0}",
                       "ui.operations.access.key.cookie": "Key in a cookie ({0})",
                       "ui.operations.access.key.header": "Key in the {0} header",
+                      "ui.operations.access.key.password": "Key in place of the password",
                       "ui.operations.access.key.query": "Key in the address ({0})",
+                      "ui.operations.access.key.user": "Key in place of the user name",
                       "ui.operations.access.mock": "The mock does not check the value of the authentication.",
                       "ui.operations.access.mutualTLS": "Client certificate",
                       "ui.operations.access.none": "No authentication",
@@ -1678,8 +1708,14 @@ paths:
                       "ui.operations.access.oauth2": "OAuth 2",
                       "ui.operations.access.openIdConnect": "OpenID Connect",
                       "ui.operations.access.or": " or ",
+                      "ui.operations.access.plain": "User name and password (SASL PLAIN)",
+                      "ui.operations.access.scramSha256": "User name and password (SASL SCRAM-SHA-256)",
+                      "ui.operations.access.scramSha512": "User name and password (SASL SCRAM-SHA-512)",
+                      "ui.operations.access.symmetricEncryption": "Symmetric encryption",
                       "ui.operations.access.undefined": "{0}, not defined in the contract",
                       "ui.operations.access.unknown": "Not known yet: the next pass of the catalogue reads it.",
+                      "ui.operations.access.userPassword": "User name and password",
+                      "ui.operations.access.X509": "Client certificate (X.509)",
                       "ui.operations.agent.text": "This operation, its rules, its verified examples and the address of the mock, in a format your agent reads directly",
                       "ui.operations.agent.title": "For your AI agent",
                       "ui.operations.answers": "Responses",
@@ -1970,6 +2006,15 @@ paths:
                       "ui.partnerPortal.changes.proposed": "{0} (proposed)",
                       "ui.partnerPortal.changes.removed": "{0} is removed",
                       "ui.partnerPortal.changes.required": "{0} becomes required in {1}",
+                      "ui.partnerPortal.changes.unsaid.alternative.request.removed": "an alternative removed from {0} of the request",
+                      "ui.partnerPortal.changes.unsaid.alternative.response.removed": "an alternative removed from {0} of the response",
+                      "ui.partnerPortal.changes.unsaid.enum-value.request.removed": "a value removed from the enumeration {0} of the request",
+                      "ui.partnerPortal.changes.unsaid.enum-value.response.removed": "a value removed from the enumeration {0} of the response",
+                      "ui.partnerPortal.changes.unsaid.type.request.added": "a type now required for {0} of the request",
+                      "ui.partnerPortal.changes.unsaid.type.request.removed": "a type no longer accepted for {0} of the request",
+                      "ui.partnerPortal.changes.unsaid.type.response.removed": "a type no longer returned for {0} of the response",
+                      "ui.partnerPortal.changes.unsaid.unresolved.request.added": "{0} of the request now points to a schema that does not exist",
+                      "ui.partnerPortal.changes.unsaid.unresolved.response.added": "{0} of the response now points to a schema that does not exist",
                       "ui.partnerPortal.empty": "No API is open to {0} yet.",
                       "ui.partnerPortal.example.reviewed": "reviewed by the owner team on {0}",
                       "ui.partnerPortal.example.reviewedUndated": "reviewed by the owner team",
@@ -10208,11 +10253,14 @@ paths:
                   value:
                     {
                       "name": "orders-events", "version": "1.2.0", "owner": {"kind": "team", "teams": ["logistics-team"]},
+                      "downloadable": true,
                       "mockUrl": null, "verifiedAt": "2026-12-09T10:40:00Z", "stale": false,
                       "traffic": null,
                       "operations": [
                         {"operation": "PUBLISH orders/cancel", "key": "PUBLISH orders/cancel", "group": null},
-                        {"operation": "SUBSCRIBE orders/created", "key": "SUBSCRIBE orders/created", "group": null}
+                        {"operation": "SUBSCRIBE orders/created", "key": "SUBSCRIBE orders/created", "group": null},
+                        {"operation": "SUBSCRIBE orders/payments", "key": "SUBSCRIBE orders/payments", "group": null},
+                        {"operation": "SUBSCRIBE orders/stock", "key": "SUBSCRIBE orders/stock", "group": null}
                       ],
                       "operation": null,
                       "protocol": "EVENT",
@@ -10272,10 +10320,61 @@ paths:
               examples:
                 payments:
                   value: "openapi: 3.0.3\ninfo: {title: acme-payments, version: 2.3.0}\npaths: {}\n"
+  /api/portal/apis/{name}/channels/{operation}:
+    get:
+      operationId: eventChannel
+      summary: 'The channel of an operation of an Events API (FR-101, FR-103): what it announces, whether the API sends or receives, its messages with their headers apart, and the servers it is on. One example per operation of orders-events, dispatched on it: orders/cancel, which the API receives; orders/created, with headers; orders/payments, which carries two messages; orders/stock, whose content is in Avro.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            cancel:
+              value: orders-events
+            created:
+              value: orders-events
+            settled:
+              value: orders-events
+            stock:
+              value: orders-events
+        - name: operation
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            cancel:
+              value: 'PUBLISH orders/cancel'
+            created:
+              value: 'SUBSCRIBE orders/created'
+            settled:
+              value: 'SUBSCRIBE orders/payments'
+            stock:
+              value: 'SUBSCRIBE orders/stock'
+      responses:
+        '200':
+          description: The channel of the operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventChannelPage'
+              examples:
+                cancel:
+                  value:
+                    {"api": "orders-events", "version": "1.2.0", "operation": "PUBLISH orders/cancel", "reading": "read", "channel": {"operation": "PUBLISH orders/cancel", "direction": "receives", "address": "orders/cancel", "description": "Demande d'annulation d'une commande.", "parameters": [], "messages": [{"name": "CancelOrder", "contentType": "application/json", "payload": {"readable": true, "type": {"kind": "object", "items": null, "format": null, "unit": null}, "fields": [{"name": "orderId", "place": "payload", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": true, "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}, "meaning": {"description": "Le numéro de la commande."}}, {"name": "reason", "place": "payload", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": false, "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": 140, "pattern": null, "minItems": null, "maxItems": null}}]}}]}, "servers": [{"name": "production", "address": "broker.acme.example:9093", "protocol": "kafka-secure", "description": "Les événements réels, une semaine de rétention.", "access": {"security": ["scramSha512"], "securityOptional": false}}, {"name": "recette", "address": "recette.acme.example:9092", "protocol": "kafka", "access": {"security": [], "securityOptional": false}}]}
+                created:
+                  value:
+                    {"api": "orders-events", "version": "1.2.0", "operation": "SUBSCRIBE orders/created", "reading": "read", "channel": {"operation": "SUBSCRIBE orders/created", "direction": "sends", "address": "orders/created", "description": "Une commande vient d'être créée. Un message par commande, jamais rejoué.", "purpose": "Préparer l'expédition dès la commande.", "parameters": [], "messages": [{"name": "OrderCreated", "title": "Commande créée", "contentType": "application/json", "headers": {"readable": true, "type": {"kind": "object", "items": null, "format": null, "unit": null}, "fields": [{"name": "correlationId", "place": "header", "type": {"kind": "string", "items": null, "format": "uuid", "unit": null}, "required": false, "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}, "meaning": {"description": "Le même identifiant du panier à la livraison."}}]}, "payload": {"readable": true, "type": {"kind": "object", "items": null, "format": null, "unit": null}, "fields": [{"name": "orderId", "place": "payload", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": true, "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": "^ord_[0-9A-Za-z]+$", "minItems": null, "maxItems": null}, "meaning": {"description": "Le numéro de la commande.", "example": "ord_31Fz9c"}}, {"name": "amount", "place": "payload", "type": {"kind": "integer", "items": null, "format": null, "unit": null}, "required": true, "rules": {"values": [], "minimum": {"value": "1", "exclusive": false}, "maximum": {"value": "99999999", "exclusive": false}, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}, "meaning": {"description": "Montant total, en centimes."}}, {"name": "currency", "place": "payload", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": false, "rules": {"values": ["EUR", "USD"], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}, "meaning": {"default": "EUR"}}, {"name": "lines", "place": "payload", "type": {"kind": "array", "items": "object", "format": null, "unit": null}, "required": false, "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": 1, "maxItems": null}}, {"name": "lines[].sku", "place": "payload", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": true, "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}}, {"name": "lines[].quantity", "place": "payload", "type": {"kind": "integer", "items": null, "format": null, "unit": null}, "required": true, "rules": {"values": [], "minimum": {"value": "1", "exclusive": false}, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}}]}}]}, "servers": [{"name": "production", "address": "broker.acme.example:9093", "protocol": "kafka-secure", "description": "Les événements réels, une semaine de rétention.", "access": {"security": ["scramSha512"], "securityOptional": false}}, {"name": "recette", "address": "recette.acme.example:9092", "protocol": "kafka", "access": {"security": [], "securityOptional": false}}]}
+                settled:
+                  value:
+                    {"api": "orders-events", "version": "1.2.0", "operation": "SUBSCRIBE orders/payments", "reading": "read", "channel": {"operation": "SUBSCRIBE orders/payments", "direction": "sends", "address": "orders/payments", "description": "Ce qui arrive au paiement d'une commande.", "parameters": [], "messages": [{"name": "OrderPaid", "title": "Commande payée", "contentType": "application/json", "payload": {"readable": true, "type": {"kind": "object", "items": null, "format": null, "unit": null}, "fields": [{"name": "orderId", "place": "payload", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": true, "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}}, {"name": "paidAt", "place": "payload", "type": {"kind": "string", "items": null, "format": "date-time", "unit": null}, "required": true, "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}, "meaning": {"description": "Quand la banque a confirmé."}}]}}, {"name": "OrderRefunded", "title": "Commande remboursée", "contentType": "application/json", "payload": {"readable": true, "type": {"kind": "object", "items": null, "format": null, "unit": null}, "fields": [{"name": "orderId", "place": "payload", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": true, "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}}, {"name": "reason", "place": "payload", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": false, "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": 140, "pattern": null, "minItems": null, "maxItems": null}, "meaning": {"description": "Dit au client dans son message."}}]}}]}, "servers": [{"name": "production", "address": "broker.acme.example:9093", "protocol": "kafka-secure", "description": "Les événements réels, une semaine de rétention.", "access": {"security": ["scramSha512"], "securityOptional": false}}, {"name": "recette", "address": "recette.acme.example:9092", "protocol": "kafka", "access": {"security": [], "securityOptional": false}}]}
+                stock:
+                  value:
+                    {"api": "orders-events", "version": "1.2.0", "operation": "SUBSCRIBE orders/stock", "reading": "read", "channel": {"operation": "SUBSCRIBE orders/stock", "direction": "sends", "address": "orders/stock", "description": "Le stock d'un article a bougé.", "parameters": [], "messages": [{"name": "StockMoved", "contentType": "application/avro", "payload": {"readable": true, "type": null, "fields": [], "format": "Avro"}}]}, "servers": [{"name": "recette", "address": "recette.acme.example:9092", "protocol": "kafka", "access": {"security": [], "securityOptional": false}}]}
   /api/portal/apis/{name}/operations/{operation}:
     get:
       operationId: operationPage
-      summary: 'The page of an operation of an API: the fields of its request, their type facts and the rules of the contract, never a value of an example (FR-103); its examples reviewed and delivered, and apart those the team rule accepted (FR-104); the calls of recette traffic of each field of its body (EP-001-S11); each example with its last test in Microcks and whether it is verified (EP-001-S13). Each reviewed example with its request and its response as Microcks imported them, bodies as text (EP-001-S22). The card of the API with the repository of its contract, its audit and its divergences by operation, and the fields the version in force added (EP-001-S23). One example per operation, dispatched on the API and the operation: refunds.create with 3 of its 5 reviewed examples verified, one whose last test failed, one never replayed, and one of the team rule replayed; payments.capture with every reviewed example verified; orders.create of acme-orders with five reviewed examples and one of the team rule, none replayed.'
+      summary: 'The page of an operation of an API: the fields of its request, their type facts and the rules of the contract, never a value of an example (FR-103); its examples reviewed and delivered, and apart those the team rule accepted (FR-104); the calls of recette traffic of each field of its body (EP-001-S11); each example with its last test in Microcks and whether it is verified (EP-001-S13). Each reviewed example with its request and its response as Microcks imported them, bodies as text (EP-001-S22). The card of the API with the repository of its contract, its audit and its divergences by operation, and the fields the version in force added (EP-001-S23). One example per operation, dispatched on the API and the operation: refunds.create with 3 of its 5 reviewed examples verified, one whose last test failed, one never replayed, and one of the team rule replayed; payments.capture with every reviewed example verified; orders.create of acme-orders with five reviewed examples and one of the team rule, none replayed; and the four operations of orders-events, whose content is that of their channel.'
       parameters:
         - name: name
           in: path
@@ -10288,6 +10387,14 @@ paths:
               value: acme-payments
             orders:
               value: acme-orders
+            cancel:
+              value: orders-events
+            created:
+              value: orders-events
+            settled:
+              value: orders-events
+            stock:
+              value: orders-events
         - name: operation
           in: path
           required: true
@@ -10299,6 +10406,14 @@ paths:
               value: payments.capture
             orders:
               value: orders.create
+            cancel:
+              value: 'PUBLISH orders/cancel'
+            created:
+              value: 'SUBSCRIBE orders/created'
+            settled:
+              value: 'SUBSCRIBE orders/payments'
+            stock:
+              value: 'SUBSCRIBE orders/stock'
       responses:
         '200':
           description: The page of the operation
@@ -10460,6 +10575,54 @@ paths:
                           "allVerified": false
                         },
                         "trial": null}
+                    }
+                cancel:
+                  value:
+                    {
+                      "name": "orders-events", "version": "1.2.0", "owner": {"kind": "team", "teams": ["logistics-team"]},
+                      "downloadable": true, "mockUrl": null, "verifiedAt": "2026-12-09T10:40:00Z", "stale": false, "traffic": null,
+                      "operations": [{"operation": "PUBLISH orders/cancel", "key": "PUBLISH orders/cancel", "group": null}, {"operation": "SUBSCRIBE orders/created", "key": "SUBSCRIBE orders/created", "group": null}, {"operation": "SUBSCRIBE orders/payments", "key": "SUBSCRIBE orders/payments", "group": null}, {"operation": "SUBSCRIBE orders/stock", "key": "SUBSCRIBE orders/stock", "group": null}],
+                      "repository": "acme/logistics-contracts", "protocol": "EVENT", "audit": null,
+                      "divergences": {"api": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "operations": []},
+                      "examples": [],
+                      "operation": {"operation": "PUBLISH orders/cancel", "key": "PUBLISH orders/cancel", "group": null, "description": null, "fields": [],
+                                    "examples": {"reviewed": [], "automatic": [], "allVerified": false}, "traffic": null, "trial": null}
+                    }
+                created:
+                  value:
+                    {
+                      "name": "orders-events", "version": "1.2.0", "owner": {"kind": "team", "teams": ["logistics-team"]},
+                      "downloadable": true, "mockUrl": null, "verifiedAt": "2026-12-09T10:40:00Z", "stale": false, "traffic": null,
+                      "operations": [{"operation": "PUBLISH orders/cancel", "key": "PUBLISH orders/cancel", "group": null}, {"operation": "SUBSCRIBE orders/created", "key": "SUBSCRIBE orders/created", "group": null}, {"operation": "SUBSCRIBE orders/payments", "key": "SUBSCRIBE orders/payments", "group": null}, {"operation": "SUBSCRIBE orders/stock", "key": "SUBSCRIBE orders/stock", "group": null}],
+                      "repository": "acme/logistics-contracts", "protocol": "EVENT", "audit": null,
+                      "divergences": {"api": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "operations": []},
+                      "examples": [],
+                      "operation": {"operation": "SUBSCRIBE orders/created", "key": "SUBSCRIBE orders/created", "group": null, "description": null, "fields": [],
+                                    "examples": {"reviewed": [], "automatic": [], "allVerified": false}, "traffic": null, "trial": null}
+                    }
+                settled:
+                  value:
+                    {
+                      "name": "orders-events", "version": "1.2.0", "owner": {"kind": "team", "teams": ["logistics-team"]},
+                      "downloadable": true, "mockUrl": null, "verifiedAt": "2026-12-09T10:40:00Z", "stale": false, "traffic": null,
+                      "operations": [{"operation": "PUBLISH orders/cancel", "key": "PUBLISH orders/cancel", "group": null}, {"operation": "SUBSCRIBE orders/created", "key": "SUBSCRIBE orders/created", "group": null}, {"operation": "SUBSCRIBE orders/payments", "key": "SUBSCRIBE orders/payments", "group": null}, {"operation": "SUBSCRIBE orders/stock", "key": "SUBSCRIBE orders/stock", "group": null}],
+                      "repository": "acme/logistics-contracts", "protocol": "EVENT", "audit": null,
+                      "divergences": {"api": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "operations": []},
+                      "examples": [],
+                      "operation": {"operation": "SUBSCRIBE orders/payments", "key": "SUBSCRIBE orders/payments", "group": null, "description": null, "fields": [],
+                                    "examples": {"reviewed": [], "automatic": [], "allVerified": false}, "traffic": null, "trial": null}
+                    }
+                stock:
+                  value:
+                    {
+                      "name": "orders-events", "version": "1.2.0", "owner": {"kind": "team", "teams": ["logistics-team"]},
+                      "downloadable": true, "mockUrl": null, "verifiedAt": "2026-12-09T10:40:00Z", "stale": false, "traffic": null,
+                      "operations": [{"operation": "PUBLISH orders/cancel", "key": "PUBLISH orders/cancel", "group": null}, {"operation": "SUBSCRIBE orders/created", "key": "SUBSCRIBE orders/created", "group": null}, {"operation": "SUBSCRIBE orders/payments", "key": "SUBSCRIBE orders/payments", "group": null}, {"operation": "SUBSCRIBE orders/stock", "key": "SUBSCRIBE orders/stock", "group": null}],
+                      "repository": "acme/logistics-contracts", "protocol": "EVENT", "audit": null,
+                      "divergences": {"api": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "operations": []},
+                      "examples": [],
+                      "operation": {"operation": "SUBSCRIBE orders/stock", "key": "SUBSCRIBE orders/stock", "group": null, "description": null, "fields": [],
+                                    "examples": {"reviewed": [], "automatic": [], "allVerified": false}, "traffic": null, "trial": null}
                     }
   /api/portal/apis/{name}/operations/{operation}/examples/{example}/try:
     post:
@@ -14140,6 +14303,55 @@ components:
         status: {type: integer}
         mediaType: {type: string}
         body: {type: string}
+    EventChannelPage:
+      type: object
+      required: [api, version, operation, reading, channel, servers]
+      properties:
+        api: {type: string}
+        version: {type: string}
+        operation: {type: string}
+        reading: {type: string, enum: [read, awaited, unreadable, undescribed, tooLarge]}
+        channel:
+          type: [object, 'null']
+          required: [operation, direction, address, parameters, messages]
+          properties:
+            operation: {type: string}
+            direction: {type: [string, 'null'], enum: [sends, receives, null]}
+            address: {type: [string, 'null']}
+            description: {type: string}
+            purpose: {type: string}
+            parameters: {type: array, items: {type: object}}
+            messages:
+              type: array
+              items:
+                type: object
+                required: [name, payload]
+                properties:
+                  name: {type: [string, 'null']}
+                  title: {type: string}
+                  description: {type: string}
+                  contentType: {type: string}
+                  headers: {$ref: '#/components/schemas/EventContent'}
+                  payload: {$ref: '#/components/schemas/EventContent'}
+        servers:
+          type: array
+          items:
+            type: object
+            required: [name, address, protocol]
+            properties:
+              name: {type: string}
+              address: {type: [string, 'null']}
+              protocol: {type: [string, 'null']}
+              description: {type: string}
+              access: {type: object, required: [security, securityOptional], properties: {security: {type: array, items: {type: string}}, securityOptional: {type: boolean}}}
+    EventContent:
+      type: object
+      required: [readable, type, fields]
+      properties:
+        readable: {type: boolean}
+        type: {type: [object, 'null']}
+        fields: {type: array, items: {type: object}}
+        format: {type: string}
     ApiPage:
       type: object
       required: [name, version, owner, mockUrl, verifiedAt, stale, operations, operation]

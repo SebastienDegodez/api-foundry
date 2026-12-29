@@ -16,7 +16,8 @@
 // API with its protocol, its team and its version in chips, then « Opérations » (the page above), « Exemples » (the
 // examples of every operation, grouped by operation), « Changements » (the page of the changes, which app/ builds) and
 // « Qualité » (the dated summary of the audit, never its detail, and the contract / traffic divergences by operation).
-// The operations Événements of an API are listed in its menu by their direction, « PUB » or « SUB », without link (Q4).
+// The operations Événements of an API are listed in its menu by their direction, « PUB » or « SUB »; the one chosen shows its channel in place of the
+// fields of a request, without mock, trial nor context for an agent.
 // An API no team owns has neither tab nor action: its four facts, and what gives it a team (A4.2).
 // Read only; every expression is a row of the ViewModel.
 import type { ReactNode } from 'react';
@@ -32,7 +33,9 @@ import { UnownedApi } from '../UnownedApi/UnownedApi';
 // The content of the tab « Changements », which app/ builds from the changes of the API (EP-001-S24), and of the tab « SDK »
 // (EP-004-S02).
 export type OperationPageViewProps = {
-  viewModel: OperationPageViewModel; trialPanel?: ReactNode; changesPanel?: ReactNode; sdkPanel?: ReactNode; partnersPanel?: ReactNode;
+  viewModel: OperationPageViewModel; trialPanel?: ReactNode;
+  // The channel of the operation chosen of an Events API, which the screen builds.
+  channelPanel?: ReactNode; changesPanel?: ReactNode; sdkPanel?: ReactNode; partnersPanel?: ReactNode;
   visibilityPanel?: ReactNode; recettePanel?: ReactNode; scorePanel?: ReactNode;
   // The claim of the API by the team space of the person (A4.4), which app/ builds: the one drawn depends on whether a team owns the API.
   claimPanels?: { ownerless: ReactNode; owned: ReactNode } | null;
@@ -43,7 +46,7 @@ export type OperationPageViewProps = {
 };
 
 export const OperationPageView = ({
-  viewModel: vm, trialPanel = null, changesPanel = null, sdkPanel = null, partnersPanel = null, visibilityPanel = null, recettePanel = null, scorePanel = null, claimPanels = null, guidesPanel = null, agentPanel = null,
+  viewModel: vm, trialPanel = null, channelPanel = null, changesPanel = null, sdkPanel = null, partnersPanel = null, visibilityPanel = null, recettePanel = null, scorePanel = null, claimPanels = null, guidesPanel = null, agentPanel = null,
 }: OperationPageViewProps) => {
   return (
     <section id="operations" aria-labelledby="operations-title">
@@ -53,7 +56,7 @@ export const OperationPageView = ({
           {vm.header ? claimPanels?.owned : null}
           <ApiTabList vm={vm} />
           <div className="panel" role="tabpanel" id={`api-panel-${vm.tab}`} aria-labelledby={`api-tab-${vm.tab}`}>
-            {vm.tab === 'operations' ? <ApiOperationsTab vm={vm} trialPanel={trialPanel} recettePanel={recettePanel} /> : null}
+            {vm.tab === 'operations' ? <ApiOperationsTab vm={vm} trialPanel={trialPanel} channelPanel={channelPanel} recettePanel={recettePanel} /> : null}
             {vm.tab === 'guides' ? guidesPanel : null}
             {vm.tab === 'agent' ? agentPanel : null}
             {vm.tab === 'examples' ? <ApiExamplesTab vm={vm} /> : null}

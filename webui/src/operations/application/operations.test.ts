@@ -414,7 +414,9 @@ describe('operations', () => {
   // chip reads « PUB » or « SUB », and the menu lists those of no group under « Événements », after the others.
   it.each([
     ['SUBSCRIBE orders/created', { verb: 'SUB', path: 'orders/created', event: true }],
-    ['PUBLISH orders/cancel', { verb: 'PUB', path: 'orders/cancel', event: true }]
+    ['PUBLISH orders/cancel', { verb: 'PUB', path: 'orders/cancel', event: true }],
+    ['SEND orderCreated', { verb: 'SUB', path: 'orderCreated', event: true }],
+    ['RECEIVE cancelOrder', { verb: 'PUB', path: 'cancelOrder', event: true }]
   ])('reads %s as an operation Événements', (key, expected) => {
     expect(verbAndPath(key)).toEqual(expected);
   });

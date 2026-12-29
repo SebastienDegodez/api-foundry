@@ -123,13 +123,6 @@
   .quality tbody th {
     font-weight: normal;
   }
-  /* An operation Événements in the menu: its direction and its channel, without link (Q4). */
-  .sidebar .entry.event {
-    cursor: default;
-  }
-  .sidebar .entry.event:hover {
-    background: none;
-  }
   .columns {
     display: grid;
     grid-template-columns: minmax(12em, 17em) minmax(0, 1fr) minmax(15em, 21em);
