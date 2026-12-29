@@ -4,11 +4,15 @@ namespace Foundry.Domain.Catalogue;
 
 /// <summary>
 /// The address of the mock of an API in Microcks (FR-105), as Microcks serves its mocks: the address of Microcks as the
-/// browser reaches it, then <c>/rest/</c>, the name of the API and its version, each escaped as a segment of a path, a
-/// space written <c>+</c> as Microcks writes it (« https://microcks.acme.internal/rest/acme-payments/2.3.0 »).
+/// browser reaches it, then <c>/rest/</c>, the name of the API and its version, each a segment of a path: a space is written
+/// <c>+</c>, and the signs a segment may hold stay as they are, for Microcks finds no mock where they are escaped
+/// (« https://microcks.acme.internal/rest/Orders+&amp;+Payments/2.3.0 »).
 /// </summary>
 public sealed record MockAddress
 {
+    /// <summary>The signs a segment of a path holds unescaped (RFC 3986), less <c>+</c>, which Microcks reads as a space, and <c>;</c>, which opens a parameter of the segment.</summary>
+    private const string SegmentSigns = "!$&'()*,:=@";
+
     private MockAddress(string value)
     {
         Value = value;
@@ -33,5 +37,7 @@ public sealed record MockAddress
             ? new(served.AbsoluteUri.TrimEnd('/'))
             : null;
 
-    private static string Segment(string text) => Uri.EscapeDataString(text).Replace("%20", "+", StringComparison.Ordinal);
+    private static string Segment(string text) =>
+        SegmentSigns.Aggregate(Uri.EscapeDataString(text), (written, sign) => written.Replace(Uri.HexEscape(sign), sign.ToString(), StringComparison.Ordinal))
+            .Replace("%20", "+", StringComparison.Ordinal);
 }
