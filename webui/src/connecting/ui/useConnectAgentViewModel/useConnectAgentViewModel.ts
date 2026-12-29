@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { WaitingAgents } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
+import { useAgentAdministration, type AdministrationForm } from '../../../shared/useAgentAdministration/useAgentAdministration';
 import { countOf, given, signInAsked, standingOf, type Ticked } from '../../application/connecting';
 import type { ConnectingGateway } from '../../application/ConnectingGateway';
 
@@ -22,6 +23,8 @@ export type ConnectForm = {
   spaces: string[];
   chooseSpace: (space: string) => void;
   rights: { key: 'read' | 'propose'; text: string; hint: string; ticked: boolean; closed: boolean; tick: (ticked: boolean) => void }[];
+  // What the person administers in the space and may give; null when they administer nothing there.
+  administration: AdministrationForm | null;
   submit: string;
   ready: boolean;
   busy: boolean;
@@ -79,7 +82,9 @@ export function useConnectAgentViewModel({ api, labels, search, leaveTo }: Conne
 
   const chosen = read?.spaces.find(({ id }) => id === space) ?? read?.spaces[0];
   const agent = client ?? read?.agents[0]?.client ?? '';
-  const ticked = given(asked, chosen);
+  const administration = useAgentAdministration(label, chosen);
+  const ticked = given(asked, chosen, administration.given !== null);
+  const count = countOf(ticked) + (administration.given ? 1 : 0);
 
   const run = async (steps: () => Promise<void>) => {
     setBusy(true);
@@ -95,24 +100,28 @@ export function useConnectAgentViewModel({ api, labels, search, leaveTo }: Conne
 
   const formOf = (agents: WaitingAgents): ConnectForm => ({
     intro: label('ui.connectAgent.intro', agent),
-    agents: agents.agents.length > 1 ? { chosen: agent, all: agents.agents.map(one => one.client), choose: setClient } : null,
+    agents: agents.agents.length > 1 ? { chosen: agent, all: agents.agents.map(one => one.client), choose: another => {
+      setClient(another);
+      administration.forget();
+    } } : null,
     space: chosen?.id ?? '',
     spaces: agents.spaces.map(({ id }) => id),
     chooseSpace: setSpace,
     rights: [
-      // Proposing reads: the reading stays ticked with it.
-      { key: 'read', text: label('ui.connectAgent.read'), hint: label('ui.connectAgent.read.hint'), ticked: ticked.read, closed: ticked.propose,
+      // To propose or to administer reads: the reading stays ticked with it.
+      { key: 'read', text: label('ui.connectAgent.read'), hint: label('ui.connectAgent.read.hint'), ticked: ticked.read, closed: ticked.propose || administration.given !== null,
         tick: value => setAsked(now => ({ ...now, read: value })) },
       { key: 'propose', text: label('ui.connectAgent.propose'), ticked: ticked.propose, closed: chosen?.mayPropose !== true,
         hint: label(chosen?.mayPropose === true ? 'ui.connectAgent.propose.hint' : 'ui.connectAgent.propose.closed'), tick: value => setAsked(now => ({ ...now, propose: value })) }
     ],
-    submit: label(`ui.connectAgent.submit.${SUBMIT[countOf(ticked)]}`, countOf(ticked)),
-    ready: chosen !== undefined && countOf(ticked) > 0,
+    administration: administration.form,
+    submit: label(`ui.connectAgent.submit.${SUBMIT[Math.min(count, 2)]}`, count),
+    ready: chosen !== undefined && count > 0,
     busy,
     connect: () => {
       if (chosen) {
         void run(async () => {
-          await api.connectAgent({ client: agent, space: chosen.id, mayPropose: ticked.propose });
+          await api.connectAgent({ client: agent, space: chosen.id, mayPropose: ticked.propose, ...(administration.given ? { administration: administration.given } : {}) });
           setDone('connected');
           await goOn();
         });

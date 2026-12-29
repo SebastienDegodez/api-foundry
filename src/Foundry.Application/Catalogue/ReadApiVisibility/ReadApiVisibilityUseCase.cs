@@ -12,6 +12,7 @@ public sealed class ReadApiVisibilityUseCase(IKeptCatalogueGateway catalogue, IK
 {
     public async Task<ApiVisibilityViewModel> HandleAsync(ReadApiVisibilityQuery query, CancellationToken cancellationToken)
     {
+        authorization.RequireGivenToAdminister(query.Api);
         var kept = await SeenCatalogue.ReadAsync(catalogue, authorization, cancellationToken);
         if (kept?.Entries.Named(query.Api) is null)
         {

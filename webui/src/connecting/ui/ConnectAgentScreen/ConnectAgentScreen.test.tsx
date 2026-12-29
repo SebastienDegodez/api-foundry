@@ -15,7 +15,9 @@ const ASKED = '?client_id=foundry-mcp&redirect_uri=https%3A%2F%2Fmcp%2Fback&resp
 const PROVIDER = 'https://sso.acme.example/authorize?state=7f';
 const waiting = (...clients: string[]): WaitingAgents => ({
   agents: clients.map(client => ({ client, askedAt: '2027-01-12T09:00:00Z' })),
-  spaces: [{ id: 'loyalty', mayPropose: false }, { id: 'payments-team', mayPropose: true }],
+  spaces: [
+    { id: 'loyalty', mayPropose: false, managesRoles: false, managedApis: [] }, { id: 'payments-team', mayPropose: true, managesRoles: true, managedApis: ['cart-api', 'refunds-api'] }
+  ],
   hasConnected: false
 });
 
@@ -60,6 +62,70 @@ describe('« Connecter un agent »', () => {
     expect(await screen.findByRole('combobox', { name: 'Espace' })).toHaveProperty('value', 'loyalty');
     expect(box('Proposer des exemples').disabled).toBe(true);
     expect(screen.getByText('Vous lisez cet espace, sans le modifier : votre agent non plus.')).toBeTruthy();
+  });
+
+  describe('what it administers (A6.8)', () => {
+    const radio = (name: string) => screen.getByRole<HTMLInputElement>('radio', { name });
+    const choose = async (space: string) => fireEvent.change(await screen.findByRole('combobox', { name: 'Espace' }), { target: { value: space } });
+
+    it('chooses nothing in advance, and offers nothing where the person administers nothing', async () => {
+      mount();
+      await screen.findByRole('combobox', { name: 'Espace' });
+      expect(screen.queryByRole('group', { name: 'Administrer' })).toBeNull();
+      await choose('payments-team');
+      expect([radio('Ne rien administrer').checked, radio('Gérer une API').checked, radio('Gérer les rôles de l\'espace').checked]).toEqual([true, false, false]);
+      expect(screen.queryByRole('combobox', { name: 'Pendant' })).toBeNull();
+    });
+
+    it('gives one API for a week, unless the person says another one or another length', async () => {
+      const { connectAgent } = mount();
+      await choose('payments-team');
+      fireEvent.click(radio('Gérer une API'));
+      expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Pendant' }).value).toBe('7');
+      expect([...screen.getByRole<HTMLSelectElement>('combobox', { name: 'Pendant' }).options].map(option => option.text)).toEqual(['1 jour', '7 jours', '14 jours', '30 jours']);
+      fireEvent.change(screen.getByRole('combobox', { name: 'API' }), { target: { value: 'refunds-api' } });
+      fireEvent.click(button('Connecter avec 2 droits'));
+      await waitFor(() => expect(connectAgent).toHaveBeenCalledExactlyOnceWith({
+        client: 'claude-code', space: 'payments-team', mayPropose: false, administration: { charge: 'api', api: 'refunds-api', days: 7 }
+      }));
+    });
+
+    it('counts three rights, and gives the roles for the days chosen', async () => {
+      const { connectAgent } = mount();
+      await choose('payments-team');
+      fireEvent.click(box('Proposer des exemples'));
+      fireEvent.click(radio('Gérer les rôles de l\'espace'));
+      expect(screen.queryByRole('combobox', { name: 'API' })).toBeNull();
+      fireEvent.change(screen.getByRole('combobox', { name: 'Pendant' }), { target: { value: '30' } });
+      fireEvent.click(button('Connecter avec 3 droits'));
+      await waitFor(() => expect(connectAgent).toHaveBeenCalledExactlyOnceWith({ client: 'claude-code', space: 'payments-team', mayPropose: true, administration: { charge: 'roles', days: 30 } }));
+    });
+
+    it('reads with what it administers', async () => {
+      mount();
+      await choose('payments-team');
+      fireEvent.click(box('Lire les API'));
+      fireEvent.click(radio('Gérer une API'));
+      expect([box('Lire les API').checked, box('Lire les API').disabled]).toEqual([true, true]);
+      expect(button('Connecter avec 2 droits').disabled).toBe(false);
+    });
+
+    it('drops the choice with the agent it was made for', async () => {
+      mount({ waitingAgents: async () => waiting('claude-code', 'assistant') });
+      await choose('payments-team');
+      fireEvent.click(radio('Gérer une API'));
+      fireEvent.change(screen.getByRole('combobox', { name: 'Agent' }), { target: { value: 'assistant' } });
+      expect(radio('Ne rien administrer').checked).toBe(true);
+    });
+
+    it('drops the choice with the space it was made for', async () => {
+      const { connectAgent } = mount();
+      await choose('payments-team');
+      fireEvent.click(radio('Gérer les rôles de l\'espace'));
+      await choose('loyalty');
+      fireEvent.click(button('Connecter avec 1 droit'));
+      await waitFor(() => expect(connectAgent).toHaveBeenCalledExactlyOnceWith({ client: 'claude-code', space: 'loyalty', mayPropose: false }));
+    });
   });
 
   it('AC-04: refuses, and the browser goes nowhere', async () => {

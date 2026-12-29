@@ -2,6 +2,7 @@ using Foundry.Api.Security;
 using Foundry.Api.Shared;
 using Foundry.Application.Access;
 using Foundry.Domain.Access;
+using Foundry.Domain.SharedKernel;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
@@ -16,7 +17,8 @@ namespace Foundry.Api.Access;
 /// the browser goes next, at the identity provider, for the gateway to receive the token of the person. <c>GET /api/agent-presence</c> is for the front of API Foundry
 /// MCP (<see cref="McpAgents"/>). « Mes agents » (A6.10). <c>GET /api/my-agents</c>: those of the person; <c>GET /api/admin/agents</c>: all of them, for an administrator of the
 /// instance. <c>PATCH /api/agents/{id}</c>, body <c>{ "mayPropose": false }</c>, changes what one may do, for its person; <c>DELETE</c> of the same path disconnects it, for
-/// its person or an administrator of the instance; both answer 204; <c>GET /api/agents/{id}/calls</c>, for the same people, what it did (A6.11). No cache keeps any answer.
+/// its person or an administrator of the instance; both answer 204; <c>PUT /api/agents/{id}/administration</c>, body
+/// <c>{ "charge": "api", "api": "cart-api", "days": 7 }</c>, gives it something to administer (A6.8), <c>DELETE</c> takes it back; <c>GET /api/agents/{id}/calls</c>, for the same people, what it did (A6.11). No cache keeps any answer.
 /// </summary>
 internal static class MyAgentEndpoints
 {
@@ -37,7 +39,10 @@ internal static class MyAgentEndpoints
         mine.MapPost("/connections", async (AgentConnectionBody? body, ConnectAgentUseCase connect, IHostApplicationLifetime lifetime) =>
         {
             await connect.HandleAsync(
-                new ConnectAgentCommand(NewId(), ClientOf(body?.Client), AccessRequests.SpaceOf(body?.Space ?? string.Empty), body?.MayPropose ?? false), lifetime.ApplicationStopping);
+                new ConnectAgentCommand(NewId(), ClientOf(body?.Client), AccessRequests.SpaceOf(body?.Space ?? string.Empty), body?.MayPropose ?? false)
+                {
+                    Administration = body?.Administration?.Read(),
+                }, lifetime.ApplicationStopping);
             return TypedResults.NoContent();
         });
         mine.MapPost("/refusals", async (AgentRefusalBody? body, RefuseAgentUseCase refuse, IHostApplicationLifetime lifetime) =>
@@ -60,6 +65,17 @@ internal static class MyAgentEndpoints
         {
             await change.HandleAsync(
                 new ChangeAgentRightsCommand(NewId(), AgentOf(id), body?.MayPropose ?? throw new MalformedRequestException("mayPropose")), lifetime.ApplicationStopping);
+            return TypedResults.NoContent();
+        });
+        agent.MapPut("/administration", async (string id, AgentAdministrationBody? body, GiveAgentAdministrationUseCase give, IHostApplicationLifetime lifetime) =>
+        {
+            await give.HandleAsync(
+                new GiveAgentAdministrationCommand(NewId(), AgentOf(id), (body ?? throw new MalformedRequestException("charge")).Read()), lifetime.ApplicationStopping);
+            return TypedResults.NoContent();
+        });
+        agent.MapDelete("/administration", async (string id, WithdrawAgentAdministrationUseCase withdraw, IHostApplicationLifetime lifetime) =>
+        {
+            await withdraw.HandleAsync(new WithdrawAgentAdministrationCommand(NewId(), AgentOf(id)), lifetime.ApplicationStopping);
             return TypedResults.NoContent();
         });
         agent.MapDelete("", async (string id, DisconnectAgentUseCase disconnect, IHostApplicationLifetime lifetime) =>
@@ -116,8 +132,21 @@ internal static class MyAgentEndpoints
     private static RoleDecisionId NewId() => new(Guid.NewGuid());
 }
 
-/// <summary>The body of a connection: the client of the agent, the team space, and whether it may also propose.</summary>
-internal sealed record AgentConnectionBody(string? Client, string? Space, bool? MayPropose);
+/// <summary>The body of a connection: the client of the agent, the team space, whether it may also propose, and what it administers when it is given something.</summary>
+internal sealed record AgentConnectionBody(string? Client, string? Space, bool? MayPropose, AgentAdministrationBody? Administration);
+
+/// <summary>What an agent is given to administer (A6.8): <c>api</c>, with its name, or <c>roles</c>, and for how many days, a week when none are given.</summary>
+internal sealed record AgentAdministrationBody(string? Charge, string? Api, int? Days)
+{
+    /// <summary>What the body gives; one that names both an API and the roles, or neither, is refused.</summary>
+    public AdministrationGiven Read() => new((Charge, Api) switch
+    {
+        ("api", { Length: > 0 } api) => AgentCharge.On(new ApiName(api)),
+        ("roles", null) => AgentCharge.Roles,
+        ("api" or "roles", _) => throw new MalformedRequestException("api"),
+        _ => throw new MalformedRequestException("charge"),
+    }, Days ?? AgentAdministration.UsualDays);
+}
 
 /// <summary>The body of a refusal: the client of the agent.</summary>
 internal sealed record AgentRefusalBody(string? Client);

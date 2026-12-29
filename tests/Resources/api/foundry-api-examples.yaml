@@ -1988,6 +1988,48 @@ operations:
           detail: "this agent is not connected, or is not one of yours"
           reason: AgentNotFound
           parameters: []
+  PUT /api/agents/{id}/administration:
+    unknown:
+      request:
+        parameters:
+          id: unknown
+        headers:
+          Accept: application/json
+          Test-Groups: payments-team
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+          Content-Type: application/json
+        body:
+          charge: roles
+          days: 7
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "this agent is not connected, or is not one of yours"
+          reason: AgentNotFound
+          parameters: []
+  DELETE /api/agents/{id}/administration:
+    unknown:
+      request:
+        parameters:
+          id: unknown
+        headers:
+          Accept: application/json
+          Test-Groups: payments-team
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "this agent is not connected, or is not one of yours"
+          reason: AgentNotFound
+          parameters: []
   GET /api/agents/{id}/calls:
     unknown:
       request:
@@ -2023,6 +2065,8 @@ operations:
           spaces:
             - id: payments-team
               mayPropose: true
+              managesRoles: false
+              managedApis: []
           hasConnected: false
   POST /api/my-agents/connections:
     gone:

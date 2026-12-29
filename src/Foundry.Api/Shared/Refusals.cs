@@ -225,6 +225,8 @@ internal static class Refusals
         AgentNotConnectedException => (401, AgentNotConnectedException.Reason, []),
         AgentNotRecognisedException => (403, AgentNotRecognisedException.Reason, []),
         AgentMayNotProposeException => (403, AgentMayNotProposeException.Reason, []),
+        AgentMayNotAdministerException => (403, AgentMayNotAdministerException.Reason, []),
+        AgentAdministrationTooLongException => (422, AgentAdministrationTooLongException.Reason, [AgentAdministration.MostDays]),
         AgentNotAcceptedException => (403, AgentNotAcceptedException.Reason, []),
         AgentSpaceClosedException => (403, AgentSpaceClosedException.Reason, []),
         AgentNotWaitingException => (404, AgentNotWaitingException.Reason, []),

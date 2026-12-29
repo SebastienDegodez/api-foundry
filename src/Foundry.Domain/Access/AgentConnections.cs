@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Access;
 
 /// <summary>
@@ -17,8 +19,8 @@ public sealed class AgentConnections
     public static AgentConnections Of(IEnumerable<AgentEntry> entries) =>
         new(entries.GroupBy(entry => entry.Agent).ToDictionary(entry => entry.Key, entry => entry.Last().Moment));
 
-    /// <summary>What this agent may do, as its person ticked it; none when it is not connected.</summary>
-    public TokenScope? ScopeOf(PersonAgent agent) => last.GetValueOrDefault(agent)?.Answer.Scope;
+    /// <summary>What its person gave this agent, whether or not it still counts; none when it is not connected.</summary>
+    public AgentRights? RightsOf(PersonAgent agent) => last.GetValueOrDefault(agent)?.Answer.Rights;
 
     /// <summary>Whether this person has an agent connected.</summary>
     public bool AreConnectedFor(PersonId person) => ConnectedFor(person).Count > 0;
@@ -45,27 +47,37 @@ public sealed class AgentConnections
     public AgentEntry Answer(PersonAgent agent, AgentAnswer answer, RoleTrace trace) =>
         last.GetValueOrDefault(agent) is { } known && IsWaiting(known, trace.At) ? EntryOf(agent, answer, trace) : throw new AgentNotWaitingException();
 
-    /// <summary>The entry that gives a connected agent these rights, in the team space it is connected for; none when it has them already.</summary>
+    /// <summary>The entry that has a connected agent read, or also propose, in the team space it is connected for; none when it does already. What it administers stays.</summary>
     /// <exception cref="AgentNotFoundException">It is not connected, or no longer for this team space.</exception>
-    public AgentEntry? Change(PersonAgent agent, TokenScope given, RoleTrace trace)
-    {
-        var held = ScopeOf(agent);
-        if (held?.Space != given.Space)
-        {
-            throw new AgentNotFoundException();
-        }
+    public AgentEntry? Change(PersonAgent agent, TokenScope given, RoleTrace trace) => Change(agent, given.Space, held => new AgentRights(given, held.Administration), trace);
 
-        var answer = AgentAnswer.Connection(given);
-        return answer.Scope == held ? null : EntryOf(agent, answer, trace);
-    }
+    /// <summary>The entry that gives a connected agent this right to administer in the team space it is connected for, in place of the one it has; none when it is the same.</summary>
+    /// <exception cref="AgentNotFoundException">It is not connected, or no longer for this team space.</exception>
+    public AgentEntry? Administer(PersonAgent agent, TeamSpaceId space, AgentAdministration given, RoleTrace trace) =>
+        Change(agent, space, held => held with { Administration = given }, trace);
+
+    /// <summary>The entry after which a connected agent administers nothing; none when it does already.</summary>
+    /// <exception cref="AgentNotFoundException">It is not connected.</exception>
+    public AgentEntry? AdministerNothing(PersonAgent agent, RoleTrace trace) => Change(agent, RightsOf(agent)?.Scope.Space, held => held with { Administration = null }, trace);
 
     /// <summary>The entry that takes everything back from a connected agent: it may ask its person again.</summary>
     /// <exception cref="AgentNotFoundException">It is not connected.</exception>
     public AgentEntry Disconnect(PersonAgent agent, RoleTrace trace) =>
-        ScopeOf(agent) is null ? throw new AgentNotFoundException() : EntryOf(agent, AgentAnswer.Disconnection, trace);
+        RightsOf(agent) is null ? throw new AgentNotFoundException() : EntryOf(agent, AgentAnswer.Disconnection, trace);
 
     private List<AgentEntry> EntriesWhere(Func<KeyValuePair<PersonAgent, AgentMoment>, bool> kept) =>
         [.. last.Where(kept).Select(one => new AgentEntry(one.Key, one.Value)).OrderByDescending(entry => entry.Moment.Trace.At)];
+
+    private AgentEntry? Change(PersonAgent agent, TeamSpaceId? space, Func<AgentRights, AgentRights> change, RoleTrace trace)
+    {
+        if (RightsOf(agent) is not { } held || held.Scope.Space != space)
+        {
+            throw new AgentNotFoundException();
+        }
+
+        var rights = change(held);
+        return rights == held ? null : EntryOf(agent, AgentAnswer.Connection(rights), trace);
+    }
 
     private static AgentEntry EntryOf(PersonAgent agent, AgentAnswer answer, RoleTrace trace) => new(agent, new AgentMoment(answer, trace));
 

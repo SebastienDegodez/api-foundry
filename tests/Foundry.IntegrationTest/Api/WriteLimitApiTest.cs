@@ -59,7 +59,7 @@ public sealed class WriteLimitApiTest : IDisposable
         AgentJournal journal = new(host.Services.GetRequiredService<IAgentLines>());
         await journal.RecordAsync(new RoleDecisionId(Guid.NewGuid()), agents => agents.Present(agent, clock.GetUtcNow()), Stop);
         await journal.RecordAsync(
-            new RoleDecisionId(Guid.NewGuid()), agents => agents.Answer(agent, AgentAnswer.Connection(new(new("payments-team"), TokenAbility.Reading)), new RoleTrace("Karim", clock.GetUtcNow())), Stop);
+            new RoleDecisionId(Guid.NewGuid()), agents => agents.Answer(agent, AgentAnswer.Connection(new AgentRights(new TokenScope(new("payments-team"), TokenAbility.Reading), null)), new RoleTrace("Karim", clock.GetUtcNow())), Stop);
         var named = AgentReference.Of(agent).Text;
 
         await SendAsync("karim", HttpMethod.Post, Score, named);

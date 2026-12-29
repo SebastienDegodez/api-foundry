@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { countOf, given, signInAsked, standingOf } from './connecting';
 
-const PAYMENTS = { id: 'payments-team', mayPropose: true };
-const LOYALTY = { id: 'loyalty', mayPropose: false };
+const PAYMENTS = { id: 'payments-team', mayPropose: true, managesRoles: false, managedApis: [] };
+const LOYALTY = { id: 'loyalty', mayPropose: false, managesRoles: false, managedApis: [] };
 
 describe('« Connecter un agent »', () => {
   it('reads what API Foundry MCP asked in the address, as it wrote it', () => {
@@ -18,9 +18,10 @@ describe('« Connecter un agent »', () => {
   });
 
   it('proposes only where the person does, and reads with it', () => {
-    expect(given({ read: false, propose: true }, PAYMENTS)).toEqual({ read: true, propose: true });
-    expect(given({ read: true, propose: true }, LOYALTY)).toEqual({ read: true, propose: false });
-    expect(given({ read: false, propose: true }, undefined)).toEqual({ read: false, propose: false });
+    expect(given({ read: false, propose: true }, PAYMENTS, false)).toEqual({ read: true, propose: true });
+    expect(given({ read: true, propose: true }, LOYALTY, false)).toEqual({ read: true, propose: false });
+    expect(given({ read: false, propose: true }, undefined, false)).toEqual({ read: false, propose: false });
+    expect(given({ read: false, propose: false }, LOYALTY, true)).toEqual({ read: true, propose: false });
     expect([countOf({ read: false, propose: false }), countOf({ read: true, propose: false }), countOf({ read: true, propose: true })]).toEqual([0, 1, 2]);
   });
 });

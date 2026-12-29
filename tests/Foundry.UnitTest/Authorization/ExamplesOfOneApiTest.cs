@@ -29,11 +29,11 @@ public sealed class ExamplesOfOneApiTest
             .HandleAsync(new GenerateExamplesQuery("p-1", Payments, Contract, []), Token).AsTask(),
         ["contract of a repository"] = (sources, user) => new ProposeRepositoryContractExamplesUseCase(sources, new NoGapAnswers(), user)
             .HandleAsync(new ProposeRepositoryContractExamplesQuery("p-1", Payments, Location, []), Token).AsTask(),
-        ["imported API"] = (sources, user) => new ProposeImportedApiExamplesUseCase(sources, new NoGapAnswers(), user)
+        ["imported API"] = (sources, user) => new ProposeImportedApiExamplesUseCase(sources, new NoGapAnswers(), new NoHiddenApis(), user)
             .HandleAsync(new ProposeImportedApiExamplesQuery("p-1", Payments, AcmePayments, []), Token).AsTask(),
         ["scenarios"] = (sources, user) => new ProposeScenarioExamplesUseCase(sources, user)
             .HandleAsync(new GenerateExamplesFromScenariosQuery("p-1", Payments, Contract, []), Token).AsTask(),
-        ["gaps asked of the AI"] = (sources, user) => new FillExampleGapsUseCase(sources, null!, null!, user)
+        ["gaps asked of the AI"] = (sources, user) => new FillExampleGapsUseCase(sources, null!, null!, new NoHiddenApis(), user)
             .HandleAsync(new FillExampleGapsCommand(new ProposalId("p-1"), Payments, new ExampleGapSource.Upload(Contract), [], default), Token).AsTask(),
         ["Arazzo document"] = (sources, user) => new GenerateArazzoExamplesUseCase(sources, null!, new SeededDrawSource(), user)
             .GenerateAsync(new GenerateArazzoExamplesQuery(new ProposalId("p-1"), Payments, Contract, new ArazzoDocument("flow.arazzo.yaml", "arazzo: 1.0.0")), Token).AsTask(),

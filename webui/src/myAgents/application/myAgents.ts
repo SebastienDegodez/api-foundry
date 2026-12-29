@@ -1,3 +1,4 @@
+import { administrationText } from '../../shared/kernel/agentAdministration';
 import { agentName, lastActivity } from '../../shared/kernel/agentsInService';
 import type { AgentInService } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
@@ -15,6 +16,11 @@ export type AgentRow = {
   proposes: string;
   change: string;
   changeTitle: string;
+  // « Gérer cart-api, jusqu'au 2027-01-19 »; null when it administers nothing. Then what the buttons do about it.
+  administers: string | null;
+  space: string;
+  withdrawAdministration: string;
+  giveAdministration: string;
   // « Déconnecter claude-code ».
   revoke: string;
   // « Ce que claude-code a fait ».
@@ -35,6 +41,10 @@ export const agentRows = (label: Label, agents: AgentInService[], spaceOf: (spac
     proposes: label(mayPropose ? 'ui.myAgents.held' : 'ui.myAgents.notHeld'),
     change: label(`ui.myAgents.${change}`),
     changeTitle: label(`ui.myAgents.${change}.title`, name),
+    administers: administrationText(label, agent.rights),
+    space,
+    withdrawAdministration: label('ui.myAgents.administration.withdraw.title', name),
+    giveAdministration: label('ui.myAgents.administration.give.title', name),
     revoke: label('ui.myAgents.disconnect.title', name),
     history: label('ui.agentHistory.open.title', name)
   };

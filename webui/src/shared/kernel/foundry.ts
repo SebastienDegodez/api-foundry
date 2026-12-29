@@ -1576,11 +1576,13 @@ export type JoinRequest = {
 export type JoinRequests = { answerable: boolean; requests: JoinRequest[] };
 // An agent that waits for the person to connect it (A6.5), by the client its token was issued to.
 export type WaitingAgent = { client: string; askedAt: string };
-// A team space the person may connect an agent for; « mayPropose »: they change something there, and so may let it propose.
-export type AgentSpace = { id: string; mayPropose: boolean };
+// A team space the person may connect an agent for, and what they may give it there: to propose, its roles, or one of these APIs to manage.
+export type AgentSpace = { id: string; mayPropose: boolean; managesRoles: boolean; managedApis: string[] };
 export type WaitingAgents = { agents: WaitingAgent[]; spaces: AgentSpace[]; hasConnected: boolean };
-// What the person ticks for an agent: one space, to read, or also to propose.
-export type ConnectedAgent = { client: string; space: string; mayPropose: boolean };
+// What an agent is given to administer, for how many days (A6.8): one API, or the roles of its space.
+export type AdministrationGiven = { charge: 'api'; api: string; days: number } | { charge: 'roles'; days: number };
+// What the person ticks for an agent: one space, to read, or also to propose, and what it administers when they give it something.
+export type ConnectedAgent = { client: string; space: string; mayPropose: boolean; administration?: AdministrationGiven };
 // What a personal token allows, each including the one before (A6.1).
 export type TokenPermission = 'reading' | 'generation' | 'proposal' | 'administration';
 // A personal token as the person reads it again, never the token itself; « expiresOn », the last day it serves, in UTC; its last
@@ -1604,14 +1606,16 @@ export type IdentityProvider = {
   provider: { kind: 'oidc' | 'github'; address: string | null; organisations: string[] };
   person: { id: string | null; name: string | null; email: string | null; groups: string[] };
 };
-// An agent connected (A6.10): its person, by the name they had when they last gave it its rights, the one team space it is for, whether it also proposes, and
-// its last activity, at most an hour late.
+// An agent connected (A6.10): its person, by the name they had when they last gave it its rights, the one team space it is for, whether it also proposes, what
+// it administers until which day, « api » null for the roles of its space, and its last activity, at most an hour late.
 export type AgentInService = {
-  id: string; client: string; person: string; rights: { space: string; mayPropose: boolean; givenAt: string }; lastUsedAt: string | null; lastUseUnknown: boolean;
+  id: string; client: string; person: string;
+  rights: { space: string; mayPropose: boolean; givenAt: string; administration: { api: string | null; lastDay: string } | null };
+  lastUsedAt: string | null; lastUseUnknown: boolean;
 };
 export type AgentsInService = { agents: AgentInService[] };
 // A call of an agent to Foundry (A6.11): when, the operation, what it is about, the right used, none when it had none, and what became of it.
-export type AgentCall = { at: string; operation: string; target: string | null; right: 'reading' | 'generation' | null; outcome: 'done' | 'refused' | 'failed' };
+export type AgentCall = { at: string; operation: string; target: string | null; right: 'reading' | 'generation' | 'administration' | null; outcome: 'done' | 'refused' | 'failed' };
 // A page of what an agent did, the last call first, and where it stands.
 export type AgentHistory = { calls: AgentCall[]; page: { number: number; size: number; total: number } };
 // The tokens of a team space or of the instance and whose each is, the most recent first, for who administers them (A6.4).

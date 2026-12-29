@@ -51,7 +51,7 @@ public sealed class AgentConnectionSteps : IDisposable
     public async Task ConnectedForOmar(string client)
     {
         await Presents(client, "Omar");
-        await journal.RecordAsync(NewId(), agents => agents.Answer(AgentOf("Omar", client), AgentAnswer.Connection(new TokenScope(Payments, TokenAbility.Reading)), new RoleTrace("Omar", clock.Now)), Token);
+        await journal.RecordAsync(NewId(), agents => agents.Answer(AgentOf("Omar", client), AgentAnswer.Connection(new Domain.Access.AgentRights(new TokenScope(Payments, TokenAbility.Reading), null)), new RoleTrace("Omar", clock.Now)), Token);
     }
 
     [Given(@"^l'agent « (.+) » (?:de |d')(Karim|Omar) qui attend$")]
@@ -74,7 +74,7 @@ public sealed class AgentConnectionSteps : IDisposable
 
     [When(@"^l'agent se connecte lui-même pour lire « (.+) »$")]
     public Task ConnectsItself(string space) => TryAsync(() => ConnectAsync(
-        UserAuthorizationModule.AgentOf(Person(), new TokenScope(Payments, TokenAbility.Reading)), "claude-code", space, mayPropose: false));
+        UserAuthorizationModule.AgentOf(Person(), new Domain.Access.AgentRights(new TokenScope(Payments, TokenAbility.Reading), null)), "claude-code", space, mayPropose: false));
 
     [Given(@"^Karim refuse l'agent « (.+) »$")]
     [When(@"^Karim refuse l'agent « (.+) »$")]
@@ -88,7 +88,7 @@ public sealed class AgentConnectionSteps : IDisposable
     public Task TriesToRefuse() => TryAsync(() => Refuses("claude-code"));
 
     [When(@"^l'agent « (.+) » d'Omar appelle avec l'identité de Karim$")]
-    public Task CallsAsAnotherPerson(string client) => TryAsync(() => ScopeAsync(AgentOf("Omar", client)));
+    public Task CallsAsAnotherPerson(string client) => TryAsync(() => GivenAsync(AgentOf("Omar", client)));
 
     [Given(@"^dix minutes passent$")]
     public void TenMinutesPass() => clock.Now += TimeSpan.FromMinutes(10);
@@ -200,17 +200,17 @@ public sealed class AgentConnectionSteps : IDisposable
     private static PersonAgent AgentOf(string person, string client) => new(new PersonId(Issuer, person), AgentClient.Named(client)!);
 
     private Task ConnectAsync(ClaimsPrincipal by, string client, string space, bool mayPropose) =>
-        new ConnectAgentUseCase(journal, SignedIn(by), clock, RightsOf(by))
+        new ConnectAgentUseCase(journal, new NoSpaceApis(), SignedIn(by), clock, RightsOf(by))
             .HandleAsync(new ConnectAgentCommand(NewId(), AgentClient.Named(client)!, new TeamSpaceId(space), mayPropose), Token);
 
-    private Task<WaitingAgentsViewModel> PageAsync() => new ListWaitingAgentsUseCase(journal, SignedIn(Person()), clock, RightsOf(Person())).HandleAsync(Token);
+    private Task<WaitingAgentsViewModel> PageAsync() => new ListWaitingAgentsUseCase(journal, new NoSpaceApis(), SignedIn(Person()), clock, RightsOf(Person())).HandleAsync(Token);
 
     /// <summary>The rights of a call of this agent, as the front of API Foundry MCP names it.</summary>
     private async Task<ClaimsUserAuthorization> AgentAsync(string client) =>
-        RightsOf(UserAuthorizationModule.AgentOf(Person(), await ScopeAsync(AgentOf("Karim", client))));
+        RightsOf(UserAuthorizationModule.AgentOf(Person(), await GivenAsync(AgentOf("Karim", client))));
 
     /// <summary>What this agent may do when it calls with the identity of Karim.</summary>
-    private Task<TokenScope> ScopeAsync(PersonAgent agent) => new IdentifyAgentUseCase(journal)
+    private Task<Domain.Access.AgentRights> GivenAsync(PersonAgent agent) => new IdentifyAgentUseCase(journal, clock)
         .HandleAsync(new IdentifyAgentQuery(new PersonId(Issuer, "Karim"), AgentReference.Read(AgentReference.Of(agent).Text)!), Token);
 
     private async Task TryAsync(Func<Task> act) => refusal = await Record.ExceptionAsync(act);

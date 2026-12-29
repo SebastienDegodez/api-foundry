@@ -367,10 +367,27 @@ paths:
                       "ui.agent.tags": "Keywords: {0}",
                       "ui.agent.version": "version {0}",
                       "ui.agent.wholeFile": "The file",
+                      "ui.agentAdministration.api": "Manage an API",
+                      "ui.agentAdministration.api.hint": "Choose who sees it in the company and announce the end of service of its versions. If it becomes internal again, the partners it is open to see it again too.",
+                      "ui.agentAdministration.day": "1 day",
+                      "ui.agentAdministration.days": "{0} days",
+                      "ui.agentAdministration.for": "For",
+                      "ui.agentAdministration.give": "Give this right",
+                      "ui.agentAdministration.held.api": "Manage {0}, until {1}",
+                      "ui.agentAdministration.held.roles": "Manage the roles of the space, until {0}",
+                      "ui.agentAdministration.intro": "Nothing is chosen in advance. You only give what you administer yourself, one thing at a time.",
+                      "ui.agentAdministration.nothing": "Administer nothing",
+                      "ui.agentAdministration.roles": "Manage the roles of the space",
+                      "ui.agentAdministration.roles.hint": "Give a role to a person or a group, or take it back. A role it gives stays after its right ends.",
+                      "ui.agentAdministration.title": "Administer",
+                      "ui.agentAdministration.which": "API",
+                      "ui.agentCall.delete.admin.team.spaces.space.roles": "Take a role back in a space",
+                      "ui.agentCall.get.admin.team.spaces.space.roles": "Read the roles of a space",
                       "ui.agentCall.get.audits.correction": "Read the correction of an audit",
                       "ui.agentCall.get.portal.agents.contract.score": "Read the score of a contract",
                       "ui.agentCall.get.portal.agents.team.context": "Read the context of the team space",
                       "ui.agentCall.get.portal.apis.name.agent.card.json": "Read the card of an agent",
+                      "ui.agentCall.get.portal.apis.name.calendar": "Read the calendar of an API",
                       "ui.agentCall.get.portal.apis.name.changes": "Read the changes of an API",
                       "ui.agentCall.get.portal.apis.name.changes.md": "Read the changes of an API",
                       "ui.agentCall.get.portal.apis.name.client.contract": "Read the contract for a client",
@@ -382,6 +399,7 @@ paths:
                       "ui.agentCall.get.portal.apis.name.recette": "Read the acceptance tests of an API",
                       "ui.agentCall.get.portal.apis.name.sdk.repositories.language.contract": "Read the contract of an SDK",
                       "ui.agentCall.get.portal.apis.name.sdk.repositories.language.contract.commit": "Read the contract of a version of an SDK",
+                      "ui.agentCall.get.portal.apis.name.visibility": "Read who sees an API",
                       "ui.agentCall.get.portal.catalogue": "List the catalogue",
                       "ui.agentCall.get.portal.client.generator": "Read how clients are generated",
                       "ui.agentCall.get.portal.scores": "Read the scores of the contracts",
@@ -394,6 +412,7 @@ paths:
                       "ui.agentCall.get.proposals.id.pull.request.description": "Read the description of a pull request",
                       "ui.agentCall.get.traffic.divergences": "Read the gaps between contract and traffic",
                       "ui.agentCall.post.portal.agents.contract.score": "Score a contract",
+                      "ui.agentCall.post.portal.apis.name.calendar.service.end": "Announce the end of service of a version",
                       "ui.agentCall.post.proposals": "Propose examples",
                       "ui.agentCall.post.proposals.microcks": "Propose examples from Microcks",
                       "ui.agentCall.post.proposals.repository": "Propose examples from a repository",
@@ -403,6 +422,8 @@ paths:
                       "ui.agentCall.post.workflows.arazzo.examples": "Propose the examples of a workflow",
                       "ui.agentCall.post.workflows.traffic": "Read a workflow from the traffic",
                       "ui.agentCall.post.workflows.traffic.file": "Read a workflow from a traffic file",
+                      "ui.agentCall.put.admin.team.spaces.space.roles": "Give a role in a space",
+                      "ui.agentCall.put.portal.apis.name.visibility": "Change who sees an API",
                       "ui.agentHistory.action": "Action",
                       "ui.agentHistory.done": "Done",
                       "ui.agentHistory.failed": "No result",
@@ -1592,6 +1613,11 @@ paths:
                       "ui.myAgents.activity.line": "Last activity: {0}",
                       "ui.myAgents.activity.none": "none",
                       "ui.myAgents.activity.unknown": "unknown, Foundry cannot read it",
+                      "ui.myAgents.administration.give.title": "Give {0} something to administer",
+                      "ui.myAgents.administration.given": "{0} administers what you gave it.",
+                      "ui.myAgents.administration.none": "You administer nothing here",
+                      "ui.myAgents.administration.withdraw.title": "Withdraw what {0} administers",
+                      "ui.myAgents.administration.withdrawn": "{0} administers nothing any more.",
                       "ui.myAgents.decision": "Decision",
                       "ui.myAgents.disconnect": "Disconnect",
                       "ui.myAgents.disconnect.cancel": "Keep this agent",
@@ -2179,9 +2205,11 @@ paths:
                       "ui.recette.withdraw": "Withdraw the address",
                       "ui.recette.withdrawn": "Recette address withdrawn",
                       "ui.refusal.AddressNotVerified": "Your address is not verified, contact an administrator",
+                      "ui.refusal.AgentAdministrationTooLong": "An agent administers for a day at least and {0} days at most",
                       "ui.refusal.AgentCardNotFound": "This API has no agent card",
                       "ui.refusal.AgentConnectionsUnreadable": "Foundry cannot read what the agents may do: they are refused, and none is connected. Try again; if it lasts, an operator must restore their storage",
                       "ui.refusal.AgentHistoryUnreadable": "Foundry cannot read what this agent did. Its rights are unchanged. Try again; if it lasts, an operator must restore their storage",
+                      "ui.refusal.AgentMayNotAdminister": "Its person did not give this agent that to administer, or the day it was given until is over; they can change it on « My agents »",
                       "ui.refusal.AgentMayNotPropose": "Its person does not let this agent propose; they can change it on « My agents »",
                       "ui.refusal.AgentNotAccepted": "An agent does not do this, whatever it was given: do it on the web page of Foundry",
                       "ui.refusal.AgentNotConnected": "This agent is not connected: its person connects it on the page Foundry gives, and ticks what it may do",
@@ -7667,7 +7695,7 @@ paths:
               schema: {type: object}
               examples:
                 karim:
-                  value: {"agents": [{"id": "2f1c9d0e.Y2xhdWRlLWNvZGU", "client": "claude-code", "person": "Karim", "rights": {"space": "payments-team", "mayPropose": true, "givenAt": "2027-01-12T09:00:00Z"}, "lastUsedAt": "2027-01-14T10:15:00Z", "lastUseUnknown": false}, {"id": "2f1c9d0e.YXNzaXN0YW50", "client": "assistant", "person": "Karim", "rights": {"space": "loyalty", "mayPropose": false, "givenAt": "2027-01-10T14:00:00Z"}, "lastUsedAt": null, "lastUseUnknown": false}], "page": {"number": 1, "size": 30, "total": 2}}
+                  value: {"agents": [{"id": "2f1c9d0e.Y2xhdWRlLWNvZGU", "client": "claude-code", "person": "Karim", "rights": {"space": "payments-team", "mayPropose": true, "givenAt": "2027-01-12T09:00:00Z", "administration": {"api": "cart-api", "lastDay": "2027-01-19"}}, "lastUsedAt": "2027-01-14T10:15:00Z", "lastUseUnknown": false}, {"id": "2f1c9d0e.YXNzaXN0YW50", "client": "assistant", "person": "Karim", "rights": {"space": "loyalty", "mayPropose": false, "givenAt": "2027-01-10T14:00:00Z", "administration": null}, "lastUsedAt": null, "lastUseUnknown": false}], "page": {"number": 1, "size": 30, "total": 2}}
   /api/agents/{id}/calls:
     get:
       operationId: agentHistory
@@ -7695,7 +7723,7 @@ paths:
               schema: {type: object}
               examples:
                 nadia:
-                  value: {"agents": [{"id": "2f1c9d0e.Y2xhdWRlLWNvZGU", "client": "claude-code", "person": "Karim", "rights": {"space": "payments-team", "mayPropose": true, "givenAt": "2027-01-12T09:00:00Z"}, "lastUsedAt": "2027-01-14T10:15:00Z", "lastUseUnknown": false}, {"id": "2f1c9d0e.YXNzaXN0YW50", "client": "assistant", "person": "Karim", "rights": {"space": "loyalty", "mayPropose": false, "givenAt": "2027-01-10T14:00:00Z"}, "lastUsedAt": null, "lastUseUnknown": false}, {"id": "7ab3c9d0.cmVjZXR0ZQ", "client": "recette", "person": "Omar", "rights": {"space": "checkout-team", "mayPropose": false, "givenAt": "2027-01-09T14:00:00Z"}, "lastUsedAt": "2027-01-11T08:00:00Z", "lastUseUnknown": false}], "page": {"number": 1, "size": 30, "total": 3}}
+                  value: {"agents": [{"id": "2f1c9d0e.Y2xhdWRlLWNvZGU", "client": "claude-code", "person": "Karim", "rights": {"space": "payments-team", "mayPropose": true, "givenAt": "2027-01-12T09:00:00Z", "administration": {"api": "cart-api", "lastDay": "2027-01-19"}}, "lastUsedAt": "2027-01-14T10:15:00Z", "lastUseUnknown": false}, {"id": "2f1c9d0e.YXNzaXN0YW50", "client": "assistant", "person": "Karim", "rights": {"space": "loyalty", "mayPropose": false, "givenAt": "2027-01-10T14:00:00Z", "administration": null}, "lastUsedAt": null, "lastUseUnknown": false}, {"id": "7ab3c9d0.cmVjZXR0ZQ", "client": "recette", "person": "Omar", "rights": {"space": "checkout-team", "mayPropose": false, "givenAt": "2027-01-09T14:00:00Z", "administration": null}, "lastUsedAt": "2027-01-11T08:00:00Z", "lastUseUnknown": false}], "page": {"number": 1, "size": 30, "total": 3}}
   /api/my-agents/waiting:
     get:
       operationId: waitingAgents
@@ -7709,7 +7737,7 @@ paths:
                 $ref: '#/components/schemas/WaitingAgents'
               examples:
                 karim:
-                  value: {"agents": [{"client": "claude-code", "askedAt": "2027-01-12T09:00:00Z"}], "spaces": [{"id": "payments-team", "mayPropose": true}, {"id": "loyalty", "mayPropose": false}], "hasConnected": false}
+                  value: {"agents": [{"client": "claude-code", "askedAt": "2027-01-12T09:00:00Z"}], "spaces": [{"id": "payments-team", "mayPropose": true, "managesRoles": true, "managedApis": ["cart-api", "refunds-api"]}, {"id": "loyalty", "mayPropose": false, "managesRoles": false, "managedApis": []}], "hasConnected": false}
   /api/my-agents/connections:
     post:
       operationId: connectAgent
