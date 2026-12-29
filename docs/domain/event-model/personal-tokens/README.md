@@ -184,12 +184,14 @@ gives it. A route that is not in this table is closed. The use cases that open a
 | Divergences, preview of a correction, workflows built from the traffic | Reading |
 | Generation from files, scenarios, a repository or Microcks; examples of an Arazzo; candidates of the traffic; import of a HAR file | Generation |
 | Decisions on the examples, approval, description of the pull request, opening of a pull request (proposal or correction) | Proposal |
-| Roles of the space, rights on its APIs, their visibility, recette address and end of service | Administration |
+| Roles of the space, rights on its APIs, reading of their visibility, their calendar and end of service | Administration |
 | Routes open without identity (probes, sign-in) | none: the token is not read there |
-| Administration of the instance, repositories, requests to join, trusted pipelines, partner openings, masks and portal, settings, team folder, memory, other screens of the web page, « My tokens », pages and routes for agents | none: `PersonalTokenNotAccepted` (403, new) |
+| Administration of the instance, repositories, requests to join, trusted pipelines, choice of the visibility and of the recette address of an API, partner openings, masks and portal, settings, team folder, memory, other screens of the web page, « My tokens », pages and routes for agents | none: `PersonalTokenNotAccepted` (403, new) |
 
 `TokenMayNotGenerate`, `TokenMayNotPropose` and `TokenMayNotAdminister` (403) name the missing permission. What gives an access to others than
-the people of the company, or to programs, is left to a person on the web page, whatever the permission: partner companies, pipelines, tokens, agents. API Foundry MCP takes the tokens of its own
+the people of the company, or to programs, is left to a person on the web page, whatever the permission: partner companies, pipelines, tokens,
+agents. So is the visibility, since an API private no more is read again by the partner companies it was open to, and the recette address, where
+people send their own secrets. The journals name the person of the token, not the token. API Foundry MCP takes the tokens of its own
 sign-in, not these. The receiver of the traffic has its own tokens: a personal token does nothing there.
 
 The catalogue still shows a token the APIs of other teams that every person of the company sees; `foundry apis --mine` lists those of

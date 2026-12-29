@@ -3335,7 +3335,7 @@ paths:
                       "ui.tokens.of.space.title": "Tokens of the space",
                       "ui.tokens.permission": "Permission",
                       "ui.tokens.permission.administration": "Administration",
-                      "ui.tokens.permission.administration.hint": "Also administers the space: its roles, the rights on its APIs, their visibility. Administers neither another space, nor the instance, nor any token.",
+                      "ui.tokens.permission.administration.hint": "Also administers the space: its roles, the rights on its APIs, their end of service. Administers neither another space, nor the instance, nor any token.",
                       "ui.tokens.permission.generation": "Generation",
                       "ui.tokens.permission.generation.hint": "Also generates examples. Opens no pull request.",
                       "ui.tokens.permission.proposal": "Proposal",

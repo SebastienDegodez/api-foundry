@@ -177,6 +177,30 @@ describe('« Mes jetons »', () => {
     expect(options('Permission')).toEqual(['Lecture', 'Génération', 'Proposition']);
     expect(form().getByRole<HTMLSelectElement>('combobox', { name: 'Permission' }).value).toBe('reading');
     expect(screen.queryByText('Déconseillé')).toBeNull();
+    choose('Espace', 'checkout');
+    expect(form().getByRole<HTMLSelectElement>('combobox', { name: 'Permission' }).value).toBe('reading');
+  });
+
+  it('#1108: proposes to read again for the token after one that administers', async () => {
+    mount({ personalTokens: under({ permissions: allowed }), createPersonalToken: async () => ({ ...created, policy: { ...policy, permissions: allowed } }) });
+    await waitFor(() => expect(options('Permission')).toHaveLength(4));
+    choose('Permission', 'administration');
+    write('poste de Karim');
+    submit();
+    await shown();
+
+    expect(form().getByRole<HTMLSelectElement>('combobox', { name: 'Permission' }).value).toBe('reading');
+    expect(form().getByRole<HTMLSelectElement>('combobox', { name: 'Durée' }).value).toBe('30');
+  });
+
+  it.each([
+    [{}, true],
+    [{ expired: true }, false],
+    [{ revoked: { person: 'karim', at: '2027-01-15T12:00:00Z' } }, false]
+  ])('#1108: says that a token no longer administers once the administration is withdrawn, while it serves %j', async (changes, told) => {
+    mount({ personalTokens: under({}, [{ ...laptop, permission: 'administration', ...changes }]) });
+    await rows();
+    expect(screen.queryByText(/^L'administrateur limite les jetons personnels à : Lecture, Génération, Proposition\./) !== null).toBe(told);
   });
 
   it('AC-03: says that the administrator disabled the tokens, creates none, and still revokes', async () => {

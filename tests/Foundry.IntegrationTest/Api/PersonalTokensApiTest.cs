@@ -174,18 +174,28 @@ public sealed class PersonalTokensApiTest : IDisposable
 
         object lina = new { kind = "person", name = "lina@acme.example", role = "reader" };
         var (given, roles, _) = await second.WithAsync(token, HttpMethod.Put, "/api/admin/team-spaces/checkout/roles", lina);
-        var (visibility, shown, _) = await second.WithAsync(token, HttpMethod.Put, "/api/portal/apis/cart-api/visibility", new { visibility = "private" });
+        object right = new { kind = "person", name = "lina@acme.example", api = "cart-api", right = "modify" };
+        var (allowed, rights, _) = await second.WithAsync(token, HttpMethod.Put, "/api/admin/team-spaces/checkout/api-rights", right);
+        string[] read = ["/api/admin/team-spaces/checkout/roles", "/api/admin/team-spaces/checkout/api-rights", "/api/admin/team-spaces/checkout/api-rights/explained?api=cart-api",
+            "/api/portal/apis/cart-api/visibility", "/api/portal/apis/cart-api/calendar"];
+        foreach (var route in read)
+        {
+            var (status, _, _) = await second.WithAsync(token, HttpMethod.Get, route);
+            Assert.True(status == HttpStatusCode.OK, $"{route}: {status}");
+        }
+
+        // The route is open to the token: it is the version, replaced by no other one, that has no end of service to announce.
+        var (ended, notReplaced, _) = await second.WithAsync(token, HttpMethod.Post, "/api/portal/apis/cart-api/calendar/service-end", new { version = "1.0.0", servedUntil = "2027-12-31" });
         var (elsewhere, notMember, _) = await second.WithAsync(token, HttpMethod.Put, "/api/admin/team-spaces/paiements/roles", lina);
-        var (published, notAdministrator, _) = await second.WithAsync(token, HttpMethod.Put, "/api/portal/apis/cart-api/visibility", new { visibility = "public" });
         await first.GiveAsync(SpaceRole.Contributor);
         var (lost, noLonger, _) = await second.WithAsync(token, HttpMethod.Delete, "/api/admin/team-spaces/checkout/roles?kind=person&name=lina@acme.example");
         var (again, notTheirs, _) = await second.AsKarimAsync(HttpMethod.Post, Route, asked);
 
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "TokenPermissionNotAllowed"), (undecided, Proposals.Refusal(notAllowed)));
         Assert.Equal((HttpStatusCode.OK, true), (given, roles.GetRawText().Contains("lina@acme.example", StringComparison.Ordinal)));
-        Assert.Equal((HttpStatusCode.OK, "private"), (visibility, Text(shown, "visibility")));
+        Assert.Equal((HttpStatusCode.OK, true), (allowed, rights.GetRawText().Contains("lina@acme.example", StringComparison.Ordinal)));
+        Assert.Equal((HttpStatusCode.NotFound, "ServiceEndVersionUnknown"), (ended, Proposals.Refusal(notReplaced)));
         Assert.Equal((HttpStatusCode.Forbidden, "NotATeamSpaceMember"), (elsewhere, Proposals.Refusal(notMember)));
-        Assert.Equal((HttpStatusCode.Forbidden, "NotAnAdministrator"), (published, Proposals.Refusal(notAdministrator)));
         Assert.Equal((HttpStatusCode.Forbidden, "MembersManagementMissing"), (lost, Proposals.Refusal(noLonger)));
         Assert.Equal((HttpStatusCode.Forbidden, "SpaceAdministrationMissing"), (again, Proposals.Refusal(notTheirs)));
     }

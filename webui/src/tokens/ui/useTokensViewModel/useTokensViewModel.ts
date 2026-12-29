@@ -59,7 +59,7 @@ export type TokensViewModel = {
   label: Label;
   // Whether an administrator closed the personal tokens of the instance (A6.2): none is created, and none serves.
   closed: { titleNode: FocusNode } | null;
-  // The permissions left when an administrator withdrew some; null while all are allowed.
+  // The permissions left when an administrator withdrew some; null while none is missed.
   limited: string | null;
   // Null for a person with no role in any team space, a token needs one, and while the tokens are closed.
   form: TokenForm | null;
@@ -122,12 +122,22 @@ export function useTokensViewModel({ api, labels, spaces, teamSpace, onRefusal, 
   });
 
   const policy = read?.policy ?? UNREAD;
+  // A token that serves and was created with more than what is allowed now.
+  const reduced = read?.tokens.some(token => !token.revoked && !token.expired && !policy.permissions.includes(token.permission)) ?? false;
   const space = tokenSpace(spaces, chosen, teamSpace);
   const permissions = permissionsFor(policy, spaces.find(({ id }) => id === space));
   const permission = permissions.includes(wanted) ? wanted : 'reading';
   const longest = longestFor(permission, policy);
   const days = tokenDays(wantedDays, longest, permission);
   const ready = !creating && name.trim() !== '';
+
+  // The administration is never chosen again by itself: neither for another space nor for the next token.
+  const forgetAdministration = () => {
+    if (wanted === 'administration') {
+      setWanted('reading');
+      setWantedDays(null);
+    }
+  };
 
   const create = (event: FormEvent) => {
     event.preventDefault();
@@ -152,6 +162,7 @@ export function useTokensViewModel({ api, labels, spaces, teamSpace, onRefusal, 
         }
         setShown({ name: name.trim(), token, copy: 'none' });
         setName('');
+        forgetAdministration();
         focusOn('created');
       }
     }, (error: unknown) => {
@@ -176,14 +187,17 @@ export function useTokensViewModel({ api, labels, spaces, teamSpace, onRefusal, 
   return {
     label,
     closed: policy.open ? null : { titleNode: nodeOf('closed') },
-    limited: policy.permissions.length < USUAL_PERMISSIONS.length ? label('ui.tokens.policy.permissions', permissionsText(label, policy.permissions)) : null,
+    limited: reduced || policy.permissions.length < USUAL_PERMISSIONS.length ? label('ui.tokens.policy.permissions', permissionsText(label, policy.permissions)) : null,
     form: !policy.open || spaces.length === 0 ? null : {
       titleNode: nodeOf('form'),
       name,
       writeName: setName,
       spaces,
       space,
-      chooseSpace: setChosen,
+      chooseSpace: id => {
+        setChosen(id);
+        forgetAdministration();
+      },
       permissions: permissions.map(value => ({ value, text: label(`ui.tokens.permission.${value}`) })),
       permission,
       permissionHint: label(`ui.tokens.permission.${permission}.hint`),

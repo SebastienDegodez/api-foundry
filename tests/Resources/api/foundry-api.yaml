@@ -13754,7 +13754,6 @@ paths:
       security:
         - identityToken: []
         - browserSession: []
-        - personalToken: []
       responses:
         "200":
           description: "OK: the visibility as it now is"
@@ -13786,7 +13785,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["VisibilityReservedToOwnerTeam", "ApiWithoutOwner", "ApiManagementMissing", "NotAnAdministrator", PersonalTokensClosed, TokenMayNotAdminister]
+                        enum: ["VisibilityReservedToOwnerTeam", "ApiWithoutOwner", "ApiManagementMissing", "NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only the team that owns acme-payments chooses who may read it", reason: "VisibilityReservedToOwnerTeam", parameters: ["acme-payments"]}
@@ -13910,7 +13909,6 @@ paths:
       security:
         - identityToken: []
         - browserSession: []
-        - personalToken: []
       responses:
         "200":
           description: "OK: the address as it now is"
@@ -13955,7 +13953,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["RecetteReservedToOwnerTeam", "ApiWithoutOwner", "ApiManagementMissing", PersonalTokensClosed, TokenMayNotAdminister]
+                        enum: ["RecetteReservedToOwnerTeam", "ApiWithoutOwner", "ApiManagementMissing", PersonalTokensClosed, PersonalTokenNotAccepted]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only the team that owns acme-payments declares, changes or withdraws its recette address", reason: "RecetteReservedToOwnerTeam", parameters: ["acme-payments"]}
@@ -13995,7 +13993,6 @@ paths:
       security:
         - identityToken: []
         - browserSession: []
-        - personalToken: []
       responses:
         "200":
           description: "OK: no address"
@@ -14031,7 +14028,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["RecetteReservedToOwnerTeam", "ApiWithoutOwner", "ApiManagementMissing", PersonalTokensClosed, TokenMayNotAdminister]
+                        enum: ["RecetteReservedToOwnerTeam", "ApiWithoutOwner", "ApiManagementMissing", PersonalTokensClosed, PersonalTokenNotAccepted]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only the team that owns acme-payments declares, changes or withdraws its recette address", reason: "RecetteReservedToOwnerTeam", parameters: ["acme-payments"]}
