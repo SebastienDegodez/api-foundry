@@ -69,10 +69,10 @@ internal sealed class MaskedDescription
 
     /// <summary>
     /// The names no type of the client of a company may cite: the fields and the operations masked, and these names; but a word it
-    /// reads in the paths, the names, the fields or the groups of the operations, or in these texts. The verb of an operation is no such word: « post » may be a team.
+    /// reads in the paths, the names, the fields or the groups of the operations, but a group that writes one of <paramref name="untold"/>, or in these texts. The verb of an operation is no such word: « post » may be a team.
     /// </summary>
-    internal WithheldTypeNames TypeNames(InternalNames internals, IEnumerable<string> read) =>
-        WithheldTypeNames.Of(names, internals, [.. read, .. Shown().Operations.SelectMany(WordsOf)]);
+    internal WithheldTypeNames TypeNames(InternalNames internals, InternalNames untold, IEnumerable<string> read) =>
+        WithheldTypeNames.Of(names, internals, [.. read, .. Shown().Operations.Select(operation => operation.Without(untold.ToldBy)).SelectMany(WordsOf)]);
 
     /// <summary>
     /// How many texts no partner reads because they name what is masked: the description and the licence of the API, the descriptions of its operations and of their
@@ -84,7 +84,7 @@ internal sealed class MaskedDescription
         var operations = shown.Select(operation => operation.Operation).ToList();
         return Told([described.Description, described.License?.Text, .. operations.Select(operation => operation.Description)], [view.Description, view.License?.Text, .. view.Operations.Select(operation => operation.Description)])
             + Told(shown.SelectMany(operation => AnswersOf(operation.Maskable)).Select(answer => answer.Body?.Description), view.Answers.Select(answer => answer.Body?.Description))
-            + Told(shown.SelectMany(operation => FieldsLeftIn(operation.Operation, operation.Maskable)).SelectMany(TextsOf), view.Operations.SelectMany(operation => operation.Fields).Concat(view.Answers.SelectMany(answer => answer.Body?.Fields ?? [])).SelectMany(TextsOf))
+            + shown.SelectMany(operation => FieldsLeftIn(operation.Operation, operation.Maskable)).SelectMany(ContractTexts.Of).Count() - view.Operations.SelectMany(operation => operation.Fields).Concat(view.Answers.SelectMany(answer => answer.Body?.Fields ?? [])).SelectMany(ContractTexts.Of).Count()
             + operations.Count(operation => operation.Security is not null) - view.Operations.Count(operation => operation.Security is not null)
             + Told(operations.Select(operation => operation.Group).Distinct(), view.Operations.Select(operation => operation.Group).Distinct())
             + shown.Sum(operation => LeftOf(operation.Maskable, examples).Count()) - Shown(examples).All.Count;
@@ -112,28 +112,18 @@ internal sealed class MaskedDescription
     private CatalogueOperation Shown(CatalogueOperation operation, MaskableOperation maskable)
     {
         var (told, about) = (texts.ButThoseLeftIn([maskable], masks), masks.About(maskable.Named));
-        var silent = AccessWords.NamesIn(operation.Security ?? []).Any(told.ToldBy);
-        return operation with
-        {
-            Group = Untold(told, operation.Group),
-            Security = silent ? null : operation.Security,
-            SecurityOptional = !silent && operation.SecurityOptional,
-            Fields = [.. LeftBy(about, operation.Fields).Select(field => Untold(told, about, field))],
-            Description = Untold(told, operation.Description),
-        };
+        return (operation with { Fields = LeftWhole(about, operation.Fields) }).Without(told.ToldBy);
     }
 
     /// <summary>The responses of the operation, but their masked fields and a description that would name what is masked.</summary>
     private IEnumerable<CatalogueAnswer> ShownAnswersOf(MaskableOperation maskable)
     {
         var (told, about) = (texts.ButThoseLeftIn([maskable], masks), masks.About(maskable.Named));
-        return AnswersOf(maskable).Select(answer => answer with
+        return AnswersOf(maskable).Select(answer => (answer with
         {
             Fields = [.. answer.Fields.Where(field => !about.Cover(new FieldSpot(MaskableField.PlaceOf(answer.Status), field)))],
-            Body = answer.Body is { } body
-                ? body with { Fields = [.. LeftBy(about, body.Fields).Select(field => Untold(told, about, field))], Description = Untold(told, body.Description) }
-                : null,
-        });
+            Body = answer.Body is { } body ? body with { Fields = LeftWhole(about, body.Fields) } : null,
+        }).Without(told.ToldBy));
     }
 
     private IEnumerable<CatalogueAnswer> AnswersOf(MaskableOperation maskable) => described.Answers.Where(answer => answer.Operation == maskable.Named.Key.Value);
@@ -147,17 +137,9 @@ internal sealed class MaskedDescription
 
     private static IEnumerable<CatalogueField> LeftBy(PartnerMasks about, IEnumerable<CatalogueField> fields) => fields.Where(field => !about.Cover(SpotOf(field)));
 
-    /// <summary>What the contract writes of a field beside its name, its values as one text: one that names what is masked hides them all.</summary>
-    private static IEnumerable<string?> TextsOf(CatalogueField field) =>
-        [field.Rules.Values.Count > 0 ? string.Join('\n', field.Rules.Values) : null, field.Rules.Pattern, field.Type.Format, field.Type.Unit, .. field.Meaning?.Texts() ?? []];
-
-    /// <summary>The field without what would name what is masked, nor the values given for the whole of it when a part of it is.</summary>
-    private static CatalogueField Untold(MaskedNames told, PartnerMasks about, CatalogueField field) => field with
-    {
-        Type = field.Type with { Format = Untold(told, field.Type.Format), Unit = Untold(told, field.Type.Unit) },
-        Rules = field.Rules with { Values = field.Rules.Values.Any(told.ToldBy) ? [] : field.Rules.Values, Pattern = Untold(told, field.Rules.Pattern) },
-        Meaning = (about.CoverWithin(SpotOf(field)) ? field.Meaning?.WithoutValues() : field.Meaning)?.Without(told.ToldBy),
-    };
+    /// <summary>The fields but those masked, without the values given for the whole of one when a part of it is.</summary>
+    private static IReadOnlyList<CatalogueField> LeftWhole(PartnerMasks about, IEnumerable<CatalogueField> fields) =>
+        [.. LeftBy(about, fields).Select(field => about.CoverWithin(SpotOf(field)) ? field with { Meaning = field.Meaning?.WithoutValues() } : field)];
 
     private static string? Untold(MaskedNames told, string? text) => text is not null && told.ToldBy(text) ? null : text;
 

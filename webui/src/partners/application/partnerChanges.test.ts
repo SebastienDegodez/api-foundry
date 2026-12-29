@@ -10,7 +10,12 @@ const labels = {
   'ui.calendar.servedUntil': '{0} servie jusqu\'au {1}', 'ui.migrationGuides.before': 'Avant ({0})', 'ui.migrationGuides.after': 'Après ({0})',
   'ui.migrationGuides.removed': 'cette opération n\'existe plus dans {0}', 'ui.partnerPortal.example.reviewed': 'relu par l\'équipe propriétaire le {0}',
   'ui.changes.change.property.response.removed': 'champ {0} retiré de la réponse', 'ui.compatibility.change.required.removed': '{1} n\'est plus requis',
-  'ui.compatibility.change.required.added': '{1} devient requis'
+  'ui.compatibility.change.required.added': '{1} devient requis',
+  'ui.changes.change.enum-value.request.removed': '{1} retirée de l\'énumération {0} de la requête',
+  'ui.partnerPortal.changes.unsaid.enum-value.request.removed': 'une valeur retirée de l\'énumération {0} de la requête',
+  'ui.partnerPortal.changes.unsaid.enum-value.response.removed': 'une valeur retirée de l\'énumération {0} de la réponse',
+  'ui.compatibility.change.type.removed': '{1} n\'est plus de type {0}',
+  'ui.partnerPortal.changes.unsaid.type.request.removed': 'un type n\'est plus accepté pour {0} de la requête'
 };
 const required: ApiChange = { part: 'request', location: ['body', 'reason'], kind: 'required', value: '', sign: 'added', verdict: 'breaking' };
 const guide: PartnerGuide = { reviewedOn: '2026-12-15', explanation: 'Envoyez reason.', before: 'Amount = 1250', after: 'Reason = RefundReason.CustomerRequest' };
@@ -62,6 +67,15 @@ describe('the breaking changes at the partner portal', () => {
     expect(textOf({ part: '201' })).toBe('body.reason devient requis dans refunds.create');
     expect(textOf({ part: '201', kind: 'property', sign: 'removed' })).toBe('champ reason retiré de la réponse dans refunds.create');
     expect(textOf({ location: [], kind: 'operation', sign: 'removed' })).toBe('refunds.create est retirée');
+  });
+
+  it('says what changed without the value, when Foundry left it out for the company', () => {
+    const value = { location: ['body', 'reason'], kind: 'enum-value', sign: 'removed' };
+    expect(textOf({ ...value, value: 'CUSTOMER' })).toBe('CUSTOMER retirée de l\'énumération reason de la requête dans refunds.create');
+    expect(textOf({ ...value, value: '' })).toBe('une valeur retirée de l\'énumération reason de la requête dans refunds.create');
+    expect(textOf({ ...value, value: '', part: '201' })).toBe('une valeur retirée de l\'énumération reason de la réponse dans refunds.create');
+    expect(textOf({ location: ['body', 'customer', 'kind'], kind: 'type', sign: 'removed', value: '' })).toBe('un type n\'est plus accepté pour customer.kind de la requête dans refunds.create');
+    expect(textOf({ location: ['body'], kind: 'type', sign: 'removed', value: '' })).toBe('un type n\'est plus accepté pour body de la requête dans refunds.create');
   });
 
   it('says that an operation is gone when its guide has no call after, and shows no call where none may be read', () => {

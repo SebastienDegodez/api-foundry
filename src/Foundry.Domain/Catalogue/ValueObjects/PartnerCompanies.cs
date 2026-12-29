@@ -57,6 +57,9 @@ public sealed class PartnerCompanies : IEnumerable<PartnerDeclaration>
     /// <summary>The names and the addresses the other companies have, and had, those withdrawn since included.</summary>
     internal IEnumerable<string> NamesOfOthersThan(PartnerCompanyId company) => NamesWhere(known => known.Value != company.Value);
 
+    /// <summary>The names and the addresses the companies have, and had, those withdrawn since included.</summary>
+    internal IEnumerable<string> Names() => NamesWhere(_ => true);
+
     private IEnumerable<string> NamesWhere(Func<PartnerCompanyId, bool> isOne) =>
         declarations.Select(declaration => declaration.Declared).Concat(Journal.SelectMany(decision => decision.Change.States()))
             .Where(known => isOne(known.Id)).SelectMany(known => known.Portal.Names());
