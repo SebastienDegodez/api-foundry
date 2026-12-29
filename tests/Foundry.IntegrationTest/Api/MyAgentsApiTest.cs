@@ -170,7 +170,7 @@ public sealed class MyAgentsApiTest(FoundryHost host) : IClassFixture<FoundryHos
         var labels = (await AskAsync(HttpMethod.Get, "/api/messages", "claire")).Body.GetProperty("messages");
 
         Assert.All(PersonalTokenRoutes.AllOfAgents, operation => Assert.True(labels.TryGetProperty(
-            "ui.agentCall." + Regex.Replace(operation.ToLowerInvariant().Replace(" /api/", ".", StringComparison.Ordinal), "[^a-z0-9]+", "."), out _), operation));
+            "ui.agentCall." + Regex.Replace(operation.ToLowerInvariant().Replace(" /api/", ".", StringComparison.Ordinal), "[^a-z0-9]+", ".").TrimEnd('.'), out _), operation));
     }
 
     /// <summary>What an agent did once this many calls, written apart from them, are kept.</summary>

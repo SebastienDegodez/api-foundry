@@ -30,12 +30,15 @@ describe('the zone « Agents connectés » of the Administration (A6.10)', () =>
     const rows = (await zone()).getAllByRole('row').slice(1).map(row => row.textContent);
     expect(rows).toEqual(['claude-codeKarimpaiementsLire, proposeraucuneCe qu\'il a faitDéconnecter', 'claude-codeOmarpaiementsLire les APIaucuneCe qu\'il a faitDéconnecter']);
 
+    fireEvent.click((await zone()).getByRole('button', { name: 'Ce que claude-code, agent de Karim, a fait' }));
+    expect(await screen.findByRole('region', { name: 'Ce que claude-code, agent de Karim, a fait' })).toBeTruthy();
     fireEvent.click((await zone()).getByRole('button', { name: 'Déconnecter claude-code, agent de Karim' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Déconnecter claude-code, agent de Karim' }));
 
     expect(await screen.findByText('claude-code est déconnecté.')).toBeTruthy();
     await waitFor(async () => expect((await zone()).getAllByRole('row')).toHaveLength(2));
     expect(disconnectAgent).toHaveBeenCalledExactlyOnceWith('k.Karim');
+    expect(screen.queryByRole('region', { name: 'Ce que claude-code, agent de Karim, a fait' })).toBeNull();
   });
 
   it('AC-03: Nadia reads what the agent of Karim did (A6.11)', async () => {

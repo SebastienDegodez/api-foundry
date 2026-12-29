@@ -141,6 +141,7 @@ internal static partial class FoundrySecurity
         services.AddSingleton<WriteLimit>();
         services.AddHostedService(provider => provider.GetRequiredService<TokenUseRecorder>());
         services.AddHostedService(provider => provider.GetRequiredService<AgentCallRecorder>());
+        services.AddHostedService<AgentCallsPurge>();
         services.AddSingleton<CallerTeamSpace>();
         services.AddCors(cors => cors.AddPolicy(HostOrigins, policy => policy
             .WithOrigins(origins).AllowAnyMethod().AllowAnyHeader().WithExposedHeaders("Content-Disposition", "ETag", "RateLimit", "RateLimit-Policy", "Retry-After")));

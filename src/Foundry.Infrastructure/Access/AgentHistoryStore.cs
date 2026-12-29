@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Data.Common;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -13,8 +14,24 @@ namespace Foundry.Infrastructure.Access;
 /// </summary>
 internal sealed class AgentHistoryStore(IAgentCallLines lines) : IAgentHistoryGateway
 {
-    public Task KeepAsync(PersonAgent agent, AgentHistoryEntry entry, CancellationToken cancellationToken) =>
-        lines.AppendAsync(AgentFingerprint.Of(agent), AgentHistory.DayOf(entry.At), LineOf(entry), AgentHistory.OldestKept(entry.At), cancellationToken);
+    /// <summary>The last day of each agent known to be full: its next calls do not reach the storage.</summary>
+    private readonly ConcurrentDictionary<TokenFingerprint, DateOnly> full = new();
+
+    public async Task KeepAsync(PersonAgent agent, AgentHistoryEntry entry, CancellationToken cancellationToken)
+    {
+        var (named, day) = (AgentFingerprint.Of(agent), AgentHistory.DayOf(entry.At));
+        if (full.TryGetValue(named, out var ended) && ended == day)
+        {
+            return;
+        }
+
+        if (!await lines.AppendAsync(named, day, LineOf(entry), cancellationToken).ConfigureAwait(false))
+        {
+            full[named] = day;
+        }
+    }
+
+    public Task ForgetAsync(DateTimeOffset now, CancellationToken cancellationToken) => lines.ForgetAsync(AgentHistory.OldestKept(now), cancellationToken);
 
     public async Task<AgentHistoryRead> ReadAsync(PersonAgent agent, DateTimeOffset now, AgentHistoryRows rows, CancellationToken cancellationToken)
     {

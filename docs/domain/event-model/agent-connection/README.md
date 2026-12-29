@@ -36,10 +36,11 @@ timeline
     ChangeAgentRights : its person lets it propose, or no longer
     DisconnectAgent : its person, or an administrator of the instance, takes everything back
     RecordAgentUse : a call was served
+    RecordAgentCall : a connected agent called, served or refused
+    ForgetAgentCalls : every hour
   section Query
     ListWaitingAgents : the person opens the page
     IdentifyAgent : a call names its agent
-    RecordAgentCall : a connected agent called, served or refused
     ReadAgentHistory : its person, or an administrator of the instance, opens what it did
     ListMyAgents : the person opens « Mes agents »
     ListInstanceAgents : an administrator opens the Administration
@@ -146,18 +147,19 @@ Trigger: any call of a connected agent, once answered; `GET /api/agents/{id}/cal
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `RecordAgentCall` (new) | `Agent: PersonAgent`, `Entry: AgentHistoryEntry`: when, the operation as the contract writes it, the names its path holds, the right used, the outcome (`done`, `refused`, `failed`) |
-| Outcome | Port | `IAgentHistoryGateway` (new) | one line, unless the agent has 2,000 of that day; the first line of a day deletes those over 90 days |
+| Outcome | Port | `IAgentHistoryGateway` (new) | one line, unless the agent has 2,000 of that day |
+| Trigger | Command | `ForgetAgentCalls` (new) | every hour, on every replica: deletes the calls over 90 days, of every agent |
 | Trigger | Query | `ReadAgentHistory` (new) | `Agent: AgentReference`, the rows asked |
 | Outcome | View model | `AgentHistoryViewModel` (new) | the calls, the last first, and how many are kept |
 | Refusal | Exception | `AgentNotFound` (404) | an agent that never presented itself, or of somebody else for who does not administer the instance |
-| Refusal | Exception | `WebSignInRequired` (403) | an agent does not read its own history |
+| Refusal | Exception | `AgentNotAccepted`, `WebSignInRequired` (403) | an agent does not read its own history, on this route nor by the use case; a token or a program does not either |
 | Refusal | Exception | `AgentHistoryUnreadable` (503, new) | the calls cannot be read; the rights are unchanged |
 
 Rules:
 
 - **Never what a call or its answer held**: neither its query nor its body. What a person searched for is not in the history.
 - **Apart from the call**: a storage that does not answer slows and refuses no agent; the calls lost meanwhile are told in the log.
-- **A flood erases nothing.** Past 2,000 calls in a day, in UTC, the next ones of that day are not kept; those before stay.
+- **A flood erases nothing.** Past 2,000 calls in a day, in UTC, the next ones of that day are not kept; those before stay. An agent that calls faster than the storage writes loses its own newest calls, not those of another; the log says it.
 - **It outlives the connection**: the history of a disconnected agent is still answered to who knows its identifier; the pages list the agents connected only.
 
 Not yet: the calls refused before Foundry knows the agent is connected (`AgentNotConnected`, `AgentNotRecognised`) are not in the history, nor those of a personal token.

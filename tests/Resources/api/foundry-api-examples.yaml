@@ -1938,7 +1938,7 @@ operations:
         body:
           title: Not Found
           status: 404
-          detail: "no agent you may change is connected under this identifier"
+          detail: "this agent is not connected, or is not one of yours"
           reason: AgentNotFound
           parameters: []
   DELETE /api/agents/{id}:
@@ -1957,7 +1957,7 @@ operations:
         body:
           title: Not Found
           status: 404
-          detail: "no agent you may change is connected under this identifier"
+          detail: "this agent is not connected, or is not one of yours"
           reason: AgentNotFound
           parameters: []
   GET /api/agents/{id}/calls:
@@ -1976,7 +1976,7 @@ operations:
         body:
           title: Not Found
           status: 404
-          detail: "no agent you may change is connected under this identifier"
+          detail: "this agent is not connected, or is not one of yours"
           reason: AgentNotFound
           parameters: []
   GET /api/my-agents/waiting:

@@ -3719,7 +3719,7 @@ paths:
                         enum: ["AgentNotFound"]
                         type: string
                         description: "Why the call is refused"
-              example: {title: "Not Found", status: 404, detail: "no agent you may change is connected under this identifier", reason: "AgentNotFound", parameters: []}
+              example: {title: "Not Found", status: 404, detail: "this agent is not connected, or is not one of yours", reason: "AgentNotFound", parameters: []}
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -3784,7 +3784,7 @@ paths:
                         enum: ["AgentNotFound"]
                         type: string
                         description: "Why the call is refused"
-              example: {title: "Not Found", status: 404, detail: "no agent you may change is connected under this identifier", reason: "AgentNotFound", parameters: []}
+              example: {title: "Not Found", status: 404, detail: "this agent is not connected, or is not one of yours", reason: "AgentNotFound", parameters: []}
         "429":
           $ref: "#/components/responses/TooManyChanges"
         "503":
@@ -3895,7 +3895,7 @@ paths:
                         enum: ["AgentNotFound"]
                         type: string
                         description: "Why the call is refused"
-              example: {title: "Not Found", status: 404, detail: "no agent you may change is connected under this identifier", reason: "AgentNotFound", parameters: []}
+              example: {title: "Not Found", status: 404, detail: "this agent is not connected, or is not one of yours", reason: "AgentNotFound", parameters: []}
         "503":
           description: "AgentConnectionsUnreadable, AgentHistoryUnreadable"
           headers:
@@ -24993,11 +24993,11 @@ components:
         at:
           type: "string"
           format: "date-time"
-          description: "When the agent made it"
+          description: "When it was answered"
           example: "2027-01-14T10:08:00Z"
         operation:
           type: "string"
-          description: "The operation asked, as this contract writes it; unknown when the address is none of Foundry"
+          description: "The operation asked, as this contract writes it; unknown when Foundry has no such address, or not this method"
           example: "GET /api/portal/apis/{name}/context.md"
         target:
           type: ["string", "null"]

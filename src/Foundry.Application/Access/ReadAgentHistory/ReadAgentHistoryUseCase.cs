@@ -8,7 +8,7 @@ namespace Foundry.Application.Access;
 /// disconnected; anyone else reads <see cref="AgentNotFoundException"/>, as for an agent that never was.
 /// </summary>
 public sealed class ReadAgentHistoryUseCase(
-    IKeptAgentConnectionsGateway kept, IAgentHistoryGateway history, IPersonSignedIn signedIn, TimeProvider clock, IUserAuthorization authorization)
+    IKeptAgentConnectionsGateway kept, IKeptAgentHistoryGateway history, IPersonSignedIn signedIn, TimeProvider clock, IUserAuthorization authorization)
 {
     public async Task<AgentHistoryViewModel> HandleAsync(ReadAgentHistoryQuery query, CancellationToken cancellationToken)
     {

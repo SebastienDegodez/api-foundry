@@ -16,20 +16,22 @@ internal sealed class DatabaseAgentCallLines(IStateDatabase database) : IAgentCa
     private const string Insert = "INSERT INTO agent_calls (agent, day, line) VALUES (@agent, @day, @line)";
     private const string Forget = "DELETE FROM agent_calls WHERE day < @oldest";
 
-    public async Task AppendAsync(TokenFingerprint agent, DateOnly day, string line, DateOnly oldest, CancellationToken cancellationToken)
+    public async Task<bool> AppendAsync(TokenFingerprint agent, DateOnly day, string line, CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        var ofTheDay = await StateCommands.NumberAsync(connection, null, CountOfDay, cancellationToken, ("@agent", agent.Value), ("@day", (long)day.DayNumber)).ConfigureAwait(false);
-        if (ofTheDay >= AgentHistory.MostADay)
+        if (await StateCommands.NumberAsync(connection, null, CountOfDay, cancellationToken, ("@agent", agent.Value), ("@day", (long)day.DayNumber)).ConfigureAwait(false) >= AgentHistory.MostADay)
         {
-            return;
+            return false;
         }
 
         await StateCommands.ExecuteAsync(connection, null, Insert, cancellationToken, ("@agent", agent.Value), ("@day", (long)day.DayNumber), ("@line", line)).ConfigureAwait(false);
-        if (ofTheDay == 0)
-        {
-            await StateCommands.ExecuteAsync(connection, null, Forget, cancellationToken, ("@oldest", (long)oldest.DayNumber)).ConfigureAwait(false);
-        }
+        return true;
+    }
+
+    public async Task ForgetAsync(DateOnly oldest, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await StateCommands.ExecuteAsync(connection, null, Forget, cancellationToken, ("@oldest", (long)oldest.DayNumber)).ConfigureAwait(false);
     }
 
     public async Task<(IReadOnlyList<string> Lines, int Total)> ReadAsync(TokenFingerprint agent, DateOnly oldest, int before, int most, CancellationToken cancellationToken)

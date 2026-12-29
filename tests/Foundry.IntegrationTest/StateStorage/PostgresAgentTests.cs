@@ -80,8 +80,8 @@ public sealed class PostgresAgentTests(PostgresServer postgres) : IClassFixture<
         var read = await replicas[1].ReadAsync(agent, At, new AgentHistoryRows(1, 1), Stop);
         Assert.Equal((calls[1], 3), (Assert.Single(read.Entries), read.Total));
 
-        await replicas[0].KeepAsync(agent, calls[0] with { At = At.AddDays(AgentHistory.DaysKept + 1) }, Stop);
-        Assert.Equal(1, (await replicas[1].ReadAsync(agent, At, new AgentHistoryRows(0, 9), Stop)).Total);
+        await replicas[0].ForgetAsync(At.AddDays(AgentHistory.DaysKept + 1), Stop);
+        Assert.Equal(0, (await replicas[1].ReadAsync(agent, At, new AgentHistoryRows(0, 9), Stop)).Total);
     }
 
     private static CancellationToken Stop => TestContext.Current.CancellationToken;

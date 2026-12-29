@@ -109,7 +109,7 @@ describe('« Mes agents »', () => {
     const dialog = screen.queryByRole('dialog');
     if (dialog) {
       fireEvent.click(within(dialog).getByRole('button', { name }));
-      expect((await within(dialog).findByRole('alert')).textContent).toMatch(/^Aucun agent connecté/);
+      expect((await within(dialog).findByRole('alert')).textContent).toMatch(/^Cet agent n'est pas connecté/);
     }
     await waitFor(() => expect(screen.queryByRole('article')).toBeNull());
     expect(myAgents).toHaveBeenCalledTimes(2);
@@ -128,9 +128,9 @@ describe('« Mes agents »', () => {
       const agentHistory = vi.fn(async () => ({
         calls: [
           call('POST /api/admin/team-spaces/{space}/roles', 'payments-team', null, 'refused'), call('GET /api/portal/apis/{name}/context.md', 'cart-api', 'reading', 'done'),
-          call('POST /api/proposals', null, 'generation', 'failed'), call('unknown', null, null, 'failed')
+          call('POST /api/proposals', null, 'generation', 'failed'), call('GET /api/proposals/{id}', 'p-1', 'reading', 'done'), call('unknown', null, null, 'failed')
         ],
-        page: { number: 1, size: 30, total: 4 }
+        page: { number: 1, size: 30, total: 5 }
       }));
       mount([agent('claude-code', 'payments-team', true)], { agentHistory });
       await open('claude-code');
@@ -138,7 +138,8 @@ describe('« Mes agents »', () => {
         ['2027-01-14 à 10:15', 'Autre appel : POST /api/admin/team-spaces/{space}/roles', 'payments-team', 'Aucun', 'Refusé'],
         ['2027-01-14 à 10:15', 'Lire une API', 'cart-api', 'Lire les API', 'Fait'],
         ['2027-01-14 à 10:15', 'Proposer des exemples', 'Rien de précis', 'Proposer des exemples', 'Sans résultat'],
-        ['2027-01-14 à 10:15', 'Une adresse que Foundry n\'a pas', 'Rien de précis', 'Aucun', 'Sans résultat']
+        ['2027-01-14 à 10:15', 'Lire une proposition', 'p-1', 'Lire les API', 'Fait'],
+        ['2027-01-14 à 10:15', 'Une adresse ou une méthode que Foundry n\'a pas', 'Rien de précis', 'Aucun', 'Sans résultat']
       ]);
       expect(agentHistory).toHaveBeenCalledExactlyOnceWith('k.claude-code', 1);
       expect(screen.queryByRole('button', { name: 'Plus anciens' })).toBeNull();

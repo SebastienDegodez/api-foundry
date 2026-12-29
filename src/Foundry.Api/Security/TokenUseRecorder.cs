@@ -1,3 +1,4 @@
+using System.Threading.Channels;
 using Foundry.Application.Access;
 using Foundry.Domain.Access;
 using Foundry.Domain.SharedKernel;
@@ -5,7 +6,8 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Api.Security;
 
 /// <summary>Keeps the last use of the personal tokens (A6.4) and of the agents (A6.10) apart from their calls, once they are answered.</summary>
-internal sealed partial class TokenUseRecorder(RecordTokenUseUseCase record, RecordAgentUseUseCase recordAgent, TimeProvider clock, ILogger<TokenUseRecorder> logger) : NotesKeptApart
+internal sealed partial class TokenUseRecorder(RecordTokenUseUseCase record, RecordAgentUseUseCase recordAgent, TimeProvider clock, ILogger<TokenUseRecorder> logger)
+    : NotesKeptApart(BoundedChannelFullMode.DropOldest)
 {
     /// <summary>Notes the use of this token once the call is answered, unless the answer refuses it: a token that opens nothing has not served.</summary>
     public void NoteOnceAnswered(HttpContext context, TokenFingerprint token) =>

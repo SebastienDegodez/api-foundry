@@ -1,7 +1,9 @@
 using Foundry.Application.Access;
 using Foundry.Domain.Access;
+using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Access;
 using Foundry.Infrastructure.Stores;
+using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.ProposalAdapters;
 
 namespace Foundry.UnitTest.AgentRights;
@@ -39,6 +41,9 @@ public sealed class AgentHistoryStoreTest : IDisposable
 
         var all = await StoreOf(mode).ReadAsync(claude, At, All, Stop);
         var second = await StoreOf(mode).ReadAsync(claude, At, new AgentHistoryRows(1, 1), Stop);
+        var oldest = await StoreOf(mode).ReadAsync(claude, At, new AgentHistoryRows(2, 5), Stop);
+        Assert.Equal((calls[0], 3), (Assert.Single(oldest.Entries), oldest.Total));
+        Assert.Empty((await StoreOf(mode).ReadAsync(claude, At, new AgentHistoryRows(int.MaxValue, 5), Stop)).Entries);
         Assert.Equal(calls.Reverse(), all.Entries);
         Assert.Equal((calls[1], 3), (Assert.Single(second.Entries), second.Total));
     }
@@ -46,18 +51,20 @@ public sealed class AgentHistoryStoreTest : IDisposable
     [Theory]
     [InlineData("file")]
     [InlineData("sqlite")]
-    public async Task The_first_call_of_a_day_forgets_the_old_calls_of_every_agent(string mode)
+    public async Task The_old_calls_of_every_agent_are_forgotten_whether_it_still_calls_or_not(string mode)
     {
         PersonAgent gone = AgentOf("gone"), claude = AgentOf("claude-code");
         await StoreOf(mode).KeepAsync(gone, CallOf("old", null, At), Stop);
         await StoreOf(mode).KeepAsync(claude, CallOf("in time", null, At.AddDays(AgentHistory.DaysKept)), Stop);
         Assert.Equal(1, (await StoreOf(mode).ReadAsync(gone, At, All, Stop)).Total);
 
-        await StoreOf(mode).KeepAsync(claude, CallOf("late", null, At.AddDays(AgentHistory.DaysKept + 1)), Stop);
+        await new ForgetAgentCallsUseCase(StoreOf(mode), new PassTime { Now = At.AddDays(AgentHistory.DaysKept) }).HandleAsync(new ForgetAgentCallsCommand(PassId.New()), Stop);
+        Assert.Equal(1, (await StoreOf(mode).ReadAsync(gone, At, All, Stop)).Total);
+        await StoreOf(mode).ForgetAsync(At.AddDays(AgentHistory.DaysKept + 1), Stop);
 
         // Read as if it were still that day: nothing is left of it.
         Assert.Equal(0, (await StoreOf(mode).ReadAsync(gone, At, All, Stop)).Total);
-        Assert.Equal(2, (await StoreOf(mode).ReadAsync(claude, At, All, Stop)).Total);
+        Assert.Equal(1, (await StoreOf(mode).ReadAsync(claude, At, All, Stop)).Total);
     }
 
     [Theory]

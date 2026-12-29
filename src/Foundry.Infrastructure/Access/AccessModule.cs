@@ -122,7 +122,9 @@ public static class AccessModule
 
         services.TryAddSingleton<IAgentCallLines>(_ => new FileAgentCallLines(StoresModule.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IAgentHistoryGateway>(provider => new AgentHistoryStore(provider.GetRequiredService<IAgentCallLines>()));
+        services.TryAddSingleton<IKeptAgentHistoryGateway>(provider => provider.GetRequiredService<IAgentHistoryGateway>());
         services.TryAddSingleton<RecordAgentCallUseCase>();
+        services.TryAddSingleton<ForgetAgentCallsUseCase>();
         services.TryAddSingleton<ReadAgentHistoryUseCase>();
         services.TryAddSingleton<IAgentLines>(_ => new FileAgentLines(StoresModule.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IAgentConnectionJournalGateway>(provider => new AgentJournal(provider.GetRequiredService<IAgentLines>()));

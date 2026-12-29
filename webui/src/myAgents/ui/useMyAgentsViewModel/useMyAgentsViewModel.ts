@@ -84,7 +84,9 @@ export function useMyAgentsViewModel({ api, labels, spaces, onRefusal, onConnect
     }
   });
 
-  const history = useAgentHistory({ label, labels, source: api });
+  // A space the person is no longer in is written by its identifier.
+  const rows = agents && agentRows(label, agents, id => spaces.find(choice => choice.id === id)?.text ?? id);
+  const history = useAgentHistory({ label, labels, agents: rows, source: api });
 
   const change = async ({ id, name, mayPropose }: AgentRow) => {
     if (changing) {
@@ -116,8 +118,7 @@ export function useMyAgentsViewModel({ api, labels, spaces, onRefusal, onConnect
   return {
     label,
     waiting: text === null ? null : { text, answer: onConnect },
-    // A space the person is no longer in is written by its identifier.
-    rows: agents && agentRows(label, agents, id => spaces.find(choice => choice.id === id)?.text ?? id),
+    rows,
     change: row => void change(row),
     changing,
     refusalOf: id => (refused?.id === id ? refusalText(labels, refused.refusal) : null),

@@ -45,21 +45,22 @@ export function useInstanceAgentsViewModel({ api, labels }: { api: AdminGateway;
   }, [reload]);
 
   const disconnection = useTokenRevocation({ texts: 'ui.myAgents.disconnect', label, labels, source: api, revoke: id => api.disconnectAgent(id), onRevoked: reload, onRefused: refused => isGone(refused) && reload() });
-  const history = useAgentHistory({ label, labels, source: api });
+  const rows = agents && agents.map(agent => {
+    const name = agentName(label, agent);
+    const { space, mayPropose } = agent.rights;
+    return {
+      id: agent.id, name, person: agent.person, space, rights: label(mayPropose ? 'ui.myAgents.readsAndProposes' : 'ui.connectAgent.read'),
+      activity: lastActivity(label, agent), revoke: label('ui.myAgents.disconnect.titleOf', name, agent.person),
+      history: label('ui.agentHistory.open.titleOf', name, agent.person)
+    };
+  });
+  const history = useAgentHistory({ label, labels, agents: rows, source: api });
   if (!agents && (!refusal || isNotTheirs(refusal.reason))) {
     return null;
   }
   return {
     label,
-    rows: agents && agents.map(agent => {
-      const name = agentName(label, agent);
-      const { space, mayPropose } = agent.rights;
-      return {
-        id: agent.id, name, person: agent.person, space, rights: label(mayPropose ? 'ui.myAgents.readsAndProposes' : 'ui.connectAgent.read'),
-        activity: lastActivity(label, agent), revoke: label('ui.myAgents.disconnect.titleOf', name, agent.person),
-        history: label('ui.agentHistory.open.titleOf', name, agent.person)
-      };
-    }),
+    rows,
     refusal: refusal && refusalText(labels, refusal),
     disconnection,
     history

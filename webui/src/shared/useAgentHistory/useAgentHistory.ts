@@ -7,6 +7,8 @@ import { refusalOf, refusalText, type Label, type Labels, type Refusal } from '.
 export type AgentHistoryInput = {
   label: Label;
   labels: Labels;
+  // The agents listed, each with the title of its history; one that leaves the list closes it. Null until they are read.
+  agents: { id: string; history: string }[] | null;
   // What answers: another one closes the history.
   source: { agentHistory(id: string, page: number): Promise<AgentHistory> };
 };
@@ -16,7 +18,7 @@ export type AgentHistoryViewModel = {
   // The agent whose history is open; null when none is.
   openOf: string | null;
   title: string;
-  toggle: (agent: { id: string; history: string }) => void;
+  toggle: (agent: { id: string }) => void;
   // Null until they are read.
   rows: AgentCallRow[] | null;
   refusal: string | null;
@@ -27,8 +29,8 @@ export type AgentHistoryViewModel = {
   older: (() => void) | null;
 };
 
-export function useAgentHistory({ label, labels, source }: AgentHistoryInput): AgentHistoryViewModel {
-  const [open, setOpen] = useState<{ id: string; title: string } | null>(null);
+export function useAgentHistory({ label, labels, agents, source }: AgentHistoryInput): AgentHistoryViewModel {
+  const [open, setOpen] = useState<string | null>(null);
   const [read, setRead] = useState<AgentHistory | null>(null);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   // The last reading asked: a former one that answers later, or once the page is left, is dropped.
@@ -41,6 +43,14 @@ export function useAgentHistory({ label, labels, source }: AgentHistoryInput): A
     setRefusal(null);
   };
   useEffect(() => close, [source]);
+
+  const listed = agents?.find(agent => agent.id === open);
+  const gone = open !== null && agents !== null && !listed;
+  useEffect(() => {
+    if (gone) {
+      close();
+    }
+  }, [gone]);
 
   const ask = async (id: string, page: number) => {
     const mine = ++asked.current;
@@ -59,15 +69,15 @@ export function useAgentHistory({ label, labels, source }: AgentHistoryInput): A
 
   const { number, size, total } = read?.page ?? { number: 1, size: 1, total: 0 };
   const pages = Math.max(Math.ceil(total / size), number);
-  const turn = (page: number) => (open && page >= 1 && page <= pages ? () => void ask(open.id, page) : null);
+  const turn = (page: number) => (open !== null && page >= 1 && page <= pages ? () => void ask(open, page) : null);
   return {
     label,
-    openOf: open?.id ?? null,
-    title: open?.title ?? '',
-    toggle: ({ id, history }) => {
+    openOf: listed?.id ?? null,
+    title: listed?.history ?? '',
+    toggle: ({ id }) => {
       close();
-      if (open?.id !== id) {
-        setOpen({ id, title: history });
+      if (open !== id) {
+        setOpen(id);
         void ask(id, 1);
       }
     },

@@ -8,7 +8,7 @@ export type AgentCallRow = { key: string; when: string; action: string; target: 
 const RIGHTS = { reading: 'ui.connectAgent.read', generation: 'ui.connectAgent.propose' };
 
 // The label of an operation: « GET /api/portal/apis/{name}/context.md » is ui.agentCall.get.portal.apis.name.context.md.
-const keyOf = (operation: string) => `ui.agentCall.${operation.toLowerCase().replace(' /api/', '.').replace(/[^a-z0-9]+/g, '.')}`;
+const keyOf = (operation: string) => `ui.agentCall.${operation.toLowerCase().replace(' /api/', '.').replace(/[^a-z0-9]+/g, '.').replace(/\.$/, '')}`;
 
 // An operation no agent is given has no name of its own: it is written as the contract writes it.
 function actionText(label: Label, labels: Labels, operation: string): string {

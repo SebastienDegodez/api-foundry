@@ -4,8 +4,8 @@ using Foundry.Application.Shared;
 namespace Foundry.Api.Security;
 
 /// <summary>
-/// What is noted of the calls and kept apart from them: a call never waits for the storage, nor fails with it. A storage slower than the calls loses the
-/// oldest notes, which the most recent ones replace; one that does not answer is told once for each kind of note, and the next note tries again. What is noted is written before
+/// What is noted of the calls and kept apart from them: a call never waits for the storage, nor fails with it. A storage slower than the calls loses
+/// notes, the oldest or the newest as each kind chooses; one that does not answer is told once for each kind of note, and the next note tries again. What is noted is written before
 /// the instance stops.
 /// </summary>
 internal abstract class NotesKeptApart : BackgroundService
@@ -18,8 +18,9 @@ internal abstract class NotesKeptApart : BackgroundService
     private readonly Channel<Note> noted;
     private readonly Dictionary<string, string> told = [];
 
-    protected NotesKeptApart() => noted = Channel.CreateBounded<Note>(
-        new BoundedChannelOptions(MostWaiting) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true }, dropped => Lost(dropped.Whose));
+    /// <param name="whenFull">Which note is lost when too many wait: the oldest, or, for <see cref="BoundedChannelFullMode.Wait"/>, the one <see cref="Keep"/> then refuses.</param>
+    protected NotesKeptApart(BoundedChannelFullMode whenFull) => noted = Channel.CreateBounded<Note>(
+        new BoundedChannelOptions(MostWaiting) { FullMode = whenFull, SingleReader = true });
 
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
@@ -40,16 +41,11 @@ internal abstract class NotesKeptApart : BackgroundService
         }
     }
 
-    /// <summary>Has this kept by the worker, about a call of <paramref name="whose"/>.</summary>
-    protected void Keep(string whose, Func<CancellationToken, Task> keepAsync) => noted.Writer.TryWrite(new Note(whose, keepAsync));
+    /// <summary>Has this kept by the worker, about a call of <paramref name="whose"/>; false when it is not taken.</summary>
+    protected bool Keep(string whose, Func<CancellationToken, Task> keepAsync) => noted.Writer.TryWrite(new Note(whose, keepAsync));
 
     /// <summary>Tells the operator that a note could not be kept, and why.</summary>
     protected abstract void TellUnkept(string whose, string reason);
-
-    /// <summary>A note was left out, too many waiting.</summary>
-    protected virtual void Lost(string whose)
-    {
-    }
 
     /// <summary>Whether the answer refuses the call: who calls may not do it, or calls too often.</summary>
     protected static bool IsRefused(int status) => status is StatusCodes.Status401Unauthorized or StatusCodes.Status403Forbidden or StatusCodes.Status429TooManyRequests;
