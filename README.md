@@ -64,7 +64,7 @@ développeur, ou l'agent IA qui code avec lui, a besoin de savoir avant d'y touc
 - **Une IA sous contrôle** : désactivée par défaut, fournisseurs choisis par l'instance, appels journalisés et visibles
   par les administrateurs.
 
-Prochaine étape : [le portail de vos API](#ce-qui-arrive--le-portail-de-vos-api), sous la même marque.
+Tout cela se lit dans [le portail de vos API](#le-portail-de-vos-api), par les équipes comme par leurs agents IA.
 
 <table>
   <tr>
@@ -155,8 +155,7 @@ flowchart LR
   ALG --> ARZ[Workflows Arazzo]
   ALG --> CLI[CLI foundry<br/>codes de retour<br/>pour la CI]
   PR --> MK2[(Microcks importe<br/>depuis le dépôt :<br/>mocks et tests)]
-  ALG -.-> NEXT[À venir :<br/>portail et MCP]
-  style NEXT stroke-dasharray: 5 5
+  ALG --> PORTAL[Portail des API<br/>catalogue, SDK,<br/>serveur MCP]
   style F fill:#FFE8DF,stroke:#FF5722,color:#0A192F
   style IN fill:#F4F6F9,stroke:#D9DEE6,color:#0A192F
 ```
@@ -178,46 +177,47 @@ flowchart LR
 - **À côté de Microcks, jamais à sa place.** API Foundry ne sert aucun mock et ne teste aucune implémentation.
 - **Hors production.** API Foundry est conçu pour les environnements de recette et de pré-production.
 
-## Ce qui arrive : le portail de vos API
+## Le portail de vos API
 
-> Le catalogue ci-dessous est l'écran actuel ; les autres images de cette section sont des maquettes.
-
-Tout ce qu'API Foundry sait de vos API (contrats audités, écarts avec le trafic, exemples vérifiés, équipe
-responsable) deviendra un portail : un catalogue que les développeurs consultent, et que leurs agents IA interrogent.
+Tout ce qu'API Foundry sait de vos API (contrats audités, écarts avec le trafic, exemples vérifiés, équipe responsable)
+se lit dans un portail : un catalogue que les développeurs consultent, et que leurs agents IA interrogent.
 
 <img src="docs/readme/portal-catalogue.png" alt="Catalogue des API : une carte par API avec son nom, son type (REST, GraphQL, événements), sa description, son équipe et sa version ; une seule alerte, « changement cassant »" width="880">
 
 Un agent qui code contre une API qu'il ne connaît pas devine : un champ, une règle, une erreur. Le portail lui donne
 ce qu'il faut pour ne plus deviner.
 
-- **Un contexte fiable.** Le contrat en vigueur, confronté au trafic de recette, avec ses règles métier et l'équipe
-  qui en est responsable. Pas une page de wiki oubliée.
-- **Des exemples vérifiés.** Chaque exemple a été relu par l'équipe et rejoué dans Microcks : l'agent écrit ses tests
-  à partir de cas réels, erreurs comprises.
-- **Un mock tout de suite.** Microcks sert le mock, le portail en donne l'adresse : l'agent code et teste sans attendre
-  que le service existe ou soit disponible.
-- **Les changements avant la casse.** Ce qui a changé depuis une version, cassant ou non, et qui consomme
-  l'opération touchée.
-- **Des SDK typés, en .NET, Java, Python et dans les autres langages de Kiota.** Générés depuis le contrat vérifié, testés avec ses
-  exemples contre le mock, versionnés comme lui. Le développeur appelle des méthodes ; l'agent ne peut plus inventer
-  un champ, une valeur d'énumération ou une erreur : le typage le signale.
-- **Un serveur MCP.** Le catalogue exposé en outils pour les agents, en lecture, avec les droits de l'équipe. Une seule
-  écriture : proposer une évolution de contrat, que l'équipe propriétaire relit comme toute autre proposition. Le même
-  contexte existe en `llms.txt` et en Markdown par API.
+- **Un contexte fiable.** Le contrat en vigueur, confronté au trafic de recette, avec ses règles, ses guides et l'équipe
+  qui en est responsable.
+- **Des exemples vérifiés.** Relus par l'équipe et rejoués dans Microcks, erreurs comprises.
+- **Un mock tout de suite.** Le portail donne l'adresse du mock que sert Microcks : on code sans attendre le service.
+- **Les changements avant la casse.** Ce qui a changé entre deux versions, cassant ou non, et le guide pour migrer.
+- **Des SDK typés** en .NET, Java et Python, éprouvés avec les exemples vérifiés ; les autres langages de Kiota aussi,
+  pas encore éprouvés.
+- **Un serveur MCP**, en lecture. La personne choisit l'espace et ce que son agent peut faire ; un agent ne valide jamais
+  une proposition. Le même contexte existe en `llms.txt` et en Markdown.
+- **Des partenaires invités.** Une équipe ouvre une API à une autre entreprise, qui se connecte avec son propre
+  fournisseur d'identité et ne voit que cela.
 
-<img src="docs/readme/portal-api.png" alt="Maquette d'une opération : corps de la requête avec les appels vus dans le trafic, exemples vérifiés rejoués dans Microcks, fiche de l'API, adresse du mock et contexte à copier pour un agent" width="880">
+<img src="docs/readme/portal-api.png" alt="Page d'une opération : champs de la requête avec leurs règles et ce que le trafic montre, fiche de l'API et adresse du mock" width="880">
 
-<img src="docs/readme/portal-sdk.png" alt="Maquette de l'onglet SDK d'une API : SDK .NET, Python et Java à jour, exemple d'appel typé en C#, provenance du SDK et vérifications avant publication" width="880">
+<img src="docs/readme/portal-sdk.png" alt="Onglet SDK d'une API : langages proposés, commande de génération, dépôt du SDK et provenance du client" width="880">
 
-<img src="docs/readme/portal-agents.png" alt="Maquette « Connecter un agent IA » : adresse du serveur MCP, droits de l'équipe, outils exposés, et une session où l'agent trouve l'API, code contre le mock et propose un changement de contrat en revue" width="880">
+<img src="docs/readme/portal-agents.png" alt="Page « Connecter un agent IA » : adresse du serveur MCP, connexion dans le navigateur, accès donnés et outils exposés" width="880">
 
-Dès aujourd'hui, les agents et les pipelines peuvent utiliser la CLI `foundry` (génération, audit, écarts, workflows,
-revue, pull request…) et ses codes de retour.
+Les API REST sont couvertes de bout en bout. Les API d'événements et GraphQL sont au catalogue ; les lire et les vérifier
+comme les API REST est la prochaine étape, avec gRPC.
 
 ## Démarrer
 
-Aucune release n'est encore publiée : API Foundry se construit depuis les sources, avec le SDK .NET indiqué par
-`global.json`, Node (version de la CI) pour l'interface web, et Docker pour l'image et les tests d'intégration.
+Le plus simple, sur un poste avec Docker : [l'exemple docker compose](samples/docker-compose/README.md) lance API Foundry,
+Keycloak et Microcks.
+
+Les [préversions](https://github.com/SebastienDegodez/api-foundry/releases) donnent le serveur et la CLI pour Linux x64.
+Aucune image de conteneur n'est encore publiée.
+
+Pour construire depuis les sources, il faut le SDK .NET indiqué par `global.json`, Node (version de la CI) pour
+l'interface web, et Docker pour l'image et les tests d'intégration.
 Le serveur et la CLI sont en .NET compilé en Native AOT ; l'interface est un web component React, servi par API Foundry
 sur sa propre page.
 
@@ -228,14 +228,9 @@ dotnet run --project src/Foundry.Api -c Release            # lancer le serveur e
 cd webui && npm ci && npm run dev                          # lancer l'interface web, qui appelle ce serveur
 ```
 
-Pour tout lancer d'un coup sur un poste (Keycloak, Microcks, interface web) : [l'exemple docker compose](samples/docker-compose/README.md).
-
 En local, API Foundry a besoin d'un fournisseur OIDC dont les jetons portent une revendication `groups` (les espaces
 d'équipe) et d'un dossier contenant un `<espace>/.foundry/` par équipe ; Microcks, GitHub, Azure DevOps et le
 récepteur OTLP sont facultatifs. Variables et exemple de dossier d'équipe : [CONTRIBUTING.md](CONTRIBUTING.md).
-
-Pas encore disponible sur le serveur (il répond 501) : la correction d'un exemple en revue, l'enregistrement de la
-mémoire de l'équipe et le journal du premier lancement.
 
 | Pour | Voir |
 | --- | --- |
@@ -248,7 +243,7 @@ mémoire de l'équipe et le journal du premier lancement.
 
 ## Contribuer et licence
 
-Les règles de contribution (formatage, placement du code, tests, mutation) sont dans [CONTRIBUTING.md](CONTRIBUTING.md) ;
+Une faille se signale en privé : [SECURITY.md](SECURITY.md). Les règles de contribution (formatage, placement du code, tests, mutation) sont dans [CONTRIBUTING.md](CONTRIBUTING.md) ;
 les commits suivent les Conventional Commits.
 
 API Foundry est un projet indépendant, compagnon de [Microcks](https://microcks.io) ; il n'est ni édité ni soutenu par
