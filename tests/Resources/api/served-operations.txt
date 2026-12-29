@@ -181,6 +181,8 @@ GET /api/my-agents
 GET /api/admin/agents
 PATCH /api/agents/{id}
 DELETE /api/agents/{id}
+# A6.11: what an agent did.
+GET /api/agents/{id}/calls
 # A2.10, A2.11: the requests to join a team space, of the person signed in, then for an administrator.
 GET /api/my-join-requests
 POST /api/my-join-requests

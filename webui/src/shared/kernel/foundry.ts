@@ -1610,6 +1610,10 @@ export type AgentInService = {
   id: string; client: string; person: string; rights: { space: string; mayPropose: boolean; givenAt: string }; lastUsedAt: string | null; lastUseUnknown: boolean;
 };
 export type AgentsInService = { agents: AgentInService[] };
+// A call of an agent to Foundry (A6.11): when, the operation, what it is about, the right used, none when it had none, and what became of it.
+export type AgentCall = { at: string; operation: string; target: string | null; right: 'reading' | 'generation' | null; outcome: 'done' | 'refused' | 'failed' };
+// A page of what an agent did, the last call first, and where it stands.
+export type AgentHistory = { calls: AgentCall[]; page: { number: number; size: number; total: number } };
 // The tokens of a team space or of the instance and whose each is, the most recent first, for who administers them (A6.4).
 export type IssuedTokens = { tokens: { person: string; token: PersonalToken }[] };
 // What the instance allows its personal tokens (A6.2): whether they are open, the days a new one lasts at most, and the permissions

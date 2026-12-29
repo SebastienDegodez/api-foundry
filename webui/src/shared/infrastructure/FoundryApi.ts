@@ -63,6 +63,7 @@ import type {
   ConnectedAgent,
   WaitingAgents,
   AgentsInService,
+  AgentHistory,
   JoinableSpaces,
   JoinRequests,
   IdentityProvider,
@@ -413,6 +414,8 @@ export interface FoundryApi {
   instanceAgents(): Promise<AgentsInService>;
   letAgentPropose(id: string, mayPropose: boolean): Promise<void>;
   disconnectAgent(id: string): Promise<void>;
+  // What an agent did, a page of it, the first by default (A6.11).
+  agentHistory(id: string, page: number): Promise<AgentHistory>;
   // The team spaces the person may ask to join, a request made and one taken back (A2.10), each answered with them as they now are.
   joinableSpaces(): Promise<JoinableSpaces>;
   askToJoin(space: string): Promise<JoinableSpaces>;

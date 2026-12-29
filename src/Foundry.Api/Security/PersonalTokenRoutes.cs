@@ -90,6 +90,12 @@ internal static class PersonalTokenRoutes
     /// <summary>The permission this route asks; none when it is open to no personal token.</summary>
     public static TokenAbility? NeededBy(string method, Endpoint endpoint) => NeededBy(method, endpoint, Opened);
 
+    /// <summary>The permission the route of this request asks an agent; none when it is open to no agent, or asks none.</summary>
+    public static TokenAbility? NeededByAgent(HttpContext context) => context.GetEndpoint() is { } endpoint ? NeededBy(context.Request.Method, endpoint, OpenedToAgents) : null;
+
+    /// <summary>The operation of a route, as the contract of Foundry writes it.</summary>
+    public static string OperationOf(string method, RouteEndpoint route) => method + " /" + route.RoutePattern.RawText?.Trim('/');
+
     private static TokenAbility? NeededBy(string method, Endpoint endpoint, Dictionary<string, TokenAbility> opened) =>
-        endpoint is RouteEndpoint route && opened.TryGetValue(method + " /" + route.RoutePattern.RawText?.Trim('/'), out var needed) ? needed : null;
+        endpoint is RouteEndpoint route && opened.TryGetValue(OperationOf(method, route), out var needed) ? needed : null;
 }

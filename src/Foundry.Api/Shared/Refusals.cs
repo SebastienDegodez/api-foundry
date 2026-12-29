@@ -228,6 +228,7 @@ internal static class Refusals
         AgentSpaceClosedException => (403, AgentSpaceClosedException.Reason, []),
         AgentNotWaitingException => (404, AgentNotWaitingException.Reason, []),
         AgentNotFoundException => (404, AgentNotFoundException.Reason, []),
+        AgentHistoryUnreadableException => (503, AgentHistoryUnreadableException.Reason, []),
         AgentConnectionsUnreadableException => (503, AgentConnectionsUnreadableException.Reason, []),
         // The creations asked with an idempotency key.
         SettingChangedException => (412, SettingChangedException.Reason, []),

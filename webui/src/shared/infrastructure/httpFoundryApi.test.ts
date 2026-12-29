@@ -615,6 +615,7 @@ describe('the Review resources of the HTTP adapter', () => {
     const changed = await asked(api => api.letAgentPropose('k.a1', false));
     expect(changed).toMatchObject({ url: 'http://foundry/api/agents/k.a1', method: 'PATCH' });
     expect(changed.json).toEqual({ mayPropose: false });
+    expect(await asked(api => api.agentHistory('k.a1', 2))).toMatchObject({ url: 'http://foundry/api/agents/k.a1/calls?page=2', method: undefined });
     expect(await asked(api => api.disconnectAgent('k.a1'))).toMatchObject({ url: 'http://foundry/api/agents/k.a1', method: 'DELETE', body: undefined });
   });
 

@@ -4,10 +4,11 @@ import { agentName, isGone, lastActivity } from '../../../shared/kernel/agentsIn
 import { isNotTheirs } from '../../../shared/application/personalTokens';
 import type { AgentInService } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
+import { useAgentHistory, type AgentHistoryViewModel } from '../../../shared/useAgentHistory/useAgentHistory';
 import { useTokenRevocation, type RevocableRow, type TokenRevocation } from '../../../shared/useTokenRevocation/useTokenRevocation';
 import type { AdminGateway } from '../../application/AdminGateway';
 
-export type InstanceAgentRow = RevocableRow & { person: string; space: string; rights: string; activity: string };
+export type InstanceAgentRow = RevocableRow & { person: string; space: string; rights: string; activity: string; history: string };
 
 export type InstanceAgentsViewModel = {
   label: Label;
@@ -15,6 +16,7 @@ export type InstanceAgentsViewModel = {
   rows: InstanceAgentRow[] | null;
   refusal: string | null;
   disconnection: TokenRevocation;
+  history: AgentHistoryViewModel;
 };
 
 export function useInstanceAgentsViewModel({ api, labels }: { api: AdminGateway; labels: Labels }): InstanceAgentsViewModel | null {
@@ -43,6 +45,7 @@ export function useInstanceAgentsViewModel({ api, labels }: { api: AdminGateway;
   }, [reload]);
 
   const disconnection = useTokenRevocation({ texts: 'ui.myAgents.disconnect', label, labels, source: api, revoke: id => api.disconnectAgent(id), onRevoked: reload, onRefused: refused => isGone(refused) && reload() });
+  const history = useAgentHistory({ label, labels, source: api });
   if (!agents && (!refusal || isNotTheirs(refusal.reason))) {
     return null;
   }
@@ -53,10 +56,12 @@ export function useInstanceAgentsViewModel({ api, labels }: { api: AdminGateway;
       const { space, mayPropose } = agent.rights;
       return {
         id: agent.id, name, person: agent.person, space, rights: label(mayPropose ? 'ui.myAgents.readsAndProposes' : 'ui.connectAgent.read'),
-        activity: lastActivity(label, agent), revoke: label('ui.myAgents.disconnect.titleOf', name, agent.person)
+        activity: lastActivity(label, agent), revoke: label('ui.myAgents.disconnect.titleOf', name, agent.person),
+        history: label('ui.agentHistory.open.titleOf', name, agent.person)
       };
     }),
     refusal: refusal && refusalText(labels, refusal),
-    disconnection
+    disconnection,
+    history
   };
 }

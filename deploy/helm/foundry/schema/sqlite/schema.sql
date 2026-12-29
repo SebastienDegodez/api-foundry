@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 44
+  version INTEGER NOT NULL DEFAULT 45
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -499,6 +499,20 @@ CREATE TABLE agent_uses (
   fingerprint TEXT NOT NULL PRIMARY KEY,
   used_at INTEGER
 );
+
+-- What the agents did (A6.11): one row per call of a connected agent, those refused too, the agent as agent_uses names it, its day in UTC (days since
+-- 0001-01-01) and the JSON line the file mode appends (when, the operation, the names its path holds, the right used and what became of it), never what the
+-- call or its answer held. At most 2000 rows a day for an agent, deleted after 90 days. Losing a row changes no right.
+CREATE TABLE agent_calls (
+  position INTEGER NOT NULL PRIMARY KEY,
+  agent TEXT NOT NULL,
+  day INTEGER NOT NULL,
+  line TEXT NOT NULL
+);
+
+CREATE INDEX agent_calls_journal ON agent_calls (agent, day, position);
+
+CREATE INDEX agent_calls_days ON agent_calls (day);
 
 -- The last score of the contract of each API, for the agents and for the humans: one row per API, the JSON document the file mode writes
 -- (the version scored, the print of its contract, the version of the grid, the date and the points of each criterion, and why they moved), replaced by each

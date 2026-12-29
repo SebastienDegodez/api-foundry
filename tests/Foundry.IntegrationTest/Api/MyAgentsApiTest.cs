@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using Foundry.Api.Security;
 using Foundry.Domain.Access;
 using Foundry.Infrastructure.Access;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,6 +46,7 @@ public sealed class MyAgentsApiTest(FoundryHost host) : IClassFixture<FoundryHos
     [InlineData("GET", "/api/admin/agents")]
     [InlineData("PATCH", "/api/agents/any", """{"mayPropose":true}""")]
     [InlineData("DELETE", "/api/agents/any")]
+    [InlineData("GET", "/api/agents/any/calls")]
     [InlineData("GET", "/api/admin/team-spaces/payments-team/roles")]
     [InlineData("POST", "/api/proposals/any/items/accept", "{}")]
     [InlineData("GET", "/api/team-folder/settings")]
@@ -119,6 +122,35 @@ public sealed class MyAgentsApiTest(FoundryHost host) : IClassFixture<FoundryHos
         Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.Unauthorized, "AgentNotConnected"), (disconnected, after, Proposals.Refusal(refusal)));
     }
 
+    [Fact]
+    public async Task What_an_agent_did_is_kept_refusals_included_without_what_it_asked()
+    {
+        await ConnectAsync("hugo", "claude-code", mayPropose: false);
+        var calls = "/api/agents/" + Reference("hugo", "claude-code") + "/calls";
+        await AskAsync(HttpMethod.Get, "/api/portal/search?q=secret-word", "hugo", agent: "claude-code");
+        await AskAsync(HttpMethod.Get, "/api/portal/apis/any/context.md", "hugo", agent: "claude-code");
+        await AskAsync(HttpMethod.Post, "/api/proposals", "hugo", "{}", "claude-code");
+        await AskAsync(HttpMethod.Get, "/api/admin/team-spaces/payments-team/roles", "hugo", agent: "claude-code");
+        await AskAsync(HttpMethod.Get, "/api/nowhere/secret-word", "hugo", agent: "claude-code");
+
+        var history = await HistoryAsync(calls, "hugo", 5);
+        var (somebodyElse, unknown) = await AskAsync(HttpMethod.Get, calls, "claire");
+
+        Assert.Equal(
+            [
+                ("unknown", null, null, "failed"),
+                ("GET /api/admin/team-spaces/{space}/roles", "payments-team", null, "refused"),
+                ("POST /api/proposals", null, null, "refused"),
+                ("GET /api/portal/apis/{name}/context.md", "any", "reading", "failed"),
+                ("GET /api/portal/search", null, "reading", "done"),
+            ],
+            history.GetProperty("calls").EnumerateArray().Select(call => (Text(call, "operation"), Text(call, "target"), Text(call, "right"), Text(call, "outcome"))));
+        Assert.DoesNotContain("secret-word", history.GetRawText(), StringComparison.Ordinal);
+        Assert.Equal((HttpStatusCode.NotFound, "AgentNotFound"), (somebodyElse, Proposals.Refusal(unknown)));
+
+        static string? Text(JsonElement call, string field) => call.GetProperty(field).GetString();
+    }
+
     [Theory]
     [InlineData("PATCH", "not-an-agent", """{"mayPropose":true}""", HttpStatusCode.NotFound, "AgentNotFound")]
     [InlineData("PATCH", "not-an-agent", "{}", HttpStatusCode.NotFound, "AgentNotFound")]
@@ -129,6 +161,32 @@ public sealed class MyAgentsApiTest(FoundryHost host) : IClassFixture<FoundryHos
         var (status, refusal) = await AskAsync(new HttpMethod(method), "/api/agents/" + (agent ?? Reference("lina", "claude-code")), "lina", body);
 
         Assert.Equal((expected, reason), (status, Proposals.Refusal(refusal)));
+    }
+
+    // The page writes an operation by this name (webui, agentCalls.ts); one that has none is written as the contract writes it.
+    [Fact]
+    public async Task Each_operation_open_to_an_agent_has_a_name_in_its_history()
+    {
+        var labels = (await AskAsync(HttpMethod.Get, "/api/messages", "claire")).Body.GetProperty("messages");
+
+        Assert.All(PersonalTokenRoutes.AllOfAgents, operation => Assert.True(labels.TryGetProperty(
+            "ui.agentCall." + Regex.Replace(operation.ToLowerInvariant().Replace(" /api/", ".", StringComparison.Ordinal), "[^a-z0-9]+", "."), out _), operation));
+    }
+
+    /// <summary>What an agent did once this many calls, written apart from them, are kept.</summary>
+    private async Task<JsonElement> HistoryAsync(string calls, string person, int count)
+    {
+        while (true)
+        {
+            var (status, history) = await AskAsync(HttpMethod.Get, calls, person);
+            Assert.Equal(HttpStatusCode.OK, status);
+            if (history.GetProperty("page").GetProperty("total").GetInt32() >= count)
+            {
+                return history;
+            }
+
+            await Task.Delay(20, Token);
+        }
     }
 
     /// <summary>The only agent of this person once its use, written apart from the call, is told.</summary>

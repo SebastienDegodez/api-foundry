@@ -13,6 +13,13 @@ for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const)
     await expect(agent.getByText(/rights given on 2027-01-12/)).toBeVisible();
     await page.screenshot({ path: `e2e-captures/my-agents-${name}.png`, fullPage: true });
 
+    await agent.getByRole('button', { name: 'What claude-code did' }).click();
+    const history = agent.getByRole('table', { name: 'What claude-code did' });
+    await expect(history.getByRole('row', { name: /payments-team None Refused/ })).toBeVisible();
+    await page.screenshot({ path: `e2e-captures/my-agents-history-${name}.png`, fullPage: true });
+    await agent.getByRole('button', { name: 'What claude-code did' }).click();
+    await expect(history).toBeHidden();
+
     const changed = page.waitForRequest(request => request.method() === 'PATCH');
     await agent.getByRole('button', { name: 'Withdraw from claude-code the right to propose' }).click();
     expect((await changed).postDataJSON()).toEqual({ mayPropose: false });
@@ -33,5 +40,7 @@ test('AC-03: Nadia sees whose each agent is', async ({ page }) => {
   await page.goto('/#admin');
   const zone = page.getByRole('region', { name: 'Connected agents' });
   await expect(zone.getByRole('button', { name: 'Disconnect recette, agent of Omar' })).toBeVisible();
+  await zone.getByRole('button', { name: 'What claude-code, agent of Karim, did' }).click();
+  await expect(zone.getByRole('table', { name: 'What claude-code, agent of Karim, did' })).toBeVisible();
   await zone.screenshot({ path: 'e2e-captures/instance-agents.png' });
 });

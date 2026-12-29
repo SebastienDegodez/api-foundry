@@ -5,7 +5,7 @@ it may do there: read, or read and propose. The agent does this and nothing else
 administers no token and does not change its own rights.
 
 Context: [Access](../access.md). The front of API Foundry MCP tells Foundry which agent calls ([ADR-001](../../../adr/adr-001-api-foundry-mcp-on-reshapr.md)); the
-security (`IUserAuthorization`) applies what was ticked for every context. PRD: A6.5, A6.8, A6.9, A6.10.
+security (`IUserAuthorization`) applies what was ticked for every context. PRD: A6.5, A6.8, A6.9, A6.10, A6.11.
 
 ```mermaid
 sequenceDiagram
@@ -39,6 +39,8 @@ timeline
   section Query
     ListWaitingAgents : the person opens the page
     IdentifyAgent : a call names its agent
+    RecordAgentCall : a connected agent called, served or refused
+    ReadAgentHistory : its person, or an administrator of the instance, opens what it did
     ListMyAgents : the person opens « Mes agents »
     ListInstanceAgents : an administrator opens the Administration
   section Read Model
@@ -137,6 +139,29 @@ Rules:
 - **A disconnected agent may ask again.** Its person finds it on « Mes agents » and answers on « Connecter un agent ». API Foundry MCP may keep the token of the person: it opens nothing for an
   agent that is not connected.
 
+## Keep and read what an agent did
+
+Trigger: any call of a connected agent, once answered; `GET /api/agents/{id}/calls`, by pages, for « Ce qu'il a fait » in « Mes agents » and in the Administration.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `RecordAgentCall` (new) | `Agent: PersonAgent`, `Entry: AgentHistoryEntry`: when, the operation as the contract writes it, the names its path holds, the right used, the outcome (`done`, `refused`, `failed`) |
+| Outcome | Port | `IAgentHistoryGateway` (new) | one line, unless the agent has 2,000 of that day; the first line of a day deletes those over 90 days |
+| Trigger | Query | `ReadAgentHistory` (new) | `Agent: AgentReference`, the rows asked |
+| Outcome | View model | `AgentHistoryViewModel` (new) | the calls, the last first, and how many are kept |
+| Refusal | Exception | `AgentNotFound` (404) | an agent that never presented itself, or of somebody else for who does not administer the instance |
+| Refusal | Exception | `WebSignInRequired` (403) | an agent does not read its own history |
+| Refusal | Exception | `AgentHistoryUnreadable` (503, new) | the calls cannot be read; the rights are unchanged |
+
+Rules:
+
+- **Never what a call or its answer held**: neither its query nor its body. What a person searched for is not in the history.
+- **Apart from the call**: a storage that does not answer slows and refuses no agent; the calls lost meanwhile are told in the log.
+- **A flood erases nothing.** Past 2,000 calls in a day, in UTC, the next ones of that day are not kept; those before stay.
+- **It outlives the connection**: the history of a disconnected agent is still answered to who knows its identifier; the pages list the agents connected only.
+
+Not yet: the calls refused before Foundry knows the agent is connected (`AgentNotConnected`, `AgentNotRecognised`) are not in the history, nor those of a personal token.
+
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
@@ -146,3 +171,4 @@ Rules:
 | Serve the call of an agent | #1110 AC-01, AC-02, AC-03 |
 | Show the agents connected | #1111 AC-01 |
 | Change or disconnect an agent | #1111 AC-02, AC-03, AC-04 |
+| Keep and read what an agent did | #1113 AC-01, AC-02, AC-03 |

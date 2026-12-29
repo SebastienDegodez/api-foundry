@@ -1,0 +1,55 @@
+@scope (.agent-history) {
+  :scope {
+    margin-top: 1em;
+    padding-top: 0.75em;
+    border-top: 1px solid var(--line);
+  }
+  .scrolled {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    font-size: 0.9em;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 0.5em 0.75em 0.5em 0;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+  thead th {
+    font-size: 0.8em;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--muted);
+  }
+  tbody th {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .refused {
+    font-weight: 600;
+    color: var(--rejected);
+  }
+  .pages {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    margin: 0.75em 0 0;
+    font-size: 0.9em;
+  }
+  .hint {
+    margin: 0.75em 0 0;
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+  .refusal {
+    margin: 0;
+    font-size: 0.85em;
+    border-left: 3px solid var(--rejected);
+    padding-left: 0.6em;
+  }
+}

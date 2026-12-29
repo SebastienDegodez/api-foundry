@@ -1960,6 +1960,25 @@ operations:
           detail: "no agent you may change is connected under this identifier"
           reason: AgentNotFound
           parameters: []
+  GET /api/agents/{id}/calls:
+    unknown:
+      request:
+        parameters:
+          id: unknown
+        headers:
+          Accept: application/json
+          Test-Groups: payments-team
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "no agent you may change is connected under this identifier"
+          reason: AgentNotFound
+          parameters: []
   GET /api/my-agents/waiting:
     none:
       request:
