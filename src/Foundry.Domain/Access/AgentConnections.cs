@@ -42,13 +42,18 @@ public sealed class AgentConnections
     public AgentEntry Answer(PersonAgent agent, AgentAnswer answer, RoleTrace trace) =>
         last.GetValueOrDefault(agent) is { } known && IsWaiting(known, trace.At) ? EntryOf(agent, answer, trace) : throw new AgentNotWaitingException();
 
-    /// <summary>The entry that gives a connected agent this permission, in the team space it is connected for; none when it has it already.</summary>
-    /// <exception cref="AgentNotFoundException">It is not connected.</exception>
-    public AgentEntry? Change(PersonAgent agent, TokenAbility permission, RoleTrace trace)
+    /// <summary>The entry that gives a connected agent these rights, in the team space it is connected for; none when it has them already.</summary>
+    /// <exception cref="AgentNotFoundException">It is not connected, or no longer for this team space.</exception>
+    public AgentEntry? Change(PersonAgent agent, TokenScope given, RoleTrace trace)
     {
-        var held = ScopeOf(agent) ?? throw new AgentNotFoundException();
-        var given = AgentAnswer.Connection(held with { Permission = permission });
-        return given.Scope == held ? null : EntryOf(agent, given, trace);
+        var held = ScopeOf(agent);
+        if (held?.Space != given.Space)
+        {
+            throw new AgentNotFoundException();
+        }
+
+        var answer = AgentAnswer.Connection(given);
+        return answer.Scope == held ? null : EntryOf(agent, answer, trace);
     }
 
     /// <summary>The entry that takes everything back from a connected agent: it may ask its person again.</summary>

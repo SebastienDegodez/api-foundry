@@ -116,6 +116,19 @@ public sealed class AgentJournalTest : IDisposable
         Assert.Single(told);
     }
 
+    // Between the reading that checks what the person may give and the writing, the agent may have been connected again elsewhere.
+    [Fact]
+    public void A_right_checked_for_one_space_is_not_given_in_another()
+    {
+        var agent = AgentOf("claude-code");
+        RoleTrace trace = new("Karim", At);
+        TokenScope loyalty = new(new TeamSpaceId("loyalty"), TokenAbility.Reading);
+        var held = AgentConnections.Of([new AgentEntry(agent, new AgentMoment(AgentAnswer.Connection(loyalty), trace))]);
+
+        Assert.Throws<AgentNotFoundException>(() => held.Change(agent, Payments, trace));
+        Assert.Equal(loyalty with { Permission = TokenAbility.Generation }, held.Change(agent, loyalty with { Permission = TokenAbility.Generation }, trace)!.Moment.Answer.Scope);
+    }
+
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
 
     private static RoleDecisionId NewId() => new(Guid.NewGuid());

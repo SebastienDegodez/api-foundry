@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Foundry.Api.Security;
 using Foundry.Api.Shared;
 using Foundry.Application.Access;
@@ -27,9 +26,6 @@ internal static class MyAgentEndpoints
     /// <summary>All it may hold (OAuth 2.1, OpenID Connect, RFC 8707).</summary>
     private static readonly HashSet<string> Forwarded =
         new([.. Required, "response_type", "scope", "code_challenge", "code_challenge_method", "nonce", "resource", "audience"], StringComparer.Ordinal);
-
-    [RequiresDynamicCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
-    [RequiresUnreferencedCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
     public static RouteGroupBuilder MapMyAgents(this RouteGroupBuilder api)
     {
         api.MapGet("/agent-presence", McpAgents.PresentAsync).AllowAnonymous();
@@ -54,8 +50,6 @@ internal static class MyAgentEndpoints
         MapConnected(Unkept(api.MapGroup("/agents/{id}")));
         return api;
     }
-
-    [RequiresUnreferencedCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapPatch(String, Delegate)")]
     private static void MapConnected(RouteGroupBuilder agent)
     {
         agent.MapPatch("", async (string id, AgentRightsBody? body, ChangeAgentRightsUseCase change, IHostApplicationLifetime lifetime) =>

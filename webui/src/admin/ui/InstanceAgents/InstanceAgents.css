@@ -8,6 +8,9 @@
     font-size: 0.85em;
     color: var(--muted);
   }
+  .scrolled + .hint {
+    margin-top: 0.75em;
+  }
   .scrolled {
     overflow-x: auto;
   }

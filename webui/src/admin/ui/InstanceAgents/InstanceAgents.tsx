@@ -41,6 +41,7 @@ export const InstanceAgents = ({ agents: { label, rows, refusal, disconnection }
         </table>
       </div>
     ) : null}
+    {rows?.length ? <p className="hint">{label('ui.myAgents.activity.hint')}</p> : null}
     <output>{disconnection.said}</output>
     {refusal ? <p className="refusal" role="alert">{refusal}</p> : null}
     {disconnection.confirmation ? <ConfirmationWindow confirmation={disconnection.confirmation} /> : null}

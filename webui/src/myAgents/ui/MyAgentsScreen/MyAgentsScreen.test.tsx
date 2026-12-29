@@ -90,6 +90,31 @@ describe('« Mes agents »', () => {
     expect(screen.getByRole('status').textContent).toBe('claude-code est déconnecté.');
   });
 
+  it('says the last thing done, whatever was done before', async () => {
+    mount([agent('claude-code', 'payments-team', true), agent('recette', 'payments-team', true)]);
+    await card('claude-code');
+    fireEvent.click(button('Déconnecter claude-code'));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Déconnecter claude-code' }));
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('claude-code est déconnecté.'));
+    fireEvent.click(button('Retirer à recette le droit de proposer'));
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('recette ne peut plus proposer.'));
+  });
+
+  it.each(['Retirer à claude-code le droit de proposer', 'Déconnecter claude-code'])('reads the list again when the agent is already gone (%s)', async name => {
+    const gone = async () => Promise.reject(new FoundryRefusal('sent', 'AgentNotFound'));
+    const myAgents = vi.fn().mockResolvedValueOnce({ agents: [agent('claude-code', 'payments-team', true)] }).mockResolvedValue({ agents: [] });
+    mount([], { myAgents, letAgentPropose: gone, disconnectAgent: gone });
+    await card('claude-code');
+    fireEvent.click(button(name));
+    const dialog = screen.queryByRole('dialog');
+    if (dialog) {
+      fireEvent.click(within(dialog).getByRole('button', { name }));
+      expect((await within(dialog).findByRole('alert')).textContent).toMatch(/^Aucun agent connecté/);
+    }
+    await waitFor(() => expect(screen.queryByRole('article')).toBeNull());
+    expect(myAgents).toHaveBeenCalledTimes(2);
+  });
+
   it.each([[1, '1 agent attend votre réponse.'], [2, '2 agents attendent votre réponse.']])('leads to the %i agents that wait', async (count, text) => {
     const waiting = Array.from({ length: count }, (_, index) => ({ client: `agent-${index}`, askedAt: '2027-01-12T09:00:00Z' }));
     const { onConnect } = mount([], { waitingAgents: async () => ({ agents: waiting, spaces: [], hasConnected: false }) });

@@ -18,16 +18,16 @@ internal sealed partial class TokenUseRecorder(RecordTokenUseUseCase record, Rec
     /// <summary>The time one writing may take: past it the next use goes on. SQLite, which does not hear it, waits up to 30 seconds for another writer.</summary>
     private static readonly TimeSpan LongestWrite = TimeSpan.FromSeconds(5);
 
-    private readonly Channel<Func<CancellationToken, Task>> noted = Channel.CreateBounded<Func<CancellationToken, Task>>(new BoundedChannelOptions(MostWaiting) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });
-    private string? told;
+    private readonly Channel<NotedUse> noted = Channel.CreateBounded<NotedUse>(new BoundedChannelOptions(MostWaiting) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });
+    private readonly Dictionary<string, string> told = [];
 
     /// <summary>Notes the use of this token once the call is answered, unless the answer refuses it: a token that opens nothing has not served.</summary>
     public void NoteOnceAnswered(HttpContext context, TokenFingerprint token) =>
-        NoteOnceServed(context, at => stop => record.HandleAsync(new RecordTokenUseCommand(PassId.New(), new TokenUse(token, at)), stop));
+        NoteOnceServed(context, "a personal token", at => stop => record.HandleAsync(new RecordTokenUseCommand(PassId.New(), new TokenUse(token, at)), stop));
 
     /// <summary>Notes the activity of this agent in the same way: a call it is refused is none.</summary>
     public void NoteOnceAnswered(HttpContext context, PersonAgent agent) =>
-        NoteOnceServed(context, at => stop => recordAgent.HandleAsync(new RecordAgentUseCommand(PassId.New(), new AgentUse(agent, at)), stop));
+        NoteOnceServed(context, "an agent", at => stop => recordAgent.HandleAsync(new RecordAgentUseCommand(PassId.New(), new AgentUse(agent, at)), stop));
 
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
@@ -42,46 +42,49 @@ internal sealed partial class TokenUseRecorder(RecordTokenUseUseCase record, Rec
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await foreach (var keep in noted.Reader.ReadAllAsync(stoppingToken))
+        await foreach (var use in noted.Reader.ReadAllAsync(stoppingToken))
         {
-            await KeepAsync(keep, stoppingToken);
+            await KeepAsync(use, stoppingToken);
         }
     }
 
-    private void NoteOnceServed(HttpContext context, Func<DateTimeOffset, Func<CancellationToken, Task>> keptAt) => context.Response.OnCompleted(() =>
+    private void NoteOnceServed(HttpContext context, string whose, Func<DateTimeOffset, Func<CancellationToken, Task>> keptAt) => context.Response.OnCompleted(() =>
     {
         if (context.Response.StatusCode is not (StatusCodes.Status401Unauthorized or StatusCodes.Status403Forbidden or StatusCodes.Status429TooManyRequests))
         {
-            noted.Writer.TryWrite(keptAt(clock.GetUtcNow()));
+            noted.Writer.TryWrite(new NotedUse(whose, keptAt(clock.GetUtcNow())));
         }
 
         return Task.CompletedTask;
     });
 
-    private async Task KeepAsync(Func<CancellationToken, Task> keep, CancellationToken stopping)
+    private async Task KeepAsync(NotedUse use, CancellationToken stopping)
     {
         using var bounded = CancellationTokenSource.CreateLinkedTokenSource(stopping);
         bounded.CancelAfter(LongestWrite);
         try
         {
-            await keep(bounded.Token);
-            told = null;
+            await use.KeepAsync(bounded.Token);
+            told.Remove(use.Whose);
         }
         catch (Exception unkept) when (unkept is not (OutOfMemoryException or AccessViolationException) && !stopping.IsCancellationRequested)
         {
-            Tell(Printable.Of(unkept.Message));
+            Tell(use.Whose, Printable.Of(unkept.Message));
         }
     }
 
-    private void Tell(string reason)
+    private void Tell(string whose, string reason)
     {
-        if (told != reason)
+        if (told.GetValueOrDefault(whose) != reason)
         {
-            told = reason;
-            LogUnkept(logger, reason);
+            told[whose] = reason;
+            LogUnkept(logger, whose, reason);
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The last use of a personal token or of an agent could not be kept, its page shows the former one: {Reason}")]
-    private static partial void LogUnkept(ILogger logger, string reason);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The last use of {Whose} could not be kept, its page shows the former one: {Reason}")]
+    private static partial void LogUnkept(ILogger logger, string whose, string reason);
+
+    /// <summary>A use to keep, and what it is one of: a failure is told once for each.</summary>
+    private sealed record NotedUse(string Whose, Func<CancellationToken, Task> KeepAsync);
 }

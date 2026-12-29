@@ -484,7 +484,7 @@ CREATE TABLE personal_token_policy_decisions (
   line TEXT NOT NULL
 );
 
--- The agents of the people (A6.5): one row per step, asked, connected or refused, in the order they were recorded, the JSON line the file mode
+-- The agents of the people (A6.5): one row per step, asked, connected, refused or disconnected, in the order they were recorded, the JSON line the file mode
 -- appends (the identifier of the step, the issuer and the subject of the person, the client of the agent, who did it, when, and for a connection the
 -- team space and the permission ticked), never rewritten. The last one of an agent holds. All are read at each call an agent makes: one
 -- damaged row refuses every agent.

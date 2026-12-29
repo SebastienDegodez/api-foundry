@@ -18,6 +18,8 @@ export type TokenRevocationInput = {
   source: unknown;
   revoke: (id: string) => Promise<void>;
   onRevoked: () => void;
+  // Told of a refusal, which the window also writes: what is listed may have changed.
+  onRefused?: (refusal: Refusal) => void;
 };
 
 export type TokenRevocation = {
@@ -26,13 +28,15 @@ export type TokenRevocation = {
   ask: (row: RevocableRow) => void;
   // What a screen reader hears once a token is revoked; empty before.
   said: string;
+  // Something else is said on the page: this is no longer.
+  hush: () => void;
   confirmation: ConfirmationViewModel | null;
 };
 
 const TITLE = 'title';
 const buttonOf = (id: string) => `token ${id}`;
 
-export function useTokenRevocation({ texts = 'ui.tokens.revoke', label, labels, source, revoke, onRevoked }: TokenRevocationInput): TokenRevocation {
+export function useTokenRevocation({ texts = 'ui.tokens.revoke', label, labels, source, revoke, onRevoked, onRefused }: TokenRevocationInput): TokenRevocation {
   const { nodeOf, focusOn } = useFocus();
   const [open, setOpen] = useState<RevocableRow | null>(null);
   const [deciding, setDeciding] = useState(false);
@@ -65,8 +69,10 @@ export function useTokenRevocation({ texts = 'ui.tokens.revoke', label, labels, 
       }
     }, (error: unknown) => {
       if (mine === scope.current) {
-        setRefusal(refusalOf(error));
+        const refused = refusalOf(error);
+        setRefusal(refused);
         setDeciding(false);
+        onRefused?.(refused);
       }
     });
   };
@@ -80,6 +86,7 @@ export function useTokenRevocation({ texts = 'ui.tokens.revoke', label, labels, 
       setRefusal(null);
       setRevoked(null);
     },
+    hush: () => setRevoked(null),
     said: revoked === null ? '' : label(`${texts}.done`, revoked),
     confirmation: open && {
       title: open.revoke ?? '',
@@ -91,7 +98,7 @@ export function useTokenRevocation({ texts = 'ui.tokens.revoke', label, labels, 
       confirm: () => confirm(open),
       cancel: () => {
         setOpen(null);
-        focusOn(buttonOf(open.id));
+        focusOn(buttonOf(open.id), TITLE);
       }
     }
   };

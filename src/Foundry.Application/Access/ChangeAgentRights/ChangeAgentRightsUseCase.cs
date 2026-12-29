@@ -15,15 +15,15 @@ public sealed class ChangeAgentRightsUseCase(IAgentConnectionJournalGateway jour
         var (id, named, mayPropose) = command;
         var (person, standing) = (signedIn.Read() ?? throw new WebSignInRequiredException()).Person;
         var agent = named.For(person) ?? throw new AgentNotFoundException();
+        var (space, _) = (await journal.ReadAsync(cancellationToken)).ScopeOf(agent) ?? throw new AgentNotFoundException();
         if (mayPropose)
         {
-            var (space, _) = (await journal.ReadAsync(cancellationToken)).ScopeOf(agent) ?? throw new AgentNotFoundException();
             authorization.RequireTeamMember(space);
             AgentGiving.RequireMayPropose(authorization, space);
         }
 
+        var given = new TokenScope(space, mayPropose ? TokenAbility.Generation : TokenAbility.Reading);
         using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
-        await journal.RecordAsync(
-            id, agents => agents.Change(agent, mayPropose ? TokenAbility.Generation : TokenAbility.Reading, new RoleTrace(standing.Login, clock.GetUtcNow())), budget.Token);
+        await journal.RecordAsync(id, agents => agents.Change(agent, given, new RoleTrace(standing.Login, clock.GetUtcNow())), budget.Token);
     }
 }

@@ -243,7 +243,7 @@ public sealed class PersonalTokenRevocationApiTest : IDisposable
 
     private static IEnumerable<JsonElement> Tokens(JsonElement list) => list.GetProperty("tokens").EnumerateArray();
 
-    private static IEnumerable<string> Unkept(PersonalTokenHost host) => host.Logged.Where(line => line.Contains("The last use of a personal token or of an agent could not be kept", StringComparison.Ordinal));
+    private static IEnumerable<string> Unkept(PersonalTokenHost host) => host.Logged.Where(line => line.Contains("The last use of a personal token could not be kept", StringComparison.Ordinal));
 
     /// <summary>The identifier of the one token of Karim.</summary>
     private static async Task<string> IdAsync(PersonalTokenHost host) => Text(Assert.Single(Tokens((await host.AsKarimAsync(HttpMethod.Get, Mine)).Body)), "id");

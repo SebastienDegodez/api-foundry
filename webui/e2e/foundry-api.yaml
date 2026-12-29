@@ -2123,7 +2123,7 @@ paths:
                       "ui.refusal.AddressNotVerified": "Your address is not verified, contact an administrator",
                       "ui.refusal.AgentCardNotFound": "This API has no agent card",
                       "ui.refusal.AgentConnectionsUnreadable": "Foundry cannot read what the agents may do: they are refused, and none is connected. Try again; if it lasts, an operator must restore their storage",
-                      "ui.refusal.AgentMayNotPropose": "This agent may not propose examples: its person did not tick « Propose examples » when they connected it",
+                      "ui.refusal.AgentMayNotPropose": "Its person does not let this agent propose; they can change it on « My agents »",
                       "ui.refusal.AgentNotAccepted": "An agent does not do this, whatever it was given: do it on the web page of Foundry",
                       "ui.refusal.AgentNotConnected": "This agent is not connected: its person connects it on the page Foundry gives, and ticks what it may do",
                       "ui.refusal.AgentNotFound": "No agent you may change is connected under this identifier",

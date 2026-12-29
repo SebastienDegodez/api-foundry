@@ -1,6 +1,6 @@
 // The ViewModel of the agents an administrator looks after (A6.10): read, then disconnected one by one. Who may not read them sees nothing of the zone.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { agentName, lastActivity } from '../../../shared/kernel/agentsInService';
+import { agentName, isGone, lastActivity } from '../../../shared/kernel/agentsInService';
 import { isNotTheirs } from '../../../shared/application/personalTokens';
 import type { AgentInService } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
@@ -42,7 +42,7 @@ export function useInstanceAgentsViewModel({ api, labels }: { api: AdminGateway;
     };
   }, [reload]);
 
-  const disconnection = useTokenRevocation({ texts: 'ui.myAgents.disconnect', label, labels, source: api, revoke: id => api.disconnectAgent(id), onRevoked: reload });
+  const disconnection = useTokenRevocation({ texts: 'ui.myAgents.disconnect', label, labels, source: api, revoke: id => api.disconnectAgent(id), onRevoked: reload, onRefused: refused => isGone(refused) && reload() });
   if (!agents && (!refusal || isNotTheirs(refusal.reason))) {
     return null;
   }

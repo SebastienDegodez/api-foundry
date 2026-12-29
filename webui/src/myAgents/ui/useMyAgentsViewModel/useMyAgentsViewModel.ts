@@ -1,6 +1,7 @@
 // The ViewModel of the page « Mes agents » (A6.10): the agents the person connected, what each may do, changed at once, and its end, confirmed in a
 // window. A refusal of a change is written on the agent it is about; one of the list is shown by the shell.
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { isGone } from '../../../shared/kernel/agentsInService';
 import { labelOf, refusalOf, refusalText, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { SpaceChoice } from '../../../shared/kernel/spaces';
 import { useTokenRevocation, type TokenRevocation } from '../../../shared/useTokenRevocation/useTokenRevocation';
@@ -73,6 +74,11 @@ export function useMyAgentsViewModel({ api, labels, spaces, onRefusal, onConnect
     texts: 'ui.myAgents.disconnect', label, labels, source: api, revoke: id => api.disconnectAgent(id), onRevoked: () => {
       setSaid('');
       void reload();
+    },
+    onRefused: refusal => {
+      if (isGone(refusal)) {
+        void reload();
+      }
     }
   });
 
@@ -83,12 +89,20 @@ export function useMyAgentsViewModel({ api, labels, spaces, onRefusal, onConnect
     setChanging(true);
     setRefused(null);
     setSaid('');
+    disconnection.hush();
     try {
       await api.letAgentPropose(id, !mayPropose);
       setSaid(label(mayPropose ? 'ui.myAgents.withdrawn' : 'ui.myAgents.givenNow', name));
       await reload();
     } catch (error) {
-      setRefused({ id, refusal: refusalOf(error) });
+      const refusal = refusalOf(error);
+      if (isGone(refusal)) {
+        // Its card goes with the next reading: the shell says why.
+        onRefusal(refusal);
+        await reload();
+      } else {
+        setRefused({ id, refusal });
+      }
     } finally {
       setChanging(false);
     }
