@@ -3,7 +3,7 @@ using Foundry.Application.Access;
 using Foundry.Application.Shared;
 using Foundry.Domain.Access;
 using Foundry.Infrastructure.Security;
-using Foundry.Infrastructure.Settings;
+using Foundry.Toolkit.Settings;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 
