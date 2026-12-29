@@ -591,6 +591,7 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
             builder.UseSetting("foundry:microcks:url", NothingListening());
             builder.UseSetting("foundry:microcks:timeout", "1s");
             builder.UseSetting("foundry:catalogue:partner-projection-interval", "PT1S");
+            builder.UseSetting("foundry:partner-issuers:test-network", "true");
             builder.UseSetting("foundry:partners", "lumen-bank");
             builder.UseSetting("foundry:partner:lumen-bank:name", "Lumen Bank");
             builder.UseSetting("foundry:partner:lumen-bank:issuer", partnerRealm);

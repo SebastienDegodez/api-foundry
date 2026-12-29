@@ -526,7 +526,7 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
     public async Task Past_a_hundred_requests_that_wait_for_the_companies_the_next_ones_are_told_to_come_back()
     {
         var companies = new CountedCompanies { Declared = [Company("lumen-bank", lumen.Issuer, seeded: true)] };
-        using var host = Host(companies);
+        using var host = Host(companies, TimeProvider.System);
         using var browser = Browser(host);
         await StatusAsync(browser, "/bff/partners/entreprise-inexistante/login");
         companies.Held = new TaskCompletionSource();
@@ -672,22 +672,33 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         Assert.Equal(norda.Issuer, (await waiting)?.Company.Issuer.Value);
     }
 
-    // SSRF: the provider an administrator typed is reached by the public network alone; the one the settings seed, where it is.
-    [Fact]
-    public async Task The_provider_declared_is_reached_by_the_public_network_alone_and_the_one_seeded_where_it_is()
+    // SSRF: a provider is reached by the public network alone, whoever named it, the settings of the platform included.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_provider_of_a_company_seeded_or_declared_is_reached_by_the_public_network_alone(bool seeded)
     {
-        using var host = Host(new CountedCompanies { Declared = [Company("lumen-bank", lumen.Issuer, seeded: true), Company("norda-bank", "https://id.nordabank.example", seeded: false)] });
-        var partners = host.Services.GetRequiredService<PartnerProviders>();
-        var seeded = (await partners.FindAsync("lumen-bank", Token))!;
-        var declared = (await partners.FindAsync("norda-bank", Token))!;
+        using var host = Host(new CountedCompanies { Declared = [Company("norda-bank", "https://id.nordabank.example", seeded)] });
+        var provider = (await host.Services.GetRequiredService<PartnerProviders>().FindAsync("norda-bank", Token))!;
 
-        using var reached = await seeded.Channel.GetAsync(new Uri(lumen.Issuer + "/jwks"), Token);
-        var plain = await Assert.ThrowsAsync<HttpRequestException>(() => declared.Channel.GetAsync(new Uri(lumen.Issuer + "/jwks"), Token));
-        var inside = await Assert.ThrowsAsync<HttpRequestException>(() => declared.Channel.GetAsync(new Uri("https://127.0.0.1/"), Token));
+        var plain = await Assert.ThrowsAsync<HttpRequestException>(() => provider.Channel.GetAsync(new Uri(lumen.Issuer + "/jwks"), Token));
+        var inside = await Assert.ThrowsAsync<HttpRequestException>(() => provider.Channel.GetAsync(new Uri("https://127.0.0.1/"), Token));
 
-        Assert.Equal(HttpStatusCode.OK, reached.StatusCode);
         Assert.Contains("is not reached by https", plain.Message, StringComparison.Ordinal);
         Assert.Contains("is no address of the public network", inside.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_provider_of_a_company_is_reached_where_it_is_on_a_test_network(bool seeded)
+    {
+        using var host = Host(new CountedCompanies { Declared = [Company("lumen-bank", lumen.Issuer, seeded)] }, TimeProvider.System);
+        var provider = (await host.Services.GetRequiredService<PartnerProviders>().FindAsync("lumen-bank", Token))!;
+
+        using var reached = await provider.Channel.GetAsync(new Uri(lumen.Issuer + "/jwks"), Token);
+
+        Assert.Equal(HttpStatusCode.OK, reached.StatusCode);
     }
 
     [Fact]

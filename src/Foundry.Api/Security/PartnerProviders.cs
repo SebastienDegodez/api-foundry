@@ -210,7 +210,7 @@ internal sealed partial class PartnerProviders : IDisposable
         }
 
         providers[company] = new PartnerProvider(
-            partner.Declared, UserAuthorizationModule.PartnerChannelOf(configuration, partner), UserAuthorizationModule.IsOnTestNetwork(configuration, partner))
+            partner.Declared, UserAuthorizationModule.PartnerChannelOf(configuration), UserAuthorizationModule.AllowsTestNetwork(configuration))
         {
             Since = since,
         };
