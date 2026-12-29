@@ -136,7 +136,7 @@ public sealed class KeptChannelsTest : IDisposable
     private Task<EventChannelViewModel> ReadAsync(IKeptCatalogueGateway catalogue, string operation, IUserAuthorization person)
     {
         var operations = new FileApiOperationsStore(directory);
-        return new ReadEventChannelUseCase(catalogue, operations, operations, person).HandleAsync(new ReadEventChannelQuery(Orders.Name, operation), Stop);
+        return new ReadEventChannelUseCase(catalogue, operations, operations, null, person).HandleAsync(new ReadEventChannelQuery(Orders.Name, operation), Stop);
     }
 
     private (IApiOperationsStoreGateway Store, IKeptEventChannelsGateway Channels) Store(bool files)

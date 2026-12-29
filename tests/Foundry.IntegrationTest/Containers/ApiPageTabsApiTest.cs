@@ -71,6 +71,10 @@ public sealed class ApiPageTabsApiTest(SharedInfrastructure infrastructure) : IC
         Assert.Equal((HttpStatusCode.OK, "read"), (read, channel.GetProperty("reading").GetString()));
         Assert.Equal(("sends", "orders/created"), (channel.GetProperty("channel").GetProperty("direction").GetString(), channel.GetProperty("channel").GetProperty("address").GetString()));
         Assert.Equal(["OrderCreated"], channel.GetProperty("channel").GetProperty("messages").EnumerateArray().Select(message => message.GetProperty("name").GetString()));
+        // Its mock: this Microcks has no component that sends messages, so that no address is given, and its operation opens in its console.
+        var mock = channel.GetProperty("mock");
+        Assert.Equal(("noComponent", 0), (mock.GetProperty("standing").GetString(), mock.GetProperty("targets").GetArrayLength()));
+        Assert.EndsWith("/#/services/orders-events:1.2.0?operation=SUBSCRIBE%20orders%2Fcreated", channel.GetProperty("microcksUrl").GetString(), StringComparison.Ordinal);
         Assert.True(page.GetProperty("downloadable").GetBoolean());
         using var download = await client.SendAsync(ContractApiTest.Request(HttpMethod.Get, "/api/portal/apis/orders-events/contract", Karim), token);
         Assert.Equal(HttpStatusCode.OK, download.StatusCode);

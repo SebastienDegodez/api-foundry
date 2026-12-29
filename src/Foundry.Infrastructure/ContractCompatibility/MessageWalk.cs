@@ -49,7 +49,16 @@ internal sealed class MessageWalk
             Description = weight.Text(parts, "description", "summary"),
             ContentType = weight.Text([.. parts, document.Root], "contentType", "defaultContentType"),
             Headers = HeadersOf(parts),
+            ExampleNames = ExampleNamesOf(parts),
         };
+    }
+
+    /// <summary>The names of the examples of a message, by which Microcks names those it imports.</summary>
+    private List<string> ExampleNamesOf(IReadOnlyList<JsonNode> parts)
+    {
+        List<string> names = [.. parts.SelectMany(part => EventDocument.Elements(EventDocument.Member(part, "examples"))).Select(example => EventDocument.Words(example, "name")).OfType<string>()];
+        weight.Parts(names.Count);
+        return names.ConvertAll(name => weight.Kept(name));
     }
 
     /// <summary>A parameter of an address: a text, which the third version describes in the parameter itself.</summary>

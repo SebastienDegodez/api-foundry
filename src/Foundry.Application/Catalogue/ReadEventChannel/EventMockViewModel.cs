@@ -1,0 +1,70 @@
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Application.Catalogue;
+
+/// <summary>
+/// The mock of a channel as the last pass kept it (FR-104, FR-105): whether Microcks sends its messages, else why not, every how many
+/// seconds and where to listen, neither of them unless it does, the examples it holds, and how many Foundry left out.
+/// </summary>
+public sealed record EventMockViewModel(
+    EventMockStanding Standing, int? EverySeconds, IReadOnlyList<EventMockTargetViewModel> Targets, IReadOnlyList<EventExampleViewModel> Examples, int LeftOut)
+{
+    /// <summary>None when the last pass kept no mock of this operation.</summary>
+    internal static EventMockViewModel? Of(CatalogueEntry entry, string operation, CatalogueChannels? kept, MicrocksPage? console)
+    {
+        if (kept?.Mocks is not { } mocks || mocks.Operations.FirstOrDefault(mock => mock.Operation == operation) is not { } mock)
+        {
+            return null;
+        }
+
+        var messages = kept.Channels.FirstOrDefault(channel => channel.Operation == operation)?.Messages ?? [];
+        var examples = mock.Examples.Select(example => new EventExampleViewModel(example.Name, PlaceOf(example, messages), example.Headers, example.Content)
+        {
+            OfContract = example.OfContract,
+            Reviewed = entry.Examples.HasReviewed(new ExampleOfOperation(new OperationKey(operation), example.Name)),
+            MicrocksUrl = console?.Showing(example.Name).Value,
+        });
+        var api = entry.Api.Identity;
+        var sent = mock.Sent();
+        var standing = sent.StandingWith(mocks.Sender(), api);
+        return standing == EventMockStanding.Sent
+            ? new EventMockViewModel(standing, mock.EverySeconds, [.. sent.Routes.Of(api).Select(target => EventMockTargetViewModel.Of(target, mocks))], [.. examples], mock.LeftOut)
+            : new EventMockViewModel(standing, null, [], [.. examples], mock.LeftOut);
+    }
+
+    /// <summary>The place of the message of an example: the only one there is, else the one alone to name it in the contract that gives it.</summary>
+    private static int? PlaceOf(CatalogueEventExample example, IReadOnlyList<CatalogueMessage> messages)
+    {
+        if (messages.Count == 1)
+        {
+            return 0;
+        }
+
+        var naming = messages.Index().Where(message => example.OfContract && message.Item.ExampleNames?.Contains(example.Name) == true).Select(message => (int?)message.Index).ToList();
+        return naming.Count == 1 ? naming[0] : null;
+    }
+}
+
+/// <summary>Where to listen over one protocol, named as Microcks writes it (<c>KAFKA</c>): the address of the broker, none when Microcks does not tell it, and the destinations on it.</summary>
+public sealed record EventMockTargetViewModel(string Protocol, string? Broker, IReadOnlyList<string> Destinations)
+{
+    internal static EventMockTargetViewModel Of(EventMockTarget target, CatalogueEventMocks mocks) =>
+        new(target.Protocol, mocks.BrokerOf(target.Protocol), [.. target.Destinations.Select(destination => destination.Value)]);
+}
+
+/// <summary>
+/// An example of a message: its name, the place of its message among those of the channel, from zero, none when neither Microcks nor the
+/// contract tells it, its headers and its content as Microcks holds them.
+/// </summary>
+public sealed record EventExampleViewModel(string Name, int? Message, IReadOnlyList<CatalogueEventHeader> Headers, string Content)
+{
+    /// <summary>Whether the contract itself gives it, rather than another file imported beside it.</summary>
+    public bool OfContract { get; init; }
+
+    /// <summary>Whether a person reviewed it in Foundry before it was delivered, as for a REST API.</summary>
+    public bool Reviewed { get; init; }
+
+    /// <summary>Its address in the console of Microcks; none when Foundry knows none.</summary>
+    public string? MicrocksUrl { get; init; }
+}

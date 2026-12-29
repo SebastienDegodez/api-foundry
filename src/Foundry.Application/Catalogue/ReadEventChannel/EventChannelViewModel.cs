@@ -27,6 +27,12 @@ public enum ChannelReading
 /// </summary>
 public sealed record EventChannelViewModel(ApiIdentity Api, string Operation, ChannelReading Reading, CatalogueChannel? Channel, IReadOnlyList<CatalogueServer> Servers)
 {
+    /// <summary>The mock of the channel, whatever Foundry could read of its contract; none until a pass keeps it.</summary>
+    public EventMockViewModel? Mock { get; init; }
+
+    /// <summary>The address of the operation in the console of Microcks; none when Foundry knows none.</summary>
+    public string? MicrocksUrl { get; init; }
+
     internal static EventChannelViewModel Of(ApiIdentity api, string operation, CatalogueChannels? kept)
     {
         return kept switch

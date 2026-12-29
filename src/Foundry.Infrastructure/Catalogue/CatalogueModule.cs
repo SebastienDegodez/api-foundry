@@ -391,7 +391,11 @@ public static class CatalogueModule
         services.TryAddSingleton<IChannelDescriptions, YamlChannelDescriptions>();
         services.TryAddSingleton<IContractChannels, ContractChannelsDescriptions>();
         services.TryAddSingleton(provider => (IKeptEventChannelsGateway)provider.GetRequiredService<IApiOperationsStoreGateway>());
-        services.TryAddSingleton<ReadEventChannelUseCase>();
+        // The examples Microcks holds of its messages and where it sends them, kept beside its channels.
+        services.TryAddSingleton(_ => MicrocksEventMocksOf(configuration));
+        services.TryAddSingleton<IDesignEventMocks, EventMocksOfDesign>();
+        services.TryAddSingleton(provider => new ReadEventChannelUseCase(provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(),
+            provider.GetRequiredService<IKeptEventChannelsGateway>(), MocksOf(configuration), provider.GetRequiredService<IUserAuthorization>()));
         // The contract a person downloads is read as them (PRD-access A1.5), as that of a REST API.
         services.TryAddSingleton<IEventContractTextsGateway>(provider => new EventContractTexts(
             new EventContractsOfDesign(MicrocksEventContractsOf(configuration, provider.GetService<PersonMicrocksToken>()))));
@@ -522,9 +526,10 @@ public static class CatalogueModule
 
     private static ImportedContractTextsOfDesign WholeTextsOf(IServiceProvider provider) => new(WholeMicrocksOf(provider));
 
-    private static TextsWithEventContracts TextsReadIn(IMicrocksContractsGateway microcks, IServiceProvider provider) =>
-        new(new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks), provider.GetRequiredService<IContractOperations>(),
-            provider.GetRequiredService<IDesignEventOperations>()), provider.GetRequiredService<IDesignEventContracts>(), provider.GetRequiredService<IContractChannels>());
+    private static TextsWithEventMocks TextsReadIn(IMicrocksContractsGateway microcks, IServiceProvider provider) =>
+        new(new TextsWithEventContracts(new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks), provider.GetRequiredService<IContractOperations>(),
+            provider.GetRequiredService<IDesignEventOperations>()), provider.GetRequiredService<IDesignEventContracts>(), provider.GetRequiredService<IContractChannels>()),
+            provider.GetRequiredService<IDesignEventMocks>());
 
     /// <summary>
     /// The pass of the projection the host runs: the examples read in Microcks first (FR-104, EP-001-S12), so that the
@@ -646,6 +651,10 @@ public static class CatalogueModule
     /// <summary>The AsyncAPI contract Microcks holds for an Events API, read as its operations are.</summary>
     private static IMicrocksEventContractsGateway MicrocksEventContractsOf(IConfiguration configuration, PersonMicrocksToken? asking = null) =>
         MicrocksReadsOf(configuration, asking) is { } reads ? new MicrocksRestEventOperations(reads) : new NoMicrocks();
+
+    /// <summary>The examples Microcks holds of the messages of an Events API and how it sends them, read as its operations are.</summary>
+    private static IMicrocksEventMocksGateway MicrocksEventMocksOf(IConfiguration configuration) =>
+        MicrocksReadsOf(configuration) is { } reads ? new MicrocksRestEventMocks(reads) : new NoMicrocks();
 
     /// <summary>
     /// The address of the replay pull request the forge opened; a forge that does not answer or refuses it is the catalogue's

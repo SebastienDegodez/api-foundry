@@ -292,7 +292,7 @@ public sealed class EventChannelSteps : IDisposable, IKeptCatalogueGateway, IDes
     private async Task OpenAsync(ApiName api, string operation, IUserAuthorization person)
     {
         await PassAsync();
-        refusal = await Record.ExceptionAsync(async () => opened = await new ReadEventChannelUseCase(this, operations, operations, person).HandleAsync(new ReadEventChannelQuery(api, operation), Stop));
+        refusal = await Record.ExceptionAsync(async () => opened = await new ReadEventChannelUseCase(this, operations, operations, null, person).HandleAsync(new ReadEventChannelQuery(api, operation), Stop));
     }
 
     private Task<ApiOperationViewModel> ApiPageAsync(string? operation) =>

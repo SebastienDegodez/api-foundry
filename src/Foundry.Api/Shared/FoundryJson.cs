@@ -247,6 +247,8 @@ internal static class FoundryJson
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<SandboxWorkflowStanding>(JsonNamingPolicy.CamelCase));
             // What Foundry knows of a channel of an Events API: read, awaited, unreadable, undescribed, tooLarge.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ChannelReading>(JsonNamingPolicy.CamelCase));
+            // Whether Microcks sends the messages of a channel, else why not: sent, noComponent, stopped, intervalNotServed, onRequest, noExample, noProtocol.
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<EventMockStanding>(JsonNamingPolicy.CamelCase));
             // The role of a group in a team space, as the body that gives it writes it: reader, contributor, administrator.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<SpaceRole>(JsonNamingPolicy.CamelCase));
             // Where a request to join a team space stands: waiting, refused.

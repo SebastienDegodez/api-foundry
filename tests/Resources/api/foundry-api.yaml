@@ -9836,7 +9836,7 @@ paths:
     get:
       operationId: "CatalogueResource_channel"
       summary: "Read a channel of an Events API"
-      description: "The channel of an operation of an Events API as the last pass read it in its AsyncAPI contract: what the API does on it (sends or receives, whatever the version of the contract), its parameters, its messages with their headers apart and the fields of their content, and the servers it is on. What Foundry could not read is said, never made up: reading, then readable and format on each content. 404 OperationNotFound for an operation the version in force does not serve as an event, none or a blank one included, 403 ApiWithoutOwner for an API no team owns."
+      description: "The channel of an operation of an Events API as the last pass read it in its AsyncAPI contract: what the API does on it (sends or receives, whatever the version of the contract), its parameters, its messages with their headers apart and the fields of their content, and the servers it is on; the examples Microcks holds of its messages and, only when Microcks sends them, where to listen, over which protocol and every how many seconds. What Foundry could not read is said, never made up: reading, then readable and format on each content, and mock.standing for messages Microcks does not send. 404 OperationNotFound for an operation the version in force does not serve as an event, none or a blank one included, 403 ApiWithoutOwner for an API no team owns."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -9891,6 +9891,23 @@ paths:
                     address: "broker.acme.example:9093"
                     protocol: "kafka-secure"
                     access: {security: ["scramSha512"], securityOptional: false}
+                microcksUrl: "https://microcks.acme.example/#/services/orders-events:1.0.0?operation=SUBSCRIBE%20orders%2Fcreated"
+                mock:
+                  standing: "sent"
+                  everySeconds: 3
+                  targets:
+                    - protocol: "KAFKA"
+                      broker: "kafka.acme.example:9092"
+                      destinations: ["ordersevents-1.0.0-orders-created"]
+                  examples:
+                    - name: "commande payée"
+                      message: 0
+                      headers: [{name: "correlationId", value: "c-1"}]
+                      content: "{\"orderId\":\"ord_1\"}"
+                      ofContract: true
+                      reviewed: false
+                      microcksUrl: "https://microcks.acme.example/#/services/orders-events:1.0.0?operation=SUBSCRIBE%20orders%2Fcreated&exchange=commande%20pay%C3%A9e"
+                  leftOut: 0
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -24638,7 +24655,7 @@ components:
     EventChannelPage:
       type: "object"
       description: "The page of a channel of an Events API."
-      required: ["api", "version", "operation", "reading", "channel", "servers"]
+      required: ["api", "version", "operation", "reading", "channel", "servers", "microcksUrl", "mock"]
       additionalProperties: false
       properties:
         api:
@@ -24664,6 +24681,101 @@ components:
           items:
             $ref: "#/components/schemas/EventServer"
           description: "The servers the channel is on, empty unless it was read"
+        microcksUrl:
+          type: ["string", "null"]
+          description: "The address of the operation in the console of Microcks, null when Foundry knows none"
+        mock:
+          anyOf:
+            - $ref: "#/components/schemas/EventMock"
+            - type: "null"
+          description: "The mock Microcks holds of the operation, whatever Foundry could read of its contract; null until a pass reads it"
+    EventMock:
+      type: "object"
+      description: "The mock of an operation of an Events API: its examples, and where to listen when Microcks sends them."
+      required: ["standing", "everySeconds", "targets", "examples", "leftOut"]
+      additionalProperties: false
+      properties:
+        standing:
+          type: "string"
+          enum: ["sent", "noComponent", "stopped", "intervalNotServed", "onRequest", "noExample", "noProtocol"]
+          description: "Whether Microcks sends the messages by itself, or why not. noComponent, its component that sends messages is switched off; stopped, the interval of the operation is zero; intervalNotServed, Microcks does not serve this interval; onRequest, it only answers a message it receives; noExample, it holds no example it sends by itself; noProtocol, the operation names no protocol Foundry knows"
+        everySeconds:
+          type: ["integer", "null"]
+          format: "int32"
+          description: "Every how many seconds Microcks sends the messages, null unless it sends them"
+        targets:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/EventMockTarget"
+          description: "Where to listen, one per protocol, empty unless Microcks sends the messages"
+        examples:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/EventExample"
+          description: "The examples Microcks holds, in its order"
+        leftOut:
+          type: "integer"
+          format: "int32"
+          description: "How many examples are not given, beyond what a page can show"
+    EventMockTarget:
+      type: "object"
+      description: "Where to listen to the messages Microcks sends over a protocol."
+      required: ["protocol", "broker", "destinations"]
+      additionalProperties: false
+      properties:
+        protocol:
+          type: "string"
+          description: "The protocol, as Microcks names it: KAFKA, MQTT, AMQP, NATS, WS, GOOGLEPUBSUB, SQS, SNS or IBMMQ"
+        broker:
+          type: ["string", "null"]
+          description: "The address of the broker, the project for GOOGLEPUBSUB, the region for SQS and SNS; null when Microcks does not tell it"
+        destinations:
+          type: "array"
+          items:
+            type: "string"
+          description: "The topics, queues or exchanges, or for WS the paths after the address, one per value of the parameters of the channel"
+    EventExample:
+      type: "object"
+      description: "An example of a message, as Microcks holds it."
+      required: ["name", "message", "headers", "content", "ofContract", "reviewed", "microcksUrl"]
+      additionalProperties: false
+      properties:
+        name:
+          type: "string"
+          description: "The name of the example"
+        message:
+          type: ["integer", "null"]
+          format: "int32"
+          description: "The place of its message among those of the channel, from 0; null when neither Microcks nor the contract tells it"
+        headers:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/EventHeader"
+          description: "Its headers"
+        content:
+          type: "string"
+          description: "Its content, as Microcks holds it"
+        ofContract:
+          type: "boolean"
+          description: "Whether the contract itself gives it, rather than another file imported in Microcks"
+        reviewed:
+          type: "boolean"
+          description: "Whether a person reviewed it in Foundry"
+        microcksUrl:
+          type: ["string", "null"]
+          description: "Its address in the console of Microcks, null when Foundry knows none"
+    EventHeader:
+      type: "object"
+      description: "A header of an example of a message."
+      required: ["name", "value"]
+      additionalProperties: false
+      properties:
+        name:
+          type: "string"
+          description: "The name of the header"
+        value:
+          type: "string"
+          description: "Its value"
     EventChannel:
       type: "object"
       description: "An operation of an Events API on its channel."
