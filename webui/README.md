@@ -17,10 +17,8 @@ Use the Node version CI uses (`node-version` in `.github/workflows/ci.yml`).
 
 ## Use it
 
-- Standalone: served by Foundry, which signs people in on the server and gives the browser a cookie, never a token
-  ([settings](../docs/architecture/deployment.md)). The tags `foundry-oidc-authority` and `foundry-oidc-client-id` are no
-  longer read: set `FOUNDRY_BFF_CLIENT_ID` and its key in their place.
-- Inside Microcks: load `dist/component/microcks-foundry.js` and add `<microcks-foundry host="microcks">`. It follows
-  the page's language and theme and takes the Microcks sign-in.
+Served by Foundry, which signs people in on the server and gives the browser a cookie, never a token
+([settings](../docs/architecture/deployment.md)). The tags `foundry-oidc-authority` and `foundry-oidc-client-id` are no
+longer read: set `FOUNDRY_BFF_CLIENT_ID` and its key in their place.
 
 Rules for contributors and agents: [AGENTS.md](AGENTS.md).

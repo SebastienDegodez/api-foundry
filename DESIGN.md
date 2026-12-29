@@ -1,7 +1,6 @@
 # API Foundry design system
 
 The few rules that give API Foundry one face: in its own page (standalone), in the README, in videos and slides.
-Inside Microcks, Foundry is a guest: it wears Microcks' theme and language, and none of the colours below.
 
 ## Logo
 
@@ -33,13 +32,12 @@ what Foundry does: it casts raw material (contracts, scenarios, traffic) into da
 | Glowing orange | `#FF8A5C` | Links and primary actions on dark (7.6:1 on marine) |
 | White | `#FFFFFF` | Surfaces on light; ink of the mark on dark |
 
-Status colours (accepted, rejected, AI) and protocol colours (REST, GraphQL, events, gRPC, A2A, Microcks v2's `--proto-*` inside Microcks) keep their meaning in both themes and are not brand colours.
+Status colours (accepted, rejected, AI) and protocol colours (REST, GraphQL, events, gRPC, A2A) keep their meaning in both themes and are not brand colours.
 
-### Tokens, standalone only
+### Tokens
 
 `webui/src/shell/brand.css` sets the `--foundry-*` tokens of the web component for
-Foundry's own page. Microcks never loads it, so inside Microcks the Paper and Deep Ink tokens
-(`theme/foundry-theme.css`) and Microcks' own variables apply.
+Foundry's own page.
 
 | Token | Light | Dark |
 | --- | --- | --- |
