@@ -225,6 +225,8 @@ public sealed class PartnerClientGenerationTest(SharedInfrastructure infrastruct
             builder.UseSetting("foundry:microcks:partners-url", partnersReach);
             builder.UseSetting("foundry:partner-issuers:test-network", "true");
             builder.UseSetting("FOUNDRY_OIDC_AUTH_SERVER_URL", realm);
+            // Its people act themselves with their token here, as from the page of Microcks: another token would administer nothing.
+            builder.UseSetting("FOUNDRY_OIDC_PERSON_CLIENTS", "microcks-foundry");
             builder.UseSetting("foundry:partners", "lumen-bank");
             builder.UseSetting("foundry:partner:lumen-bank:name", "Lumen Bank");
             builder.UseSetting("foundry:partner:lumen-bank:issuer", partnerRealm);
