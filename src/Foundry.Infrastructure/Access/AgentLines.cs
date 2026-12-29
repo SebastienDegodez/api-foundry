@@ -9,7 +9,7 @@ namespace Foundry.Infrastructure.Access;
 
 /// <summary>
 /// A step of an agent as one JSON line (A6.5), the same in the file and in the database of the state: its identifier, what was done
-/// (<c>asked</c>, <c>connected</c>, <c>refused</c>), whose agent it is and its client, when, and for a connection the team space and the
+/// (<c>asked</c>, <c>connected</c>, <c>refused</c>, <c>disconnected</c>), whose agent it is and its client, who did it and when, and for a connection the team space and the
 /// permission its person ticked.
 /// </summary>
 internal static class AgentLines
@@ -17,12 +17,13 @@ internal static class AgentLines
     private const string Asked = "asked";
     private const string Connected = "connected";
     private const string Refused = "refused";
+    private const string Disconnected = "disconnected";
 
     internal static string LineOf(RoleDecisionId id, AgentEntry entry)
     {
-        var (((issuer, subject), client), (answer, at)) = entry;
+        var (((issuer, subject), client), (answer, (by, at))) = entry;
         return JsonSerializer.Serialize(
-            new AgentLine(id.Text, TextOf(answer.Step), issuer, subject, client.Id, StoreFiles.InstantText(at), answer.Scope?.Space.Value,
+            new AgentLine(id.Text, TextOf(answer.Step), issuer, subject, client.Id, by, StoreFiles.InstantText(at), answer.Scope?.Space.Value,
                 answer.Scope is { } scope ? PersonalTokenPermissions.TextOf(scope.Permission) : null), AgentLineJson.Default.AgentLine);
     }
 
@@ -41,14 +42,15 @@ internal static class AgentLines
     }
 
     private static AgentEntry EntryOf(AgentLine line) =>
-        line is { Issuer: { } issuer, Subject: { } subject, Client: { } named, At: { } at } && AgentClient.Named(named) is { } client
-            ? new AgentEntry(new PersonAgent(new PersonId(issuer, subject), client), new AgentMoment(AnswerOf(line), StoreFiles.Instant(at)))
+        line is { Issuer: { } issuer, Subject: { } subject, Client: { } named, By: { } by, At: { } at } && AgentClient.Named(named) is { } client
+            ? new AgentEntry(new PersonAgent(new PersonId(issuer, subject), client), new AgentMoment(AnswerOf(line), new RoleTrace(by, StoreFiles.Instant(at))))
             : throw Unreadable(null);
 
     private static AgentAnswer AnswerOf(AgentLine line) => line.Step switch
     {
         Asked => AgentAnswer.Asking,
         Refused => AgentAnswer.Refusal,
+        Disconnected => AgentAnswer.Disconnection,
         Connected when TeamSpaceId.IsTeamSpace(line.Space) && PersonalTokenPermissions.Read(line.Permission) is { } permission =>
             AgentAnswer.Connection(new TokenScope(new TeamSpaceId(line.Space!), permission)),
         _ => throw Unreadable(null),
@@ -58,6 +60,7 @@ internal static class AgentLines
     {
         AgentStep.Asking => Asked,
         AgentStep.Connection => Connected,
+        AgentStep.Disconnection => Disconnected,
         _ => Refused,
     };
 
@@ -66,7 +69,7 @@ internal static class AgentLines
 
 /// <summary>One step of an agent as a line. Additions only.</summary>
 internal sealed record AgentLine(
-    string? Id, string? Step, string? Issuer, string? Subject, string? Client, string? At,
+    string? Id, string? Step, string? Issuer, string? Subject, string? Client, string? By, string? At,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Space = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Permission = null);
 

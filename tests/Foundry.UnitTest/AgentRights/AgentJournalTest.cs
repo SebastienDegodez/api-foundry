@@ -48,7 +48,7 @@ public sealed class AgentJournalTest : IDisposable
     {
         var agent = AgentOf("claude-code");
         await JournalOf(mode).RecordAsync(NewId(), held => held.Present(agent, At), Stop);
-        await JournalOf(mode).RecordAsync(NewId(), held => held.Answer(agent, AgentAnswer.Connection(Payments), At), Stop);
+        await JournalOf(mode).RecordAsync(NewId(), held => held.Answer(agent, AgentAnswer.Connection(Payments), new RoleTrace("Karim", At)), Stop);
 
         Assert.Equal(Payments, (await JournalOf(mode).ReadAsync(Stop)).ScopeOf(agent));
     }
@@ -56,14 +56,15 @@ public sealed class AgentJournalTest : IDisposable
     [Theory]
     [InlineData("{ torn")]
     [InlineData("null")]
-    [InlineData("""{"step":"asked","subject":"karim","client":"claude-code","at":"2027-01-12T09:00:00Z"}""")]
-    [InlineData("""{"step":"asked","issuer":"https://sso.acme.example","client":"claude-code","at":"2027-01-12T09:00:00Z"}""")]
-    [InlineData("""{"step":"asked","issuer":"https://sso.acme.example","subject":"karim","at":"2027-01-12T09:00:00Z"}""")]
-    [InlineData("""{"step":"asked","issuer":"https://sso.acme.example","subject":"karim","client":"claude-code"}""")]
-    [InlineData("""{"step":"asked","issuer":"https://sso.acme.example","subject":"karim","client":"claude-code","at":"yesterday"}""")]
-    [InlineData("""{"step":"withdrawn","issuer":"https://sso.acme.example","subject":"karim","client":"claude-code","at":"2027-01-12T09:00:00Z"}""")]
-    [InlineData("""{"step":"connected","issuer":"https://sso.acme.example","subject":"karim","client":"claude-code","at":"2027-01-12T09:00:00Z","permission":"reading"}""")]
-    [InlineData("""{"step":"connected","issuer":"https://sso.acme.example","subject":"karim","client":"claude-code","at":"2027-01-12T09:00:00Z","space":"payments-team","permission":"all"}""")]
+    [InlineData("""{"step":"asked","subject":"karim","client":"claude-code","by":"karim","at":"2027-01-12T09:00:00Z"}""")]
+    [InlineData("""{"step":"asked","issuer":"https://sso.acme.example","client":"claude-code","by":"karim","at":"2027-01-12T09:00:00Z"}""")]
+    [InlineData("""{"step":"asked","issuer":"https://sso.acme.example","subject":"karim","by":"karim","at":"2027-01-12T09:00:00Z"}""")]
+    [InlineData("""{"step":"asked","issuer":"https://sso.acme.example","subject":"karim","client":"claude-code","by":"karim"}""")]
+    [InlineData("""{"step":"asked","issuer":"https://sso.acme.example","subject":"karim","client":"claude-code","at":"2027-01-12T09:00:00Z"}""")]
+    [InlineData("""{"step":"asked","issuer":"https://sso.acme.example","subject":"karim","client":"claude-code","by":"karim","at":"yesterday"}""")]
+    [InlineData("""{"step":"withdrawn","issuer":"https://sso.acme.example","subject":"karim","client":"claude-code","by":"karim","at":"2027-01-12T09:00:00Z"}""")]
+    [InlineData("""{"step":"connected","issuer":"https://sso.acme.example","subject":"karim","client":"claude-code","by":"karim","at":"2027-01-12T09:00:00Z","permission":"reading"}""")]
+    [InlineData("""{"step":"connected","issuer":"https://sso.acme.example","subject":"karim","client":"claude-code","by":"karim","at":"2027-01-12T09:00:00Z","space":"payments-team","permission":"all"}""")]
     public async Task A_line_nobody_can_read_refuses_every_agent_and_the_operator_is_told_once(string damage)
     {
         var journal = JournalOf("file");
@@ -79,6 +80,32 @@ public sealed class AgentJournalTest : IDisposable
         Assert.StartsWith("Agents are refused, and none is connected", Assert.Single(told), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("file")]
+    [InlineData("sqlite")]
+    public async Task A_last_activity_is_kept_once_an_hour_and_told_unknown_when_nobody_can_read_it(string mode)
+    {
+        PersonAgent damaged = AgentOf("claude-code"), sound = AgentOf("recette");
+        AgentUses first = UsesOf(mode), second = UsesOf(mode);
+        await first.KeepAsync(new AgentUse(damaged, At), Stop);
+        await second.KeepAsync(new AgentUse(damaged, At.AddMinutes(59)), Stop);
+        Assert.Equal(At, (await second.LastOfAsync([damaged, sound], Stop)).Single().Value);
+
+        if (mode == "file")
+        {
+            await File.WriteAllTextAsync(Assert.Single(Directory.GetFiles(Path.Combine(folder, ".access", "agent-uses"))), "2027-01", Stop);
+        }
+        else
+        {
+            SqliteSchema.Execute(database!, "UPDATE agent_uses SET used_at = 'yesterday'");
+        }
+
+        await second.KeepAsync(new AgentUse(sound, At), Stop);
+        var last = await first.LastOfAsync([damaged, sound], Stop);
+        Assert.Equal((null, At), (last[damaged], last[sound]));
+        Assert.StartsWith("The last use of an agent is shown as unknown", Assert.Single(told), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_database_that_does_not_answer_refuses_every_agent()
     {
@@ -89,11 +116,28 @@ public sealed class AgentJournalTest : IDisposable
         Assert.Single(told);
     }
 
+    // Between the reading that checks what the person may give and the writing, the agent may have been connected again elsewhere.
+    [Fact]
+    public void A_right_checked_for_one_space_is_not_given_in_another()
+    {
+        var agent = AgentOf("claude-code");
+        RoleTrace trace = new("Karim", At);
+        TokenScope loyalty = new(new TeamSpaceId("loyalty"), TokenAbility.Reading);
+        var held = AgentConnections.Of([new AgentEntry(agent, new AgentMoment(AgentAnswer.Connection(loyalty), trace))]);
+
+        Assert.Throws<AgentNotFoundException>(() => held.Change(agent, Payments, trace));
+        Assert.Equal(loyalty with { Permission = TokenAbility.Generation }, held.Change(agent, loyalty with { Permission = TokenAbility.Generation }, trace)!.Moment.Answer.Scope);
+    }
+
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
 
     private static RoleDecisionId NewId() => new(Guid.NewGuid());
 
     private static PersonAgent AgentOf(string client) => new(Karim, AgentClient.Named(client)!);
+
+    private AgentUses UsesOf(string mode) => new(new RememberedTokenUses(mode == "file"
+        ? new FileTokenUses(folder, "agent-uses")
+        : new DatabaseAgentUses(new SqliteStateDatabase(database ??= SqliteSchema.AppliedIn(folder))), told.Add, "an agent"));
 
     private AgentJournal JournalOf(string mode) => new(mode == "file"
         ? new FileAgentLines(folder)

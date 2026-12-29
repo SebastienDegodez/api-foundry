@@ -11,12 +11,12 @@ namespace Foundry.Infrastructure.Access;
 /// that of another one, never the one it was refused: until an hour has passed it asks nothing more of it. A use that cannot be read, or
 /// a storage that does not answer, closes no list: these uses are told as unknown, and the operator reads it once.
 /// </summary>
-internal sealed class RememberedTokenUses(ITokenUseStore store, Action<string>? tell = null) : ITokenUsesGateway
+internal sealed class RememberedTokenUses(ITokenUseStore store, Action<string>? tell = null, string whose = "a personal token") : ITokenUsesGateway
 {
     private const string Storage = "the storage of the last uses";
 
     private readonly ConcurrentDictionary<TokenFingerprint, DateTimeOffset> kept = new();
-    private readonly UnreadSources unread = new(tell ?? StoreFiles.Warn, "The last use of a personal token is shown as unknown");
+    private readonly UnreadSources unread = new(tell ?? StoreFiles.Warn, $"The last use of {whose} is shown as unknown");
 
     public async Task KeepAsync(TokenUse use, CancellationToken cancellationToken)
     {

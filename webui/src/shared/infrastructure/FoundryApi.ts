@@ -62,6 +62,7 @@ import type {
   CreatedPersonalToken,
   ConnectedAgent,
   WaitingAgents,
+  AgentsInService,
   JoinableSpaces,
   JoinRequests,
   IdentityProvider,
@@ -407,6 +408,11 @@ export interface FoundryApi {
   connectAgent(agent: ConnectedAgent): Promise<void>;
   refuseAgent(client: string): Promise<void>;
   agentSignIn(asked: string): Promise<string>;
+  // The agents connected (A6.10), of the person then of the instance; whether one may propose, and one disconnected.
+  myAgents(): Promise<AgentsInService>;
+  instanceAgents(): Promise<AgentsInService>;
+  letAgentPropose(id: string, mayPropose: boolean): Promise<void>;
+  disconnectAgent(id: string): Promise<void>;
   // The team spaces the person may ask to join, a request made and one taken back (A2.10), each answered with them as they now are.
   joinableSpaces(): Promise<JoinableSpaces>;
   askToJoin(space: string): Promise<JoinableSpaces>;

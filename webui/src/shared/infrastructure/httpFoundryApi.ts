@@ -74,6 +74,7 @@ import {
   type CreatedPersonalToken,
   type AgentConnection,
   type WaitingAgents,
+  type AgentsInService,
   type JoinableSpaces,
   type JoinRequests,
   type IdentityProvider,
@@ -407,6 +408,12 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     myTeamSpaces: () => ask<MyTeamSpaces>('/api/my-team-spaces'),
     personalTokens: () => askEveryPage<'tokens', PersonalTokens>('/api/my-tokens', 'tokens'),
     createPersonalToken: token => ask<CreatedPersonalToken>('/api/my-tokens', { json: token }),
+    myAgents: () => askEveryPage<'agents', AgentsInService>('/api/my-agents', 'agents'),
+    instanceAgents: () => askEveryPage<'agents', AgentsInService>('/api/admin/agents', 'agents'),
+    letAgentPropose: (id, mayPropose) => ask<void>(`/api/agents/${encodeURIComponent(id)}`, { json: { mayPropose }, method: 'PATCH' }),
+    disconnectAgent: async id => {
+      await ask(`/api/agents/${encodeURIComponent(id)}`, 'delete');
+    },
     waitingAgents: () => ask<WaitingAgents>('/api/my-agents/waiting'),
     connectAgent: agent => ask<void>('/api/my-agents/connections', { json: agent }),
     refuseAgent: client => ask<void>('/api/my-agents/refusals', { json: { client } }),

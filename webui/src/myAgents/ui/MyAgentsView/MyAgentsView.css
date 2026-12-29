@@ -1,0 +1,42 @@
+@scope (#my-agents) {
+  h2 {
+    margin: 0 0 0.3em;
+    font-size: 1.3em;
+  }
+  h3 {
+    margin: 0 0 0.75em;
+    font-size: 1em;
+  }
+  .lead {
+    margin: 0 0 1.25em;
+    max-width: 46em;
+    color: var(--muted);
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1em 1.25em;
+    margin: 0 0 1em;
+    min-width: 0;
+  }
+  .waiting {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em 1em;
+  }
+  output {
+    display: block;
+    font-size: 0.9em;
+  }
+  output:not(:empty) {
+    margin: 0 0 0.75em;
+  }
+  .hint {
+    margin: 0;
+    max-width: 60em;
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+}

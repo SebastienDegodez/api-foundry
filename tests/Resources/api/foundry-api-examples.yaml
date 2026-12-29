@@ -1885,6 +1885,81 @@ operations:
           Accept: application/json
       response:
         status: 204
+  GET /api/my-agents:
+    none:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: payments-team
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          agents: []
+          page:
+            number: 1
+            size: 30
+            total: 0
+  GET /api/admin/agents:
+    administrator:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          agents: []
+          page:
+            number: 1
+            size: 30
+            total: 0
+  PATCH /api/agents/{id}:
+    unknown:
+      request:
+        parameters:
+          id: unknown
+        headers:
+          Accept: application/json
+          Test-Groups: payments-team
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+          Content-Type: application/json
+        body:
+          mayPropose: false
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "no agent you may change is connected under this identifier"
+          reason: AgentNotFound
+          parameters: []
+  DELETE /api/agents/{id}:
+    unknown:
+      request:
+        parameters:
+          id: unknown
+        headers:
+          Accept: application/json
+          Test-Groups: payments-team
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "no agent you may change is connected under this identifier"
+          reason: AgentNotFound
+          parameters: []
   GET /api/my-agents/waiting:
     none:
       request:

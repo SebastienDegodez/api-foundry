@@ -11,4 +11,7 @@ public enum AgentStep
 
     /// <summary>Its person refused it.</summary>
     Refusal,
+
+    /// <summary>Its person, or an administrator of the instance, disconnected it.</summary>
+    Disconnection,
 }

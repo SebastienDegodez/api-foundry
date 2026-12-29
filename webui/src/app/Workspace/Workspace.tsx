@@ -18,6 +18,7 @@ import { SearchScreen } from '../../search/ui/SearchScreen';
 import { SettingsScreen } from '../../settings/ui/SettingsScreen';
 import { TutorialLauncherScreen } from '../../tutorial/ui/TutorialLauncherScreen/TutorialLauncherScreen';
 import { TutorialScreen } from '../../tutorial/ui/TutorialScreen/TutorialScreen';
+import { MyAgentsScreen } from '../../myAgents/ui/MyAgentsScreen/MyAgentsScreen';
 import { TokensScreen } from '../../tokens/ui/TokensScreen/TokensScreen';
 import { SourcesScreen } from '../../sources/ui/SourcesScreen';
 import { WorkflowsScreen } from '../../workflows/ui/WorkflowsScreen';
@@ -50,7 +51,7 @@ import type { WorkingSpace } from '../useWorkingSpace/useWorkingSpace';
 import { WithoutMicrocksBanner } from '../WithoutMicrocksBanner/WithoutMicrocksBanner';
 
 // The screens about the instance or the person, not about the team space they work in: a reader of it is told nothing there.
-const BEYOND_THE_SPACE = new Set(['admin', 'rights', 'tokens', 'join']);
+const BEYOND_THE_SPACE = new Set(['admin', 'rights', 'my-agents', 'tokens', 'join']);
 // Every other screen, but the pages of the portal and the Overview, which leads to « Rejoindre un espace », waits for a team space.
 const NEEDS_A_SPACE = Object.fromEntries(SCREENS.filter(screen => screen !== HOME && !BEYOND_THE_SPACE.has(screen) && !portalPage(screen)).map(screen => [screen, true]));
 
@@ -414,6 +415,10 @@ export const Workspace = ({ api, host, language, session, administration, space 
         ) : null}
         {screen === 'agents' ? <AgentsScreen api={api} labels={speech.labels} onRefusal={setRefusal} onCli={() => openPortalPage('cli')} /> : null}
         {screen === 'cli' ? <CliScreen api={api} labels={speech.labels} onRefusal={setRefusal} onAgents={() => openPortalPage('agents')} onTokens={() => setScreen('tokens')} /> : null}
+        {screen === 'my-agents' ? (
+          <MyAgentsScreen api={api} labels={speech.labels} spaces={space.spaces.map(id => ({ id, text: written(id) }))} onRefusal={setRefusal}
+            onConnect={() => window.location.assign('/?from=my-agents#connect-agent')} />
+        ) : null}
         {screen === 'tokens' ? (
           <TokensScreen api={api} labels={speech.labels} spaces={space.spaces.map(id => ({ id, text: written(id) }))} teamSpace={space.chosen} onRefusal={setRefusal} />
         ) : null}

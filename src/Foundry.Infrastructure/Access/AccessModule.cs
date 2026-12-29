@@ -122,11 +122,28 @@ public static class AccessModule
         services.TryAddSingleton<IAgentLines>(_ => new FileAgentLines(StoresModule.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IAgentConnectionJournalGateway>(provider => new AgentJournal(provider.GetRequiredService<IAgentLines>()));
         services.TryAddSingleton<IKeptAgentConnectionsGateway>(provider => provider.GetRequiredService<IAgentConnectionJournalGateway>());
+        services.TryAddSingleton<IAgentUsesGateway>(AgentUsesOf(services, configuration));
         services.TryAddSingleton<PresentAgentUseCase>();
         services.TryAddSingleton<IdentifyAgentUseCase>();
         services.TryAddSingleton<ListWaitingAgentsUseCase>();
         services.TryAddSingleton<ConnectAgentUseCase>();
         services.TryAddSingleton<RefuseAgentUseCase>();
+        services.TryAddSingleton<ListMyAgentsUseCase>();
+        services.TryAddSingleton<ListInstanceAgentsUseCase>();
+        services.TryAddSingleton<ChangeAgentRightsUseCase>();
+        services.TryAddSingleton<DisconnectAgentUseCase>();
+        services.TryAddSingleton<RecordAgentUseUseCase>();
+    }
+
+    private static Func<IServiceProvider, AgentUses> AgentUsesOf(IServiceCollection services, IConfiguration configuration)
+    {
+        const string Whose = "an agent";
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            return provider => new AgentUses(new RememberedTokenUses(new DatabaseAgentUses(provider.GetRequiredService<IStateDatabase>()), whose: Whose));
+        }
+
+        return _ => new AgentUses(new RememberedTokenUses(new FileTokenUses(StoresModule.DecisionsDirectoryOf(configuration), "agent-uses"), whose: Whose));
     }
 
     private static Func<IServiceProvider, ReadablePersonalTokens> TokensOf(IServiceCollection services, IConfiguration configuration)

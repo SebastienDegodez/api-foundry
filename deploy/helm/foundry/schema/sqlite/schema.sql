@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 43
+  version INTEGER NOT NULL DEFAULT 44
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -484,13 +484,20 @@ CREATE TABLE personal_token_policy_decisions (
   line TEXT NOT NULL
 );
 
--- The agents of the people (A6.5): one row per step, asked, connected or refused, in the order they were recorded, the JSON line the file mode
--- appends (the identifier of the step, the issuer and the subject of the person, the client of the agent, when, and for a connection the
+-- The agents of the people (A6.5): one row per step, asked, connected, refused or disconnected, in the order they were recorded, the JSON line the file mode
+-- appends (the identifier of the step, the issuer and the subject of the person, the client of the agent, who did it, when, and for a connection the
 -- team space and the permission ticked), never rewritten. The last one of an agent holds. All are read at each call an agent makes: one
 -- damaged row refuses every agent.
 CREATE TABLE agent_steps (
   position INTEGER NOT NULL PRIMARY KEY,
   line TEXT NOT NULL
+);
+
+-- The last activity of each agent (A6.10): one row per agent, the SHA-256 of its reference, which names neither its person nor its
+-- client, and the instant in milliseconds since 1970, written at most once an hour. Losing a row changes no right.
+CREATE TABLE agent_uses (
+  fingerprint TEXT NOT NULL PRIMARY KEY,
+  used_at INTEGER
 );
 
 -- The last score of the contract of each API, for the agents and for the humans: one row per API, the JSON document the file mode writes

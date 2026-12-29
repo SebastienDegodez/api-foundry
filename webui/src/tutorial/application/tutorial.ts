@@ -36,7 +36,7 @@ const tab = (key: string, name: string): Zone => ({ key, target: `api-tab-${name
 const ZONES: Record<string, Zone[]> = {
   admin: [ABOUT, { key: 'spaces', target: 'team-spaces-title' }, { key: 'identity', target: 'identity-provider-title' }, { key: 'claims', target: 'api-claims-title' }, { key: 'apis', target: 'api-assignments-title' }, { key: 'deletions', target: 'api-deletions-title' },
     { key: 'forges', target: 'trusted-forges-title' }, { key: 'pipelines', target: 'instance-pipelines-title' },
-    { key: 'tokens', target: 'instance-tokens-title' }],
+    { key: 'tokens', target: 'instance-tokens-title' }, { key: 'agents', target: 'instance-agents-title' }],
   overview: [ABOUT, { key: 'proposedContracts', target: 'proposed-contracts-title' },
     { key: 'coverage', target: 'coverage-title' }, { key: 'operationsCoverage', target: 'operations-coverage-title' },
     { key: 'contractTraffic', target: 'contract-traffic-title' }, { key: 'deliveries', target: 'deliveries-title' },
@@ -109,6 +109,7 @@ const ZONES: Record<string, Zone[]> = {
     { key: 'memory', target: 'memory-heading' }, { key: 'skills', target: 'skills-heading' },
     { key: 'ai', target: 'ai-heading' }, { key: 'threshold', target: 'threshold-heading' },
     { key: 'change', target: 'change-heading' }],
+  'my-agents': [ABOUT, { key: 'list', target: 'my-agents-list-title' }],
   tokens: [ABOUT, { key: 'create', target: 'tokens-create-title' }, { key: 'list', target: 'tokens-list-title' }],
   join: [ABOUT, { key: 'spaces', target: 'join-spaces-title' }],
   rights: [ABOUT, { key: 'requests', target: 'join-requests-title' }, { key: 'tokens', target: 'space-tokens-title' }],
@@ -140,7 +141,7 @@ const JOURNEYS: Record<string, string[]> = {
 
 const NEEDS_PROPOSAL = ['review', 'preview'];
 // The pages of the portal are pages of standalone Foundry only.
-const STANDALONE_ONLY = new Set(['catalogue', 'changes', 'quality', 'agents', 'cli', 'api', 'tokens']);
+const STANDALONE_ONLY = new Set(['catalogue', 'changes', 'quality', 'agents', 'cli', 'api', 'my-agents', 'tokens']);
 // A page shown inside another screen: the page of an API opens from the catalogue.
 const HOLDERS: Record<string, string> = { api: 'catalogue' };
 // Where the person opens such a page on the screen that holds it: the cards of the APIs of the catalogue.

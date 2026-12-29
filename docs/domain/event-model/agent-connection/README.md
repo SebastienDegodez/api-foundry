@@ -5,7 +5,7 @@ it may do there: read, or read and propose. The agent does this and nothing else
 administers no token and does not change its own rights.
 
 Context: [Access](../access.md). The front of API Foundry MCP tells Foundry which agent calls ([ADR-001](../../../adr/adr-001-api-foundry-mcp-on-reshapr.md)); the
-security (`IUserAuthorization`) applies what was ticked for every context. PRD: A6.5, A6.8, A6.9.
+security (`IUserAuthorization`) applies what was ticked for every context. PRD: A6.5, A6.8, A6.9, A6.10.
 
 ```mermaid
 sequenceDiagram
@@ -33,9 +33,14 @@ timeline
     PresentAgent : an agent calls API Foundry MCP
     ConnectAgent : its person ticks what it may do
     RefuseAgent : its person refuses it
+    ChangeAgentRights : its person lets it propose, or no longer
+    DisconnectAgent : its person, or an administrator of the instance, takes everything back
+    RecordAgentUse : a call was served
   section Query
     ListWaitingAgents : the person opens the page
     IdentifyAgent : a call names its agent
+    ListMyAgents : the person opens « Mes agents »
+    ListInstanceAgents : an administrator opens the Administration
   section Read Model
     AgentConnections : the agents that wait, and what each connected one may do
 ```
@@ -65,7 +70,7 @@ Trigger: `POST /api/my-agents/connections`, body `{ "client": "claude-code", "sp
 | --- | --- | --- | --- |
 | Trigger | Command | `ConnectAgent`, `RefuseAgent` (new) | `Id`, `Client: AgentClient`; for a connection `Space: TeamSpaceId`, `MayPropose: bool` |
 | Reads | Port | `IPersonSignedIn`, `IUserAuthorization` | the person signed in to the web page, their role in the space, whether they change something there |
-| State change | Aggregate | `AgentConnections.Answer` | one entry `connected` with its `TokenScope` (space, reading or generation), or `refused` |
+| State change | Aggregate | `AgentConnections.Answer` | one entry `connected` with its `TokenScope` (space, reading or generation), or `refused`, with the name of the person and when |
 | Refusal | Exception | `WebSignInRequired` (403) | an agent, a token or a program: nobody connects an agent but a person |
 | Refusal | Exception | `AgentNotWaiting` (404, new) | no agent of this name waits for this person |
 | Refusal | Exception | `NotATeamSpaceMember`, `ReaderMayNotChange` (403) | the person gives more than they have |
@@ -96,7 +101,41 @@ Rules:
 - **Read again at every call**, on every replica: a right the person loses stops the agent at its next call.
 - **The catalogue is that of the person**: an agent finds the APIs its person reads, whatever the space; the context of a team and what it proposes are those of the one space.
 
-Not yet: a connection is changed and taken back from « Mes agents », and a proposal names its person, not the agent.
+Not yet: a proposal names its person, not the agent.
+
+## Show the agents connected
+
+Trigger: `GET /api/my-agents` for the page « Mes agents »; `GET /api/admin/agents` for the zone « Agents connectés » of the Administration.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ListMyAgents`, `ListInstanceAgents` (new) | the person signed in to the web page; an administrator of the instance for the second |
+| Outcome | View model | `ConnectedAgentsViewModel` (new) | for each: its reference, its client, its person, its space, whether it proposes, since when, and its last activity |
+| Refusal | Exception | `WebSignInRequired`, `NotAnAdministrator` (403) | an agent reads neither list |
+
+Rules:
+
+- **The last activity is the last call served**, kept at most once an hour by `RecordAgentUse`, apart from the call: a refused call does not count, and one lost changes no right.
+- **The person is told by the name they had** when they last gave the agent its rights.
+
+## Change or disconnect an agent
+
+Trigger: `PATCH /api/agents/{id}`, body `{ "mayPropose": false }`, or `DELETE` of the same path; both answer 204.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ChangeAgentRights`, `DisconnectAgent` (new) | `Id`, `Agent: AgentReference`; for a change `MayPropose: bool` |
+| State change | Aggregate | `AgentConnections.Change`, `AgentConnections.Disconnect` | one entry `connected` with the new `TokenScope`, or `disconnected`, with the name of who decided and when; none when the agent has the right already |
+| Refusal | Exception | `AgentNotFound` (404, new) | not connected, or of somebody else |
+| Refusal | Exception | `WebSignInRequired` (403) | an agent changes neither its rights nor those of another |
+| Refusal | Exception | `NotATeamSpaceMember`, `ReaderMayNotChange` (403) | to give asks what connecting asks; to take back asks nothing |
+
+Rules:
+
+- **It counts from the next call on**, on every replica: `IdentifyAgent` reads the journal at each one. A call already accepted goes to its end.
+- **An administrator of the instance disconnects any agent, and changes the rights of none**: only a person gives theirs.
+- **A disconnected agent may ask again.** Its person finds it on « Mes agents » and answers on « Connecter un agent ». API Foundry MCP may keep the token of the person: it opens nothing for an
+  agent that is not connected.
 
 ## Traceability
 
@@ -105,3 +144,5 @@ Not yet: a connection is changed and taken back from « Mes agents », and a pro
 | Present an agent | #1110 |
 | Connect or refuse an agent | #1110 AC-01 to AC-04 |
 | Serve the call of an agent | #1110 AC-01, AC-02, AC-03 |
+| Show the agents connected | #1111 AC-01 |
+| Change or disconnect an agent | #1111 AC-02, AC-03, AC-04 |

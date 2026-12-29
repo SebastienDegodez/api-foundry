@@ -3462,6 +3462,352 @@ paths:
           description: "Error answered by the host"
       tags:
         - "access"
+  /api/my-agents:
+    get:
+      operationId: "MyAgentResource_list"
+      summary: "List the agents the caller connected"
+      description: "The agents the person signed in to the web page connected, whatever became of their roles, the last to be given its rights first: what each may do, and its last activity, told within an hour. Never those of somebody else. Never kept by a cache (Cache-Control: no-store)."
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ConnectedAgents"
+                  - $ref: "#/components/schemas/Paged"
+              example:
+                agents:
+                  - id: "2f1c9d0e5b7a4c3d8e6f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f.Y2xhdWRlLWNvZGU"
+                    client: "claude-code"
+                    person: "karim"
+                    rights:
+                      space: "payments-team"
+                      mayPropose: true
+                      givenAt: "2027-01-12T09:00:00Z"
+                    lastUsedAt: "2027-01-14T10:15:00Z"
+                    lastUseUnknown: false
+                  - id: "2f1c9d0e5b7a4c3d8e6f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f.YXNzaXN0YW50"
+                    client: "assistant"
+                    person: "karim"
+                    rights:
+                      space: "checkout"
+                      mayPropose: false
+                      givenAt: "2027-01-10T14:00:00Z"
+                    lastUsedAt: null
+                    lastUseUnknown: false
+                page:
+                  number: 1
+                  size: 30
+                  total: 2
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          description: "NotAnInternalUser, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Forbidden", status: 403, detail: "this is done by a person signed in to the web page of Foundry: not with a token, nor by an agent. Sign in to Foundry again if you are on its page", reason: "WebSignInRequired", parameters: []}
+        "503":
+          description: "AgentConnectionsUnreadable"
+          headers:
+            "Retry-After":
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AgentConnectionsUnreadable"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Service Unavailable", status: 503, detail: "Foundry cannot read what the agents may do: they are refused, and none is connected. Try again; if it lasts, an operator must restore their storage", reason: "AgentConnectionsUnreadable", parameters: []}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/admin/agents:
+    get:
+      operationId: "MyAgentResource_listAll"
+      summary: "List every agent connected to the instance"
+      description: "Every agent connected to the instance and whose it is, the last to be given its rights first, for an administrator of the instance signed in to the web page. Never kept by a cache (Cache-Control: no-store)."
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ConnectedAgents"
+                  - $ref: "#/components/schemas/Paged"
+              example:
+                agents:
+                  - id: "2f1c9d0e5b7a4c3d8e6f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f.Y2xhdWRlLWNvZGU"
+                    client: "claude-code"
+                    person: "karim"
+                    rights:
+                      space: "payments-team"
+                      mayPropose: true
+                      givenAt: "2027-01-12T09:00:00Z"
+                    lastUsedAt: "2027-01-14T10:15:00Z"
+                    lastUseUnknown: false
+                page:
+                  number: 1
+                  size: 30
+                  total: 1
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          description: "NotAnAdministrator, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
+        "503":
+          description: "AgentConnectionsUnreadable"
+          headers:
+            "Retry-After":
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AgentConnectionsUnreadable"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Service Unavailable", status: 503, detail: "Foundry cannot read what the agents may do: they are refused, and none is connected. Try again; if it lasts, an operator must restore their storage", reason: "AgentConnectionsUnreadable", parameters: []}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/agents/{id}:
+    parameters:
+      - name: "id"
+        description: "The identifier of the agent, as the lists of the agents give it"
+        in: "path"
+        required: true
+        example: "2f1c9d0e5b7a4c3d8e6f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f.Y2xhdWRlLWNvZGU"
+        schema:
+          type: "string"
+    patch:
+      operationId: "MyAgentResource_change"
+      summary: "Change what an agent may do"
+      description: "The person signed in to the web page lets an agent of theirs propose, or no longer; it keeps on reading in the team space it is connected for. To give this right asks for the right to change something there; to take it back asks nothing. It counts from the next call of the agent on, and is traced with the name of the caller and when. An administrator of the instance does not change the rights of the agent of somebody else: they disconnect it."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["mayPropose"]
+              properties:
+                mayPropose:
+                  type: "boolean"
+                  example: false
+                  description: "Whether it may also propose examples, which a person reviews"
+            example:
+              mayPropose: false
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "204":
+          description: "No Content"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for mayPropose", reason: "MalformedRequest", parameters: ["mayPropose"]}
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          description: "NotATeamSpaceMember, NotAnInternalUser, ReaderMayNotChange, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotATeamSpaceMember", "NotAnInternalUser", "ReaderMayNotChange", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
+        "404":
+          description: "AgentNotFound"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AgentNotFound"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Not Found", status: 404, detail: "no agent you may change is connected under this identifier", reason: "AgentNotFound", parameters: []}
+        "415":
+          $ref: "#/components/responses/OtherContentType"
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        "503":
+          description: "AgentConnectionsUnreadable"
+          headers:
+            "Retry-After":
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AgentConnectionsUnreadable"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Service Unavailable", status: 503, detail: "Foundry cannot read what the agents may do: they are refused, and none is connected. Try again; if it lasts, an operator must restore their storage", reason: "AgentConnectionsUnreadable", parameters: []}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+    delete:
+      operationId: "MyAgentResource_disconnect"
+      summary: "Disconnect an agent"
+      description: "Disconnects an agent, for its person, whatever became of their roles, or an administrator of the instance, signed in to the web page; traced with the name of the caller and when. Its next call is refused (401 AgentNotConnected), and it may ask its person again. 404 AgentNotFound for the agent of somebody else as for one that never was."
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "204":
+          description: "No Content"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          description: "NotAnInternalUser, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Forbidden", status: 403, detail: "this is done by a person signed in to the web page of Foundry: not with a token, nor by an agent. Sign in to Foundry again if you are on its page", reason: "WebSignInRequired", parameters: []}
+        "404":
+          description: "AgentNotFound"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AgentNotFound"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Not Found", status: 404, detail: "no agent you may change is connected under this identifier", reason: "AgentNotFound", parameters: []}
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        "503":
+          description: "AgentConnectionsUnreadable"
+          headers:
+            "Retry-After":
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AgentConnectionsUnreadable"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Service Unavailable", status: 503, detail: "Foundry cannot read what the agents may do: they are refused, and none is connected. Try again; if it lasts, an operator must restore their storage", reason: "AgentConnectionsUnreadable", parameters: []}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
   /api/my-agents/waiting:
     get:
       operationId: "MyAgentResource_waiting"
@@ -24520,6 +24866,55 @@ components:
         hasConnected:
           type: "boolean"
           description: "Whether an agent of the caller is already connected"
+    ConnectedAgents:
+      type: "object"
+      description: "The agents connected, the last to be given its rights first."
+      required: ["agents"]
+      properties:
+        agents:
+          type: "array"
+          description: "The agents connected"
+          items:
+            $ref: "#/components/schemas/ConnectedAgent"
+    ConnectedAgent:
+      type: "object"
+      description: "An agent a person connected, and what it may do."
+      required: ["id", "client", "person", "rights", "lastUsedAt", "lastUseUnknown"]
+      properties:
+        id:
+          type: "string"
+          description: "The identifier of the agent, by which it is changed or disconnected"
+        client:
+          type: "string"
+          description: "The client the token of the agent was issued to; - when the provider names none"
+          minLength: 1
+          maxLength: 200
+        person:
+          type: "string"
+          description: "The name its person had when they last gave it its rights"
+        rights:
+          type: "object"
+          description: "What the agent may do, within what its person may do"
+          required: ["space", "mayPropose", "givenAt"]
+          properties:
+            space:
+              type: "string"
+              description: "The identifier of the only team space it is for"
+              pattern: "^[a-z0-9][a-z0-9-]*$"
+            mayPropose:
+              type: "boolean"
+              description: "Whether it also proposes examples, beside reading"
+            givenAt:
+              type: "string"
+              format: "date-time"
+              description: "When its person last gave it these rights"
+        lastUsedAt:
+          type: ["string", "null"]
+          format: "date-time"
+          description: "The last call Foundry served it, at most an hour late; null when none was kept or when it is unknown"
+        lastUseUnknown:
+          type: "boolean"
+          description: "Whether a last call was kept that cannot be read"
     AgentSignIn:
       type: "object"
       description: "Where the browser goes next."

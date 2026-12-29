@@ -11,7 +11,7 @@ public sealed class ListWaitingAgentsUseCase(IKeptAgentConnectionsGateway kept, 
         var person = (signedIn.Read() ?? throw new WebSignInRequiredException()).Person.Id;
         var agents = await kept.ReadAsync(cancellationToken);
         return new WaitingAgentsViewModel(
-            agents.WaitingFor(person, clock.GetUtcNow()).Select(entry => new WaitingAgentViewModel(entry.Agent.Client.Id, entry.Moment.At)).ToValueList(),
+            agents.WaitingFor(person, clock.GetUtcNow()).Select(entry => new WaitingAgentViewModel(entry.Agent.Client.Id, entry.Moment.Trace.At)).ToValueList(),
             authorization.TeamSpaces().OrderBy(space => space.Value, StringComparer.Ordinal).Select(SpaceOf).ToValueList(),
             agents.AreConnectedFor(person));
     }

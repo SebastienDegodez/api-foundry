@@ -40,7 +40,7 @@ describe('pageTour', () => {
   });
 
   it('explains the team spaces and the assignments of the APIs of the Administration', () => {
-    expect(pageTour('admin')?.steps.map(step => step.target)).toEqual([null, 'team-spaces-title', 'identity-provider-title', 'api-claims-title', 'api-assignments-title', 'api-deletions-title', 'trusted-forges-title', 'instance-pipelines-title', 'instance-tokens-title']);
+    expect(pageTour('admin')?.steps.map(step => step.target)).toEqual([null, 'team-spaces-title', 'identity-provider-title', 'api-claims-title', 'api-assignments-title', 'api-deletions-title', 'trusted-forges-title', 'instance-pipelines-title', 'instance-tokens-title', 'instance-agents-title']);
   });
 
   it('explains how to join a space, and where its administrator answers', () => {

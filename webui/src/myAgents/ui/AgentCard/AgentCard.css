@@ -1,0 +1,49 @@
+@scope (.agent-card) {
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5em 1em;
+  }
+  h4 {
+    margin: 0 0 0.25em;
+    font-size: 1em;
+    overflow-wrap: anywhere;
+  }
+  header p {
+    margin: 0;
+    font-size: 0.9em;
+    color: var(--muted);
+  }
+  table {
+    width: 100%;
+    margin: 0.75em 0 0;
+    border-collapse: collapse;
+    font-size: 0.9em;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 0.6em 0.75em 0.6em 0;
+    border-bottom: 1px solid var(--line);
+  }
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+  thead th {
+    font-size: 0.8em;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--muted);
+  }
+  tbody th {
+    font-weight: 600;
+  }
+  .refusal {
+    margin: 0.75em 0 0;
+    font-size: 0.85em;
+    border-left: 3px solid var(--rejected);
+    padding-left: 0.6em;
+  }
+}

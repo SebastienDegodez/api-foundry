@@ -10,8 +10,8 @@ public sealed class RefuseAgentUseCase(IAgentConnectionJournalGateway journal, I
     {
         authorization.RequireInternalUser();
         var (id, client) = command;
-        var person = (signedIn.Read() ?? throw new WebSignInRequiredException()).Person.Id;
+        var (person, standing) = (signedIn.Read() ?? throw new WebSignInRequiredException()).Person;
         using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
-        await journal.RecordAsync(id, agents => agents.Answer(new PersonAgent(person, client), AgentAnswer.Refusal, clock.GetUtcNow()), budget.Token);
+        await journal.RecordAsync(id, agents => agents.Answer(new PersonAgent(person, client), AgentAnswer.Refusal, new RoleTrace(standing.Login, clock.GetUtcNow())), budget.Token);
     }
 }
