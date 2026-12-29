@@ -82,8 +82,8 @@ internal static class CatalogueEndpoints
             return CatalogueSearchView.Of(found, await scores.HandleAsync(new ReadContractScoresQuery([.. found.Results.Select(result => result.Api.Name).Distinct()]), cancellationToken));
         });
         // EP-001-S15: the proposed contract of an API without contract, as the last pass kept it (FR-107, NFR-02).
-        api.MapGet("/portal/apis/{name}/proposed-contract", async (string name, ReadProposedContractUseCase read, CancellationToken cancellationToken) =>
-            ProposedContractPageView.Of(await read.HandleAsync(new ReadProposedContractQuery(new ApiName(name)), cancellationToken)));
+        api.MapGet("/portal/apis/{name}/proposed-contract", async (string name, Paging paging, ReadProposedContractUseCase read, CancellationToken cancellationToken) =>
+            paging.Of(ProposedContractPageView.Of(await read.HandleAsync(new ReadProposedContractQuery(new ApiName(name)), cancellationToken)), answer => answer.Operations, (answer, rows) => answer with { Operations = rows }));
         // EP-004-S02: the contract in force of an API as the catalogue serves it to a typed client's generator, its only server
         // the mock of the API (FR-401, Q2): what foundry client generate hands to Kiota, no more than the page shows. EP-004-S04:
         // ?version= asks for the version a lock of Kiota fixes (FR-405, Q1).

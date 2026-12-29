@@ -1,4 +1,5 @@
 using Foundry.Api.Security;
+using Foundry.Api.Shared;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 
@@ -17,8 +18,8 @@ internal static class ProposedContractEndpoints
     public static RouteGroupBuilder MapProposedContracts(this RouteGroupBuilder api)
     {
         var contracts = api.MapGroup("/proposed-contracts");
-        contracts.MapGet("", async (HttpContext context, CallerTeamSpace caller, ListProposedContractsUseCase proposedContracts, CancellationToken cancellation) =>
-            ProposedContractListView.Of(await proposedContracts.HandleAsync(new ListProposedContractsQuery(caller.Of(context)), cancellation)));
+        contracts.MapGet("", async (Paging paging, HttpContext context, CallerTeamSpace caller, ListProposedContractsUseCase proposedContracts, CancellationToken cancellation) =>
+            paging.Of(ProposedContractListView.Of(await proposedContracts.HandleAsync(new ListProposedContractsQuery(caller.Of(context)), cancellation)), answer => answer.Contracts, (answer, rows) => answer with { Contracts = rows }));
         contracts.MapGet("/{id}", async (string id, HttpContext context, CallerTeamSpace caller, RetrieveProposedContractUseCase retrieve, CancellationToken cancellation) =>
             ProposedContractView.Of(await retrieve.HandleAsync(new RetrieveProposedContractQuery(caller.Of(context), id), cancellation)));
         contracts.MapPost("/{id}/accept", async (string id, HttpContext context, CallerTeamSpace caller, AcceptProposedContractUseCase accept,

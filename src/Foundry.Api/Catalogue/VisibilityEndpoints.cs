@@ -21,8 +21,8 @@ internal static class VisibilityEndpoints
     public static RouteGroupBuilder MapVisibility(this RouteGroupBuilder api)
     {
         var visibility = api.MapGroup("/portal/apis/{name}/visibility");
-        visibility.MapGet("", async (string name, ReadApiVisibilityUseCase read, CancellationToken cancellationToken) =>
-            await read.HandleAsync(new ReadApiVisibilityQuery(new ApiName(name)), cancellationToken));
+        visibility.MapGet("", async (string name, Paging paging, ReadApiVisibilityUseCase read, CancellationToken cancellationToken) =>
+            paging.Of(await read.HandleAsync(new ReadApiVisibilityQuery(new ApiName(name)), cancellationToken), answer => answer.Decisions, (answer, rows) => answer with { Decisions = rows }));
         visibility.MapPut("", async (string name, VisibilityBody? body, HttpContext context, ChooseApiVisibilityUseCase choose,
             ProjectPublicCatalogueUseCase publish, ReadApiVisibilityUseCase read, IHostApplicationLifetime lifetime) =>
         {

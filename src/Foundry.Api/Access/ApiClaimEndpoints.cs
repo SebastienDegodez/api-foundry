@@ -1,4 +1,5 @@
 using Foundry.Api.Security;
+using Foundry.Api.Shared;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -28,8 +29,8 @@ internal static class ApiClaimEndpoints
     {
         mine.MapGet("", async (string? api, HttpContext context, CallerTeamSpace spaces, RetrieveApiClaimUseCase retrieve, CancellationToken cancellationToken) =>
             await retrieve.HandleAsync(new RetrieveApiClaimQuery(spaces.Of(context), Named(api)), cancellationToken));
-        mine.MapGet("/closed", async (string? api, ListClosedApiClaimsUseCase list, CancellationToken cancellationToken) =>
-            await list.HandleAsync(new ListClosedApiClaimsQuery(Named(api)), cancellationToken));
+        mine.MapGet("/closed", async (string? api, Paging paging, ListClosedApiClaimsUseCase list, CancellationToken cancellationToken) =>
+            paging.Of(await list.HandleAsync(new ListClosedApiClaimsQuery(Named(api)), cancellationToken), answer => answer.Claims, (answer, rows) => answer with { Claims = rows }));
         mine.MapPost("", async (ApiClaimBody? body, HttpContext context, CallerTeamSpace spaces, ClaimApiUseCase claim, RetrieveApiClaimUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             var (space, api) = (spaces.Of(context), Named(body?.Api));
@@ -47,7 +48,8 @@ internal static class ApiClaimEndpoints
 
     private static void MapAnswers(RouteGroupBuilder answers)
     {
-        answers.MapGet("", async (ListApiClaimsUseCase list, CancellationToken cancellationToken) => await list.HandleAsync(new ListApiClaimsQuery(), cancellationToken));
+        answers.MapGet("", async (Paging paging, ListApiClaimsUseCase list, CancellationToken cancellationToken) =>
+            paging.Of(await list.HandleAsync(new ListApiClaimsQuery(), cancellationToken), answer => answer.Claims, (answer, rows) => answer with { Claims = rows }));
         answers.MapPost("/{id}/validation", async (string id, ConfirmedBody? body, HttpContext context, ValidateApiClaimUseCase validate, ListApiClaimsUseCase list, IHostApplicationLifetime lifetime) =>
         {
             await validate.HandleAsync(new ValidateApiClaimCommand(new ApiAssignmentDecisionId(Guid.NewGuid()), ClaimOf(id), new PartnersRead([.. (body?.Confirmed ?? []).OfType<string>()])),

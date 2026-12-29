@@ -17,7 +17,8 @@ internal static class OtherTeamClaimEndpoints
     public static RouteGroupBuilder MapOtherTeamClaims(this RouteGroupBuilder api)
     {
         var claims = api.MapGroup("/api-claims");
-        claims.MapGet("", async (ListOtherTeamClaimsUseCase list, CancellationToken cancellationToken) => await list.HandleAsync(new ListOtherTeamClaimsQuery(), cancellationToken));
+        claims.MapGet("", async (Paging paging, ListOtherTeamClaimsUseCase list, CancellationToken cancellationToken) =>
+            paging.Of(await list.HandleAsync(new ListOtherTeamClaimsQuery(), cancellationToken), answer => answer.Claims, (answer, rows) => answer with { Claims = rows }));
         claims.MapPost("/{id}/validation", async (string id, HttpContext context, ValidateOtherTeamClaimUseCase validate, ListOtherTeamClaimsUseCase list, IHostApplicationLifetime lifetime) =>
         {
             await validate.HandleAsync(new ValidateOtherTeamClaimCommand(new ApiAssignmentDecisionId(Guid.NewGuid()), ApiClaimEndpoints.ClaimOf(id)), lifetime.ApplicationStopping);
@@ -25,7 +26,8 @@ internal static class OtherTeamClaimEndpoints
         });
 
         var validation = api.MapAdministration().MapGroup("/api-claim-validation");
-        validation.MapGet("", async (HttpContext context, ReadOtherTeamValidationUseCase read) => await ReadAsync(context, read));
+        validation.MapGet("", async (Paging paging, HttpContext context, ReadOtherTeamValidationUseCase read) =>
+            paging.Of(await ReadAsync(context, read), answer => answer.Decisions, (answer, rows) => answer with { Decisions = rows }));
         validation.MapPatch("", async (OtherTeamValidationBody? body, HttpContext context, DecideOtherTeamValidationUseCase decide, ReadOtherTeamValidationUseCase read, IHostApplicationLifetime lifetime) =>
         {
             await decide.HandleAsync(new DecideOtherTeamValidationCommand(new OtherTeamValidationDecisionId(Guid.NewGuid()), body?.Active, SettingTag.ReadBy(context.Request)),

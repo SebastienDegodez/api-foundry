@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using Foundry.Api.Shared;
@@ -25,7 +26,61 @@ public sealed class PagedListsApiTest
         "/api/my-tokens",
         "/api/admin/personal-tokens",
         "/api/admin/team-spaces/payments-team/personal-tokens",
+        .. ListsByName.Select(list => list.Data.Item1),
+        "/api/audits/findings",
+        "/api/portal/apis/acme-payments/partner-masks",
+        "/api/portal/apis/acme-payments/sdk-repositories/csharp/contract",
+        "/api/admin/team-spaces/payments-team/api-rights/explained",
+        "/api/my-api-claims/closed",
+        "/api/traffic/exchanges",
+        "/api/microcks/apis",
     ];
+
+    /// <summary>The lists a host answers before anything was kept, each with the name of its list (#1070).</summary>
+    public static IReadOnlyList<TheoryDataRow<string, string>> ListsByName =>
+    [
+        new("/api/traffic/counts", "apis"),
+        new("/api/traffic/candidates", "apis"),
+        new("/api/decisions", "entries"),
+        new("/api/contracts/sources", "apis"),
+        new("/api/proposed-contracts", "contracts"),
+        new("/api/contract-changes", "changes"),
+        new("/api/portal/scores", "scores"),
+        new("/api/portal/apis/acme-payments/partner-mocks", "mocks"),
+        new("/api/portal/apis/acme-payments/recette", "decisions"),
+        new("/api/portal/apis/acme-payments/visibility", "decisions"),
+        new("/api/portal/apis/acme-payments/proposed-contract", "operations"),
+        new("/api/portal/apis/acme-payments/calendar/migrations", "remaining"),
+        new("/api/admin/join-requests", "requests"),
+        new("/api/admin/sdk-repositories", "repositories"),
+        new("/api/admin/api-claims", "claims"),
+        new("/api/admin/personal-token-policy", "decisions"),
+        new("/api/admin/api-claim-validation", "decisions"),
+        new("/api/api-claims", "claims"),
+        new("/api/my-join-requests", "spaces"),
+        new("/api/my-team-spaces", "spaces"),
+    ];
+
+    [Theory]
+    [MemberData(nameof(ListsByName))]
+    public async Task A_list_tells_the_page_it_gives(string address, string list)
+    {
+        using var host = new ManyChangesHost();
+        await host.SeedAsync(1, TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+
+        using var request = ContractApiTest.Request(HttpMethod.Get, address + "?size=1", "payments-team,foundry-admins");
+        request.Headers.Add(TestIdentity.IssuedAtHeader, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture));
+        request.Headers.Add(TestIdentity.EmailHeader, "nadia@acme.example");
+        request.Headers.Add(TestIdentity.IssuerHeader, "https://id.acme.example");
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        var answer = await ContractApiTest.Body(response);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, answer.GetRawText());
+        var (number, size, total) = PageOf(answer);
+        var rows = answer.GetProperty(list) is { ValueKind: JsonValueKind.Array } given ? given.GetArrayLength() : 0;
+        Assert.Equal((1, 1, Math.Min(total, 1)), (number, size, rows));
+    }
 
     [Theory]
     [MemberData(nameof(Lists))]

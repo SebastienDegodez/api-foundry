@@ -20,13 +20,13 @@ internal static class OverviewEndpoints
     {
         api.MapGet("/proposals/open", async (HttpContext context, CallerTeamSpace caller, SummarizeOpenProposalsUseCase summarize, CancellationToken cancellation) =>
             OpenProposalsSummary.Of(await summarize.HandleAsync(new SummarizeOpenProposalsQuery(caller.Of(context)), cancellation)));
-        api.MapGet("/decisions", async (string? proposal, HttpContext context, CallerTeamSpace caller, ListDecisionsUseCase decisions, ITeamAcceptanceRules rules,
+        api.MapGet("/decisions", async (string? proposal, Paging paging, HttpContext context, CallerTeamSpace caller, ListDecisionsUseCase decisions, ITeamAcceptanceRules rules,
             CancellationToken cancellation) =>
         {
             var teamSpace = caller.Of(context);
-            return DecisionHistoryView.Of(
+            return paging.Of(DecisionHistoryView.Of(
                 await decisions.HandleAsync(new ListDecisionsQuery(teamSpace, string.IsNullOrWhiteSpace(proposal) ? null : new ProposalId(proposal)), cancellation),
-                await rules.OfAsync(teamSpace, cancellation));
+                await rules.OfAsync(teamSpace, cancellation)), answer => answer.Entries, (answer, rows) => answer with { Entries = rows });
         });
         api.MapGet("/delivered-examples", async (Paging paging, HttpContext context, CallerTeamSpace caller, ListDeliveredExamplesUseCase deliveredExamples, CancellationToken cancellation) =>
             DeliveredExamplesView.Of(await deliveredExamples.HandleAsync(new ListDeliveredExamplesQuery(caller.Of(context)), cancellation), paging));

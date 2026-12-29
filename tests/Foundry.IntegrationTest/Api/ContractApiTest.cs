@@ -123,6 +123,9 @@ public sealed class ContractApiTest(FoundryHost host) : IClassFixture<FoundryHos
         return request;
     }
 
+    /// <summary>What an answer tells of the first page of a list of as many rows (#1070).</summary>
+    internal static string FirstPage(int total) => $$"""{"number":1,"size":30,"total":{{total}}}""";
+
     internal static async Task<JsonElement> Body(HttpResponseMessage response) =>
         await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
 

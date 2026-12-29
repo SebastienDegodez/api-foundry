@@ -21,11 +21,11 @@ internal sealed class PortalSdkContracts(FoundryInstance foundry, Func<string, M
     public async Task<SdkContractViewModel> DescribedAsync(SdkTarget target, ContractReference? reference, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(target);
-        var described = await AskedAsync(target, reference, cancellationToken).ConfigureAwait(false);
+        var (described, guides) = await AskedAsync(target, reference, cancellationToken).ConfigureAwait(false);
         return new SdkContractViewModel(described.Path("api").AsText(string.Empty), described.Path("version").AsText(string.Empty), described.Path("repository").AsText(string.Empty),
             described.Path("commit").AsText(string.Empty), described.Path("mock").AsText(string.Empty))
         {
-            Guides = [.. described.Path("guides").Elements().Select(GuidedOf)],
+            Guides = [.. guides.Select(GuidedOf)],
         };
     }
 
@@ -33,7 +33,7 @@ internal sealed class PortalSdkContracts(FoundryInstance foundry, Func<string, M
         guide.Path("operation").AsText(string.Empty), guide.Path("part").AsText(string.Empty), [.. guide.Path("location").Elements().Select(name => name.AsText(string.Empty))],
         guide.Path("kind").AsText(string.Empty), guide.Path("value").AsText(string.Empty), guide.Path("sign").AsText(string.Empty));
 
-    private async Task<JsonTree> AskedAsync(SdkTarget target, ContractReference? reference, CancellationToken cancellationToken)
+    private async Task<(JsonTree Contract, IReadOnlyList<JsonTree> Guides)> AskedAsync(SdkTarget target, ContractReference? reference, CancellationToken cancellationToken)
     {
         try
         {

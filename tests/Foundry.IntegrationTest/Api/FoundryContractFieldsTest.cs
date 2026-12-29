@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Foundry.Api.Design;
 using Foundry.Api.Proposals;
+using Foundry.Api.Shared;
 using Foundry.Api.Workflows;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractScores;
@@ -67,6 +68,15 @@ public sealed class FoundryContractFieldsTest(FoundryHost host) : IClassFixture<
         AssertNone(differing);
     }
 
+    // The host published has no reflection: it does not start when a route reads or answers a type its JSON was not generated for.
+    [Fact]
+    public void Each_type_the_host_reads_or_answers_has_its_JSON_generated()
+    {
+        var missing = Contents().Where(one => !Files.Contains(one.Place) && FoundryJsonContext.Default.GetTypeInfo(TypeOf(one)) is null).Select(one => $"{one.Place}: {TypeOf(one)}");
+
+        AssertNone(missing);
+    }
+
     [Fact]
     public void The_answers_told_by_hand_are_those_of_routes_that_hide_them()
     {
@@ -82,11 +92,17 @@ public sealed class FoundryContractFieldsTest(FoundryHost host) : IClassFixture<
     private IEnumerable<string> Differences(ServedContent one)
     {
         var told = Contract.FieldsIn(one.Content.Schema, one.Place).ToHashSet();
-        var served = FieldsOf(TypeOf(one), one.Place).ToHashSet();
+        var served = FieldsOf(TypeOf(one), one.Place).Concat(PageOf(one)).ToHashSet();
         var neverFilled = Contract.NeverFilledIn(one.Content.Schema, one.Place).ToHashSet();
         return served.Except(told).Where(field => !neverFilled.Any(empty => IsUnder(empty, field))).Select(field => $"left out: {field}")
             .Concat(told.Except(served).Select(field => $"made up: {field}"));
     }
+
+    /// <summary>What an answer by pages adds to its type.</summary>
+    private IEnumerable<string> PageOf(ServedContent one) =>
+        one.Content.Use == "answered" && one.Route.Metadata.GetRequiredMetadata<MethodInfo>().ReturnType.GenericTypeArguments is [{ IsGenericType: true } result] && result.GetGenericTypeDefinition() == typeof(PagedAnswer<>)
+            ? FieldsOf(typeof(PageView), $"{one.Place}.page").Prepend($"{one.Place}.page")
+            : [];
 
     private static bool IsUnder(string place, string field) =>
         field.StartsWith($"{place}.", StringComparison.Ordinal) || field.StartsWith($"{place}[]", StringComparison.Ordinal);

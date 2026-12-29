@@ -60,6 +60,7 @@ paths:
                 properties:
                   providers:
                     type: "array"
+                    maxItems: 2
                     description: "The providers of AI the instance enables"
                     items:
                       $ref: "#/components/schemas/AiEngine"
@@ -1145,6 +1146,9 @@ paths:
       operationId: "TokenPolicyResource_read"
       summary: "Read what personal tokens may do"
       description: "What the instance allows its personal tokens (whether they are open, the days a new one lasts at most, the permissions allowed), and the decisions that led there, the most recent first, for an administrator of the instance signed in to the web page. Until one decides: open, 90 days, the three permissions. Never kept by a cache (Cache-Control: no-store). 403 NotAnAdministrator for anyone else, an agent included; 403 WebSignInRequired for an identity that does not come from the web page; 503 PersonalTokensUnreadable while they cannot be read: no personal token is accepted then."
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       security:
         - identityToken: []
         - browserSession: []
@@ -1157,7 +1161,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TokenPolicyJournal"
+                allOf:
+                  - $ref: "#/components/schemas/TokenPolicyJournal"
+                  - $ref: "#/components/schemas/Paged"
               example:
                 policy:
                   open: true
@@ -1170,6 +1176,21 @@ paths:
                       open: true
                       longestDays: 60
                       permissions: ["reading", "generation"]
+                page: {number: 1, size: 30, total: 1}
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -1647,6 +1668,9 @@ paths:
       operationId: "SdkRepositoryResource_list"
       summary: "List the SDK repositories"
       description: "Every SDK repository the administrators gave to Foundry, in the order they were given, each with its state (toInitialize). 403 NotAnAdministrator for anyone else."
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       security:
         - identityToken: []
         - browserSession: []
@@ -1657,13 +1681,15 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["repositories"]
+                required: ["repositories", "page"]
                 properties:
                   repositories:
                     type: "array"
                     items:
                       $ref: "#/components/schemas/SdkRepository"
                     description: "The SDK repositories, in the order they were given. Here state is always toInitialize and what is read in the repository is null, whatever it holds: the page of the API tells them"
+                  page:
+                    $ref: "#/components/schemas/PageOfList"
               example:
                 repositories:
                   - api: "api-paiement"
@@ -1676,6 +1702,21 @@ paths:
                     contract: null
                     regeneration: null
                     initializable: false
+                page: {number: 1, size: 30, total: 1}
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -2717,6 +2758,8 @@ paths:
           schema:
             type: "string"
             example: "api-stock"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       security:
         - identityToken: []
         - browserSession: []
@@ -2726,12 +2769,29 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ClosedApiClaims"
+                allOf:
+                  - $ref: "#/components/schemas/ClosedApiClaims"
+                  - $ref: "#/components/schemas/Paged"
               example:
                 claims:
                   - space: "paiements"
                     person: "claire"
                     at: "2026-12-28T11:59:34Z"
+                page: {number: 1, size: 30, total: 1}
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -2864,6 +2924,9 @@ paths:
       operationId: "ApiClaimResource_waiting"
       summary: "List the claims an administrator has to answer"
       description: "The claims that wait for an administrator of the instance, the oldest first, each with the partner companies its API is open to, who read it again once it is validated."
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       security:
         - identityToken: []
         - browserSession: []
@@ -2873,7 +2936,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiClaims"
+                allOf:
+                  - $ref: "#/components/schemas/ApiClaims"
+                  - $ref: "#/components/schemas/Paged"
               example:
                 claims:
                   - id: "5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11"
@@ -2890,6 +2955,21 @@ paths:
                     partners:
                       - company: "lumen-bank"
                         name: "Lumen Bank"
+                page: {number: 1, size: 30, total: 2}
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -3136,6 +3216,9 @@ paths:
       operationId: "OtherTeamClaimResource_others"
       summary: "List the claims of the other teams"
       description: "The claims of the other teams a contributor or an administrator of a team space may validate, the oldest first: the API, the team space and the date, never who asked, a content nor a partner company. obstacle is what keeps the person from validating the claim, null when nothing does; ClaimKeptForAdministrator lets them guess that partner companies or people who are not signed in would read the API again, never which. Empty for a reader, for anyone who is not a person signed in to the web page, and while the validation by another team is disabled. An API the person is not told of is left out. 403 NotAnInternalUser for a person of a partner company; 503 while the journals cannot be read."
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       security:
         - identityToken: []
         - browserSession: []
@@ -3145,7 +3228,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/OtherTeamClaims"
+                allOf:
+                  - $ref: "#/components/schemas/OtherTeamClaims"
+                  - $ref: "#/components/schemas/Paged"
               example:
                 claims:
                   - id: "14251b39-2c02-4e0f-810d-c1191c1a7b29"
@@ -3158,6 +3243,21 @@ paths:
                     space: "livraison"
                     at: "2026-12-28T11:59:35Z"
                     obstacle: "SeveralTeamsClaim"
+                page: {number: 1, size: 30, total: 2}
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -3292,6 +3392,9 @@ paths:
       operationId: "OtherTeamClaimResource_option"
       summary: "Read whether another team may validate a claim"
       description: "Whether a person of another team may validate a claim, active until an administrator of the instance decides otherwise, and the decisions that led there, the most recent first."
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       security:
         - identityToken: []
         - browserSession: []
@@ -3304,10 +3407,27 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/OtherTeamValidation"
+                allOf:
+                  - $ref: "#/components/schemas/OtherTeamValidation"
+                  - $ref: "#/components/schemas/Paged"
               example:
                 active: true
                 decisions: []
+                page: {number: 1, size: 30, total: 0}
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -4264,6 +4384,9 @@ paths:
       operationId: "JoinRequestResource_mine"
       summary: "List the team spaces the caller may ask to join"
       description: "The team spaces the person signed in to the web page may ask to join, with their names alone, and where their last request for each stands. address is the verified address a request carries, null, with no space, when the identity provider does not say that it verified it. 403 WebSignInRequired for an agent or an identity that does not come from the web page; 403 NotAnInternalUser for a person of a partner company."
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       security:
         - identityToken: []
         - browserSession: []
@@ -4273,7 +4396,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/JoinableSpaces"
+                allOf:
+                  - $ref: "#/components/schemas/JoinableSpaces"
+                  - $ref: "#/components/schemas/Paged"
               example:
                 address: "claire@acme.example"
                 spaces:
@@ -4285,6 +4410,21 @@ paths:
                     request:
                       id: "7a1f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11"
                       standing: "refused"
+                page: {number: 1, size: 30, total: 2}
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -4558,6 +4698,9 @@ paths:
       operationId: "JoinRequestResource_waiting"
       summary: "List the requests to join that wait"
       description: "The requests that wait for an answer of the caller, the oldest first: those of the team spaces they administer, all of them for an administrator of the instance. answerable is false for who administers nothing."
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       security:
         - identityToken: []
         - browserSession: []
@@ -4567,7 +4710,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/JoinRequests"
+                allOf:
+                  - $ref: "#/components/schemas/JoinRequests"
+                  - $ref: "#/components/schemas/Paged"
               example:
                 answerable: true
                 requests:
@@ -4587,6 +4732,21 @@ paths:
                     at: "2026-12-26T09:00:00Z"
                     proposedRole: "contributor"
                     withoutAdministrator: true
+                page: {number: 1, size: 30, total: 2}
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -5142,6 +5302,9 @@ paths:
       operationId: "SpaceRoleResource_mine"
       summary: "List the caller's team spaces"
       description: "The team spaces where the caller has a role, by identifier (name), each with the name an administrator gave it (displayName, null for none), and whether they may change each or only read it, then the APIs they were given and may change all the same; none without a role. 403 NotAnInternalUser for a person of a partner company."
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       security:
         - identityToken: []
         - browserSession: []
@@ -5152,7 +5315,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["spaces"]
+                required: ["spaces", "page"]
                 properties:
                   spaces:
                     type: "array"
@@ -5175,12 +5338,29 @@ paths:
                           items:
                             type: "string"
                     description: "The team spaces where the caller has a role, by identifier"
+                  page:
+                    $ref: "#/components/schemas/PageOfList"
               example:
                 spaces:
                   - name: "payments-team"
                     displayName: null
                     changeable: true
                     changeableApis: []
+                page: {number: 1, size: 30, total: 1}
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -6925,6 +7105,8 @@ paths:
           required: true
           schema:
             type: "string"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       security:
         - identityToken: []
         - browserSession: []
@@ -6934,7 +7116,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ExplainedApiRights"
+                allOf:
+                  - $ref: "#/components/schemas/ExplainedApiRights"
+                  - $ref: "#/components/schemas/Paged"
               example:
                 space: "payments-team"
                 api: "acme-payments"
@@ -6951,6 +7135,7 @@ paths:
                     given:
                       person: "Thomas"
                       at: "2026-12-23T09:00:00Z"
+                page: {number: 1, size: 30, total: 2}
         "400":
           description: "MalformedRequest"
           content:
@@ -7020,6 +7205,7 @@ paths:
                 properties:
                   engines:
                     type: "array"
+                    maxItems: 2
                     description: "The engines of AI the team space may use"
                     items:
                       $ref: "#/components/schemas/AiEngineChoice"
@@ -7683,6 +7869,8 @@ paths:
           required: false
           schema:
             type: "string"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
         - $ref: "#/components/parameters/TeamSpace"
       security:
         - identityToken: []
@@ -7694,7 +7882,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["key", "apiName", "apiVersion", "source", "artifact", "auditedAt", "findings"]
+                required: ["key", "apiName", "apiVersion", "source", "artifact", "auditedAt", "findings", "page"]
                 properties:
                   key:
                     type: "string"
@@ -7765,6 +7953,8 @@ paths:
                                 description: "The line of the contract"
                           description: "Where it was found"
                     description: "What was found"
+                  page:
+                    $ref: "#/components/schemas/PageOfList"
               example:
                 key: "git:contracts/payments.yaml"
                 apiName: "Payments API"
@@ -7793,8 +7983,21 @@ paths:
                       - site: "GET /payments/{paymentId}"
                         kind: "operation"
                         line: 41
+                page: {number: 1, size: 30, total: 2}
         "400":
-          $ref: "#/components/responses/NoTeamSpace"
+          description: "MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest", "TeamSpaceNotChosen"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -7913,6 +8116,7 @@ paths:
                     description: "The version of the SARIF format"
                   runs:
                     type: "array"
+                    maxItems: 1
                     items:
                       type: "object"
                       description: "One run of the audit, as SARIF writes it."
@@ -8031,6 +8235,8 @@ paths:
       summary: "List the pull requests opened on contracts"
       description: "The pull requests the team space opened to correct a contract or to update it to its traffic, the most recent first. Read only."
       parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
         - $ref: "#/components/parameters/TeamSpace"
       security:
         - identityToken: []
@@ -8042,7 +8248,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["changes"]
+                required: ["changes", "page"]
                 properties:
                   changes:
                     type: "array"
@@ -8069,6 +8275,8 @@ paths:
                           description: "When the pull request was opened, in UTC"
                           format: date-time
                     description: "The pull requests, the most recent first"
+                  page:
+                    $ref: "#/components/schemas/PageOfList"
               example:
                 changes:
                   - change: "correction"
@@ -8081,8 +8289,21 @@ paths:
                     address: "https://github.com/acme-payments/payments-api-contracts/pull/38"
                     reviewer: "payments-team"
                     openedAt: "2026-11-12T08:30:00Z"
+                page: {number: 1, size: 30, total: 2}
         "400":
-          $ref: "#/components/responses/NoTeamSpace"
+          description: "MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest", "TeamSpaceNotChosen"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -8173,6 +8394,8 @@ paths:
       summary: "Compare the copies of each contract"
       description: "Each contract of the APIs the team space owns, with its copy in Microcks and its copy in the repository when both hold that version, and whether the two say the same. A contract held by one source alone is listed without comparison."
       parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
         - $ref: "#/components/parameters/TeamSpace"
       security:
         - identityToken: []
@@ -8184,7 +8407,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["apis", "unreached"]
+                required: ["apis", "unreached", "page"]
                 properties:
                   apis:
                     type: "array"
@@ -8220,6 +8443,8 @@ paths:
                       type: "string"
                       enum: ["microcks", "git"]
                     description: "The sources that did not answer, whose contracts are missing here"
+                  page:
+                    $ref: "#/components/schemas/PageOfList"
               example:
                 apis:
                   - apiName: "Acme Payments API"
@@ -8244,8 +8469,21 @@ paths:
                     comparison: "not-compared"
                     operations: 0
                 unreached: []
+                page: {number: 1, size: 30, total: 2}
         "400":
-          $ref: "#/components/responses/NoTeamSpace"
+          description: "MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest", "TeamSpaceNotChosen"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -8266,6 +8504,8 @@ paths:
           required: false
           schema:
             type: "string"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
         - $ref: "#/components/parameters/TeamSpace"
       security:
         - identityToken: []
@@ -8276,7 +8516,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DecisionHistory"
+                allOf:
+                  - $ref: "#/components/schemas/DecisionHistory"
+                  - $ref: "#/components/schemas/Paged"
               example:
                 automaticAcceptance: true
                 automaticMerge: true
@@ -8299,8 +8541,21 @@ paths:
                     delivery:
                       archiveName: "acme-payments-examples-0041.zip"
                       href: "/api/proposals/prop-0041/archive"
+                page: {number: 1, size: 30, total: 2}
         "400":
-          $ref: "#/components/responses/NoTeamSpace"
+          description: "MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest", "TeamSpaceNotChosen"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -8630,8 +8885,10 @@ paths:
     get:
       operationId: "MicrocksContractResource_list"
       summary: "List the APIs Microcks holds"
-      description: "Every API Microcks imported, whatever its owner, with the team spaces that own it and whether the one the caller works in may change it."
+      description: "Every API Microcks imported, whatever its owner, with the team spaces that own it and whether the one the caller works in may change it: every one, or a page of them when page or size is given; a page with fewer rows than asked is the last one."
       parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
         - $ref: "#/components/parameters/TeamSpace"
       security:
         - identityToken: []
@@ -8689,7 +8946,19 @@ paths:
                   changeable: true
                   labels: ["domain=payments"]
         "400":
-          $ref: "#/components/responses/NoTeamSpace"
+          description: "MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest", "TeamSpaceNotChosen"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -9627,6 +9896,8 @@ paths:
           schema:
             type: "string"
             pattern: "^[0-9a-f]{40}([0-9a-f]{24})?$"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       security:
         - identityToken: []
         - browserSession: []
@@ -9639,7 +9910,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["api", "version", "repository", "commit", "mock", "guides"]
+                required: ["api", "version", "repository", "commit", "mock", "guides", "page"]
                 properties:
                   api:
                     type: "string"
@@ -9687,6 +9958,8 @@ paths:
                           description: "Whether it was removed or added"
                           enum: ["removed", "added"]
                     description: "The changes of this version whose migration guide is published, empty once a later version is proposed"
+                  page:
+                    $ref: "#/components/schemas/PageOfList"
               example:
                 api: "acme-payments"
                 version: "2.4.0"
@@ -9700,6 +9973,7 @@ paths:
                     kind: "property"
                     value: ""
                     sign: "removed"
+                page: {number: 1, size: 30, total: 1}
         "400":
           description: "ClientLanguageNotAvailable, MalformedRequest"
           content:
@@ -10512,6 +10786,8 @@ paths:
           required: true
           schema:
             type: "string"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       security:
         - identityToken: []
         - browserSession: []
@@ -10522,7 +10798,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["name", "version", "operations"]
+                required: ["name", "version", "operations", "page"]
                 properties:
                   name:
                     type: ["string", "null"]
@@ -10596,6 +10872,8 @@ paths:
                                 description: "The types of the values seen"
                           description: "The fields, with their type and their rules"
                     description: "The operations, in the order of the contract"
+                  page:
+                    $ref: "#/components/schemas/PageOfList"
               example:
                 name: "loyalty-points"
                 version: "0.1.0"
@@ -10613,6 +10891,21 @@ paths:
                         path: "customerId"
                         required: true
                         types: ["string"]
+                page: {number: 1, size: 30, total: 1}
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -12453,6 +12746,8 @@ paths:
           required: true
           schema:
             type: "string"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       security:
         - identityToken: []
         - browserSession: []
@@ -12462,7 +12757,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TeamMigrations"
+                allOf:
+                  - $ref: "#/components/schemas/TeamMigrations"
+                  - $ref: "#/components/schemas/Paged"
               example:
                 oldVersion: "2.4.1"
                 newVersion: "3.0.0"
@@ -12482,6 +12779,21 @@ paths:
                         oldCalls: 95
                         newCalls: 0
                 silentTeams: ["qa-team"]
+                page: {number: 1, size: 30, total: 2}
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -13265,6 +13577,9 @@ paths:
       operationId: "CatalogueResource_scores"
       summary: "List the scores of the APIs"
       description: "The status of the contract of every API whose points the caller may read, for the agents and for the humans, with the share of the points out of 100, and what Foundry and Microcks add beside it, by name. An API without an OpenAPI contract, without owner, not scored yet, or that the caller does not see is not among them."
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       security:
         - identityToken: []
         - browserSession: []
@@ -13275,7 +13590,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ContractScores"
+                allOf:
+                  - $ref: "#/components/schemas/ContractScores"
+                  - $ref: "#/components/schemas/Paged"
               example:
                 scores:
                   - api: "acme-legacy"
@@ -13302,6 +13619,21 @@ paths:
                     contribution:
                       earned: 23
                       possible: 45
+                page: {number: 1, size: 30, total: 2}
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -13324,6 +13656,8 @@ paths:
           required: true
           schema:
             type: "string"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       security:
         - identityToken: []
         - browserSession: []
@@ -13333,12 +13667,29 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiVisibility"
+                allOf:
+                  - $ref: "#/components/schemas/ApiVisibility"
+                  - $ref: "#/components/schemas/Paged"
               example:
                 visibility: "internal"
                 team: "payments-team"
                 missingRightIn: null
                 decisions: []
+                page: {number: 1, size: 30, total: 0}
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -13444,6 +13795,8 @@ paths:
           required: true
           schema:
             type: "string"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       security:
         - identityToken: []
         - browserSession: []
@@ -13454,13 +13807,30 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiRecette"
+                allOf:
+                  - $ref: "#/components/schemas/ApiRecette"
+                  - $ref: "#/components/schemas/Paged"
               example:
                 address: null
                 team: "payments-team"
                 missingRightIn: null
                 lapsed: null
                 decisions: []
+                page: {number: 1, size: 30, total: 0}
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -14123,6 +14493,8 @@ paths:
           required: true
           schema:
             type: "string"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       security:
         - identityToken: []
         - browserSession: []
@@ -14133,7 +14505,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["api", "microcksRead", "mocks"]
+                required: ["api", "microcksRead", "mocks", "page"]
                 properties:
                   api:
                     type: "string"
@@ -14179,6 +14551,8 @@ paths:
                               description: "How many verified examples it serves"
                           description: "What the mock serves, null unless it is imported"
                     description: "The mock of each partner company that has one, waits for one, or still has one after its access was closed"
+                  page:
+                    $ref: "#/components/schemas/PageOfList"
               example:
                 api: "acme-payments"
                 microcksRead: true
@@ -14192,6 +14566,21 @@ paths:
                       version: "2.3.0"
                       operations: 2
                       examples: 3
+                page: {number: 1, size: 30, total: 1}
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -14218,6 +14607,8 @@ paths:
           description: "Its verb and path, as the contract writes them."
           schema:
             type: "string"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       security:
         - identityToken: []
         - browserSession: []
@@ -14227,7 +14618,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/MaskableParts"
+                allOf:
+                  - $ref: "#/components/schemas/MaskableParts"
+                  - $ref: "#/components/schemas/Paged"
               example:
                 operation: "POST /refunds"
                 fields:
@@ -14242,6 +14635,7 @@ paths:
                       path: "currency"
                     required: true
                 examples: ["remboursement-partiel-25-eur", "404 PAYMENT_NOT_FOUND"]
+                page: {number: 1, size: 30, total: 2}
         "400":
           description: "MalformedRequest"
           content:
@@ -18501,6 +18895,8 @@ paths:
       summary: "List the contracts proposed from the traffic"
       description: "The contracts Foundry deduced from the flows of the team space that have none, the most recent first, and whether each was accepted or rejected."
       parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
         - $ref: "#/components/parameters/TeamSpace"
       security:
         - identityToken: []
@@ -18512,7 +18908,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["contracts"]
+                required: ["contracts", "page"]
                 properties:
                   contracts:
                     type: "array"
@@ -18546,6 +18942,8 @@ paths:
                           description: "When it was decided, in UTC; null while it waits"
                           format: date-time
                     description: "The contracts proposed, the most recent first"
+                  page:
+                    $ref: "#/components/schemas/PageOfList"
               example:
                 contracts:
                   - id: "5d0c3e2a9b8f41f7a6e2c4d1b0a9f8e7d6c5b4a3928170f6e5d4c3b2a1908f7e"
@@ -18562,6 +18960,7 @@ paths:
                     state: "rejected"
                     decidedBy: "Inès"
                     decidedAt: "2026-12-08T17:05:00Z"
+                page: {number: 1, size: 30, total: 2}
           links:
             ReadProposedContract:
               operationId: ProposedContractResource_retrieve
@@ -18569,7 +18968,19 @@ paths:
                 id: "$response.body#/contracts/0/id"
               description: "Read the first proposed contract; any other id of the list goes the same way"
         "400":
-          $ref: "#/components/responses/NoTeamSpace"
+          description: "MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest", "TeamSpaceNotChosen"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -20324,6 +20735,8 @@ paths:
       summary: "Count the examples the traffic gives"
       description: "Each API that received traffic of the team space, with how many examples its calls could become and on how many operations; the calls themselves are not listed. The sources of contracts that did not answer are named."
       parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
         - $ref: "#/components/parameters/TeamSpace"
       security:
         - identityToken: []
@@ -20334,7 +20747,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TrafficCandidates"
+                allOf:
+                  - $ref: "#/components/schemas/TrafficCandidates"
+                  - $ref: "#/components/schemas/Paged"
               example:
                 apis:
                   - apiName: "Acme Payments API"
@@ -20358,8 +20773,21 @@ paths:
                     incomplete: 1
                     leftOut: 3
                 unreached: []
+                page: {number: 1, size: 30, total: 2}
         "400":
-          $ref: "#/components/responses/NoTeamSpace"
+          description: "MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest", "TeamSpaceNotChosen"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -20680,6 +21108,8 @@ paths:
       summary: "Read the counts of the traffic"
       description: "How many calls each operation of the APIs of the team space received, and each of its fields: names and numbers, never a value."
       parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
         - $ref: "#/components/parameters/TeamSpace"
       security:
         - identityToken: []
@@ -20690,7 +21120,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TrafficCounts"
+                allOf:
+                  - $ref: "#/components/schemas/TrafficCounts"
+                  - $ref: "#/components/schemas/Paged"
               example:
                 countedAt: "2026-12-09T10:28:41Z"
                 windowDays: 7
@@ -20716,8 +21148,21 @@ paths:
                             calls: 3
                         breaking: 3
                         nonBreaking: 0
+                page: {number: 1, size: 30, total: 1}
         "400":
-          $ref: "#/components/responses/NoTeamSpace"
+          description: "MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest", "TeamSpaceNotChosen"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -21136,8 +21581,10 @@ paths:
     get:
       operationId: "TrafficResource_exchanges"
       summary: "List the calls kept of the traffic"
-      description: "The calls of the traffic the team space keeps for now."
+      description: "The calls of the traffic the team space keeps for now: every one, or a page of them when page or size is given; a page with fewer rows than asked is the last one."
       parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
         - $ref: "#/components/parameters/TeamSpace"
       security:
         - identityToken: []
@@ -21182,7 +21629,19 @@ paths:
                   recorded: false
                   caller: null
         "400":
-          $ref: "#/components/responses/NoTeamSpace"
+          description: "MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest", "TeamSpaceNotChosen"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -22776,6 +23235,7 @@ components:
               description: "The team spaces that own the API, empty without owner"
         guides:
           type: "array"
+          maxItems: 50
           items:
             type: "object"
             required: ["name", "title", "changedAt"]
@@ -26085,6 +26545,7 @@ components:
       properties:
         proposed:
           type: "array"
+          maxItems: 50
           description: "The values proposed, the most observed first"
           items:
             $ref: "#/components/schemas/ProposedTrafficValue"
@@ -26236,6 +26697,7 @@ components:
           description: "Whether it may leave Foundry: no check failed"
         checks:
           type: "array"
+          maxItems: 7
           description: "Each check, in a fixed order"
           items:
             $ref: "#/components/schemas/ExplainedCheck"
@@ -26789,6 +27251,7 @@ components:
           format: "uri"
         protocols:
           type: "array"
+          maxItems: 3
           description: "The protocols received"
           items:
             $ref: "#/components/schemas/TrafficProtocol"
@@ -26881,6 +27344,7 @@ components:
           description: "How many whole hours of traffic were read"
         apis:
           type: "array"
+          maxItems: 100
           description: "The contracts measured, 100 at most"
           items:
             $ref: "#/components/schemas/ApiTrafficCoverage"

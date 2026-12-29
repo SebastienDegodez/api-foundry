@@ -22,6 +22,13 @@ internal sealed record Paging(int Number, int Size)
         return (before < rows.Count ? [.. rows.Skip((int)before).Take(Size)] : [], new PageView(Number, Size, rows.Count));
     }
 
+    /// <summary>The answer with the rows of the page alone in its list, and <c>page</c> beside its fields.</summary>
+    public PagedAnswer<TAnswer> Of<TAnswer, TRow>(TAnswer answer, Func<TAnswer, IReadOnlyList<TRow>> list, Func<TAnswer, IReadOnlyList<TRow>, TAnswer> holding)
+    {
+        var (rows, page) = Cut(list(answer));
+        return new(holding(answer, rows), page);
+    }
+
     private static int Asked(HttpRequest request, string field, int unlessAsked, int most) => request.Query[field].ToString() switch
     {
         "" => unlessAsked,

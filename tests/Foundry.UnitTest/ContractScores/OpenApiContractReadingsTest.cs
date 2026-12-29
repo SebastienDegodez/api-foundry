@@ -174,6 +174,22 @@ public sealed class OpenApiContractReadingsTest
         Assert.Equal([conforms], read.Calls().Use.Exchanges.Contents.All.Select(one => one.HasConformingExample));
     }
 
+    // The value by default of a variable of a server is a text: left empty, it is an empty one.
+    [Theory]
+    [InlineData("")]
+    [InlineData("''")]
+    public void A_variable_of_a_server_left_empty_adds_nothing_to_its_address(string byDefault)
+    {
+        var read = Read($$"""
+            openapi: 3.1.0
+            info: { title: Stock, version: "1" }
+            servers: [{ url: 'https://stock.example.test/{base}', variables: { base: { default: {{byDefault}} } } }]
+            paths: { /items: { get: { responses: { '200': { description: Items } } } } }
+            """);
+
+        Assert.Empty(read.Calls().Use.Calls.Entry.Servers.Complete().Unmet);
+    }
+
     [Fact]
     public void A_field_only_answered_is_not_asked_of_the_example_of_a_request()
     {

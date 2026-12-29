@@ -6,12 +6,13 @@ namespace Foundry.Infrastructure.OpenApi;
 /// <summary>
 /// A value left empty (<c>a:</c>) is null in YAML, and an empty text for the OpenAPI library: this writes <c>null</c> in its place, in
 /// the data of a contract alone, its examples and the values its schemas name (<c>default</c>, <c>const</c>, <c>enum</c>). The keys, and
-/// the keywords left empty, stay as they are; an extension too.
+/// the keywords left empty, stay as they are; an extension and the variables of a server, always texts, too.
 /// </summary>
 internal static class EmptyValues
 {
     private const string Examples = "examples";
     private const string ExampleValue = "value";
+    private const string ServerVariables = "variables";
     private const string Extension = "x-";
 
     /// <summary>Writes the values left empty in the data of the tree, in place; whether it wrote one.</summary>
@@ -28,6 +29,7 @@ internal static class EmptyValues
     {
         _ when ContractGuard.ExampleData.Contains(key) => Data(value),
         Examples => value is YamlMappingNode named ? Any(named.Children.Values, Named) : Data(value),
+        ServerVariables => false,
         _ when key.StartsWith(Extension, StringComparison.Ordinal) => false,
         _ => Walk(value, value is YamlMappingNode && ContractGuard.NamedMaps.Contains(key)),
     };

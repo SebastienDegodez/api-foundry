@@ -56,6 +56,17 @@ describe('the HTTP adapter of Foundry', () => {
     expect(asked).toEqual(['/api/my-tokens', '/api/my-tokens?page=2', '/api/my-tokens?page=3']);
   });
 
+  it('keeps what the list is asked for on every page of it', async () => {
+    const asked: string[] = [];
+    const paged = (async (url: string) => {
+      asked.push(url);
+      return { ok: true, status: 200, json: async () => ({ entries: [url], page: { number: 1, size: 1, total: 2 } }) };
+    }) as unknown as typeof fetch;
+    const history = await httpFoundryApi({ base: '', language: () => 'en', fetch: paged }).decisions('p 1');
+    expect(history).toEqual({ entries: ['/api/decisions?proposal=p%201', '/api/decisions?proposal=p%201&page=2'] });
+    expect(asked).toEqual(['/api/decisions?proposal=p%201', '/api/decisions?proposal=p%201&page=2']);
+  });
+
   it.each([0, 30])('asks one page alone when it holds the whole list (%i rows)', async total => {
     const calls: Call[] = [];
     await httpFoundryApi({ base: '', language: () => 'en', fetch: fakeFetch(200, { notices: [], page: { number: 1, size: 30, total } }, calls) }).consumerNotices();

@@ -173,12 +173,12 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
 
   // A list that grows without end comes by pages (page, size, total): every page of it, as one answer. The first tells how many
   // others there are, asked together.
-  async function askEveryPage<List extends string, Answer extends Record<List, unknown[]>>(path: string, list: List): Promise<Answer> {
+  async function askEveryPage<List extends string, Answer extends Record<List, unknown[] | null>>(path: string, list: List): Promise<Answer> {
     const { page, ...first } = await ask<Answer & { page?: { size: number; total: number } }>(path);
     const others = page ? Math.max(Math.ceil(page.total / page.size) - 1, 0) : 0;
-    const next = await Promise.all(Array.from({ length: others }, (_, index) => ask<Answer>(`${path}?page=${index + 2}`)));
+    const next = await Promise.all(Array.from({ length: others }, (_, index) => ask<Answer>(`${path}${path.includes('?') ? '&' : '?'}page=${index + 2}`)));
     const answer = first as unknown as Answer;
-    return next.length > 0 ? { ...answer, [list]: [answer, ...next].flatMap(one => one[list]) } : answer;
+    return next.length > 0 ? { ...answer, [list]: [answer, ...next].flatMap(one => one[list] ?? []) } : answer;
   }
 
   // A GET, or a POST of a form, whose answer is a file (a partner company, a workflow built again), under the name Foundry gives it.
@@ -229,12 +229,12 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     url: path => `${base}${path}`,
     messages: () => ask<Messages>('/api/messages'),
     decisions: proposalId =>
-      ask<Decisions>(proposalId ? `/api/decisions?proposal=${encodeURIComponent(proposalId)}` : '/api/decisions'),
-    contractChanges: () => ask<{ changes: ContractChange[] }>('/api/contract-changes'),
+      askEveryPage<'entries', Decisions>(proposalId ? `/api/decisions?proposal=${encodeURIComponent(proposalId)}` : '/api/decisions', 'entries'),
+    contractChanges: () => askEveryPage<'changes', { changes: ContractChange[] }>('/api/contract-changes', 'changes'),
     partnerDecisions: () => ask<TeamPartnerDecisions>('/api/partner-decisions'),
     consumerNotices: () => askEveryPage<'notices', ConsumerNotices>('/api/consumer-notices', 'notices'),
     deliveredExamples: () => askEveryPage<'entries', DeliveredExamples>('/api/delivered-examples', 'entries'),
-    proposedContracts: () => ask<ProposedContracts>('/api/proposed-contracts'),
+    proposedContracts: () => askEveryPage<'contracts', ProposedContracts>('/api/proposed-contracts', 'contracts'),
     proposedContract: id => ask<ProposedContract>(proposedContractPath(id)),
     acceptProposedContract: id => ask<ProposedContract>(`${proposedContractPath(id)}/accept`, 'post'),
     rejectProposedContract: (id, reason) =>
@@ -242,7 +242,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     microcksApis: () => ask<ImportedApi[]>('/api/microcks/apis'),
     openProposals: () => ask<OpenProposals>('/api/proposals/open'),
     trafficCoverage: () => ask<TrafficCoverage>('/api/traffic/coverage'),
-    trafficCounts: () => ask<TrafficCounts>('/api/traffic/counts'),
+    trafficCounts: () => askEveryPage<'apis', TrafficCounts>('/api/traffic/counts', 'apis'),
     proposalCoverage: proposalId => ask<ProposalCoverage>(`${proposalPath(proposalId)}/coverage`),
     teamSpace: () => ask<TeamSettings>('/api/team-space'),
     teamSetup: () => ask<TeamSetup>('/api/team-space/setup'),
@@ -285,9 +285,9 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     approve: proposalId => ask<ReviewedProposal>(`${proposalPath(proposalId)}/approval`, 'post'),
     archiveUrl: proposalId => `${base}${proposalPath(proposalId)}/archive`,
     trafficBindings: () => ask<TrafficBindings>('/api/traffic/bindings'),
-    contractSources: () => ask<ContractSources>('/api/contracts/sources'),
+    contractSources: () => askEveryPage<'apis', ContractSources>('/api/contracts/sources', 'apis'),
     trafficListener: () => ask<TrafficListener>('/api/traffic'),
-    trafficCandidates: () => ask<TrafficCandidates>('/api/traffic/candidates'),
+    trafficCandidates: () => askEveryPage<'apis', TrafficCandidates>('/api/traffic/candidates', 'apis'),
     openTrafficCandidates: (apiName, apiVersion) =>
       ask<ReviewedProposal>('/api/traffic/candidates', { json: { apiName, apiVersion } }),
     importHar: file => ask<HarReport>('/api/traffic/har', { file }),
@@ -314,7 +314,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     auditRules: () => ask<AuditRules>('/api/audits/rules'),
     auditOverview: () => askEveryPage<'contracts', AuditOverview>('/api/audits', 'contracts'),
     runAudit: () => ask<AuditOverview>('/api/audits', 'post'),
-    contractAudit: key => ask<ContractAudit>(`/api/audits/findings?${contract(key)}`),
+    contractAudit: key => askEveryPage<'findings', ContractAudit>(`/api/audits/findings?${contract(key)}`, 'findings'),
     contractUrl: name => `${base}/api/portal/apis/${encodeURIComponent(name)}/contract`,
     sarifUrl: key => `${base}/api/audits/sarif?${contract(key)}`,
     contractCorrection: key => ask<CorrectionPreview>(`/api/audits/correction?${contract(key)}`),
@@ -339,7 +339,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     publishedMigrationGuides: name => askEveryPage<'guides', PublishedMigrationGuides>(migrationGuidesPath(name), 'guides'),
     apiCalendar: name => ask<ApiCalendar>(calendarPath(name)),
     announceServiceEnd: (name, version, servedUntil) => ask<ApiCalendar>(`${calendarPath(name)}/service-end`, { json: { version, servedUntil } }),
-    teamMigrations: name => ask<TeamMigrations>(`${calendarPath(name)}/migrations`),
+    teamMigrations: name => askEveryPage<'remaining', TeamMigrations>(`${calendarPath(name)}/migrations`, 'remaining'),
     // Foundry answers « 204 No Content », read as an answer without field, when the contract has no score.
     contractScore: async name => {
       const answer = await ask<Partial<ContractScore>>(`/api/portal/apis/${encodeURIComponent(name)}/score`);
@@ -360,11 +360,11 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     apiGuides: name => ask<ApiGuides>(`/api/portal/apis/${encodeURIComponent(name)}/guides`),
     apiGuide: (name, guide) => ask<ApiGuide>(`/api/portal/apis/${encodeURIComponent(name)}/guides/${encodeURIComponent(guide)}/text`),
     apiAgentCard: name => ask<ApiAgentCard>(`/api/portal/apis/${encodeURIComponent(name)}/agent-card`),
-    contractScores: async () => (await ask<{ scores: ApiScore[] }>('/api/portal/scores')).scores,
-    apiVisibility: name => ask<ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`),
+    contractScores: async () => (await askEveryPage<'scores', { scores: ApiScore[] }>('/api/portal/scores', 'scores')).scores,
+    apiVisibility: name => askEveryPage<'decisions', ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`, 'decisions'),
     chooseVisibility: (name, visibility) =>
       ask<ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`, { json: { visibility }, method: 'PUT' }),
-    apiRecette: name => ask<ApiRecette>(recettePath(name)),
+    apiRecette: name => askEveryPage<'decisions', ApiRecette>(recettePath(name), 'decisions'),
     declareRecette: (name, address) => ask<ApiRecette>(recettePath(name), { json: { address }, method: 'PUT' }),
     withdrawRecette: name => ask<ApiRecette>(recettePath(name), 'delete'),
     partnerOpenings: name => ask<PartnerOpenings>(partnersPath(name)),
@@ -375,8 +375,8 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     maskFromPartners: (name, move) =>
       ask<PartnerOpenings>(`/api/portal/apis/${encodeURIComponent(name)}/partner-masks`, { json: move, method: 'PUT' }),
     maskableParts: (name, operation) =>
-      ask<MaskableParts>(`/api/portal/apis/${encodeURIComponent(name)}/partner-masks?operation=${encodeURIComponent(operation)}`),
-    partnerMocks: name => ask<PartnerMocks>(`/api/portal/apis/${encodeURIComponent(name)}/partner-mocks`),
+      askEveryPage<'fields', MaskableParts>(`/api/portal/apis/${encodeURIComponent(name)}/partner-masks?operation=${encodeURIComponent(operation)}`, 'fields'),
+    partnerMocks: name => askEveryPage<'mocks', PartnerMocks>(`/api/portal/apis/${encodeURIComponent(name)}/partner-mocks`, 'mocks'),
     partnerCatalogue: () => ask<PartnerCatalogue>('/api/partner/catalogue'),
     searchPartnerCatalogue: text => ask<PartnerSearch>(`/api/partner/search?q=${encodeURIComponent(text)}`),
     partnerPortal: company => ask<PartnerPortalAddress>(`/api/partner/portals/${encodeURIComponent(company)}`),
@@ -396,7 +396,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
       askText(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}/context.md`),
     tryExample: (name, operation, example, changes) =>
       askTrial(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}/examples/${encodeURIComponent(example)}/try`, changes),
-    proposedApiContract: name => ask<ProposedApiContract>(`/api/portal/apis/${encodeURIComponent(name)}/proposed-contract`),
+    proposedApiContract: name => askEveryPage<'operations', ProposedApiContract>(`/api/portal/apis/${encodeURIComponent(name)}/proposed-contract`, 'operations'),
     searchCatalogue: text => ask<CatalogueSearch>(`/api/portal/search?q=${encodeURIComponent(text)}`),
     aiProviders: () => ask<AiProviders>('/api/admin/ai-providers'),
     aiUsage: () => ask<AiUsage>('/api/admin/ai-usage'),
@@ -406,7 +406,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     withdrawPartnerCompany: (company, revision) => ask<PartnerCompanies>(`${partnerCompanyPath(company)}?revision=${encodeURIComponent(revision)}`, 'delete'),
     exportPartnerCompany: company => askFile(`${partnerCompanyPath(company)}/export`),
     importPartnerCompany: file => ask<PartnerCompanyImported>('/api/admin/partner-companies/import', { file }),
-    myTeamSpaces: () => ask<MyTeamSpaces>('/api/my-team-spaces'),
+    myTeamSpaces: () => askEveryPage<'spaces', MyTeamSpaces>('/api/my-team-spaces', 'spaces'),
     personalTokens: () => askEveryPage<'tokens', PersonalTokens>('/api/my-tokens', 'tokens'),
     createPersonalToken: token => ask<CreatedPersonalToken>('/api/my-tokens', { json: token }),
     myAgents: () => askEveryPage<'agents', AgentsInService>('/api/my-agents', 'agents'),
@@ -420,14 +420,14 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     connectAgent: agent => ask<void>('/api/my-agents/connections', { json: agent }),
     refuseAgent: client => ask<void>('/api/my-agents/refusals', { json: { client } }),
     agentSignIn: async asked => (await ask<{ address: string }>(`/api/my-agents/sign-in?request=${encodeURIComponent(asked)}`)).address,
-    joinableSpaces: () => ask<JoinableSpaces>('/api/my-join-requests'),
+    joinableSpaces: () => askEveryPage<'spaces', JoinableSpaces>('/api/my-join-requests', 'spaces'),
     askToJoin: space => ask<JoinableSpaces>('/api/my-join-requests', { json: { space } }),
     withdrawJoinRequest: id => ask<JoinableSpaces>(`/api/my-join-requests/${encodeURIComponent(id)}`, 'delete'),
-    joinRequests: () => ask<JoinRequests>('/api/admin/join-requests'),
+    joinRequests: () => askEveryPage<'requests', JoinRequests>('/api/admin/join-requests', 'requests'),
     acceptJoinRequest: (id, role) => ask<JoinRequests>(`/api/admin/join-requests/${encodeURIComponent(id)}/acceptance`, { json: { role } }),
     refuseJoinRequest: id => ask<JoinRequests>(`/api/admin/join-requests/${encodeURIComponent(id)}/refusal`, { json: {} }),
     spaceTokens: space => askEveryPage<'tokens', IssuedTokens>(`/api/admin/team-spaces/${encodeURIComponent(space)}/personal-tokens`, 'tokens'),
-    tokenPolicy: () => ask<TokenPolicyJournal>('/api/admin/personal-token-policy'),
+    tokenPolicy: () => askEveryPage<'decisions', TokenPolicyJournal>('/api/admin/personal-token-policy', 'decisions'),
     changeTokenPolicy: change => ask<TokenPolicyJournal>('/api/admin/personal-token-policy', { json: change, method: 'PATCH' }),
     instanceTokens: () => askEveryPage<'tokens', IssuedTokens>('/api/admin/personal-tokens', 'tokens'),
     revokePersonalToken: async id => {
@@ -449,12 +449,12 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     assignApi: (api, space, confirmed) => ask<ApiAssignments>('/api/admin/api-assignments', { json: { api, space, confirmed }, method: 'PUT' }),
     withdrawApiAssignment: (api, confirmed) =>
       ask<ApiAssignments>(`/api/admin/api-assignments?api=${encodeURIComponent(api)}`, { json: { confirmed }, method: 'DELETE' }),
-    apiClaims: () => ask<ApiClaims>('/api/admin/api-claims'),
+    apiClaims: () => askEveryPage<'claims', ApiClaims>('/api/admin/api-claims', 'claims'),
     validateApiClaim: (id, confirmed) => ask<ApiClaims>(`/api/admin/api-claims/${encodeURIComponent(id)}/validation`, { json: { confirmed } }),
     refuseApiClaim: id => ask<ApiClaims>(`/api/admin/api-claims/${encodeURIComponent(id)}/refusal`, { json: {} }),
-    otherTeamClaims: () => ask<OtherTeamClaims>('/api/api-claims'),
+    otherTeamClaims: () => askEveryPage<'claims', OtherTeamClaims>('/api/api-claims', 'claims'),
     validateOtherTeamClaim: id => ask<OtherTeamClaims>(`/api/api-claims/${encodeURIComponent(id)}/validation`, { json: {} }),
-    otherTeamValidation: () => ask<OtherTeamValidation>('/api/admin/api-claim-validation'),
+    otherTeamValidation: () => askEveryPage<'decisions', OtherTeamValidation>('/api/admin/api-claim-validation', 'decisions'),
     decideOtherTeamValidation: active => ask<OtherTeamValidation>('/api/admin/api-claim-validation', { json: { active }, method: 'PATCH' }),
     apiDeletions: () => ask<ApiDeletions>('/api/admin/deleted-apis'),
     deleteApi: (api, confirmed) => ask<ApiDeletions>('/api/admin/deleted-apis', { json: { api, confirmed } }),
@@ -462,7 +462,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     apiClaim: api => ask<ApiClaimStanding>(`/api/my-api-claims?api=${encodeURIComponent(api)}`),
     claimApi: api => ask<ApiClaimStanding>('/api/my-api-claims', { json: { api } }),
     withdrawApiClaim: (id, api) => ask<ApiClaimStanding>(`/api/my-api-claims/${encodeURIComponent(id)}?api=${encodeURIComponent(api)}`, 'delete'),
-    closedApiClaims: api => ask<ClosedApiClaims>(`/api/my-api-claims/closed?api=${encodeURIComponent(api)}`),
+    closedApiClaims: api => askEveryPage<'claims', ClosedApiClaims>(`/api/my-api-claims/closed?api=${encodeURIComponent(api)}`, 'claims'),
     identityProvider: () => ask<IdentityProvider>('/api/admin/identity-provider'),
     trustedForges: () => ask<TrustedForges>('/api/admin/trusted-forges'),
     declareForge: (name, organisation) => ask<TrustedForges>('/api/admin/trusted-forges', { json: { name, organisation } }),
@@ -477,14 +477,14 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
       ask<SpaceRoles>(`/api/admin/team-spaces/${encodeURIComponent(space)}/roles?kind=${kind}&name=${encodeURIComponent(name)}`, 'delete'),
     apiRights: space => ask<ApiRights>(`/api/admin/team-spaces/${encodeURIComponent(space)}/api-rights`),
     explainedApiRights: (space, api) =>
-      ask<ExplainedApiRights>(`/api/admin/team-spaces/${encodeURIComponent(space)}/api-rights/explained?api=${encodeURIComponent(api)}`),
+      askEveryPage<'rights', ExplainedApiRights>(`/api/admin/team-spaces/${encodeURIComponent(space)}/api-rights/explained?api=${encodeURIComponent(api)}`, 'rights'),
     giveApiRight: (space, holder, api, right) =>
       ask<ApiRights>(`/api/admin/team-spaces/${encodeURIComponent(space)}/api-rights`, { json: { ...holder, api, right }, method: 'PUT' }),
     withdrawApiRight: (space, { kind, name }, api) =>
       ask<ApiRights>(`/api/admin/team-spaces/${encodeURIComponent(space)}/api-rights?kind=${kind}&name=${encodeURIComponent(name)}&api=${encodeURIComponent(api)}`, 'delete'),
     sandboxRepository: () => ask<SandboxRepository>('/api/admin/sandbox-repository'),
     declareSandboxRepository: repository => ask<SandboxRepository>('/api/admin/sandbox-repository', { json: { forge: 'github', repository }, method: 'PUT' }),
-    sdkRepositories: () => ask<SdkRepositories>('/api/admin/sdk-repositories'),
+    sdkRepositories: () => askEveryPage<'repositories', SdkRepositories>('/api/admin/sdk-repositories', 'repositories'),
     giveSdkRepository: (name, language, given) =>
       ask<SdkRepositories>(`/api/admin/sdk-repositories/${encodeURIComponent(name)}/${encodeURIComponent(language)}`, { json: given, method: 'PUT' }),
     teamMemory: () => ask<TeamMemory>('/api/team-memory'),

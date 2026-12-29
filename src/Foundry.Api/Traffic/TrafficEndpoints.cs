@@ -27,14 +27,14 @@ internal static class TrafficEndpoints
         var traffic = api.MapGroup("/traffic");
         traffic.MapGet("", async (HttpContext context, CallerTeamSpace caller, SummarizeTrafficReceptionUseCase summarize, CancellationToken cancellation) =>
             TrafficView.Of(await summarize.SummarizeAsync(caller.Of(context), cancellation), endpoint));
-        traffic.MapGet("/exchanges", async (HttpContext context, CallerTeamSpace caller, ListObservedExchangesUseCase exchanges, CancellationToken cancellation) =>
-            await exchanges.ListAsync(caller.Of(context), cancellation));
+        traffic.MapGet("/exchanges", async (PagingIfAsked paging, HttpContext context, CallerTeamSpace caller, ListObservedExchangesUseCase exchanges, CancellationToken cancellation) =>
+            paging.Cut(await exchanges.ListAsync(caller.Of(context), cancellation)));
         traffic.MapGet("/bindings", async (HttpContext context, CallerTeamSpace caller, BindTrafficFlowsUseCase bind, CancellationToken cancellation) =>
             await bind.BindAsync(caller.Of(context), cancellation));
-        traffic.MapGet("/candidates", async (HttpContext context, CallerTeamSpace caller, ListTrafficCandidatesUseCase candidates, CancellationToken cancellation) =>
+        traffic.MapGet("/candidates", async (Paging paging, HttpContext context, CallerTeamSpace caller, ListTrafficCandidatesUseCase candidates, CancellationToken cancellation) =>
         {
             var teamSpace = caller.Of(context);
-            return TrafficCandidatesView.Of(await candidates.ListAsync(teamSpace, cancellation), teamSpace);
+            return paging.Of(TrafficCandidatesView.Of(await candidates.ListAsync(teamSpace, cancellation), teamSpace), answer => answer.Apis, (answer, rows) => answer with { Apis = rows });
         });
         traffic.MapPost("/candidates", async (CandidatesRequest? request, HttpContext context, CallerTeamSpace caller, ProposeTrafficExamplesUseCase propose,
             SubmitProposalUseCase submit, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>

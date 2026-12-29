@@ -47,7 +47,8 @@ public sealed class SettingVersionsApiTest : IDisposable
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.OK), (read.Status, first.Status, made.Status));
         Assert.Equal((HttpStatusCode.PreconditionFailed, "SettingChanged"), (refused.Status, Proposals.Refusal(JsonDocument.Parse(refused.Body).RootElement)));
-        Assert.Equal((first.Tag, first.Body), (kept.Tag, kept.Body));
+        // The read comes by pages (#1070), the answer to a change does not.
+        Assert.Equal((first.Tag, first.Body[..^1] + ""","page":{"number":1,"size":30,"total":1}}"""), (kept.Tag, kept.Body));
         Assert.Equal(3, new[] { read.Tag, first.Tag, made.Tag }.Distinct().Count());
     }
 

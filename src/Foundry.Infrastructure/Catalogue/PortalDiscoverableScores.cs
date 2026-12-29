@@ -33,7 +33,7 @@ internal sealed class PortalDiscoverableScores(FoundryInstance foundry, TimeSpan
         patient.CancelAfter(patience);
         try
         {
-            return (await foundry.ContractScoresAsync(patient.Token)).Path("scores") is { IsArray: true } scores ? scores.Elements() : [];
+            return await foundry.ContractScoresAsync(patient.Token);
         }
         catch (Exception missing) when (missing is FoundryRefusedException or FoundryUnreachableException || (missing is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {

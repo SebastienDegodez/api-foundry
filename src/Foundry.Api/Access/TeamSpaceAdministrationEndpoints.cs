@@ -1,4 +1,5 @@
 using Foundry.Api.Security;
+using Foundry.Api.Shared;
 using Foundry.Application.Access;
 using Foundry.Domain.Access;
 
@@ -16,7 +17,8 @@ internal static class TeamSpaceAdministrationEndpoints
 {
     public static RouteGroupBuilder MapTeamSpaces(this RouteGroupBuilder api)
     {
-        api.MapGet("/my-team-spaces", async (ListMyTeamSpacesUseCase list, CancellationToken cancellationToken) => await list.HandleAsync(cancellationToken));
+        api.MapGet("/my-team-spaces", async (Paging paging, ListMyTeamSpacesUseCase list, CancellationToken cancellationToken) =>
+            paging.Of(await list.HandleAsync(cancellationToken), answer => answer.Spaces, (answer, rows) => answer with { Spaces = rows }));
         var spaces = api.MapGroup("/admin/team-spaces");
         spaces.MapGet("", async (ListTeamSpacesUseCase list, CancellationToken cancellationToken) => await list.HandleAsync(cancellationToken));
         spaces.MapPost("", async (TeamSpaceBody? body, HttpContext context, CreateTeamSpaceUseCase create, ListTeamSpacesUseCase list, IHostApplicationLifetime lifetime) =>

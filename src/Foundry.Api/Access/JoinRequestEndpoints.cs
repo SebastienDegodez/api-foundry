@@ -24,7 +24,8 @@ internal static class JoinRequestEndpoints
 
     private static void MapMine(RouteGroupBuilder mine)
     {
-        mine.MapGet("", async (ListJoinableSpacesUseCase list, CancellationToken cancellationToken) => await list.HandleAsync(cancellationToken));
+        mine.MapGet("", async (Paging paging, ListJoinableSpacesUseCase list, CancellationToken cancellationToken) =>
+            paging.Of(await list.HandleAsync(cancellationToken), answer => answer.Spaces, (answer, rows) => answer with { Spaces = rows }));
         mine.MapPost("", async (JoinRequestBody? body, HttpContext context, AskToJoinUseCase ask, ListJoinableSpacesUseCase list, IHostApplicationLifetime lifetime) =>
         {
             await ask.HandleAsync(new AskToJoinCommand(new JoinRequestId(Guid.NewGuid()), AccessRequests.SpaceOf(body?.Space ?? string.Empty)), lifetime.ApplicationStopping);
@@ -39,7 +40,8 @@ internal static class JoinRequestEndpoints
 
     private static void MapAnswers(RouteGroupBuilder answers)
     {
-        answers.MapGet("", async (ListJoinRequestsUseCase list, CancellationToken cancellationToken) => await list.HandleAsync(cancellationToken));
+        answers.MapGet("", async (Paging paging, ListJoinRequestsUseCase list, CancellationToken cancellationToken) =>
+            paging.Of(await list.HandleAsync(cancellationToken), answer => answer.Requests, (answer, rows) => answer with { Requests = rows }));
         answers.MapPost("/{id}/acceptance", async (string id, JoinAcceptanceBody? body, HttpContext context, AcceptJoinRequestUseCase accept, ListJoinRequestsUseCase list,
             IHostApplicationLifetime lifetime) =>
         {

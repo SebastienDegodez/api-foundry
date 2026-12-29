@@ -52,7 +52,7 @@ public sealed class ContractScoreApiTest : IDisposable
             (totals.GetProperty("agents").GetRawText(), totals.GetProperty("humans").GetRawText()));
         Assert.Equal(("""{"criterion":"described-operations","agents":10,"humans":15,"count":1,"places":["GET /soldes"]}""", "null"),
             (detailed.GetProperty("improvements")[0].GetRawText(), totals.GetProperty("improvements").GetRawText()));
-        Assert.Equal((HttpStatusCode.OK, """{"scores":[{"api":"api-paiement","agents":{"percent":15,"status":"human-only","keptUntil":null},"humans":{"percent":20,"status":"not-ready","keptUntil":null},"contribution":null}]}"""),
+        Assert.Equal((HttpStatusCode.OK, """{"scores":[{"api":"api-paiement","agents":{"percent":15,"status":"human-only","keptUntil":null},"humans":{"percent":20,"status":"not-ready","keptUntil":null},"contribution":null}],"page":{"number":1,"size":30,"total":1}}"""),
             (listed, statuses.GetRawText()));
     }
 

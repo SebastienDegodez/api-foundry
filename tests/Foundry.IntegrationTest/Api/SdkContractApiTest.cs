@@ -59,7 +59,7 @@ public sealed partial class SdkContractApiTest : IAsyncLifetime
         var (status, body) = await AsCiAsync(Contract);
 
         Assert.Equal(HttpStatusCode.OK, status);
-        Assert.Equal($$"""{"api":"acme-payments","version":"2.4.0","repository":"payments-team/acme-payments-api","commit":"{{Commit}}","mock":"http://microcks.acme.example:8080/rest/acme-payments/2.4.0","guides":[]}""", body.GetRawText());
+        Assert.Equal($$"""{"api":"acme-payments","version":"2.4.0","repository":"payments-team/acme-payments-api","commit":"{{Commit}}","mock":"http://microcks.acme.example:8080/rest/acme-payments/2.4.0","guides":[],"page":{{ContractApiTest.FirstPage(0)}}}""", body.GetRawText());
     }
 
     // AC-02, AC-04 of the changelog: which changes a guide is published for, and nothing else of the guides.

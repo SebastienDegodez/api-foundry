@@ -258,9 +258,9 @@ public sealed class FoundryInstance : IDisposable
     public async Task<JsonTree> PartnerClientContractAsync(string api, string? version, CancellationToken cancellation) =>
         Json(await SendAsync(Get(ClientContractPath("/api/partner/apis/", api, version)), cancellation));
 
-    /// <summary>Which contract Foundry imported for the SDK of an API in a language (EP-007): the last one, or the one of this repository at this commit.</summary>
-    public async Task<JsonTree> SdkContractAsync((string Api, string Language) sdk, string? repository, string? commit, CancellationToken cancellation) =>
-        Json(await SendAsync(Get(SdkContractPath(sdk) + (repository is null || commit is null ? string.Empty : "?repository=" + Encoded(repository) + "&commit=" + Encoded(commit))), cancellation));
+    /// <summary>Which contract Foundry imported for the SDK of an API in a language (EP-007): the last one, or the one of this repository at this commit; and every guide of it, whose list comes by pages.</summary>
+    public Task<(JsonTree Contract, IReadOnlyList<JsonTree> Guides)> SdkContractAsync((string Api, string Language) sdk, string? repository, string? commit, CancellationToken cancellation) =>
+        EveryPageAsync(SdkContractPath(sdk) + (repository is null || commit is null ? string.Empty : "?repository=" + Encoded(repository) + "&commit=" + Encoded(commit)), "guides", cancellation);
 
     /// <summary>The bytes of the contract of this repository at this commit, as git holds them (EP-007).</summary>
     public async Task<byte[]> SdkContractFileAsync((string Api, string Language) sdk, string repository, string commit, CancellationToken cancellation) =>
@@ -296,8 +296,8 @@ public sealed class FoundryInstance : IDisposable
         Json(await SendAsync(Get("/api/portal/catalogue?scope=" + Encoded(scope)), cancellation));
 
     /// <summary>The status of the contract of every API whose points the person may read, for the agents and for the humans.</summary>
-    public async Task<JsonTree> ContractScoresAsync(CancellationToken cancellation) =>
-        Json(await SendAsync(Get("/api/portal/scores"), cancellation));
+    public async Task<IReadOnlyList<JsonTree>> ContractScoresAsync(CancellationToken cancellation) =>
+        (await EveryPageAsync("/api/portal/scores", "scores", cancellation)).Rows;
 
     /// <summary>The page of an API, in the version in force: its owner and its operations, by group, with the names of their fields (FR-103, FR-501).</summary>
     public async Task<JsonTree> ApiOperationsAsync(string api, CancellationToken cancellation) =>
@@ -306,6 +306,26 @@ public sealed class FoundryInstance : IDisposable
     /// <summary>The « Changements » page of an API: the comparisons of its versions the portal keeps, each change with its verdict (FR-301, FR-505); a page of them, the first when 1.</summary>
     public async Task<JsonTree> ApiChangesAsync(string api, int page, CancellationToken cancellation) =>
         Json(await SendAsync(Get("/api/portal/apis/" + Encoded(api) + "/changes" + (page > 1 ? "?page=" + page.ToString(CultureInfo.InvariantCulture) : string.Empty)), cancellation));
+
+    /// <summary>
+    /// The first page of a list that comes by pages, and the rows of every page, in their order. An instance older than the pages gives
+    /// the whole list at once. A page without row ends the list, whatever total it tells.
+    /// </summary>
+    private async Task<(JsonTree First, IReadOnlyList<JsonTree> Rows)> EveryPageAsync(string path, string list, CancellationToken cancellation)
+    {
+        var first = Json(await SendAsync(Get(path), cancellation));
+        List<JsonTree> rows = [.. first.Path(list).Elements()];
+        var (total, read) = (first.Path("page").Path("total").AsInt(0), rows.Count);
+        for (var number = 2; read > 0 && rows.Count < total; number++)
+        {
+            var next = Json(await SendAsync(Get(path + (path.Contains('?', StringComparison.Ordinal) ? "&" : "?") + "page=" + number.ToString(CultureInfo.InvariantCulture)), cancellation));
+            read = rows.Count;
+            rows.AddRange(next.Path(list).Elements());
+            read = rows.Count - read;
+        }
+
+        return (first, rows);
+    }
 
     public void Dispose() => client.Dispose();
 

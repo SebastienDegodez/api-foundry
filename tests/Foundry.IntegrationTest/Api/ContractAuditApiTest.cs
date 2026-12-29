@@ -63,7 +63,7 @@ public sealed class ContractAuditApiTest
         Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
         Assert.Equal("application/sarif+json", answer.Content.Headers.ContentType?.MediaType);
         Assert.Equal("attachment; filename=\"order-api-1.3.sarif\"", string.Join(",", answer.Content.Headers.GetValues("Content-Disposition")));
-        var results = (await answer.JsonAsync()).GetProperty("runs")[0].GetProperty("results");
+        var results = Assert.Single((await answer.JsonAsync()).GetProperty("runs").EnumerateArray()).GetProperty("results");
         Assert.Equal(["audit.references", "audit.error-responses", "audit.examples", "audit.naming"], results.Strings("ruleId"));
         Assert.Equal("Unresolved reference #/components/schemas/Adress. The schema this $ref points to does not exist in the contract: consumers, code"
             + " generators and Microcks cannot read the operation as written. (audit.references v1)",
