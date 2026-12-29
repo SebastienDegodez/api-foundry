@@ -115,6 +115,65 @@ public sealed class OpenApiContractReadingsTest
         Assert.Equal([example], read.Calls().Use.Exchanges.Contents.All.Select(content => content.HasConformingExample));
     }
 
+    // A value left empty in YAML is null (#1071); quoted, it is an empty text.
+    [Theory]
+    [InlineData("type: [string, 'null'], format: uri", "a:", true)]
+    [InlineData("type: string", "a:", false)]
+    [InlineData("type: string", "a: \"\"", true)]
+    [InlineData("type: string", "a: ''", true)]
+    [InlineData("type: 'null'", "a: \"\"", false)]
+    [InlineData("type: string", "a: !!str", true)]
+    [InlineData("type: 'null'", "a: &nothing", true)]
+    [InlineData("type: array, items: { type: 'null' }", "a: [~, null]", true)]
+    [InlineData("type: array, items: { type: 'null' }", "a:\n                    -\n                    -", true)]
+    [InlineData("const: ", "a:", true)]
+    [InlineData("const: ", "a: \"\"", false)]
+    [InlineData("enum: [pay, ~]", "a:", true)]
+    [InlineData("enum: [pay, ]", "a: ~", false)]
+    [InlineData("enum: [{ b: }]", "a: { b: ~ }", true)]
+    public void A_value_left_empty_in_an_example_or_a_schema_is_null(string schema, string example, bool conforms)
+    {
+        var read = Read($$"""
+            openapi: 3.1.0
+            info: { title: Stock, version: "1" }
+            paths:
+              /items:
+                get:
+                  responses:
+                    '200':
+                      description: Items
+                      content:
+                        application/json:
+                          schema: { type: object, properties: { a: { {{schema}} } } }
+                          example:
+                            {{example}}
+            """);
+
+        Assert.Equal([conforms], read.Calls().Use.Exchanges.Contents.All.Select(content => content.HasConformingExample));
+    }
+
+    [Theory]
+    [InlineData("examples: { empty: { value: { a: } } }", true)]
+    [InlineData("examples: { empty: { value: { a: '' } } }", false)]
+    [InlineData("examples: { value: { value: { a: } } }", true)]
+    [InlineData("schema: { type: object, properties: { a: { type: 'null' } }, examples: [{ a: }] }", true)]
+    [InlineData("schema: { type: object, properties: { a: { type: 'null' }, example: { type: string } }, example: { a: , example: '' } }", true)]
+    public void Each_way_to_give_an_example_reads_its_empty_values(string content, bool conforms)
+    {
+        var schema = content.StartsWith("schema", StringComparison.Ordinal) ? string.Empty : "schema: { type: object, properties: { a: { type: 'null' } } }, ";
+        var read = Read($$"""
+            openapi: 3.1.0
+            info: { title: Stock, version: "1" }
+            paths:
+              /items:
+                get:
+                  responses:
+                    '200': { description: Items, content: { application/json: { {{schema}}{{content}} } } }
+            """);
+
+        Assert.Equal([conforms], read.Calls().Use.Exchanges.Contents.All.Select(one => one.HasConformingExample));
+    }
+
     [Fact]
     public void A_field_only_answered_is_not_asked_of_the_example_of_a_request()
     {

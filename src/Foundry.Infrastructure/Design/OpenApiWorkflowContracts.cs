@@ -223,7 +223,7 @@ internal sealed partial class OpenApiWorkflowContracts : IWorkflowContractsGatew
     private static string ScalarText(JsonNode? node) => IsNull(node) ? "null" : ValueText(node!);
 
     private static string ValueText(JsonNode node) =>
-        node is JsonValue value && value.GetValueKind() == JsonValueKind.String ? value.GetValue<string>() : node.ToJsonString();
+        node is JsonValue value && value.GetValueKind() == JsonValueKind.String ? value.GetValue<string>() : WrittenNulls.In(node)!.ToJsonString();
 
     [GeneratedRegex(@"\A2[0-9][0-9]\z")]
     private static partial Regex SuccessCode();

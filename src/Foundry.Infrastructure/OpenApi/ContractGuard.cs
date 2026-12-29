@@ -15,7 +15,8 @@ namespace Foundry.Infrastructure.OpenApi;
 /// (a <c>$ref</c>, a discriminator mapping, a link's <c>operationRef</c>, an example's <c>externalValue</c>), and hands back
 /// the document as plain YAML with its aliases and merge keys expanded, and its objects open by
 /// <c>additionalProperties: true</c> spelled so the reader tells them apart (<see cref="OpenObjects"/>), and an unquoted text
-/// the reader cannot read between braces or brackets quoted. Every refusal is a
+/// the reader cannot read between braces or brackets quoted, and the values left empty in its examples written <c>null</c>
+/// (<see cref="EmptyValues"/>). Every refusal is a
 /// <see cref="ContractNotSupportedException"/>. Nothing here touches the file system or the network, and the OpenAPI reader
 /// that reads the result is configured to resolve nothing outside it either: two barriers, each enough on its own.
 /// </summary>
@@ -59,7 +60,8 @@ internal static partial class ContractGuard
         Scan(plain, Role.Keywords, false);
         RefusePointerChains(plain);
         var spelled = OpenObjects.Spelled(plain);
-        return rewritten || spelled ? Written(plain) : text;
+        var filled = EmptyValues.Filled(plain);
+        return rewritten || spelled || filled ? Written(plain) : text;
     }
 
     /// <summary>

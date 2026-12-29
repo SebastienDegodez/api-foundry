@@ -178,7 +178,7 @@ public sealed class OpenApiWorkflowContractsTests
                         text/plain:
                           schema: {type: object, properties: {line: {type: string, enum: [PLAIN]}}}
                         application/json:
-                          schema: {type: object, properties: {status: {type: string, enum: [READY]}}}
+                          schema: {type: object, properties: {status: {type: string, enum: [READY, {step: }]}}}
                       links:
                         empty: {operationId: getCart, parameters: {cartId: null}}
                         constant: {operationId: getCart, parameters: {page: 42}}
@@ -197,7 +197,7 @@ public sealed class OpenApiWorkflowContractsTests
 
         var answer = Operation(contract, "POST /carts").Facts.Behaviour.Answer;
         Assert.Equal(new SuccessStatus(200), answer.Success);
-        Assert.Equal([new EnumeratedField("status", ["READY"])], answer.Terms.Fields.Fields);
+        Assert.Equal([new EnumeratedField("status", ["READY", "{\"step\":null}"])], answer.Terms.Fields.Fields);
         Assert.Equal(
             [
                 new ContractLink(new LinkTarget("getCart", null), []),

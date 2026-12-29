@@ -449,4 +449,43 @@ public sealed class OpenApiContractReaderTests
         (await reader.ReadAsync(Contracts.Of(version, $"  /orders:\n    get:\n      responses:\n        \"200\":\n          description: found\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  field: {schema}\n"), TestContext.Current.CancellationToken))
             .Operation(new OperationKey("GET /orders"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!
             .Structure.Members.Properties.Schema("field")!;
+
+    // A value left empty in YAML is null (#1071); quoted, it is an empty text.
+    [Theory]
+    [InlineData("{note: }", "{\"note\":null}")]
+    [InlineData("{note: null}", "{\"note\":null}")]
+    [InlineData("{note: [~]}", "{\"note\":[null]}")]
+    [InlineData("{note: \"\"}", "{\"note\":\"\"}")]
+    public async Task A_value_left_empty_in_an_example_is_null(string example, string read)
+    {
+        var schema = await Property("3.1.0", "{type: object, example: " + example + "}");
+
+        Assert.Equal(new ExampleValue(read), schema.Declared.Example);
+    }
+
+    [Fact]
+    public void Only_the_values_of_the_data_are_written_null()
+    {
+        const string Empties = """
+            openapi: 3.1.0
+            info: {title: Shop, version: "1.0", description: , x-note: {example: }}
+            paths:
+              /orders:
+                get:
+                  responses:
+                    "200":
+                      description:
+                      content:
+                        application/json:
+                          schema: {type: object, properties: {example: {description: }, status: {default: }}}
+                          example: {"": 1, note: , text: ""}
+            """;
+
+        var guarded = ContractGuard.Guarded(new ContractDocument("api.yaml", Empties));
+
+        var written = Foundry.Infrastructure.Checks.YamlDocument.Read(guarded).Tree!;
+        var media = written["paths"]!["/orders"]!["get"]!["responses"]!["200"]!["content"]!["application/json"]!;
+        Assert.Equal("""{"":1,"note":null,"text":""}""", media["example"]!.ToJsonString());
+        Assert.Equal(2, guarded.Split("null").Length - 1);
+    }
 }
