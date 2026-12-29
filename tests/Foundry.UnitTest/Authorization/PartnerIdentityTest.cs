@@ -127,6 +127,19 @@ public sealed class PartnerIdentityTest
     }
 
     [Fact]
+    public void A_company_seeded_with_an_http_issuer_stops_the_start_unless_the_instance_is_on_a_test_network()
+    {
+        var settings = new Dictionary<string, string?>(Seeded) { ["FOUNDRY_PARTNER_LUMEN_BANK_ISSUER"] = "http://sso.lumen-bank.example" };
+
+        var refused = Assert.Throws<ArgumentException>(() => SeededPartners.Of(Configuration(settings)));
+        settings["foundry:partner-issuers:test-network"] = "true";
+        var seeded = Assert.Single(SeededPartners.Of(Configuration(settings)));
+
+        Assert.Contains("foundry.partner.lumen-bank.issuer must be https, unless foundry.partner-issuers.test-network is true", refused.Message, StringComparison.Ordinal);
+        Assert.Equal("http://sso.lumen-bank.example", seeded.Declared.Issuer.Value);
+    }
+
+    [Fact]
     public void Two_companies_federated_by_the_same_issuer_stop_the_start()
     {
         var settings = new Dictionary<string, string?>(Seeded)
