@@ -17,7 +17,7 @@ afterEach(cleanup);
 const labels = messageFile(resolve(process.cwd(), '..', 'src/Foundry.Infrastructure/Resources/i18n/messages_fr.properties'));
 const TOKEN = `foundry_pat_${'0123456789abcdef'.repeat(4)}`;
 const laptop: PersonalToken = { id: 't1', name: 'poste de Karim', space: 'checkout', permission: 'reading', expiresOn: '2027-02-11', expired: false, asleep: false, lastUsedAt: '2027-01-14T12:00:00Z', lastUseUnknown: false, revoked: null };
-const spaces = [{ id: 'paiements', text: 'paiements' }, { id: 'checkout', text: 'Équipe Checkout · checkout' }];
+const spaces = [{ id: 'paiements', text: 'paiements', administered: false }, { id: 'checkout', text: 'Équipe Checkout · checkout', administered: true }];
 const policy: TokenPolicy = { open: true, longestDays: 90, permissions: ['reading', 'generation', 'proposal'] };
 const created: CreatedPersonalToken = { token: TOKEN, tokens: [laptop], groupsReadAt: '2027-01-12T09:00:00Z', policy };
 
@@ -128,6 +128,79 @@ describe('« Mes jetons »', () => {
     write('poste de Karim');
     submit();
     await waitFor(() => expect(createPersonalToken).toHaveBeenCalledWith(expect.objectContaining({ permission: 'reading' })));
+  });
+
+  const allowed: TokenPolicy['permissions'] = [...policy.permissions, 'administration'];
+
+  it('#1108 AC-01: never offers the administration to an administrator of the space while the instance decided nothing', async () => {
+    mount({ personalTokens: under({}) });
+    await screen.findByText('Vous n\'avez aucun jeton à montrer.');
+    expect(options('Permission')).toEqual(['Lecture', 'Génération', 'Proposition']);
+  });
+
+  it('#1108 AC-02, AC-05: says why the administration is discouraged before it creates the token, for 7 days and 30 at most', async () => {
+    const createPersonalToken = vi.fn(async () => created);
+    mount({ personalTokens: under({ permissions: allowed }), createPersonalToken });
+    await waitFor(() => expect(options('Permission')).toEqual(['Lecture', 'Génération', 'Proposition', 'Administration']));
+    expect(screen.queryByText(/^L'administrateur limite les jetons/)).toBeNull();
+    expect(screen.queryByText('Déconseillé')).toBeNull();
+    choose('Durée', '90');
+    choose('Permission', 'administration');
+
+    expect(form().getByRole('combobox', { name: 'Permission', description: /Déconseillé Qui détient ce jeton administre l'espace en votre nom/ })).toBeTruthy();
+    expect(options('Durée')).toEqual(['7 jours', '30 jours']);
+    expect(form().getByText(/^30 jours au plus/)).toBeTruthy();
+    write('poste de Karim');
+    submit();
+    await waitFor(() => expect(createPersonalToken).toHaveBeenCalledExactlyOnceWith({ name: 'poste de Karim', space: 'checkout', permission: 'administration', days: 7 }));
+  });
+
+  it('#1108: keeps the days chosen from one usual permission to another, and forgets those of the administration', async () => {
+    mount({ personalTokens: under({ permissions: allowed }) });
+    await waitFor(() => expect(options('Permission')).toHaveLength(4));
+    const days = () => form().getByRole<HTMLSelectElement>('combobox', { name: 'Durée' }).value;
+    choose('Durée', '60');
+    choose('Permission', 'proposal');
+    expect(days()).toBe('60');
+    choose('Permission', 'administration');
+    expect(days()).toBe('7');
+    choose('Permission', 'reading');
+    expect(days()).toBe('30');
+  });
+
+  it('#1108 AC-03: offers the administration only in a space the person administers', async () => {
+    mount({ personalTokens: under({ permissions: allowed }) });
+    await waitFor(() => expect(options('Permission')).toHaveLength(4));
+    choose('Permission', 'administration');
+    choose('Espace', 'paiements');
+
+    expect(options('Permission')).toEqual(['Lecture', 'Génération', 'Proposition']);
+    expect(form().getByRole<HTMLSelectElement>('combobox', { name: 'Permission' }).value).toBe('reading');
+    expect(screen.queryByText('Déconseillé')).toBeNull();
+    choose('Espace', 'checkout');
+    expect(form().getByRole<HTMLSelectElement>('combobox', { name: 'Permission' }).value).toBe('reading');
+  });
+
+  it('#1108: proposes to read again for the token after one that administers', async () => {
+    mount({ personalTokens: under({ permissions: allowed }), createPersonalToken: async () => ({ ...created, policy: { ...policy, permissions: allowed } }) });
+    await waitFor(() => expect(options('Permission')).toHaveLength(4));
+    choose('Permission', 'administration');
+    write('poste de Karim');
+    submit();
+    await shown();
+
+    expect(form().getByRole<HTMLSelectElement>('combobox', { name: 'Permission' }).value).toBe('reading');
+    expect(form().getByRole<HTMLSelectElement>('combobox', { name: 'Durée' }).value).toBe('30');
+  });
+
+  it.each([
+    [{}, true],
+    [{ expired: true }, false],
+    [{ revoked: { person: 'karim', at: '2027-01-15T12:00:00Z' } }, false]
+  ])('#1108: says that a token no longer administers once the administration is withdrawn, while it serves %j', async (changes, told) => {
+    mount({ personalTokens: under({}, [{ ...laptop, permission: 'administration', ...changes }]) });
+    await rows();
+    expect(screen.queryByText(/^L'administrateur limite les jetons personnels à : Lecture, Génération, Proposition\./) !== null).toBe(told);
   });
 
   it('AC-03: says that the administrator disabled the tokens, creates none, and still revokes', async () => {

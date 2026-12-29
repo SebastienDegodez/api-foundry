@@ -17,6 +17,7 @@ export type WorkingSpace = {
   chosen: string | undefined;
   // The name a space of theirs is shown under, beside its identifier; none without one.
   nameOf: (space: string) => string | null | undefined;
+  administered: (space: string) => boolean;
   readOnly: boolean;
   // The APIs they may change there although they only read it.
   givenApis: readonly string[];
@@ -63,6 +64,7 @@ export function useWorkingSpace(api: FoundryApi, wanted: boolean): WorkingSpace 
     administers: known && read.administers,
     chosen: working?.name ?? (known && !read.spaces ? last ?? undefined : undefined),
     nameOf: space => spaces.find(({ name }) => name === space)?.displayName,
+    administered: space => spaces.find(({ name }) => name === space)?.administered === true,
     readOnly: working?.changeable === false,
     givenApis: working?.changeableApis ?? NONE,
     choose: space => {

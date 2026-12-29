@@ -47,7 +47,7 @@ public sealed class TokenPolicyJournalsTest : IDisposable
     [InlineData("""{"longestDays":30,"strongestPermission":"reading","person":"Nadia","at":"2027-01-12T09:00:00Z"}""")]
     [InlineData("""{"open":true,"strongestPermission":"reading","person":"Nadia","at":"2027-01-12T09:00:00Z"}""")]
     [InlineData("""{"open":true,"longestDays":365,"strongestPermission":"reading","person":"Nadia","at":"2027-01-12T09:00:00Z"}""")]
-    [InlineData("""{"open":true,"longestDays":30,"strongestPermission":"administration","person":"Nadia","at":"2027-01-12T09:00:00Z"}""")]
+    [InlineData("""{"open":true,"longestDays":30,"strongestPermission":"everything","person":"Nadia","at":"2027-01-12T09:00:00Z"}""")]
     [InlineData("""{"open":true,"longestDays":30,"strongestPermission":"reading","at":"2027-01-12T09:00:00Z"}""")]
     [InlineData("""{"open":true,"longestDays":30,"strongestPermission":"reading","person":"Nadia"}""")]
     [InlineData("""{"open":true,"longestDays":30,"strongestPermission":"reading","person":"Nadia","at":"yesterday"}""")]

@@ -2307,6 +2307,7 @@ paths:
                       "ui.refusal.ServiceEndReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} fixes the date until which its old version is served",
                       "ui.refusal.ServiceEndVersionUnknown": "{0} has no version {1} that a proposed version replaces: no end of service to announce for it",
                       "ui.refusal.SeveralTeamsClaim": "Several teams claim it, an administrator decides",
+                      "ui.refusal.SpaceAdministrationMissing": "Only an administrator of {0} creates an Administration token for it",
                       "ui.refusal.SpaceAlreadyArchived": "The space {0} is already archived",
                       "ui.refusal.SpaceArchived": "Space {0} is archived: nothing changes in it until it is restored",
                       "ui.refusal.SpaceIdentifierReserved": "{0} is reserved: it is the group of the administrators of the instance",
@@ -2323,8 +2324,8 @@ paths:
                       "ui.refusal.TeamRepositoriesUnreadable": "Foundry no longer knows which space each repository belongs to: its journal cannot be read. An operator must repair it",
                       "ui.refusal.TokenDurationRefused": "A token lasts {1} days at most and {0} at least: it always expires",
                       "ui.refusal.TokenNameUnreadable": "The name of a token holds at least one letter or digit, 100 characters at most and no invisible one",
-                      "ui.refusal.TokenPermissionNotAllowed": "The administrator no longer allows this permission for personal tokens",
-                      "ui.refusal.TokenPermissionUnreadable": "Choose the permission of the token: Reading, Generation or Proposal",
+                      "ui.refusal.TokenPermissionNotAllowed": "The administrator does not allow this permission for personal tokens",
+                      "ui.refusal.TokenPermissionUnreadable": "Choose the permission of the token: Reading, Generation, Proposal or Administration",
                       "ui.refusal.TokenPolicyNotKept": "Foundry could not save this decision: nothing changed, the personal tokens keep their previous settings. Try again, or tell an operator",
                       "ui.refusal.TooManyJoinRequests": "At most {0} requests a day, those taken back included: try again tomorrow",
                       "ui.refusal.TooManyRequests": "Too many requests: try again in a moment",
@@ -3296,6 +3297,8 @@ paths:
                       "ui.technique.state-transitions": "State transitions",
                       "ui.technique.traffic": "Observed traffic",
                       "ui.techniques": "Techniques",
+                      "ui.tokens.administration.warning": "Discouraged",
+                      "ui.tokens.administration.warning.text": "Whoever holds this token administers the space in your name, and what it changes stays once the token is over. Keep it for a script that has no other way, choose the shortest duration, and revoke it as soon as the script is done.",
                       "ui.tokens.asleep": "{0}, asleep",
                       "ui.tokens.asleep.mine": "Your tokens sleep when you have not signed in to Foundry for more than 30 days: their calls are refused. Sign in again to wake them.",
                       "ui.tokens.asleep.theirs": "A token sleeps when its person has not signed in to Foundry for more than 30 days: its calls are refused. It serves again once they sign in.",
@@ -3331,6 +3334,8 @@ paths:
                       "ui.tokens.of.space.none": "No token of this space to show.",
                       "ui.tokens.of.space.title": "Tokens of the space",
                       "ui.tokens.permission": "Permission",
+                      "ui.tokens.permission.administration": "Administration",
+                      "ui.tokens.permission.administration.hint": "Also administers the space: its roles, the rights on its APIs, their end of service. Administers neither another space, nor the instance, nor any token.",
                       "ui.tokens.permission.generation": "Generation",
                       "ui.tokens.permission.generation.hint": "Also generates examples. Opens no pull request.",
                       "ui.tokens.permission.proposal": "Proposal",
@@ -3359,7 +3364,7 @@ paths:
                       "ui.tokens.policy.save": "Save the limits",
                       "ui.tokens.policy.shut": "Personal tokens are disabled: Foundry refuses them all.",
                       "ui.tokens.policy.strongest": "Permissions allowed",
-                      "ui.tokens.policy.strongest.hint": "It counts for every token, from its next call on. A permission allowed again serves again.",
+                      "ui.tokens.policy.strongest.hint": "It counts for every token, from its next call on. A permission allowed again serves again. Administration is discouraged: it lets a script administer a space for up to 30 days in the name of its administrator.",
                       "ui.tokens.policy.title": "What personal tokens may do",
                       "ui.tokens.revocation": "Revocation",
                       "ui.tokens.revoke": "Revoke",
@@ -7994,15 +7999,16 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [name, displayName, changeable, changeableApis]
+                      required: [name, displayName, changeable, administered, changeableApis]
                       properties:
                         name: {type: string}
                         displayName: {type: string, nullable: true}
                         changeable: {type: boolean}
+                        administered: {type: boolean}
                         changeableApis: {type: array, items: {type: string}}
               examples:
                 only:
-                  value: {"spaces": [{"name": "payments-team", "displayName": null, "changeable": true, "changeableApis": []}]}
+                  value: {"spaces": [{"name": "payments-team", "displayName": null, "changeable": true, "administered": true, "changeableApis": []}]}
   /api/admin/archived-team-spaces:
     get:
       operationId: archivedTeamSpaces
@@ -12322,7 +12328,7 @@ components:
       properties:
         open: {type: boolean}
         longestDays: {type: integer}
-        permissions: {type: array, items: {type: string, enum: [reading, generation, proposal]}}
+        permissions: {type: array, items: {type: string, enum: [reading, generation, proposal, administration]}}
     TokenPolicyJournal:
       type: object
       required: [policy, decisions]
@@ -12344,7 +12350,7 @@ components:
         id: {type: string}
         name: {type: string}
         space: {type: string}
-        permission: {type: string, enum: [reading, generation, proposal]}
+        permission: {type: string, enum: [reading, generation, proposal, administration]}
         expiresOn: {type: string, format: date}
         expired: {type: boolean}
         asleep: {type: boolean}

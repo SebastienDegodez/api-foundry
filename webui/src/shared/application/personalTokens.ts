@@ -5,7 +5,10 @@ import { dayAndTime } from '../kernel/written';
 // is over, who may revoke it and how long it stays listed are Foundry's rules: the pages show its answers.
 
 // From the least to the most that a token allows: each includes the one before.
-export const TOKEN_PERMISSIONS: TokenPermission[] = ['reading', 'generation', 'proposal'];
+export const TOKEN_PERMISSIONS: TokenPermission[] = ['reading', 'generation', 'proposal', 'administration'];
+
+// What an instance allows until an administrator decides: the administration of a space is discouraged, and never there by itself.
+export const USUAL_PERMISSIONS: TokenPermission[] = TOKEN_PERMISSIONS.filter(permission => permission !== 'administration');
 
 // « Lecture, Génération ».
 export const permissionsText = (label: Label, permissions: TokenPermission[]): string =>

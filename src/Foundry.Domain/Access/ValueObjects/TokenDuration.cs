@@ -7,6 +7,9 @@ public sealed record TokenDuration
 
     public const int Longest = 90;
 
+    /// <summary>The days at most of a token that administers.</summary>
+    public const int LongestAdministering = 30;
+
     /// <summary>What a token lasts at most, whatever the administrators decide.</summary>
     public static readonly TokenDuration Most = new(Longest);
 
