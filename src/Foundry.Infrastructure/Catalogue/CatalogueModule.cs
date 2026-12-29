@@ -264,6 +264,7 @@ public static class CatalogueModule
             WholeOwnedOf(provider), ForgesModule.FilesForgesOf(provider.GetRequiredService<GitHubAccess>(), provider.GetRequiredService<AzureDevOpsAccess>())));
         services.TryAddSingleton<KeepAgentCardsUseCase>();
         services.TryAddSingleton<ReadAgentCardUseCase>();
+        services.TryAddSingleton<ReadRawAgentCardUseCase>();
         // EP-005-S06 (FR-502): the recette address of each API, declared by its owner team, the decisions journaled.
         if (services.TryAddDatabaseOfState(configuration))
         {
@@ -351,6 +352,7 @@ public static class CatalogueModule
         services.TryAddSingleton(provider => (IKeptContractTextsGateway)provider.GetRequiredService<IApiOperationsStoreGateway>());
         // The contracts the passes kept, and what a person is to an API, published for the scores of the contracts.
         services.TryAddSingleton<IKeptContracts>(provider => new KeptContracts(WholeCatalogueOf(provider), provider.GetRequiredService<IKeptContractTextsGateway>()));
+        services.TryAddSingleton<IAgentCardStates, AgentCardStates>();
         services.TryAddSingleton<IApiReaders, ApiReaders>();
         services.TryAddSingleton<IApiCoverages, ApiCoverages>();
         services.TryAddSingleton<IPartnerMockContracts, YamlPartnerMockContracts>();

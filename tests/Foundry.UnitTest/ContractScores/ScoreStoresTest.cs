@@ -70,6 +70,22 @@ public sealed class ScoreStoresTest : IDisposable
         Assert.Empty(move.Moved.Humans.Criteria);
     }
 
+    // A replica of the version before knows two causes: it would skip a document that names a third, and start the history again.
+    [Fact]
+    public async Task What_the_card_moved_is_kept_in_words_the_version_before_reads()
+    {
+        var before = Score("Claims", 26);
+        var after = Score("Claims", 36);
+        after = after with { Origin = after.Origin with { Text = after.Origin.Text with { Files = new ScoredFiles(after.Origin.Text.Print, AgentCardStanding.Valid) } } };
+        await Store("file").WriteAsync(ScoreHistory.StartedBy(before).Then(after), Stop);
+
+        var kept = await Store("file").OfAsync(new ApiName("Claims"), Stop);
+
+        Assert.Equal((MoveCause.AgentCard, AgentCardStanding.Valid), (Assert.Single(kept!.Moves).Trace.Cause, kept.Last.Origin.Text.Card));
+        var written = await File.ReadAllTextAsync(Assert.Single(Directory.GetFiles(folder, "*", SearchOption.AllDirectories)), Stop);
+        Assert.Contains("\"cause\":\"Contract\"", written, StringComparison.Ordinal);
+    }
+
     [Theory]
     [MemberData(nameof(Modes))]
     public async Task The_last_scores_asked_are_read_at_once_without_the_unreadable_ones(string mode)

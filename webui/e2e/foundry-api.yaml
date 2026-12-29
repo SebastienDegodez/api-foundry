@@ -386,6 +386,7 @@ paths:
                       "ui.agents.teamContext": "Team context: {0}",
                       "ui.agents.title": "Connect an AI agent",
                       "ui.agents.tool.does": "What it does",
+                      "ui.agents.tool.get_agent_card": "Reads the card of the agent that serves an API, as its team wrote it: what it can do, where to reach it and how to prove who you are.",
                       "ui.agents.tool.get_changes": "Reads what changed in an API since a version: each change with its classification, and the migration guide its owner team published.",
                       "ui.agents.tool.get_contract_score": "Reads the points of the contract of an API, for the agents and for the humans, with their status; and, for its owner team, what to correct to earn more.",
                       "ui.agents.tool.get_guide": "Reads the guides a team wrote for its API: their list, or the text of one of them.",
@@ -393,7 +394,7 @@ paths:
                       "ui.agents.tool.get_team_context": "Reads the dictionaries, the memory, the rules and the skills of the team space you connected the agent for, never another team's.",
                       "ui.agents.tool.name": "Tool",
                       "ui.agents.tool.score_contract": "Counts the points of a contract your agent has corrected, before you import it: the same grid and the same corrections. Nothing is kept.",
-                      "ui.agents.tool.search_apis": "Finds an API of the catalogue by need, field or team, with its team, its version, the status of its contract and its dated contract / traffic divergences.",
+                      "ui.agents.tool.search_apis": "Finds an API of the catalogue by need, field, team or skill of its agent, with its team, its version, the status of its contract and its dated contract / traffic divergences.",
                       "ui.agents.tool.use": "Use",
                       "ui.agents.tools": "Tools exposed to the agent",
                       "ui.agents.tools.count.many": "{0} tools · read only unless stated",
@@ -1452,6 +1453,8 @@ paths:
                       "ui.guides.origin": "Written by {0}. Not verified by Microcks or by traffic.",
                       "ui.guides.reading": "Reading the guide…",
                       "ui.guides.retry": "Try again",
+                      "ui.guides.sharedWithPrivate": "Guides kept from other teams",
+                      "ui.guides.sharedWithPrivate.why": "Another API of this folder is private: only people who see it read these guides. To show them to everyone, put the contract of each API in its own folder, with its guides.",
                       "ui.guides.unread": "This guide could not be read.",
                       "ui.join.address": "Your requests carry your address {0}.",
                       "ui.join.again": "Ask again",
@@ -2053,6 +2056,7 @@ paths:
                       "ui.recette.withdraw": "Withdraw the address",
                       "ui.recette.withdrawn": "Recette address withdrawn",
                       "ui.refusal.AddressNotVerified": "Your address is not verified, contact an administrator",
+                      "ui.refusal.AgentCardNotFound": "This API has no agent card",
                       "ui.refusal.AlreadyInTeamSpace": "You already have a role in {0}",
                       "ui.refusal.ApiAlreadyAssigned": "This API is already assigned to this space",
                       "ui.refusal.ApiAlreadyDeleted": "This API is already deleted from the catalogue",
@@ -2359,6 +2363,7 @@ paths:
                       "ui.rights.yes": "Yes",
                       "ui.score.criteria": "Where the points are",
                       "ui.score.criterion.acting-for-a-person": "Acting for a person",
+                      "ui.score.criterion.agent-card": "Agent card",
                       "ui.score.criterion.agents": "Agents",
                       "ui.score.criterion.announced-end": "End of life announced",
                       "ui.score.criterion.asyncapi-3": "AsyncAPI 3",
@@ -2418,6 +2423,7 @@ paths:
                       "ui.score.criterion.unique-identifiers": "Operations with a unique identifier",
                       "ui.score.criterion.written-dates": "Dates with their format",
                       "ui.score.expected.acting-for-a-person": "A security scheme has the authorizationCode flow. Asked only of an API with OAuth 2.0. Declare it only if the API offers it.",
+                      "ui.score.expected.agent-card": "The agent card, agent-card.json beside the contract, is valid. Counted only for an API that has one.",
                       "ui.score.expected.announced-end": "Each deprecated operation has a Deprecation or Sunset header on one of its responses.",
                       "ui.score.expected.asyncapi-3": "The document says asyncapi: 3.0.0 or later.",
                       "ui.score.expected.broker-access": "Each server has a security that names declared schemes, or an empty list when it is open. A security on every operation counts too.",
@@ -2488,6 +2494,7 @@ paths:
                       "ui.score.grace.one": "The grid changed: “{0}” is kept until {1}. 1 point is missing to keep it after that.",
                       "ui.score.improve": "Correct first",
                       "ui.score.improve.acting-for-a-person.one": "Let an agent act for a person (authorization code)",
+                      "ui.score.improve.agent-card.one": "Correct the agent card: the Agent tab says what to correct",
                       "ui.score.improve.announced-end.many": "Announce the end of {0} deprecated operations",
                       "ui.score.improve.announced-end.one": "Announce the end of 1 deprecated operation",
                       "ui.score.improve.asyncapi-3.one": "Move the contract to AsyncAPI 3",
@@ -2621,6 +2628,7 @@ paths:
                       "ui.score.load.why.write-maximum": "Without a maximum, a call may return everything, and an agent reads all it receives. Write it in maxItems, or in the maximum of the parameter that gives the size of the page.",
                       "ui.score.load.write-maximum": "Write the maximum of each list",
                       "ui.score.moves": "Why the points moved",
+                      "ui.score.moves.cause.agent-card": "Agent card changed",
                       "ui.score.moves.cause.contract": "Contract changed",
                       "ui.score.moves.cause.grid": "Grid changed",
                       "ui.score.moves.counted": "now counted, {0} / {1}",
@@ -2638,6 +2646,7 @@ paths:
                       "ui.score.points": "{0} / {1}",
                       "ui.score.private": "The points of each criterion and what to correct stay with the owner team.",
                       "ui.score.proof.acting-for-a-person": "Defined by a standard",
+                      "ui.score.proof.agent-card": "Usage, without direct proof",
                       "ui.score.proof.announced-end": "Defined by a standard",
                       "ui.score.proof.asyncapi-3": "Defined by a standard",
                       "ui.score.proof.broker-access": "Defined by a standard",
@@ -2764,6 +2773,7 @@ paths:
                       "ui.score.status.toConfirm": "{0}, to confirm",
                       "ui.score.title": "Contract points",
                       "ui.score.why.acting-for-a-person": "The agent acts with the rights of the person, not with its own.",
+                      "ui.score.why.agent-card": "Another agent finds yours, and knows what to ask it and how to reach it.",
                       "ui.score.why.announced-end": "You leave the old version before it stops.",
                       "ui.score.why.asyncapi-3": "It says plainly who sends and who receives: before, each tool guessed it from the side it read the contract.",
                       "ui.score.why.broker-access": "Nobody guesses which account to use.",
@@ -2900,6 +2910,7 @@ paths:
                       "ui.search.kind.api": "API",
                       "ui.search.kind.field": "Field",
                       "ui.search.kind.operation": "Operation",
+                      "ui.search.kind.skill": "Skill",
                       "ui.search.label": "Search",
                       "ui.search.more": "{0} of {1} results: refine the search",
                       "ui.search.noneFor": "No result for \"{0}\"",
@@ -2907,6 +2918,7 @@ paths:
                       "ui.search.result.api": "{0} · {1} · version {2}",
                       "ui.search.result.field": "{0} in {1} · {2}",
                       "ui.search.result.operation": "{0} · {1}",
+                      "ui.search.result.skill": "{0} · {1}",
                       "ui.search.screen": "Screen",
                       "ui.settings.api": "API",
                       "ui.settings.database": "Database",
@@ -9490,9 +9502,9 @@ paths:
                 $ref: '#/components/schemas/ApiGuides'
               examples:
                 payments:
-                  value: {"owner": {"kind": "team", "teams": ["payments-team"]}, "guides": [{"name": "01-first-refund.md", "title": "First refund", "changedAt": "2026-12-20T09:00:00Z"}, {"name": "02-partial-refund.md", "title": "Partial refund", "changedAt": "2026-12-22T09:00:00Z"}], "leftOut": {"tooLong": ["03-every-case.md"], "tooMany": 0, "most": 50, "longestKilobytes": 200}}
+                  value: {"owner": {"kind": "team", "teams": ["payments-team"]}, "guides": [{"name": "01-first-refund.md", "title": "First refund", "changedAt": "2026-12-20T09:00:00Z"}, {"name": "02-partial-refund.md", "title": "Partial refund", "changedAt": "2026-12-22T09:00:00Z"}], "leftOut": {"tooLong": ["03-every-case.md"], "tooMany": 0, "most": 50, "longestKilobytes": 200}, "sharedWithPrivate": true}
                 orders:
-                  value: {"owner": {"kind": "team", "teams": ["checkout-team"]}, "guides": [], "leftOut": null}
+                  value: {"owner": {"kind": "team", "teams": ["checkout-team"]}, "guides": [], "leftOut": null, "sharedWithPrivate": false}
   /api/portal/apis/{name}/guides/{guide}/text:
     get:
       operationId: apiGuide
@@ -10517,7 +10529,7 @@ paths:
                 $ref: '#/components/schemas/AgentConnection'
               examples:
                 karim:
-                  value: {"address": "https://foundry.acme.local/mcp/api-foundry/catalogue", "teamContext": "checkout-team", "permissions": ["catalogue.read"], "tools": [{"name": "search_apis", "use": "read"}, {"name": "get_operation", "use": "read"}, {"name": "get_changes", "use": "read"}, {"name": "get_guide", "use": "read"}, {"name": "get_contract_score", "use": "read"}, {"name": "score_contract", "use": "read"}, {"name": "get_team_context", "use": "read"}], "alsoAvailable": ["llms.txt", "context.md"]}
+                  value: {"address": "https://foundry.acme.local/mcp/api-foundry/catalogue", "teamContext": "checkout-team", "permissions": ["catalogue.read"], "tools": [{"name": "search_apis", "use": "read"}, {"name": "get_operation", "use": "read"}, {"name": "get_changes", "use": "read"}, {"name": "get_guide", "use": "read"}, {"name": "get_agent_card", "use": "read"}, {"name": "get_contract_score", "use": "read"}, {"name": "score_contract", "use": "read"}, {"name": "get_team_context", "use": "read"}], "alsoAvailable": ["llms.txt", "context.md"]}
   /api/portal/search:
     get:
       operationId: searchCatalogue
@@ -10541,12 +10553,14 @@ paths:
                   value:
                     {
                       "results": [
+                        {"kind": "skill", "api": "acme-payments", "version": "2.3.0", "owner": {"kind": "team", "teams": ["payments-team"]},
+                         "operation": null, "field": null, "skill": "Refund a payment"},
                         {"kind": "operation", "api": "acme-payments", "version": "2.3.0", "owner": {"kind": "team", "teams": ["payments-team"]},
                          "operation": "refunds.create", "field": null},
                         {"kind": "field", "api": "acme-payments", "version": "2.3.0", "owner": {"kind": "team", "teams": ["payments-team"]},
                          "operation": "refunds.create", "field": "reason"}
                       ],
-                      "total": 2
+                      "total": 3
                     }
   /api/team-memory:
     get:
@@ -12380,7 +12394,7 @@ components:
         refused: {type: [object, 'null']}
     ApiGuides:
       type: object
-      required: [owner, guides, leftOut]
+      required: [owner, guides, leftOut, sharedWithPrivate]
       properties:
         owner: {type: object}
         guides:
@@ -12400,6 +12414,7 @@ components:
             tooMany: {type: integer}
             most: {type: integer}
             longestKilobytes: {type: integer}
+        sharedWithPrivate: {type: boolean}
     ApiGuide:
       type: object
       required: [owner, name, title, changedAt, text]
@@ -13891,7 +13906,8 @@ components:
             type: object
             required: [kind, api, version, owner, operation, field]
             properties:
-              kind: {type: string, enum: [api, operation, field]}
+              kind: {type: string, enum: [api, skill, operation, field]}
+              skill: {type: [string, 'null']}
               api: {type: string}
               version: {type: string}
               protocol: {type: [string, 'null']}

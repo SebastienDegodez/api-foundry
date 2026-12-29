@@ -43,6 +43,8 @@ internal static class CallGrid
     private static readonly Criterion<DeclaredContract> GroupedOperations = Understand("grouped-operations", contract => contract.Wording.Operations.Grouped());
     private static readonly Criterion<DeclaredContract> Guide = Understand("guide", contract => contract.Wording.Presentation.Gives(ContractExtra.Guide));
 
+    private static readonly Criterion<DeclaredContract> AgentCard = Understand("agent-card", contract => contract.Wording.Presentation.PresentsItsAgent());
+
     private static readonly Criterion<DeclaredContract> LinkedOperations = Call("linked-operations", operations => operations.LinkToOthers());
     private static readonly Criterion<DeclaredContract> PagedLists = Call("paged-lists", operations => operations.PageTheirLists());
     private static readonly Criterion<DeclaredContract> OneWayToPage = Call("one-way-to-page", operations => operations.PageAlike());
@@ -98,6 +100,7 @@ internal static class CallGrid
         new(Events.Name, Proven),
         new(WrittenDates.Name, Proven),
         new(OneWayToPage.Name, Usual),
+        new(AgentCard.Name, Usual),
     ],
     [GridLimit.BrokenReference, ClearHttp, UnlessWhole(IdempotentCreations), UnlessHalf(StableErrors)]);
 
@@ -146,13 +149,16 @@ internal static class CallGrid
     /// <summary>What it added once the events had their grid.</summary>
     internal static readonly IReadOnlyList<string> AddedAfterTheEvents = Codes(WrittenDates, OneWayToPage);
 
+    /// <summary>What it added once the score told what is too heavy for an agent.</summary>
+    internal static readonly IReadOnlyList<string> AddedForTheAgents = Codes(AgentCard);
+
     internal static readonly Grid<DeclaredContract> Grid = new(
     [
         PermittedValues, DescribedFields, DescribedOperations, ConformingExamples, UniqueIdentifiers, Presentation, DescribedSuccess, CompleteAddress,
         MethodsAsDefined, PathsWithoutVerb, DeclaredErrors, StableErrors, IdempotentCreations, CallLimit, FollowedWork, DeclaredAccess, SafeAccess,
         PreciseRights, EncryptedCalls, AnnouncedEnd, StandardSchemas, ExplainedOperations, ConsistentNames, GroupedOperations, Guide, LinkedOperations,
         PagedLists, DescribedServers, DeclaredDuplicates, RetryDelay, CallPace, ActingForAPerson, ProtectedChanges, DryRun, ReversibleActions,
-        ExplainedAccess, Events, Contact, Terms, WrittenDates, OneWayToPage,
+        ExplainedAccess, Events, Contact, Terms, WrittenDates, OneWayToPage, AgentCard,
     ],
     new(Agents, Humans));
 

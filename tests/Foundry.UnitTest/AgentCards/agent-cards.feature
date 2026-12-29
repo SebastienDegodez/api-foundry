@@ -252,6 +252,7 @@ Feature: Lina montre qu'un agent sert son API, et comment le joindre
       | retrait                                             |
       | la carte est retirée du dépôt                       |
       | le dépôt de claims n'est plus lu par aucun importer |
+      | claims n'est plus que proposée                      |
 
   @AC-05
   Scenario: S16_Une API sans carte ne signale rien, même à son équipe

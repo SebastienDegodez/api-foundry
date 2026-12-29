@@ -35,6 +35,23 @@ test.describe('the agent of an API', () => {
     await page.screenshot({ path: 'e2e-captures/agent-card-dark.png', fullPage: true });
   });
 
+  test("S1_Marc trouve l'agent par sa compétence dans la recherche, et arrive sur sa carte (AC-05)", async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('search').getByRole('combobox').fill('refund');
+    const skill = page.getByRole('option', { name: 'Refund a payment · acme-payments Skill' });
+    await expect(skill).toBeVisible();
+    await page.screenshot({ path: 'e2e-captures/agent-search-light.png' });
+    await page.locator('#theme').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
+    await page.getByRole('search').getByRole('combobox').fill('refund');
+    await expect(skill).toBeVisible();
+    await page.screenshot({ path: 'e2e-captures/agent-search-dark.png' });
+    await skill.click();
+
+    await expect(page.getByRole('tab', { name: 'Agent', selected: true })).toBeVisible();
+    await expect(page.getByRole('article', { name: 'Refunds agent' })).toBeVisible();
+  });
+
   test('S16_Une API sans carte ne signale rien (AC-05)', async ({ page }) => {
     const answered = page.waitForResponse(response => response.url().endsWith('/api/portal/apis/acme-orders/agent-card'));
     await openApi(page, 'acme-orders');

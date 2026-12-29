@@ -9,7 +9,7 @@ afterEach(cleanup);
 
 const labels = { 'ui.api.tab.operations': 'Opérations', 'ui.api.tab.guides': 'Guides', 'ui.api.tab.examples': 'Exemples', 'ui.api.tabs': 'Onglets de {0}' };
 const owner = { kind: 'team' as const, teams: ['payments-team'] };
-const written: ApiGuides = { owner, guides: [{ name: '01.md', title: 'Premier remboursement', changedAt: null }], leftOut: null };
+const written: ApiGuides = { owner, guides: [{ name: '01.md', title: 'Premier remboursement', changedAt: null }], leftOut: null, sharedWithPrivate: false };
 
 const open = async (apiGuides: () => Promise<ApiGuides>) => {
   const api = fakeFoundryApi({

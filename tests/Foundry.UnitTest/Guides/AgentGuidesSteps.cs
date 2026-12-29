@@ -149,6 +149,6 @@ public sealed class AgentGuidesSteps
     {
         public IReadOnlyList<ApiGuide> Kept { get; set; } = [];
 
-        public Task<ApiGuides> OfAsync(ApiName api, CancellationToken cancellationToken) => Task.FromResult(new ApiGuides([.. Kept], GuidesLeftOut.None));
+        public Task<FolderGuides> OfAsync(ApiName api, CancellationToken cancellationToken) => Task.FromResult(new FolderGuides(new ApiGuides([.. Kept], GuidesLeftOut.None), []));
     }
 }

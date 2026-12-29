@@ -20,6 +20,10 @@ describe('moveLines', () => {
       total: 'moves.short.standing|moves.standing|62|120|status|status.basic|51|moves.standing|72|120|status|status.almost-ready|60', criteria: [] }]);
   });
 
+  it('names the agent card when it is the cause', () => {
+    expect(moveLines(label, [move({ cause: 'agent-card' })])[0]?.title).toContain('moves.cause.agent-card');
+  });
+
   it('tells both audiences of a move that left their totals alone when its criteria are not told, else the one whose criteria moved', () => {
     const still = { from: basic, to: basic, criteria: null };
     expect(sides([move({ agents: still, humans: still })])[0]?.map(side => [side.audience, side.short, side.total]))

@@ -90,6 +90,11 @@ spec:
             # bearer tokens only: no client id nor secret (oidc.clientId and oidc.existingSecret are not rendered).
             - name: FOUNDRY_OIDC_AUDIENCE
               value: {{ .Values.oidc.audience | quote }}
+            {{- with .Values.oidc.personClients }}
+            # The clients of the pages where the person acts themselves (Microcks), or of a script that must administer: no other token does.
+            - name: FOUNDRY_OIDC_PERSON_CLIENTS
+              value: {{ join "," . | quote }}
+            {{- end }}
             {{- with .Values.oidc.browserSession.clientId }}
             {{- if not $.Values.oidc.browserSession.existingSecret }}
             {{- fail "oidc.browserSession.existingSecret is required when oidc.browserSession.clientId is set: Foundry signs in with the key or the secret of that Secret" }}

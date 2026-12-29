@@ -67,6 +67,21 @@ public sealed class OidcTest(SharedInfrastructure infrastructure) : IClassFixtur
             (anonymous.StatusCode, forged.StatusCode, wrongAudience.StatusCode, probe.StatusCode, labels.StatusCode));
     }
 
+    [Theory]
+    [InlineData(null, HttpStatusCode.Forbidden)]
+    [InlineData("another-client", HttpStatusCode.Forbidden)]
+    [InlineData("another-client, microcks-foundry", HttpStatusCode.OK)]
+    public async Task An_administrator_s_token_administers_only_from_a_client_the_instance_names(string? personClients, HttpStatusCode expected)
+    {
+        using var host = new OidcHost(Realm(), personClients: personClients, administrators: "payments-team");
+        using var client = host.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await TokenOf("nadia"));
+
+        using var response = await client.GetAsync("/api/admin/ai-providers", TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, response.StatusCode);
+    }
+
     private string Realm() => new Uri(new Uri(infrastructure.Keycloak.GetBaseAddress()), "realms/foundry").ToString();
 
     private async Task<string> TokenOf(string user)
@@ -86,7 +101,7 @@ public sealed class OidcTest(SharedInfrastructure infrastructure) : IClassFixtur
     }
 
     /// <summary>The host with OIDC on, as the Helm chart starts it: the realm and, when given, another audience.</summary>
-    private sealed class OidcHost(string realm, string? audience = null) : WebApplicationFactory<Program>
+    private sealed class OidcHost(string realm, string? audience = null, string? personClients = null, string? administrators = null) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -95,6 +110,16 @@ public sealed class OidcTest(SharedInfrastructure infrastructure) : IClassFixtur
             builder.UseSetting("foundry:traffic:tokens-path", Path.Combine(AppContext.BaseDirectory, "Simulations", "traffic", "tokens.properties"));
             builder.UseSetting("foundry:team-spaces:directory", Path.Combine(AppContext.BaseDirectory, "Simulations", "team-spaces"));
             builder.UseSetting("FOUNDRY_OIDC_AUTH_SERVER_URL", realm);
+            if (administrators is not null)
+            {
+                builder.UseSetting("foundry:admin:group", administrators);
+            }
+
+            if (personClients is not null)
+            {
+                builder.UseSetting("FOUNDRY_OIDC_PERSON_CLIENTS", personClients);
+            }
+
             if (audience is not null)
             {
                 builder.UseSetting("FOUNDRY_OIDC_AUDIENCE", audience);

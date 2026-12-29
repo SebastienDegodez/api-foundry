@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Foundry.Domain.ContractScores;
+using Foundry.Domain.ContractScores.Contract;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Stores;
 
@@ -24,18 +25,18 @@ internal sealed class ScoringTaskStore(IApiDocuments documents, Action<string>? 
         await documents.OfAsync(api, cancellationToken) is { } document ? ScoringTaskDocument.Read(document, skipped) : null;
 
     public async Task<IReadOnlyList<ScoringTask>> AmongAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken) =>
-        [.. (await documents.AmongAsync(apis, reason => skipped("Ignored the scoring of a contract: " + reason), cancellationToken))
+        [.. (await documents.AmongAsync(apis, reason => skipped("Ignored the scoring of a contract: " + reason), cancellationToken)).Values
             .Select(document => ScoringTaskDocument.Read(document, skipped)).OfType<ScoringTask>()];
 }
 
 /// <summary>
 /// The JSON document of the scoring of an API, the same in a file and in a row of a database: the API, the version and the print of
-/// its contract, the grid, the state, how many attempts were made, and when the next one may start, in ISO-8601, UTC.
+/// its contract, the state of the card of its agent, the grid, the state, how many attempts were made, and when the next one may start, in ISO-8601, UTC.
 /// </summary>
-internal sealed record ScoringTaskDocument(string Api, string Version, string Print, int Grid, ScoringState State, int Attempts, string NextAt)
+internal sealed record ScoringTaskDocument(string Api, string Version, string Print, int Grid, ScoringState State, int Attempts, string NextAt, AgentCardStanding Card = AgentCardStanding.None)
 {
     internal static string TextOf(ScoringTask task) => JsonSerializer.Serialize(
-        new ScoringTaskDocument(task.Text.Api.Name.Value, task.Text.Api.Version.Value, task.Text.Print, task.Subject.GridVersion, task.Progress.State, task.Progress.Attempts.Made, StoreFiles.InstantText(task.Progress.Attempts.NextAt)),
+        new ScoringTaskDocument(task.Text.Api.Name.Value, task.Text.Api.Version.Value, task.Text.Print, task.Subject.GridVersion, task.Progress.State, task.Progress.Attempts.Made, StoreFiles.InstantText(task.Progress.Attempts.NextAt), task.Text.Card),
         ScoringTaskJson.Default.ScoringTaskDocument);
 
     /// <summary>The task a document holds; none, told to <paramref name="skipped"/>, when it cannot be read: the next pass writes it again.</summary>
@@ -43,7 +44,7 @@ internal sealed record ScoringTaskDocument(string Api, string Version, string Pr
         document, text => JsonSerializer.Deserialize(text, ScoringTaskJson.Default.ScoringTaskDocument)?.Task(), skipped, "Ignored the unreadable scoring of a contract: ");
 
     private ScoringTask Task() => new(
-        new ScoringSubject(new ScoredText(ApiIdentity.Of(Api, Version), Print), Grid), new ScoringProgress(State, new ScoringAttempts(Attempts, StoreFiles.Instant(NextAt))));
+        new ScoringSubject(new ScoredText(ApiIdentity.Of(Api, Version), new ScoredFiles(Print, Card)), Grid), new ScoringProgress(State, new ScoringAttempts(Attempts, StoreFiles.Instant(NextAt))));
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]

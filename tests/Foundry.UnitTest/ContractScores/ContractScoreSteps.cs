@@ -426,6 +426,7 @@ public sealed partial class ContractScoreSteps : IDisposable
     public void NoMovedCriterion() => Assert.All(Read.Moves, move => Assert.Equal((null, null), (move.Agents.Criteria, move.Humans.Criteria)));
 
     [Then("^la note n'a jamais bougé$")]
+    [Then("^il ne lit aucune raison pour laquelle la note a bougé$")]
     public void NoMove() => Assert.Empty(Read.Moves);
 
     [Then("^(?:il|elle) ne lit aucune note$")]
@@ -460,7 +461,7 @@ public sealed partial class ContractScoreSteps : IDisposable
 
     private static string Written(AudienceStatusViewModel status) => $"{status.Status} {status.Percent} %";
 
-    private CatalogueScorableContracts Published() => new(new KeptContracts(sources, texts));
+    private CatalogueScorableContracts Published() => new(new KeptContracts(sources, texts), new AgentCardStates(Cards()));
 
     private void Import(ApiIdentity api, ApiOwner owner, string contract)
     {

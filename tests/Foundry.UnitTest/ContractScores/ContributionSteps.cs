@@ -28,6 +28,7 @@ using Foundry.Infrastructure.ContractScores.Contract;
 using Foundry.Infrastructure.ContractScores.Contributions;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Stores;
+using Foundry.UnitTest.AgentCards;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
 using Foundry.UnitTest.DeliveredExamples;
@@ -175,7 +176,7 @@ public sealed partial class ContributionSteps : IDisposable
         await sources.WriteAsync(InternalCatalogue.Of(CatalogueEntries.MostRecentOf(served.Select(one => one.ObservedAs(traffic))), new CataloguePass(at, comparisons)).WithExamplesOf(last).RememberingInForce(last), Stop);
         // The host logs what stops a pass and goes on: here, nothing may but the journal the scenario put out of reach.
         Assert.Equal(journalOutOfReach, await Record.ExceptionAsync(ReadTheExamplesThenTheOperations) is { } stopped && Assert.IsType<IOException>(stopped) is not null);
-        var (contracts, tasks, clock) = (new CatalogueScorableContracts(new KeptContracts(sources, operations)),
+        var (contracts, tasks, clock) = (new CatalogueScorableContracts(new KeptContracts(sources, operations), new AgentCardStates(NoAgentCards.Instance)),
             new ScoringTaskStore(new ApiDocumentFiles(shared.FullName, ScoringTaskStore.Folder)), new InstanceClock { Now = at });
         await new PlanScoringsUseCase(contracts, tasks, scores, clock).HandleAsync(new PlanScoringsCommand(PassId.New()), Stop);
         await new RunScoringsUseCase(contracts, tasks, new OpenApiContractReadings(new ContractExpectationsReads(ContractAuditsModule.Outlines())), scores, clock)

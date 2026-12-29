@@ -46,6 +46,7 @@ An open criterion of the page, and `explained` for an agent, tell this level and
 | Dates with their format (`written-dates`) | 5 | 5 | Without a format, 03/04 is a day in March for some and in April for others | [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339); [OpenAPI, data types](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#data-types) | Standard |
 | Operations in groups (`grouped-operations`) |  | 2 | The operation one looks for is found sooner | No direct proof found | Practice |
 | Link to a guide (`guide`) |  | 2 | The guide explains what the contract cannot say | No direct proof found | Practice |
+| Agent card (`agent-card`) | 2 |  | Another agent finds the one of the API, and knows what to ask it and how to reach it | No direct proof found; the file is that of the [A2A protocol](https://a2a-protocol.org/latest/specification/) | Practice |
 
 ### Call without surprise
 
@@ -96,7 +97,7 @@ An open criterion of the page, and `explained` for an agent, tell this level and
 | Contact (`contact`) |  | 2 | One knows whom to ask | No direct proof found | Practice |
 | Licence or terms of use (`terms-of-use`) |  | 2 | One knows what one may do with the API | No direct proof found | Practice |
 
-The whole grid: 32 criteria and 195 points for the agents, 21 criteria and 141 points for the humans, 41 criteria in all. How the points are shared out stays a
+The whole grid: 33 criteria and 197 points for the agents, 21 criteria and 141 points for the humans, 42 criteria in all. How the points are shared out stays a
 choice: no study found compares all these criteria.
 
 ### How each is checked
@@ -128,6 +129,7 @@ choice: no study found compares all these criteria.
 | `consistent-names` | all or nothing: the names of the fields and of the parameters all join their words one way (`claimId`), headers and cookies aside; nothing to judge without a name of several words |
 | `written-dates` | share of the date fields and parameters written as a text that have a `format` or a `pattern`. A date is known by its format (`date`, `date-time`), or by a whole word of its name: the last one (`date`, `datetime`, `timestamp`, or `at` after another word), or `date` first, before a word that says of what (`dateOfBirth`, `dateDebut`); never `dateTimeZone`, nor a part of a word (`update`). A number is not judged, nor a text whose values are listed or composed, nor the name of a header or of a cookie |
 | `grouped-operations` | share of the operations with a tag |
+| `agent-card` | the [agent card](../agent-cards/README.md) beside the contract, as the last pass read it, has the form of A2A. The one criterion that is not read in the contract: without a card, before the import and in the terminal, it leaves the total |
 | `guide` | the document has `externalDocs` with an address |
 | `linked-operations` | one answer has an OpenAPI link; asked of a contract with a POST that answers `201` |
 | `paged-lists` | share of the GET that answer a list which take a page, a limit or a cursor; a list inside an object is seen by that parameter alone |

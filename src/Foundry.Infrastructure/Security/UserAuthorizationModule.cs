@@ -83,25 +83,51 @@ public static class UserAuthorizationModule
     /// <summary>
     /// Marks the identity the entry point has just validated as one of this partner company (<c>partner:</c> and
     /// <see cref="PartnerCompanyId.Text"/>, so that a company declared again never reads the marks of the former one), or as
-    /// an internal one when <paramref name="company"/> is none. The mark is Foundry's alone: one the token carried, whatever
-    /// its case, is dropped. An identity marked is never read as an internal one, even once its company is known no more.
+    /// an internal one when <paramref name="company"/> is none. The marks are Foundry's alone: one the token carried, this one or that of
+    /// <see cref="MarkProgram"/>, whatever its case, is dropped. An identity marked is never read as an internal one, even once its company is known no more.
     /// </summary>
     public static void MarkPartner(ClaimsPrincipal user, PartnerCompanyId? company)
     {
         ArgumentNullException.ThrowIfNull(user);
-        foreach (var identity in user.Identities)
-        {
-            foreach (var claimed in identity.Claims.Where(ClaimsUserAuthorization.IsPartnerMark).ToList())
-            {
-                identity.RemoveClaim(claimed);
-            }
-        }
+        DropMarks(user, ClaimsUserAuthorization.IsPartnerMark);
+        DropMarks(user, ClaimsUserAuthorization.IsProgramMark);
 
         if (company is not null)
         {
             user.Identities.First().AddClaim(new Claim(ClaimsUserAuthorization.PartnerClaim, PartnerCompanyId.GroupPrefix + company.Text));
         }
     }
+
+    /// <summary>
+    /// Marks the identity the entry point has just read from a token as presented by a program, which does not administer (PRD-access, principle 5):
+    /// a token says who the person is, not whether they are the one who acts. A token of one of <paramref name="personClients"/>, the clients of the
+    /// pages where the person acts themselves (Microcks embedding the element) or of a script allowed to administer, is left as it is. The mark is Foundry's alone: one the token
+    /// carried is dropped.
+    /// </summary>
+    public static void MarkProgram(ClaimsPrincipal user, IReadOnlyCollection<string> personClients)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        DropMarks(user, ClaimsUserAuthorization.IsProgramMark);
+
+        if (ClientOf(user) is not { } client || !personClients.Contains(client, StringComparer.Ordinal))
+        {
+            user.Identities.First().AddClaim(new Claim(ClaimsUserAuthorization.ProgramClaim, "true"));
+        }
+    }
+
+    private static void DropMarks(ClaimsPrincipal user, Predicate<Claim> isMark)
+    {
+        foreach (var identity in user.Identities)
+        {
+            foreach (var claimed in identity.Claims.Where(claim => isMark(claim)).ToList())
+            {
+                identity.RemoveClaim(claimed);
+            }
+        }
+    }
+
+    /// <summary>The client the provider issued the token to, under the first of the names the providers give it.</summary>
+    private static string? ClientOf(ClaimsPrincipal user) => (user.FindFirst("azp") ?? user.FindFirst("client_id") ?? user.FindFirst("appid"))?.Value;
 
     /// <summary>The authentication type of the identities <see cref="PersonOf"/> gives, and the scheme that checks the personal tokens.</summary>
     public const string PersonalTokens = PersonalTokenIdentity.Type;

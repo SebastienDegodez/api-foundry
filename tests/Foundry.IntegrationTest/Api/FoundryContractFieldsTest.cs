@@ -48,7 +48,7 @@ public sealed class FoundryContractFieldsTest(FoundryHost host) : IClassFixture<
     private static readonly HashSet<string> Files =
     [
         "answered GET /api/admin/partner-companies/{company}/export", "read POST /api/admin/partner-companies/import",
-        "answered GET /api/audits/sarif", "answered GET /api/portal/apis/{name}/contract",
+        "answered GET /api/audits/sarif", "answered GET /api/portal/apis/{name}/contract", "answered GET /api/portal/apis/{name}/agent-card.json",
     ];
 
     [Fact]

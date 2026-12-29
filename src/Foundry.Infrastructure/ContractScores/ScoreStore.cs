@@ -23,6 +23,6 @@ internal sealed class ScoreStore(IApiDocuments documents, Action<string>? skippe
         await documents.OfAsync(api, cancellationToken) is { } document ? KeptScoreDocument.Read(document, skipped) : null;
 
     public async Task<IReadOnlyList<KeptScore>> LastOfAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken) =>
-        [.. (await documents.AmongAsync(apis, reason => skipped("Ignored the score of a contract: " + reason), cancellationToken))
+        [.. (await documents.AmongAsync(apis, reason => skipped("Ignored the score of a contract: " + reason), cancellationToken)).Values
             .Select(document => KeptScoreDocument.Read(document, skipped)).OfType<ScoreHistory>().Select(history => history.Last)];
 }

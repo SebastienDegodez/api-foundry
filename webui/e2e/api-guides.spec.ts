@@ -29,6 +29,7 @@ test.describe('the guides of an API', () => {
     await expect(guide.getByRole('cell', { name: 'settled' })).toBeVisible();
     await expect(guide).toContainText('<script>window.hacked = true</script>');
     expect(await page.evaluate(() => (window as { hacked?: boolean }).hacked)).toBeUndefined();
+    await expect(page.getByRole('region', { name: 'Guides kept from other teams' })).toContainText('Another API of this folder is private: only people who see it read these guides.');
     await expect(page.getByRole('region', { name: 'Guides not shown' })).toContainText('Longer than 200 KB: 03-every-case.md.');
     await page.screenshot({ path: 'e2e-captures/api-guides-light.png', fullPage: true });
     await page.locator('#theme').click();

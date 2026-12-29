@@ -162,6 +162,14 @@
           "type": "string",
           "minLength": 1
         },
+        "personClients": {
+          "description": "Clients of the provider whose tokens come from a page where the person acts themselves (Microcks' UI client), or of a script that must administer, which is discouraged: the token of any other client administers nothing. Never the client of the agents.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[^\\s,]+$"
+          }
+        },
         "existingSecret": {
           "type": "string",
           "description": "Accepted for older values, unused by the .NET host (bearer tokens only)."

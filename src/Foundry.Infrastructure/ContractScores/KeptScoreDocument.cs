@@ -10,10 +10,10 @@ namespace Foundry.Infrastructure.ContractScores;
 
 /// <summary>
 /// The JSON document of the last score of an API, the same in a file and in a row of a database: the API and the version scored,
-/// the print of its contract, the version of the grid, the date in ISO-8601, UTC, and, for each audience, its status and its points on each criterion, then what to
+/// the print of its contract, the state of the card of its agent, the version of the grid, the date in ISO-8601, UTC, and, for each audience, its status and its points on each criterion, then what to
 /// improve, and why the points moved and what is too heavy for an agent (each absent from a document written before it was kept); of the contract, only the names of the first places to improve, never a description nor an example.
 /// </summary>
-internal sealed record KeptScoreDocument(string Api, string Version, string Print, int Grid, string ScoredAt, StoredAudience Agents, StoredAudience Humans, List<StoredImprovement> Improvements, List<StoredMove>? Moves = null, List<StoredOverload>? Overloads = null)
+internal sealed record KeptScoreDocument(string Api, string Version, string Print, int Grid, string ScoredAt, StoredAudience Agents, StoredAudience Humans, List<StoredImprovement> Improvements, List<StoredMove>? Moves = null, List<StoredOverload>? Overloads = null, AgentCardStanding Card = AgentCardStanding.None)
 {
     internal static string TextOf(ScoreHistory history) => JsonSerializer.Serialize(Of(history), KeptScoreJson.Default.KeptScoreDocument);
 
@@ -28,13 +28,14 @@ internal sealed record KeptScoreDocument(string Api, string Version, string Prin
         return new(text.Api.Name.Value, text.Api.Version.Value, text.Print, scoring.GridVersion, StoreFiles.InstantText(scoring.At),
             StoredAudience.Of(kept.Appraisal.Score.Agents), StoredAudience.Of(kept.Appraisal.Score.Humans), [.. kept.Appraisal.Advice.Improvements.Select(StoredImprovement.Of)],
             [.. history.Moves.Select(StoredMove.Of)],
-            [.. kept.Appraisal.Advice.Overloads.Select(StoredOverload.Of)]);
+            [.. kept.Appraisal.Advice.Overloads.Select(StoredOverload.Of)],
+            text.Card);
     }
 
     private ScoreHistory History() => new(Score(), [.. (Moves ?? []).Select(move => move.Move(new ApiName(Api)))]);
 
     private KeptScore Score() => new(
-        new ScoreOrigin(new ScoredText(ApiIdentity.Of(Api, Version), Print), new Scoring(Grid, StoreFiles.Instant(ScoredAt))),
+        new ScoreOrigin(new ScoredText(ApiIdentity.Of(Api, Version), new ScoredFiles(Print, Card)), new Scoring(Grid, StoreFiles.Instant(ScoredAt))),
         new ContractAppraisal(new ContractScore(Agents.Score(ReadinessScale.Agents), Humans.Score(ReadinessScale.Humans)), new ContractAdvice(
             [.. Improvements.Select(improvement => improvement.Improvement())], [.. (Overloads ?? []).Select(overload => overload.Overload())])));
 }
@@ -101,20 +102,22 @@ internal sealed record StoredSentBody(int Fields, int Levels);
 internal sealed record StoredReadList(int RowTokens, int? Maximum);
 
 /// <summary>
-/// A move of the score: the version and the print of the contract it led to, the version of the grid, the date, the cause, and
-/// what moved for each audience.
+/// A move of the score: the version and the print of the contract it led to, the state of the card of its agent, the version of the grid, the date, the cause, and
+/// what moved for each audience. A move the card caused is written as one of the contract, with <paramref name="ByCard"/>: a replica that does not know this
+/// cause yet, during an update or after a rollback, still reads the history instead of starting it again.
 /// </summary>
-internal sealed record StoredMove(string Version, string Print, int Grid, string At, MoveCause Cause, StoredAudienceMove Agents, StoredAudienceMove Humans)
+internal sealed record StoredMove(string Version, string Print, int Grid, string At, MoveCause Cause, StoredAudienceMove Agents, StoredAudienceMove Humans, AgentCardStanding Card = AgentCardStanding.None, bool ByCard = false)
 {
     internal static StoredMove Of(ScoreMove move)
     {
         var (text, scoring) = (move.Trace.Origin.Text, move.Trace.Origin.Scoring);
-        return new(text.Api.Version.Value, text.Print, scoring.GridVersion, StoreFiles.InstantText(scoring.At), move.Trace.Cause,
-            StoredAudienceMove.Of(move.Moved.Agents), StoredAudienceMove.Of(move.Moved.Humans));
+        var byCard = move.Trace.Cause == MoveCause.AgentCard;
+        return new(text.Api.Version.Value, text.Print, scoring.GridVersion, StoreFiles.InstantText(scoring.At), byCard ? MoveCause.Contract : move.Trace.Cause,
+            StoredAudienceMove.Of(move.Moved.Agents), StoredAudienceMove.Of(move.Moved.Humans), text.Card, byCard);
     }
 
     internal ScoreMove Move(ApiName api) => new(
-        new MoveTrace(new ScoreOrigin(new ScoredText(new ApiIdentity(api, new ApiVersion(Version)), Print), new Scoring(Grid, StoreFiles.Instant(At))), Cause),
+        new MoveTrace(new ScoreOrigin(new ScoredText(new ApiIdentity(api, new ApiVersion(Version)), new ScoredFiles(Print, Card)), new Scoring(Grid, StoreFiles.Instant(At))), ByCard ? MoveCause.AgentCard : Cause),
         new MovedScore(Agents.Move(ReadinessScale.Agents), Humans.Move(ReadinessScale.Humans)));
 }
 

@@ -1,6 +1,6 @@
 // The tab « Guides » of the page of an API: on the left its guides by their title, in the order of its team, when there are several;
 // beside them the one opened, who wrote it and that nothing verified it said before its text. The owner team alone reads, above them,
-// which guides are not shown and why.
+// that the other teams do not read them, when a private API shares their folder, and which guides are not shown and why.
 import { GuideText } from '../GuideText/GuideText';
 import type { GuidesViewModel } from '../useGuidesViewModel/useGuidesViewModel';
 import './GuidesView.css';
@@ -9,8 +9,14 @@ export const GuidesView = ({ viewModel: vm }: { viewModel: GuidesViewModel }) =>
   const { label, guide } = vm;
   return (
     <div id="guides">
+      {vm.sharedWithPrivate ? (
+        <section className="told" aria-labelledby="guides-shared-with-private">
+          <h3 id="guides-shared-with-private">{label('ui.guides.sharedWithPrivate')}</h3>
+          <p>{label('ui.guides.sharedWithPrivate.why')}</p>
+        </section>
+      ) : null}
       {vm.leftOut.length === 0 ? null : (
-        <section className="left-out" aria-labelledby="guides-left-out">
+        <section className="told" aria-labelledby="guides-left-out">
           <h3 id="guides-left-out">{label('ui.guides.leftOut')}</h3>
           {vm.leftOut.map(line => <p key={line}>{line}</p>)}
         </section>

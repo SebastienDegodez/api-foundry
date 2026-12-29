@@ -1,3 +1,4 @@
+using Foundry.UnitTest.AgentCards;
 using Foundry.UnitTest.Authorization;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
@@ -78,7 +79,7 @@ public sealed class CatalogueSearchSteps
             NoProposedApis.Instance);
         projectOperations = new ProjectApiOperationsUseCase(
             sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions()), NoEventOperations.Instance), sources, sources, NoExampleRequests.Instance);
-        search = new SearchCatalogueUseCase(sources, sources, SignedInUser.MemberOf());
+        search = new SearchCatalogueUseCase(sources, sources, NoAgentCards.Instance, new AgentCardReader(), SignedInUser.MemberOf());
     }
 
     [Given(@"^le catalogue liste (\S+), de (\S+), en version (\S+)$")]

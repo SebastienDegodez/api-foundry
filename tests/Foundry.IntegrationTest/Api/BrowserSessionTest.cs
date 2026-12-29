@@ -522,6 +522,7 @@ public sealed class BrowserSessionTest(SharedInfrastructure infrastructure) : IC
             builder.UseSetting("foundry:decisions:directory", decisions);
             builder.UseSetting("FOUNDRY_BFF_COOKIE_KEY_FILE", cookieKeyFile);
             builder.UseSetting("FOUNDRY_HOST_ORIGINS", MicrocksOrigin);
+            builder.UseSetting("FOUNDRY_OIDC_PERSON_CLIENTS", "microcks-foundry");
             builder.UseSetting("foundry:admin:group", administrators);
             if (providerChannel is not null)
             {

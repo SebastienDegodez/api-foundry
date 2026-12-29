@@ -1,3 +1,4 @@
+using Foundry.UnitTest.AgentCards;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
@@ -314,7 +315,7 @@ public sealed class PartnerMasksSteps : IDisposable
         Assert.Contains("methods.delete", page.Operations.Select(operation => operation.Operation));
         var markdown = new WriteOperationContextUseCase(Wording).Handle(new WriteOperationContextQuery(page, Language.French));
         Assert.Contains("internalNote", markdown, StringComparison.Ordinal);
-        var search = new SearchCatalogueUseCase(kept, operations, SignedInUser.MemberOf(Team));
+        var search = new SearchCatalogueUseCase(kept, operations, NoAgentCards.Instance, new AgentCardReader(), SignedInUser.MemberOf(Team));
         Assert.NotEmpty((await search.HandleAsync(new SearchCatalogueQuery("methods.delete"), Token)).Results);
         Assert.NotEmpty((await search.HandleAsync(new SearchCatalogueQuery("internalNote"), Token)).Results);
     }

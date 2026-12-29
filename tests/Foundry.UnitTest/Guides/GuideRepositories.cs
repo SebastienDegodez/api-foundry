@@ -19,8 +19,8 @@ internal sealed class GuideRepositories : IGuideFoldersGateway
 
     public GuideRepository Of(string api) => bound.Single(one => one.Key.Name.Value == api).Value;
 
-    public Task<IReadOnlyDictionary<ApiIdentity, RepositoryFolder>> FoldersAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyDictionary<ApiIdentity, RepositoryFolder>>(bound.Keys.ToDictionary(api => api, api => new RepositoryFolder(new RepositoryName(Forge.GitHub, Owner + api.Name.Value), "guides", "main")));
+    public Task<ILookup<ApiIdentity, RepositoryFolder>> FoldersAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(bound.Keys.ToLookup(api => api, api => new RepositoryFolder(new RepositoryName(Forge.GitHub, Owner + api.Name.Value), "guides", "main")));
 
     public Task<IReadOnlyList<RepositoryFile>> FilesInAsync(RepositoryFolder folder, CancellationToken cancellationToken) => Task.FromResult(In(folder).Files());
 

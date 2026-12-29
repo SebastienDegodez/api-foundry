@@ -43,16 +43,20 @@ Trigger: the end of each pass of the catalogue, before the SDK repositories foll
 | Trigger | Command | `RunScorings` | `PassId` |
 | Reads, State change | Repository | `IScoringTaskRepository` | the `ScoringTask` of each API: its contract, its state, its attempts |
 | Reads | Port | `IScorableContracts` | the APIs with an OpenAPI or AsyncAPI contract the last pass kept, and the text of each, from the published `IKeptContracts` of the catalogue |
+| Reads | Port | `IScorableContracts` | whether the agent card beside the contract is valid, to correct, or absent, from the published `IAgentCardStates` of the catalogue |
 | Reads | Gateway | `IContractReadingsGateway` | the text as `ContractToScore`: for an OpenAPI contract, its words (`ContractWording`), its exchanges (`ContractExchanges`) and its calls (`ContractCalls`); for an AsyncAPI one, its messages (`EventMessages`) and how they travel (`EventExchange`); none when it cannot be read |
 | Reads | Port | `IContractExpectations` | the errors each operation is expected to declare and the broken references, published by Contract governance |
 | Decides | Domain service | `ScoringGrid.Appraise` | `ContractAppraisal`: the `Improvement`s, and the `ContractScore`: for each audience, the `Points` of each criterion that applies, then the `Readiness`: the level, and the limits that keep it lower |
 | Decides | Domain object | `ScoreHistory.After` | the end of a `Grace`, then the `ScoreMove`s between the last score and the new one, each with its one cause; none when no point nor status moved |
-| State change | Gateway | `IScoreStoreGateway.Write` | `ScoreHistory`: the last `KeptScore` (the version, the print of the text, the version of the grid, the date, the points, the status, its `Grace` and the improvements), and the thirty last moves |
+| State change | Gateway | `IScoreStoreGateway.Write` | `ScoreHistory`: the last `KeptScore` (the version, the print of the text, the agent card beside it, the version of the grid, the date, the points, the status, its `Grace` and the improvements), and the thirty last moves |
 
 Rules:
 
 - **Only what changed is scored.** A text already scored by the grid in force keeps its points and their date, unless the thirty days of a status
   end: it falls, and the date is that of the pass.
+- **The agent card counts beside the contract.** One that appears, breaks, is corrected or goes has the contract scored again, even when its text did not
+  change. One rewritten and still valid changes nothing. The contract and its card changed before the same pass give two moves, the contract first.
+- **A card to correct earns nothing**, even while the page still shows the last valid one: the points speak of the file in the repository.
 - **An unreadable contract keeps the last points**, with their date, but for the same end.
 - **Never by a former grid.** While the replicas of an instance are updated, one that knows an older grid leaves the points of the newer one.
 - **One API never stops the others.** What fails for one is told in the log with its name (`ContractNotScored`), once the others are scored.
@@ -75,6 +79,7 @@ flowchart LR
 - **The points move at once, the status waits thirty days** (`Grace`). The page and « Qualité » say « à confirmer »; the page adds the last day
   and what it takes to keep it: the points that lack, the limits to lift, or both.
 - **What the contract loses is lost at once**, a point being enough: the delay covers the change of the grid alone.
+- **What the agent card takes is lost at once too**: a card that breaks, that goes, or whose first version is to correct, ends the delay.
 - **Another change of the grid does not extend the delay** of a status already kept.
 - **The contract and the grid changed before the same pass** give two moves: the new contract is scored by the former grid, then by the new one.
   The grid holds what each of its versions added, so that a former one still scores.
@@ -91,7 +96,7 @@ stateDiagram-v2
   ToDo --> ToDo : an attempt fails, the next one waits longer
   ToDo --> Failed : the fifth attempt fails
   Failed --> ToDo : the owner team asks again, another contract comes, or a later grid
-  Verified --> ToDo : another contract, another grid, or points that were lost
+  Verified --> ToDo : another contract, another agent card, another grid, or points that were lost
 ```
 
 | Trigger | Command | What it does |
@@ -171,7 +176,9 @@ Rules of the moves (« Pourquoi la note a bougé »):
 
 - **A rise or a fall is told at the pass that scores it**, never delayed: its date, its cause, the version of the contract, and each total with its status before
   and after.
-- **One cause per line**: the contract changed, or the grid did, the end of the thirty days included.
+- **One cause per line**: the contract changed, its agent card did, or the grid did, the end of the thirty days included.
+- **What the agent card moved is told to the owner team alone**, as is [what to correct in it](../agent-cards/README.md#read-the-card-of-an-api). Anyone else reads the total
+  alone.
 - **Nothing moved, nothing told**: neither a contract imported again as it is, nor a change that touches no point.
 - **The owner team reads the criteria that moved**, with the points won or lost, and those the contract gives something to judge for from now on, or no more.
 - **The thirty last moves are kept**, the last three shown first. A move holds the version and the print of the contract, never its text.
@@ -226,7 +233,7 @@ No query of its own, but for the contract not imported: those of the page and of
 | Who asks | What it calls | What it receives |
 | --- | --- | --- |
 | Agent, tool `search_apis` | `GET /api/portal/search`: the entry point asks `SearchCatalogue`, then `ReadContractScores` | `score` on each result: `agents` and `humans`, each its `percent`, its `status` and `keptUntil`, and `contribution`, what Foundry and Microcks add (`null` while no pass counted it); `null` for an API without points |
-| Agent, tool `get_contract_score` | `GET /api/portal/agents/contract-score?api=…` (`ReadContractScore`, `ReadScoring`, then `ReadContribution`) | `score`: what the tab « Qualité » reads, how to earn points for the agent of a person of the owner team alone; `scoring`: whether these points are those of the last contract; `explained`: its limits and its criteria in the words of the page, in English unless the call accepts French first, what keeps the status lower and, for the owner team alone, each criterion with its name, why it counts, how it is proven and the page that cites it, what to do, what the grid checks and a piece of contract that earns its points (`CorrectionExamples`), then how to lighten what is too heavy for an agent; `contribution`: what Foundry and Microcks add, with its moves, as [on the page](#read-what-foundry-and-microcks-add); each `null` when there is none to read |
+| Agent, tool `get_contract_score` | `GET /api/portal/agents/contract-score?api=…` (`ReadContractScore`, `ReadScoring`, then `ReadContribution`) | `score`: what the tab « Qualité » reads, how to earn points for the agent of a person of the owner team alone; `scoring`: whether these points are those of the last contract; `explained`: its limits and its criteria in the words of the page, in English unless the call accepts French first, what keeps the status lower and, for the owner team alone, each criterion with its name, why it counts, how it is proven and the page that cites it, what to do, what the grid checks and a piece of contract, or a whole agent card, that earns its points (`CorrectionExamples`), then how to lighten what is too heavy for an agent; `contribution`: what Foundry and Microcks add, with its moves, as [on the page](#read-what-foundry-and-microcks-add); each `null` when there is none to read |
 | Agent, tool `score_contract` | `POST /api/portal/agents/contract-score` ([`AppraiseContract`](#read-the-points-of-a-contract-before-its-import)) | `score`: `agents`, `humans`, `improvements` and `overloads` of the text given; `explained`, as above, always with the criteria |
 | Terminal, `foundry score` | `AppraiseContract`, in the command itself, without an instance | the same points and corrections, in lines or as one JSON document |
 | Terminal, [`foundry apis`](../api-discovery/README.md) | `GET /api/portal/scores` (`ReadContractScores`), beside the catalogue | the status for the agents on the line, for both in the JSON document |
@@ -417,3 +424,7 @@ never the conformity of an implementation (principle 7).
 | An open criterion tells how it is proven, and leads to its source in the language of the person | none | #1020 AC-01 |
 | A criterion that rests on a usage says so, without a link | none | #1020 AC-02 |
 | An agent reads the same | none | #1020 AC-03 |
+| Without an agent card, the criterion leaves the total | none | #1083 AC-01 |
+| A valid card gives two points for the agents, and changes nothing for the humans | none | #1083 AC-02 |
+| A card to correct earns nothing, and the owner team reads where to look | none | #1083 AC-03 |
+| A corrected card has the contract scored again, and the history names the card | none | #1083 AC-04 |

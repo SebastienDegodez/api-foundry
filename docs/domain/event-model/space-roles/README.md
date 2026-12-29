@@ -143,9 +143,9 @@ Rules:
   `Foundry-Team-Space` header of every request, downloads included.
 - **A reader reads why before they try.** The web page keeps the actions that change the team space shown and disabled, each
   described by the right missing; Foundry refuses them all the same.
-- **An agent never administers.** Connected by a person, it carries `foundry_space` in its token: it reads and changes what a contributor does,
-  and manages neither a space, nor an API, nor the instance, whoever connected it. A provider that leaves that claim out of the token of an
-  agent makes it the person themselves.
+- **A token does not administer by default.** It says who the person is, not that they are the one who acts: an agent they connected, or a program, reads and
+  changes what a contributor does, and manages neither a space, nor an API, nor the instance. The person administers from the web page, or from
+  a page whose client the instance names (`FOUNDRY_OIDC_PERSON_CLIENTS`). Naming there the client of a script lets it administer: possible, discouraged. A token that carries `foundry_space` is an agent's, whatever its client.
 - **The administrators' group of the instance is never a team space**, whatever its role.
 - **A journal of the roles that cannot be read fails every request that asks a right in a team space** (500): no right is
   guessed. The roles are awaited five seconds at most. The Settings screen still says that the database does not answer.
@@ -181,4 +181,8 @@ Rules:
 | The agent of an administrator does not administer the instance | principle 5 | #1089 AC-01 |
 | An agent does not administer a space | principle 5 | #1089 AC-02 |
 | An agent does not manage an API | principle 5 | #1089 AC-03 |
+| A token does not administer by default, whatever the provider writes in it | principle 5 | #1101 AC-01 |
+| The person administers from the web page | principle 5 | #1101 AC-02 |
+| The client of a page the instance names keeps the administration of the person | principle 5 | #1101 AC-03 |
+| A token that carries `foundry_space` is an agent's, whatever its client | principle 5 | #1101 AC-04 |
 | An agent keeps what a contributor does | principle 5 | #1089 AC-04 |

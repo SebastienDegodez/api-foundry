@@ -721,7 +721,7 @@ export type ContractScore = { version: string; scoredAt: string; agents: Audienc
 export type ScoreStanding = Omit<AudienceScore, 'limits' | 'families' | 'criteria' | 'grace'>;
 export type CriterionMove = { criterion: string; from: { earned: number; possible: number }; to: { earned: number; possible: number } };
 export type AudienceMove = { from: ScoreStanding; to: ScoreStanding; criteria: CriterionMove[] | null };
-export type ScoreMove = { at: string; version: string; cause: 'contract' | 'grid'; agents: AudienceMove; humans: AudienceMove };
+export type ScoreMove = { at: string; version: string; cause: 'contract' | 'grid' | 'agent-card'; agents: AudienceMove; humans: AudienceMove };
 // GET /api/portal/apis/{name}/scoring: whether the score is the one of the last contract, whose version it tells. To do or failed, it is not;
 // failed, its owner team alone may have it tried again (POST .../scoring/restart).
 export type Scoring = { version: string; state: 'to-do' | 'done' | 'verified' | 'failed'; canRestart: boolean };
@@ -731,10 +731,11 @@ export type Scoring = { version: string; state: 'to-do' | 'done' | 'verified' | 
 export type AudienceStatus = Pick<AudienceScore, 'percent' | 'status'> & { keptUntil?: string | null };
 export type ApiScore = { api: string; agents: AudienceStatus; humans: AudienceStatus; contribution?: Pick<FamilyPoints, 'earned' | 'possible'> | null };
 // GET /api/portal/apis/{name}/guides: the guides the owner team wrote for its API in its repository, in its order, never verified; what
-// was left out of them, and both limits, for that team only (null for anyone else, and when nothing was).
+// was left out of them, and both limits, for that team only (null for anyone else, and when nothing was);
+// for it only too, whether a private API of the same folder keeps them from the other teams.
 export type GuideOutline = { name: string; title: string; changedAt: string | null };
 export type GuidesLeftOut = { tooLong: string[]; tooMany: number; most: number; longestKilobytes: number };
-export type ApiGuides = { owner: CatalogueOwner; guides: GuideOutline[]; leftOut: GuidesLeftOut | null };
+export type ApiGuides = { owner: CatalogueOwner; guides: GuideOutline[]; leftOut: GuidesLeftOut | null; sharedWithPrivate: boolean };
 // GET /api/portal/apis/{name}/guides/{guide}/text: one of them, by its file, its Markdown as written.
 export type ApiGuide = GuideOutline & { owner: CatalogueOwner; text: string };
 // GET /api/portal/apis/{name}/agent-card: the card of the agent that serves the API, declared by its owner team and checked in its form only,
@@ -945,15 +946,17 @@ export type ApiPage = {
   importedAt?: string | null;
 };
 // GET /api/portal/search?q= (EP-001-S05, FR-106): the APIs, operations and fields of the catalogue whose name each word
-// typed starts, the APIs first, then the operations, then the fields, 50 at most, and how many were found in all. A result
-// leads to the page of its API, or of its operation.
+// typed starts, the APIs first, then what their agents can do, the operations and the fields, 50 at most, and how many were
+// found in all. A result leads to the page of its API, or of its operation.
 export type CatalogueSearchResult = {
-  kind: 'api' | 'operation' | 'field';
+  kind: 'api' | 'skill' | 'operation' | 'field';
   api: string;
   version: string;
   owner: CatalogueOwner;
   operation: string | null;
   field: string | null;
+  // What the agent that serves the API can do, for a skill found on its card.
+  skill?: string | null;
   // How Microcks serves the API and when it imported it: with the owner, all that is read of an API no team owns (A4.2).
   protocol?: string;
   importedAt?: string | null;

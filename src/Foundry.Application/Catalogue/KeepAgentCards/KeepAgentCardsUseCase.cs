@@ -6,7 +6,7 @@ namespace Foundry.Application.Catalogue;
 /// <summary>
 /// Handles <see cref="KeepAgentCardsCommand"/>, after <see cref="ProjectCatalogueUseCase"/> in the same pass: for each API of the catalogue with
 /// a contract, the card beside it is read when it changed, and published when it has no fault; a refused one leaves the last valid card published.
-/// An API whose folder holds no card, or whose repository is no longer bound to a team, has none any more. One whose repository does not
+/// An API whose folder holds no card, or whose repository is no longer bound to a team, has none any more; nor has one that is only proposed. One whose repository does not
 /// answer keeps its last card; the others are read, and the pass tells it at its end.
 /// </summary>
 public sealed class KeepAgentCardsUseCase(ICatalogueStoreGateway catalogue, IAgentCardFilesGateway files, IAgentCardReaderGateway reader, IAgentCardsStoreGateway cards)
@@ -20,15 +20,15 @@ public sealed class KeepAgentCardsUseCase(ICatalogueStoreGateway catalogue, IAge
 
         var places = await files.PlacesAsync(cancellationToken);
         var failures = new List<Exception>();
-        foreach (var api in last.Entries.Where(entry => entry.Proposal is null).Select(entry => entry.Api.Identity))
+        foreach (var entry in last.Entries)
         {
             try
             {
-                await KeepAsync(api.Name, places.GetValueOrDefault(api), cancellationToken);
+                await KeepAsync(entry.Api.Identity.Name, entry.Proposal is null ? places.GetValueOrDefault(entry.Api.Identity) : null, cancellationToken);
             }
             catch (CatalogueRepositoryUnavailableException unavailable)
             {
-                failures.Add(new AgentCardNotReadException(api.Name, unavailable));
+                failures.Add(new AgentCardNotReadException(entry.Api.Identity.Name, unavailable));
             }
         }
 

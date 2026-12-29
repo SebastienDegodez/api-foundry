@@ -43,7 +43,7 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        acme = await PartnerIdentityProvider.StartAsync(new() { ["sub"] = "nadia", ["preferred_username"] = "Nadia", ["groups"] = InternalGroups, ["foundry_partner"] = "partner:lumen-bank" });
+        acme = await PartnerIdentityProvider.StartAsync(new() { ["sub"] = "nadia", ["preferred_username"] = "Nadia", ["client_id"] = "microcks-foundry", ["groups"] = InternalGroups, ["foundry_partner"] = "partner:lumen-bank" });
         lumen = await PartnerIdentityProvider.StartAsync(Marc);
         norda = await PartnerIdentityProvider.StartAsync(new() { ["sub"] = "ana", ["preferred_username"] = "ana", ["email"] = "ana.silva@nordabank.example", ["groups"] = NordaGroups });
         await File.WriteAllTextAsync(Path.Combine(folder, "client.pem"), Key.ExportPkcs8PrivateKeyPem(), Token);
@@ -64,6 +64,7 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         ["sub"] = "marc",
         ["preferred_username"] = "marc",
         ["email"] = "marc.roy@lumenbank.example",
+        ["client_id"] = "microcks-foundry",
         ["groups"] = InternalGroups,
         ["foundry_partner"] = "partner:norda-bank",
     };
@@ -832,6 +833,8 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
             builder.UseSetting("foundry:decisions:directory", Path.Combine(folder, "decisions"));
             builder.UseSetting("foundry:partner-issuers:test-network", "true");
             builder.UseSetting("FOUNDRY_OIDC_AUTH_SERVER_URL", issuer);
+            // Its people act themselves with their token here, as from the page of Microcks: another token would administer nothing.
+            builder.UseSetting("FOUNDRY_OIDC_PERSON_CLIENTS", "microcks-foundry");
             builder.UseSetting("FOUNDRY_BFF_CLIENT_ID", "foundry-bff");
             builder.UseSetting("FOUNDRY_BFF_CLIENT_KEY_FILE", Path.Combine(folder, "client.pem"));
             builder.UseSetting("FOUNDRY_BFF_COOKIE_KEY_FILE", Path.Combine(folder, "cookie.key"));

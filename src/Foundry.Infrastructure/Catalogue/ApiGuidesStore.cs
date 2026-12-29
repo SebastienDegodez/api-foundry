@@ -13,12 +13,12 @@ internal sealed class ApiGuidesStore(IApiDocuments documents, Action<string>? sk
 
     private readonly Action<string> skipped = skipped ?? StoreFiles.Warn;
 
-    public Task WriteAsync(ApiName api, ApiGuides guides, CancellationToken cancellationToken)
+    public Task WriteAsync(ApiName api, FolderGuides guides, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(guides);
         return documents.WriteAsync(api, KeptGuidesDocument.TextOf(guides), cancellationToken);
     }
 
-    public async Task<ApiGuides> OfAsync(ApiName api, CancellationToken cancellationToken) =>
-        await documents.OfAsync(api, cancellationToken) is { } document ? KeptGuidesDocument.Read(document, skipped) ?? ApiGuides.None : ApiGuides.None;
+    public async Task<FolderGuides> OfAsync(ApiName api, CancellationToken cancellationToken) =>
+        await documents.OfAsync(api, cancellationToken) is { } document ? KeptGuidesDocument.Read(document, skipped) ?? FolderGuides.None : FolderGuides.None;
 }

@@ -38,6 +38,20 @@ internal static class StateCommands
         return texts;
     }
 
+    /// <summary>The texts of the first two columns of a query, in the order it returns them.</summary>
+    internal static async Task<List<(string First, string Second)>> PairsAsync(DbConnection connection, string sql, CancellationToken token, params (string Name, object Value)[] parameters)
+    {
+        await using var command = Command(connection, null, sql, parameters);
+        await using var reader = await command.ExecuteReaderAsync(token).ConfigureAwait(false);
+        var pairs = new List<(string, string)>();
+        while (await reader.ReadAsync(token).ConfigureAwait(false))
+        {
+            pairs.Add((reader.GetString(0), reader.GetString(1)));
+        }
+
+        return pairs;
+    }
+
     private static DbCommand Command(DbConnection connection, DbTransaction? transaction, string sql, (string Name, object Value)[] parameters)
     {
         var command = connection.CreateCommand();
