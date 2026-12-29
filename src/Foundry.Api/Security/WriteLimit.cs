@@ -20,7 +20,7 @@ internal sealed class WriteLimit(TimeProvider clock)
 
     private readonly Lock counting = new();
     private ClockMinute minute = ClockMinute.At(DateTimeOffset.MinValue);
-    private Dictionary<(PersonId Person, string? Agent), int> made = [];
+    private Dictionary<(PersonId Person, AgentReference? Agent), int> made = [];
 
     /// <summary>Once the caller is known, before what an agent may do is asked and before the route runs.</summary>
     public static Task PassAsync(HttpContext context, RequestDelegate next)
@@ -33,7 +33,7 @@ internal sealed class WriteLimit(TimeProvider clock)
         return next(context);
     }
 
-    private static bool IsCounted(HttpContext context) => McpAgents.NameOf(context) is not null || IsAChange(context);
+    private static bool IsCounted(HttpContext context) => McpAgents.NamedIn(context) is not null || IsAChange(context);
 
     private static bool IsAChange(HttpContext context) =>
         context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
@@ -44,7 +44,7 @@ internal sealed class WriteLimit(TimeProvider clock)
     private void Count(HttpContext context)
     {
         var now = clock.GetUtcNow();
-        var (left, wait) = LeftTo((CallerIdentity.Of(context), McpAgents.NameOf(context)), now);
+        var (left, wait) = LeftTo((CallerIdentity.Of(context), McpAgents.NamedIn(context)), now);
         // When the answer starts: a refusal clears what was written before it.
         context.Response.OnStarting(() =>
         {
@@ -59,7 +59,7 @@ internal sealed class WriteLimit(TimeProvider clock)
     }
 
     /// <summary>The calls left to this caller once this one is made, less than none when the minute is full, and the seconds before the next minute.</summary>
-    private (int Left, int Wait) LeftTo((PersonId Person, string? Agent) caller, DateTimeOffset now)
+    private (int Left, int Wait) LeftTo((PersonId Person, AgentReference? Agent) caller, DateTimeOffset now)
     {
         lock (counting)
         {

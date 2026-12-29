@@ -65,6 +65,20 @@ public sealed class WriteLimitApiTest : IDisposable
         Assert.Equal(("\"writes\";a=598;w=20", "\"writes\";a=599;w=20"), (second.Left, person.Left));
     }
 
+    // The same agent, its name written otherwise (padding, spaces of base64url), has no measure more.
+    [Fact]
+    public async Task An_agent_named_in_another_writing_keeps_its_count()
+    {
+        var named = await ConnectedAsync();
+
+        await SendAsync("karim", HttpMethod.Get, Context, named);
+        var padded = await SendAsync("karim", HttpMethod.Get, Context, named + "=");
+        var spaced = await SendAsync("karim", HttpMethod.Get, Context, named.Insert(named.Length - 2, " "));
+
+        Assert.Equal((HttpStatusCode.OK, "\"writes\";a=598;w=20"), (padded.Status, padded.Left));
+        Assert.Equal((HttpStatusCode.OK, "\"writes\";a=597;w=20"), (spaced.Status, spaced.Left));
+    }
+
     // NFR-A04: every call of an agent counts, those that only read and those refused included; a person reads as before.
     [Fact]
     public async Task Every_call_of_an_agent_counts_whatever_its_method_and_past_the_limit_its_reads_wait()
