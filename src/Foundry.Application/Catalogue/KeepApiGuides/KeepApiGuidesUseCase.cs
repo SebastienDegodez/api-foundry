@@ -41,7 +41,7 @@ public sealed class KeepApiGuidesUseCase(ICatalogueStoreGateway catalogue, IGuid
     {
         var kept = await guides.OfAsync(api.Name, cancellationToken);
         var (next, stopped) = folder is null ? (ApiGuides.None, null) : await ReadAsync(folder, kept.Guides, cancellationToken);
-        var shared = new FolderGuides(next, new GuidesFolder(places.Of(api.Name), places.SharingWith(api.Name)));
+        var shared = new FolderGuides(next, new GuidesFolder(places.Of(api.Name), places.StillSharingWith(api.Name, kept.Folder.SharedWith)));
         if (shared != kept)
         {
             // The guides of an API are its one write: each API stands alone.

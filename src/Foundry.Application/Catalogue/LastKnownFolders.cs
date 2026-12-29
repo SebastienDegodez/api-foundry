@@ -5,7 +5,7 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// Gathers the folders of the APIs Microcks serves, for the passes that read what a team writes there. Microcks forgets where a contract comes from, from an
-/// import that fails to the next one that succeeds: the folders kept by the last pass stand for it meanwhile. Only an API that is proposed, or that Microcks no longer serves, has none.
+/// import that fails to the next one that succeeds: the folders kept by the last pass stand for it meanwhile. An API that is only proposed, or that Microcks does not serve, is not among them.
 /// </summary>
 internal static class LastKnownFolders
 {
@@ -24,7 +24,7 @@ internal static class LastKnownFolders
     private static ValueList<KnownFolder> OwnFirst(IEnumerable<RepositoryFolder> own, ValueList<KnownFolder> folders) =>
         [.. own.Take(1).Select(folder => folder.OnAnyBranch()).Concat(folders).Distinct()];
 
-    /// <summary>In the same order at each pass, whatever the one Microcks gives its importers in.</summary>
+    /// <summary>In an order of their own: only the first folder of an API, its own, follows the one Microcks gives its importers in.</summary>
     private static ValueList<KnownFolder> Sorted(IEnumerable<RepositoryFolder> folders) =>
         [.. folders.Select(folder => folder.OnAnyBranch()).Distinct().OrderBy(folder => folder.Repository.Value + "/" + folder.Path, StringComparer.Ordinal)];
 }

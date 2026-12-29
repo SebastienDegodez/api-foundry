@@ -118,3 +118,11 @@ Feature: La carte d'un dossier partagé par plusieurs API n'est jamais prise pou
     And la version 1.0.0 d'acme-payments est aussi importée d'« apis/payments/v1.yaml »
     And une passe du catalogue
     Then Karim, de checkout-team, lit pour acme-payments l'agent qui parle d'acme-ledger
+
+  @edge
+  Scenario: S14_Une API importée de deux dossiers a sa carte dans le premier, partagé ou non le second
+    Given acme-payments est importée d'« apis/zeta/payments.yaml »
+    And acme-payments est aussi importée d'« apis/payments/payments.yaml »
+    And la carte « agent-card.json » dans « apis/zeta », qui parle d'acme-payments
+    And une passe du catalogue
+    Then Karim, de checkout-team, lit pour acme-payments l'agent qui parle d'acme-payments
