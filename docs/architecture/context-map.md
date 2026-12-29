@@ -71,7 +71,7 @@ graph LR
   HAR["HAR files<br/>(external, a browser's recording)"] -->|"Anti-Corruption Layer: IRecordingReaderGateway"| TO
   TD -->|"Open Host Service / Published Language: IDesignServedHosts, through the port ApiHosts"| TO
   TO -->|"Open Host Service / Published Language: ListObservedExchanges"| TD
-  TD -->|"Open Host Service / Published Language: IDesignImportedContractTexts, IDesignOwnedApis"| CAT["Catalogue<br/>Supporting"]
+  TD -->|"Open Host Service / Published Language: IDesignImportedContractTexts, IDesignOwnedApis, IDesignEventMocks"| CAT["Catalogue<br/>Supporting"]
   GH -->|"Anti-Corruption Layer: IRepositoryPullRequestsGateway (shared)"| CAT
   ADO -->|"Anti-Corruption Layer: IRepositoryPullRequestsGateway (shared)"| CAT
   TD -->|"Open Host Service / Published Language: IDesignImportedContractTexts.TextOf"| CG

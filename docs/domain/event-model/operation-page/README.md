@@ -16,6 +16,7 @@ timeline
     ImportedExampleRequests : Test design, the request of each example Microcks imported for a version of an API
     ReadApiOperation : the page of an API, and of one of its operations, as the last pass kept them
     EventOperations : Test design, the operations Microcks serves for an Events API
+    IDesignEventMocks : Test design, the examples Microcks holds for an Events API and how it sends them
     DownloadContract : the contract in force of an API as a file, its text unchanged
     TryExampleOnMock : the trial of a reviewed example of an operation on the mock of its API, relayed by the server
   section Read Model
@@ -193,6 +194,23 @@ Rules:
 - **Bounded.** A reference that loops is followed once. The fields and every text kept of a contract have a budget; a channel beyond it is kept as `TooLarge`, without content.
 - **A document kept before** has no channels: the page says the next pass reads them.
 
+## Keep the examples and the mock of an Events API
+
+In the same pass, after the channels, what Microcks tells of the mock of the API is kept with them.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ProjectApiOperations` (extended) | — |
+| Reads | Gateway | Test design's published `IDesignEventMocks.MocksOfAsync`, through `IMicrocksEventMocksGateway` (adapter `MicrocksRestEventMocks`, read only) | `GET /api/services/{name}:{version}?messages=true` and `GET /api/features/config` → `EventMocks?` (`Component`: whether it is on, its intervals, its brokers; `Operations`: interval, protocols, whether it answers a request, and `Examples`: name, headers, content, channel, whether the contract gives it) |
+| Writes | Gateway | `IApiOperationsStoreGateway.Write` (unchanged) | `Channels.Mocks: CatalogueEventMocks?`, last in the channels of the document; `Messages[].ExampleNames`, the names of the examples the contract gives each message |
+
+Rules:
+
+- **Everything comes from Microcks.** Whether its component that sends messages is on, the intervals it serves and the address of each broker are its feature `async-api`, which its own console shows. Foundry has no setting for them. An example address Microcks ships (`*.try.microcks.io`) is not that of the instance: the broker is then not known.
+- **The message of an example.** Microcks does not tell it: the channel has one message, or one message alone names the example in the contract. Otherwise nobody tells it, and the page says so.
+- **Bounded.** 50 examples an operation and 500,000 characters an API; those beyond are counted, never cut.
+- **A document kept before** has no mock: the page says the next pass reads it. When Microcks does not answer, the document kept stays as it is.
+
 ## Read a channel of an Events API
 
 Context: Catalogue. Trigger: a signed-in person chooses an operation in the menu of an Events API (`GET /api/portal/apis/{name}/channels?operation=`; the operation is a value, never a segment of the address, as nearly every channel holds a slash).
@@ -202,16 +220,20 @@ Context: Catalogue. Trigger: a signed-in person chooses an operation in the menu
 | Trigger | Query | `ReadEventChannel` | `Api: ApiName`, `Operation: text` |
 | Reads | Gateway | `IKeptCatalogueGateway.Read`, `IKeptApiOperationsGateway.Read` | the API as the caller sees it, and its operations |
 | Reads | Gateway | `IKeptEventChannelsGateway.ChannelsOf` | the channels the pass kept; none in a document kept before |
-| Outcome | Read Model | `EventChannelViewModel` | `Api`, `Operation`, `Reading` (`read`, `awaited`, `unreadable`, `undescribed`, `tooLarge`), `Channel: CatalogueChannel?`, `Servers: list of CatalogueServer` |
+| Outcome | Read Model | `EventChannelViewModel` | `Api`, `Operation`, `Reading` (`read`, `awaited`, `unreadable`, `undescribed`, `tooLarge`), `Channel: CatalogueChannel?`, `Servers: list of CatalogueServer`, `MicrocksUrl: text?`, `Mock: EventMockViewModel?` (`Standing`, `EverySeconds: int?`, `Targets: list` of `Protocol`, `Broker: text?`, `Destinations`, `Examples: list` of `Name`, `Message: int?`, `Headers`, `Content`, `OfContract`, `Reviewed`, `MicrocksUrl: text?`, `LeftOut: int`) |
 
 Rules:
 
 - **What it shows.** What the channel announces, what the API does on it, the parameters of its address, its messages (the person chooses one when there are several), the headers of a message apart from its content, then the address, the protocol and the authentication of each server of the channel, or of all when it names none; one that names only servers the contract does not declare says their names. An authentication the contract does not tell is not told as « Aucune ».
+- **Its examples.** Under the message chosen, each example with its headers and its content, whether it comes from the contract or from another file imported in Microcks, and whether a person reviewed it in Foundry, by the same reading as a REST example. Foundry proposes no example for an Events API yet: until it does, each one reads « pas relu dans Foundry ».
+- **Where to listen.** Only when Microcks sends the messages by itself (`sent`): the interval, and for each protocol the broker and the destinations, named as the senders of Microcks name them (`MockDestination`: « ordersevents-1.0.0-orders-created », « /api/ws/orders-events/1.0.0/orders/created »), one per value of the parameters of the channel. A broker Microcks does not tell is said not known.
+- **Otherwise why not, and no address.** `noComponent` (its component is off), `onRequest` (it answers a message), `stopped` (an interval of zero), `intervalNotServed`, `noProtocol`, `noExample`. The examples stay readable.
+- **Opened in Microcks.** The same address as for a REST operation (`MicrocksPage`): the operation, on the example shown.
 - **For signed-in persons only.** Neither the views of the partners nor the public view, the Markdown for agents, the search or a personal token read the channels: their port is apart from that of the operations.
 
 Refusals: `ApiNotInCatalogue` (404), a private API of another team included; `ApiWithoutOwner` (403); `OperationNotFound` (404), for a REST API too.
 
-Observed: `api`, `version`, `operation`, `reading`, `channel` (`operation`, `direction`, `address`, `description`, `purpose`, `servers`, `unresolved`, `parameters`, `messages` with `name`, `title`, `description`, `contentType`, `headers`, `payload` (`readable`, `type`, `fields`, `format`), `access`) and `servers` (`name`, `address`, `protocol`, `description`, `access` with `security`, `securityOptional`).
+Observed: `api`, `version`, `operation`, `reading`, `channel` (`operation`, `direction`, `address`, `description`, `purpose`, `servers`, `unresolved`, `parameters`, `messages` with `name`, `title`, `description`, `contentType`, `headers`, `payload` (`readable`, `type`, `fields`, `format`), `access`) and `servers` (`name`, `address`, `protocol`, `description`, `access` with `security`, `securityOptional`), `microcksUrl` and `mock` (`standing`, `everySeconds`, `targets` with `protocol`, `broker`, `destinations`, `examples` with `name`, `message`, `headers`, `content`, `ofContract`, `reviewed`, `microcksUrl`, and `leftOut`).
 
 ## Read the page of an API by tabs
 
@@ -302,6 +324,7 @@ Observed: `GET /api/portal/apis/acme-payments/contract` answers the text with `C
 | Read the page of an API and of an operation | #1025 AC-01 (the operation unfolded in Microcks, in a new tab), AC-02 (the example chosen), AC-03 (no link without Microcks), AC-04 (nothing for a partner) |
 | List the operations of an Events API | #675 AC-04 (the operations Événements in the menu, « PUB », « SUB ») |
 | Describe the channels of an Events API; Read a channel of an Events API | #1132 AC-01 (what the channel announces, its direction, the fields and the headers apart), AC-02 (choose the message), AC-03 (address, protocol and authentication), AC-05 (Avro, Protobuf and an unreadable contract told, no field made up) |
+| Keep the examples and the mock of an Events API; Read a channel of an Events API | #1133 AC-01 (each example, its headers, whether it is reviewed), AC-02 (address, protocol and interval, to copy), AC-03 (not sent: said, without address), AC-04 (opened in Microcks) |
 | Download the contract in force of an API | #1132 AC-04 (the AsyncAPI document) |
 | Read the page of an API by tabs | #675 AC-01 (header and tabs), AC-02 (« Exemples » by operation), AC-03 (« Qualité »: dated summary of the audit, its detail to the owner team, divergences by operation) |
 | Read the page of an API and of an operation | #674 AC-01 (the card: owner, contract with its repository and its version, traffic, audit, last pass), AC-02 (the dated divergences of the operation over its fields, never « conforme »), AC-03 (« v2.3.0 » on a field the version in force added) |
