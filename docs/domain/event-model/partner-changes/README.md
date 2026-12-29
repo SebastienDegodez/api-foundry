@@ -56,9 +56,12 @@ Rules:
 - **A change of what is masked does not exist.** It is left out when its operation is masked, when a mask of that operation
   covers its field, or when a masked field leaves its place, or is no longer in the contract in force, and the new version
   brings one of the same name elsewhere: it may be that one. The same name masked in another operation, or that stays in
-  its place, takes no change away. It is also left out when its value or an alternative on its way names something masked,
-  or, for the company that may not read it, a name of the company, of another one or of an API not open to it.
+  its place, takes no change away. It is also left out when its value or an alternative on its way names something masked.
   A mask put after the publication takes the notice away, and lifting it gives it back at its date.
+- **A change that names the inside is told without that name.** A partner is told of every breaking change of what it reads (P6.9).
+  When the value of the change, or an alternative on its way, holds a name the company may not read (a team, a service, a repository,
+  another company or an API not open to it), only that value or that alternative is left out, for that company: the page says « une valeur
+  retirée de l'énumération reason de la requête », and the notice, which bears no value, is the same.
 - **A guide that names what it should not is withheld, the change stays.** Each text is judged for each company: the
   explanation that names another company or an API not open to one of them is left out for it, and read by the others it
   tells nothing. It is left out whole. So are the calls, which are also left out when they write a field masked in the
@@ -70,13 +73,13 @@ Rules:
   and still does once the space has another name, since its journal is never rewritten. A name the partner reads anyway, its
   own or that of an API open to it, withholds nothing. The form where the name is typed says so.
 - **When in doubt, withheld.** When the team folders, the journal of the team spaces, the `services.yaml` or the `config.yaml` of a team, or the operations
-  kept of an API of the catalogue cannot be read, or a line of that journal is one this version does not apply, every text, and every change that writes a value, is withheld from every company until they can: the name missed
+  kept of an API of the catalogue cannot be read, or a line of that journal is one this version does not apply, every text is withheld from every company, and every change told without its value and its alternatives, until they can: the name missed
   could be in any of them. Foundry writes to its log which file, which journal or the operations of which API, and why, once for each state.
   An absent file, an empty one or one that holds comments alone declares no name and withholds nothing; neither does what is
   kept of an API gone from the catalogue.
 - **The partner is told nothing, the owner team how many.** A guide that shows no call says « Aucun exemple d'appel n'est
   publié pour ce changement », whether it has none or has one that is withheld. The « Partenaires » tab of the API tells
-  its owner team how many published changes at least one company does not read, or not whole, never which company nor why:
+  its owner team how many published changes at least one company does not read, or not whole, a value left out included, never which company nor why:
   a team may not know who the partners of another are. The count is for information: the review of a guide is final
   ([Migration guides](../migration-guides/README.md)), so the page where the team reviews it says, before it accepts, that
   the partners read it and which names withhold a text from them.

@@ -22,23 +22,22 @@ public sealed class OpenPart
 
     /// <summary>
     /// The changes of this version a partner reads, in their order, each with what of its guide this partner may read: the
-    /// guide is withheld in part or whole, and nothing says so to the partner. The change is left out only when its own value, or an
-    /// alternative on its way, names what this partner may not read.
+    /// guide is withheld in part or whole, never the change, and nothing says so to the partner. A change whose own value, or an
+    /// alternative on its way, names what this partner may not read is told without that name.
     /// </summary>
     public IEnumerable<PartnerChange> Shown(PublishedVersion version, InternalNames internals) =>
-        version.Changes.Where(change => Shows(version.Comparison, change.Change, internals))
-            .Select(change => new PartnerChange(change.Change, new PartnerGuide(change.PublishedOn(), TextOf(change, internals))));
+        version.Changes.Where(change => Shows(version.Comparison, change.Change))
+            .Select(change => new PartnerChange(change.Change.Without(internals.ToldBy), new PartnerGuide(change.PublishedOn(), TextOf(change, internals))));
 
-    /// <summary>The changes of this version this partner does not read, or whose guide they do not read whole: for the owner team alone.</summary>
+    /// <summary>The changes of this version this partner does not read, or not whole, themselves or their guide: for the owner team alone.</summary>
     public IEnumerable<PublishedChange> Withheld(PublishedVersion version, InternalNames internals) =>
-        version.Changes.Where(change => !Shows(version.Comparison, change.Change, internals) || TextOf(change, internals) != change.WholeText());
+        version.Changes.Where(change => !Shows(version.Comparison, change.Change) || change.Change.Without(internals.ToldBy) != change.Change || TextOf(change, internals) != change.WholeText());
 
-    /// <summary>Whether a partner reads this change: neither its operation nor its field is masked, and it names nothing that is, nor any of these names.</summary>
-    private bool Shows(VersionComparison comparison, NamedChange change, InternalNames internals)
+    /// <summary>Whether a partner reads this change: neither its operation nor its field is masked, and it names nothing that is.</summary>
+    private bool Shows(VersionComparison comparison, NamedChange change)
     {
         var operation = change.Named();
-        return !masks.Hide(operation) && !HidesPlaceOf(comparison, change) && !change.Texts().Any(MaskedNames.InAChangeOf(operation, contract, masks).ToldBy)
-            && !change.Texts().Where(text => text.Length > 0).Any(internals.ToldBy);
+        return !masks.Hide(operation) && !HidesPlaceOf(comparison, change) && !change.Texts().Any(MaskedNames.InAChangeOf(operation, contract, masks).ToldBy);
     }
 
     /// <summary>

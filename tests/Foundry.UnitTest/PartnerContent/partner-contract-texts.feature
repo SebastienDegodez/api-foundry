@@ -72,13 +72,27 @@ Feature: Un texte du contrat qui nomme ce qu'une entreprise ne doit pas lire est
     And Karim, de checkout-team, ne lit aucun texte retenu
 
   @error-case
-  Scenario Outline: S5_Un changement dont la valeur nomme l'interne n'existe pas pour l'entreprise, l'équipe le compte
+  Scenario Outline: S5_Un changement dont la valeur nomme l'interne reste annoncé, sans cette valeur, et l'équipe le compte
     Given le guide publié d'un changement qui retire « <valeur> » des valeurs du champ reason
     When une passe écrit les vues des partenaires
-    Then Lumen Bank <lit> ce changement et son avis
+    Then Lumen Bank lit l'avis de ce changement, et qu'il retire <valeur lue> des valeurs du champ reason
     And Inès, de payments-team, lit que <retenus> changement publié est retenu
 
     Examples:
-      | valeur           | lit       | retenus |
-      | CUSTOMER         | lit       | 0       |
-      | CHECKOUT_SERVICE | ne lit pas | 1      |
+      | valeur           | valeur lue                    | retenus |
+      | CUSTOMER         | CUSTOMER                      | 0       |
+      | CHECKOUT_SERVICE | une valeur qui n'est pas dite | 1       |
+
+  @error-case
+  Scenario: S6_Quand Foundry ne peut pas lire les noms internes, un changement reste annoncé, sans sa valeur
+    Given le guide publié d'un changement qui retire « CUSTOMER » des valeurs du champ reason
+    And les noms des équipes ne se lisent plus
+    When une passe écrit les vues des partenaires
+    Then Lumen Bank lit l'avis de ce changement, et qu'il retire une valeur qui n'est pas dite des valeurs du champ reason
+
+  @edge-case
+  Scenario: S7_Un nom que porte un champ montré d'une réponse ne retient aucun texte
+    Given le contrat écrit « Voir checkout-service. » dans la description de l'opération
+    And la réponse de refunds.create porte le champ checkoutService
+    When une passe écrit les vues des partenaires
+    Then la description de refunds.create est montrée pour Lumen Bank et montrée pour Norda Bank

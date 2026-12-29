@@ -39,6 +39,7 @@ public sealed class PartnerContractTextsSteps : IDisposable
     private readonly FileMigrationGuideJournal guides;
     private readonly FilePartnerCatalogueStore views;
     private VersionComparisons comparisons = VersionComparisons.None;
+    private string answered = "id";
 
     public PartnerContractTextsSteps()
     {
@@ -80,6 +81,9 @@ public sealed class PartnerContractTextsSteps : IDisposable
             new GuideVerdict(new GuideReviewer(new TeamSpaceId(Team), Pass), new PublishedGuide(new GuideExplanation("Envoyez une autre valeur."), null))), Token);
     }
 
+    [Given(@"^la réponse de refunds\.create porte le champ (\S+)$")]
+    public void TheResponseCarries(string field) => answered = field;
+
     [Given(@"^les noms des équipes ne se lisent plus$")]
     public void TheNamesAreNotRead() => teams.Unreadable = true;
 
@@ -108,14 +112,13 @@ public sealed class PartnerContractTextsSteps : IDisposable
         var api = await new ReadPartnerApiUseCase(views, lea).HandleAsync(new ReadPartnerApiQuery(Payments.Name.Value), Token);
         var markdown = new WritePartnerOperationContextUseCase(wording).Handle(new WritePartnerOperationContextQuery(page, Language.French));
         var index = await new WritePartnerIndexUseCase(views, new PartnersOf(Lumen, Norda), lea, wording).HandleAsync(new WritePartnerIndexQuery(Language.French), Token);
-        var found = await new SearchPartnerCatalogueUseCase(views, lea).HandleAsync(new SearchPartnerCatalogueQuery(text), Token);
         var document = await File.ReadAllTextAsync(Path.Combine(folder, ".catalogue", "partners", "lumen-bank.json"), Token);
         using var stored = JsonDocument.Parse(document);
         var name = text.Split(' ')[^1].TrimEnd('.');
         Assert.Contains(name, JsonSerializer.Serialize(Contract(), Plain) + JsonSerializer.Serialize(Contract().Answers, Plain) + Written("le nom d'un exemple vérifié"), StringComparison.Ordinal);
         Assert.All([JsonSerializer.Serialize(page, Plain), JsonSerializer.Serialize(api, Plain), markdown, index, JsonSerializer.Serialize(stored.RootElement, Plain)],
             read => Assert.DoesNotContain(name, read, StringComparison.Ordinal));
-        Assert.Equal(0, found.Total);
+        Assert.Equal((0, true), (await FoundAsync(views, name), await FoundAsync(await ShowingAsync(name), name) > 0));
     }
 
     [Then(@"^Lumen Bank lit toujours refunds\.create, son champ reason et sa réponse 201$")]
@@ -142,18 +145,36 @@ public sealed class PartnerContractTextsSteps : IDisposable
     [Then(@"^Karim, de checkout-team, ne lit aucun texte retenu$")]
     public async Task KarimReadsNone() => Assert.Equal(0, (await TabAsync(SignedInUser.MemberOf("checkout-team"))).Withheld);
 
-    [Then(@"^Lumen Bank (lit|ne lit pas) ce changement et son avis$")]
-    public async Task LumenReadsTheChange(string reads)
+    [Then(@"^Lumen Bank lit l'avis de ce changement, et qu'il retire (\S+|une valeur qui n'est pas dite) des valeurs du champ reason$")]
+    public async Task LumenReadsTheChange(string value)
     {
         var lea = PartnerUser.Of(Lumen.Id.Value);
         var changes = await new ReadPartnerChangesUseCase(views, lea).HandleAsync(new ReadPartnerChangesQuery(Payments.Name.Value), Token);
         var home = await new ReadPartnerCatalogueUseCase(views, new PartnersOf(Lumen, Norda), lea).HandleAsync(new ReadPartnerCatalogueQuery(), Token);
-        var told = reads == "lit" ? 1 : 0;
-        Assert.Equal((told, told), (changes.Versions.Sum(version => version.Changes.Count), home.Notices.Count));
+        var change = Assert.Single(Assert.Single(changes.Versions).Changes).Change;
+        Assert.Single(home.Notices);
+        Assert.Equal((value == "une valeur qui n'est pas dite" ? string.Empty : value, "enum-value", "removed"), (change.Value, change.Kind, change.Sign));
+        Assert.Equal(["body", "reason"], change.Location);
     }
 
     [Then(@"^Inès, de payments-team, lit que (\d+) changement publié est retenu$")]
     public async Task InesReadsHowManyChanges(int withheld) => Assert.Equal(withheld, (await TabAsync(SignedInUser.ManagerOf(Team))).GuidesWithheld);
+
+    /// <summary>How many results the search of Lumen Bank gives in these views.</summary>
+    private static async Task<int> FoundAsync(FilePartnerCatalogueStore read, string name) =>
+        (await new SearchPartnerCatalogueUseCase(read, PartnerUser.Of(Lumen.Id.Value)).HandleAsync(new SearchPartnerCatalogueQuery(name), Token)).Total;
+
+    /// <summary>The view of Lumen Bank, were this name shown where the search reads it: without it, a search that finds nothing proves nothing.</summary>
+    private async Task<FilePartnerCatalogueStore> ShowingAsync(string name)
+    {
+        var view = (await views.ReadAsync(Lumen.Id, Token))!;
+        var shown = new FilePartnerCatalogueStore(Path.Combine(folder, "shown"));
+        await shown.WriteAsync(view with
+        {
+            Contents = [.. view.Contents.Select(content => content with { Contract = content.Contract with { Operations = [.. content.Contract.Operations.Select(operation => operation with { Group = name })] } })],
+        }, Token);
+        return shown;
+    }
 
     private VisibleKeptCatalogue Kept => new(catalogue, new FileVisibilityJournal(folder));
 
@@ -187,9 +208,9 @@ public sealed class PartnerContractTextsSteps : IDisposable
         License = Written("la licence") is { } license ? new CatalogueLicense(license, null) : null,
         Answers =
         [
-            new CatalogueAnswer(Refunds.Value, "201", ["id"])
+            new CatalogueAnswer(Refunds.Value, "201", [answered])
             {
-                Body = new CatalogueAnswerBody(true, null, [Field("id", "response 201", "d'un champ de la réponse")]) { Description = Written("la description de la réponse") },
+                Body = new CatalogueAnswerBody(true, null, [Field(answered, "response 201", "d'un champ de la réponse")]) { Description = Written("la description de la réponse") },
             },
         ],
     };

@@ -53,6 +53,16 @@ internal static class ContractTexts
     internal static IEnumerable<IReadOnlyList<string>> Of(CatalogueField field) =>
         [.. field.Rules.Values.Count > 0 ? [field.Rules.Values] : (IReadOnlyList<string>[])[], .. Written([field.Rules.Pattern, field.Type.Format, field.Type.Unit, .. field.Meaning?.Texts() ?? []])];
 
+    /// <summary>
+    /// The names who reads this contract reads anyway, since they make its shape: its operations, by their <c>operationId</c>, their path and
+    /// each part of it, and the fields of their requests and of their responses.
+    /// </summary>
+    internal static IEnumerable<string> NamesIn(CatalogueOperationDescription contract) =>
+    [
+        .. contract.Operations.SelectMany(operation => (string[])[operation.Key, .. operation.Key.Split([' ', '/'], StringSplitOptions.RemoveEmptyEntries), operation.Name]),
+        .. contract.Operations.SelectMany(operation => operation.Fields).Concat(contract.Answers.SelectMany(answer => answer.Body?.Fields ?? [])).Select(field => field.Name),
+    ];
+
     private static CatalogueField Without(this CatalogueField field, Predicate<string> hidden) => field with
     {
         Type = field.Type with { Format = Left(field.Type.Format, hidden), Unit = Left(field.Type.Unit, hidden) },

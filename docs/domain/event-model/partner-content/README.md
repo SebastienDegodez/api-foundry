@@ -58,8 +58,8 @@ Rules:
   as a guide is ([Change notices](../partner-changes/README.md)): the descriptions of the API, of an operation, of a response
   and of a field, the licence, the group, the accesses, the values, the pattern, the format, the unit, the default value and the
   example of a field, and the name of a verified example. One that names a team, a service, a repository, an API not open or another
-  company is left out whole, for this company alone; a name the open API bears itself, in a path, an operation or a field of a
-  request, withholds nothing. A path, an `operationId`, the name of a field, a status, a type and a bound stay: they make
+  company is left out whole, for this company alone; a name the open API bears itself, in a path, an operation or a field shown of a
+  request or of a response, withholds nothing. The « public » view is judged alike ([API visibility](../api-visibility/README.md)). A path, an `operationId`, the name of a field, a status, a type and a bound stay: they make
   the contract, and the owner team masks or renames them. While the names cannot be read, no text goes out; the operations and
   the fields stay, and the next pass that reads the names gives the texts back.
 - **An older document.** A view written before the open part lists the APIs open to the company with no operation, and

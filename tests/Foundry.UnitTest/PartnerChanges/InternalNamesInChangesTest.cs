@@ -6,8 +6,8 @@ namespace Foundry.UnitTest.PartnerChanges;
 
 /// <summary>
 /// A breaking change whose own value, or an alternative on its way, names what a partner may not read (<see cref="OpenPart"/>, FR-607,
-/// FR-609): it is not told, as one that names what is masked, and the owner team counts it. A change that writes nothing beside its
-/// place is told whatever happens to the names.
+/// FR-609): the partner is told of it all the same, without that value or that alternative, and the owner team counts it. The name of
+/// a field makes the contract: it stays.
 /// </summary>
 public sealed class InternalNamesInChangesTest
 {
@@ -15,25 +15,35 @@ public sealed class InternalNamesInChangesTest
     private static readonly DateTimeOffset Reviewed = new(2026, 12, 16, 9, 0, 0, TimeSpan.Zero);
 
     [Theory]
-    [InlineData("body.reason", "CUSTOMER", true)]
-    [InlineData("body.reason", "CHECKOUT_SERVICE", false)]
-    [InlineData("body.method.[oneOf].CheckoutService.iban", "", false)]
-    // The name of a field makes the contract: it stays.
-    [InlineData("body.checkoutService", "", true)]
-    public void A_change_that_writes_an_internal_name_is_not_told_and_is_counted(string location, string value, bool told)
+    [InlineData("body.reason", "CUSTOMER", "body.reason", "CUSTOMER")]
+    [InlineData("body.reason", "CHECKOUT_SERVICE", "body.reason", "")]
+    [InlineData("body.method.[oneOf].CheckoutService.iban", "", "body.method.iban", "")]
+    [InlineData("body.method.[anyOf].CheckoutService", "CheckoutService", "body.method", "")]
+    [InlineData("body.method.[oneOf].Transfer.origin.[oneOf].CheckoutService", "string", "body.method.[oneOf].Transfer.origin", "string")]
+    [InlineData("body.method.[oneOf].Transfer.iban", "", "body.method.[oneOf].Transfer.iban", "")]
+    [InlineData("body.checkoutService", "", "body.checkoutService", "")]
+    [InlineData("body.checkoutService.[oneOf].Transfer", "", "body.checkoutService.[oneOf].Transfer", "")]
+    public void A_change_that_writes_an_internal_name_is_told_without_it_and_is_counted(string location, string value, string left, string valueLeft)
     {
         var (open, version) = (OpenPart.Of(MaskableContract.Of([]), Masks.None), Version(location, value));
         var names = InternalNames.Of(["checkout-service"], []);
 
-        Assert.Equal(told ? 1 : 0, open.Shown(version, names).Count());
-        Assert.Equal(told ? 0 : 1, open.Withheld(version, names).Count());
+        var told = Assert.Single(open.Shown(version, names));
+
+        Assert.Equal(PaymentsProposal.Change("request", left, "enum-value", valueLeft, "removed", "breaking"), told.Change.Change);
+        Assert.Equal(Refunds, told.Change.Operation);
+        Assert.Equal("Adaptez.", told.Guide.Text.Explanation);
+        Assert.Equal((location, value) == (left, valueLeft) ? 0 : 1, open.Withheld(version, names).Count());
     }
 
-    [Theory]
-    [InlineData("CUSTOMER", 0)]
-    [InlineData("", 1)]
-    public void When_the_names_cannot_be_read_only_a_change_that_writes_a_value_is_not_told(string value, int told) =>
-        Assert.Equal(told, OpenPart.Of(MaskableContract.Of([]), Masks.None).Shown(Version("body.reason", value), InternalNames.Unreadable).Count());
+    [Fact]
+    public void When_the_names_cannot_be_read_a_change_is_told_without_its_value_nor_its_alternatives()
+    {
+        var told = Assert.Single(OpenPart.Of(MaskableContract.Of([]), Masks.None).Shown(Version("body.method.[oneOf].Transfer.kind", "CUSTOMER"), InternalNames.Unreadable));
+
+        Assert.Equal(PaymentsProposal.Change("request", "body.method.kind", "enum-value", "", "removed", "breaking"), told.Change.Change);
+        Assert.Null(told.Guide.Text.Explanation);
+    }
 
     private static PublishedVersion Version(string location, string value)
     {

@@ -52,12 +52,17 @@ function fieldPath(location: string[]): string {
   return location.slice(location[0] === 'body' ? 1 : 0).join('.').replaceAll('.[]', '[]');
 }
 
-// A change as a partner reads it, with the operation it touches.
+// A change as a partner reads it, with the operation it touches. One whose value Foundry left out for the company says what
+// changed without it: « une valeur retirée de l'énumération reason de la requête dans refunds.create ».
 function partnerChangeText(labels: Labels, operation: string, change: ApiChange): string {
   if (change.kind === 'operation') {
     return labelOf(labels, 'ui.partnerPortal.changes.removed', operation);
   }
   const field = fieldPath(change.location);
+  const unsaid = `ui.partnerPortal.changes.unsaid.${change.kind}.${change.part === 'request' ? 'request' : 'response'}.${change.sign}`;
+  if (change.value === '' && unsaid in labels) {
+    return labelOf(labels, 'ui.partnerPortal.changes.in', labelOf(labels, unsaid, field || change.location.join('.')), operation);
+  }
   return change.kind === 'required' && change.sign === 'added' && change.part === 'request' && field
     ? labelOf(labels, 'ui.partnerPortal.changes.required', field, operation)
     : labelOf(labels, 'ui.partnerPortal.changes.in', changeText(labels, change), operation);
