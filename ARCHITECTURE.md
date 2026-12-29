@@ -108,10 +108,7 @@ An interface an aggregate method receives stays in Domain, because Domain cannot
 
 Entry points translate input into one command or query of a context and hold no business rule. `Foundry.Api` serves the HTTP API and the OTLP receiver; `Foundry.Cli` runs the same use cases in a pipeline, and calls a shared Foundry instance for review actions. The web component `<microcks-foundry>` (`webui/`) calls the HTTP API and holds no business rule either. It follows MVVM: a view renders only, a view-model hook holds the screen's state, pure use cases (`webui/src/usecases`) hold the logic and reach Foundry through a port, implemented by an HTTP adapter ([webui/AGENTS.md](webui/AGENTS.md)).
 
-The web component runs in two modes:
-
-- **Embedded in Microcks.** Planned: Microcks cannot load a component of another application yet. Mounted in its page, the component reuses the Microcks session (no second login), and the host gives it its theme and language. Its styles stay isolated so that the host keeps its own ([Foundry inside Microcks](docs/domain/event-model/microcks-integration/README.md)).
-- **Standalone.** Foundry hosts the component in its own shell, signs people in with OIDC, and the shell lets them choose language and theme, which it passes to the component. A team space can work without Microcks ([first launch](docs/domain/event-model/first-launch/README.md)).
+Foundry hosts the web component in its own shell, signs people in with OIDC, and the shell lets them choose language and theme, which it passes to the component ([the overview](docs/domain/event-model/overview/README.md)). A team space can work without Microcks ([first launch](docs/domain/event-model/first-launch/README.md)).
 
 Foundry only reads from Microcks and never registers anything there: Microcks starts and runs without Foundry (PRD §11 Innocuité).
 

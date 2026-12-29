@@ -26,7 +26,7 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Screen commands](screen-commands/README.md) | Traffic observation, Test design, Proposal and decision (entry point only) |
 | [First launch](first-launch/README.md) | Team context, Test design |
 | [Coverage by operation and technique](coverage/README.md) | Proposal and decision, Test design |
-| [Foundry inside Microcks](microcks-integration/README.md) | Proposal and decision, entry point (reads Team context, Test design) |
+| [The overview](overview/README.md) | Proposal and decision, entry point (reads Team context, Test design) |
 | [Team folder editing](team-folder-editing/README.md) | Team context, Proposal and decision |
 | [Contract audit](contract-audit/README.md) | Contract governance, Test design, Team context |
 | [Contract compatibility](contract-compatibility/README.md) | Contract governance, Proposal and decision, Catalogue |
