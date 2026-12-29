@@ -122,7 +122,7 @@ export FOUNDRY_DECISIONS_DIRECTORY=/var/lib/foundry/decisions   # the decision j
 export FOUNDRY_BFF_CLIENT_ID=foundry-bff
 export FOUNDRY_BFF_CLIENT_KEY_FILE=/srv/foundry/bff-client.pem   # its RSA private key, the public half given to the provider
 export FOUNDRY_BFF_COOKIE_KEY_FILE=/srv/foundry/bff-cookie.key   # openssl rand -base64 64
-# Optional: Foundry as a module of Microcks' UI (E5.6): Microcks' exact origin (no *, no regex)
+# Optional: the origin of a page that embeds the element, exact (no *, no regex); Microcks cannot embed it yet (E5.6)
 export FOUNDRY_HOST_ORIGINS=http://localhost:8585
 # Optional: the APIs imported in Microcks as input contracts, read with a read-only service account
 export FOUNDRY_MICROCKS_URL=http://localhost:8585

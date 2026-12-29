@@ -218,8 +218,8 @@ revue, pull request…) et ses codes de retour.
 
 Aucune release n'est encore publiée : API Foundry se construit depuis les sources, avec le SDK .NET indiqué par
 `global.json`, Node (version de la CI) pour l'interface web, et Docker pour l'image et les tests d'intégration.
-Le serveur et la CLI sont en .NET compilé en Native AOT ; l'interface est un web component React, qui fonctionne seul
-ou dans Microcks.
+Le serveur et la CLI sont en .NET compilé en Native AOT ; l'interface est un web component React, servi par API Foundry
+sur sa propre page.
 
 ```shell
 dotnet build Foundry.slnx -c Release                       # construire
@@ -241,7 +241,6 @@ mémoire de l'équipe et le journal du premier lancement.
 | --- | --- |
 | Apprendre, réussir une tâche, chercher un détail | [la documentation](https://sebastiendegodez.github.io/api-foundry.io/fr/), en français et en anglais : tutoriels, guides, références, explications |
 | Déployer sur Kubernetes | [le chart Helm](deploy/helm/foundry/values.yaml) et [le déploiement](docs/architecture/deployment.md) |
-| Ouvrir API Foundry dans Microcks | [Foundry dans Microcks](docs/domain/event-model/microcks-integration/README.md#host-contract) (session, thème et langue de Microcks) |
 | Utiliser la CLI dans un pipeline | `dotnet run --project src/Foundry.Cli -- --help`, ou le binaire Native AOT `foundry --help` ; `0` artefacts valides, `1` génération impossible, `2` un contrôle échoue, une erreur d'audit ou un écart, `64` erreur d'usage |
 | Comprendre l'architecture | [ARCHITECTURE.md](ARCHITECTURE.md), [carte des contextes](docs/architecture/context-map.md), [modèle d'événements](docs/domain/event-model/README.md) |
 | Connaître le besoin | le [PRD](docs/PRD.md) et les [epics](https://github.com/SebastienDegodez/api-foundry/issues?q=is%3Aissue+label%3Aepic) |
