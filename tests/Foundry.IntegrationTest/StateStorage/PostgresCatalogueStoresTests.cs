@@ -58,6 +58,22 @@ public sealed class PostgresCatalogueStoresTests(PostgresServer postgres) : Cata
     }
 
     [Fact]
+    public async Task In_postgresql_mode_the_channels_of_an_Events_API_are_kept_beside_its_operations_and_none_when_they_were_not_read()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var operations = Start().Operations;
+        var channels = Assert.IsAssignableFrom<IKeptEventChannelsGateway>(operations);
+        var orders = ApiIdentity.Of("orders-events", "1.0.0");
+        var kept = new CatalogueChannels(true, [new CatalogueChannel("SUBSCRIBE orders", "sends", "orders", [], []) { Servers = ["a"] }], [new CatalogueServer("a", "a.test", "kafka")]);
+
+        await operations.WriteAsync(orders, new CatalogueOperationDescription([]) { Channels = kept }, NoCount, [], token);
+        Assert.Equivalent(kept, await channels.ChannelsOfAsync(orders, token), strict: true);
+
+        await operations.WriteAsync(orders, new CatalogueOperationDescription([]), NoCount, [], token);
+        Assert.Null(await channels.ChannelsOfAsync(orders, token));
+    }
+
+    [Fact]
     public async Task Two_replicas_recording_conflicting_divergence_decisions_keep_only_one()
     {
         var token = TestContext.Current.CancellationToken;

@@ -16,7 +16,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// version than the one asked counts as none; a document it cannot read (written by a later version) counts as none and
 /// is reported to <c>skipped</c>: the next pass writes it again.
 /// </summary>
-internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway, IKeptContractTextsGateway
+internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway, IKeptContractTextsGateway, IKeptEventChannelsGateway
 {
     private readonly SqliteStateDatabase database;
     private readonly Action<string> skipped;
@@ -82,6 +82,10 @@ internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway, IKe
     /// <summary>The fields of the responses kept for this version of the API, read apart from its operations; none when none, or when they were kept before the fields were.</summary>
     public async Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await KeptAsync(api, StoredOperationsJson.Default.StoredAnswers, cancellationToken).ConfigureAwait(false))?.Answers ?? [];
+
+    /// <summary>The channels kept for this version of the API, read apart from its operations; none when none, or when they were kept before the channels were.</summary>
+    public async Task<CatalogueChannels?> ChannelsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        (await KeptAsync(api, StoredOperationsJson.Default.StoredChannels, cancellationToken).ConfigureAwait(false))?.Channels;
 
     /// <summary>The text of the contract kept for this version of the API, read apart from its operations; none when none, or when they were kept before the texts were.</summary>
     public async Task<string?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>

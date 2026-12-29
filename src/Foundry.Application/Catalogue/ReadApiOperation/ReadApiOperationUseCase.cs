@@ -55,7 +55,7 @@ public sealed class ReadApiOperationUseCase(
         return new ApiOperationViewModel(
             entry.Api.Identity,
             entry.Import.Owner,
-            mocks is null ? null : MockAddress.Of(mocks, entry.Api.Identity).Value,
+            RestMocksOf(entry) is { } served ? MockAddress.Of(served, entry.Api.Identity).Value : null,
             verification.At,
             verification.IsStaleUnder(threshold),
             [.. described.Select(operation => new OperationOutlineViewModel(operation.Name, operation.Key, operation.Group, Signature(operation)))],
@@ -72,7 +72,7 @@ public sealed class ReadApiOperationUseCase(
             Divergences = ApiDivergencesViewModel.Of(entry.Divergences, described, now),
             Examples = [.. described.Select(operation => ApiOperationExamplesViewModel.Of(operation, entry.Examples)).Where(examples => examples.Any())],
             Repository = entry.Import.Repository?.Value,
-            Downloadable = kept is not null && entry.Api.Protocol == ApiProtocol.Rest && last.LastVersionInForceOf(query.Api) is not null,
+            Downloadable = kept is not null && (entry.Api.HasOpenApiContract() || kept.EventContractHeld) && last.LastVersionInForceOf(query.Api) is not null,
         };
     }
 
@@ -109,9 +109,12 @@ public sealed class ReadApiOperationUseCase(
             AwaitsMeanings = operation is { Responses: not null, MeaningsRead: false },
             Examples = console is null ? examples : examples.In(console),
             MicrocksUrl = console?.Value,
-            Trial = mocks is null ? null : Trial(entry, operation.Key, mocks, requests),
+            Trial = RestMocksOf(entry) is { } served ? Trial(entry, operation.Key, served, requests) : null,
         };
     }
+
+    /// <summary>The Microcks that answers a call of the API; none when Foundry knows none, nor for an Events API, whose messages no address answers.</summary>
+    private Uri? RestMocksOf(CatalogueEntry entry) => entry.Api.ServesEvents() ? null : mocks;
 
     /// <summary>
     /// The trial of the operation of that key on the mock of its API in the Microcks at <paramref name="mocks"/>, pre-filled by

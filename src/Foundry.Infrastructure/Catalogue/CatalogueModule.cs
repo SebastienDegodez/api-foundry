@@ -387,6 +387,14 @@ public static class CatalogueModule
         services.TryAddSingleton<IDesignEventOperations, EventOperationsOfDesign>();
         services.TryAddSingleton(_ => MicrocksEventContractsOf(configuration));
         services.TryAddSingleton<IDesignEventContracts, EventContractsOfDesign>();
+        // The channels of its AsyncAPI contract, described by Contract governance, kept beside its operations and read by the page of a channel.
+        services.TryAddSingleton<IChannelDescriptions, YamlChannelDescriptions>();
+        services.TryAddSingleton<IContractChannels, ContractChannelsDescriptions>();
+        services.TryAddSingleton(provider => (IKeptEventChannelsGateway)provider.GetRequiredService<IApiOperationsStoreGateway>());
+        services.TryAddSingleton<ReadEventChannelUseCase>();
+        // The contract a person downloads is read as them (PRD-access A1.5), as that of a REST API.
+        services.TryAddSingleton<IEventContractTextsGateway>(provider => new EventContractTexts(
+            new EventContractsOfDesign(MicrocksEventContractsOf(configuration, provider.GetService<PersonMicrocksToken>()))));
         // The contract a person asks for is read as them (PRD-access A1.5); the pass that describes the operations reads what Microcks holds of every API.
         services.TryAddSingleton<IApiContractTextsGateway>(provider => TextsReadIn(provider.GetRequiredService<IMicrocksContractsGateway>(), provider));
         // EP-001-S11: the calls of each operation and of each field of its request, counted by Test design from the counts
@@ -428,7 +436,8 @@ public static class CatalogueModule
             provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IApiContractTextsGateway>(),
             provider.GetRequiredService<IMockServedContracts>(), MocksOf(configuration), provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton(provider => new DownloadContractUseCase(
-            provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IApiContractTextsGateway>(), provider.GetRequiredService<IUserAuthorization>()));
+            provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IApiContractTextsGateway>(),
+            provider.GetRequiredService<IEventContractTextsGateway>(), provider.GetRequiredService<IUserAuthorization>()));
         // EP-006-S10: the contract open to a partner company, for the client its people generate, at the address they reach.
         var partnerMocks = PartnerMockSettings.AddressOf(configuration);
         services.TryAddSingleton<IPartnerClientContractSources, PartnerClientContractSources>();
@@ -515,7 +524,7 @@ public static class CatalogueModule
 
     private static TextsWithEventContracts TextsReadIn(IMicrocksContractsGateway microcks, IServiceProvider provider) =>
         new(new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks), provider.GetRequiredService<IContractOperations>(),
-            provider.GetRequiredService<IDesignEventOperations>()), provider.GetRequiredService<IDesignEventContracts>());
+            provider.GetRequiredService<IDesignEventOperations>()), provider.GetRequiredService<IDesignEventContracts>(), provider.GetRequiredService<IContractChannels>());
 
     /// <summary>
     /// The pass of the projection the host runs: the examples read in Microcks first (FR-104, EP-001-S12), so that the
@@ -635,8 +644,8 @@ public static class CatalogueModule
         MicrocksReadsOf(configuration) is { } reads ? new MicrocksRestEventOperations(reads) : new NoMicrocks();
 
     /// <summary>The AsyncAPI contract Microcks holds for an Events API, read as its operations are.</summary>
-    private static IMicrocksEventContractsGateway MicrocksEventContractsOf(IConfiguration configuration) =>
-        MicrocksReadsOf(configuration) is { } reads ? new MicrocksRestEventOperations(reads) : new NoMicrocks();
+    private static IMicrocksEventContractsGateway MicrocksEventContractsOf(IConfiguration configuration, PersonMicrocksToken? asking = null) =>
+        MicrocksReadsOf(configuration, asking) is { } reads ? new MicrocksRestEventOperations(reads) : new NoMicrocks();
 
     /// <summary>
     /// The address of the replay pull request the forge opened; a forge that does not answer or refuses it is the catalogue's
@@ -680,14 +689,14 @@ public static class CatalogueModule
     /// The reads of the Microcks at <c>foundry.microcks.url</c>, with Foundry's read-only service account, within
     /// <c>foundry.microcks.timeout</c>; none without an address.
     /// </summary>
-    private static MicrocksReads? MicrocksReadsOf(IConfiguration configuration)
+    private static MicrocksReads? MicrocksReadsOf(IConfiguration configuration, PersonMicrocksToken? asking = null)
     {
         if (DesignModule.MicrocksUrlOf(configuration) is not { } url)
         {
             return null;
         }
 
-        return new MicrocksReads(new Uri(url), DesignModule.MicrocksTimeoutOf(configuration), DesignModule.MicrocksAccountOf(configuration));
+        return new MicrocksReads(new Uri(url), DesignModule.MicrocksTimeoutOf(configuration), DesignModule.MicrocksAccountOf(configuration), asking);
     }
 
     private static StalenessThreshold StalenessThresholdOf(IConfiguration configuration)

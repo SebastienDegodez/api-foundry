@@ -38,6 +38,7 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(ApiSubscriptionsView))]
 [JsonSerializable(typeof(SubscriptionInput))]
 [JsonSerializable(typeof(ApiOperationView))]
+[JsonSerializable(typeof(EventChannelView))]
 [JsonSerializable(typeof(MockAnswerViewModel))]
 [JsonSerializable(typeof(TrialChangesRequest))]
 [JsonSerializable(typeof(TrialChangesRequest.Parameter), TypeInfoPropertyName = "TrialChangesParameter")]
@@ -244,6 +245,8 @@ internal static class FoundryJson
             // How the mock of a partner stands, and the workflow of the sandbox repository: awaitingWorkflow, toMerge.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<PartnerMockStanding>(JsonNamingPolicy.CamelCase));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<SandboxWorkflowStanding>(JsonNamingPolicy.CamelCase));
+            // What Foundry knows of a channel of an Events API: read, awaited, unreadable, undescribed, tooLarge.
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ChannelReading>(JsonNamingPolicy.CamelCase));
             // The role of a group in a team space, as the body that gives it writes it: reader, contributor, administrator.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<SpaceRole>(JsonNamingPolicy.CamelCase));
             // Where a request to join a team space stands: waiting, refused.

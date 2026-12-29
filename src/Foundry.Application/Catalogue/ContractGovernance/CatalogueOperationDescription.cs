@@ -44,6 +44,20 @@ public sealed record CatalogueOperationDescription(IReadOnlyList<CatalogueOperat
     /// </summary>
     [JsonIgnore]
     public string? Text { get; init; }
+
+    /// <summary>
+    /// The channels of an Events API, kept apart too: only the page of a channel reads them (<see cref="IKeptEventChannelsGateway"/>); none
+    /// for an API of another protocol.
+    /// </summary>
+    [JsonIgnore]
+    public CatalogueChannels? Channels { get; init; }
+
+    /// <summary>
+    /// Whether Microcks held the AsyncAPI contract of these operations at the last pass, so that it can be downloaded; not said for an
+    /// OpenAPI contract, without which nothing is kept, nor by a document kept before it was.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool EventContractHeld { get; init; }
 }
 
 /// <summary>
@@ -151,9 +165,14 @@ public sealed record CatalogueOperation(string Key, string? Id, string? Group, I
 /// </summary>
 public sealed record CatalogueField(string Name, string Place, CatalogueFieldType Type, bool Required, CatalogueFieldRules Rules)
 {
+    private const string OfItems = "[].";
+
     /// <summary>What else the contract says of the field; none when it says nothing, or when the document was kept before it was read.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CatalogueFieldMeaning? Meaning { get; init; }
+
+    /// <summary>The same field, named in the item of the list that holds it (<c>id</c> for <c>[].id</c>); one that no list holds stays as it is.</summary>
+    internal CatalogueField OfItsItem() => Name.StartsWith(OfItems, StringComparison.Ordinal) ? this with { Name = Name[OfItems.Length..] } : this;
 }
 
 /// <summary>

@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace Foundry.Infrastructure.ContractScores.Contract;
+namespace Foundry.Infrastructure.AsyncApi;
 
 /// <summary>What is told of a part of a document, read once however many others refer to it: a short text may name a long part thousands of times.</summary>
 internal sealed class ToldOnce<TPart, TTold>(Func<TPart, TTold> tell)

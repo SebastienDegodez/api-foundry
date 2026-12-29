@@ -1,5 +1,6 @@
 using Foundry.Application.ContractScores;
 using Foundry.Domain.ContractScores.Contract;
+using Foundry.Infrastructure.AsyncApi;
 
 namespace Foundry.Infrastructure.ContractScores.Contract;
 

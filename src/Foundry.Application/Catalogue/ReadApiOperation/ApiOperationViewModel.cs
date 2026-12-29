@@ -5,7 +5,7 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// The page of an API of the catalogue as the last pass kept it (FR-103, FR-105, NFR-03): the card of the API (its name,
-/// its version, its owner), the address of its mock in Microcks, none when Foundry knows no address of Microcks, the date
+/// its version, its owner), the address of its mock in Microcks, none when Foundry knows no address of Microcks nor for an Events API, the date
 /// of its last verification and whether it is stale, the operations of the version in force, and the operation asked,
 /// none when the page of the API is asked.
 /// </summary>
@@ -46,8 +46,8 @@ public sealed record ApiOperationViewModel(
     public string? Repository { get; init; }
 
     /// <summary>
-    /// Whether its contract in force can be downloaded (P1.3): it is a REST API whose contract the last pass read in Microcks; never one
-    /// whose contract is only proposed.
+    /// Whether its contract in force can be downloaded (P1.3): it is a REST or an Events API whose contract the last pass read in Microcks;
+    /// never one whose contract is only proposed.
     /// </summary>
     public bool Downloadable { get; init; }
 }

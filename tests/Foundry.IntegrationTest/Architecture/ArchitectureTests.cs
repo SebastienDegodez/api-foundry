@@ -200,7 +200,7 @@ public sealed class ArchitectureTests
     /// </summary>
     private static readonly HashSet<string> TechnicalInfrastructureFolders = new(StringComparer.Ordinal)
     {
-        "Ai", "ApiExamples", "ApiMetadata", "Archive", "AzureDevOps", "DomainEvents", "Draws", "ExampleCorrection", "Forges",
+        "Ai", "ApiExamples", "ApiMetadata", "Archive", "AsyncApi", "AzureDevOps", "DomainEvents", "Draws", "ExampleCorrection", "Forges",
         "GeneratedDocuments", "GitHub", "Http", "Messages", "Microcks", "OpenApi", "Plugin", "Rejections", "Security", "Stores", "Yaml",
     };
 

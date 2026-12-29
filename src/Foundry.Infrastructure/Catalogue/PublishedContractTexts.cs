@@ -83,7 +83,7 @@ internal sealed class PublishedContractTexts(IDesignImportedContractTexts texts,
     private static List<string>? CombinedParameters(IReadOnlyList<DescribedField> fields) =>
         fields.Where(field => field.Type.Combined && field.Place is ("path" or "query")).Select(field => field.Name).ToList() is { Count: > 0 } combined ? combined : null;
 
-    private static CatalogueField Field(DescribedField field) =>
+    internal static CatalogueField Field(DescribedField field) =>
         new(field.Name, field.Place, Type(field.Type), field.Required, Rules(field.Rules)) { Meaning = Meaning(field.Meaning) };
 
     private static CatalogueFieldMeaning? Meaning(DescribedMeaning? meaning) => meaning is null ? null : new()
@@ -94,7 +94,7 @@ internal sealed class PublishedContractTexts(IDesignImportedContractTexts texts,
         Deprecated = meaning.Deprecated,
     };
 
-    private static CatalogueFieldType Type(DescribedType type) => new(type.Kind, type.Items, type.Format, type.Unit);
+    internal static CatalogueFieldType Type(DescribedType type) => new(type.Kind, type.Items, type.Format, type.Unit);
 
     private static CatalogueFieldRules Rules(DescribedRules rules) => new(
         rules.Values, Bound(rules.Minimum), Bound(rules.Maximum), rules.MinLength, rules.MaxLength, rules.Pattern, rules.MinItems, rules.MaxItems);

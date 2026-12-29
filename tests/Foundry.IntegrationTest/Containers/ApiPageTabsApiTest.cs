@@ -66,6 +66,22 @@ public sealed class ApiPageTabsApiTest(SharedInfrastructure infrastructure) : IC
         // Beside them, the text of its AsyncAPI contract, which is scored (#1013).
         var kept = await host.Services.GetRequiredService<IKeptContracts>().ContractOfAsync(ApiIdentity.Of("orders-events", "1.2.0"), token);
         Assert.StartsWith("asyncapi: 2.6.0", kept, StringComparison.Ordinal);
+        // Its channel, by the name Microcks gives the operation, and its AsyncAPI document as a file.
+        var (read, channel) = await Read(client, "/api/portal/apis/orders-events/channels/SUBSCRIBE%20orders%2Fcreated", token);
+        Assert.Equal((HttpStatusCode.OK, "read"), (read, channel.GetProperty("reading").GetString()));
+        Assert.Equal(("sends", "orders/created"), (channel.GetProperty("channel").GetProperty("direction").GetString(), channel.GetProperty("channel").GetProperty("address").GetString()));
+        Assert.Equal(["OrderCreated"], channel.GetProperty("channel").GetProperty("messages").EnumerateArray().Select(message => message.GetProperty("name").GetString()));
+        Assert.True(page.GetProperty("downloadable").GetBoolean());
+        using var download = await client.SendAsync(ContractApiTest.Request(HttpMethod.Get, "/api/portal/apis/orders-events/contract", Karim), token);
+        Assert.Equal(HttpStatusCode.OK, download.StatusCode);
+        Assert.Equal(kept, await download.Content.ReadAsStringAsync(token));
+    }
+
+    private static async Task<(HttpStatusCode Status, JsonElement Body)> Read(HttpClient client, string address, CancellationToken token)
+    {
+        using var request = ContractApiTest.Request(HttpMethod.Get, address, Karim);
+        using var response = await client.SendAsync(request, token);
+        return (response.StatusCode, await ContractApiTest.Body(response));
     }
 
     /// <summary>

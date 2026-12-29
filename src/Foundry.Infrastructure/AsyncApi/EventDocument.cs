@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 using Foundry.Infrastructure.Checks;
 using Foundry.Infrastructure.OpenApi;
 
-namespace Foundry.Infrastructure.ContractScores.Contract;
+namespace Foundry.Infrastructure.AsyncApi;
 
 /// <summary>An AsyncAPI document as a tree, and the references it holds. A part that is not written as the specification says reads as an absent one.</summary>
 internal sealed class EventDocument
@@ -43,6 +43,14 @@ internal sealed class EventDocument
         JsonValue value when value.TryGetValue<string>(out var text) => string.IsNullOrWhiteSpace(text) ? null : text,
         JsonValue value when value.TryGetValue<decimal>(out var number) => number.ToString(CultureInfo.InvariantCulture),
         _ => null,
+    };
+
+    /// <summary>What the messages of an operation of the second version are: the one it writes, or each of those it may be.</summary>
+    internal static IReadOnlyList<JsonNode?> MessagesOf(JsonNode? operation) => Member(operation, "message") switch
+    {
+        null => [],
+        var message when Member(message, "oneOf") is JsonArray several => [.. several],
+        var message => [message],
     };
 
     /// <summary>The shared parts of this kind (<c>messages</c>, <c>schemas</c>).</summary>

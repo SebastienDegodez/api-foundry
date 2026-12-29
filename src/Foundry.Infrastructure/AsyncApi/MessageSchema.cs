@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace Foundry.Infrastructure.ContractScores.Contract;
+namespace Foundry.Infrastructure.AsyncApi;
 
 /// <summary>The language of a schema: JSON Schema, which AsyncAPI writes by default, Avro, or another one Foundry does not read.</summary>
 internal enum SchemaLanguage
@@ -16,6 +16,9 @@ internal enum SchemaLanguage
 /// </summary>
 internal sealed record MessageSchema(JsonNode? Node, SchemaLanguage Language)
 {
+    /// <summary>The language as the contract names it (<c>application/vnd.apache.avro;version=1.9.0</c>); none when it names none.</summary>
+    internal string? Format { get; init; }
+
     /// <summary>The schema of the content of a message, found where it is declared.</summary>
     internal static MessageSchema OfContent(JsonNode message, EventReferences references) =>
         Of(references.Target(EventDocument.Member(message, "payload")), EventDocument.Words(message, "schemaFormat"));
@@ -25,7 +28,7 @@ internal sealed record MessageSchema(JsonNode? Node, SchemaLanguage Language)
 
     /// <summary>The schema this node writes, or holds beside the name of its language.</summary>
     internal static MessageSchema Of(JsonNode? node, string? format) =>
-        EventDocument.Words(node, "schemaFormat") is { } own ? new(EventDocument.Member(node, "schema"), LanguageOf(own)) : new(node, LanguageOf(format));
+        EventDocument.Words(node, "schemaFormat") is { } own ? new(EventDocument.Member(node, "schema"), LanguageOf(own)) { Format = own } : new(node, LanguageOf(format)) { Format = format };
 
     /// <summary>Whether it says something of what it describes: an empty one does not, nor a reference to nothing.</summary>
     internal bool SaysSomething(EventReferences references) => references.Target(Node) switch

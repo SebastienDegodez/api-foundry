@@ -7,8 +7,6 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public sealed record OperationAnswerViewModel(string Status, bool Readable, CatalogueFieldType? Type, IReadOnlyList<CatalogueField> Fields)
 {
-    private const string OfItems = "[].";
-
     /// <summary>What the contract says of the response, as written; none when it gives none.</summary>
     public string? Description { get; init; }
 
@@ -20,8 +18,5 @@ public sealed record OperationAnswerViewModel(string Status, bool Readable, Cata
     }
 
     private static OperationAnswerViewModel Of(string status, CatalogueAnswerBody body) =>
-        new(status, body.Readable, body.Type, [.. body.Fields.Select(InItsAnswer)]) { Description = body.Description };
-
-    private static CatalogueField InItsAnswer(CatalogueField field) =>
-        field.Name.StartsWith(OfItems, StringComparison.Ordinal) ? field with { Name = field.Name[OfItems.Length..] } : field;
+        new(status, body.Readable, body.Type, [.. body.Fields.Select(field => field.OfItsItem())]) { Description = body.Description };
 }

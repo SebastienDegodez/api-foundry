@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 using Foundry.Infrastructure.Checks;
 using Foundry.Infrastructure.OpenApi;
 
-namespace Foundry.Infrastructure.ContractScores.Contract;
+namespace Foundry.Infrastructure.AsyncApi;
 
 /// <summary>The references of an AsyncAPI document, followed inside it only.</summary>
 internal sealed class EventReferences
@@ -48,9 +48,10 @@ internal sealed class EventReferences
     internal static string? Of(JsonNode? node) => EventDocument.Words(node, "$ref");
 
     /// <summary>The name of the part a node refers to (<c>#/components/messages/ClaimDeclared</c>), else this one.</summary>
-    internal static string NameOf(JsonNode? node, string otherwise) => Of(node) is { } reference && ValuePlace.Steps(Uri.UnescapeDataString(reference[1..])) is [.., var last] ? last : otherwise;
+    internal static string NameOf(JsonNode? node, string otherwise) => Of(node) is ['#', ..] reference && ValuePlace.Steps(Uri.UnescapeDataString(reference[1..])) is [.., var last] ? last : otherwise;
 
-    private JsonNode? At(string reference) => reference == "#" ? root : ValuePlace.Steps(Uri.UnescapeDataString(reference[1..])).Aggregate((JsonNode?)root, ContractSchema.Step);
+    /// <summary>The part of the document this reference names; none when it names nothing of it, or leads to another document.</summary>
+    internal JsonNode? At(string reference) => !reference.StartsWith('#') ? null : reference == "#" ? root : ValuePlace.Steps(Uri.UnescapeDataString(reference[1..])).Aggregate((JsonNode?)root, ContractSchema.Step);
 
     /// <summary>Every reference the document writes, the data of the examples aside and the names the author chose.</summary>
     private static IEnumerable<string> Written(JsonNode? node, bool names) => node switch

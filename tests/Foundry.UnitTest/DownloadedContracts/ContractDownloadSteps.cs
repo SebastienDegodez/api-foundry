@@ -16,7 +16,7 @@ namespace Foundry.UnitTest.DownloadedContracts;
 [Binding]
 [Scope(Tag = "contract-download")]
 [SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
-public sealed class ContractDownloadSteps : IKeptCatalogueGateway, IKeptApiOperationsGateway, IApiContractTextsGateway
+public sealed class ContractDownloadSteps : IKeptCatalogueGateway, IKeptApiOperationsGateway, IApiContractTextsGateway, IEventContractTextsGateway
 {
     private static readonly DateTimeOffset Pass = new(2026, 12, 28, 6, 0, 0, TimeSpan.Zero);
     private static readonly CatalogueFreshness Freshness = new(new StalenessThreshold(TimeSpan.FromDays(7)), new InstanceClock { Now = Pass });
@@ -126,7 +126,7 @@ public sealed class ContractDownloadSteps : IKeptCatalogueGateway, IKeptApiOpera
     Task<PrivateApis> IKeptCatalogueGateway.PrivateApisAsync(CancellationToken cancellationToken) => Task.FromResult(PrivateApis.Of(visibilities));
 
     Task<CatalogueOperationDescription?> IKeptApiOperationsGateway.ReadAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        Task.FromResult(texts.ContainsKey(api) ? new CatalogueOperationDescription([]) : null);
+        Task.FromResult(texts.ContainsKey(api) ? new CatalogueOperationDescription([]) { EventContractHeld = Events(api) } : null);
 
     Task<OperationsTraffic?> IKeptApiOperationsGateway.TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) => Task.FromResult<OperationsTraffic?>(null);
 
@@ -137,13 +137,21 @@ public sealed class ContractDownloadSteps : IKeptCatalogueGateway, IKeptApiOpera
         Task.FromResult<IReadOnlyList<CatalogueAnswer>>([]);
 
     ValueTask<ImportedContractText?> IApiContractTextsGateway.TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(texts.TryGetValue(api, out var text) ? new ImportedContractText("imported-from-a-repository", text) : null);
+        Events(api) ? throw new InvalidOperationException("an OpenAPI text is asked of an Events API") : Imported(api);
+
+    ValueTask<ImportedContractText?> IEventContractTextsGateway.EventContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        Events(api) ? Imported(api) : throw new InvalidOperationException("an AsyncAPI text is asked of a REST API");
 
     ValueTask<CatalogueOperationDescription?> IApiContractTextsGateway.OperationsAsync(string content, CancellationToken cancellationToken) =>
         throw new InvalidOperationException("a download describes nothing");
 
     ValueTask<CatalogueOperationDescription?> IApiContractTextsGateway.EventOperationsAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         throw new InvalidOperationException("a download describes nothing");
+
+    private bool Events(ApiIdentity api) => entries.Exists(entry => entry.Api.Identity == api && entry.Api.ServesEvents());
+
+    private ValueTask<ImportedContractText?> Imported(ApiIdentity api) =>
+        ValueTask.FromResult(texts.TryGetValue(api, out var text) ? new ImportedContractText("imported-from-a-repository", text) : null);
 
     private void Hold(ApiIdentity api, ApiProtocol protocol, string team, string text)
     {
@@ -153,7 +161,7 @@ public sealed class ContractDownloadSteps : IKeptCatalogueGateway, IKeptApiOpera
     }
 
     private async Task DownloadAsync(string api, IUserAuthorization person) => refusal = await Record.ExceptionAsync(async () =>
-        file = await new DownloadContractUseCase(this, this, person).HandleAsync(new DownloadContractQuery(new ApiName(api)), Token));
+        file = await new DownloadContractUseCase(this, this, this, person).HandleAsync(new DownloadContractQuery(new ApiName(api)), Token));
 
     private Task<ApiOperationViewModel> PageOf(string api) =>
         new ReadApiOperationUseCase(this, this, Freshness, null, Karim).HandleAsync(new ReadApiOperationQuery(new ApiName(api), null), Token);

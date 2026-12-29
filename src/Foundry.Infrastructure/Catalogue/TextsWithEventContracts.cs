@@ -1,4 +1,5 @@
 using Foundry.Application.Catalogue;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
 using Foundry.Domain.Catalogue;
@@ -8,9 +9,9 @@ namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
 /// The texts of the contracts, the operations of an Events API with the text of their AsyncAPI contract, asked of the
-/// published query of Test design: the points of this contract are counted from it.
+/// published query of Test design, from which the points of this contract are counted, and its channels, asked of that of Contract governance.
 /// </summary>
-internal sealed class TextsWithEventContracts(IApiContractTextsGateway texts, IDesignEventContracts contracts) : IApiContractTextsGateway
+internal sealed class TextsWithEventContracts(IApiContractTextsGateway texts, IDesignEventContracts contracts, IContractChannels channels) : IApiContractTextsGateway
 {
     public ValueTask<ImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) => texts.TextOfAsync(api, cancellationToken);
 
@@ -22,7 +23,7 @@ internal sealed class TextsWithEventContracts(IApiContractTextsGateway texts, ID
         try
         {
             return await texts.EventOperationsAsync(api, cancellationToken) is { } described
-                ? described with { Text = (await contracts.ContractOfAsync(api, cancellationToken))?.Content }
+                ? Held(described, (await contracts.ContractOfAsync(api, cancellationToken))?.Content)
                 : null;
         }
         catch (MicrocksUnavailableException unavailable)
@@ -30,4 +31,11 @@ internal sealed class TextsWithEventContracts(IApiContractTextsGateway texts, ID
             throw new CatalogueContractUnavailableException(unavailable);
         }
     }
+
+    private CatalogueOperationDescription Held(CatalogueOperationDescription described, string? text) => described with
+    {
+        Text = text,
+        EventContractHeld = text is not null,
+        Channels = text is not null && channels.Channels(text) is { } read ? PublishedChannels.Of(read) : CatalogueChannels.Unreadable,
+    };
 }

@@ -228,7 +228,7 @@ public sealed partial class ContractScoreSteps : IDisposable
     {
         await sources.WriteAsync(InternalCatalogue.Of(entries, at), Stop);
         await new ProjectApiOperationsUseCase(
-            sources, new TextsWithEventContracts(new PublishedContractTexts(new HeldContracts(held), new ContractOperationsDescriptions(new YamlContractDescriptions()), new HeldContracts(held)), new HeldContracts(held)), texts, sources, NoExampleRequests.Instance)
+            sources, new TextsWithEventContracts(new PublishedContractTexts(new HeldContracts(held), new ContractOperationsDescriptions(new YamlContractDescriptions()), new HeldContracts(held)), new HeldContracts(held), new ContractChannelsDescriptions(new YamlChannelDescriptions())), texts, sources, NoExampleRequests.Instance)
             .HandleAsync(new ProjectApiOperationsCommand(PassId.New()), Stop);
     }
 
