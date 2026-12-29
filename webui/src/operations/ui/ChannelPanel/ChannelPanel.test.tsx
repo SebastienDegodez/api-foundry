@@ -11,7 +11,7 @@ const message = (change: Partial<MessageView> = {}): MessageView => ({
   key: '0', name: 'OrderCreated', title: null, description: null, contentType: null, payload: { text: 'objet', rows: [row] }, headers: null, ...change
 });
 const channel = (change: Partial<ChannelView> = {}): ChannelView => ({
-  note: null, description: null, facts: [{ term: 'Sens', detail: 'L’API envoie' }], parameters: [], messages: [message()], servers: [], ...change
+  note: null, description: null, facts: [{ term: 'Sens', detail: 'L’API envoie' }], parameters: [], messages: [message()], messagesNote: null, servers: [], serversNote: null, ...change
 });
 const show = (view: ChannelView | null, chosen: MessageView | null = view?.messages[0] ?? null, chooseMessage = vi.fn()) =>
   render(<ChannelPanel vm={{ label, channel: view, message: chosen, chooseMessage }} />);
@@ -53,10 +53,10 @@ describe('ChannelPanel', () => {
   });
 
   it('shows the parameters of the address, and says there is neither message nor server', () => {
-    show(channel({ parameters: [{ ...row, name: 'region' }], messages: [] }));
+    show(channel({ parameters: [{ ...row, name: 'region' }], messages: [], messagesNote: 'no message', serversNote: 'no server' }));
     expect(within(screen.getByRole('region', { name: 'parameters' })).getByRole('rowheader').textContent).toBe('region');
-    expect(screen.getByText('message.none')).toBeTruthy();
-    expect(screen.getByText('servers.none')).toBeTruthy();
+    expect(screen.getByText('no message')).toBeTruthy();
+    expect(screen.getByText('no server')).toBeTruthy();
   });
 
   it('shows where and how to connect', () => {

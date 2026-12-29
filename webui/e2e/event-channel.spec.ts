@@ -28,8 +28,6 @@ const capture = async (page: Page, name: string) => {
 test.describe('the channel of an Events API', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
-    // The Tomcat of the mock refuses the escaped slash of the name of a channel, which Foundry reads.
-    await page.route(/orders%2F/, route => route.continue({ url: route.request().url().replace('orders%2F', 'orders/') }));
   });
 
   test('S1_Karim lit ce que le canal annonce, les champs du message, ses en-têtes à part, puis où se connecter (AC-01, AC-03, AC-04)', async ({ page }) => {

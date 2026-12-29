@@ -815,7 +815,7 @@ paths:
                       "ui.channels.content": "Content",
                       "ui.channels.content.format": "Described in {0}: Foundry does not show these fields. Download the contract to read them.",
                       "ui.channels.content.none": "The contract does not describe it.",
-                      "ui.channels.content.unread": "Foundry could not read these fields: they are in another file, or too many. Download the contract to read them.",
+                      "ui.channels.content.unread": "Foundry could not read these fields: they are in another file, missing from the contract, or too many. Download the contract to read them.",
                       "ui.channels.direction": "Direction",
                       "ui.channels.direction.receives": "The API receives the messages. Publish them on the channel.",
                       "ui.channels.direction.sends": "The API sends the messages. Subscribe to the channel to receive them.",
@@ -825,6 +825,7 @@ paths:
                       "ui.channels.message.choose": "Choose the message to read",
                       "ui.channels.message.none": "The contract describes no message on this channel.",
                       "ui.channels.message.unnamed": "Message {0}",
+                      "ui.channels.message.unresolved": "Foundry could not read the messages: the contract places this channel in another file, or does not hold it. Download the contract to read them.",
                       "ui.channels.messages": "Messages",
                       "ui.channels.parameters": "Parameters of the address",
                       "ui.channels.purpose": "Use",
@@ -836,6 +837,8 @@ paths:
                       "ui.channels.server.noProtocol": "protocol not specified",
                       "ui.channels.servers": "Connect",
                       "ui.channels.servers.none": "The contract gives no server.",
+                      "ui.channels.servers.undeclared": "The channel names servers the contract does not declare: {0}.",
+                      "ui.channels.servers.unresolved": "Foundry could not read the servers of this channel: the contract places it in another file, or does not hold it.",
                       "ui.claim.action": "Claim",
                       "ui.claim.closed.archived": "Request closed: space archived",
                       "ui.claim.closed.archived.for": "{0}, asked by {1} on {2}",
@@ -10320,7 +10323,7 @@ paths:
               examples:
                 payments:
                   value: "openapi: 3.0.3\ninfo: {title: acme-payments, version: 2.3.0}\npaths: {}\n"
-  /api/portal/apis/{name}/channels/{operation}:
+  /api/portal/apis/{name}/channels:
     get:
       operationId: eventChannel
       summary: 'The channel of an operation of an Events API (FR-101, FR-103): what it announces, whether the API sends or receives, its messages with their headers apart, and the servers it is on. One example per operation of orders-events, dispatched on it: orders/cancel, which the API receives; orders/created, with headers; orders/payments, which carries two messages; orders/stock, whose content is in Avro.'
@@ -10339,7 +10342,7 @@ paths:
             stock:
               value: orders-events
         - name: operation
-          in: path
+          in: query
           required: true
           schema: {type: string}
           examples:
@@ -10374,7 +10377,7 @@ paths:
   /api/portal/apis/{name}/operations/{operation}:
     get:
       operationId: operationPage
-      summary: 'The page of an operation of an API: the fields of its request, their type facts and the rules of the contract, never a value of an example (FR-103); its examples reviewed and delivered, and apart those the team rule accepted (FR-104); the calls of recette traffic of each field of its body (EP-001-S11); each example with its last test in Microcks and whether it is verified (EP-001-S13). Each reviewed example with its request and its response as Microcks imported them, bodies as text (EP-001-S22). The card of the API with the repository of its contract, its audit and its divergences by operation, and the fields the version in force added (EP-001-S23). One example per operation, dispatched on the API and the operation: refunds.create with 3 of its 5 reviewed examples verified, one whose last test failed, one never replayed, and one of the team rule replayed; payments.capture with every reviewed example verified; orders.create of acme-orders with five reviewed examples and one of the team rule, none replayed; and the four operations of orders-events, whose content is that of their channel.'
+      summary: 'The page of an operation of an API: the fields of its request, their type facts and the rules of the contract, never a value of an example (FR-103); its examples reviewed and delivered, and apart those the team rule accepted (FR-104); the calls of recette traffic of each field of its body (EP-001-S11); each example with its last test in Microcks and whether it is verified (EP-001-S13). Each reviewed example with its request and its response as Microcks imported them, bodies as text (EP-001-S22). The card of the API with the repository of its contract, its audit and its divergences by operation, and the fields the version in force added (EP-001-S23). One example per operation, dispatched on the API and the operation: refunds.create with 3 of its 5 reviewed examples verified, one whose last test failed, one never replayed, and one of the team rule replayed; payments.capture with every reviewed example verified; orders.create of acme-orders with five reviewed examples and one of the team rule, none replayed.'
       parameters:
         - name: name
           in: path
@@ -10387,14 +10390,6 @@ paths:
               value: acme-payments
             orders:
               value: acme-orders
-            cancel:
-              value: orders-events
-            created:
-              value: orders-events
-            settled:
-              value: orders-events
-            stock:
-              value: orders-events
         - name: operation
           in: path
           required: true
@@ -10406,14 +10401,6 @@ paths:
               value: payments.capture
             orders:
               value: orders.create
-            cancel:
-              value: 'PUBLISH orders/cancel'
-            created:
-              value: 'SUBSCRIBE orders/created'
-            settled:
-              value: 'SUBSCRIBE orders/payments'
-            stock:
-              value: 'SUBSCRIBE orders/stock'
       responses:
         '200':
           description: The page of the operation
@@ -10575,54 +10562,6 @@ paths:
                           "allVerified": false
                         },
                         "trial": null}
-                    }
-                cancel:
-                  value:
-                    {
-                      "name": "orders-events", "version": "1.2.0", "owner": {"kind": "team", "teams": ["logistics-team"]},
-                      "downloadable": true, "mockUrl": null, "verifiedAt": "2026-12-09T10:40:00Z", "stale": false, "traffic": null,
-                      "operations": [{"operation": "PUBLISH orders/cancel", "key": "PUBLISH orders/cancel", "group": null}, {"operation": "SUBSCRIBE orders/created", "key": "SUBSCRIBE orders/created", "group": null}, {"operation": "SUBSCRIBE orders/payments", "key": "SUBSCRIBE orders/payments", "group": null}, {"operation": "SUBSCRIBE orders/stock", "key": "SUBSCRIBE orders/stock", "group": null}],
-                      "repository": "acme/logistics-contracts", "protocol": "EVENT", "audit": null,
-                      "divergences": {"api": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "operations": []},
-                      "examples": [],
-                      "operation": {"operation": "PUBLISH orders/cancel", "key": "PUBLISH orders/cancel", "group": null, "description": null, "fields": [],
-                                    "examples": {"reviewed": [], "automatic": [], "allVerified": false}, "traffic": null, "trial": null}
-                    }
-                created:
-                  value:
-                    {
-                      "name": "orders-events", "version": "1.2.0", "owner": {"kind": "team", "teams": ["logistics-team"]},
-                      "downloadable": true, "mockUrl": null, "verifiedAt": "2026-12-09T10:40:00Z", "stale": false, "traffic": null,
-                      "operations": [{"operation": "PUBLISH orders/cancel", "key": "PUBLISH orders/cancel", "group": null}, {"operation": "SUBSCRIBE orders/created", "key": "SUBSCRIBE orders/created", "group": null}, {"operation": "SUBSCRIBE orders/payments", "key": "SUBSCRIBE orders/payments", "group": null}, {"operation": "SUBSCRIBE orders/stock", "key": "SUBSCRIBE orders/stock", "group": null}],
-                      "repository": "acme/logistics-contracts", "protocol": "EVENT", "audit": null,
-                      "divergences": {"api": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "operations": []},
-                      "examples": [],
-                      "operation": {"operation": "SUBSCRIBE orders/created", "key": "SUBSCRIBE orders/created", "group": null, "description": null, "fields": [],
-                                    "examples": {"reviewed": [], "automatic": [], "allVerified": false}, "traffic": null, "trial": null}
-                    }
-                settled:
-                  value:
-                    {
-                      "name": "orders-events", "version": "1.2.0", "owner": {"kind": "team", "teams": ["logistics-team"]},
-                      "downloadable": true, "mockUrl": null, "verifiedAt": "2026-12-09T10:40:00Z", "stale": false, "traffic": null,
-                      "operations": [{"operation": "PUBLISH orders/cancel", "key": "PUBLISH orders/cancel", "group": null}, {"operation": "SUBSCRIBE orders/created", "key": "SUBSCRIBE orders/created", "group": null}, {"operation": "SUBSCRIBE orders/payments", "key": "SUBSCRIBE orders/payments", "group": null}, {"operation": "SUBSCRIBE orders/stock", "key": "SUBSCRIBE orders/stock", "group": null}],
-                      "repository": "acme/logistics-contracts", "protocol": "EVENT", "audit": null,
-                      "divergences": {"api": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "operations": []},
-                      "examples": [],
-                      "operation": {"operation": "SUBSCRIBE orders/payments", "key": "SUBSCRIBE orders/payments", "group": null, "description": null, "fields": [],
-                                    "examples": {"reviewed": [], "automatic": [], "allVerified": false}, "traffic": null, "trial": null}
-                    }
-                stock:
-                  value:
-                    {
-                      "name": "orders-events", "version": "1.2.0", "owner": {"kind": "team", "teams": ["logistics-team"]},
-                      "downloadable": true, "mockUrl": null, "verifiedAt": "2026-12-09T10:40:00Z", "stale": false, "traffic": null,
-                      "operations": [{"operation": "PUBLISH orders/cancel", "key": "PUBLISH orders/cancel", "group": null}, {"operation": "SUBSCRIBE orders/created", "key": "SUBSCRIBE orders/created", "group": null}, {"operation": "SUBSCRIBE orders/payments", "key": "SUBSCRIBE orders/payments", "group": null}, {"operation": "SUBSCRIBE orders/stock", "key": "SUBSCRIBE orders/stock", "group": null}],
-                      "repository": "acme/logistics-contracts", "protocol": "EVENT", "audit": null,
-                      "divergences": {"api": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "operations": []},
-                      "examples": [],
-                      "operation": {"operation": "SUBSCRIBE orders/stock", "key": "SUBSCRIBE orders/stock", "group": null, "description": null, "fields": [],
-                                    "examples": {"reviewed": [], "automatic": [], "allVerified": false}, "traffic": null, "trial": null}
                     }
   /api/portal/apis/{name}/operations/{operation}/examples/{example}/try:
     post:
@@ -14320,6 +14259,8 @@ components:
             address: {type: [string, 'null']}
             description: {type: string}
             purpose: {type: string}
+            servers: {type: array, items: {type: string}}
+            unresolved: {type: boolean}
             parameters: {type: array, items: {type: object}}
             messages:
               type: array

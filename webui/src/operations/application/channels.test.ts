@@ -28,7 +28,15 @@ describe('channelView', () => {
   });
 
   it.each(['awaited', 'unreadable', 'undescribed', 'tooLarge'] as const)('says why there is no channel: %s', reading => {
-    expect(channelView(label, { ...page, reading, channel: null, servers: [] })).toEqual({ note: `reading.${reading}`, description: null, facts: [], parameters: [], messages: [], servers: [] });
+    expect(channelView(label, { ...page, reading, channel: null, servers: [] })).toEqual({ note: `reading.${reading}`, description: null, facts: [], parameters: [], messages: [], messagesNote: null, servers: [], serversNote: null });
+  });
+
+  it('says why there is no message or no server, and nothing when there is one', () => {
+    const notes = ({ messagesNote, serversNote }: ReturnType<typeof viewOf>) => [messagesNote, serversNote];
+    expect(notes(viewOf({ messages: [] }))).toEqual(['message.none', 'servers.none']);
+    expect(notes(viewOf({ messages: [], servers: ['ancien', 'oubli'] }))).toEqual(['message.none', 'servers.undeclared ancien, oubli']);
+    expect(notes(viewOf({ messages: [], servers: [], unresolved: true }))).toEqual(['message.unresolved', 'servers.unresolved']);
+    expect(notes(channelView(label, page))).toEqual([null, null]);
   });
 
   it('says why a content has no field', () => {

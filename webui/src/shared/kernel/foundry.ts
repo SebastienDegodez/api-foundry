@@ -797,7 +797,7 @@ export type FieldMeaning = { description?: string; default?: string; example?: s
 // What a response of an operation carries: its status as the contract writes it, what the contract says of it, whether Foundry
 // could read it, the type of its content, null for a response without content, and its fields, those of one item for a list.
 export type OperationAnswer = { status: string; readable: boolean; type: FieldType | null; fields: OperationField[]; description: string | null };
-// GET /api/portal/apis/{name}/channels/{operation} (FR-101, FR-103): the channel of an operation of an Events API as the last
+// GET /api/portal/apis/{name}/channels?operation= (FR-101, FR-103): the channel of an operation of an Events API as the last
 // pass read it in its AsyncAPI contract. What the contract does not say is left out or null; « readable » and « format » say
 // why a content has no field, « reading » why there is no channel.
 export type EventContent = { readable: boolean; type: FieldType | null; fields: OperationField[]; format?: string };
@@ -811,6 +811,10 @@ export type EventChannel = {
   address: string | null;
   description?: string;
   purpose?: string;
+  // The servers the contract names for it, which it may declare none of; left out when it is on all of them.
+  servers?: string[];
+  // Whether the contract places it in another file, or does not hold it: its messages and its servers are not known.
+  unresolved?: boolean;
   access?: EventAccess;
   parameters: OperationField[];
   messages: EventMessage[];

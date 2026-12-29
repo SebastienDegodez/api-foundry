@@ -27,7 +27,10 @@ export type ChannelView = {
   facts: ChannelFact[];
   parameters: AnswerRow[];
   messages: MessageView[];
+  // Why there is no message, then no server; none when there is one.
+  messagesNote: string | null;
   servers: ServerView[];
+  serversNote: string | null;
 };
 
 const accessOf = (label: Label, access: EventAccess | undefined) => accessText(label, access ?? {}) ?? label('ui.channels.access.unsaid');
@@ -75,10 +78,18 @@ function factsOf(label: Label, channel: EventChannel): ChannelFact[] {
   ];
 }
 
+// Why no server is shown: the channel is elsewhere, names only servers the contract does not declare, or the contract gives none.
+function noServerText(label: Label, { unresolved, servers = [] }: EventChannel): string {
+  if (unresolved) {
+    return label('ui.channels.servers.unresolved');
+  }
+  return servers.length > 0 ? label('ui.channels.servers.undeclared', servers.join(', ')) : label('ui.channels.servers.none');
+}
+
 export function channelView(label: Label, page: EventChannelPage): ChannelView {
   const { channel } = page;
   if (!channel) {
-    return { note: label(`ui.channels.reading.${page.reading}`), description: null, facts: [], parameters: [], messages: [], servers: [] };
+    return { note: label(`ui.channels.reading.${page.reading}`), description: null, facts: [], parameters: [], messages: [], messagesNote: null, servers: [], serversNote: null };
   }
   return {
     note: null,
@@ -86,6 +97,8 @@ export function channelView(label: Label, page: EventChannelPage): ChannelView {
     facts: factsOf(label, channel),
     parameters: contractRows(label, channel.parameters),
     messages: channel.messages.map((message, index) => messageView(label, message, index)),
-    servers: page.servers.map(server => serverView(label, server))
+    messagesNote: channel.messages.length > 0 ? null : label(channel.unresolved ? 'ui.channels.message.unresolved' : 'ui.channels.message.none'),
+    servers: page.servers.map(server => serverView(label, server)),
+    serversNote: page.servers.length > 0 ? null : noServerText(label, channel)
   };
 }

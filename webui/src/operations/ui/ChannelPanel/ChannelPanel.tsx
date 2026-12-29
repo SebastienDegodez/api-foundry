@@ -47,11 +47,11 @@ export const ChannelPanel = ({ vm }: { vm: ChannelViewModel }) => {
             <MessageContent label={label} title={label('ui.channels.content')} content={message.payload} />
             {message.headers ? <MessageContent label={label} title={label('ui.channels.headers')} content={message.headers} /> : null}
           </>
-        ) : <p className="empty">{label('ui.channels.message.none')}</p>}
+        ) : <p className="empty">{channel.messagesNote}</p>}
       </section>
       <section className="card" aria-labelledby="channel-servers">
         <h4 id="channel-servers">{label('ui.channels.servers')}</h4>
-        {channel.servers.length === 0 ? <p className="empty">{label('ui.channels.servers.none')}</p> : (
+        {channel.serversNote ? <p className="empty">{channel.serversNote}</p> : (
           <ul className="servers" aria-labelledby="channel-servers">
             {channel.servers.map(server => (
               <li key={server.name}>
