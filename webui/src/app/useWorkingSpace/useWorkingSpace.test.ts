@@ -30,6 +30,12 @@ describe('useWorkingSpace', () => {
     expect([result.current.nameOf('checkout'), result.current.nameOf('unknown')]).toEqual([null, undefined]);
   });
 
+  it('says which spaces the person administers, none that Foundry does not say so of', async () => {
+    const { result } = read(async () => ({ spaces: [{ name: 'checkout', changeable: true, administered: true, changeableApis: [] }, { name: 'paiements', changeable: true, administered: false, changeableApis: [] }, { name: 'livraison', changeable: true, changeableApis: [] }] }));
+    await waitFor(() => expect(result.current.reading).toBe(false));
+    expect(['checkout', 'paiements', 'livraison', 'unknown'].filter(result.current.administered)).toEqual(['checkout']);
+  });
+
   it('forgets a space kept where the person has no role any more', async () => {
     window.localStorage.setItem('foundry.team-space', 'gone-team');
     const { result } = read(both);

@@ -49,6 +49,9 @@ Fonctionnalité: Un Lecteur voit l'espace et n'y change rien
     Étant donné que GRP-SEC-AUDIT est Lecteur de payments-team
     Quand Karim, des groupes GRP-SEC-AUDIT et checkout-team, ouvre ses espaces
     Alors ses espaces sont « checkout-team : lire et modifier, payments-team : lire »
+    Étant donné que GRP-SEC-LEADS est Administrateur d'espace de payments-team
+    Quand Inès, des groupes checkout-team et GRP-SEC-LEADS, ouvre ses espaces
+    Alors ses espaces sont « checkout-team : lire et modifier, payments-team : administrer »
     Quand Nora, du groupe GRP-SEC-OTHER, ouvre ses espaces
     Alors aucun espace ne lui est proposé
 

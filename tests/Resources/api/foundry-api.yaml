@@ -1252,7 +1252,7 @@ paths:
                   description: "The days a new token may last at most, unchanged when not given"
                 strongestPermission:
                   type: "string"
-                  enum: ["reading", "generation", "proposal"]
+                  enum: ["reading", "generation", "proposal", "administration"]
                   description: "The strongest permission allowed, with those it includes."
             example:
               open: false
@@ -5081,7 +5081,7 @@ paths:
     post:
       operationId: "PersonalTokenResource_create"
       summary: "Create a personal token"
-      description: "The person signed in to the web page creates a token for one team space where they have a role, with the most it allows (reading, generation, which includes reading, or proposal, which includes both) and its days: it always expires, at the end of its last day in UTC. The token, foundry_pat_ and 64 hexadecimal digits, is answered this once; Foundry keeps only its SHA-256 fingerprint. Never kept by a cache (Cache-Control: no-store). It is then sent as a bearer token: at each call it gives what it allows, within what the person may do in that space at that moment. It lasts 90 days at most, or less once an administrator said so (422 TokenDurationRefused). They may also withdraw a permission (422 TokenPermissionNotAllowed) or close the personal tokens: none is created and a call made with one is refused, both with 403 PersonalTokensClosed. A call made with it is refused with 401 PersonalTokenAsleep when its person has not signed in to Foundry for more than 30 days, and with 429 TooManyTokenCalls, Retry-After telling the seconds left, past 600 calls in a minute of the clock on one replica."
+      description: "The person signed in to the web page creates a token for one team space where they have a role, with the most it allows (reading, generation, proposal or administration, each including the ones before) and its days: it always expires, at the end of its last day in UTC. The token, foundry_pat_ and 64 hexadecimal digits, is answered this once; Foundry keeps only its SHA-256 fingerprint. Never kept by a cache (Cache-Control: no-store). It is then sent as a bearer token: at each call it gives what it allows, within what the person may do in that space at that moment. It lasts 90 days at most, or less once an administrator said so (422 TokenDurationRefused). The administration of the space is discouraged: an administrator of the instance has to allow it first (422 TokenPermissionNotAllowed), only who administers the space gives it (403 SpaceAdministrationMissing), for 30 days at most. They may also withdraw a permission (422 TokenPermissionNotAllowed) or close the personal tokens: none is created and a call made with one is refused, both with 403 PersonalTokensClosed. A call made with it is refused with 401 PersonalTokenAsleep when its person has not signed in to Foundry for more than 30 days, and with 429 TooManyTokenCalls, Retry-After telling the seconds left, past 600 calls in a minute of the clock on one replica."
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -5104,8 +5104,8 @@ paths:
                   pattern: "^[a-z0-9][a-z0-9-]*$"
                 permission:
                   type: "string"
-                  enum: ["reading", "generation", "proposal"]
-                  description: "The most the token allows: reading, generation, which includes reading, or proposal, which includes both"
+                  enum: ["reading", "generation", "proposal", "administration"]
+                  description: "The most the token allows: reading, generation, proposal or administration, each including the ones before"
                 days:
                   type: "integer"
                   minimum: 1
@@ -5166,7 +5166,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "NotAnInternalUser, NotATeamSpaceMember, PersonalTokensClosed, WebSignInRequired"
+          description: "NotAnInternalUser, NotATeamSpaceMember, SpaceAdministrationMissing, PersonalTokensClosed, WebSignInRequired"
           content:
             application/problem+json:
               schema:
@@ -5175,7 +5175,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnInternalUser", "NotATeamSpaceMember", "PersonalTokensClosed", "WebSignInRequired", PersonalTokenNotAccepted]
+                        enum: ["NotAnInternalUser", "NotATeamSpaceMember", "SpaceAdministrationMissing", "PersonalTokensClosed", "WebSignInRequired", PersonalTokenNotAccepted]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are not a member of team space livraison", reason: "NotATeamSpaceMember", parameters: ["livraison"]}
@@ -5301,7 +5301,7 @@ paths:
     get:
       operationId: "SpaceRoleResource_mine"
       summary: "List the caller's team spaces"
-      description: "The team spaces where the caller has a role, by identifier (name), each with the name an administrator gave it (displayName, null for none), and whether they may change each or only read it, then the APIs they were given and may change all the same; none without a role. 403 NotAnInternalUser for a person of a partner company."
+      description: "The team spaces where the caller has a role, by identifier (name), each with the name an administrator gave it (displayName, null for none), whether they may change each or only read it, and whether they administer it, then the APIs they were given and may change all the same; none without a role. 403 NotAnInternalUser for a person of a partner company."
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PageSize"
@@ -5321,7 +5321,7 @@ paths:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["name", "displayName", "changeable", "changeableApis"]
+                      required: ["name", "displayName", "changeable", "administered", "changeableApis"]
                       properties:
                         name:
                           type: "string"
@@ -5332,6 +5332,9 @@ paths:
                         changeable:
                           type: "boolean"
                           description: "Whether the caller may change what the space holds, rather than only read it"
+                        administered:
+                          type: "boolean"
+                          description: "Whether the caller administers the space"
                         changeableApis:
                           type: "array"
                           description: "The APIs of this team space the caller only reads as a whole but was given to change, by name; empty when changeable."
@@ -5345,6 +5348,7 @@ paths:
                   - name: "payments-team"
                     displayName: null
                     changeable: true
+                    administered: false
                     changeableApis: []
                 page: {number: 1, size: 30, total: 1}
         "400":
@@ -6338,6 +6342,7 @@ paths:
       security:
         - identityToken: []
         - browserSession: []
+        - personalToken: []
       responses:
         "200":
           description: "OK"
@@ -6397,7 +6402,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotAdminister]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are not a member of team space one", reason: "NotATeamSpaceMember", parameters: ["one"]}
@@ -6446,6 +6451,7 @@ paths:
       security:
         - identityToken: []
         - browserSession: []
+        - personalToken: []
       responses:
         "200":
           description: "OK"
@@ -6508,7 +6514,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["MembersManagementMissing", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["MembersManagementMissing", "NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotAdminister]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the members of payments-team: the right « Members: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "MembersManagementMissing", parameters: ["payments-team"]}
@@ -6562,6 +6568,7 @@ paths:
       security:
         - identityToken: []
         - browserSession: []
+        - personalToken: []
       responses:
         "200":
           description: "OK"
@@ -6618,7 +6625,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["MembersManagementMissing", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["MembersManagementMissing", "NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotAdminister]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the members of payments-team: the right « Members: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "MembersManagementMissing", parameters: ["payments-team"]}
@@ -6766,6 +6773,7 @@ paths:
       security:
         - identityToken: []
         - browserSession: []
+        - personalToken: []
       responses:
         "200":
           description: "OK"
@@ -6817,7 +6825,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotAdminister]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are not a member of team space one", reason: "NotATeamSpaceMember", parameters: ["one"]}
@@ -6872,6 +6880,7 @@ paths:
       security:
         - identityToken: []
         - browserSession: []
+        - personalToken: []
       responses:
         "200":
           description: "OK"
@@ -6936,7 +6945,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["MembersManagementMissing", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["MembersManagementMissing", "NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotAdminister]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the members of payments-team: the right « Members: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "MembersManagementMissing", parameters: ["payments-team"]}
@@ -7010,6 +7019,7 @@ paths:
       security:
         - identityToken: []
         - browserSession: []
+        - personalToken: []
       responses:
         "200":
           description: "OK"
@@ -7062,7 +7072,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["MembersManagementMissing", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["MembersManagementMissing", "NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotAdminister]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the members of payments-team: the right « Members: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "MembersManagementMissing", parameters: ["payments-team"]}
@@ -7110,6 +7120,7 @@ paths:
       security:
         - identityToken: []
         - browserSession: []
+        - personalToken: []
       responses:
         "200":
           description: "OK"
@@ -7162,7 +7173,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotAdminister]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are not a member of team space payments-team", reason: "NotATeamSpaceMember", parameters: ["payments-team"]}
@@ -12659,6 +12670,7 @@ paths:
       security:
         - identityToken: []
         - browserSession: []
+        - personalToken: []
       responses:
         "200":
           description: "OK"
@@ -12836,6 +12848,7 @@ paths:
       security:
         - identityToken: []
         - browserSession: []
+        - personalToken: []
       responses:
         "200":
           description: "OK: the panel as it now is"
@@ -13661,6 +13674,7 @@ paths:
       security:
         - identityToken: []
         - browserSession: []
+        - personalToken: []
       responses:
         "200":
           description: "OK"
@@ -13740,6 +13754,7 @@ paths:
       security:
         - identityToken: []
         - browserSession: []
+        - personalToken: []
       responses:
         "200":
           description: "OK: the visibility as it now is"
@@ -13771,7 +13786,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["VisibilityReservedToOwnerTeam", "ApiWithoutOwner", "ApiManagementMissing", "NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["VisibilityReservedToOwnerTeam", "ApiWithoutOwner", "ApiManagementMissing", "NotAnAdministrator", PersonalTokensClosed, TokenMayNotAdminister]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only the team that owns acme-payments chooses who may read it", reason: "VisibilityReservedToOwnerTeam", parameters: ["acme-payments"]}
@@ -13895,6 +13910,7 @@ paths:
       security:
         - identityToken: []
         - browserSession: []
+        - personalToken: []
       responses:
         "200":
           description: "OK: the address as it now is"
@@ -13939,7 +13955,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["RecetteReservedToOwnerTeam", "ApiWithoutOwner", "ApiManagementMissing", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["RecetteReservedToOwnerTeam", "ApiWithoutOwner", "ApiManagementMissing", PersonalTokensClosed, TokenMayNotAdminister]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only the team that owns acme-payments declares, changes or withdraws its recette address", reason: "RecetteReservedToOwnerTeam", parameters: ["acme-payments"]}
@@ -13979,6 +13995,7 @@ paths:
       security:
         - identityToken: []
         - browserSession: []
+        - personalToken: []
       responses:
         "200":
           description: "OK: no address"
@@ -14014,7 +14031,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["RecetteReservedToOwnerTeam", "ApiWithoutOwner", "ApiManagementMissing", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["RecetteReservedToOwnerTeam", "ApiWithoutOwner", "ApiManagementMissing", PersonalTokensClosed, TokenMayNotAdminister]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only the team that owns acme-payments declares, changes or withdraws its recette address", reason: "RecetteReservedToOwnerTeam", parameters: ["acme-payments"]}
@@ -22833,7 +22850,7 @@ components:
     personalToken:
       type: "http"
       scheme: "bearer"
-      description: "A token a person creates in Foundry for the command line or for an agent. It opens only the operations that name it, and those its permission allows: reading, generation or proposal, each holding the one before."
+      description: "A token a person creates in Foundry for the command line or for an agent. It opens only the operations that name it, and those its permission allows: reading, generation, proposal or administration, each holding the ones before."
     pipelineToken:
       type: "http"
       scheme: "bearer"
@@ -22860,7 +22877,7 @@ components:
             $ref: "#/components/schemas/Problem"
           example: {title: "Unauthorized", status: 401, detail: "Token refused: Foundry does not know it, or you have no role left in its team space. Create one in « My tokens »", reason: "PersonalTokenRefused", parameters: []}
     NotAllowed:
-      description: "The caller may not do it: the right of the team space that is missing, or the reason a personal token is refused (PersonalTokenNotAccepted, PersonalTokensClosed, TokenMayNotGenerate, TokenMayNotPropose), or ReviewNeedsAPerson: an agent does not decide on a proposal nor opens a pull request. A connected agent is also refused what its person did not tick (AgentMayNotPropose), what no agent does (AgentNotAccepted), everything once its person left the space (AgentSpaceClosed), and a call that does not name it (AgentNotRecognised). No content for a person of a partner company"
+      description: "The caller may not do it: the right of the team space that is missing, or the reason a personal token is refused (PersonalTokenNotAccepted, PersonalTokensClosed, TokenMayNotGenerate, TokenMayNotPropose, TokenMayNotAdminister), or ReviewNeedsAPerson: an agent does not decide on a proposal nor opens a pull request. A connected agent is also refused what its person did not tick (AgentMayNotPropose), what no agent does (AgentNotAccepted), everything once its person left the space (AgentSpaceClosed), and a call that does not name it (AgentNotRecognised). No content for a person of a partner company"
       content:
         application/problem+json:
           schema:
@@ -25629,8 +25646,8 @@ components:
           pattern: "^[a-z0-9][a-z0-9-]*$"
         permission:
           type: "string"
-          enum: ["reading", "generation", "proposal"]
-          description: "The most the token allows: reading, generation, which includes reading, or proposal, which includes both"
+          enum: ["reading", "generation", "proposal", "administration"]
+          description: "The most the token allows: reading, generation, proposal or administration, each including the ones before"
         expiresOn:
           type: "string"
           format: "date"
@@ -25713,7 +25730,7 @@ components:
           minItems: 1
           items:
             type: "string"
-            enum: ["reading", "generation", "proposal"]
+            enum: ["reading", "generation", "proposal", "administration"]
           description: "The permissions a token may have, from the weakest to the strongest"
     TokenPolicyJournal:
       type: "object"

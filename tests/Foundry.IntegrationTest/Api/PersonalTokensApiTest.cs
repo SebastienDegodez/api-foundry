@@ -133,7 +133,8 @@ public sealed class PersonalTokensApiTest : IDisposable
     {
         var host = await StartedAsync("file");
         await host.GiveAsync(SpaceRole.Administrator);
-        var (_, created, _) = await host.AsKarimAsync(HttpMethod.Post, Route, new { name = "tout", space = "checkout", permission = "proposal", days = 30 }, "foundry-admins");
+        await host.AsKarimAsync(HttpMethod.Patch, "/api/admin/personal-token-policy", new { strongestPermission = "administration" }, "foundry-admins");
+        var (_, created, _) = await host.AsKarimAsync(HttpMethod.Post, Route, new { name = "tout", space = "checkout", permission = "administration", days = 30 }, "foundry-admins");
         var token = Text(created, "token");
         var served = host.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
             .Where(route => route.Metadata.GetMetadata<IAllowAnonymous>() is null)
@@ -156,7 +157,42 @@ public sealed class PersonalTokensApiTest : IDisposable
         }
     }
 
+    // #1108: the administration of one space by a token, on the replica that did not take the decisions.
     [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task A_token_administers_its_space_alone_once_the_instance_allows_it_and_while_its_person_does(string mode)
+    {
+        var (first, second) = (await StartedAsync(mode), await StartedAsync(mode));
+        await first.HoldCatalogueAsync();
+        await first.GiveAsync(SpaceRole.Administrator);
+        await first.GiveAsync(SpaceRole.Administrator, "paiements");
+        object asked = new { name = "script", space = "checkout", permission = "administration", days = 7 };
+        var (undecided, notAllowed, _) = await first.AsKarimAsync(HttpMethod.Post, Route, asked);
+        await first.AsKarimAsync(HttpMethod.Patch, "/api/admin/personal-token-policy", new { strongestPermission = "administration" }, "foundry-admins");
+        var (_, created, _) = await first.AsKarimAsync(HttpMethod.Post, Route, asked);
+        var token = Text(created, "token");
+
+        object lina = new { kind = "person", name = "lina@acme.example", role = "reader" };
+        var (given, roles, _) = await second.WithAsync(token, HttpMethod.Put, "/api/admin/team-spaces/checkout/roles", lina);
+        var (visibility, shown, _) = await second.WithAsync(token, HttpMethod.Put, "/api/portal/apis/cart-api/visibility", new { visibility = "private" });
+        var (elsewhere, notMember, _) = await second.WithAsync(token, HttpMethod.Put, "/api/admin/team-spaces/paiements/roles", lina);
+        var (published, notAdministrator, _) = await second.WithAsync(token, HttpMethod.Put, "/api/portal/apis/cart-api/visibility", new { visibility = "public" });
+        await first.GiveAsync(SpaceRole.Contributor);
+        var (lost, noLonger, _) = await second.WithAsync(token, HttpMethod.Delete, "/api/admin/team-spaces/checkout/roles?kind=person&name=lina@acme.example");
+        var (again, notTheirs, _) = await second.AsKarimAsync(HttpMethod.Post, Route, asked);
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "TokenPermissionNotAllowed"), (undecided, Proposals.Refusal(notAllowed)));
+        Assert.Equal((HttpStatusCode.OK, true), (given, roles.GetRawText().Contains("lina@acme.example", StringComparison.Ordinal)));
+        Assert.Equal((HttpStatusCode.OK, "private"), (visibility, Text(shown, "visibility")));
+        Assert.Equal((HttpStatusCode.Forbidden, "NotATeamSpaceMember"), (elsewhere, Proposals.Refusal(notMember)));
+        Assert.Equal((HttpStatusCode.Forbidden, "NotAnAdministrator"), (published, Proposals.Refusal(notAdministrator)));
+        Assert.Equal((HttpStatusCode.Forbidden, "MembersManagementMissing"), (lost, Proposals.Refusal(noLonger)));
+        Assert.Equal((HttpStatusCode.Forbidden, "SpaceAdministrationMissing"), (again, Proposals.Refusal(notTheirs)));
+    }
+
+    [Theory]
+    [InlineData("PUT", "/api/admin/team-spaces/checkout/roles", "proposal", "TokenMayNotAdminister", "Ce jeton ne permet pas d'administrer l'espace")]
+    [InlineData("GET", "/api/admin/personal-tokens", "proposal", "PersonalTokenNotAccepted", "Un jeton personnel n'ouvre pas ceci : faites-le sur la page web de Foundry")]
     [InlineData("POST", "/api/proposals/p-1/pull-request", "reading", "TokenMayNotPropose", "Ce jeton ne permet pas de proposer")]
     [InlineData("POST", "/api/proposals/p-1/pull-request", "generation", "TokenMayNotPropose", "Ce jeton ne permet pas de proposer")]
     [InlineData("POST", "/api/proposals/p-1/approval", "generation", "TokenMayNotPropose", "Ce jeton ne permet pas de proposer")]
@@ -325,7 +361,7 @@ public sealed class PersonalTokensApiTest : IDisposable
     [InlineData("""{"name":"poste","space":"checkout","permission":"reading","days":0}""", HttpStatusCode.UnprocessableEntity, "TokenDurationRefused")]
     [InlineData("""{"name":"poste","space":"checkout","permission":"reading","days":91}""", HttpStatusCode.UnprocessableEntity, "TokenDurationRefused")]
     [InlineData("""{"name":" ","space":"checkout","permission":"reading","days":30}""", HttpStatusCode.UnprocessableEntity, "TokenNameUnreadable")]
-    [InlineData("""{"name":"poste","space":"checkout","permission":"administration","days":30}""", HttpStatusCode.UnprocessableEntity, "TokenPermissionUnreadable")]
+    [InlineData("""{"name":"poste","space":"checkout","permission":"everything","days":30}""", HttpStatusCode.UnprocessableEntity, "TokenPermissionUnreadable")]
     [InlineData("""{"name":"poste","space":"livraison","permission":"reading","days":30}""", HttpStatusCode.Forbidden, "NotATeamSpaceMember")]
     [InlineData("""{"name":"poste","permission":"reading","days":30}""", HttpStatusCode.Forbidden, "NotATeamSpaceMember")]
     public async Task What_makes_no_token_is_refused_and_keeps_nothing(string body, HttpStatusCode expected, string reason)

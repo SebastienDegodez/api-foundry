@@ -124,6 +124,27 @@ test.describe('My tokens', () => {
     await page.screenshot({ path: 'e2e-captures/tokens-limited-light.png', fullPage: true });
   });
 
+  test('#1108 AC-01: Karim is not offered the administration while the instance decided nothing', async ({ page }) => {
+    await page.goto('/#tokens');
+    await expect(form(page).getByRole('combobox', { name: 'Permission' }).getByRole('option')).toHaveText(['Reading', 'Generation', 'Proposal']);
+  });
+
+  for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const) {
+    test(`#1108 AC-02, AC-05: an administrator of the space reads why the administration is discouraged, for 7 days and 30 at most (${name})`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      await underPolicy(page, { permissions: ['reading', 'generation', 'proposal', 'administration'] });
+      await page.goto('/#tokens');
+      const permission = form(page).getByRole('combobox', { name: 'Permission' });
+      await permission.selectOption('Administration');
+
+      await expect(permission).toHaveAccessibleDescription(/Discouraged Whoever holds this token administers the space in your name/);
+      const duration = form(page).getByRole('combobox', { name: 'Duration' });
+      await expect(duration).toHaveValue('7');
+      await expect(duration.getByRole('option')).toHaveText(['7 days', '30 days']);
+      await page.screenshot({ path: `e2e-captures/tokens-administration-${name}.png`, fullPage: true });
+    });
+  }
+
   for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const) {
     test(`#925 AC-03: Karim reads that the administrator disabled the tokens, and keeps those he has (${name})`, async ({ page }) => {
       await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);

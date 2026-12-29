@@ -49,8 +49,9 @@ Trigger: `POST /api/my-tokens`, body `{ "name": "poste de Karim", "space": "chec
 | Refusal | Exception | `WebSignInRequired` (403, new) | the caller is a token, an agent, or an identity that does not come from the web page, or does not name its provider |
 | Refusal | Exception | `NotAnInternalUser` (403) | a person of a partner company |
 | Refusal | Exception | `NotATeamSpaceMember` (403) | the person has no role in the space |
-| Refusal | Exception | `TokenNameUnreadable`, `TokenPermissionUnreadable`, `TokenDurationRefused` (422, new) | the name has no letter or digit, is over 100 characters or holds an invisible one; the permission is none of the three; the days are missing, or out of 1 to the longest the instance allows |
-| Refusal | Exception | `PersonalTokensClosed` (403), `TokenPermissionNotAllowed` (422) | an administrator closed the personal tokens, or withdrew this permission |
+| Refusal | Exception | `TokenNameUnreadable`, `TokenPermissionUnreadable`, `TokenDurationRefused` (422, new) | the name has no letter or digit, is over 100 characters or holds an invisible one; the permission is none of the four; the days are missing, or out of 1 to the longest the instance allows, 30 for Administration |
+| Refusal | Exception | `PersonalTokensClosed` (403), `TokenPermissionNotAllowed` (422) | an administrator closed the personal tokens, or does not allow this permission |
+| Refusal | Exception | `SpaceAdministrationMissing` (403) | Administration, asked by someone who does not administer the space |
 | Refusal | Exception | `PersonalTokensUnreadable` (503, new) | the storage cannot be read or written, or holds a damaged token that hides those of the person: nothing is written |
 
 Rules:
@@ -61,7 +62,10 @@ Rules:
 - **The fingerprint is a SHA-256, without salt.** A salt and a slow hash protect a password somebody chose, which can be guessed.
   256 random bits cannot: the fingerprint tells nothing of the token, and it allows a direct search. Foundry searches the
   fingerprint, never the token, so the time of the answer tells nothing useful either.
-- **Three permissions, each including the one before**: Reading, Generation, Proposal.
+- **Four permissions, each including the ones before**: Reading, Generation, Proposal, Administration.
+- **Administration is discouraged, and never there by default.** An administrator of the instance has to allow it first; only who administers
+  the space gives it, for 30 days at most. The page offers 7 days and says why it is discouraged before the token is created: whoever holds
+  it administers the space in the name of its person, and what it changes stays once it is over.
 - **It always expires**, at the end of its last day in UTC: created on 2027-01-12 for 30 days, it serves until 2027-02-11 at
   23:59:59 UTC.
 - **90 days at most.** The screen offers no more and the command refuses more. A token kept with a longer duration ends 90 days after its
@@ -117,7 +121,7 @@ Trigger: `PATCH /api/admin/personal-token-policy`, from the Administration, « P
 | State change | Gateway | `ITokenPolicyJournalGateway.Record`, rule `TokenPolicies.Decide` | `TokenPolicyDecision`: the whole policy it leaves, the name of the administrator and when |
 | Outcome | Read Model | `TokenPolicyJournalViewModel` (`ReadTokenPolicy`) | the policy, and the decisions, the most recent first |
 | Refusal | Exception | `NotAnAdministrator`, `WebSignInRequired` (403) | anyone else, an agent included; an identity that does not come from the web page |
-| Refusal | Exception | `TokenDurationRefused`, `TokenPermissionUnreadable` (422) | the days are out of 1 to 90; the permission is none of the three |
+| Refusal | Exception | `TokenDurationRefused`, `TokenPermissionUnreadable` (422) | the days are out of 1 to 90; the permission is none of the four |
 | Refusal | Exception | `SettingChanged` (412) | the policy changed since the versions named: nothing is decided |
 | Refusal | Exception | `PersonalTokensUnreadable` (503) | the decisions cannot be read: no token is accepted either |
 | Refusal | Exception | `TokenPolicyNotKept` (503) | the decision cannot be written: nothing changed, and the tokens still serve as before |
@@ -128,7 +132,7 @@ Trigger: `PATCH /api/admin/personal-token-policy`, from the Administration, « P
 | The strongest permission | limited to it at their next call, and given back when it is allowed again | refused above it |
 | Closed | refused at their next call, until opened again | none is created |
 
-- **Until an administrator decides**: open, 90 days, the three permissions.
+- **Until an administrator decides**: open, 90 days, every permission but Administration.
 - **Withdrawing a permission withdraws those that include it**: without Generation there is no Proposal.
 - **A decision carries only what changes**, applied to the policy as it stands: an administrator who shortens the tokens never opens
   again those another just closed. A decision that changes nothing is not recorded.
@@ -165,8 +169,9 @@ Trigger: `PATCH /api/admin/personal-token-policy`, from the Administration, « P
 ## What a token gives
 
 The rights are computed in one place, `UserRights.Within(TokenScope)`, from the roles of the person at the time of the call: the one
-space of the token, the role of the person there and never more than Contributor, Reader with a Reading token. A token never
-administers an API, a space or the instance, even for an administrator.
+space of the token, the role of the person there and never more than Contributor, Reader with a Reading token.
+With Administration, it is their very role: the token administers the space while they do, at each call. A right to manage a single API
+never passes to a token, and no token ever administers the instance, even for one of its administrators.
 
 The entry point then asks `IUserAuthorization.RequireTokenPermission` before every route, with the permission `PersonalTokenRoutes`
 gives it. A route that is not in this table is closed. The use cases that open a pull request or decide on a proposal ask it again
@@ -179,10 +184,12 @@ gives it. A route that is not in this table is closed. The use cases that open a
 | Divergences, preview of a correction, workflows built from the traffic | Reading |
 | Generation from files, scenarios, a repository or Microcks; examples of an Arazzo; candidates of the traffic; import of a HAR file | Generation |
 | Decisions on the examples, approval, description of the pull request, opening of a pull request (proposal or correction) | Proposal |
+| Roles of the space, rights on its APIs, their visibility, recette address and end of service | Administration |
 | Routes open without identity (probes, sign-in) | none: the token is not read there |
-| Administration, rights, repositories, partner openings, masks and portal, settings, team folder, memory, other screens of the web page, « My tokens », pages and routes for agents | none: `PersonalTokenNotAccepted` (403, new) |
+| Administration of the instance, repositories, requests to join, trusted pipelines, partner openings, masks and portal, settings, team folder, memory, other screens of the web page, « My tokens », pages and routes for agents | none: `PersonalTokenNotAccepted` (403, new) |
 
-`TokenMayNotGenerate` and `TokenMayNotPropose` (403, new) name the missing permission. API Foundry MCP takes the tokens of its own
+`TokenMayNotGenerate`, `TokenMayNotPropose` and `TokenMayNotAdminister` (403) name the missing permission. What gives an access to others than
+the people of the company, or to programs, is left to a person on the web page, whatever the permission: partner companies, pipelines, tokens, agents. API Foundry MCP takes the tokens of its own
 sign-in, not these. The receiver of the traffic has its own tokens: a personal token does nothing there.
 
 The catalogue still shows a token the APIs of other teams that every person of the company sees; `foundry apis --mine` lists those of
@@ -326,3 +333,8 @@ The sleep is no requirement of the PRD: it completes the bounds of A6.2.
 | The administrator shortens the new tokens, and those created keep their last day | A6.2 | #925 AC-01 |
 | A permission withdrawn stops the tokens already created | A6.2 | #925 AC-02 |
 | The administrator closes the tokens, then opens them again | A6.2 | #925 AC-03 |
+| Nobody is offered Administration until the instance allows it | A6.1, A6.2 | #1108 AC-01 |
+| The page says why Administration is discouraged before the token is created | A6.1 | #1108 AC-02 |
+| An Administration token administers its space alone, while its person does | A6.1 | #1108 AC-03 |
+| No token creates, lists or revokes a token | A6.1 | #1108 AC-04 |
+| An Administration token lasts 7 days by default, 30 at most | A6.1 | #1108 AC-05 |
