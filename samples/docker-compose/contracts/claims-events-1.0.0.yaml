@@ -1,0 +1,126 @@
+asyncapi: 2.6.0
+info:
+  title: Claims events
+  version: 1.0.0
+  description: >-
+    What happens to the claims of an insurer, on its broker: a claim is declared, then decided. The page of a channel in the
+    catalogue shows its messages and their fields. The broker is not part of the sample: nothing answers at its address.
+defaultContentType: application/json
+servers:
+  recette:
+    url: broker.claims.example.test:9093
+    protocol: kafka-secure
+    description: The broker of the test environment
+    security:
+      - account: []
+channels:
+  claims/declared:
+    description: A claim was declared. One message per claim.
+    subscribe:
+      operationId: claimDeclared
+      summary: Learn of a claim as soon as it is declared
+      message:
+        $ref: '#/components/messages/ClaimDeclared'
+  claims/decided:
+    description: The decision on a claim, accepted or refused.
+    subscribe:
+      operationId: claimDecided
+      summary: Pay the claims accepted, tell the reason of the others
+      message:
+        oneOf:
+          - $ref: '#/components/messages/ClaimAccepted'
+          - $ref: '#/components/messages/ClaimRefused'
+  claims/documents:
+    description: The documents a partner adds to a claim.
+    publish:
+      operationId: addDocument
+      summary: Add a document to a claim
+      message:
+        $ref: '#/components/messages/DocumentAdded'
+components:
+  securitySchemes:
+    account:
+      type: scramSha512
+      description: The account of the calling service
+  messageTraits:
+    followed:
+      headers:
+        type: object
+        properties:
+          correlationId:
+            type: string
+            format: uuid
+            description: The same on every message about one declaration
+  messages:
+    ClaimDeclared:
+      name: ClaimDeclared
+      title: Claim declared
+      traits:
+        - $ref: '#/components/messageTraits/followed'
+      payload:
+        type: object
+        required: [claimId, policyNumber, declaredAt]
+        properties:
+          claimId:
+            $ref: '#/components/schemas/ClaimId'
+          policyNumber:
+            type: string
+            pattern: '^POL-[0-9]{6}$'
+            description: The policy the claim is declared on
+          declaredAt:
+            type: string
+            format: date-time
+          amount:
+            type: integer
+            minimum: 1
+            x-unit: cents
+            description: The amount claimed
+    ClaimAccepted:
+      name: ClaimAccepted
+      title: Claim accepted
+      traits:
+        - $ref: '#/components/messageTraits/followed'
+      payload:
+        type: object
+        required: [claimId, paidAmount]
+        properties:
+          claimId:
+            $ref: '#/components/schemas/ClaimId'
+          paidAmount:
+            type: integer
+            minimum: 1
+            x-unit: cents
+            description: The amount the insurer pays
+    ClaimRefused:
+      name: ClaimRefused
+      title: Claim refused
+      traits:
+        - $ref: '#/components/messageTraits/followed'
+      payload:
+        type: object
+        required: [claimId, reason]
+        properties:
+          claimId:
+            $ref: '#/components/schemas/ClaimId'
+          reason:
+            type: string
+            enum: [not-covered, too-late, duplicate]
+            description: Why the insurer refuses it
+    DocumentAdded:
+      name: DocumentAdded
+      title: Document added
+      payload:
+        type: object
+        required: [claimId, address]
+        properties:
+          claimId:
+            $ref: '#/components/schemas/ClaimId'
+          address:
+            type: string
+            format: uri
+            description: Where the insurer reads the document
+  schemas:
+    ClaimId:
+      type: string
+      pattern: '^CLM-[0-9]{4}$'
+      description: The number of the claim
