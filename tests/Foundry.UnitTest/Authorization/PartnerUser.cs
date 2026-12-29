@@ -42,6 +42,11 @@ internal sealed class PartnerUser(PartnerCompanyId? company) : IUserAuthorizatio
 
     public bool AdministersPartnerCompany() => false;
 
+    /// <summary>No agent of a person: nothing was given to it.</summary>
+    public void RequireGivenToAdminister(ApiName? api)
+    {
+    }
+
     /// <summary>No personal token limits this person.</summary>
     public void RequireTokenPermission(TokenAbility? needed)
     {

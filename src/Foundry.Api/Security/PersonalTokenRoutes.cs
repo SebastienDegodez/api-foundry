@@ -63,8 +63,9 @@ internal static class PersonalTokenRoutes
     };
 
     /// <summary>
-    /// The routes open to an agent its person connected (A6.5): those the tools of API Foundry MCP call, and those that read or propose examples. Those of
-    /// <see cref="Opened"/> that review or administer are left to a person whatever was ticked (A6.8).
+    /// The routes open to an agent its person connected (A6.5): those the tools of API Foundry MCP call, those that read or propose examples, and those of the
+    /// only API it manages or of the roles of its space, when it was given them until a day (A6.8). The use case tells which of the two: another API is refused there. Those of
+    /// <see cref="Opened"/> that review are left to a person whatever was given.
     /// </summary>
     private static readonly Dictionary<string, TokenAbility> OpenedToAgents = new(
         Opened.Where(route => route.Value < TokenAbility.Proposal).Concat(
@@ -78,6 +79,13 @@ internal static class PersonalTokenRoutes
             new("GET /api/portal/agents/contract-score", TokenAbility.Reading),
             new("POST /api/portal/agents/contract-score", TokenAbility.Reading),
             new("GET /api/portal/agents/team-context", TokenAbility.Reading),
+            new("GET /api/admin/team-spaces/{space}/roles", TokenAbility.Administration),
+            new("PUT /api/admin/team-spaces/{space}/roles", TokenAbility.Administration),
+            new("DELETE /api/admin/team-spaces/{space}/roles", TokenAbility.Administration),
+            new("GET /api/portal/apis/{name}/visibility", TokenAbility.Administration),
+            new("PUT /api/portal/apis/{name}/visibility", TokenAbility.Administration),
+            new("GET /api/portal/apis/{name}/calendar", TokenAbility.Administration),
+            new("POST /api/portal/apis/{name}/calendar/service-end", TokenAbility.Administration),
         ]), StringComparer.Ordinal);
 
     /// <summary>The routes open to an agent.</summary>

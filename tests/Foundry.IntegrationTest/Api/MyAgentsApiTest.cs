@@ -47,7 +47,7 @@ public sealed class MyAgentsApiTest(FoundryHost host) : IClassFixture<FoundryHos
     [InlineData("PATCH", "/api/agents/any", """{"mayPropose":true}""")]
     [InlineData("DELETE", "/api/agents/any")]
     [InlineData("GET", "/api/agents/any/calls")]
-    [InlineData("GET", "/api/admin/team-spaces/payments-team/roles")]
+    [InlineData("GET", "/api/admin/team-spaces/payments-team/api-rights")]
     [InlineData("POST", "/api/proposals/any/items/accept", "{}")]
     [InlineData("GET", "/api/team-folder/settings")]
     public async Task What_no_agent_does_is_refused_to_one_that_may_propose(string method, string route, string? body = null)

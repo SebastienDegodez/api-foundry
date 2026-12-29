@@ -16,7 +16,7 @@ afterEach(cleanup);
 
 const labels = messageFile(resolve(process.cwd(), '..', 'src/Foundry.Infrastructure/Resources/i18n/messages_fr.properties'));
 const agent = (client: string, space: string, mayPropose: boolean, changes: Partial<AgentInService> = {}): AgentInService => ({
-  id: `k.${client}`, client, person: 'Karim', rights: { space, mayPropose, givenAt: '2027-01-12T09:00:00' }, lastUsedAt: '2027-01-14T10:15:00', lastUseUnknown: false, ...changes
+  id: `k.${client}`, client, person: 'Karim', rights: { space, mayPropose, givenAt: '2027-01-12T09:00:00', administration: null }, lastUsedAt: '2027-01-14T10:15:00', lastUseUnknown: false, ...changes
 });
 
 // The agents Foundry holds: what the page changes, the next reading tells.
@@ -44,7 +44,7 @@ describe('« Mes agents »', () => {
     const first = within(await card('claude-code'));
     expect(first.getByText('Équipe Paiements · droits donnés le 2027-01-12')).toBeTruthy();
     expect(first.getByText('Dernière activité : 2027-01-14 à 10:15')).toBeTruthy();
-    expect(first.getAllByRole('row').slice(1).map(row => row.textContent)).toEqual(['Lire les APIOuiTant qu\'il est connecté', 'Proposer des exemplesOuiRetirer']);
+    expect(first.getAllByRole('row').slice(1).map(row => row.textContent)).toEqual(['Lire les APIOuiTant qu\'il est connecté', 'Proposer des exemplesOuiRetirer', 'AdministrerNonVous n\'administrez rien ici']);
     const unnamed = within(await card('Agent sans nom'));
     expect(unnamed.getByText('quitté · droits donnés le 2027-01-12')).toBeTruthy();
     expect(unnamed.getByText('Dernière activité : aucune')).toBeTruthy();
@@ -60,6 +60,75 @@ describe('« Mes agents »', () => {
     await screen.findByRole('button', { name: 'Retirer à claude-code le droit de proposer' });
     expect(letAgentPropose.mock.calls).toEqual([['k.claude-code', false], ['k.claude-code', true]]);
     expect(screen.getByRole('status').textContent).toBe('claude-code peut maintenant proposer.');
+  });
+
+  describe('what an agent administers (A6.8)', () => {
+    const waitingAgents = async () => ({
+      agents: [], hasConnected: true, spaces: [{ id: 'payments-team', mayPropose: true, managesRoles: false, managedApis: ['cart-api', 'refunds-api'] }]
+    });
+    const administering = (api: string | null) => agent('claude-code', 'payments-team', true, {
+      rights: { space: 'payments-team', mayPropose: true, givenAt: '2027-01-12T09:00:00', administration: { api, lastDay: '2027-01-19' } }
+    });
+
+    it('is given on the card, one thing chosen by the person, never in advance', async () => {
+      const giveAgentAdministration = vi.fn(async () => undefined);
+      const myAgents = vi.fn().mockResolvedValueOnce({ agents: [agent('claude-code', 'payments-team', true)] }).mockResolvedValue({ agents: [administering('cart-api')] });
+      mount([], { waitingAgents, myAgents, giveAgentAdministration });
+      fireEvent.click(await screen.findByRole('button', { name: 'Donner à claude-code quelque chose à administrer' }));
+      const form = within(screen.getByRole('form', { name: 'Donner à claude-code quelque chose à administrer' }));
+      expect([form.getByRole<HTMLButtonElement>('button', { name: 'Donner ce droit' }).disabled, form.queryByRole('radio', { checked: true })]).toEqual([true, null]);
+      expect(form.queryByRole('radio', { name: /rôles/ })).toBeNull();
+      fireEvent.click(form.getByRole('radio', { name: 'Gérer une API' }));
+      fireEvent.change(form.getByRole('combobox', { name: 'Pendant' }), { target: { value: '14' } });
+      fireEvent.click(form.getByRole('button', { name: 'Donner ce droit' }));
+      expect(await screen.findByText('Gérer cart-api, jusqu\'au 2027-01-19')).toBeTruthy();
+      expect(giveAgentAdministration).toHaveBeenCalledExactlyOnceWith('k.claude-code', { charge: 'api', api: 'cart-api', days: 14 });
+      expect(screen.getByRole('status').textContent).toBe('claude-code administre ce que vous lui avez donné.');
+      expect(screen.queryByRole('form')).toBeNull();
+    });
+
+    it('is taken back at once', async () => {
+      const withdrawAgentAdministration = vi.fn(async () => undefined);
+      const myAgents = vi.fn().mockResolvedValueOnce({ agents: [administering(null)] }).mockResolvedValue({ agents: [agent('claude-code', 'payments-team', true)] });
+      mount([], { waitingAgents, myAgents, withdrawAgentAdministration });
+      expect(await screen.findByText('Gérer les rôles de l\'espace, jusqu\'au 2027-01-19')).toBeTruthy();
+      fireEvent.click(button('Retirer à claude-code ce qu\'il administre'));
+      expect(await screen.findByRole('button', { name: 'Donner à claude-code quelque chose à administrer' })).toBeTruthy();
+      expect(withdrawAgentAdministration).toHaveBeenCalledExactlyOnceWith('k.claude-code');
+      expect(screen.getByRole('status').textContent).toBe('claude-code n\'administre plus rien.');
+    });
+
+    it('chooses nothing for the next agent, nor when the form opens again', async () => {
+      mount([agent('claude-code', 'payments-team', true), agent('assistant', 'payments-team', true)], { waitingAgents });
+      const open = async (client: string) => fireEvent.click(await screen.findByRole('button', { name: `Donner à ${client} quelque chose à administrer` }));
+      const chosen = () => screen.getByRole<HTMLInputElement>('radio', { name: 'Gérer une API' }).checked;
+      await open('claude-code');
+      fireEvent.click(screen.getByRole('radio', { name: 'Gérer une API' }));
+      await open('assistant');
+      expect(chosen()).toBe(false);
+      fireEvent.click(screen.getByRole('radio', { name: 'Gérer une API' }));
+      await open('assistant');
+      await open('assistant');
+      expect(chosen()).toBe(false);
+    });
+
+    it('says nothing of what the person administers when it cannot be read', async () => {
+      mount([agent('claude-code', 'payments-team', true)], { waitingAgents: async () => Promise.reject(new Error('down')) });
+      expect(await screen.findByText('claude-code')).toBeTruthy();
+      expect(screen.queryByText('Vous n\'administrez rien ici')).toBeNull();
+    });
+
+    it('keeps the form open when Foundry refuses, and closes it on a second click', async () => {
+      mount([agent('claude-code', 'payments-team', true)], { waitingAgents, giveAgentAdministration: async () => Promise.reject(new FoundryRefusal('sent', 'ApiManagementMissing', ['payments-team'])) });
+      const give = await screen.findByRole('button', { name: 'Donner à claude-code quelque chose à administrer' });
+      fireEvent.click(give);
+      fireEvent.click(screen.getByRole('radio', { name: 'Gérer une API' }));
+      fireEvent.click(button('Donner ce droit'));
+      expect((await screen.findByRole('alert')).textContent).toContain('payments-team');
+      expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Gérer une API' }).checked).toBe(true);
+      fireEvent.click(give);
+      expect(screen.queryByRole('form')).toBeNull();
+    });
   });
 
   it('writes a refused change on the agent it is about, and changes nothing twice', async () => {
@@ -127,7 +196,7 @@ describe('« Mes agents »', () => {
     it('AC-01, AC-02: tells each call, refused ones included, then closes', async () => {
       const agentHistory = vi.fn(async () => ({
         calls: [
-          call('POST /api/admin/team-spaces/{space}/roles', 'payments-team', null, 'refused'), call('GET /api/portal/apis/{name}/context.md', 'cart-api', 'reading', 'done'),
+          call('POST /api/admin/team-spaces/{space}/roles', 'payments-team', null, 'refused'), call('PUT /api/portal/apis/{name}/visibility', 'cart-api', 'administration', 'done'), call('GET /api/portal/apis/{name}/context.md', 'cart-api', 'reading', 'done'),
           call('POST /api/proposals', null, 'generation', 'failed'), call('GET /api/proposals/{id}', 'p-1', 'reading', 'done'), call('unknown', null, null, 'failed')
         ],
         page: { number: 1, size: 30, total: 5 }
@@ -136,6 +205,7 @@ describe('« Mes agents »', () => {
       await open('claude-code');
       expect(await cells()).toEqual([
         ['2027-01-14 à 10:15', 'Autre appel : POST /api/admin/team-spaces/{space}/roles', 'payments-team', 'Aucun', 'Refusé'],
+        ['2027-01-14 à 10:15', 'Changer qui voit une API', 'cart-api', 'Administrer', 'Fait'],
         ['2027-01-14 à 10:15', 'Lire une API', 'cart-api', 'Lire les API', 'Fait'],
         ['2027-01-14 à 10:15', 'Proposer des exemples', 'Rien de précis', 'Proposer des exemples', 'Sans résultat'],
         ['2027-01-14 à 10:15', 'Lire une proposition', 'p-1', 'Lire les API', 'Fait'],

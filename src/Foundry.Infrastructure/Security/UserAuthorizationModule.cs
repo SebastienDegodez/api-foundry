@@ -133,10 +133,10 @@ public static class UserAuthorizationModule
     /// The identity of a call an agent makes for this person (A6.5), bounded in every answer of <see cref="IUserAuthorization"/> by what the person
     /// ticked for it.
     /// </summary>
-    public static ClaimsPrincipal AgentOf(ClaimsPrincipal person, TokenScope scope)
+    public static ClaimsPrincipal AgentOf(ClaimsPrincipal person, AgentRights rights)
     {
         ArgumentNullException.ThrowIfNull(person);
-        return AgentIdentity.Of(person, scope);
+        return AgentIdentity.Of(person, rights);
     }
 
     /// <summary>Whether this identity is that of an agent (<see cref="AgentOf"/>).</summary>

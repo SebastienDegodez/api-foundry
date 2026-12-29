@@ -52,7 +52,7 @@ public sealed class MicrocksContractsSteps
     /// <summary>Karim's team space has its seed, so that a generation can run; the seed decides no outcome of these scenarios.</summary>
     public MicrocksContractsSteps()
     {
-        listImportedApis = new ListImportedApisUseCase(new DesignImportedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())), new InMemoryContractReader()))));
+        listImportedApis = new ListImportedApisUseCase(new DesignImportedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())), new InMemoryContractReader()))), new NoHiddenApis(), Contributor.OfTheTeam);
         retrieveImportedContract = new RetrieveImportedContractUseCase(microcks);
         inspectContract = new InspectContractUseCase(contractReader);
         generateExamples = ContractExampleProposals.Of(

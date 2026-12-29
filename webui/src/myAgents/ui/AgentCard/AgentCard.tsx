@@ -1,15 +1,19 @@
+import { AgentAdministration } from '../../../shared/AgentAdministration/AgentAdministration';
 import { AgentHistory } from '../../../shared/AgentHistory/AgentHistory';
 import type { AgentRow } from '../../application/myAgents';
 import type { MyAgentsViewModel } from '../useMyAgentsViewModel/useMyAgentsViewModel';
+import { AdministrationDecision } from './AdministrationDecision/AdministrationDecision';
 import './AgentCard.css';
 
 export type AgentCardProps = { viewModel: MyAgentsViewModel; row: AgentRow };
 
-// One agent: its space, its last activity, its two rights, and its end. To read is what being connected gives: only the end takes it back.
-export const AgentCard = ({ viewModel: { label, change, changing, refusalOf, disconnection, history }, row }: AgentCardProps) => {
+// One agent: its space, its last activity, its rights, and its end. To read is what being connected gives: only the end takes it back.
+export const AgentCard = ({ viewModel, row }: AgentCardProps) => {
+  const { label, change, changing, administration, refusalOf, disconnection, history } = viewModel;
   const title = `agent-${row.id}`;
   const calls = `${title}-calls`;
   const refusal = refusalOf(row.id);
+  const giving = administration.openOf === row.id;
   return (
     <article className="card agent-card" aria-labelledby={title}>
       <header>
@@ -46,8 +50,24 @@ export const AgentCard = ({ viewModel: { label, change, changing, refusalOf, dis
               <button type="button" className="secondary small" aria-disabled={changing} aria-label={row.changeTitle} onClick={() => change(row)}>{row.change}</button>
             </td>
           </tr>
+          <tr>
+            <th scope="row">{label('ui.agentAdministration.title')}</th>
+            <td>{row.administers ?? label('ui.myAgents.notHeld')}</td>
+            <td>
+              <AdministrationDecision viewModel={viewModel} row={row} form={`${title}-administration`} />
+            </td>
+          </tr>
         </tbody>
       </table>
+      {giving && administration.form ? (
+        <form id={`${title}-administration`} aria-label={row.giveAdministration} onSubmit={event => {
+          event.preventDefault();
+          administration.give(row);
+        }}>
+          <AgentAdministration form={administration.form} />
+          <button type="submit" className="primary small" disabled={!administration.ready || changing}>{label('ui.agentAdministration.give')}</button>
+        </form>
+      ) : null}
       {refusal ? <p className="refusal" role="alert">{refusal}</p> : null}
       {history.openOf === row.id ? <AgentHistory history={history} id={calls} /> : null}
     </article>

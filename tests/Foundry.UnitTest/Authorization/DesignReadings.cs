@@ -65,7 +65,7 @@ internal static class DesignReadings
             new GeneratePipelineExamplesUseCase(ports.Of<IExampleGenerationReads>(), ports.Of<IApiMetadataWriterGateway>(), ports.Of<IApiMetadataFolderGateway>(), user)
                 .GenerateAsync(new GenerateExamplesQuery("acme-payments-1.0", space, Contract), token).AsTask(),
         ["un contrat importé à modifier"] = (ports, space, user, token) =>
-            new RetrieveChangeableImportedContractUseCase(ports.Of<IOwnedApis>(), ports.Of<IMicrocksContractsGateway>(), user)
+            new RetrieveChangeableImportedContractUseCase(ports.Of<IOwnedApis>(), ports.Of<IMicrocksContractsGateway>(), ports.Of<IHiddenApis>(), user)
                 .RetrieveAsync(space, Api, token).AsTask(),
         ["un contrat du dépôt"] = (ports, space, user, token) =>
             new RetrieveRepositoryContractUseCase(ports.Of<IRepositoryContractsGateway>(), ports.Of<IDesignRepositoryReads>(), user)

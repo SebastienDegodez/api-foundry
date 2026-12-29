@@ -15,7 +15,7 @@ public sealed class ChangeAgentRightsUseCase(IAgentConnectionJournalGateway jour
         var (id, named, mayPropose) = command;
         var (person, standing) = (signedIn.Read() ?? throw new WebSignInRequiredException()).Person;
         var agent = named.For(person) ?? throw new AgentNotFoundException();
-        var (space, _) = (await journal.ReadAsync(cancellationToken)).ScopeOf(agent) ?? throw new AgentNotFoundException();
+        var space = (await journal.ReadAsync(cancellationToken)).RightsOf(agent)?.Scope.Space ?? throw new AgentNotFoundException();
         if (mayPropose)
         {
             authorization.RequireTeamMember(space);

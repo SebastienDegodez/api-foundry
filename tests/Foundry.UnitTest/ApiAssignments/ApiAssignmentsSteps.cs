@@ -22,6 +22,7 @@ using Foundry.Infrastructure.TeamContext;
 using Foundry.SharedKernel.Events;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Reqnroll;
 
@@ -428,7 +429,7 @@ public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway
     private async Task ChangeAsync(ClaimsUserAuthorization user, string space, string api)
     {
         user.RequireChange(new TeamSpaceId(space), new ApiName(api));
-        Assert.NotNull(await new RetrieveChangeableImportedContractUseCase(Owned(), this, Contributor.OfTheTeam).RetrieveAsync(new TeamSpaceId(space), imported[api].Api, Token));
+        Assert.NotNull(await new RetrieveChangeableImportedContractUseCase(Owned(), this, new NoHiddenApis(), Contributor.OfTheTeam).RetrieveAsync(new TeamSpaceId(space), imported[api].Api, Token));
     }
 
     private Task ProposeAsync(string space, string api) =>

@@ -14,6 +14,7 @@ public sealed class ReadApiCalendarUseCase(IKeptCatalogueGateway catalogue, IKep
 {
     public async Task<ApiCalendarViewModel> HandleAsync(ReadApiCalendarQuery query, CancellationToken cancellationToken)
     {
+        authorization.RequireGivenToAdminister(query.Api);
         var (kept, comparison) = await CalendarSources.ReadAsync(catalogue, query.Api, authorization.TeamSpaces(), cancellationToken);
         var verification = kept?.VerificationAt(clock.GetUtcNow()) ?? CatalogueVerification.None;
         var management = OwnerTeamRight.ToManage(query.Api, kept, authorization);

@@ -31,6 +31,9 @@ internal sealed class PersonalTokenHost(IReadOnlyDictionary<string, string> stor
     public const string Route = "/api/my-tokens";
     public const string Karim = "karim@acme.example";
 
+    /// <summary>The client API Foundry MCP obtains the token of a person with.</summary>
+    public const string Gateway = "foundry-mcp";
+
     private const string Checkout = "checkout";
 
     private static readonly DateTimeOffset Decided = new(2027, 1, 2, 9, 0, 0, TimeSpan.Zero);
@@ -43,6 +46,7 @@ internal sealed class PersonalTokenHost(IReadOnlyDictionary<string, string> stor
     protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>(storage)
     {
         ["foundry.catalogue.projection-interval"] = "0",
+        ["foundry.mcp.person-client"] = Gateway,
     };
 
     /// <summary>The settings of an instance whose state is in this folder, in files or in SQLite.</summary>

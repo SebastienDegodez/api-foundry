@@ -265,7 +265,7 @@ public sealed class ApisWithoutOwnerSteps : IDisposable, IMicrocksContractsGatew
     private Task<CatalogueSearchViewModel> SearchAsync(string space, string text) => new SearchCatalogueUseCase(Kept(), operations, NoAgentCards.Instance, new AgentCardReader(), SignedInUser.MemberOf(space)).HandleAsync(new SearchCatalogueQuery(text), Token);
 
     private async Task ChangeAsync(string space, string api) =>
-        Assert.NotNull(await new RetrieveChangeableImportedContractUseCase(Owned(), this, Contributor.OfTheTeam).RetrieveAsync(new TeamSpaceId(space), Identity(api), Token));
+        Assert.NotNull(await new RetrieveChangeableImportedContractUseCase(Owned(), this, new NoHiddenApis(), Contributor.OfTheTeam).RetrieveAsync(new TeamSpaceId(space), Identity(api), Token));
 
     private ProposeImportedApiExamplesUseCase Proposing()
     {
@@ -273,7 +273,7 @@ public sealed class ApisWithoutOwnerSteps : IDisposable, IMicrocksContractsGatew
         return new(new ExampleGenerationSourceReader(
             new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())), contracts, null!, new SeededDrawSource(), AlgorithmCatalog.Of([])),
             new ExampleOwnershipReads(Owned(), owners, new UnreadTeamRepositoryReads(), new UnreadRepositoryContracts(), this),
-            new UnreadScenarioLinks()), new NoGapAnswers(), Contributor.OfTheTeam);
+            new UnreadScenarioLinks()), new NoGapAnswers(), new NoHiddenApis(), Contributor.OfTheTeam);
     }
 
     private sealed class StockOperations : IKeptApiOperationsGateway

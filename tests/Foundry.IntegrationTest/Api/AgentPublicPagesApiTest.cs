@@ -94,7 +94,7 @@ public sealed class AgentPublicPagesApiTest : IDisposable
         AgentJournal journal = new(host.Services.GetRequiredService<IAgentLines>());
         await journal.RecordAsync(new RoleDecisionId(Guid.NewGuid()), agents => agents.Present(agent, clock.GetUtcNow()), Stop);
         await journal.RecordAsync(new RoleDecisionId(Guid.NewGuid()),
-            agents => agents.Answer(agent, AgentAnswer.Connection(new(new TeamSpaceId("checkout"), TokenAbility.Reading)), new RoleTrace("Karim", clock.GetUtcNow())), Stop);
+            agents => agents.Answer(agent, AgentAnswer.Connection(new AgentRights(new TokenScope(new TeamSpaceId("checkout"), TokenAbility.Reading), null)), new RoleTrace("Karim", clock.GetUtcNow())), Stop);
         return AgentReference.Of(agent).Text;
     }
 

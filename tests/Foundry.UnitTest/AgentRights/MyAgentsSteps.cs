@@ -52,7 +52,7 @@ public sealed class MyAgentsSteps : IDisposable
     {
         clock.Now += TimeSpan.FromMinutes(1);
         await PresentsAsync(client, person);
-        await new ConnectAgentUseCase(journal, SignedIn(Person(person)), clock, RightsOf(Person(person)))
+        await new ConnectAgentUseCase(journal, new NoSpaceApis(), SignedIn(Person(person)), clock, RightsOf(Person(person)))
             .HandleAsync(new ConnectAgentCommand(NewId(), AgentClient.Named(client)!, new TeamSpaceId(space), ability is not "lire"), Stop);
         before = Kept;
     }
@@ -77,7 +77,7 @@ public sealed class MyAgentsSteps : IDisposable
     {
         var nadia = Person("Nadia");
         PersonSignedIn elsewhere = new(() => nadia, () => null, RightsOf(nadia), clock);
-        refusal = await Record.ExceptionAsync(() => new ListInstanceAgentsUseCase(journal, uses, elsewhere, RightsOf(nadia)).HandleAsync(Stop));
+        refusal = await Record.ExceptionAsync(() => new ListInstanceAgentsUseCase(journal, uses, elsewhere, clock, RightsOf(nadia)).HandleAsync(Stop));
     }
 
     [Given(@"^l'agent « (.+) » de (Karim) a servi à « (.+) »$")]
@@ -99,7 +99,7 @@ public sealed class MyAgentsSteps : IDisposable
     [When(@"^l'agent « (.+) » de Karim (fait proposer|déconnecte) l'agent « (.+) »$")]
     public async Task AgentDecides(string client, string change, string other)
     {
-        var agent = UserAuthorizationModule.AgentOf(Person("Karim"), await ScopeAsync(client));
+        var agent = UserAuthorizationModule.AgentOf(Person("Karim"), await GivenAsync(client));
         await (change is "déconnecte" ? DisconnectAsync(agent, other) : ChangeAsync(agent, other, mayPropose: true));
     }
 
@@ -140,7 +140,7 @@ public sealed class MyAgentsSteps : IDisposable
     public async Task Proposes(string client, string space) => (await AgentAsync(client)).RequireChange(new TeamSpaceId(space));
 
     [Then(@"^l'agent « (.+) » de Karim n'est plus connecté$")]
-    public Task IsDisconnected(string client) => Assert.ThrowsAsync<AgentNotConnectedException>(() => ScopeAsync(client));
+    public Task IsDisconnected(string client) => Assert.ThrowsAsync<AgentNotConnectedException>(() => GivenAsync(client));
 
     [Then(@"^il attend Karim, sans aucun droit$")]
     public async Task Waits()
@@ -174,10 +174,10 @@ public sealed class MyAgentsSteps : IDisposable
 
     private static string TimeOf(DateTimeOffset? at) => at?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "aucune";
 
-    private Task<ConnectedAgentsViewModel> MineAsync() => new ListMyAgentsUseCase(journal, uses, SignedIn(Person("Karim"))).HandleAsync(Stop);
+    private Task<ConnectedAgentsViewModel> MineAsync() => new ListMyAgentsUseCase(journal, uses, SignedIn(Person("Karim")), clock).HandleAsync(Stop);
 
     private Task<ConnectedAgentsViewModel> InstanceAsync(string person) =>
-        new ListInstanceAgentsUseCase(journal, uses, SignedIn(Person(person)), RightsOf(Person(person))).HandleAsync(Stop);
+        new ListInstanceAgentsUseCase(journal, uses, SignedIn(Person(person)), clock, RightsOf(Person(person))).HandleAsync(Stop);
 
     private async Task ChangeAsync(ClaimsPrincipal by, string client, bool mayPropose) => refusal = await Record.ExceptionAsync(() =>
         new ChangeAgentRightsUseCase(journal, SignedIn(by), clock, RightsOf(by)).HandleAsync(new ChangeAgentRightsCommand(NewId(), Named(client), mayPropose), Stop));
@@ -185,10 +185,10 @@ public sealed class MyAgentsSteps : IDisposable
     private async Task DisconnectAsync(ClaimsPrincipal by, string client) => refusal = await Record.ExceptionAsync(() =>
         new DisconnectAgentUseCase(journal, SignedIn(by), clock, RightsOf(by)).HandleAsync(new DisconnectAgentCommand(NewId(), Named(client)), Stop));
 
-    private Task<TokenScope> ScopeAsync(string client) => new IdentifyAgentUseCase(journal).HandleAsync(new IdentifyAgentQuery(new PersonId(Issuer, "Karim"), Named(client)), Stop);
+    private Task<Domain.Access.AgentRights> GivenAsync(string client) => new IdentifyAgentUseCase(journal, clock).HandleAsync(new IdentifyAgentQuery(new PersonId(Issuer, "Karim"), Named(client)), Stop);
 
     /// <summary>The rights of the next call of this agent of Karim.</summary>
-    private async Task<ClaimsUserAuthorization> AgentAsync(string client) => RightsOf(UserAuthorizationModule.AgentOf(Person("Karim"), await ScopeAsync(client)));
+    private async Task<ClaimsUserAuthorization> AgentAsync(string client) => RightsOf(UserAuthorizationModule.AgentOf(Person("Karim"), await GivenAsync(client)));
 
     private ClaimsPrincipal Person(string name) => new(new ClaimsIdentity(
         [new("iss", Issuer), new("sub", name), new("name", name), .. groups[name].Select(group => new Claim(ClaimsUserAuthorization.GroupsClaim, group))],
