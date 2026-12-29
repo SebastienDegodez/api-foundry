@@ -4306,7 +4306,7 @@ paths:
     get:
       operationId: "MyAgentResource_signIn"
       summary: "Tell where the browser goes once the agent is connected"
-      description: "The address of the identity provider where the browser of the person goes next, with what API Foundry MCP asked: the provider then sends it back to API Foundry MCP, which receives the token of the person. The provider checks the client and the address it sends back to."
+      description: "The address of the identity provider where the browser of the person goes next, with what API Foundry MCP asked: the provider then sends it back to API Foundry MCP, which receives the token of the person. Refused for any client but that of API Foundry MCP the instance names (foundry.mcp.person-client). The provider checks the address it sends back to."
       parameters:
         - name: "request"
           description: "What API Foundry MCP asked, as it wrote it in the query of the page: client_id, redirect_uri and state, then response_type (code), scope, code_challenge, code_challenge_method, nonce, resource and audience when it gives them. Any other parameter is refused"
