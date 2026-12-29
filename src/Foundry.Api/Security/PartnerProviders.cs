@@ -34,6 +34,8 @@ internal sealed partial class PartnerProviders : IDisposable
     private volatile PartnerCompanies? known;
     private volatile Exception? unread;
 
+    private bool sharedMeasureTold;
+
     /// <summary>When the companies known here were read.</summary>
     private long knownAt;
 
@@ -183,6 +185,7 @@ internal sealed partial class PartnerProviders : IDisposable
             Volatile.Write(ref knownAt, began);
             known = read;
             unread = null;
+            TellSharedMeasure(read);
             foreach (var company in providers.Keys.Where(company => read.Find(company) is null))
             {
                 LeaveOut(company);
@@ -192,6 +195,20 @@ internal sealed partial class PartnerProviders : IDisposable
         {
             unread = failure;
             LogUnread(log, failure);
+        }
+    }
+
+    /// <summary>
+    /// Says once that behind a proxy nobody declared, every client shares the measure of the addresses that name a company
+    /// (<see cref="PortalAddressLimit"/>): when the companies are read, for one may be declared long after the start.
+    /// </summary>
+    private void TellSharedMeasure(PartnerCompanies read)
+    {
+        // The name ASP.NET Core reads ASPNETCORE_FORWARDEDHEADERS_ENABLED by.
+        var trusted = string.Equals(configuration["ForwardedHeaders_Enabled"], "true", StringComparison.OrdinalIgnoreCase);
+        if (!trusted && read.Any() && !Interlocked.Exchange(ref sharedMeasureTold, true))
+        {
+            LogSharedMeasure(log);
         }
     }
 
@@ -226,6 +243,9 @@ internal sealed partial class PartnerProviders : IDisposable
             provider.Dispose();
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Partner companies sign in here, and ASPNETCORE_FORWARDEDHEADERS_ENABLED (ingress.trustForwardedHeaders of the chart) is not true: behind a proxy, every client is that proxy, and a single one that asks too often keeps every partner from signing in")]
+    private static partial void LogSharedMeasure(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The partner companies could not be read: a company declared since is not known yet")]
     private static partial void LogUnread(ILogger logger, Exception failure);

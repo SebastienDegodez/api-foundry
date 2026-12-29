@@ -474,6 +474,25 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(browser, "/api/partner/portals/lumen-bank", "203.0.113.8"));
     }
 
+    // Behind a proxy nobody declares, every client is that proxy, and one that asks too often keeps every partner out: the log says so, once.
+    [Theory]
+    [InlineData(true, "false", 1)]
+    [InlineData(true, "true", 0)]
+    [InlineData(false, "false", 0)]
+    public async Task An_instance_that_welcomes_partners_without_trusting_its_proxy_says_so_once(bool welcomes, string trusted, int warnings)
+    {
+        var companies = new CountedCompanies { Declared = welcomes ? [Company("lumen-bank", lumen.Issuer, seeded: false)] : [] };
+        using var host = new SecuredHost(acme.Issuer, folder, [("foundry:catalogue:partner-projection-interval", "PT0S"), ("FORWARDEDHEADERS_ENABLED", trusted)],
+            services => services.Replace(ServiceDescriptor.Singleton<IPartnerCompaniesGateway>(companies)));
+        var partners = host.Services.GetRequiredService<PartnerProviders>();
+
+        await partners.RefreshAsync(Token);
+        await partners.RefreshAsync(Token);
+
+        Assert.True(companies.Reads.Count >= 2);
+        Assert.Equal(warnings, host.Warnings.Count(warning => warning.Contains("ASPNETCORE_FORWARDEDHEADERS_ENABLED", StringComparison.Ordinal)));
+    }
+
     // A flood of unknown names is one reading a second, and each name is still answered on a list read after it was asked.
     [Fact]
     public async Task Names_nobody_knows_have_the_companies_read_again_once_a_second_at_most_and_a_new_one_is_found()
