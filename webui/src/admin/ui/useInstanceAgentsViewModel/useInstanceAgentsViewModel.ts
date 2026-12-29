@@ -1,5 +1,6 @@
 // The ViewModel of the agents an administrator looks after (A6.10): read, then disconnected one by one. Who may not read them sees nothing of the zone.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { administrationText } from '../../../shared/kernel/agentAdministration';
 import { agentName, isGone, lastActivity } from '../../../shared/kernel/agentsInService';
 import { isNotTheirs } from '../../../shared/application/personalTokens';
 import type { AgentInService } from '../../../shared/kernel/foundry';
@@ -49,7 +50,7 @@ export function useInstanceAgentsViewModel({ api, labels }: { api: AdminGateway;
     const name = agentName(label, agent);
     const { space, mayPropose } = agent.rights;
     return {
-      id: agent.id, name, person: agent.person, space, rights: label(mayPropose ? 'ui.myAgents.readsAndProposes' : 'ui.connectAgent.read'),
+      id: agent.id, name, person: agent.person, space, rights: [label(mayPropose ? 'ui.myAgents.readsAndProposes' : 'ui.connectAgent.read'), administrationText(label, agent.rights)].filter(Boolean).join(' · '),
       activity: lastActivity(label, agent), revoke: label('ui.myAgents.disconnect.titleOf', name, agent.person),
       history: label('ui.agentHistory.open.titleOf', name, agent.person)
     };

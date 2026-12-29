@@ -138,6 +138,8 @@ public static class AccessModule
         services.TryAddSingleton<ListMyAgentsUseCase>();
         services.TryAddSingleton<ListInstanceAgentsUseCase>();
         services.TryAddSingleton<ChangeAgentRightsUseCase>();
+        services.TryAddSingleton<GiveAgentAdministrationUseCase>();
+        services.TryAddSingleton<WithdrawAgentAdministrationUseCase>();
         services.TryAddSingleton<DisconnectAgentUseCase>();
         services.TryAddSingleton<RecordAgentUseUseCase>();
     }

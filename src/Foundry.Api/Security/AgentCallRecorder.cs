@@ -35,7 +35,7 @@ internal sealed partial class AgentCallRecorder(RecordAgentCallUseCase record, T
     /// <summary>
     /// Notes the call of this agent, which holds <paramref name="held"/>, once it is answered; once only, as a request may be signed in twice. The address is read now: a refusal forgets it.
     /// </summary>
-    public void NoteOnceAnswered(HttpContext context, PersonAgent agent, TokenAbility held)
+    public void NoteOnceAnswered(HttpContext context, PersonAgent agent, AgentRights held)
     {
         if (context.Items.ContainsKey(typeof(AgentCallRecorder)))
         {

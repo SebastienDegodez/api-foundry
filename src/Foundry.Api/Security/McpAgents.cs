@@ -12,7 +12,8 @@ namespace Foundry.Api.Security;
 /// <summary>
 /// The agents that call through API Foundry MCP (A6.5). The gateway calls with the token of the person, which does not say which agent asked it:
 /// the front asks Foundry first (<see cref="PresentAsync"/>) and adds the answer, <see cref="Header"/>, to the call. An agent that writes this header itself
-/// is overwritten by the front; whoever calls Foundry directly with it only takes rights away from themselves. A call that bears it
+/// is overwritten by the front; whoever calls Foundry directly with it only takes rights away from themselves: what an agent administers (A6.8) counts
+/// only with the token the gateway obtained. A call that bears it
 /// is served as that agent, within what its person ticked and nothing else (<see cref="BoundAsync"/>).
 /// </summary>
 internal static class McpAgents
@@ -95,11 +96,13 @@ internal static class McpAgents
             throw new AgentNotRecognisedException();
         }
 
-        var scope = await context.RequestServices.GetRequiredService<IdentifyAgentUseCase>().HandleAsync(new IdentifyAgentQuery(person, agent), context.RequestAborted);
-        context.User = UserAuthorizationModule.AgentOf(context.User, scope);
+        var given = await context.RequestServices.GetRequiredService<IdentifyAgentUseCase>().HandleAsync(new IdentifyAgentQuery(person, agent), context.RequestAborted);
+        // Another program of the person administers nothing: it does not take, by this header, what the person gave their agent.
+        var rights = IsOfTheGateway(context) ? given : given with { Administration = null };
+        context.User = UserAuthorizationModule.AgentOf(context.User, rights);
         var called = new PersonAgent(person, agent.Client);
         context.RequestServices.GetRequiredService<TokenUseRecorder>().NoteOnceAnswered(context, called);
-        context.RequestServices.GetRequiredService<AgentCallRecorder>().NoteOnceAnswered(context, called, scope.Permission);
+        context.RequestServices.GetRequiredService<AgentCallRecorder>().NoteOnceAnswered(context, called, rights);
     }
 
     private static bool IsOfTheGateway(HttpContext context) =>

@@ -42,15 +42,18 @@ public sealed class AgentJournalTest : IDisposable
     }
 
     [Theory]
-    [InlineData("file")]
-    [InlineData("sqlite")]
-    public async Task A_connection_is_read_again_with_its_space_and_what_was_ticked(string mode)
+    [InlineData("file", null)]
+    [InlineData("sqlite", null)]
+    [InlineData("file", "roles")]
+    [InlineData("sqlite", "api:api:cart, « v2 »")]
+    public async Task A_connection_is_read_again_with_its_space_and_what_was_given(string mode, string? charge)
     {
+        Domain.Access.AgentRights given = new(Payments, charge is null ? null : new AgentAdministration(AgentCharge.Read(charge)!, new DateOnly(2027, 1, 19)));
         var agent = AgentOf("claude-code");
         await JournalOf(mode).RecordAsync(NewId(), held => held.Present(agent, At), Stop);
-        await JournalOf(mode).RecordAsync(NewId(), held => held.Answer(agent, AgentAnswer.Connection(Payments), new RoleTrace("Karim", At)), Stop);
+        await JournalOf(mode).RecordAsync(NewId(), held => held.Answer(agent, AgentAnswer.Connection(given), new RoleTrace("Karim", At)), Stop);
 
-        Assert.Equal(Payments, (await JournalOf(mode).ReadAsync(Stop)).ScopeOf(agent));
+        Assert.Equal(given, (await JournalOf(mode).ReadAsync(Stop)).RightsOf(agent));
     }
 
     [Theory]
@@ -65,6 +68,11 @@ public sealed class AgentJournalTest : IDisposable
     [InlineData("""{"step":"withdrawn","issuer":"https://sso.acme.example","subject":"karim","client":"claude-code","by":"karim","at":"2027-01-12T09:00:00Z"}""")]
     [InlineData("""{"step":"connected","issuer":"https://sso.acme.example","subject":"karim","client":"claude-code","by":"karim","at":"2027-01-12T09:00:00Z","permission":"reading"}""")]
     [InlineData("""{"step":"connected","issuer":"https://sso.acme.example","subject":"karim","client":"claude-code","by":"karim","at":"2027-01-12T09:00:00Z","space":"payments-team","permission":"all"}""")]
+    [InlineData("""{"step":"connected","issuer":"https://sso.acme.example","subject":"karim","client":"claude-code","by":"karim","at":"2027-01-12T09:00:00Z","space":"payments-team","permission":"reading","administers":"roles"}""")]
+    [InlineData("""{"step":"connected","issuer":"https://sso.acme.example","subject":"karim","client":"claude-code","by":"karim","at":"2027-01-12T09:00:00Z","space":"payments-team","permission":"reading","until":"2027-01-19"}""")]
+    [InlineData("""{"step":"connected","issuer":"https://sso.acme.example","subject":"karim","client":"claude-code","by":"karim","at":"2027-01-12T09:00:00Z","space":"payments-team","permission":"reading","administers":"api:","until":"2027-01-19"}""")]
+    [InlineData("""{"step":"connected","issuer":"https://sso.acme.example","subject":"karim","client":"claude-code","by":"karim","at":"2027-01-12T09:00:00Z","space":"payments-team","permission":"reading","administers":"instance","until":"2027-01-19"}""")]
+    [InlineData("""{"step":"connected","issuer":"https://sso.acme.example","subject":"karim","client":"claude-code","by":"karim","at":"2027-01-12T09:00:00Z","space":"payments-team","permission":"reading","administers":"roles","until":"always"}""")]
     public async Task A_line_nobody_can_read_refuses_every_agent_and_the_operator_is_told_once(string damage)
     {
         var journal = JournalOf("file");
@@ -123,10 +131,11 @@ public sealed class AgentJournalTest : IDisposable
         var agent = AgentOf("claude-code");
         RoleTrace trace = new("Karim", At);
         TokenScope loyalty = new(new TeamSpaceId("loyalty"), TokenAbility.Reading);
-        var held = AgentConnections.Of([new AgentEntry(agent, new AgentMoment(AgentAnswer.Connection(loyalty), trace))]);
+        var held = AgentConnections.Of([new AgentEntry(agent, new AgentMoment(AgentAnswer.Connection(new Domain.Access.AgentRights(loyalty, null)), trace))]);
 
         Assert.Throws<AgentNotFoundException>(() => held.Change(agent, Payments, trace));
-        Assert.Equal(loyalty with { Permission = TokenAbility.Generation }, held.Change(agent, loyalty with { Permission = TokenAbility.Generation }, trace)!.Moment.Answer.Scope);
+        Assert.Equal(loyalty with { Permission = TokenAbility.Generation }, held.Change(agent, loyalty with { Permission = TokenAbility.Generation }, trace)!.Moment.Answer.Rights!.Scope);
+        Assert.Throws<AgentNotFoundException>(() => held.Administer(agent, Payments.Space, new AgentAdministration(AgentCharge.Roles, new DateOnly(2027, 1, 19)), trace));
     }
 
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
