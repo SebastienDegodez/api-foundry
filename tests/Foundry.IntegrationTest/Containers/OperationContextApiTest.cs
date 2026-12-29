@@ -44,6 +44,7 @@ public sealed class OperationContextApiTest(SharedInfrastructure infrastructure)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/markdown", response.Content.Headers.ContentType?.MediaType);
+        Assert.True(response.Headers.CacheControl?.NoStore);
         Assert.Contains("\nvérifié le 2026-12-09 10:20 UTC\n", context, StringComparison.Ordinal);
     }
 

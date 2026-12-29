@@ -242,6 +242,7 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
         Assert.Contains("relu par l'équipe propriétaire le 2027-01-05", written, StringComparison.Ordinal);
         using var index = await lea.GetAsync("/api/partner/llms.txt", Token);
         Assert.Equal("text/plain", index.Content.Headers.ContentType?.MediaType);
+        Assert.Equal((true, true), (markdown.Headers.CacheControl?.NoStore, index.Headers.CacheControl?.NoStore));
         var indexed = await index.Content.ReadAsStringAsync(Token);
         Assert.Contains("- [refunds.create](/api/partner/apis/acme-payments/operations/refunds.create.md): POST /refunds", indexed, StringComparison.Ordinal);
         Assert.All([shown, written, indexed], text => Assert.All(["payments-team", "payments-contracts", "Inès", "1240", "acme-orders", "remboursement-automatique"],
