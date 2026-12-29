@@ -27,6 +27,8 @@ public sealed class AgentConnectionSteps : IDisposable
     private readonly PassTime clock = new() { Now = Morning };
     private readonly AgentJournal journal;
     private readonly HashSet<string> groups = [];
+    private readonly List<Domain.Access.ApiRights> onApis = [];
+    private Claim[] partner = [];
     private Exception? refusal;
 
     public AgentConnectionSteps() => journal = new AgentJournal(new FileAgentLines(directory), reason => Assert.Fail(reason));
@@ -37,6 +39,20 @@ public sealed class AgentConnectionSteps : IDisposable
 
     [Given(@"^Karim, connecté à la page web$")]
     public void Karim() => groups.UnionWith(["payments-team", "checkout", "loyalty"]);
+
+    [Given(@"^Karim, à qui on a confié cart-api dans loyalty$")]
+    public void IsGivenAnApi() => onApis.Add(Domain.Access.ApiRights.Of(new TeamSpaceId("loyalty"), [new ApiRightDecision(
+        new ApiRightChange(new HeldApi(GroupName.Named("loyalty")!, new ApiName("cart-api")), new ApiRightReplacement(null, ApiRight.Modify)), new RoleTrace("Nadia", Morning))]));
+
+    [Given(@"^Karim, qui vient d'une entreprise partenaire$")]
+    public void IsAPartner() => partner = [new(ClaimsUserAuthorization.PartnerClaim, PartnerCompanyId.GroupPrefix + "lumen-bank")];
+
+    [Given(@"^l'agent « (.+) » d'Omar, connecté$")]
+    public async Task ConnectedForOmar(string client)
+    {
+        await Presents(client, "Omar");
+        await journal.RecordAsync(NewId(), agents => agents.Answer(AgentOf("Omar", client), AgentAnswer.Connection(new TokenScope(Payments, TokenAbility.Reading)), clock.Now), Token);
+    }
 
     [Given(@"^l'agent « (.+) » (?:de |d')(Karim|Omar) qui attend$")]
     [When(@"^l'agent « (.+) » de (Karim) se présente$")]
@@ -65,6 +81,18 @@ public sealed class AgentConnectionSteps : IDisposable
     public Task Refuses(string client) =>
         new RefuseAgentUseCase(journal, SignedIn(Person()), clock, RightsOf(Person())).HandleAsync(new RefuseAgentCommand(NewId(), AgentClient.Named(client)!), Token);
 
+    [When(@"^son agent se présente$")]
+    public Task TriesToPresent() => TryAsync(() => Presents("claude-code", "Karim"));
+
+    [When(@"^il refuse son agent$")]
+    public Task TriesToRefuse() => TryAsync(() => Refuses("claude-code"));
+
+    [When(@"^l'agent « (.+) » d'Omar appelle avec l'identité de Karim$")]
+    public Task CallsAsAnotherPerson(string client) => TryAsync(() => ScopeAsync(AgentOf("Omar", client)));
+
+    [Given(@"^dix minutes passent$")]
+    public void TenMinutesPass() => clock.Now += TimeSpan.FromMinutes(10);
+
     [When(@"^Karim quitte payments-team$")]
     public void Leaves()
     {
@@ -77,11 +105,17 @@ public sealed class AgentConnectionSteps : IDisposable
     [Then(@"^la page montre à Karim l'agent « (.+) »$")]
     public async Task Shows(string client) => Assert.Equal([client], (await PageAsync()).Agents.Select(agent => agent.Client));
 
+    [Then(@"^la page montre à Karim les agents « (.+) »$")]
+    public async Task ShowsInOrder(string clients) => Assert.Equal(clients, string.Join(", ", (await PageAsync()).Agents.Select(agent => agent.Client)));
+
     [Then(@"^la page ne montre à Karim aucun agent$")]
     public async Task ShowsNone() => Assert.Empty((await PageAsync()).Agents);
 
     [Then(@"^la page sait qu'un agent de Karim est connecté$")]
     public async Task KnowsOneIsConnected() => Assert.True((await PageAsync()).HasConnected);
+
+    [Then(@"^la page sait qu'aucun agent de Karim n'est connecté$")]
+    public async Task KnowsNoneIsConnected() => Assert.False((await PageAsync()).HasConnected);
 
     [Then(@"^elle lui propose les espaces « (.+) »$")]
     public async Task Offers(string spaces) =>
@@ -89,6 +123,9 @@ public sealed class AgentConnectionSteps : IDisposable
 
     [Then(@"^l'agent « (.+) » n'est pas connecté$")]
     public Task IsNotConnected(string client) => Assert.ThrowsAsync<AgentNotConnectedException>(() => AgentAsync(client));
+
+    [Then(@"^l'agent « (.+) » est connecté$")]
+    public Task IsConnected(string client) => AgentAsync(client);
 
     [Then(@"^l'agent « (.+) » lit payments-team$")]
     public async Task Reads(string client)
@@ -169,23 +206,23 @@ public sealed class AgentConnectionSteps : IDisposable
     private Task<WaitingAgentsViewModel> PageAsync() => new ListWaitingAgentsUseCase(journal, SignedIn(Person()), clock, RightsOf(Person())).HandleAsync(Token);
 
     /// <summary>The rights of a call of this agent, as the front of API Foundry MCP names it.</summary>
-    private async Task<ClaimsUserAuthorization> AgentAsync(string client)
-    {
-        var named = AgentReference.Read(AgentReference.Of(AgentOf("Karim", client)).Text)!;
-        var scope = await new IdentifyAgentUseCase(journal).HandleAsync(new IdentifyAgentQuery(new PersonId(Issuer, "Karim"), named), Token);
-        return RightsOf(UserAuthorizationModule.AgentOf(Person(), scope));
-    }
+    private async Task<ClaimsUserAuthorization> AgentAsync(string client) =>
+        RightsOf(UserAuthorizationModule.AgentOf(Person(), await ScopeAsync(AgentOf("Karim", client))));
+
+    /// <summary>What this agent may do when it calls with the identity of Karim.</summary>
+    private Task<TokenScope> ScopeAsync(PersonAgent agent) => new IdentifyAgentUseCase(journal)
+        .HandleAsync(new IdentifyAgentQuery(new PersonId(Issuer, "Karim"), AgentReference.Read(AgentReference.Of(agent).Text)!), Token);
 
     private async Task TryAsync(Func<Task> act) => refusal = await Record.ExceptionAsync(act);
 
     private ClaimsPrincipal Person() => new(new ClaimsIdentity(
-        [new("iss", Issuer), new("sub", "Karim"), new("name", "Karim"), .. groups.Select(group => new Claim(ClaimsUserAuthorization.GroupsClaim, group))],
+        [new("iss", Issuer), new("sub", "Karim"), new("name", "Karim"), .. partner, .. groups.Select(group => new Claim(ClaimsUserAuthorization.GroupsClaim, group))],
         "test", "name", ClaimsUserAuthorization.GroupsClaim));
 
     private PersonSignedIn SignedIn(ClaimsPrincipal user) => new(() => user, () => clock.Now, RightsOf(user), clock);
 
-    private static ClaimsUserAuthorization RightsOf(ClaimsPrincipal user) =>
-        new(() => user, new InstanceAdministrators("foundry-admins", []), () => PartnerCompanies.None, () => InstanceRights.Of(InstanceRoles.Of([Reading("loyalty")]), []));
+    private ClaimsUserAuthorization RightsOf(ClaimsPrincipal user) =>
+        new(() => user, new InstanceAdministrators("foundry-admins", []), () => PartnerCompanies.None, () => InstanceRights.Of(InstanceRoles.Of([Reading("loyalty")]), onApis));
 
     private static Domain.Access.SpaceRoles Reading(string space) => Domain.Access.SpaceRoles.Of(
         new TeamSpaceId(space), [new RoleDecision(new RoleChange(GroupName.Named(space)!, new RoleReplacement(null, SpaceRole.Reader)), new RoleTrace("Nadia", Morning))]);

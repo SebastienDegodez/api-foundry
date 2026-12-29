@@ -12,12 +12,10 @@ public sealed class PresentAgentUseCase(IAgentConnectionJournalGateway journal, 
     {
         authorization.RequireInternalUser();
         var (id, agent) = command;
-        if ((await journal.ReadAsync(cancellationToken)).Present(agent, clock.GetUtcNow()) is null)
+        if ((await journal.ReadAsync(cancellationToken)).Present(agent, clock.GetUtcNow()) is not null)
         {
-            return;
+            using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
+            await journal.RecordAsync(id, agents => agents.Present(agent, clock.GetUtcNow()), budget.Token);
         }
-
-        using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
-        await journal.RecordAsync(id, agents => agents.Present(agent, clock.GetUtcNow()), budget.Token);
     }
 }

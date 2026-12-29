@@ -13,6 +13,12 @@ Fonctionnalité: La personne coche ce que son agent peut faire, dans un seul esp
     Et elle lui propose les espaces « checkout, loyalty (lecture), payments-team »
     Et l'agent « claude-code » n'est pas connecté
 
+  Scénario: Le dernier agent à demander est montré en premier
+    Étant donné l'agent « claude-code » de Karim qui attend
+    Et dix minutes passent
+    Quand l'agent « assistant » de Karim se présente
+    Alors la page montre à Karim les agents « assistant, claude-code »
+
   # AC-01
   Scénario: Rien de plus que ce qui est coché
     Étant donné l'agent « claude-code » connecté pour lire « payments-team »
@@ -43,6 +49,13 @@ Fonctionnalité: La personne coche ce que son agent peut faire, dans un seul esp
     Alors c'est refusé avec « ReaderMayNotChange »
     Et l'agent « claude-code » n'est pas connecté
 
+  Scénario: Un lecteur à qui on a confié une seule API donne le droit de proposer
+    Étant donné Karim, à qui on a confié cart-api dans loyalty
+    Et l'agent « claude-code » de Karim qui attend
+    Alors elle lui propose les espaces « checkout, loyalty, payments-team »
+    Quand Karim le connecte pour proposer dans « loyalty »
+    Alors l'agent « claude-code » est connecté
+
   Scénario: Un espace dont la personne n'est pas membre
     Étant donné l'agent « claude-code » de Karim qui attend
     Quand Karim le connecte pour lire « orders »
@@ -65,6 +78,7 @@ Fonctionnalité: La personne coche ce que son agent peut faire, dans un seul esp
     Étant donné l'agent « claude-code » connecté pour proposer dans « payments-team »
     Quand l'agent « assistant » de Karim se présente
     Alors la page montre à Karim l'agent « assistant »
+    Et la page sait qu'un agent de Karim est connecté
     Et l'agent « assistant » n'est pas connecté
     Et l'agent « claude-code » lit payments-team
 
@@ -73,6 +87,26 @@ Fonctionnalité: La personne coche ce que son agent peut faire, dans un seul esp
     Alors la page ne montre à Karim aucun agent
     Quand Karim le connecte pour lire « payments-team »
     Alors c'est refusé avec « AgentNotWaiting »
+
+  Scénario: La page ne dit rien des agents connectés de quelqu'un d'autre
+    Étant donné l'agent « assistant » d'Omar, connecté
+    Et l'agent « claude-code » de Karim qui attend
+    Alors la page sait qu'aucun agent de Karim n'est connecté
+
+  Scénario: Un appel qui mêle l'agent de quelqu'un et l'identité d'un autre
+    Étant donné l'agent « claude-code » connecté pour lire « payments-team »
+    Quand l'agent « claude-code » d'Omar appelle avec l'identité de Karim
+    Alors c'est refusé avec « AgentNotConnected »
+
+  Plan du scénario: Quelqu'un d'une entreprise partenaire n'a pas d'agent
+    Étant donné Karim, qui vient d'une entreprise partenaire
+    Quand <geste>
+    Alors c'est refusé avec « NotAnInternalUser »
+
+    Exemples:
+      | geste                   |
+      | son agent se présente   |
+      | il refuse son agent     |
 
   Scénario: Un agent ne se connecte pas lui-même
     Étant donné l'agent « claude-code » de Karim qui attend
