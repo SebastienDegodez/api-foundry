@@ -67,6 +67,16 @@ public sealed class AgentConnectionApiTest(AgentConnectionApiTest.PublishedMcpHo
         Assert.Equal(JsonValueKind.Null, (await ContractApiTest.Body(response)).GetProperty("address").ValueKind);
     }
 
+    [Fact]
+    public void An_address_published_without_the_client_of_API_Foundry_MCP_stops_the_start()
+    {
+        using var forgotten = new ForgottenClientHost();
+
+        var refused = Assert.Throws<ArgumentException>(() => forgotten.CreateClient());
+
+        Assert.StartsWith("foundry.mcp.person-client is required", refused.Message, StringComparison.Ordinal);
+    }
+
     private static async Task<HttpResponseMessage> Agents(FoundryHost factory, string groups, string? workingIn = null)
     {
         using var client = factory.CreateClient();
@@ -80,12 +90,18 @@ public sealed class AgentConnectionApiTest(AgentConnectionApiTest.PublishedMcpHo
         return await client.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
+    private sealed class ForgottenClientHost : FoundryHost
+    {
+        protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string> { ["foundry.mcp.address"] = Address };
+    }
+
     /// <summary>A host whose instance publishes the address of API Foundry MCP.</summary>
     public sealed class PublishedMcpHost : FoundryHost
     {
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
         {
-            ["foundry.mcp.address"] = Address
+            ["foundry.mcp.address"] = Address,
+            ["foundry.mcp.person-client"] = "foundry-mcp",
         };
     }
 }

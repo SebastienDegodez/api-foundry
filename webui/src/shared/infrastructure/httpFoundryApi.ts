@@ -410,7 +410,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     waitingAgents: () => ask<WaitingAgents>('/api/my-agents/waiting'),
     connectAgent: agent => ask<void>('/api/my-agents/connections', { json: agent }),
     refuseAgent: client => ask<void>('/api/my-agents/refusals', { json: { client } }),
-    agentSignIn: async asked => (await ask<{ address: string }>(`/api/my-agents/sign-in?${new URLSearchParams(asked)}`)).address,
+    agentSignIn: async asked => (await ask<{ address: string }>(`/api/my-agents/sign-in?request=${encodeURIComponent(asked)}`)).address,
     joinableSpaces: () => ask<JoinableSpaces>('/api/my-join-requests'),
     askToJoin: space => ask<JoinableSpaces>('/api/my-join-requests', { json: { space } }),
     withdrawJoinRequest: id => ask<JoinableSpaces>(`/api/my-join-requests/${encodeURIComponent(id)}`, 'delete'),

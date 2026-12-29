@@ -5,10 +5,8 @@ const PAYMENTS = { id: 'payments-team', mayPropose: true };
 const LOYALTY = { id: 'loyalty', mayPropose: false };
 
 describe('« Connecter un agent »', () => {
-  it('reads what API Foundry MCP asked in the address, all of it or nothing', () => {
-    expect(signInAsked('?client_id=foundry-mcp&redirect_uri=https%3A%2F%2Fmcp%2Fback&response_type=code&state=7f'))
-      .toEqual({ clientId: 'foundry-mcp', redirectUri: 'https://mcp/back', state: '7f' });
-    expect(signInAsked('?client_id=foundry-mcp&state=7f')).toBeNull();
+  it('reads what API Foundry MCP asked in the address, as it wrote it', () => {
+    expect(signInAsked('?client_id=foundry-mcp&redirect_uri=https%3A%2F%2Fmcp%2Fback&code_challenge=x')).toBe('client_id=foundry-mcp&redirect_uri=https%3A%2F%2Fmcp%2Fback&code_challenge=x');
     expect(signInAsked('')).toBeNull();
   });
 

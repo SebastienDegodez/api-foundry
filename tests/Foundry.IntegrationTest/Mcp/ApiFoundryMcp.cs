@@ -5,7 +5,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Web;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Containers;
@@ -137,11 +136,7 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
             await PageAsync(HttpMethod.Post, "/api/my-agents/connections", new JsonObject { ["client"] = client, ["space"] = space, ["mayPropose"] = false });
         }
 
-        var query = HttpUtility.ParseQueryString(asked.Query);
-        var signIn = await PageAsync(
-            HttpMethod.Get,
-            $"/api/my-agents/sign-in?clientId={query["client_id"]}&redirectUri={Uri.EscapeDataString(query["redirect_uri"]!)}&state={Uri.EscapeDataString(query["state"]!)}",
-            null);
+        var signIn = await PageAsync(HttpMethod.Get, "/api/my-agents/sign-in?request=" + Uri.EscapeDataString(asked.Query.TrimStart('?')), null);
         return new Uri((string)signIn!["address"]!);
     }
 

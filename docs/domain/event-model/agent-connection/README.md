@@ -52,7 +52,7 @@ Trigger: the front of API Foundry MCP calls `GET /api/agent-presence` with the t
 
 Rules:
 
-- **Always 204.** Foundry refuses nobody here: the gateway refuses the token, and tells the agent where to sign in.
+- **204 whoever calls.** Foundry refuses nobody here: the gateway refuses the token, and tells the agent where to sign in. Only a journal that cannot be read answers 503, and the front then lets no call through.
 - **An agent waits one hour**, then asks again by calling again.
 - **The client is what the provider writes** in `azp`, `client_id` or `appid`: no claim to configure. Two installations of one client are one agent.
 
@@ -74,8 +74,8 @@ Rules:
 
 - **Only one's own agents.** The page shows the agents whose token names the person who opens it. The link of somebody else shows nothing to connect, and followed to the
   end it lends their agent nothing: its calls name another person than the token.
-- **Then the sign-in goes on.** `GET /api/my-agents/sign-in` gives the address of the provider with what the gateway asked, and the browser leaves for it. An agent already
-  connected skips the page.
+- **Then the sign-in goes on.** `GET /api/my-agents/sign-in` gives the address of the provider with what the gateway asked, all of it or a refusal, and the browser leaves for it. An agent already
+  connected shows no form: the person continues with one click, once told that a link somebody sent them is not for them.
 
 ## Serve the call of an agent
 
@@ -95,6 +95,8 @@ Rules:
 - **Closed by default.** A route opens to an agent only when `PersonalTokenRoutes` names it.
 - **Read again at every call**, on every replica: a right the person loses stops the agent at its next call.
 - **The catalogue is that of the person**: an agent finds the APIs its person reads, whatever the space; the context of a team and what it proposes are those of the one space.
+
+Not yet: a connection is changed and taken back from « Mes agents », and a proposal names its person, not the agent.
 
 ## Traceability
 

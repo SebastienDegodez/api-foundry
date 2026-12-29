@@ -3733,27 +3733,14 @@ paths:
       summary: "Tell where the browser goes once the agent is connected"
       description: "The address of the identity provider where the browser of the person goes next, with what API Foundry MCP asked: the provider then sends it back to API Foundry MCP, which receives the token of the person. The provider checks the client and the address it sends back to."
       parameters:
-        - name: "clientId"
-          description: "The client of API Foundry MCP at the provider"
+        - name: "request"
+          description: "What API Foundry MCP asked, as it wrote it in the query of the page: client_id, redirect_uri and state, then response_type (code), scope, code_challenge, code_challenge_method, nonce, resource and audience when it gives them. Any other parameter is refused"
           in: "query"
           required: true
           schema:
             type: "string"
             minLength: 1
-        - name: "redirectUri"
-          description: "Where the provider sends the browser back"
-          in: "query"
-          required: true
-          schema:
-            type: "string"
-            minLength: 1
-        - name: "state"
-          description: "What API Foundry MCP finds its request by"
-          in: "query"
-          required: true
-          schema:
-            type: "string"
-            minLength: 1
+          example: "client_id=foundry-mcp&redirect_uri=https%3A%2F%2Fmcp.example.com%2Felicitation%2Fcallback&response_type=code&state=7f3a"
       security:
         - identityToken: []
         - browserSession: []

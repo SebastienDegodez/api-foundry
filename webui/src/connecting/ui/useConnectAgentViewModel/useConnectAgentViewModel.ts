@@ -1,5 +1,5 @@
 // The ViewModel of the page « Connecter un agent » (A6.5): the agent that waits, the space and the rights the person ticks for it. Once
-// connected, the browser goes on to the identity provider, as API Foundry MCP asked; an agent already connected goes on at once.
+// connected, the browser goes on to the identity provider, as API Foundry MCP asked; for an agent already connected, on a click.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { WaitingAgents } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
@@ -34,6 +34,8 @@ export type ConnectAgentViewModel = {
   form: ConnectForm | null;
   // What there is to read in place of the form; null while it is shown, or nothing is known.
   said: { title: string; text: string } | null;
+  // Goes on for an agent already connected, on a click: the link may be that of somebody else.
+  goOn: { text: string; busy: boolean; go: () => void } | null;
   refusal: string | null;
 };
 
@@ -69,32 +71,21 @@ export function useConnectAgentViewModel({ api, labels, search, leaveTo }: Conne
 
   useEffect(() => {
     let current = true;
-    api.waitingAgents().then(async agents => {
-      if (current) {
-        setRead(agents);
-        if (standingOf(agents) === 'connected') {
-          await goOn();
-        }
-      }
-    }).catch((error: unknown) => current && setRefusal(refusalOf(error)));
+    api.waitingAgents().then(agents => current && setRead(agents), (error: unknown) => current && setRefusal(refusalOf(error)));
     return () => {
       current = false;
     };
-  }, [api, goOn]);
+  }, [api]);
 
   const chosen = read?.spaces.find(({ id }) => id === space) ?? read?.spaces[0];
   const agent = client ?? read?.agents[0]?.client ?? '';
   const ticked = given(asked, chosen);
 
-  const send = async (answer: Promise<void>, answered: Done) => {
+  const run = async (steps: () => Promise<void>) => {
     setBusy(true);
     setRefusal(null);
     try {
-      await answer;
-      setDone(answered);
-      if (answered === 'connected') {
-        await goOn();
-      }
+      await steps();
     } catch (error) {
       setRefusal(refusalOf(error));
     } finally {
@@ -120,17 +111,27 @@ export function useConnectAgentViewModel({ api, labels, search, leaveTo }: Conne
     busy,
     connect: () => {
       if (chosen) {
-        void send(api.connectAgent({ client: agent, space: chosen.id, mayPropose: ticked.propose }), 'connected');
+        void run(async () => {
+          await api.connectAgent({ client: agent, space: chosen.id, mayPropose: ticked.propose });
+          setDone('connected');
+          await goOn();
+        });
       }
     },
-    refuse: () => void send(api.refuseAgent(agent), 'refused')
+    refuse: () => void run(async () => {
+      await api.refuseAgent(agent);
+      setDone('refused');
+    })
   });
 
-  const standing = done ?? (read && standingOf(read));
+  // Already connected before the page opened, and asked by API Foundry MCP; the button stays after a click that failed.
+  const resumes = signInAsked(search) !== null && done !== 'refused' && read !== null && (done === 'connected' || standingOf(read) === 'connected');
+  const standing = done ?? (read && (resumes ? 'resumes' : standingOf(read)));
   return {
     label,
     form: read && standing === 'waiting' ? formOf(read) : null,
     said: standing && standing !== 'waiting' ? { title: label(`ui.connectAgent.${standing}`), text: label(`ui.connectAgent.${standing}.text`) } : null,
+    goOn: resumes ? { text: label('ui.connectAgent.continue'), busy, go: () => void run(goOn) } : null,
     refusal: refusal && refusalText(labels, refusal)
   };
 }

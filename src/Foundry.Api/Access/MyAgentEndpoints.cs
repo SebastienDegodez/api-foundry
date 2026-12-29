@@ -3,6 +3,7 @@ using Foundry.Api.Shared;
 using Foundry.Application.Access;
 using Foundry.Domain.Access;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
@@ -11,12 +12,19 @@ namespace Foundry.Api.Access;
 /// <summary>
 /// « Connecter un agent » (A6.5). <c>GET /api/my-agents/waiting</c>: the agents that wait for the person signed in to the web page, and the team spaces they may
 /// connect them for. <c>POST /api/my-agents/connections</c>, body <c>{ "client": "claude-code", "space": "payments-team", "mayPropose": false }</c>, connects one with
-/// this and nothing else; <c>POST /api/my-agents/refusals</c>, body <c>{ "client": "claude-code" }</c>, refuses it; both answer 204. <c>GET /api/my-agents/sign-in</c>: where
+/// this and nothing else; <c>POST /api/my-agents/refusals</c>, body <c>{ "client": "claude-code" }</c>, refuses it; both answer 204. <c>GET /api/my-agents/sign-in?request=</c>: where
 /// the browser goes next, at the identity provider, for the gateway to receive the token of the person. <c>GET /api/agent-presence</c> is for the front of API Foundry
 /// MCP (<see cref="McpAgents"/>). No cache keeps any answer.
 /// </summary>
 internal static class MyAgentEndpoints
 {
+    /// <summary>What a request of sign-in must hold to come back to the gateway.</summary>
+    private static readonly string[] Required = ["client_id", "redirect_uri", "state"];
+
+    /// <summary>All it may hold (OAuth 2.1, OpenID Connect, RFC 8707).</summary>
+    private static readonly HashSet<string> Forwarded =
+        new([.. Required, "response_type", "scope", "code_challenge", "code_challenge_method", "nonce", "resource", "audience"], StringComparer.Ordinal);
+
     public static RouteGroupBuilder MapMyAgents(this RouteGroupBuilder api)
     {
         api.MapGet("/agent-presence", McpAgents.PresentAsync).AllowAnonymous();
@@ -42,28 +50,37 @@ internal static class MyAgentEndpoints
     }
 
     /// <summary>
-    /// The address of the provider, with what the gateway asked it and nothing more. Foundry opens nothing by it: the provider checks the client and where it sends
-    /// the browser back, as if the gateway had named it itself.
+    /// The address of the provider, with what the gateway asked it: <c>request</c>, the query it sent the browser with. What Foundry does not know is refused, never
+    /// dropped: a protection the gateway counts on (PKCE) would be lost unseen. Foundry opens nothing by it: the provider checks the client and where it sends the
+    /// browser back, as if the gateway had named it itself.
     /// </summary>
-    private static async Task<AgentSignInView> SignInAsync(HttpContext context, IOptionsMonitor<JwtBearerOptions> bearer)
+    private static async Task<AgentSignInView> SignInAsync(HttpContext context, string? request, IOptionsMonitor<JwtBearerOptions> bearer)
     {
-        var asked = context.Request.Query;
-        var request = new OpenIdConnectMessage
+        var asked = QueryHelpers.ParseQuery(request);
+        foreach (var (name, value) in asked)
         {
-            ClientId = Given(asked, "clientId"),
-            RedirectUri = Given(asked, "redirectUri"),
-            State = Given(asked, "state"),
-            ResponseType = OpenIdConnectResponseType.Code,
-            Scope = OpenIdConnectScope.OpenId,
-        };
+            if (!Forwarded.Contains(name) || value.Count != 1)
+            {
+                throw new MalformedRequestException("request");
+            }
+        }
+
+        var message = new OpenIdConnectMessage { ResponseType = OpenIdConnectResponseType.Code, Scope = OpenIdConnectScope.OpenId };
+        foreach (var (name, value) in asked)
+        {
+            message.SetParameter(name, value.ToString());
+        }
+
+        if (Required.Any(name => string.IsNullOrEmpty(message.GetParameter(name))) || message.ResponseType != OpenIdConnectResponseType.Code)
+        {
+            throw new MalformedRequestException("request");
+        }
+
         var provider = bearer.Get(JwtBearerDefaults.AuthenticationScheme).ConfigurationManager ?? throw new IdentityProviderUnavailableException();
         var known = await IdentityProviderExchange.AskAsync(() => provider.GetConfigurationAsync(context.RequestAborted), context.RequestAborted);
-        request.IssuerAddress = known.AuthorizationEndpoint;
-        return new AgentSignInView(request.BuildRedirectUrl());
+        message.IssuerAddress = known.AuthorizationEndpoint;
+        return new AgentSignInView(message.BuildRedirectUrl());
     }
-
-    private static string Given(IQueryCollection asked, string name) =>
-        asked[name].ToString() is { Length: > 0 } value ? value : throw new MalformedRequestException(name);
 
     /// <summary>What names no client waits for nobody.</summary>
     private static AgentClient ClientOf(string? client) => client is null ? throw new MalformedRequestException("client") : AgentClient.Named(client) ?? throw new AgentNotWaitingException();

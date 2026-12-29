@@ -41,7 +41,7 @@ describe('« Connecter un agent »', () => {
     fireEvent.click(button('Connecter avec 1 droit'));
     await waitFor(() => expect(leaveTo).toHaveBeenCalledExactlyOnceWith(PROVIDER));
     expect(connectAgent).toHaveBeenCalledExactlyOnceWith({ client: 'claude-code', space: 'payments-team', mayPropose: false });
-    expect(agentSignIn).toHaveBeenCalledExactlyOnceWith({ clientId: 'foundry-mcp', redirectUri: 'https://mcp/back', state: '7f' });
+    expect(agentSignIn).toHaveBeenCalledExactlyOnceWith(ASKED.slice(1));
   });
 
   it('reads with what it proposes, and gives nothing when nothing is ticked', async () => {
@@ -77,8 +77,12 @@ describe('« Connecter un agent »', () => {
     expect(leaveTo).not.toHaveBeenCalled();
   });
 
-  it('goes on at once for an agent already connected', async () => {
+  it('goes on for an agent already connected, on a click alone: the link may be that of somebody else', async () => {
     const { leaveTo } = mount({ waitingAgents: async () => ({ ...waiting(), hasConnected: true }) });
+    const goOn = await screen.findByRole('button', { name: 'Continuer' });
+    expect(screen.getByText(/Si quelqu'un d'autre vous a envoyé ce lien/)).toBeTruthy();
+    expect(leaveTo).not.toHaveBeenCalled();
+    fireEvent.click(goOn);
     await waitFor(() => expect(leaveTo).toHaveBeenCalledExactlyOnceWith(PROVIDER));
   });
 

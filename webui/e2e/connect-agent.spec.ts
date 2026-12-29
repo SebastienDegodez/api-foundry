@@ -12,7 +12,7 @@ for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const)
     await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
     await page.route('**/api/my-agents/sign-in?*', (route, request) => {
       const asked = new URL(request.url());
-      return route.fulfill({ json: { address: `${asked.origin}/sso?state=${asked.searchParams.get('state')}` } });
+      return route.fulfill({ json: { address: `${asked.origin}/sso?state=${new URLSearchParams(asked.searchParams.get('request')!).get('state')}` } });
     });
     await page.route('**/sso?*', route => route.fulfill({ contentType: 'text/html', body: PROVIDER }));
     await page.goto(ASKED);

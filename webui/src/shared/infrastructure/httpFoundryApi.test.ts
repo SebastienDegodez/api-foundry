@@ -525,8 +525,8 @@ describe('the Review resources of the HTTP adapter', () => {
     const refused = await asked(api => api.refuseAgent('claude-code'));
     expect(refused).toMatchObject({ url: `${mine}/refusals`, method: 'POST' });
     expect(refused.json).toEqual({ client: 'claude-code' });
-    expect(await asked(api => api.agentSignIn({ clientId: 'foundry-mcp', redirectUri: 'https://mcp/back', state: '7&f' })))
-      .toMatchObject({ url: `${mine}/sign-in?clientId=foundry-mcp&redirectUri=https%3A%2F%2Fmcp%2Fback&state=7%26f`, method: undefined });
+    expect(await asked(api => api.agentSignIn('client_id=foundry-mcp&state=7')))
+      .toMatchObject({ url: `${mine}/sign-in?request=client_id%3Dfoundry-mcp%26state%3D7`, method: undefined });
   });
 
   it('reads the spaces to join with a GET, asks with a POST, takes back with a DELETE, and answers a request with a POST (A2.10, A2.11)', async () => {

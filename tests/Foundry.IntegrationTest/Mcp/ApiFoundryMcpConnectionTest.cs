@@ -44,6 +44,7 @@ public sealed partial class ApiFoundryMcpTest
         var (text, isError) = await agent.CallAsync(SearchApis, new JsonObject { ["q"] = "remboursement" });
 
         Assert.True(isError, text);
+        Assert.Contains("AgentNotConnected", text, StringComparison.Ordinal);
         Assert.DoesNotContain("acme-payments", agent.Seen, StringComparison.Ordinal);
     }
 

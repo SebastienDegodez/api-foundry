@@ -365,7 +365,7 @@ catalogue:
   mcpAddress: ""
   # The client API Foundry MCP obtains the person's token with (A6.5), at the identity
   # provider: a call with a token of this client that names no agent the person
-  # connected is refused. To set with mcpAddress; empty: no such check.
+  # connected is refused. Required with mcpAddress.
   mcpPersonClient: ""
 
 # The typed clients of the APIs (FR-410). Every language of Kiota is offered; `languages` replaces them, for the whole

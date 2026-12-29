@@ -1,15 +1,12 @@
 import type { AgentSpace, WaitingAgents } from '../../shared/kernel/foundry';
-import type { AgentSignInRequest } from './ConnectingGateway';
 // The page « Connecter un agent » (A6.5) as pure functions.
 
 // What API Foundry MCP asked in the address of the page; null when the person opened it by themselves: there is then nowhere to go on to.
-export function signInAsked(search: string): AgentSignInRequest | null {
-  const asked = new URLSearchParams(search);
-  const [clientId, redirectUri, state] = [asked.get('client_id'), asked.get('redirect_uri'), asked.get('state')];
-  return clientId && redirectUri && state ? { clientId, redirectUri, state } : null;
+export function signInAsked(search: string): string | null {
+  return new URLSearchParams(search).has('client_id') ? search.replace(/^\?/, '') : null;
 }
 
-// What the page shows: an agent to connect; one already connected, whose person only goes on; nobody, as when the link is that of somebody else.
+// What the page shows: an agent to connect; one already connected, whose person continues; nobody, as when the link is that of somebody else.
 export type Standing = 'waiting' | 'connected' | 'nobody';
 
 export function standingOf({ agents, hasConnected }: WaitingAgents): Standing {

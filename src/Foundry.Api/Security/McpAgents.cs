@@ -40,6 +40,17 @@ internal static class McpAgents
         });
 
     /// <summary>
+    /// An instance that publishes API Foundry MCP names its client: without it, a front that names no agent would give each of them every right of its person.
+    /// </summary>
+    public static void RequireSettings(IConfiguration configuration)
+    {
+        if (FoundrySettings.Text(configuration, AgentConnectionEndpoints.AddressSetting) is not null && FoundrySettings.Text(configuration, PersonClientSetting) is null)
+        {
+            throw new ArgumentException($"{PersonClientSetting} is required with {AgentConnectionEndpoints.AddressSetting}: name the client API Foundry MCP signs people in with", nameof(configuration));
+        }
+    }
+
+    /// <summary>
     /// The agent that calls the front, from its own token, and the header the front adds. A token that is not one of an agent is no refusal here: the
     /// gateway refuses it, and tells the agent where to sign in.
     /// </summary>
@@ -59,7 +70,7 @@ internal static class McpAgents
     /// reads is no exception: it shows more to a person who is signed in.</summary>
     public static async Task BoundAsync(HttpContext context, RequestDelegate next)
     {
-        if (context.User.Identity?.IsAuthenticated == true)
+        if (context.User.Identity?.IsAuthenticated == true && !UserAuthorizationModule.IsAgent(context.User))
         {
             if (context.Request.Headers.TryGetValue(Header, out var named))
             {
@@ -73,6 +84,9 @@ internal static class McpAgents
 
         await next(context);
     }
+
+    /// <summary>The name of the agent this call is served as, beside its person; none for anyone else.</summary>
+    public static string? NameOf(HttpContext context) => UserAuthorizationModule.IsAgent(context.User) ? context.Request.Headers[Header].ToString() : null;
 
     private static async Task BoundAsync(HttpContext context, string named)
     {

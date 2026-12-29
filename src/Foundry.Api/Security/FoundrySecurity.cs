@@ -164,6 +164,7 @@ internal static partial class FoundrySecurity
             LogTestNetwork(app.Logger);
         }
 
+        McpAgents.RequireSettings(app.Configuration);
         app.UseCors(HostOrigins);
         app.UseRateLimiter();
         app.Use(LookForPartnersAsync);
@@ -173,6 +174,8 @@ internal static partial class FoundrySecurity
         app.Use(RightsOfTheRequest.ReadAsync);
         app.Use(IdentityReading.RefreshAsync);
         app.UseAuthorization();
+        // Again: a policy that names a scheme signs the request in once more, as the whole person (SdkPipelines).
+        app.Use(McpAgents.BoundAsync);
         app.Use(PersonalTokenRoutes.RequireAsync);
         app.Use(WriteLimit.PassAsync);
         app.Use(RepeatableCalls.PassAsync);

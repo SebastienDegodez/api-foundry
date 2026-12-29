@@ -406,7 +406,7 @@ export interface FoundryApi {
   waitingAgents(): Promise<WaitingAgents>;
   connectAgent(agent: ConnectedAgent): Promise<void>;
   refuseAgent(client: string): Promise<void>;
-  agentSignIn(asked: { clientId: string; redirectUri: string; state: string }): Promise<string>;
+  agentSignIn(asked: string): Promise<string>;
   // The team spaces the person may ask to join, a request made and one taken back (A2.10), each answered with them as they now are.
   joinableSpaces(): Promise<JoinableSpaces>;
   askToJoin(space: string): Promise<JoinableSpaces>;
