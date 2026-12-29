@@ -8,14 +8,16 @@ namespace Foundry.Application.Design;
 /// Handles <see cref="ProposeImportedApiExamplesQuery"/>, answering the draft of the proposal: only a team the API's owner admits proposes its examples, its
 /// own team (<c>ApiOwnedByAnotherTeam</c> otherwise, <c>ApiWithoutOwner</c> when no team owns it, API ownership rule); its contract is then
 /// read from Microcks and generated from like an uploaded file (E1.1). <c>ImportedApiNotFoundException</c> when Microcks
-/// holds no such API.
+/// holds no such API, or when it is private to a team the person is not of (A5.3).
 /// </summary>
-public sealed class ProposeImportedApiExamplesUseCase(IExampleGenerationSources sources, IExampleGapAnswers answers, IUserAuthorization authorization)
+public sealed class ProposeImportedApiExamplesUseCase(IExampleGenerationSources sources, IExampleGapAnswers answers, IHiddenApis hidden, IUserAuthorization authorization)
 {
     public async ValueTask<ProposedExamples> HandleAsync(ProposeImportedApiExamplesQuery query, CancellationToken cancellationToken)
     {
         authorization.RequireTeamMember(query.TeamSpaceId);
-        (await sources.Owned().OfImportedAsync(query.Api, cancellationToken)).RequireChangeBy(query.TeamSpaceId, query.Api);
+        var owner = await sources.Owned().OfImportedAsync(query.Api, cancellationToken);
+        (await hidden.HiddenFromAsync(authorization.TeamSpaces(), cancellationToken)).RequireSeen(query.Api);
+        owner.RequireChangeBy(query.TeamSpaceId, query.Api);
         var generate = new GenerateExamplesQuery(
             query.ProposalId, query.TeamSpaceId,
             ContractDocument.OfImported(query.Api, await sources.Microcks().ContractOfAsync(query.Api, cancellationToken)),

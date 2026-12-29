@@ -109,7 +109,10 @@ A private API exists for its owner team alone (A5.2, NFR-A02). Every use case th
 as that person sees it: the rule is the domain's (`InternalCatalogue.SeenBy`), called in the use case with the caller's teams
 (`IUserAuthorization.TeamSpaces`); no view is written per team. The catalogue, the search, `/llms.txt` signed in, the page of
 an API and its tabs (changes, calendar, subscriptions, migrations, migration guides, proposed contract, trial on the mock,
-contract of the typed client, visibility) all go through it. The passes of the projection read the whole catalogue.
+contract of the typed client, visibility) all go through it. So does whoever starts from an API of Microcks: the list
+`GET /api/microcks/apis` leaves it out, and reading its contract, generating its examples or having its gaps filled is refused with
+`ImportedApiNotFound` (404), as for an API Microcks does not hold, never with `ApiOwnedByAnotherTeam` (`IHiddenApis` of Test design and
+`IUnlistedApis` of the imported APIs, answered by the published `ITeamSpaceApis`). The passes of the projection read the whole catalogue.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

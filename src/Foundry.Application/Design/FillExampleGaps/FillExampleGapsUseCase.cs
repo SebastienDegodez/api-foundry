@@ -6,12 +6,12 @@ namespace Foundry.Application.Design;
 /// <summary>
 /// Handles <see cref="FillExampleGapsCommand"/> (E4.4, E4.5, E1.7): reads the contract of the source under the same ownership
 /// rules as the generation that follows (<c>ApiOwnedByAnotherTeam</c>, <c>RepositoryOwnedByAnotherTeam</c>,
-/// <c>ImportedApiNotFoundException</c>), designs its examples with the selected techniques, and has the gaps of the design
+/// <c>ImportedApiNotFoundException</c>, also for an API private to another team, A5.3), designs its examples with the selected techniques, and has the gaps of the design
 /// asked of the AI of the team space and the answers kept (<see cref="IExampleGapFilling"/>), then keeps the answers this request
 /// resolved under the id of its proposal (<see cref="IKeptGapAnswers"/>). It writes no proposal: the <c>Propose*</c> queries
 /// read the answers kept for the proposal, never those of another request. The thin plumbing is duplicated from them.
 /// </summary>
-public sealed class FillExampleGapsUseCase(IExampleGenerationSources sources, IExampleGapFilling gaps, IKeptGapAnswers kept, IUserAuthorization authorization)
+public sealed class FillExampleGapsUseCase(IExampleGenerationSources sources, IExampleGapFilling gaps, IKeptGapAnswers kept, IHiddenApis hidden, IUserAuthorization authorization)
 {
     public async ValueTask HandleAsync(FillExampleGapsCommand command, CancellationToken cancellationToken)
     {
@@ -44,7 +44,9 @@ public sealed class FillExampleGapsUseCase(IExampleGenerationSources sources, IE
                 await sources.Owned().RequireChangeOfAsync(command.TeamSpaceId, upload.Contract, cancellationToken);
                 return upload.Contract;
             case ExampleGapSource.ImportedApi imported:
-                (await sources.Owned().OfImportedAsync(imported.Api, cancellationToken)).RequireChangeBy(command.TeamSpaceId, imported.Api);
+                var owner = await sources.Owned().OfImportedAsync(imported.Api, cancellationToken);
+                (await hidden.HiddenFromAsync(authorization.TeamSpaces(), cancellationToken)).RequireSeen(imported.Api);
+                owner.RequireChangeBy(command.TeamSpaceId, imported.Api);
                 return ContractDocument.OfImported(imported.Api, await sources.Microcks().ContractOfAsync(imported.Api, cancellationToken));
             case ExampleGapSource.Repository repository:
                 return await ReachedRepositoryContracts.ChangeableAsync(sources, command.TeamSpaceId, repository.Location, cancellationToken);

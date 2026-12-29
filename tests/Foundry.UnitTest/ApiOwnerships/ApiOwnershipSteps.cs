@@ -65,7 +65,7 @@ public sealed partial class ApiOwnershipSteps
         var declaredFiles = new TeamSpaceContracts(sources);
         var primary = new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary()));
         var owned = new OwnedAuditSourceReader(sources, new OwnedApisOfDesign(ownership), new TeamDeclaredRepositories(declaredFiles), primary);
-        listImportedApis = new ListImportedApisUseCase(new DesignImportedApiOwnerships(new OwnedApisOfDesign(ownership)));
+        listImportedApis = new ListImportedApisUseCase(new DesignImportedApiOwnerships(new OwnedApisOfDesign(ownership)), new NoHiddenApis(), Contributor.OfTheTeam);
         // The generation of the proposals reads the real ownership of the instance: the ownership rule refuses before it.
         // The repository and team reads are not made by an imported API or a contract file (null).
         var generation = new ExampleGenerationSourceReader(
@@ -73,10 +73,10 @@ public sealed partial class ApiOwnershipSteps
                 new ExamplesNamedAfterTheApi(), new SeededDrawSource(), AlgorithmCatalog.Of([])),
             new ExampleOwnershipReads(ownership, repositoryOwners, new UnreadTeamRepositoryReads(), new UnreadRepositoryContracts(), sources),
             new UnreadScenarioLinks());
-        proposeExamples = new ProposeImportedApiExamplesUseCase(generation, new NoGapAnswers(), Contributor.OfTheTeam);
+        proposeExamples = new ProposeImportedApiExamplesUseCase(generation, new NoGapAnswers(), new NoHiddenApis(), Contributor.OfTheTeam);
         rights = ownership;
         proposeFileExamples = new ProposeContractExamplesUseCase(generation, new NoGapAnswers(), Contributor.OfTheTeam);
-        fillExampleGaps = new FillExampleGapsUseCase(generation, gaps, gaps, Contributor.OfTheTeam);
+        fillExampleGaps = new FillExampleGapsUseCase(generation, gaps, gaps, new NoHiddenApis(), Contributor.OfTheTeam);
         proposeScenarioExamples = ScenarioExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
