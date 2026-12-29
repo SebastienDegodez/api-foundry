@@ -20,14 +20,15 @@ public sealed partial class ContractScoreSteps
     {
         var text = new RepositoryText(form == "valide" ? WrittenCard.With("version", $"\"{cardsWritten}\"") : WrittenCard.With("skills", "[]"), DateTimeOffset.UnixEpoch);
         var file = new RepositoryFile("agent-card.json", new RepositoryContent(new BlobId($"aa{cardsWritten++}"), null));
-        await Cards().WriteAsync(new ApiName(api), (await Cards().OfAsync(new ApiName(api), Stop)).Following(file, text, new AgentCardReader().Read(text.Written)), Stop);
+        var kept = await Cards().OfAsync(new ApiName(api), Stop);
+        await Cards().WriteAsync(new ApiName(api), new FolderAgentCard(kept.Following(file, text, new AgentCardReader().Read(text.Written)), []), Stop);
     }
 
     [Given("^la carte d'agent de l'API d'événements est invalide$")]
     public Task ACardOfEvents() => ACard("Quotes Events", "invalide");
 
     [Given("^la carte d'agent de (.+ API) est retirée$")]
-    public Task CardWithdrawn(string api) => Cards().WriteAsync(new ApiName(api), KeptAgentCard.None, Stop);
+    public Task CardWithdrawn(string api) => Cards().WriteAsync(new ApiName(api), FolderAgentCard.None, Stop);
 
     private AgentCardsStore Cards() => new(new ApiDocumentFiles(shared.FullName, AgentCardsStore.Folder));
 }

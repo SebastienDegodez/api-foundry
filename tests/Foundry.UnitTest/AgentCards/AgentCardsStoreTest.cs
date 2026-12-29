@@ -33,13 +33,40 @@ public sealed class AgentCardsStoreTest : IDisposable
     {
         var documents = Documents(database);
 
-        await Store(documents).WriteAsync(Claims, Kept, Token);
+        await Store(documents).WriteAsync(Claims, new FolderAgentCard(Kept, []), Token);
 
         Assert.Equal(Kept, await Store(documents).OfAsync(Claims, Token));
         Assert.Equal(KeptAgentCard.None, await Store(documents).OfAsync(new ApiName("rates"), Token));
         var undated = new KeptAgentCard(new PublishedAgentCard(FileOf("aa11", 5), new RepositoryText("{}", null)), null);
-        await Store(documents).WriteAsync(Claims, undated, Token);
+        await Store(documents).WriteAsync(Claims, new FolderAgentCard(undated, []), Token);
         Assert.Equal(undated, await Store(documents).OfAsync(Claims, Token));
+        Assert.Empty(told);
+    }
+
+    [Theory]
+    [MemberData(nameof(Storages))]
+    public async Task The_folders_of_the_contract_are_read_again_with_the_card(bool database)
+    {
+        var documents = Documents(database);
+        var known = new FolderAgentCard(Kept, [new KnownFolder(new RepositoryName(Forge.GitHub, "acme/claims"), "apis"), new KnownFolder(new RepositoryName(Forge.AzureDevOps, "Contoso/Claims/apis"), string.Empty)]);
+
+        await Store(documents).WriteAsync(Claims, known, Token);
+
+        Assert.Equal(known, await Store(documents).InFolderAsync(Claims, Token));
+        Assert.Equal(FolderAgentCard.None, await Store(documents).InFolderAsync(new ApiName("rates"), Token));
+    }
+
+    // Written before the folders were kept.
+    [Fact]
+    public async Task A_card_kept_without_the_folders_of_its_contract_is_read_with_none()
+    {
+        var documents = Documents(database: false);
+        await documents.WriteAsync(Claims, """{"published":null,"refused":{"file":{"name":"agent-card.json","blob":"bb","size":1},"faults":[]}}""", Token);
+
+        var kept = await Store(documents).InFolderAsync(Claims, Token);
+
+        Assert.Equal("agent-card.json", kept.Card.Refused?.File.Name);
+        Assert.Empty(kept.Folders);
         Assert.Empty(told);
     }
 
@@ -48,8 +75,8 @@ public sealed class AgentCardsStoreTest : IDisposable
     public async Task The_cards_published_are_read_together_without_those_refused_nor_unreadable(bool database)
     {
         var documents = Documents(database);
-        await Store(documents).WriteAsync(Claims, Kept, Token);
-        await Store(documents).WriteAsync(new ApiName("rates"), Kept with { Published = null }, Token);
+        await Store(documents).WriteAsync(Claims, new FolderAgentCard(Kept, []), Token);
+        await Store(documents).WriteAsync(new ApiName("rates"), new FolderAgentCard(Kept with { Published = null }, []), Token);
         await documents.WriteAsync(new ApiName("orders"), "{ torn", Token);
         await documents.WriteAsync(new ApiName("payments"), Undated, Token);
 
@@ -68,12 +95,12 @@ public sealed class AgentCardsStoreTest : IDisposable
         var store = new AgentCardsStore(Documents(database: false), told.Add, clock);
         ApiName[] asked = [Claims];
         var before = await store.PublishedAmongAsync(asked, Token);
-        await store.WriteAsync(Claims, Kept, Token);
+        await store.WriteAsync(Claims, new FolderAgentCard(Kept, []), Token);
 
         clock.Advance(AgentCardsStore.KeptAtMost - TimeSpan.FromTicks(1));
         var still = await store.PublishedAmongAsync(asked, Token);
         var others = await store.PublishedAmongAsync([Claims, new ApiName("rates")], Token);
-        await store.WriteAsync(Claims, KeptAgentCard.None, Token);
+        await store.WriteAsync(Claims, FolderAgentCard.None, Token);
         clock.Advance(AgentCardsStore.KeptAtMost);
         var after = await store.PublishedAmongAsync([Claims, new ApiName("rates")], Token);
 

@@ -23,6 +23,13 @@ public sealed record KeptAgentCard(PublishedAgentCard? Published, RefusedAgentCa
         };
     }
 
+    /// <summary>What is still the card of the API under this name: a file read before the folder was shared may be that of another one.</summary>
+    public KeptAgentCard Under(AgentCardName name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        return new(name.LeavesAside(Published?.File) ? null : Published, name.LeavesAside(Refused?.File) ? null : Refused);
+    }
+
     /// <summary>What follows from this file, just read: published without fault, else refused beside the card published before.</summary>
     public KeptAgentCard Following(RepositoryFile file, RepositoryText text, AgentCard card)
     {

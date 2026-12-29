@@ -7,7 +7,7 @@ using Foundry.Infrastructure.Forges;
 
 namespace Foundry.UnitTest.AgentCards;
 
-/// <summary>Where the card of each API is looked for, from the contracts the importers of Microcks read: the folder of the contract, and whether other APIs share it.</summary>
+/// <summary>Where the card of each API is looked for, from the contracts the importers of Microcks read: the folder and the name of each.</summary>
 public sealed class AgentCardPlacesTest
 {
     private static readonly RepositoryName Repository = new(Forge.GitHub, "acme/claims");
@@ -17,28 +17,18 @@ public sealed class AgentCardPlacesTest
     {
         var places = await PlacesAsync(Served("claims", "1.0.0", "apis/claims/openapi.yaml"), Served("rates", "1.0.0", "rates.yaml"));
 
-        Assert.Equal(new AgentCardPlace(new RepositoryFolder(Repository, "apis/claims", "main"), new AgentCardName("openapi.yaml", false)), places[ApiIdentity.Of("claims", "1.0.0")]);
-        var root = places[ApiIdentity.Of("rates", "1.0.0")];
-        Assert.Equal(new AgentCardPlace(new RepositoryFolder(Repository, string.Empty, "main"), new AgentCardName("rates.yaml", false)), root);
+        Assert.Equal(new AgentCardPlace(new RepositoryFolder(Repository, "apis/claims", "main"), "openapi.yaml"), Assert.Single(places[ApiIdentity.Of("claims", "1.0.0")]));
+        var root = Assert.Single(places[ApiIdentity.Of("rates", "1.0.0")]);
+        Assert.Equal(new AgentCardPlace(new RepositoryFolder(Repository, string.Empty, "main"), "rates.yaml"), root);
         Assert.Equal("agent-card.json", root.Folder.PathOf(new RepositoryFile("agent-card.json", new RepositoryContent(new BlobId("aa"), 1))));
     }
 
     [Fact]
-    public async Task Two_APIs_share_a_folder_two_versions_of_one_do_not()
+    public async Task An_API_has_a_place_beside_each_contract_it_is_imported_from()
     {
-        var places = await PlacesAsync(
-            Served("claims", "1.0.0", "apis/claims.yaml"), Served("orders", "1.0.0", "apis/orders.yaml"),
-            Served("rates", "1.0.0", "rates/v1.yaml"), Served("rates", "2.0.0", "rates/v2.yaml"));
+        var places = await PlacesAsync(Served("claims", "1.0.0", "apis/claims.yaml", "shared/claims.yaml"));
 
-        Assert.Equal([true, true, false, false], places.OrderBy(place => place.Key.Name.Value, StringComparer.Ordinal).Select(place => place.Value.Name.FolderShared));
-    }
-
-    [Fact]
-    public async Task Two_APIs_share_a_folder_whatever_the_branch_each_is_read_on()
-    {
-        var orders = Served("orders", "1.0.0") with { ContractFiles = [new PublishedContractFile(Repository, "apis/orders.yaml", null)] };
-
-        Assert.All((await PlacesAsync(Served("claims", "1.0.0", "apis/claims.yaml"), orders)).Values, place => Assert.True(place.Name.FolderShared));
+        Assert.Equal(["apis", "shared"], places[ApiIdentity.Of("claims", "1.0.0")].Select(place => place.Folder.Path));
     }
 
     [Fact]
@@ -53,7 +43,7 @@ public sealed class AgentCardPlacesTest
 
     private static IReadOnlyDictionary<Forge, IRepositoryFilesForge> Forges => new Dictionary<Forge, IRepositoryFilesForge> { [Forge.GitHub] = null! };
 
-    private static Task<IReadOnlyDictionary<ApiIdentity, AgentCardPlace>> PlacesAsync(params PublishedOwnedApi[] served) =>
+    private static Task<ILookup<ApiIdentity, AgentCardPlace>> PlacesAsync(params PublishedOwnedApi[] served) =>
         new ForgeAgentCardFiles(new Owned(served), Forges).PlacesAsync(TestContext.Current.CancellationToken);
 
     private static PublishedOwnedApi Served(string api, string version, params string[] files) =>

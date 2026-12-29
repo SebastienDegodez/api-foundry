@@ -51,8 +51,21 @@ public sealed class SharedGuidesSteps : IDisposable
     [Given(@"^acme-ledger est aussi importée d'« (\S+) »$")]
     public void AnotherFolder(string folder) => folders.Add(Ledger, folder, Repository, "main");
 
-    [Given("^plus aucun import ne nomme le contrat d'acme-ledger$")]
-    public void NoImport() => folders.Forget(Ledger);
+    [Given(@"^plus aucun import ne nomme le contrat d'(\S+)$")]
+    public void NoImport(string api) => folders.Forget(ApiIdentity.Of(api, "2.0.0"));
+
+    [Given(@"^(acme-\S+) est de nouveau importée d'« (\S+) »$")]
+    public void ImportedAgain(string api, string folder) => folders.Add(ApiIdentity.Of(api, "2.0.0"), folder, Repository, "main");
+
+    [Given("^les guides ont été gardés avant que Foundry retienne les dossiers$")]
+    public async Task KeptByThePreviousVersion()
+    {
+        foreach (var api in served.Select(entry => entry.Api.Identity.Name))
+        {
+            var kept = await store.OfAsync(api, Stop);
+            await store.WriteAsync(api, kept with { Folder = kept.Folder with { Known = [] } }, Stop);
+        }
+    }
 
     [Given("^acme-ledger quitte Microcks$")]
     public void Leaves()

@@ -15,7 +15,7 @@ public sealed class ApiGuidesStoreTest : IDisposable
             new ApiGuide(new RepositoryFile("01-a.md", new RepositoryContent(new BlobId("aa11"), 5)), new RepositoryText("# A\r\n<b>é</b>", new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero))),
             new ApiGuide(new RepositoryFile("02-b.md", new RepositoryContent(new BlobId("bb22"), null)), new RepositoryText("b", null)),
         ],
-        new GuidesLeftOut([new RepositoryFile("03-long.md", new RepositoryContent(new BlobId("cc33"), null))], 2)), [new ApiName("acme-ledger")]);
+        new GuidesLeftOut([new RepositoryFile("03-long.md", new RepositoryContent(new BlobId("cc33"), null))], 2)), new GuidesFolder([new KnownFolder(new RepositoryName(Forge.AzureDevOps, "Acme/shop/apis"), "apis/guides")], [new ApiName("acme-ledger")]));
 
     private readonly string folder = Directory.CreateTempSubdirectory("foundry-guides-store-").FullName;
     private readonly List<string> told = [];
@@ -59,7 +59,7 @@ public sealed class ApiGuidesStoreTest : IDisposable
         var documents = Documents(database: false);
         await documents.WriteAsync(Payments, """{"guides":[],"tooLong":[],"tooMany":1}""", Token);
 
-        Assert.Equal(new FolderGuides(new ApiGuides([], new GuidesLeftOut([], 1)), []), await Store(documents).OfAsync(Payments, Token));
+        Assert.Equal(new FolderGuides(new ApiGuides([], new GuidesLeftOut([], 1)), GuidesFolder.None), await Store(documents).OfAsync(Payments, Token));
         Assert.Empty(told);
     }
 

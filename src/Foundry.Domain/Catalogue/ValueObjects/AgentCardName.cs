@@ -12,5 +12,8 @@ public sealed record AgentCardName(string Contract, bool FolderShared)
     public RepositoryFile? In(IReadOnlyList<RepositoryFile> folder) =>
         folder.FirstOrDefault(file => file.Name == ByContract()) ?? folder.FirstOrDefault(file => !FolderShared && file.Name == Standard);
 
+    /// <summary>Whether this file is left aside: nothing says which API of the folder it is the card of.</summary>
+    public bool LeavesAside(RepositoryFile? file) => FolderShared && file?.Name == Standard;
+
     private string ByContract() => (Contract.LastIndexOf('.') is > 0 and var end ? Contract[..end] : Contract) + "." + Standard;
 }

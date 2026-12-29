@@ -7,7 +7,7 @@ namespace Foundry.Application.Catalogue;
 /// Handles <see cref="KeepAgentCardsCommand"/>, after <see cref="ProjectCatalogueUseCase"/> in the same pass: for each API of the catalogue with
 /// a contract, the card beside it is read when it changed, and published when it has no fault; a refused one leaves the last valid card published.
 /// An API whose folder holds no card, or whose repository is no longer bound to a team, has none any more; nor has one that is only proposed. One whose repository does not
-/// answer keeps its last card; the others are read, and the pass tells it at its end.
+/// answer keeps its last card; the others are read, and the pass tells it at its end. The folders of its contract are kept with the card.
 /// </summary>
 public sealed class KeepAgentCardsUseCase(ICatalogueStoreGateway catalogue, IAgentCardFilesGateway files, IAgentCardReaderGateway reader, IAgentCardsStoreGateway cards)
 {
@@ -19,16 +19,15 @@ public sealed class KeepAgentCardsUseCase(ICatalogueStoreGateway catalogue, IAge
         }
 
         var places = await files.PlacesAsync(cancellationToken);
+        var folders = places.SelectMany(api => api, (api, place) => (Api: api.Key, place.Folder)).ToLookup(one => one.Api, one => one.Folder);
+        var known = await LastKnownFolders.AmongAsync(last.Entries, folders, async api => (await cards.InFolderAsync(api, cancellationToken)).Folders);
         var failures = new List<Exception>();
         foreach (var entry in last.Entries)
         {
-            try
+            var api = entry.Api.Identity;
+            if (await KeepAsync(api, entry.Proposal is null ? places[api].FirstOrDefault() : null, known, cancellationToken) is { } unavailable)
             {
-                await KeepAsync(entry.Api.Identity.Name, entry.Proposal is null ? places.GetValueOrDefault(entry.Api.Identity) : null, cancellationToken);
-            }
-            catch (CatalogueRepositoryUnavailableException unavailable)
-            {
-                failures.Add(new AgentCardNotReadException(entry.Api.Identity.Name, unavailable));
+                failures.Add(new AgentCardNotReadException(api.Name, unavailable));
             }
         }
 
@@ -38,25 +37,44 @@ public sealed class KeepAgentCardsUseCase(ICatalogueStoreGateway catalogue, IAge
         }
     }
 
-    private async Task KeepAsync(ApiName api, AgentCardPlace? place, CancellationToken cancellationToken)
+    /// <summary>Keeps the card of this API, and gives what stopped its reading; none when the repository answered.</summary>
+    private async Task<CatalogueRepositoryUnavailableException?> KeepAsync(ApiIdentity api, AgentCardPlace? place, KnownFolders known, CancellationToken cancellationToken)
     {
-        var kept = await cards.OfAsync(api, cancellationToken);
-        var next = place is null ? KeptAgentCard.None : await NextAsync(place, kept, cancellationToken);
+        var kept = await cards.InFolderAsync(api.Name, cancellationToken);
+        var (card, stopped) = place is null
+            ? (KeptAgentCard.None, null)
+            : await NextAsync(place.Folder, new AgentCardName(place.Contract, known.IsShared(api.Name)), kept.Card, cancellationToken);
+        var next = new FolderAgentCard(card, known.Of(api.Name));
         if (next != kept)
         {
             // The card of an API is its one write: each API stands alone.
-            await cards.WriteAsync(api, next, cancellationToken);
+            await cards.WriteAsync(api.Name, next, cancellationToken);
+        }
+
+        return stopped;
+    }
+
+    private async Task<(KeptAgentCard Card, CatalogueRepositoryUnavailableException? Stopped)> NextAsync(RepositoryFolder folder, AgentCardName name, KeptAgentCard kept, CancellationToken cancellationToken)
+    {
+        var still = kept.Under(name);
+        try
+        {
+            return (await ListedAsync(folder, name, still, cancellationToken), null);
+        }
+        catch (CatalogueRepositoryUnavailableException unavailable)
+        {
+            return (still, unavailable);
         }
     }
 
-    private async Task<KeptAgentCard> NextAsync(AgentCardPlace place, KeptAgentCard kept, CancellationToken cancellationToken)
+    private async Task<KeptAgentCard> ListedAsync(RepositoryFolder folder, AgentCardName name, KeptAgentCard kept, CancellationToken cancellationToken)
     {
-        if (place.Name.In(await files.FilesInAsync(place.Folder, cancellationToken)) is not { } file)
+        if (name.In(await files.FilesInAsync(folder, cancellationToken)) is not { } file)
         {
             return KeptAgentCard.None;
         }
 
-        return kept.Known(file) ?? await ReadAsync(place.Folder, file, kept, cancellationToken);
+        return kept.Known(file) ?? await ReadAsync(folder, file, kept, cancellationToken);
     }
 
     /// <summary>What the file, just read, makes of the card kept; withdrawn since it was listed, the next pass sees it.</summary>

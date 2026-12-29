@@ -111,3 +111,33 @@ Feature: Les guides d'un dossier partagé par plusieurs API ne disent rien d'une
     Given payments-team rend acme-ledger privée
     When un administrateur supprime acme-ledger dans Foundry
     Then Inès, de payments-team, ne lit aucun guide d'acme-payments
+
+  @security
+  Scenario: S14_Les deux imports échouent l'un après l'autre : les guides restent cachés
+    Given payments-team rend acme-ledger privée
+    And plus aucun import ne nomme le contrat d'acme-payments
+    And une passe du catalogue
+    And acme-payments est de nouveau importée d'« apis/payments »
+    And plus aucun import ne nomme le contrat d'acme-ledger
+    And une passe du catalogue
+    Then Karim, de checkout-team, ne lit aucun guide d'acme-payments
+
+  @security
+  Scenario: S15_Une API arrive dans le dossier pendant l'échec : elle n'en montre pas les guides
+    Given payments-team rend acme-ledger privée
+    And plus aucun import ne nomme le contrat d'acme-ledger
+    And acme-refunds, de refunds-team, dont le contrat est dans « apis/payments » du dépôt acme/shop/apis
+    And une passe du catalogue
+    Then Karim, de checkout-team, ne lit aucun guide d'acme-refunds
+
+  @security
+  Scenario: S16_Foundry est mis à jour pendant l'échec : les guides restent cachés, jusqu'à ce que le contrat soit lu ailleurs
+    Given payments-team rend acme-ledger privée
+    And les guides ont été gardés avant que Foundry retienne les dossiers
+    And plus aucun import ne nomme le contrat d'acme-ledger
+    And une passe du catalogue
+    And une passe du catalogue
+    Then Karim, de checkout-team, ne lit aucun guide d'acme-payments
+    Given acme-ledger déplace son contrat dans « apis/ledger » du dépôt acme/shop/apis, sur main
+    And une passe du catalogue
+    Then Karim, de checkout-team, lit pour acme-payments « Rapprocher un paiement »
