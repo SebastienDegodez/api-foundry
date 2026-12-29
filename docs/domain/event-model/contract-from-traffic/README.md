@@ -24,7 +24,7 @@ Context: Test design. Trigger: Proposal and decision, through `ConsolidateTraffi
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ConsolidateTrafficContract` (`Foundry.Application.Design`) | `TeamSpaceId: TeamSpaceId`, `Flow: text` (the `service.name` of the flow) |
+| Trigger | Query | `ConsolidateTrafficContract` (`Foundry.Application.Design`) | `TeamSpaceId: TeamSpaceId`, `Flow: text` (the `service.name` of the flow; only its calls no rule binds are read) |
 | Reads | Query | `ListObservedExchanges` (Traffic observation) | the exchanges the team space keeps, in arrival order |
 | Reads | Query | `BindTrafficFlows`' table (`TrafficFlows`) | whether a rule binds the flow to one of the team's own contracts |
 | Reads | Query | `ListPathPatterns`' naming (`PathPatternCatalog`) | the decided pattern of each path: `path.naming v2` and the team's path decisions |

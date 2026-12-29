@@ -13,7 +13,8 @@ export function comparisonText(label: Label, api: Pick<ApiSources, 'comparison' 
 }
 
 // Zone 2: one correspondence of an API, « service.name = order-api »,
-// « label foundry-service-name = orders-svc », « mappings.yaml: checkout-svc ».
+// « label foundry-service-name = orders-svc », « label
+// foundry-service-host = orders.local (required) », « mappings.yaml: checkout-svc ».
 export function correspondenceText(label: Label, correspondence: Correspondence) {
   return label(`ui.flows.rule.${correspondence.rule}`, correspondence.name);
 }

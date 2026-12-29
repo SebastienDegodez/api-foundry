@@ -49,6 +49,7 @@ public sealed class TrafficObservations(IExchangeLog log, ITrafficSettings setti
             exchange.Flow.Service?.Value, exchange.Flow.Host?.Value, exchange.Trace?.Value, exchange.Recorded)
         {
             Caller = exchange.Caller?.Value,
+            Version = exchange.Flow.Version?.Value,
         };
     }
 }

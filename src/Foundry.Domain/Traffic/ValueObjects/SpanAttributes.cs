@@ -6,12 +6,15 @@ namespace Foundry.Domain.Traffic;
 /// The attributes of a span by name, each written as text, read after the HTTP semantic conventions of OpenTelemetry
 /// (<c>http.request.method</c>, <c>url.path</c>, <c>url.query</c>, <c>http.response.status_code</c>,
 /// <c>http.request.header.&lt;name&gt;</c>, <c>http.response.header.&lt;name&gt;</c>, <c>server.address</c>), its
-/// service (<c>service.name</c>) and the team's body attributes (E2.2, E2.4, E2.7).
+/// service (<c>service.name</c>, <c>service.version</c>) and the team's body attributes (E2.2, E2.4, E2.7).
 /// </summary>
 public sealed class SpanAttributes : IEquatable<SpanAttributes>
 {
     /// <summary>The service of the span, its resource's as the OTLP reader gives it.</summary>
     public const string Service = "service.name";
+
+    /// <summary>The version of its service, its resource's as the OTLP reader gives it (E2.4).</summary>
+    public const string Version = "service.version";
 
     /// <summary>The trace id of the span, as the OTLP reader gives it (E2.9).</summary>
     public const string Trace = "trace_id";
@@ -49,12 +52,12 @@ public sealed class SpanAttributes : IEquatable<SpanAttributes>
         Value(StatusAttribute) is { } status && IsStatusCode(status) ? new StatusCode(int.Parse(status, CultureInfo.InvariantCulture)) : null;
 
     /// <summary>
-    /// Where its exchange comes from: the flow its <c>service.name</c> and <c>server.address</c> name, its trace and the
+    /// Where its exchange comes from: the flow its <c>service.name</c>, <c>service.version</c> and <c>server.address</c> name, its trace and the
     /// service that called it (E2.4, E2.9, FR-303).
     /// </summary>
     internal ExchangeOrigin Origin(ServiceName? caller) =>
         ExchangeOrigin.Spanned(
-            Flow.Observed(Value(Service), Value(Host)), new SpanTrail(Value(Trace) is { } trace ? TraceId.Read(trace) : null, caller));
+            Flow.Observed(ServiceRelease.Observed(Value(Service), Value(Version)), Value(Host)), new SpanTrail(Value(Trace) is { } trace ? TraceId.Read(trace) : null, caller));
 
     /// <summary>Its <c>service.name</c>, none when blank or too long.</summary>
     internal ServiceName? ServiceName() => Value(Service) is { } service ? Traffic.ServiceName.Read(service) : null;

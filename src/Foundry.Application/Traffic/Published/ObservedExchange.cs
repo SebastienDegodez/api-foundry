@@ -64,4 +64,7 @@ public sealed class ObservedExchange
 
     /// <summary>The service that called it, none when no client span nor <c>Foundry-Caller</c> header names one (FR-303).</summary>
     public string? Caller { get; init; }
+
+    /// <summary>The version of the service, its <c>service.version</c>; unknown for a HAR call, which names none (E2.4).</summary>
+    public string? Version { get; init; }
 }

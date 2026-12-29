@@ -21628,6 +21628,7 @@ paths:
                   traceId: null
                   recorded: false
                   caller: null
+                  version: "1.3.0"
                 - method: "GET"
                   path: "/orders/43"
                   query: null
@@ -21642,6 +21643,7 @@ paths:
                   traceId: null
                   recorded: false
                   caller: null
+                  version: "1.3.0"
         "400":
           description: "MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none"
           content:
@@ -27289,7 +27291,7 @@ components:
           description: "How many unmatched flows are not listed"
         unnamed:
           type: "integer"
-          description: "How many calls name no service, so that no rule can bind them"
+          description: "How many calls name no service and are bound by no host"
         unreached:
           type: "array"
           description: "The sources that did not answer, whose APIs are missing here"
@@ -27609,7 +27611,7 @@ components:
     ObservedCall:
       type: "object"
       description: "A call seen in the traffic, its secrets masked."
-      required: ["method", "path", "query", "status", "requestHeaders", "requestBody", "responseHeaders", "responseBody", "service", "host", "traceId", "recorded", "caller"]
+      required: ["method", "path", "query", "status", "requestHeaders", "requestBody", "responseHeaders", "responseBody", "service", "host", "traceId", "recorded", "caller", "version"]
       properties:
         method:
           type: "string"
@@ -27655,6 +27657,9 @@ components:
         caller:
           type: ["string", "null"]
           description: "The service that called, null when the traffic does not name it"
+        version:
+          type: ["string", "null"]
+          description: "The version of the service that answered, null when the traffic does not name it or for a call imported from a file"
     HarImport:
       type: "object"
       description: "What was imported from a HAR file."
@@ -29093,11 +29098,11 @@ components:
       properties:
         rule:
           type: "string"
-          description: "What gives the name: the name of the service, a label in Microcks or a line of mappings.yaml"
-          enum: ["service-name", "microcks-label", "team-mapping"]
+          description: "What gives the name: the name of the service, a label in Microcks or a line of mappings.yaml; microcks-host and microcks-version give the host and the version the labels of the API ask for as well"
+          enum: ["service-name", "microcks-label", "microcks-host", "microcks-version", "team-mapping"]
         name:
           type: "string"
-          description: "The name"
+          description: "The name, or the host or the version"
     BoundFlow:
       type: "object"
       description: "A flow of traffic bound to an API."
@@ -29105,7 +29110,7 @@ components:
       properties:
         service:
           type: "string"
-          description: "The service that answers, as its traffic names it"
+          description: "The service that answers, as its traffic names it, or its host when the traffic names no service"
         rule:
           type: "string"
           description: "What binds it: the name of the service, a label in Microcks or a line of mappings.yaml"

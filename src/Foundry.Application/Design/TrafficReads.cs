@@ -24,15 +24,14 @@ internal sealed record TrafficReads(
         new(sources.ContractsAsync, sources.ReadAsync, sources.ImportedApisAsync, sources.MappingsAsync, sources.ExchangesAsync, sources.DecisionsAsync);
 
     /// <summary>
-    /// The API one of the team's own or common contracts a rule binds that flow to, none when it is unmatched (E2.4): its
-    /// contracts read first, then the labels of the imports, then its mappings.
+    /// The table that binds the flows of the team to one of its own or common contracts (E2.4): its contracts read first,
+    /// then the labels of the imports, then its mappings.
     /// </summary>
-    internal async ValueTask<ApiIdentity?> BindingOfAsync(TeamSpaceId teamSpaceId, FlowName flow, CancellationToken cancellationToken)
+    internal async ValueTask<CorrespondenceTable> TableAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         var read = await TeamRestContracts.OfAsync(await Contracts(teamSpaceId, cancellationToken), Read, cancellationToken);
         var labels = await TrafficFlows.LabelsOfAsync(ImportedApis, cancellationToken);
-        var mapped = (await Mappings(teamSpaceId, cancellationToken)).Flows;
-        return TrafficFlows.TableOf(teamSpaceId, read, labels, mapped).Bind(flow)?.Api;
+        return TrafficFlows.TableOf(teamSpaceId, read, labels, (await Mappings(teamSpaceId, cancellationToken)).Flows);
     }
 
     /// <summary>The divergences the team space lists: its exchanges read first, then its contracts, its table, the path decisions last.</summary>

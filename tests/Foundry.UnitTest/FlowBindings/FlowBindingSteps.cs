@@ -123,6 +123,12 @@ public sealed class FlowBindingSteps
         sources.Label(ApiIdentity.Of(name, version), "foundry-service-name=" + service.Trim());
     }
 
+    [Given(@"^le label « ([^»=]+) » posé avec « ([^»]+) » sur (.+) (\d+\.\d+)$")]
+    public void ANamedLabel(string label, string value, string name, string version)
+    {
+        sources.Label(ApiIdentity.Of(name, version), label + "=" + value);
+    }
+
     [Given(@"^le fichier \.foundry/mappings\.yaml de payments-team qui rattache « ([^»]+) » à (.+) (\d+\.\d+)$")]
     public void AMappingLine(string service, string name, string version)
     {
@@ -270,6 +276,36 @@ public sealed class FlowBindingSteps
         }
     }
 
+    [When(@"^« ([^»]+) » reçoit (\d+) lectures « GET ([^»]+) » sur l'hôte « ([^»]+) »$")]
+    public void AServiceIsReadOnAHost(string service, int reads, string path, string host)
+    {
+        traffic.Append(PaymentsTeam, FlowReads.Of(reads, path, new ReadBy(service, host, null)));
+    }
+
+    [When(@"^« ([^»]+) » en version « ([^»]+) » reçoit (\d+) lectures « GET ([^»]+) »$")]
+    public void AVersionIsRead(string service, string version, int reads, string path)
+    {
+        traffic.Append(PaymentsTeam, FlowReads.Of(reads, path, new ReadBy(service, null, version)));
+    }
+
+    [When(@"^« ([^»]+) » en version « ([^»]+) » reçoit (\d+) lectures « GET ([^»]+) » sur l'hôte « ([^»]+) »$")]
+    public void AVersionIsReadOnAHost(string service, string version, int reads, string path, string host)
+    {
+        traffic.Append(PaymentsTeam, FlowReads.Of(reads, path, new ReadBy(service, host, version)));
+    }
+
+    [When(@"^un service sans nom reçoit (\d+) lectures « GET ([^»]+) » sur l'hôte « ([^»]+) »$")]
+    public void AnUnnamedServiceIsReadOnAHost(int reads, string path, string host)
+    {
+        traffic.Append(PaymentsTeam, FlowReads.Of(reads, path, new ReadBy(null, host, null)));
+    }
+
+    [When(@"^Karim importe un fichier HAR d'une lecture « GET ([^»]+) »$")]
+    public void KarimImportsAHarFile(string path)
+    {
+        traffic.Append(PaymentsTeam, FlowReads.Imported(path));
+    }
+
     [When(@"^Inès demande la correction de la copie « ([^»]+) »$")]
     public async Task InesAsksForTheCorrectionOfTheCopy(string contract)
     {
@@ -327,6 +363,9 @@ public sealed class FlowBindingSteps
             [ApiIdentity.Of(name, version) + " " + candidates],
             (await listTrafficCandidates.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken)).Apis.Select(api => api.Api + " " + api.Examples().Stream().LongCount()));
     }
+
+    internal async Task TheApiListsItsFlows(string name, string version, params BoundFlowView[] flows) =>
+        Assert.Equal(flows, Api(await Bindings(), name, version).Flows);
 
     [Then(@"^(.+) (\d+\.\d+) annonce les correspondances « ([^»]+) » et « ([^»]+) »$")]
     public async Task TheApiAnnouncesItsCorrespondences(string name, string version, string first, string second)

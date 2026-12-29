@@ -35,8 +35,8 @@ internal sealed class FileSystemTeamSetups : ITeamSetupsGateway
 
     private const string Mappings = """
         # Flow -> contract mapping without Microcks (PRD §14): a flow reaches its contract by its
-        # service.name, else by the label foundry-service-name of its API in Microcks, else by an
-        # entry of this section, such as
+        # service.name, else by the labels of its API in Microcks (foundry-service-name,
+        # foundry-service-host, foundry-service-version), else by an entry of this section, such as
         #   - service: order-service
         #     api: Order API
         #     version: "1.3"
