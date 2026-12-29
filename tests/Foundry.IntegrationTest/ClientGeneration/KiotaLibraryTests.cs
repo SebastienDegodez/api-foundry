@@ -17,7 +17,21 @@ public sealed class KiotaLibraryTests : IDisposable
 {
     private readonly DirectoryInfo work = Directory.CreateTempSubdirectory("foundry-kiota-library-");
 
-    public void Dispose() => work.Delete(recursive: true);
+    // Kiota goes on for a while in this folder after a person interrupted it: a file it writes meanwhile stops a deletion.
+    public void Dispose() => Assert.True(SpinWait.SpinUntil(Deleted, TimeSpan.FromSeconds(30)), $"{work.FullName} is still written to");
+
+    private bool Deleted()
+    {
+        try
+        {
+            work.Delete(recursive: true);
+            return true;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+    }
 
     // AC-01: a library updated without the pinned version, or the reverse, stops here.
     [Fact]
