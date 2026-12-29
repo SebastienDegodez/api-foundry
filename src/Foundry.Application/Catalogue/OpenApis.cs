@@ -30,14 +30,14 @@ internal static class OpenApis
         IPartnerContentSources sources, InternalCatalogue whole, PartnerCompanies companies, IEnumerable<OpenApi> apis, CancellationToken cancellationToken) =>
         apis.Any(api => api.NeedsNames) ? await EveryNameAsync(sources, whole, companies, cancellationToken) : null;
 
-    /// <summary>The names no partner may read, private APIs included; none when a source of names cannot be read.</summary>
+    /// <summary>The names nobody outside may read, private APIs included; none when a source of names cannot be read.</summary>
     internal static async Task<KnownNames?> EveryNameAsync(
-        IPartnerContentSources sources, InternalCatalogue whole, PartnerCompanies companies, CancellationToken cancellationToken) =>
+        IInternalNameSources sources, InternalCatalogue whole, PartnerCompanies companies, CancellationToken cancellationToken) =>
         await sources.TeamNamesAsync(cancellationToken) is { } teams ? await EveryNameAsync(sources, whole, companies, teams, cancellationToken) : null;
 
     /// <summary>The same, once the names of the teams were read.</summary>
     internal static async Task<KnownNames?> EveryNameAsync(
-        IPartnerContentSources sources, InternalCatalogue whole, PartnerCompanies companies, IReadOnlyList<string> teams, CancellationToken cancellationToken) =>
+        IInternalNameSources sources, InternalCatalogue whole, PartnerCompanies companies, IReadOnlyList<string> teams, CancellationToken cancellationToken) =>
         await sources.ConsumersAsync([.. whole.Entries.Select(entry => entry.Api.Identity.Name)], cancellationToken) is { } consumers
             ? KnownNames.Of(whole, [.. teams, .. consumers], companies)
             : null;

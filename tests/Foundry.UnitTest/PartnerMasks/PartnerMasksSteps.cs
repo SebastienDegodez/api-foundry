@@ -14,6 +14,7 @@ using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
 using Foundry.UnitTest.PartnerChanges;
 using Foundry.UnitTest.PartnerOpenings;
+using Foundry.UnitTest.Visibility;
 using Reqnroll;
 
 // Bindings of partner-masks.feature: what the owner team masks from the partners, at the use-case level (EP-006-S03, FR-602,
@@ -386,7 +387,7 @@ public sealed class PartnerMasksSteps : IDisposable
     private async Task ProjectAsync()
     {
         await new ProjectPartnerCataloguesUseCase(kept, PartnerContentOf.Of(operations), journal, companies, views).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
-        await new ProjectPublicCatalogueUseCase(kept, operations, visibilities, journal, open).HandleAsync(new ProjectPublicCatalogueCommand(PassId.New()), Token);
+        await new ProjectPublicCatalogueUseCase(kept, PublicContentOf.Of(operations), visibilities, journal, open).HandleAsync(new ProjectPublicCatalogueCommand(PassId.New()), Token);
     }
 
     private async Task TryAsync(Func<Task> action)

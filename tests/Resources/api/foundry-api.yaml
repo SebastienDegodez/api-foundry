@@ -24775,7 +24775,7 @@ components:
                           description: "What changed, as the classifier of Foundry names it"
                         value:
                           type: "string"
-                          description: "The value removed or added, empty when there is none"
+                          description: "The value removed or added, empty when there is none or when the company may not read it"
                         sign:
                           type: "string"
                           description: "Whether it was removed or added"

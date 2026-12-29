@@ -5,6 +5,7 @@ using Foundry.Infrastructure.Catalogue;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.PartnerChanges;
 using Foundry.UnitTest.Catalogue;
+using Foundry.UnitTest.Visibility;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Foundry.UnitTest.PartnerMasks;
@@ -53,7 +54,7 @@ public sealed class OpenViewsProjectionTest : IDisposable
     {
         await SeedAsync();
         var store = new FilePublicCatalogueStore(folder);
-        var publish = new ProjectPublicCatalogueUseCase(catalogue, operations, visibilities, journal, store);
+        var publish = new ProjectPublicCatalogueUseCase(catalogue, PublicContentOf.Of(operations), visibilities, journal, store);
 
         await MaskDuringAsync(() => publish.HandleAsync(new ProjectPublicCatalogueCommand(PassId.New()), Token));
 
@@ -85,7 +86,7 @@ public sealed class OpenViewsProjectionTest : IDisposable
         var (failing, sound) = (new HeldOperations(operations) { Fails = true }, operations);
         using var provider = new ServiceCollection()
             .AddSingleton(new ProjectPartnerCataloguesUseCase(catalogue, PartnerContentOf.Of(partnersFail ? failing : sound), journal, new PartnersOf(Lumen), partners))
-            .AddSingleton(new ProjectPublicCatalogueUseCase(catalogue, partnersFail ? sound : failing, visibilities, journal, open))
+            .AddSingleton(new ProjectPublicCatalogueUseCase(catalogue, PublicContentOf.Of(partnersFail ? sound : failing), visibilities, journal, open))
             .BuildServiceProvider();
 
         var failed = await Assert.ThrowsAsync<AggregateException>(() => CatalogueModule.PartnerProjectionPassOf(provider)(PassId.New(), Token));

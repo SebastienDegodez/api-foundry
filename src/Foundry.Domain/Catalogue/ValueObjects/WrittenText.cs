@@ -46,6 +46,12 @@ internal sealed class WrittenWords
     /// <summary>Each place where the text writes this name whole: <c>city</c> is in <c>billing.city</c>, not in <c>capacity</c>.</summary>
     internal IEnumerable<int> PlacesOf(string name) => NameLetters.PlacesIn(letters, name).Where(place => IsWhole(place, name));
 
+    /// <summary>Every name the text may write whole, by its letters, of this many letters at most.</summary>
+    internal IEnumerable<string> NamesUpTo(int longest) => Enumerable.Range(0, letters.Length).Where(place => starts[place]).SelectMany(place => NamesFrom(place, longest));
+
+    private IEnumerable<string> NamesFrom(int place, int longest) =>
+        Enumerable.Range(1, Math.Min(longest, letters.Length - place)).Where(length => EndsAt(place + length)).Select(length => letters.Substring(place, length));
+
     /// <summary>Whether the text writes this name whole at this place.</summary>
     internal bool WritesAt(int place, string name) =>
         place >= 0 && string.CompareOrdinal(letters, place, name, 0, name.Length) == 0 && IsWhole(place, name);

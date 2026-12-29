@@ -36,9 +36,8 @@ public sealed record PartnerApiContent(ApiName Api, CatalogueOperationDescriptio
     /// <summary>The breaking changes of the open part whose guide is published, version by version, the most recent first (FR-609); none in a document written before they were.</summary>
     public IReadOnlyList<PartnerVersionChanges> Changes { get; init; } = [];
 
-    /// <summary>The names a partner reads of it: its own, its operations, by their <c>operationId</c>, their path and each part of it, and their fields.</summary>
-    internal IEnumerable<string> Names() => Contract.Operations.SelectMany(operation => (string[])
-        [operation.Key, .. operation.Key.Split([' ', '/'], StringSplitOptions.RemoveEmptyEntries), operation.Name, .. operation.Fields.Select(field => field.Name)]).Append(Api.Value);
+    /// <summary>The names a partner reads of it: its own, and those its contract bears (<see cref="ContractTexts.NamesIn"/>).</summary>
+    internal IEnumerable<string> Names() => ContractTexts.NamesIn(Contract).Append(Api.Value);
 
     /// <summary>The operation of the contract a page names so (its <c>operationId</c>, else its verb and path); none otherwise.</summary>
     public CatalogueOperation? Operation(string name) => Contract.Operations.FirstOrDefault(operation => operation.Name == name);
