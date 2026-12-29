@@ -15,4 +15,7 @@ public sealed record RepositoryFolder(RepositoryName Repository, string Path, st
         ArgumentNullException.ThrowIfNull(file);
         return Path.Length == 0 ? file.Name : Path + "/" + file.Name;
     }
+
+    /// <summary>Whether this folder is the other one, on any branch.</summary>
+    internal bool IsThatOf(RepositoryFolder? other) => other is not null && Repository.IsThatOf(other.Repository) && Path == other.Path;
 }

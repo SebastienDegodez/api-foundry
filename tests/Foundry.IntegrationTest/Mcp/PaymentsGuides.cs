@@ -20,7 +20,7 @@ internal static class PaymentsGuides
         await store.WriteAsync(new ApiName("acme-ledger"), Guides(Guide("01-premier-remboursement.md", FirstRefund)), CancellationToken.None);
     }
 
-    private static ApiGuides Guides(params ApiGuide[] guides) => new([.. guides], GuidesLeftOut.None);
+    private static FolderGuides Guides(params ApiGuide[] guides) => new(new ApiGuides([.. guides], GuidesLeftOut.None), []);
 
     private static ApiGuide Guide(string file, string text) =>
         new(new RepositoryFile(file, new RepositoryContent(new BlobId("aa11"), text.Length)), new RepositoryText(text, new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero)));

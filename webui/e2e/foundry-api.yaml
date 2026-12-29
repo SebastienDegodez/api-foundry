@@ -1453,6 +1453,8 @@ paths:
                       "ui.guides.origin": "Written by {0}. Not verified by Microcks or by traffic.",
                       "ui.guides.reading": "Reading the guide…",
                       "ui.guides.retry": "Try again",
+                      "ui.guides.sharedWithPrivate": "Guides kept from other teams",
+                      "ui.guides.sharedWithPrivate.why": "Another API of this folder is private: only people who see it read these guides. To show them to everyone, put the contract of each API in its own folder, with its guides.",
                       "ui.guides.unread": "This guide could not be read.",
                       "ui.join.address": "Your requests carry your address {0}.",
                       "ui.join.again": "Ask again",
@@ -9500,9 +9502,9 @@ paths:
                 $ref: '#/components/schemas/ApiGuides'
               examples:
                 payments:
-                  value: {"owner": {"kind": "team", "teams": ["payments-team"]}, "guides": [{"name": "01-first-refund.md", "title": "First refund", "changedAt": "2026-12-20T09:00:00Z"}, {"name": "02-partial-refund.md", "title": "Partial refund", "changedAt": "2026-12-22T09:00:00Z"}], "leftOut": {"tooLong": ["03-every-case.md"], "tooMany": 0, "most": 50, "longestKilobytes": 200}}
+                  value: {"owner": {"kind": "team", "teams": ["payments-team"]}, "guides": [{"name": "01-first-refund.md", "title": "First refund", "changedAt": "2026-12-20T09:00:00Z"}, {"name": "02-partial-refund.md", "title": "Partial refund", "changedAt": "2026-12-22T09:00:00Z"}], "leftOut": {"tooLong": ["03-every-case.md"], "tooMany": 0, "most": 50, "longestKilobytes": 200}, "sharedWithPrivate": true}
                 orders:
-                  value: {"owner": {"kind": "team", "teams": ["checkout-team"]}, "guides": [], "leftOut": null}
+                  value: {"owner": {"kind": "team", "teams": ["checkout-team"]}, "guides": [], "leftOut": null, "sharedWithPrivate": false}
   /api/portal/apis/{name}/guides/{guide}/text:
     get:
       operationId: apiGuide
@@ -12392,7 +12394,7 @@ components:
         refused: {type: [object, 'null']}
     ApiGuides:
       type: object
-      required: [owner, guides, leftOut]
+      required: [owner, guides, leftOut, sharedWithPrivate]
       properties:
         owner: {type: object}
         guides:
@@ -12412,6 +12414,7 @@ components:
             tooMany: {type: integer}
             most: {type: integer}
             longestKilobytes: {type: integer}
+        sharedWithPrivate: {type: boolean}
     ApiGuide:
       type: object
       required: [owner, name, title, changedAt, text]

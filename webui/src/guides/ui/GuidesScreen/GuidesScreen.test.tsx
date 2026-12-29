@@ -12,7 +12,7 @@ const labels = messageFile(resolve(process.cwd(), '../src/Foundry.Infrastructure
 const owner = { kind: 'team' as const, teams: ['payments-team'] };
 const first = { name: '01-premier.md', title: 'Premier remboursement', changedAt: '2026-12-20T12:00:00Z' };
 const second = { name: '02-partiel.md', title: 'Remboursement partiel', changedAt: null };
-const both: ApiGuides = { owner, guides: [first, second], leftOut: null };
+const both: ApiGuides = { owner, guides: [first, second], leftOut: null, sharedWithPrivate: false };
 const textOf = (guide: string): ApiGuide => ({ owner, ...(guide === first.name ? first : second), text: `Texte de ${guide}` });
 
 const shown = (guides: ApiGuides, apiGuide = vi.fn(async (_api: string, guide: string) => textOf(guide)), onRefusal = vi.fn()) => {
@@ -59,12 +59,21 @@ describe('GuidesScreen', () => {
   });
 
   it('tells the owner team which guides are not shown, even when none is', () => {
-    const { apiGuide } = shown({ owner, guides: [], leftOut: { tooLong: ['long.md'], tooMany: 2, most: 50, longestKilobytes: 200 } });
+    const { apiGuide } = shown({ owner, guides: [], leftOut: { tooLong: ['long.md'], tooMany: 2, most: 50, longestKilobytes: 200 }, sharedWithPrivate: false });
     const told = within(screen.getByRole('region', { name: 'Guides non affichés' }));
     expect(told.getByText('2 de plus que la limite de 50 guides : les derniers par nom de fichier ne sont pas affichés.')).toBeTruthy();
     expect(told.getByText('Plus longs que 200 Ko : long.md.')).toBeTruthy();
     expect(screen.queryByRole('article')).toBeNull();
     expect(apiGuide).not.toHaveBeenCalled();
+  });
+
+  it('tells the owner team that a private API keeps the guides from the other teams, and nobody else', () => {
+    shown({ ...both, sharedWithPrivate: true });
+    expect(within(screen.getByRole('region', { name: 'Guides cachés aux autres équipes' })).getByText(/^Une autre API de ce dossier est privée/)).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Guides non affichés' })).toBeNull();
+    cleanup();
+    shown(both);
+    expect(screen.queryByRole('region')).toBeNull();
   });
 
   it('says that a guide could not be read, and reads it again when asked', async () => {

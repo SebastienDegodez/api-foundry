@@ -731,10 +731,11 @@ export type Scoring = { version: string; state: 'to-do' | 'done' | 'verified' | 
 export type AudienceStatus = Pick<AudienceScore, 'percent' | 'status'> & { keptUntil?: string | null };
 export type ApiScore = { api: string; agents: AudienceStatus; humans: AudienceStatus; contribution?: Pick<FamilyPoints, 'earned' | 'possible'> | null };
 // GET /api/portal/apis/{name}/guides: the guides the owner team wrote for its API in its repository, in its order, never verified; what
-// was left out of them, and both limits, for that team only (null for anyone else, and when nothing was).
+// was left out of them, and both limits, for that team only (null for anyone else, and when nothing was);
+// for it only too, whether a private API of the same folder keeps them from the other teams.
 export type GuideOutline = { name: string; title: string; changedAt: string | null };
 export type GuidesLeftOut = { tooLong: string[]; tooMany: number; most: number; longestKilobytes: number };
-export type ApiGuides = { owner: CatalogueOwner; guides: GuideOutline[]; leftOut: GuidesLeftOut | null };
+export type ApiGuides = { owner: CatalogueOwner; guides: GuideOutline[]; leftOut: GuidesLeftOut | null; sharedWithPrivate: boolean };
 // GET /api/portal/apis/{name}/guides/{guide}/text: one of them, by its file, its Markdown as written.
 export type ApiGuide = GuideOutline & { owner: CatalogueOwner; text: string };
 // GET /api/portal/apis/{name}/agent-card: the card of the agent that serves the API, declared by its owner team and checked in its form only,

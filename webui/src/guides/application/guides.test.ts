@@ -6,7 +6,7 @@ import { changedText, isLaidOut, leftOutLines, openedAddress, originText, readGu
 
 const label: Label = (key, ...parameters) => [key, ...parameters].join(' ');
 const guides = (changes: Partial<ApiGuides> = {}): ApiGuides => ({
-  owner: { kind: 'team', teams: ['payments-team'] }, guides: [{ name: '01.md', title: 'Premier', changedAt: null }], leftOut: null, ...changes
+  owner: { kind: 'team', teams: ['payments-team'] }, guides: [{ name: '01.md', title: 'Premier', changedAt: null }], leftOut: null, sharedWithPrivate: false, ...changes
 });
 const leftOut = { tooLong: ['a.md', 'b.md'], tooMany: 2, most: 50, longestKilobytes: 200 };
 

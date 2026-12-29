@@ -26,6 +26,8 @@ export type GuidesViewModel = {
   guide: { name: string; title: string; origin: string; changed: string | null; text: string | null; failed: boolean } | null;
   // What the owner team alone is told of the guides that are not shown.
   leftOut: string[];
+  // Whether that team is told that the other teams do not read them.
+  sharedWithPrivate: boolean;
   open: (guide: string) => void;
 };
 
@@ -65,6 +67,7 @@ export function useGuidesViewModel({ api, name, guides, labels, onRefusal }: Gui
       name: opened.name, title: opened.title, origin: originText(label, guides), changed: changedText(label, opened), text: texts[opened.name] ?? null, failed: opened.name === failed
     },
     leftOut: leftOutLines(label, guides),
+    sharedWithPrivate: guides.sharedWithPrivate,
     open: guide => {
       setChosen(guide);
       setFailed(null);
