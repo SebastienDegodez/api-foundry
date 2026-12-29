@@ -111,3 +111,13 @@ Feature: Les guides d'un dossier partagé par plusieurs API ne disent rien d'une
     Given payments-team rend acme-ledger privée
     When un administrateur supprime acme-ledger dans Foundry
     Then Inès, de payments-team, ne lit aucun guide d'acme-payments
+
+  @security
+  Scenario: S14_Les deux imports échouent l'un après l'autre : les guides restent cachés
+    Given payments-team rend acme-ledger privée
+    And plus aucun import ne nomme le contrat d'acme-payments
+    And une passe du catalogue
+    And acme-payments est de nouveau importée d'« apis/payments »
+    And plus aucun import ne nomme le contrat d'acme-ledger
+    And une passe du catalogue
+    Then Karim, de checkout-team, ne lit aucun guide d'acme-payments

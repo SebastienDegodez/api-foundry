@@ -12,7 +12,7 @@ internal static class PaymentsAgents
 
     public static async Task KeepAsync(IAgentCardsStoreGateway store)
     {
-        var card = new KeptAgentCard(new PublishedAgentCard(new RepositoryFile("agent-card.json", new RepositoryContent(new BlobId("aa11"), null)), new RepositoryText(Card, null)), null);
+        var card = FolderAgentCard.Alone(new KeptAgentCard(new PublishedAgentCard(new RepositoryFile("agent-card.json", new RepositoryContent(new BlobId("aa11"), null)), new RepositoryText(Card, null)), null));
         await store.WriteAsync(new ApiName(PaymentsGuides.Api), card, CancellationToken.None);
         await store.WriteAsync(new ApiName("acme-ledger"), card, CancellationToken.None);
     }

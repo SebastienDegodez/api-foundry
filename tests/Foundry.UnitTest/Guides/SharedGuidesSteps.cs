@@ -51,8 +51,11 @@ public sealed class SharedGuidesSteps : IDisposable
     [Given(@"^acme-ledger est aussi importée d'« (\S+) »$")]
     public void AnotherFolder(string folder) => folders.Add(Ledger, folder, Repository, "main");
 
-    [Given("^plus aucun import ne nomme le contrat d'acme-ledger$")]
-    public void NoImport() => folders.Forget(Ledger);
+    [Given(@"^plus aucun import ne nomme le contrat d'(\S+)$")]
+    public void NoImport(string api) => folders.Forget(ApiIdentity.Of(api, "2.0.0"));
+
+    [Given(@"^(acme-\S+) est de nouveau importée d'« (\S+) »$")]
+    public void ImportedAgain(string api, string folder) => folders.Add(ApiIdentity.Of(api, "2.0.0"), folder, Repository, "main");
 
     [Given("^acme-ledger quitte Microcks$")]
     public void Leaves()

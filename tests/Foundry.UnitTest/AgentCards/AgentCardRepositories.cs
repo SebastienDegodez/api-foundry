@@ -21,13 +21,15 @@ internal sealed class AgentCardRepositories : IAgentCardFilesGateway
 
     public GuideRepository Of(string api) => bound.Single(one => one.Key.Name.Value == api).Value;
 
-    public Task<IReadOnlyDictionary<ApiIdentity, AgentCardPlace>> PlacesAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyDictionary<ApiIdentity, AgentCardPlace>>(bound.Keys.ToDictionary(
-            api => api, api => new AgentCardPlace(new RepositoryFolder(new RepositoryName(Forge.GitHub, Owner + api.Name.Value), "apis/claims", "main"), new AgentCardName("openapi.yaml", Shared))));
+    public Task<ILookup<ApiIdentity, AgentCardPlace>> PlacesAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(bound.Keys.SelectMany(api => Shared ? [api, ApiIdentity.Of("beside-" + api.Name.Value, "1.0.0")] : new[] { api }, (api, one) => (Api: one, Place: PlaceOf(api)))
+            .ToLookup(one => one.Api, one => one.Place));
 
     public Task<IReadOnlyList<RepositoryFile>> FilesInAsync(RepositoryFolder folder, CancellationToken cancellationToken) => Task.FromResult(In(folder).Files());
 
     public Task<RepositoryText?> TextOfAsync(RepositoryFolder folder, RepositoryFile file, CancellationToken cancellationToken) => Task.FromResult(In(folder).Read(file.Name));
+
+    private static AgentCardPlace PlaceOf(ApiIdentity api) => new(new RepositoryFolder(new RepositoryName(Forge.GitHub, Owner + api.Name.Value), "apis/claims", "main"), "openapi.yaml");
 
     private GuideRepository In(RepositoryFolder folder) => Of(folder.Repository.Value[Owner.Length..]);
 }

@@ -91,7 +91,7 @@ public sealed class AgentCardSearchSteps : IDisposable
 
     [Given(@"^le fichier de (\S+) n'est plus une carte valide$")]
     public async Task Breaks(string api) => await store.WriteAsync(new ApiName(api),
-        (await store.OfAsync(new ApiName(api), Stop)).Following(FileOf("bb22"), new RepositoryText("{}", Pass), reader.Read("{}")), Stop);
+        FolderAgentCard.Alone((await store.OfAsync(new ApiName(api), Stop)).Following(FileOf("bb22"), new RepositoryText("{}", Pass), reader.Read("{}"))), Stop);
 
     [Given(@"^dommages-team a rendu (\S+) privée$")]
     public void MadePrivate(string api) => seen = new HidingCatalogue(catalogue, PrivateApis.Of([KeyValuePair.Create(new ApiName(api), VisibilityDecisions.Of([new VisibilityDecision(
@@ -116,7 +116,7 @@ public sealed class AgentCardSearchSteps : IDisposable
     }
 
     [When(@"^la carte de (\S+) est retirée$")]
-    public Task Withdrawn(string api) => store.WriteAsync(new ApiName(api), KeptAgentCard.None, Stop);
+    public Task Withdrawn(string api) => store.WriteAsync(new ApiName(api), FolderAgentCard.None, Stop);
 
     [When(@"^\S+, de (\S+), demande la carte de (\S+)$")]
     public async Task Asks(string team, string api)
@@ -182,7 +182,7 @@ public sealed class AgentCardSearchSteps : IDisposable
     private Task ProjectAsync() => catalogue.WriteAsync(InternalCatalogue.Of(served, Pass), Stop);
 
     private Task PublishAsync(string api, string text) =>
-        store.WriteAsync(new ApiName(api), KeptAgentCard.None.Following(FileOf("aa" + skills.Count), new RepositoryText(text, Pass), reader.Read(text)), Stop);
+        store.WriteAsync(new ApiName(api), FolderAgentCard.Alone(KeptAgentCard.None.Following(FileOf("aa" + skills.Count), new RepositoryText(text, Pass), reader.Read(text))), Stop);
 
     private Task<CatalogueSearchViewModel> FoundAsync(string team, string text)
     {

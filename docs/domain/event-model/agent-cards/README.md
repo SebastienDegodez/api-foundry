@@ -26,7 +26,7 @@ Trigger: a pass of the catalogue, after the catalogue is projected and the guide
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `KeepAgentCards` | `PassId: PassId` |
-| State change | Kept document | `KeptAgentCard`, one per API | `Published: PublishedAgentCard (Text: RepositoryText (Written, ChangedAt), Card: AgentCard)`, `Refused: RefusedAgentCard (File: RepositoryFile, Faults: list of CardFault (Place, Expected))` |
+| State change | Kept document | `KeptAgentCard`, one per API | `Published: PublishedAgentCard (Text: RepositoryText (Written, ChangedAt), Card: AgentCard)`, `Refused: RefusedAgentCard (File: RepositoryFile, Faults: list of CardFault (Place, Expected))`, `SharedWith: list of ApiName`, the other APIs of the folder |
 
 ```mermaid
 flowchart LR
@@ -42,6 +42,7 @@ Rules:
 - The card is beside the contract Microcks imports, on the same branch, tag or commit, in a repository bound to a team. An API whose contract comes from anywhere else has no card, and one only proposed neither.
 - The file is `agent-card.json`. When a folder holds several contracts, `<contract>.agent-card.json` is the card of one of them: `orders.agent-card.json` for `orders.yaml`. The named one goes first.
 - In a folder where Microcks imports the contracts of several APIs, `agent-card.json` alone is the card of none of them: nothing says which one the agent serves. The versions of one API are one API, and the branch each contract is read on does not count. Foundry says nothing of the file it leaves aside.
+- An API imported from several files counts in the folder of each, and its own card is beside the first. The pass keeps the names of the other APIs of the folder with the card, even when the repository does not answer: an API whose import fails keeps counting in its last folder, until it is imported again or leaves Microcks. An API whose import never succeeded is not known there; one that Microcks still imports from another folder, in another version for instance, counts only in that one.
 - The files are listed at each pass; a file is read only when its identity in git changed.
 - The form is the one of A2A 1.0 (`AgentCardForm`): the fields the protocol requires, with the type it gives them; identifiers of skills that differ; each security requirement naming a scheme the card defines. A field Foundry does not know is kept and never refused.
 - A file over 200 KB, or that is not JSON, is refused. At most 20 places to correct are told at once.
@@ -96,7 +97,7 @@ Refusals: those of the page, and `AgentCardNotFound` (404) for an API without a 
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
-| Keep the card of each API | #1012 AC-01 to AC-04 |
+| Keep the card of each API | #1012 AC-01 to AC-04; shared folders: `shared-agent-cards.feature` |
 | Read the card of an API | #1012 AC-01 to AC-05 |
 | Find an API by what its agent can do | #1082 AC-01, AC-04, AC-05 |
 | Count the card in the points | #1083 AC-01 to AC-04 |

@@ -21,14 +21,16 @@ internal sealed class AgentCardsStore(IApiDocuments documents, Action<string>? s
     private readonly TimeProvider clock = clock ?? TimeProvider.System;
     private volatile PublishedCards? kept;
 
-    public Task WriteAsync(ApiName api, KeptAgentCard card, CancellationToken cancellationToken)
+    public Task WriteAsync(ApiName api, FolderAgentCard card, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(card);
         return documents.WriteAsync(api, KeptAgentCardDocument.TextOf(card), cancellationToken);
     }
 
-    public async Task<KeptAgentCard> OfAsync(ApiName api, CancellationToken cancellationToken) =>
-        await documents.OfAsync(api, cancellationToken) is { } document ? KeptAgentCardDocument.Read(document, skipped) ?? KeptAgentCard.None : KeptAgentCard.None;
+    public async Task<KeptAgentCard> OfAsync(ApiName api, CancellationToken cancellationToken) => (await InFolderAsync(api, cancellationToken)).Card;
+
+    public async Task<FolderAgentCard> InFolderAsync(ApiName api, CancellationToken cancellationToken) =>
+        await documents.OfAsync(api, cancellationToken) is { } document ? KeptAgentCardDocument.Read(document, skipped) ?? FolderAgentCard.None : FolderAgentCard.None;
 
     public async Task<IReadOnlyDictionary<ApiName, PublishedAgentCard>> PublishedAmongAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken)
     {
@@ -45,7 +47,7 @@ internal sealed class AgentCardsStore(IApiDocuments documents, Action<string>? s
 
     private async Task<Dictionary<ApiName, PublishedAgentCard>> ReadAmongAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken) =>
         (await documents.AmongAsync(apis, reason => skipped("Ignored the agent card of an API: " + reason), cancellationToken))
-            .Select(document => (Api: document.Key, KeptAgentCardDocument.Read(document.Value, skipped)?.Published))
+            .Select(document => (Api: document.Key, KeptAgentCardDocument.Read(document.Value, skipped)?.Card.Published))
             .Where(card => card.Published is not null)
             .ToDictionary(card => card.Api, card => card.Published!);
 
