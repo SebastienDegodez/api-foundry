@@ -310,7 +310,7 @@ fi
 refuses "an administrator who is no address" "adminEmails" "${partners[@]}" --set 'adminEmails={nadia}'
 refuses "administrators separated by a semicolon" "adminEmails" "${partners[@]}" --set 'adminEmails={nadia@acme.example;paul}'
 
-# A bearer token never administers, but those of the clients of a page (PRD-access, principle 5)
+# A bearer token does not administer, but those of the clients named (PRD-access, principle 5)
 output="$(render "${partners[@]}")" || fail "no personClients: $output"
 if grep -q 'FOUNDRY_OIDC_PERSON_CLIENTS' <<<"$output"; then
   fail "a client keeps the administration of the person though none was named"

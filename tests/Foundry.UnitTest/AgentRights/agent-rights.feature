@@ -76,7 +76,7 @@ Fonctionnalité: Un agent n'hérite pas des droits d'administration de la person
     Quand un programme présente son jeton, du client « foundry-mcp »
     Alors ce jeton lit et change l'espace payments-team, et l'API cart-api
 
-  Plan du scénario: Seul le client déclaré d'une page garde l'administration de la personne
+  Plan du scénario: Seul un client déclaré garde l'administration de la personne
     Étant donné Nadia, administratrice de l'instance par son groupe
     Et les clients « microcks-app-js, portail » déclarés comme ceux d'une page
     Quand un programme présente son jeton, du client « <client> » nommé par « <revendication> »

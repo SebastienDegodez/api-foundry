@@ -100,9 +100,9 @@ public static class UserAuthorizationModule
     }
 
     /// <summary>
-    /// Marks the identity the entry point has just read from a token as presented by a program, which never administers (PRD-access, principle 5):
+    /// Marks the identity the entry point has just read from a token as presented by a program, which does not administer (PRD-access, principle 5):
     /// a token says who the person is, not whether they are the one who acts. A token of one of <paramref name="personClients"/>, the clients of the
-    /// pages where the person acts themselves (Microcks embedding the element), is left as it is. The mark is Foundry's alone: one the token
+    /// pages where the person acts themselves (Microcks embedding the element) or of a script allowed to administer, is left as it is. The mark is Foundry's alone: one the token
     /// carried is dropped.
     /// </summary>
     public static void MarkProgram(ClaimsPrincipal user, IReadOnlyCollection<string> personClients)

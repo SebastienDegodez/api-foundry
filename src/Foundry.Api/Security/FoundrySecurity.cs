@@ -26,8 +26,8 @@ namespace Foundry.Api.Security;
 /// (<see cref="BrowserSession"/>), or <c>FOUNDRY_BFF_PROVIDER=github</c> the sign-in with GitHub
 /// (<see cref="GitHubSignIn"/>); bearer tokens stay accepted beside it, except from a browser,
 /// which uses its session, unless it calls from an origin of <c>FOUNDRY_HOST_ORIGINS</c> (Microcks embedding the element).
-/// A bearer token never administers, whoever it names: a program may hold it, an agent among them. The clients of
-/// <c>FOUNDRY_OIDC_PERSON_CLIENTS</c> are those of a page where the person acts themselves, Microcks' (PRD-access, principle 5).
+/// A bearer token does not administer by default, whoever it names: a program may hold it, an agent among them. The clients of
+/// <c>FOUNDRY_OIDC_PERSON_CLIENTS</c> are those of a page where the person acts themselves, Microcks', or of a script allowed to (PRD-access, principle 5).
 /// A personal token (A6.1) is accepted beside them, by its own scheme (<see cref="PersonalTokenHandler"/>), on the routes of
 /// <see cref="PersonalTokenRoutes"/> alone.
 /// The probes stay open. Cross origin calls are allowed from <c>FOUNDRY_HOST_ORIGINS</c> only (the page that embeds the

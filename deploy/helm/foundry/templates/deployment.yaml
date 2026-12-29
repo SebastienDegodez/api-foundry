@@ -91,7 +91,7 @@ spec:
             - name: FOUNDRY_OIDC_AUDIENCE
               value: {{ .Values.oidc.audience | quote }}
             {{- with .Values.oidc.personClients }}
-            # The clients of the pages where the person acts themselves (Microcks): any other token never administers.
+            # The clients of the pages where the person acts themselves (Microcks), or of a script that must administer: no other token does.
             - name: FOUNDRY_OIDC_PERSON_CLIENTS
               value: {{ join "," . | quote }}
             {{- end }}
