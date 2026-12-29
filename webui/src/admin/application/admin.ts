@@ -1,4 +1,4 @@
-import type { AiProvider, AiProviders, BuiltFile, Catalogue, DeclaredSandbox, PartnerCompany, PartnerCompanyDecision, PartnerCompanyImported, SdkRepository } from '../../shared/kernel/foundry';
+import type { AiProvider, AiProviders, BuiltFile, Catalogue, ClientGenerator, DeclaredSandbox, PartnerCompany, PartnerCompanyDecision, PartnerCompanyImported, SdkRepository } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import { dayAndTime } from '../../shared/kernel/written';
 // The Administration screen of the AI providers (PRD §19, Administration :
@@ -47,14 +47,26 @@ export function callTime(at: string, language: string): string {
   return Number.isNaN(time.getTime()) ? at : time.toLocaleString(language, { dateStyle: 'short', timeStyle: 'short' });
 }
 
-// The SDK repositories (EP-007): the language an administrator gives a repository for, .NET only, as Kiota names it.
-export const SDK_LANGUAGE = 'csharp';
-
-// The forges Foundry initialises a repository on, each with the way it names one.
-export const SDK_FORGES: Record<string, string> = {
-  github: 'payments-team/acme-payments-sdk-dotnet',
-  'azure-devops': 'contoso/Payments/acme-payments-sdk-dotnet'
+// The languages an administrator gives an SDK repository for (EP-007), as Kiota names them, each with the forges Foundry initialises
+// one on in that language and the way each forge names a repository.
+export const SDK_LANGUAGES: Record<string, Record<string, string>> = {
+  csharp: { github: 'payments-team/acme-payments-sdk-dotnet', 'azure-devops': 'contoso/Payments/acme-payments-sdk-dotnet' },
+  java: { github: 'payments-team/acme-payments-sdk-java' },
+  python: { github: 'payments-team/acme-payments-sdk-python' }
 };
+
+// Those the instance offers, and those this API already has a repository in, given again once its pipeline was revoked; every one while
+// the instance has not said, as Foundry refuses the others itself.
+export function sdkLanguages(generator: ClientGenerator | null, given: SdkRepository[], api: string): string[] {
+  const languages = Object.keys(SDK_LANGUAGES);
+  const kept = new Set([...generator?.languages ?? [], ...given.filter(repository => repository.api === api)].map(row => row.language));
+  return generator ? languages.filter(language => kept.has(language)) : languages;
+}
+
+// The one chosen while it is among those offered, else the first of them.
+export function chosenAmong(offered: string[], chosen: string): string {
+  return offered.includes(chosen) ? chosen : offered[0] ?? '';
+}
 
 export type SdkRow = { key: string; api: string; language: string; repository: string; state: string };
 

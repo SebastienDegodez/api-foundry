@@ -1,6 +1,7 @@
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.TeamSpace;
 
@@ -16,7 +17,7 @@ public sealed class RetrieveTeamSettingsTest
         var folder = new InMemoryTeamFolder();
         folder.Configure(Payments, "4211", ExamplesMode.RequiredOnly);
         folder.ConfigureWithoutSeed(Claims);
-        var settings = new RetrieveTeamSettingsUseCase(folder);
+        var settings = new RetrieveTeamSettingsUseCase(folder, Contributor.OfTheTeam);
 
         Assert.Equal(new TeamSettingsViewModel("payments-team", "4211", "fr", "required-only"), await settings.RetrieveAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Equal(new TeamSettingsViewModel("claims-team", null, "fr", "complete"), await settings.RetrieveAsync(Claims, TestContext.Current.CancellationToken));

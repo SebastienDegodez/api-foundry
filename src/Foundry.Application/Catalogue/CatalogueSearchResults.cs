@@ -9,11 +9,12 @@ internal static class CatalogueSearchResults
     internal static SearchableOperation Searchable(this CatalogueOperation operation) =>
         new(new OperationLabel(operation.Name, operation.Group), [.. operation.Fields.Select(field => field.Name)]);
 
-    /// <summary>What was found there: an API, an operation or a field.</summary>
+    /// <summary>What was found there: an API, an operation, a field or a skill of an agent.</summary>
     internal static CatalogueSearchResultKind Kind(this HitSpot spot) => spot switch
     {
-        { Field: not null } => CatalogueSearchResultKind.Field,
-        { Operation: not null } => CatalogueSearchResultKind.Operation,
+        SkillHit => CatalogueSearchResultKind.Skill,
+        FieldHit => CatalogueSearchResultKind.Field,
+        OperationHit => CatalogueSearchResultKind.Operation,
         _ => CatalogueSearchResultKind.Api,
     };
 }

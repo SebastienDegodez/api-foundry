@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Traffic;
@@ -153,7 +154,7 @@ public sealed class MeasureContractCoverageTest
             divergences,
             new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices()))),
             new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
-            new CoverageServers()));
+            new CoverageServers()), Contributor.OfTheTeam);
     }
 
     private void Import(ApiIdentity api, string operation)

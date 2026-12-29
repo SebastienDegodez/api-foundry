@@ -13,6 +13,9 @@ import { ClosedApiClaimsScreen } from '../../claims/ui/ClosedApiClaimsScreen/Clo
 import type { ApiClaimViewModelInput } from '../../claims/ui/useApiClaimViewModel/useApiClaimViewModel';
 import type { ClaimsToValidateViewModelInput } from '../../claims/ui/useClaimsToValidateViewModel/useClaimsToValidateViewModel';
 import type { ClosedApiClaimsViewModelInput } from '../../claims/ui/useClosedApiClaimsViewModel/useClosedApiClaimsViewModel';
+import type { AgentCardGateway } from '../../agentCard/application/AgentCardGateway';
+import { AgentCardScreen } from '../../agentCard/ui/AgentCardScreen/AgentCardScreen';
+import { useApiAgentCard } from '../../agentCard/ui/useApiAgentCard/useApiAgentCard';
 import type { GuidesGateway } from '../../guides/application/GuidesGateway';
 import { GuidesScreen } from '../../guides/ui/GuidesScreen/GuidesScreen';
 import { useApiGuides } from '../../guides/ui/useApiGuides/useApiGuides';
@@ -42,13 +45,13 @@ export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onOpen' |
     & ProposedContractViewModelInput['api'] & ApiCalendarViewModelInput['api'] & SdkViewModelInput['api'] & PartnerOpeningsViewModelInput['api']
     & ApiVisibilityViewModelInput['api'] & ApiRecetteViewModelInput['api'] & ApiClaimViewModelInput['api'] & ClaimsToValidateViewModelInput['api']
     & ClosedApiClaimsViewModelInput['api'] & PipelinesGateway & ContractScoreViewModelInput['api']
-    & ContributionViewModelInput['api'] & GuidesGateway;
+    & ContributionViewModelInput['api'] & GuidesGateway & AgentCardGateway;
   // The team space the person works in, as it is written; none for who has a role in no space: only a space claims an API (A4.4),
   // and only who changes one validates the claim of another (A4.6).
   teamSpace?: string | undefined;
   // The page of an API, or of one of its operations, the search of the top bar found (EP-001-S05): the catalogue opens on it;
   // or the « Changements » page of an API a notice to the consumers points to (FR-303).
-  opening?: { page?: 'operations' | 'changes'; name: string; operation: string | null } | null;
+  opening?: { page?: 'operations' | 'changes' | 'agent'; name: string; operation: string | null } | null;
   // The page of the portal the screen opens on, and comes back to from the page of an API (EP-001-S17): the catalogue,
   // « Changements », the recent changes alone, or « Qualité », the APIs side by side.
   home?: 'catalogue' | 'changes' | 'quality';
@@ -62,9 +65,9 @@ export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onOpen' |
 
 // The page of one API opened from the catalogue, by tabs (EP-001-S24): on its « Changements » (FR-301) with the
 // « Calendrier » of its new version (EP-003-S10) and the migration guides of its breaking changes (FR-304), or on its
-// operations (FR-103), on one of them when the search found it, with who it is open to outside under « Partenaires »
+// operations (FR-103), on one of them when the search found it, or on its agent when the search found a skill, with who it is open to outside under « Partenaires »
 // (FR-601), or on its « Qualité » from the page that compares the APIs; or the proposed contract of an API without contract (EP-001-S15, FR-107).
-type Opened = { page: 'changes' | 'operations' | 'quality' | 'proposed'; name: string; operation?: string | null };
+type Opened = { page: 'changes' | 'operations' | 'agent' | 'quality' | 'proposed'; name: string; operation?: string | null };
 
 // The catalogue of the portal, its recent changes or its quality, and the page of an API that replaces it while it is open, a new
 // screen for each API.
@@ -78,6 +81,7 @@ export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, h
     return () => onApiPage?.(false);
   }, [apiPage, onApiPage]);
   const guides = useApiGuides(api, apiPage ? opened.name : null);
+  const agent = useApiAgentCard(api, apiPage ? opened.name : null);
   const back = () => setOpened(null);
   if (opened === null && home === 'changes') {
     return <RecentChangesPageScreen api={api} labels={labels} onRefusal={onRefusal} onChanges={name => setOpened({ page: 'changes', name })} />;
@@ -121,6 +125,7 @@ export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, h
         </>
       )}
       guidesPanel={guides ? <GuidesScreen key={`guides-${opened.name}`} api={api} name={opened.name} guides={guides} labels={labels} onRefusal={onRefusal} /> : null}
+      agentPanel={agent ? <AgentCardScreen agent={agent} labels={labels} /> : null}
       partnersPanel={<PartnerOpeningsScreen key={`partners-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}
       claimPanels={{ ownerless: claims(true), owned: claims(false) }}
       recettePanel={<ApiRecetteScreen key={`recette-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}

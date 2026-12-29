@@ -262,10 +262,11 @@ paths:
                       "ui.admin.sandbox.workflow.toUpdate": "Workflow in place, and a newer one to merge: the mocks are served in the meantime.",
                       "ui.admin.sandbox.workflow.unread": "The forge does not tell where the workflow stands: Foundry proposes nothing until it can read the repository again.",
                       "ui.admin.sdk.api": "API",
-                      "ui.admin.sdk.field.csharp": ".NET SDK repository",
+                      "ui.admin.sdk.field": "{0} SDK repository",
                       "ui.admin.sdk.give": "Give to Foundry",
-                      "ui.admin.sdk.intro": "Create the repository on your forge: Foundry never creates one. It may only hold a README, a LICENSE and a .gitignore. On GitHub, install Foundry's application on it with contents, pull_requests and workflows in writing. On Azure DevOps, give Foundry's identity the rights to read and write code, contribute to pull requests, create a pipeline and run a build. Then declare its organisation under « Trusted forges », so that its pipeline reads the contract and regenerates the client.",
+                      "ui.admin.sdk.intro": "Create the repository on your forge: Foundry never creates one. It may only hold a README, a LICENSE and a .gitignore. On GitHub, install Foundry's application on it with contents, pull_requests and workflows in writing. On Azure DevOps, give Foundry's identity the rights to read and write code, contribute to pull requests, create a pipeline and run a build. Then declare its organisation under « Trusted forges », so that its pipeline reads the contract and regenerates the client. Azure DevOps takes .NET repositories only.",
                       "ui.admin.sdk.language": "Language",
+                      "ui.admin.sdk.noLanguage": "This instance offers no language Foundry holds SDK repositories in: no new one can be given",
                       "ui.admin.sdk.none": "No SDK repository given to Foundry yet",
                       "ui.admin.sdk.repository": "Repository",
                       "ui.admin.sdk.state": "State",
@@ -338,6 +339,34 @@ paths:
                       "ui.admin.usage.premium": "Copilot CLI calls consume premium requests.",
                       "ui.admin.usage.unlisted": "The journals of the team spaces could not be listed: no usage is shown",
                       "ui.admin.usage.unreadable": "Journal that could not be read, left out of the usage: {0}",
+                      "ui.agent.addresses": "Where to reach it",
+                      "ui.agent.authentication": "How to prove who you are",
+                      "ui.agent.authentication.none": "The card asks for no authentication.",
+                      "ui.agent.changed": "Card changed on {0}.",
+                      "ui.agent.expected.definedScheme": "{0}: securitySchemes does not define this means of authentication.",
+                      "ui.agent.expected.filledList": "{0}: a list with at least one element is expected.",
+                      "ui.agent.expected.json": "Line {0}: this file is not JSON.",
+                      "ui.agent.expected.list": "{0}: a list is expected.",
+                      "ui.agent.expected.object": "{0}: a JSON object is expected.",
+                      "ui.agent.expected.shorterFile": "{0} is longer than 200 KB.",
+                      "ui.agent.expected.text": "{0}: a text that is not empty is expected.",
+                      "ui.agent.expected.uniqueIdentifier": "{0}: another skill already has this identifier.",
+                      "ui.agent.origin": "Declared by {0}. Foundry checks the form of the card and never calls the agent.",
+                      "ui.agent.protocol": "{0}, version {1}",
+                      "ui.agent.refused": "Card not published: {0}",
+                      "ui.agent.refused.kept": "The last valid card stays shown below.",
+                      "ui.agent.refused.none": "No agent is shown until the card is corrected.",
+                      "ui.agent.scheme.apiKey": "API key",
+                      "ui.agent.scheme.detailed": "{0}: {1}",
+                      "ui.agent.scheme.http": "HTTP authentication",
+                      "ui.agent.scheme.mutualTls": "Client certificate (mutual TLS)",
+                      "ui.agent.scheme.oauth2": "OAuth 2.0",
+                      "ui.agent.scheme.openIdConnect": "OpenID Connect",
+                      "ui.agent.scheme.other": "A means Foundry does not know",
+                      "ui.agent.skills": "What it can do",
+                      "ui.agent.tags": "Keywords: {0}",
+                      "ui.agent.version": "version {0}",
+                      "ui.agent.wholeFile": "The file",
                       "ui.agents.access": "Access",
                       "ui.agents.also": "Also available",
                       "ui.agents.also.context.md": "Markdown context of each API, on its page",
@@ -357,6 +386,7 @@ paths:
                       "ui.agents.teamContext": "Team context: {0}",
                       "ui.agents.title": "Connect an AI agent",
                       "ui.agents.tool.does": "What it does",
+                      "ui.agents.tool.get_agent_card": "Reads the card of the agent that serves an API, as its team wrote it: what it can do, where to reach it and how to prove who you are.",
                       "ui.agents.tool.get_changes": "Reads what changed in an API since a version: each change with its classification, and the migration guide its owner team published.",
                       "ui.agents.tool.get_contract_score": "Reads the points of the contract of an API, for the agents and for the humans, with their status; and, for its owner team, what to correct to earn more.",
                       "ui.agents.tool.get_guide": "Reads the guides a team wrote for its API: their list, or the text of one of them.",
@@ -364,7 +394,7 @@ paths:
                       "ui.agents.tool.get_team_context": "Reads the dictionaries, the memory, the rules and the skills of the team space you connected the agent for, never another team's.",
                       "ui.agents.tool.name": "Tool",
                       "ui.agents.tool.score_contract": "Counts the points of a contract your agent has corrected, before you import it: the same grid and the same corrections. Nothing is kept.",
-                      "ui.agents.tool.search_apis": "Finds an API of the catalogue by need, field or team, with its team, its version, the status of its contract and its dated contract / traffic divergences.",
+                      "ui.agents.tool.search_apis": "Finds an API of the catalogue by need, field, team or skill of its agent, with its team, its version, the status of its contract and its dated contract / traffic divergences.",
                       "ui.agents.tool.use": "Use",
                       "ui.agents.tools": "Tools exposed to the agent",
                       "ui.agents.tools.count.many": "{0} tools · read only unless stated",
@@ -384,6 +414,7 @@ paths:
                       "ui.api.quality.nonBreaking": "Non-breaking",
                       "ui.api.quality.noOperation": "No divergence on its operations.",
                       "ui.api.quality.operation": "Operation",
+                      "ui.api.tab.agent": "Agent",
                       "ui.api.tab.changes": "Changes",
                       "ui.api.tab.examples": "Examples",
                       "ui.api.tab.guides": "Guides",
@@ -2025,6 +2056,7 @@ paths:
                       "ui.recette.withdraw": "Withdraw the address",
                       "ui.recette.withdrawn": "Recette address withdrawn",
                       "ui.refusal.AddressNotVerified": "Your address is not verified, contact an administrator",
+                      "ui.refusal.AgentCardNotFound": "This API has no agent card",
                       "ui.refusal.AlreadyInTeamSpace": "You already have a role in {0}",
                       "ui.refusal.ApiAlreadyAssigned": "This API is already assigned to this space",
                       "ui.refusal.ApiAlreadyDeleted": "This API is already deleted from the catalogue",
@@ -2128,6 +2160,7 @@ paths:
                       "ui.refusal.SdkForgeTokenRefused": "{0} refuses Foundry's token: it has expired, was revoked, or lacks the scope that reads code. Replace the token of the instance, then try again",
                       "ui.refusal.SdkInitialisationOvertaken": "The branch of the initialisation of {0} changed while Foundry was writing it, most likely by another click: this one opened no pull request. Open the « SDK » tab again in a moment; if none is open, initialise again",
                       "ui.refusal.SdkInitialisationReservedToOwnerTeam": "Reserved to the owner team: only a member of the team that owns {0} initialises its SDK repository",
+                      "ui.refusal.SdkLanguageNotOnForge": "Foundry does not hold {0} SDK repositories on {1} yet: give a GitHub repository",
                       "ui.refusal.SdkPipelineRefused": "Azure DevOps did not take the pipeline of {0}, or its run: no pull request was opened. Check that no other pipeline of the project has the name of the repository, alone or followed by -regenerate, and that its own are neither disabled nor paused, then initialise again",
                       "ui.refusal.SdkRepositoryAlreadyGiven": "The repository {0} is already the {2} SDK repository of {1}: a repository serves one API in one language",
                       "ui.refusal.SdkRepositoryAlreadyInitialised": "The repository {0} is already initialised on the contract {1}: it is the team's",
@@ -2814,6 +2847,8 @@ paths:
                       "ui.sdk.copyInstall": "Copy the install command",
                       "ui.sdk.copyOps": "Copy the command with --ops",
                       "ui.sdk.language.csharp": ".NET",
+                      "ui.sdk.language.java": "Java",
+                      "ui.sdk.language.python": "Python",
                       "ui.sdk.languages": "Languages of the typed client",
                       "ui.sdk.maturity.experimental": "Experimental in Kiota",
                       "ui.sdk.maturity.preview": "Preview in Kiota",
@@ -2845,7 +2880,7 @@ paths:
                       "ui.sdk.packages.ruby": "Kiota gems to install for the Ruby project",
                       "ui.sdk.packages.typescript": "Kiota packages to install in the TypeScript project, once \"exactOptionalPropertyTypes\" is false in tsconfig.json",
                       "ui.sdk.proved": "Proved by Foundry",
-                      "ui.sdk.repository.initialise": "Initialise the repository",
+                      "ui.sdk.repository.initialise": "Initialise the {0} repository",
                       "ui.sdk.repository.line": "{0} · {1}",
                       "ui.sdk.repository.newWindow": "(new window)",
                       "ui.sdk.repository.pullRequest": "See the pull request",
@@ -2869,6 +2904,7 @@ paths:
                       "ui.search.kind.api": "API",
                       "ui.search.kind.field": "Field",
                       "ui.search.kind.operation": "Operation",
+                      "ui.search.kind.skill": "Skill",
                       "ui.search.label": "Search",
                       "ui.search.more": "{0} of {1} results: refine the search",
                       "ui.search.noneFor": "No result for \"{0}\"",
@@ -2876,6 +2912,7 @@ paths:
                       "ui.search.result.api": "{0} · {1} · version {2}",
                       "ui.search.result.field": "{0} in {1} · {2}",
                       "ui.search.result.operation": "{0} · {1}",
+                      "ui.search.result.skill": "{0} · {1}",
                       "ui.search.screen": "Screen",
                       "ui.settings.api": "API",
                       "ui.settings.database": "Database",
@@ -9414,6 +9451,30 @@ paths:
               examples:
                 payments:
                   value: {"api": "acme-payments", "version": "2.3.0", "verifiedAt": "2026-12-10T10:01:00Z", "operation": "refunds.create", "key": "POST /refunds", "group": "refunds", "security": ["http bearer"], "securityOptional": false, "description": "Refunds all or part of a payment.", "fields": [{"name": "amount", "place": "body", "type": {"kind": "integer", "items": null, "format": null, "unit": "cents"}, "required": true, "rules": {"values": [], "minimum": {"value": "1", "exclusive": false}, "maximum": {"value": "99999999", "exclusive": false}, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}, "meaning": {"description": "The amount to refund, never more than the payment.", "example": "2500"}}, {"name": "currency", "place": "body", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": true, "rules": {"values": ["EUR", "USD"], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}, "meaning": {"default": "EUR", "deprecated": true}}], "answers": [{"status": "201", "readable": true, "type": {"kind": "object", "items": null, "format": null, "unit": null}, "fields": [{"name": "id", "place": "response 201", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": true, "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}}, {"name": "status", "place": "response 201", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": true, "rules": {"values": ["pending", "succeeded", "failed"], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}, "meaning": {"description": "Pending until the bank confirms it."}}], "description": "The refund."}, {"status": "422", "readable": true, "type": {"kind": "object", "items": null, "format": null, "unit": null}, "fields": [{"name": "code", "place": "response 422", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": true, "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}}], "description": "The refund is refused."}], "examples": [{"example": "remboursement-partiel-25-eur", "kind": "nominal", "status": null, "technique": "boundary-values", "reviewedAt": "2026-12-09T10:00:00Z"}, {"example": "devise-inconnue", "kind": "error", "status": "422", "technique": "declared-error", "reviewedAt": "2026-12-09T10:00:00Z"}]}
+  /api/portal/apis/{name}/agent-card:
+    get:
+      operationId: apiAgentCard
+      summary: 'The card of the agent that serves an API. Two examples: acme-payments, read by its owner team, told what to correct in the last file; acme-orders, that no agent serves.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments: {value: acme-payments}
+            orders: {value: acme-orders}
+      responses:
+        '200':
+          description: The card, and what to correct
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiAgentCard'
+              examples:
+                payments:
+                  value: {"owner": {"kind": "team", "teams": ["payments-team"]}, "card": {"name": "Refunds agent", "description": "Refunds a payment and tells the merchant where it stands.", "version": "1.0.0", "skills": [{"id": "refund-a-payment", "name": "Refund a payment", "description": "Creates a refund from a request in everyday language, whole or partial.", "tags": ["refund", "payment"]}, {"id": "explain-a-refund", "name": "Explain a refund", "description": "Tells the state of a refund and when the money arrives.", "tags": ["refund", "status"]}], "addresses": [{"url": "https://refunds.acme.example/agent", "protocol": "JSONRPC", "protocolVersion": "1.0"}, {"url": "refunds.acme.example:443", "protocol": "GRPC", "protocolVersion": "1.0"}], "authentication": [{"name": "company", "kind": "openIdConnect", "detail": "https://login.acme.example/.well-known/openid-configuration"}], "changedAt": "2026-12-20T09:00:00Z"}, "refused": {"file": "agent-card.json", "faults": [{"place": "skills[1].tags", "expected": "filledList"}, {"place": "supportedInterfaces[0].protocolVersion", "expected": "text"}]}}
+                orders:
+                  value: {"owner": {"kind": "team", "teams": ["checkout-team"]}, "card": null, "refused": null}
   /api/portal/apis/{name}/guides:
     get:
       operationId: apiGuides
@@ -10462,7 +10523,7 @@ paths:
                 $ref: '#/components/schemas/AgentConnection'
               examples:
                 karim:
-                  value: {"address": "https://foundry.acme.local/mcp/api-foundry/catalogue", "teamContext": "checkout-team", "permissions": ["catalogue.read"], "tools": [{"name": "search_apis", "use": "read"}, {"name": "get_operation", "use": "read"}, {"name": "get_changes", "use": "read"}, {"name": "get_guide", "use": "read"}, {"name": "get_contract_score", "use": "read"}, {"name": "score_contract", "use": "read"}, {"name": "get_team_context", "use": "read"}], "alsoAvailable": ["llms.txt", "context.md"]}
+                  value: {"address": "https://foundry.acme.local/mcp/api-foundry/catalogue", "teamContext": "checkout-team", "permissions": ["catalogue.read"], "tools": [{"name": "search_apis", "use": "read"}, {"name": "get_operation", "use": "read"}, {"name": "get_changes", "use": "read"}, {"name": "get_guide", "use": "read"}, {"name": "get_agent_card", "use": "read"}, {"name": "get_contract_score", "use": "read"}, {"name": "score_contract", "use": "read"}, {"name": "get_team_context", "use": "read"}], "alsoAvailable": ["llms.txt", "context.md"]}
   /api/portal/search:
     get:
       operationId: searchCatalogue
@@ -10486,12 +10547,14 @@ paths:
                   value:
                     {
                       "results": [
+                        {"kind": "skill", "api": "acme-payments", "version": "2.3.0", "owner": {"kind": "team", "teams": ["payments-team"]},
+                         "operation": null, "field": null, "skill": "Refund a payment"},
                         {"kind": "operation", "api": "acme-payments", "version": "2.3.0", "owner": {"kind": "team", "teams": ["payments-team"]},
                          "operation": "refunds.create", "field": null},
                         {"kind": "field", "api": "acme-payments", "version": "2.3.0", "owner": {"kind": "team", "teams": ["payments-team"]},
                          "operation": "refunds.create", "field": "reason"}
                       ],
-                      "total": 2
+                      "total": 3
                     }
   /api/team-memory:
     get:
@@ -12316,6 +12379,13 @@ components:
       properties:
         earned: {type: integer}
         possible: {type: integer}
+    ApiAgentCard:
+      type: object
+      required: [owner, card, refused]
+      properties:
+        owner: {type: object}
+        card: {type: [object, 'null']}
+        refused: {type: [object, 'null']}
     ApiGuides:
       type: object
       required: [owner, guides, leftOut, sharedWithPrivate]
@@ -13830,7 +13900,8 @@ components:
             type: object
             required: [kind, api, version, owner, operation, field]
             properties:
-              kind: {type: string, enum: [api, operation, field]}
+              kind: {type: string, enum: [api, skill, operation, field]}
+              skill: {type: [string, 'null']}
               api: {type: string}
               version: {type: string}
               protocol: {type: [string, 'null']}

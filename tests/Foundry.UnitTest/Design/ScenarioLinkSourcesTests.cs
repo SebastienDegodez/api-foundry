@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.Design;
 using Foundry.Domain.Design;
@@ -32,7 +33,7 @@ public sealed class ScenarioLinkSourcesTests
                         new GherkinMapping(Feature + "#commander-un-eclair", Order),
                     ],
                     [])), new NoTeamTrafficMappings())),
-                new Reader(ordering)));
+                new Reader(ordering)), Contributor.OfTheTeam);
 
         var coverage = await links.TraceAsync(new TraceScenariosQuery(Team, new ContractDocument("pastry-orders.yaml", "openapi"), [new FeatureDocument(Feature, "Feature: Pâtisseries")]), TestContext.Current.CancellationToken);
 

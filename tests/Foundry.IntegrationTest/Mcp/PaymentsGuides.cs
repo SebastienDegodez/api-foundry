@@ -23,5 +23,5 @@ internal static class PaymentsGuides
     private static FolderGuides Guides(params ApiGuide[] guides) => new(new ApiGuides([.. guides], GuidesLeftOut.None), []);
 
     private static ApiGuide Guide(string file, string text) =>
-        new(new GuideFile(file, new GuideContent(new BlobId("aa11"), text.Length)), new GuideText(text, new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero)));
+        new(new RepositoryFile(file, new RepositoryContent(new BlobId("aa11"), text.Length)), new RepositoryText(text, new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero)));
 }

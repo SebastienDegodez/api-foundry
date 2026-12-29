@@ -63,7 +63,7 @@ internal static class SdkManifestJson
         json[Generator]!.AsObject()[Version] = plan.GeneratorVersion;
         json[Source] = new JsonObject { ["repository"] = plan.Source.Repository, [Commit] = plan.Source.Commit };
         json[Release] = ReleaseJson(release);
-        var project = SdkProject.Of(new ApiName(plan.Source.Api));
+        var project = plan.Project;
         foreach (var entry in (json[Files] as JsonArray ?? []).OfType<JsonObject>())
         {
             if (TextOf(entry[File]) is { } path && (path == project.Contract || path == project.File || path == SdkProject.Changelog))

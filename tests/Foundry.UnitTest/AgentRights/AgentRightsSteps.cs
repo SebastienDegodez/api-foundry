@@ -22,6 +22,8 @@ public sealed class AgentRightsSteps
     private readonly List<Domain.Access.SpaceRoles> roles = [];
     private readonly List<Domain.Access.ApiRights> given = [];
     private string consented = "payments-team";
+    private string[] pages = [];
+    private ClaimsPrincipal presented = new();
 
     [Given(@"^Nadia, administratrice de l'instance par son (groupe|e-mail)$")]
     public void Nadia(string means)
@@ -82,6 +84,59 @@ public sealed class AgentRightsSteps
     [Then(@"^son agent est autorisé pour l'espace payments-team$")]
     public void AgentIsConsented() => Assert.Equal(Payments, Agent().ConsentedTeamSpace());
 
+    [Given(@"^aucun client déclaré comme celui d'une page$")]
+    public void NoPage() => pages = [];
+
+    [Given(@"^les clients « (.+) » déclarés comme ceux d'une page$")]
+    public void Pages(string clients) => pages = clients.Split(", ");
+
+    [Given(@"^un jeton qui porte aussi « (.+) » à « (.+) »$")]
+    public void AlsoCarries(string claim, string value) => claims.Add(new Claim(claim, value));
+
+    [When(@"^un programme présente son jeton, du client « ([^»]+) »$")]
+    public void Presents(string client) => PresentsNamed(client, "azp");
+
+    [When(@"^un programme présente son jeton, du client « ([^»]+) » nommé par « (.+) »$")]
+    public void PresentsNamed(string client, string claim)
+    {
+        presented = IdentityOf([.. claims, new("iss", "https://sso.acme.example"), new("sub", "42"), new(claim, client)]);
+        UserAuthorizationModule.MarkProgram(presented, pages);
+    }
+
+    [When(@"^elle se connecte à la page web$")]
+    public void SignsIn()
+    {
+        presented = IdentityOf(claims);
+        UserAuthorizationModule.MarkPartner(presented, null);
+    }
+
+    [Then(@"^(?:ce jeton|la page web) administre l'instance$")]
+    public void TokenAdministers() => Assert.True(Token().AdministersTheInstance());
+
+    [Then(@"^ce jeton n'administre pas l'instance$")]
+    public void TokenAdministersNoInstance() => Assert.False(Token().AdministersTheInstance());
+
+    [Then(@"^ce jeton n'administre aucun espace$")]
+    public void TokenAdministersNoSpace() => Assert.Empty(Token().AdministeredTeamSpaces());
+
+    [Then(@"^ce jeton ne gère l'API cart-api pour aucun espace$")]
+    public void TokenManagesNoApi() => Assert.Empty(Token().ManageableTeamSpaces(Cart));
+
+    [Then(@"^ce jeton n'est pas la personne connectée$")]
+    public void TokenIsNotThePerson()
+    {
+        Assert.NotNull(ReadingOf(IdentityOf(presented.Claims.Where(claim => claim.Type != ClaimsUserAuthorization.ProgramClaim))));
+        Assert.Null(ReadingOf(presented));
+    }
+
+    [Then(@"^ce jeton lit et change l'espace payments-team, et l'API cart-api$")]
+    public void TokenContributes()
+    {
+        Assert.Equal([Payments], Token().TeamSpaces());
+        Token().RequireChange(Payments);
+        Token().RequireChange(Payments, Cart);
+    }
+
     private PersonEmail SignedInAs(string address)
     {
         claims.AddRange([new(ClaimsUserAuthorization.EmailClaim, address), new(ClaimsUserAuthorization.EmailVerifiedClaim, "true")]);
@@ -92,12 +147,17 @@ public sealed class AgentRightsSteps
 
     private ClaimsUserAuthorization Agent() => RightsOf([.. claims, new(ClaimsUserAuthorization.ConsentClaim, consented)]);
 
-    private ClaimsUserAuthorization RightsOf(IEnumerable<Claim> identity)
-    {
-        ClaimsPrincipal user = new(new ClaimsIdentity(identity, "test"));
-        return new(() => user, new InstanceAdministrators("foundry-admins", [PersonEmail.Named("nadia@acme.example")!]),
+    private PersonReading? ReadingOf(ClaimsPrincipal user) => new PersonSignedIn(() => user, () => Decided.At, RightsOf(user), TimeProvider.System).Read();
+
+    private ClaimsUserAuthorization Token() => RightsOf(presented);
+
+    private static ClaimsPrincipal IdentityOf(IEnumerable<Claim> identity) => new(new ClaimsIdentity(identity, "test", "sub", ClaimsUserAuthorization.GroupsClaim));
+
+    private ClaimsUserAuthorization RightsOf(IEnumerable<Claim> identity) => RightsOf(IdentityOf(identity));
+
+    private ClaimsUserAuthorization RightsOf(ClaimsPrincipal user) =>
+        new(() => user, new InstanceAdministrators("foundry-admins", [PersonEmail.Named("nadia@acme.example")!]),
             () => PartnerCompanies.None, () => InstanceRights.Of(InstanceRoles.Of(roles), given));
-    }
 
     private static Domain.Access.SpaceRoles Role(PersonEmail person, SpaceRole role) =>
         Domain.Access.SpaceRoles.Of(Payments, [new RoleDecision(new RoleChange(person, new RoleReplacement(null, role)), Decided)]);

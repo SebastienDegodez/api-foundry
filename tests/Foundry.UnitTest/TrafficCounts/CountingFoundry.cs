@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.Design;
@@ -126,7 +127,7 @@ internal sealed class CountingFoundry
 
     /// <summary>The team space opens its traffic counts.</summary>
     public async Task<TrafficCountsViewModel> Read(TeamSpaceId teamSpaceId) =>
-        await new ReadTrafficCountsUseCase(Volume, teamContracts, contractReader).HandleAsync(new ReadTrafficCountsQuery(teamSpaceId), TestContext.Current.CancellationToken);
+        await new ReadTrafficCountsUseCase(Volume, teamContracts, contractReader, Contributor.OfTheTeam).HandleAsync(new ReadTrafficCountsQuery(teamSpaceId), TestContext.Current.CancellationToken);
 
     private Task Project() => new SumTrafficCountsUseCase(Volume, new TeamTrafficRetention(new TeamSpaceTrafficSettings(Settings)), Volume, Clock).HandleAsync(new SumTrafficCountsCommand(PassId.New()), TestContext.Current.CancellationToken);
 

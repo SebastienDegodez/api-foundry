@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Design;
@@ -5,9 +6,13 @@ namespace Foundry.Application.Design;
 /// <summary>
 /// The APIs of a team space that received traffic, each with its candidate examples attached to its operations, and the
 /// contract sources that did not answer (E2.3), read through <see cref="TrafficCandidates"/>.
+/// Only a member of the team space reads it (<see cref="NotATeamSpaceMemberException"/>).
 /// </summary>
-public sealed class ListTrafficCandidatesUseCase(ITrafficDesignSources sources)
+public sealed class ListTrafficCandidatesUseCase(ITrafficDesignSources sources, IUserAuthorization user)
 {
-    public async ValueTask<TrafficCandidateList> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-        TrafficCandidates.Of(await TrafficReads.Of(sources).ObservedAsync(teamSpaceId, cancellationToken));
+    public async ValueTask<TrafficCandidateList> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        user.RequireTeamMember(teamSpaceId);
+        return TrafficCandidates.Of(await TrafficReads.Of(sources).ObservedAsync(teamSpaceId, cancellationToken));
+    }
 }

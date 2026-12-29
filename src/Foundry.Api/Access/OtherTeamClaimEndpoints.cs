@@ -1,3 +1,4 @@
+using Foundry.Api.Shared;
 using Foundry.Api.Security;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.TeamContext;
@@ -9,7 +10,7 @@ namespace Foundry.Api.Access;
 /// team space and the date alone, and what keeps the caller from validating each; empty for who may be asked nothing. <c>POST …/{id}/validation</c>
 /// gives the API to the space of the claim and answers the claims left. <c>GET /api/admin/api-claim-validation</c>: whether another team may
 /// validate, and who decided it, for the administrators of the instance; <c>PATCH</c> of the same path, body <c>{ "active": false }</c>, changes
-/// it and answers the same. Refusing a claim stays under <c>/api/admin/api-claims</c> (<see cref="ApiClaimEndpoints"/>).
+/// it and answers the same; both give the version of what holds (<see cref="SettingTag"/>). Refusing a claim stays under <c>/api/admin/api-claims</c> (<see cref="ApiClaimEndpoints"/>).
 /// </summary>
 internal static class OtherTeamClaimEndpoints
 {
@@ -24,13 +25,21 @@ internal static class OtherTeamClaimEndpoints
         });
 
         var validation = api.MapAdministration().MapGroup("/api-claim-validation");
-        validation.MapGet("", async (ReadOtherTeamValidationUseCase read, CancellationToken cancellationToken) => await read.HandleAsync(cancellationToken));
+        validation.MapGet("", async (HttpContext context, ReadOtherTeamValidationUseCase read) => await ReadAsync(context, read));
         validation.MapPatch("", async (OtherTeamValidationBody? body, HttpContext context, DecideOtherTeamValidationUseCase decide, ReadOtherTeamValidationUseCase read, IHostApplicationLifetime lifetime) =>
         {
-            await decide.HandleAsync(new DecideOtherTeamValidationCommand(new OtherTeamValidationDecisionId(Guid.NewGuid()), body?.Active), lifetime.ApplicationStopping);
-            return await read.HandleAsync(context.RequestAborted);
+            await decide.HandleAsync(new DecideOtherTeamValidationCommand(new OtherTeamValidationDecisionId(Guid.NewGuid()), body?.Active, SettingTag.ReadBy(context.Request)),
+                lifetime.ApplicationStopping);
+            return await ReadAsync(context, read);
         });
         return api;
+    }
+
+    private static async Task<OtherTeamValidationViewModel> ReadAsync(HttpContext context, ReadOtherTeamValidationUseCase read)
+    {
+        var held = await read.HandleAsync(context.RequestAborted);
+        SettingTag.Give(context, held.Version);
+        return held;
     }
 }
 

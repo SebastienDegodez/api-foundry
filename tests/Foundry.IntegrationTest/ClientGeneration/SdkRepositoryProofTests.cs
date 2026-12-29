@@ -1,3 +1,4 @@
+using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.IntegrationTest.ClientGeneration;
@@ -24,6 +25,7 @@ public sealed class SdkRepositoryProofTests : IDisposable
     [Theory]
     [InlineData("acme-payments", "2.3.0", "acme-payments-2.3.0.yaml", "AcmePayments")]
     [InlineData("acme-ledger", "1.0.0", "acme-ledger-1.0.0.yaml", "AcmeLedger")]
+    [InlineData("acme bookings coding: utf-7", "1.0.0", "acme-bookings-1.0.0.yaml", "AcmeBookingsCodingUtf7")]
     public async Task The_repository_of_the_pull_request_runs_the_steps_of_its_own_CI(string api, string version, string contract, string client) =>
         await RunsItsOwnCiAsync(repository, api, version, contract, client);
 
@@ -44,7 +46,7 @@ public sealed class SdkRepositoryProofTests : IDisposable
     {
         var token = TestContext.Current.CancellationToken;
         var files = await repository.InitialisedAsync(api, version, contract, token);
-        Assert.Contains($"\"descriptionLocation\": \"../../../contract/{contract.Replace("-" + version, string.Empty, StringComparison.Ordinal)}\"",
+        Assert.Contains($"\"descriptionLocation\": \"../../../{SdkProject.Of(new SdkTarget(new ApiName(api), ClientLanguage.CSharp)).Contract}\"",
             Assert.Single(files.All, file => file.Path == $"src/{client}.Client/Generated/kiota-lock.json").Content, StringComparison.Ordinal);
 
         var steps = repository.Steps(files, "build").Select(step => step.Command).ToList();

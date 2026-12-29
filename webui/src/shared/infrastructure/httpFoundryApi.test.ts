@@ -687,6 +687,10 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await asked(api => api.apiGuide('acme payments/v2', '01 début?.md'))).toMatchObject({ url: `${base}/01%20d%C3%A9but%3F.md/text`, method: undefined, body: undefined });
   });
 
+  it('reads the card of the agent of an API with a GET', async () => {
+    expect(await asked(api => api.apiAgentCard('acme payments/v2'))).toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments%2Fv2/agent-card', method: undefined, body: undefined });
+  });
+
   it('reads who may read an API with a GET, and sends the choice of its owner team with a PUT of the visibility', async () => {
     const base = 'http://foundry/api/portal/apis/acme%20payments%2Fv2/visibility';
     expect(await asked(api => api.apiVisibility('acme payments/v2'))).toMatchObject({ url: base, method: undefined, body: undefined });

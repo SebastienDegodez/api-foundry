@@ -187,7 +187,7 @@ public sealed partial class ResourceLifecycleSteps
     public async Task ClaireReadsTheCoverage() =>
         coverage = await new ReportTransitionCoverageUseCase(
             new PreparedWorkflowContracts(orderApi.Contract),
-            TeamInputs.Of(PaymentsTeam, links, teamFolder, traffic, transitions: transitions))
+            TeamInputs.Of(PaymentsTeam, links, teamFolder, traffic, transitions: transitions), Contributor.OfTheTeam)
             .ReportAsync(new ReportTransitionCoverageQuery(PaymentsTeam, Contract), TestContext.Current.CancellationToken);
 
     [Then(@"^la couverture des transitions affiche (\d+) sur (\d+)$")]

@@ -594,6 +594,8 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
             builder.UseSetting("foundry:partner:lumen-bank:name", "Lumen Bank");
             builder.UseSetting("foundry:partner:lumen-bank:issuer", partnerRealm);
             builder.UseSetting("FOUNDRY_OIDC_AUTH_SERVER_URL", realm);
+            // Its people act themselves with their token here, as from the page of Microcks: another token would administer nothing.
+            builder.UseSetting("FOUNDRY_OIDC_PERSON_CLIENTS", "microcks-foundry");
         }
 
         protected override void Dispose(bool disposing)

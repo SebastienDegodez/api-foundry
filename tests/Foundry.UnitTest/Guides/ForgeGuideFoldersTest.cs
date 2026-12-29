@@ -18,11 +18,11 @@ public sealed class ForgeGuideFoldersTest
         var ledger = ApiIdentity.Of("acme-ledger", "2.0.0");
         var folders = new ForgeGuideFolders(
             new Imported(ledger, [new(Unread, "apis/openapi.yaml", null), new(Contracts, "apis/ledger/openapi.yaml", "main"), new(Contracts, "openapi.yaml", null)]),
-            new Dictionary<Forge, IGuideForge> { [Forge.GitHub] = null! });
+            new Dictionary<Forge, IRepositoryFilesForge> { [Forge.GitHub] = null! });
 
         var known = await folders.FoldersAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal([new GuideFolder(Contracts, "apis/ledger/guides", "main"), new GuideFolder(Contracts, "guides", null)], known[ledger]);
+        Assert.Equal([new RepositoryFolder(Contracts, "apis/ledger/guides", "main"), new RepositoryFolder(Contracts, "guides", null)], known[ledger]);
         Assert.Empty(known[ApiIdentity.Of("acme-rates", "1.0.0")]);
     }
 

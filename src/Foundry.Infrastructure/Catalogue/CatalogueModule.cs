@@ -247,10 +247,24 @@ public static class CatalogueModule
         services.TryAddSingleton<IApiGuidesStoreGateway>(_ => new ApiGuidesStore(new ApiDocumentFiles(StoresModule.DecisionsDirectoryOf(configuration), ApiGuidesStore.Folder)));
         services.TryAddSingleton<IKeptApiGuidesGateway>(provider => provider.GetRequiredService<IApiGuidesStoreGateway>());
         services.TryAddSingleton<IGuideFoldersGateway>(provider => new ForgeGuideFolders(
-            WholeOwnedOf(provider), ForgesModule.GuideForgesOf(provider.GetRequiredService<GitHubAccess>(), provider.GetRequiredService<AzureDevOpsAccess>())));
+            WholeOwnedOf(provider), ForgesModule.FilesForgesOf(provider.GetRequiredService<GitHubAccess>(), provider.GetRequiredService<AzureDevOpsAccess>())));
         services.TryAddSingleton<KeepApiGuidesUseCase>();
         services.TryAddSingleton<ReadApiGuidesUseCase>();
         services.TryAddSingleton<ReadApiGuideUseCase>();
+        // The card of the agent that serves an API, written beside its contract too, read at each pass (PRD of the portal, §12).
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<IAgentCardsStoreGateway>(provider => new AgentCardsStore(new ApiDocumentRows(provider.GetRequiredService<IStateDatabase>(), AgentCardsStore.Table)));
+        }
+
+        services.TryAddSingleton<IAgentCardsStoreGateway>(_ => new AgentCardsStore(new ApiDocumentFiles(StoresModule.DecisionsDirectoryOf(configuration), AgentCardsStore.Folder)));
+        services.TryAddSingleton<IKeptAgentCardsGateway>(provider => provider.GetRequiredService<IAgentCardsStoreGateway>());
+        services.TryAddSingleton<IAgentCardReaderGateway, AgentCardReader>();
+        services.TryAddSingleton<IAgentCardFilesGateway>(provider => new ForgeAgentCardFiles(
+            WholeOwnedOf(provider), ForgesModule.FilesForgesOf(provider.GetRequiredService<GitHubAccess>(), provider.GetRequiredService<AzureDevOpsAccess>())));
+        services.TryAddSingleton<KeepAgentCardsUseCase>();
+        services.TryAddSingleton<ReadAgentCardUseCase>();
+        services.TryAddSingleton<ReadRawAgentCardUseCase>();
         // EP-005-S06 (FR-502): the recette address of each API, declared by its owner team, the decisions journaled.
         if (services.TryAddDatabaseOfState(configuration))
         {
@@ -505,7 +519,7 @@ public static class CatalogueModule
     /// The pass of the projection the host runs: the examples read in Microcks first (FR-104, EP-001-S12), so that the
     /// examples the catalogue keeps carry the last tests of this same pass (EP-001-S13), then the catalogue, the delivered
     /// examples and the operations of each API it listed (FR-103), then the « public » view of the catalogue from the internal view kept, even when this pass failed (A5.2), then the traffic counts of every replica summed (FR-102,
-    /// FR-103), then the guides the teams wrote beside their contracts read in their repositories, all under the projection lock: one replica at a time, a pass that finds it held is skipped, and in
+    /// FR-103), then the guides and the agent cards the teams wrote beside their contracts read in their repositories, all under the projection lock: one replica at a time, a pass that finds it held is skipped, and in
     /// <c>postgresql</c> mode one pass per interval for the instance, a pass whose interval had one already skipped too
     /// (<see cref="ICatalogueProjectionSlots"/>). Microcks out of
     /// reach keeps the last reading, with its date, and does not keep the catalogue from being projected nor the counts from
@@ -529,6 +543,7 @@ public static class CatalogueModule
         var sum = provider.GetRequiredService<SumTrafficCountsUseCase>();
         var examples = provider.GetRequiredService<ReadMicrocksExamplesUseCase>();
         var guides = provider.GetRequiredService<KeepApiGuidesUseCase>();
+        var cards = provider.GetRequiredService<KeepAgentCardsUseCase>();
         var steps = StepsOf(
         [
             async (pass, stopping) => await examples.HandleAsync(new ReadMicrocksExamplesCommand(pass), stopping),
@@ -545,6 +560,7 @@ public static class CatalogueModule
             async (pass, stopping) => await notify.HandleAsync(new NotifyConsumerTeamsCommand(pass), stopping),
             async (pass, stopping) => await sum.HandleAsync(new SumTrafficCountsCommand(pass), stopping),
             async (pass, stopping) => await guides.HandleAsync(new KeepApiGuidesCommand(pass), stopping),
+            async (pass, stopping) => await cards.HandleAsync(new KeepAgentCardsCommand(pass), stopping),
             .. following,
         ]);
         return (pass, stopping) => projection.AloneAsync(async token =>

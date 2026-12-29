@@ -1,4 +1,4 @@
-import type { AiProviders, AiUsage, ApiAssignments, ApiClaims, ApiDeletions, BuiltFile, Catalogue, CatalogueFilter, IdentityProvider, IssuedTokens, OtherTeamValidation, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceArchives, SpaceRestored, SpaceRepositories, TeamSpaces, TokenPolicyChange, TokenPolicyJournal, TrustedForges, TrustedPipelines } from '../../shared/kernel/foundry';
+import type { AiProviders, AiUsage, ApiAssignments, ApiClaims, ApiDeletions, BuiltFile, Catalogue, CatalogueFilter, ClientGenerator, IdentityProvider, IssuedTokens, OtherTeamValidation, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceArchives, SpaceRestored, SpaceRepositories, TeamSpaces, TokenPolicyChange, TokenPolicyJournal, TrustedForges, TrustedPipelines } from '../../shared/kernel/foundry';
 
 // What the Administration screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface AdminGateway {
@@ -8,6 +8,8 @@ export interface AdminGateway {
   // Every SDK repository given to Foundry, and the gift of one for an API in a language (EP-007).
   sdkRepositories(): Promise<SdkRepositories>;
   giveSdkRepository(name: string, language: string, given: { forge: string; repository: string }): Promise<SdkRepositories>;
+  // The languages the instance offers, those of the SDK repositories among them.
+  clientGenerator(): Promise<ClientGenerator>;
   // Every partner company, and the declaration of one by its identity issuer and its administrator (FR-603).
   partnerCompanies(): Promise<PartnerCompanies>;
   declarePartnerCompany(company: PartnerCompanyDeclaration): Promise<PartnerCompanies>;

@@ -1,4 +1,5 @@
 using Foundry.Application.Design.Published;
+using Foundry.Application.Shared;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -9,21 +10,24 @@ namespace Foundry.Application.Design;
 /// contract, their transitions described along the contract's and the team's links, with the transitions the team declares;
 /// covered on possible, the declared ones no example describes named. None when the team switched
 /// <c>state.transitions</c> off (E1.12). A contract that is not OpenAPI 3.x reports none on none: the coverage never fails on
-/// it. Nothing is stored.
+/// it. Nothing is stored. Only a member of the team space reads it (<see cref="NotATeamSpaceMemberException"/>).
 /// </summary>
 public sealed class ReportTransitionCoverageUseCase
 {
     private readonly IWorkflowContractsGateway contracts;
     private readonly IWorkflowTeamInputsGateway team;
+    private readonly IUserAuthorization user;
 
-    public ReportTransitionCoverageUseCase(IWorkflowContractsGateway contracts, IWorkflowTeamInputsGateway team)
+    public ReportTransitionCoverageUseCase(IWorkflowContractsGateway contracts, IWorkflowTeamInputsGateway team, IUserAuthorization user)
     {
         this.contracts = contracts;
         this.team = team;
+        this.user = user;
     }
 
     public async ValueTask<TransitionCoverage> ReportAsync(ReportTransitionCoverageQuery query, CancellationToken cancellationToken)
     {
+        user.RequireTeamMember(query.TeamSpaceId);
         if ((await team.DisabledAlgorithmsAsync(query.TeamSpaceId, cancellationToken)).Disables(StateTransitionsV1.Algorithm))
         {
             return TransitionCoverage.None();

@@ -738,6 +738,18 @@ export type GuidesLeftOut = { tooLong: string[]; tooMany: number; most: number; 
 export type ApiGuides = { owner: CatalogueOwner; guides: GuideOutline[]; leftOut: GuidesLeftOut | null; sharedWithPrivate: boolean };
 // GET /api/portal/apis/{name}/guides/{guide}/text: one of them, by its file, its Markdown as written.
 export type ApiGuide = GuideOutline & { owner: CatalogueOwner; text: string };
+// GET /api/portal/apis/{name}/agent-card: the card of the agent that serves the API, declared by its owner team and checked in its form only,
+// none when no agent serves it; the file that is not published and each place to correct, for that team only (null for anyone else, and
+// when nothing is). The place is the path of a field, the number of a line (json), or empty for the whole file.
+export type AgentSkill = { id: string; name: string; description: string; tags: string[] };
+export type AgentAddress = { url: string; protocol: string; protocolVersion: string };
+export type AgentScheme = { name: string; kind: 'apiKey' | 'http' | 'oauth2' | 'openIdConnect' | 'mutualTls' | 'other'; detail: string | null };
+export type AgentCard = {
+  name: string; description: string; version: string; skills: AgentSkill[]; addresses: AgentAddress[]; authentication: AgentScheme[]; changedAt: string | null;
+};
+export type AgentCardFault = { place: string; expected: 'json' | 'shorterFile' | 'text' | 'object' | 'list' | 'filledList' | 'uniqueIdentifier' | 'definedScheme' };
+export type RefusedAgentCard = { file: string; faults: AgentCardFault[] };
+export type ApiAgentCard = { owner: CatalogueOwner; card: AgentCard | null; refused: RefusedAgentCard | null };
 // GET /api/portal/apis/{name}/contribution: what Foundry and Microcks add to the API, apart from the points of its contract;
 // the points of each need for its owner team only (null for anyone else), and when its traffic was last compared with its
 // contract (null when it never was).
@@ -934,15 +946,17 @@ export type ApiPage = {
   importedAt?: string | null;
 };
 // GET /api/portal/search?q= (EP-001-S05, FR-106): the APIs, operations and fields of the catalogue whose name each word
-// typed starts, the APIs first, then the operations, then the fields, 50 at most, and how many were found in all. A result
-// leads to the page of its API, or of its operation.
+// typed starts, the APIs first, then what their agents can do, the operations and the fields, 50 at most, and how many were
+// found in all. A result leads to the page of its API, or of its operation.
 export type CatalogueSearchResult = {
-  kind: 'api' | 'operation' | 'field';
+  kind: 'api' | 'skill' | 'operation' | 'field';
   api: string;
   version: string;
   owner: CatalogueOwner;
   operation: string | null;
   field: string | null;
+  // What the agent that serves the API can do, for a skill found on its card.
+  skill?: string | null;
   // How Microcks serves the API and when it imported it: with the owner, all that is read of an API no team owns (A4.2).
   protocol?: string;
   importedAt?: string | null;

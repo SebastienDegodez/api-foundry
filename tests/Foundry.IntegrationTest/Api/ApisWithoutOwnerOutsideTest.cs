@@ -216,7 +216,7 @@ public sealed class ApisWithoutOwnerOutsideTest : IAsyncLifetime
 
     private HttpClient Person(string name, params string[] groups)
     {
-        acme.Person = new() { ["sub"] = name, ["preferred_username"] = name, ["groups"] = groups };
+        acme.Person = new() { ["sub"] = name, ["preferred_username"] = name, ["client_id"] = "microcks-foundry", ["groups"] = groups };
         return Bearer(host!, acme.Bearer());
     }
 

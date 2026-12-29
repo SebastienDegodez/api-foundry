@@ -41,12 +41,14 @@ export type OperationPageViewModelInput = {
   partners?: boolean;
   // Whether the page has the tab « Guides », whose content app/ builds: the API has guides of its team.
   guides?: boolean;
+  // Whether the page has the tab « Agent », whose content app/ builds: an agent serves the API, or its team has a card to correct.
+  agent?: boolean;
 };
 
 // The tabs of the page of an API, in the order of the mock-up (docs/portal/maquettes/portal-sdk.png); « SDK » since the
 // typed .NET client is delivered (EP-004-S02), shown when app/ gives its content; « Partenaires » last (FR-601), the
-// mock-up drawing no such tab, shown when app/ gives its content; « Guides » second, what to read before the detail.
-export type ApiTab = 'operations' | 'guides' | 'examples' | 'sdk' | 'changes' | 'quality' | 'partners';
+// mock-up drawing no such tab, shown when app/ gives its content; « Guides » second, what to read before the detail, then « Agent », who else may do the work.
+export type ApiTab = 'operations' | 'guides' | 'agent' | 'examples' | 'sdk' | 'changes' | 'quality' | 'partners';
 export type TabView = { key: ApiTab; label: string };
 
 // The operation chosen: its fields, and its examples reviewed and delivered, then apart those of the team's rule (EP-001-S07);
@@ -136,7 +138,7 @@ const clipboard = (text: string) => navigator.clipboard.writeText(text);
 
 type Technique = (code: string) => string;
 
-const TABS: ApiTab[] = ['operations', 'guides', 'examples', 'sdk', 'changes', 'quality', 'partners'];
+const TABS: ApiTab[] = ['operations', 'guides', 'agent', 'examples', 'sdk', 'changes', 'quality', 'partners'];
 
 // How many example tabs the card shows before « +2 », as the mock-up draws it.
 const EXAMPLE_TABS = 4;
@@ -156,10 +158,10 @@ function microcksAddress(operation: ApiPage['operation'], tabs: ExampleTabsView 
 }
 
 // The tabs app/ gives a content for, beside those every page has.
-type OfferedTabs = Required<Pick<OperationPageViewModelInput, 'changes' | 'sdk' | 'partners' | 'guides'>>;
+type OfferedTabs = Required<Pick<OperationPageViewModelInput, 'changes' | 'sdk' | 'partners' | 'guides' | 'agent'>>;
 
 function tabViews(label: Label, offered: OfferedTabs): TabView[] {
-  const missing = new Set<ApiTab>((['changes', 'sdk', 'partners', 'guides'] as const).filter(key => !offered[key]));
+  const missing = new Set<ApiTab>((['changes', 'sdk', 'partners', 'guides', 'agent'] as const).filter(key => !offered[key]));
   return TABS.filter(key => !missing.has(key)).map(key => ({ key, label: label(`ui.api.tab.${key}`) }));
 }
 
@@ -210,7 +212,7 @@ function operationView(label: Label, technique: Technique, page: ApiPage, operat
 }
 
 export function useOperationPageViewModel({
-  api, name, operation: opening = null, labels, onRefusal, onBack, copyText = clipboard, tab: openingTab = 'operations', changes = false, sdk = false, partners = false, guides = false
+  api, name, operation: opening = null, labels, onRefusal, onBack, copyText = clipboard, tab: openingTab = 'operations', changes = false, sdk = false, partners = false, guides = false, agent = false
 }: OperationPageViewModelInput): OperationPageViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal(refusal));
@@ -254,13 +256,15 @@ export function useOperationPageViewModel({
   const operation = shown?.operation && shown.operation.operation === chosen && !notFound ? shown.operation : null;
   const technique: Technique = code => techniqueLabel(labels, code);
   const view = shown && operation && operationView(label, technique, shown, operation);
+  const tabs = tabViews(label, { changes, sdk, partners, guides, agent });
   const reviewed = view && exampleTabs(view.examples.reviewed, shownExample, allExamples);
   return {
     ...(shown ? pageFacts(label, technique, shown) : UNREAD),
     label,
     name,
-    tabs: tabViews(label, { changes, sdk, partners, guides }),
-    tab,
+    tabs,
+    // The tab chosen may not be there yet, or no longer: its content is read apart from the page.
+    tab: tabs.some(offered => offered.key === tab) ? tab : 'operations',
     chooseTab: setTab,
     copied,
     contextCopied,

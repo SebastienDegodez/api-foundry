@@ -152,7 +152,7 @@ public sealed class SharedGuidesSteps : IDisposable
     /// <summary>The folder of the guides of each API, where APIs may share one; every folder holds the same guides.</summary>
     private sealed class SharedFolders : IGuideFoldersGateway
     {
-        private readonly List<(ApiIdentity Api, GuideFolder Folder)> known = [];
+        private readonly List<(ApiIdentity Api, RepositoryFolder Folder)> known = [];
 
         public Dictionary<string, string> Guides { get; } = [];
 
@@ -165,20 +165,20 @@ public sealed class SharedGuidesSteps : IDisposable
         }
 
         public void Add(ApiIdentity api, string folder, string repository, string branch) =>
-            known.Add((api, new GuideFolder(new RepositoryName(Forge.AzureDevOps, repository), folder + "/guides", branch)));
+            known.Add((api, new RepositoryFolder(new RepositoryName(Forge.AzureDevOps, repository), folder + "/guides", branch)));
 
         public void Forget(ApiIdentity api) => known.RemoveAll(one => one.Api == api);
 
         public void Reverse() => known.Reverse();
 
-        public Task<ILookup<ApiIdentity, GuideFolder>> FoldersAsync(CancellationToken cancellationToken) =>
+        public Task<ILookup<ApiIdentity, RepositoryFolder>> FoldersAsync(CancellationToken cancellationToken) =>
             Task.FromResult(known.ToLookup(one => one.Api, one => one.Folder));
 
-        public Task<IReadOnlyList<GuideFile>> FilesInAsync(GuideFolder folder, CancellationToken cancellationToken) => Stopped
+        public Task<IReadOnlyList<RepositoryFile>> FilesInAsync(RepositoryFolder folder, CancellationToken cancellationToken) => Stopped
             ? throw new CatalogueRepositoryUnavailableException(new InvalidOperationException("the repository does not answer"))
-            : Task.FromResult<IReadOnlyList<GuideFile>>([.. Guides.Keys.Select(file => new GuideFile(file, new GuideContent(new BlobId("aa11"), 10)))]);
+            : Task.FromResult<IReadOnlyList<RepositoryFile>>([.. Guides.Keys.Select(file => new RepositoryFile(file, new RepositoryContent(new BlobId("aa11"), 10)))]);
 
-        public Task<GuideText?> TextOfAsync(GuideFolder folder, GuideFile file, CancellationToken cancellationToken) =>
-            Task.FromResult<GuideText?>(new GuideText(Guides[file.Name], Pass));
+        public Task<RepositoryText?> TextOfAsync(RepositoryFolder folder, RepositoryFile file, CancellationToken cancellationToken) =>
+            Task.FromResult<RepositoryText?>(new RepositoryText(Guides[file.Name], Pass));
     }
 }

@@ -99,8 +99,8 @@ reading is kept: nothing is written when it falls asleep or wakes.
 - **Signed in means confirmed by the provider**: a sign-in to the web page, or the renewal of its session, which the provider may refuse.
   With the sign-in of GitHub, it is each time Foundry reads the person again there. Opening a page with a session not renewed changes nothing.
 - **No token keeps itself awake**: a call made with a personal token, or by an agent, is no reading of the person.
-- **Without the server-side session, every token of the provider the person sends to Foundry counts**, at the date it was issued: a
-  script that signs in to the provider in their name keeps their personal tokens awake.
+- **Without the server-side session, every token the person sends to Foundry from a page whose client the instance names (`FOUNDRY_OIDC_PERSON_CLIENTS`) counts**, at
+  the date it was issued. The token of any other client, a script's among them, keeps no personal token awake.
 - **A reading that is missing or damaged wakes nothing**: the token is refused (`PersonalTokenRefused`, or 503 when it is damaged). The lists do
   not say that it sleeps, since Foundry does not know it.
 - **The date is in the storage**, so every replica gives the same answer. A sleeping token can still be revoked.
@@ -112,12 +112,13 @@ Trigger: `PATCH /api/admin/personal-token-policy`, from the Administration, « P
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `DecideTokenPolicy` | `RoleDecisionId`, what was typed: open, longest days, strongest permission, each left out when it does not change |
+| Trigger | Command | `DecideTokenPolicy` | `RoleDecisionId`, what was typed: open, longest days, strongest permission, each left out when it does not change; the versions of the policy it was decided on, when `If-Match` names them |
 | Reads | Ports | `IUserAuthorization.RequireAdministrator`, `IPersonSignedIn` | an administrator of the instance, signed in to the web page |
 | State change | Gateway | `ITokenPolicyJournalGateway.Record`, rule `TokenPolicies.Decide` | `TokenPolicyDecision`: the whole policy it leaves, the name of the administrator and when |
 | Outcome | Read Model | `TokenPolicyJournalViewModel` (`ReadTokenPolicy`) | the policy, and the decisions, the most recent first |
 | Refusal | Exception | `NotAnAdministrator`, `WebSignInRequired` (403) | anyone else, an agent included; an identity that does not come from the web page |
 | Refusal | Exception | `TokenDurationRefused`, `TokenPermissionUnreadable` (422) | the days are out of 1 to 90; the permission is none of the three |
+| Refusal | Exception | `SettingChanged` (412) | the policy changed since the versions named: nothing is decided |
 | Refusal | Exception | `PersonalTokensUnreadable` (503) | the decisions cannot be read: no token is accepted either |
 | Refusal | Exception | `TokenPolicyNotKept` (503) | the decision cannot be written: nothing changed, and the tokens still serve as before |
 
@@ -131,6 +132,9 @@ Trigger: `PATCH /api/admin/personal-token-policy`, from the Administration, « P
 - **Withdrawing a permission withdraws those that include it**: without Generation there is no Proposal.
 - **A decision carries only what changes**, applied to the policy as it stands: an administrator who shortens the tokens never opens
   again those another just closed. A decision that changes nothing is not recorded.
+- **A decision may say what it was decided on.** `GET` and `PATCH` give the version of the policy in `ETag`, the number of decisions that led
+  there (`SettingVersion`). A `PATCH` that names it in `If-Match` is refused once another decision was recorded, compared under the lock of
+  the journal; without `If-Match`, it is made as before.
 - **It counts at the next call, on every replica**: each call reads the policy, as it reads the token.
 - **Closed, the lists and the revocation go on.** « My tokens » says that the administrator closed them.
 - **A policy that cannot be read closes the tokens** (503): Foundry never falls back to the widest one.
@@ -269,7 +273,7 @@ The groups of a person are known only when they sign in, so their tokens rely on
 - **The most recent reading wins**, whatever the order the replicas write them in. It is kept only for a person who has a token: a
   reading made before their first token is kept when that session next opens the page, and then wins over the older one the token was
   created with.
-- **Without the server-side session, every token of the provider the person sends to Foundry is a reading**, whatever its client. One
+- **Without the server-side session, every token the person sends to Foundry from a page whose client the instance names (`FOUNDRY_OIDC_PERSON_CLIENTS`) is a reading**, and no other. One
   without the `groups` claim leaves their personal tokens only the roles given to their address, until the page is opened again.
 - **The person is their issuer and identifier**, never their name: a renamed person keeps their tokens. Under another issuer or
   identifier it is another person, who does not see the former tokens; an administrator does. With the sign-in of GitHub, which names no issuer, the address

@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using System.Globalization;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -9,11 +10,13 @@ namespace Foundry.Application.Design;
 /// Handles <see cref="MeasureContractCoverageQuery"/> (E2.18, E2.10; §11 Isolation): the coverage of each contract the team
 /// space owns or shares, measured by <see cref="ContractCoverage"/> and shaped as <see cref="ContractCoverageViewModel"/>.
 /// A contract whose measure fails is listed with the omission <c>unmeasured</c> and nothing else. Reads only.
+/// Only a member of the team space reads it (<see cref="NotATeamSpaceMemberException"/>).
 /// </summary>
-public sealed class MeasureContractCoverageUseCase(IContractCoverageSources sources)
+public sealed class MeasureContractCoverageUseCase(IContractCoverageSources sources, IUserAuthorization user)
 {
     public async ValueTask<ContractCoverageViewModel> HandleAsync(MeasureContractCoverageQuery query, CancellationToken cancellationToken)
     {
+        user.RequireTeamMember(query.TeamSpaceId);
         var observed = await TrafficReads.Of(sources).ObservedAsync(query.TeamSpaceId, cancellationToken);
         var window = await sources.WindowAsync(query.TeamSpaceId, cancellationToken);
         var patterns = new DeferredPatterns();

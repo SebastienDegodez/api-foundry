@@ -11,7 +11,7 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// -c AcmePaymentsClient -n AcmePayments.Client</c>), in a folder of its own that is removed after. Kiota reads the contract at
 /// its place in the repository (<c>contract/acme-payments.yaml</c>), which its lock <c>kiota-lock.json</c> thus names relative to
 /// the code; every file Kiota wrote is read back as it wrote it, its log <c>.kiota.log</c> left out. The files created once
-/// come from the model of <see cref="DotnetSdkTemplate"/>.
+/// come from the model of <see cref="SdkTemplate"/>.
 /// </summary>
 internal sealed class KiotaSdkProjects(Func<ApiClientPlanViewModel, string, CancellationToken, Task> generate, IPinnedClientGenerator pinned, SdkRegenerationSettings? foundry = null) : ISdkProjectsGateway
 {
@@ -29,7 +29,7 @@ internal sealed class KiotaSdkProjects(Func<ApiClientPlanViewModel, string, Canc
         var repository = Directory.CreateTempSubdirectory("foundry-sdk-");
         try
         {
-            var plan = new ApiClientPlanViewModel(contract.Api, contract.Content, ClientLanguage.CSharp.Value, project.ClassName, project.Value,
+            var plan = new ApiClientPlanViewModel(contract.Api, contract.Content, project.Language.Value, project.ClassName, project.Namespace,
                 project.Generated, kiota.Value)
             {
                 ContractFile = project.Contract,
@@ -54,5 +54,5 @@ internal sealed class KiotaSdkProjects(Func<ApiClientPlanViewModel, string, Canc
     }
 
     public SdkFiles CreatedOnce(SdkProject project, SdkContract contract, Forge forge) =>
-        DotnetSdkTemplate.CreatedOnce(project, contract, forge, pinned, foundry ?? SdkRegenerationSettings.Of(null));
+        SdkTemplate.CreatedOnce(new SdkTemplate(project, contract, pinned, foundry ?? SdkRegenerationSettings.Of(null)), forge);
 }

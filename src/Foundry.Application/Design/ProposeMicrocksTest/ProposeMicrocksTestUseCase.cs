@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 
 using Foundry.Application.Design.Published;
 
@@ -8,11 +9,13 @@ namespace Foundry.Application.Design;
 /// team space sees now (<see cref="DivergenceNotFoundException"/> otherwise, §11 Isolation), and Microcks must hold the
 /// service of that API (<see cref="MicrocksServiceNotFoundException"/> otherwise). Foundry proposes the test and the
 /// address of Microcks' test launcher for that service; it never runs it, and the contract is left as it is.
+/// Only a member of the team space reads it (<see cref="NotATeamSpaceMemberException"/>).
 /// </summary>
-public sealed class ProposeMicrocksTestUseCase(ITrafficDesignSources sources, IMicrocksServicesGateway services)
+public sealed class ProposeMicrocksTestUseCase(ITrafficDesignSources sources, IMicrocksServicesGateway services, IUserAuthorization user)
 {
     public async ValueTask<MicrocksTestProposalViewModel> HandleAsync(ProposeMicrocksTestQuery query, CancellationToken cancellationToken)
     {
+        user.RequireTeamMember(query.TeamSpaceId);
         var api = query.Api;
         var operation = query.Operation.Value;
         var diverges = (await TrafficReads.Of(sources).ListedAsync(query.TeamSpaceId, cancellationToken)).Apis

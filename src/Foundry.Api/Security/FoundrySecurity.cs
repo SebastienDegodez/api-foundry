@@ -26,6 +26,8 @@ namespace Foundry.Api.Security;
 /// (<see cref="BrowserSession"/>), or <c>FOUNDRY_BFF_PROVIDER=github</c> the sign-in with GitHub
 /// (<see cref="GitHubSignIn"/>); bearer tokens stay accepted beside it, except from a browser,
 /// which uses its session, unless it calls from an origin of <c>FOUNDRY_HOST_ORIGINS</c> (Microcks embedding the element).
+/// A bearer token does not administer by default, whoever it names: a program may hold it, an agent among them. The clients of
+/// <c>FOUNDRY_OIDC_PERSON_CLIENTS</c> are those of a page where the person acts themselves, Microcks', or of a script allowed to (PRD-access, principle 5).
 /// A personal token (A6.1) is accepted beside them, by its own scheme (<see cref="PersonalTokenHandler"/>), on the routes of
 /// <see cref="PersonalTokenRoutes"/> alone.
 /// The probes stay open. Cross origin calls are allowed from <c>FOUNDRY_HOST_ORIGINS</c> only (the page that embeds the
@@ -55,9 +57,9 @@ internal static partial class FoundrySecurity
         var github = GitHubSignIn.SettingsOf(name => Setting(configuration, name));
         var session = github is null ? BrowserSession.SettingsOf(name => Setting(configuration, name), issuer) : null;
         var signsIn = session is not null || github is not null;
-        var origins = Setting(configuration, "FOUNDRY_HOST_ORIGINS")?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) ?? [];
+        var origins = ListOf(configuration, "FOUNDRY_HOST_ORIGINS");
         var internalScheme = signsIn ? BrowserSession.Scheme : JwtBearerDefaults.AuthenticationScheme;
-        var rules = new BearerRules(audience, origins, signsIn);
+        var rules = new BearerRules(audience, origins, ListOf(configuration, "FOUNDRY_OIDC_PERSON_CLIENTS"), signsIn);
         var authentication = services.AddAuthentication(IssuerScheme);
         authentication.AddJwtBearer(options =>
         {
@@ -133,10 +135,11 @@ internal static partial class FoundrySecurity
         services.AddSingleton<TokenUseRecorder>();
         services.AddSingleton<TokenCallIntake>();
         services.AddSingleton<RepeatableCalls>();
+        services.AddSingleton<WriteLimit>();
         services.AddHostedService(provider => provider.GetRequiredService<TokenUseRecorder>());
         services.AddSingleton<CallerTeamSpace>();
         services.AddCors(cors => cors.AddPolicy(HostOrigins, policy => policy
-            .WithOrigins(origins).AllowAnyMethod().AllowAnyHeader().WithExposedHeaders("Content-Disposition")));
+            .WithOrigins(origins).AllowAnyMethod().AllowAnyHeader().WithExposedHeaders("Content-Disposition", "ETag", "RateLimit", "RateLimit-Policy", "Retry-After")));
         return services;
     }
 
@@ -168,6 +171,7 @@ internal static partial class FoundrySecurity
         app.Use(IdentityReading.RefreshAsync);
         app.UseAuthorization();
         app.Use(PersonalTokenRoutes.RequireAsync);
+        app.Use(WriteLimit.PassAsync);
         app.Use(RepeatableCalls.PassAsync);
         if (app.Services.GetService<BrowserSessionSettings>() is not null || app.Services.GetService<GitHubSettings>() is not null)
         {
@@ -255,6 +259,10 @@ internal static partial class FoundrySecurity
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "foundry.partner-issuers.test-network is true: the provider of a partner company may be reached by http and on a private network, never do so in production")]
     private static partial void LogTestNetwork(ILogger logger);
+
+    /// <summary>The values of a setting that separates them by commas; none when it is missing.</summary>
+    private static string[] ListOf(IConfiguration configuration, string name) =>
+        Setting(configuration, name)?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) ?? [];
 
     /// <summary>A setting given empty is a missing one, as SmallRye Config reads <c>${FOUNDRY_OIDC_AUTH_SERVER_URL:}</c>.</summary>
     private static string? Setting(IConfiguration configuration, string name) =>

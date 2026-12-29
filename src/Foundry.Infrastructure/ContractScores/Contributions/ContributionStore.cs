@@ -24,7 +24,7 @@ internal sealed class ContributionStore(IApiDocuments documents, Action<string>?
         await documents.OfAsync(api, cancellationToken) is { } document ? KeptContributionDocument.Read(document, skipped)?.History : null;
 
     public async Task<IReadOnlyDictionary<ApiName, Contribution>> LastOfAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken) =>
-        (await documents.AmongAsync(apis, reason => skipped("Ignored what is added to an API: " + reason), cancellationToken))
+        (await documents.AmongAsync(apis, reason => skipped("Ignored what is added to an API: " + reason), cancellationToken)).Values
             .Select(document => KeptContributionDocument.Read(document, skipped)).OfType<KeptContribution>()
             .DistinctBy(kept => kept.Api).ToDictionary(kept => kept.Api, kept => kept.History.Last);
 }

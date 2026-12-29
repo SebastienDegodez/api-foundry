@@ -9,8 +9,11 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Foundry.Api.Security;
 
-/// <summary>What the internal scheme and those of the partners share: the audience of a bearer token, and whether a browser may send one.</summary>
-internal sealed record BearerRules(string Audience, IReadOnlyCollection<string> HostOrigins, bool SessionOn)
+/// <summary>
+/// What the internal scheme and those of the partners share: the audience of a bearer token, whether a browser may send one, and the clients
+/// whose tokens come from a page where the person acts themselves.
+/// </summary>
+internal sealed record BearerRules(string Audience, IReadOnlyCollection<string> HostOrigins, IReadOnlyCollection<string> PersonClients, bool SessionOn)
 {
     /// <summary>
     /// The checks of a bearer token, whatever its issuer. With the browser session on, the page signs in with its session: a
@@ -43,6 +46,7 @@ internal sealed record BearerRules(string Audience, IReadOnlyCollection<string> 
                 }
 
                 UserAuthorizationModule.MarkPartner(context.Principal!, partner);
+                UserAuthorizationModule.MarkProgram(context.Principal!, PersonClients);
                 return Task.CompletedTask;
             },
         };

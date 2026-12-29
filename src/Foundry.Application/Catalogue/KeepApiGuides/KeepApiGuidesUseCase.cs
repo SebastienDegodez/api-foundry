@@ -36,7 +36,7 @@ public sealed class KeepApiGuidesUseCase(ICatalogueStoreGateway catalogue, IGuid
     }
 
     /// <summary>Keeps the guides of this API, and gives what stopped their reading; none when they were read whole.</summary>
-    private async Task<CatalogueRepositoryUnavailableException?> KeepAsync(ApiIdentity api, ILookup<ApiIdentity, GuideFolder> known, CatalogueEntries entries, CancellationToken cancellationToken)
+    private async Task<CatalogueRepositoryUnavailableException?> KeepAsync(ApiIdentity api, ILookup<ApiIdentity, RepositoryFolder> known, CatalogueEntries entries, CancellationToken cancellationToken)
     {
         var kept = await guides.OfAsync(api.Name, cancellationToken);
         var folder = known[api].FirstOrDefault();
@@ -55,16 +55,16 @@ public sealed class KeepApiGuidesUseCase(ICatalogueStoreGateway catalogue, IGuid
     /// The other APIs with a contract beside this folder, by name, whatever the version or the branch. One kept before that the catalogue still
     /// holds stays while no importer names its contract: Microcks forgets it from an import to the next one that succeeds.
     /// </summary>
-    private static IEnumerable<ApiName> OthersIn(GuideFolder? folder, ILookup<ApiIdentity, GuideFolder> known, IEnumerable<ApiName> before, CatalogueEntries entries)
+    private static IEnumerable<ApiName> OthersIn(RepositoryFolder? folder, ILookup<ApiIdentity, RepositoryFolder> known, IEnumerable<ApiName> before, CatalogueEntries entries)
     {
         var imported = known.Select(api => api.Key.Name).ToHashSet();
         var beside = known.Where(api => api.Any(other => other.IsThatOf(folder))).Select(api => api.Key.Name);
         return beside.Union(before.Where(name => entries.Holds(name) && !imported.Contains(name)));
     }
 
-    private async Task<(ApiGuides Guides, CatalogueRepositoryUnavailableException? Stopped)> ReadAsync(GuideFolder folder, ApiGuides kept, CancellationToken cancellationToken)
+    private async Task<(ApiGuides Guides, CatalogueRepositoryUnavailableException? Stopped)> ReadAsync(RepositoryFolder folder, ApiGuides kept, CancellationToken cancellationToken)
     {
-        IReadOnlyList<GuideFile> files;
+        IReadOnlyList<RepositoryFile> files;
         try
         {
             files = await folders.FilesInAsync(folder, cancellationToken);
@@ -79,7 +79,7 @@ public sealed class KeepApiGuidesUseCase(ICatalogueStoreGateway catalogue, IGuid
     }
 
     /// <summary>The guides of these files, up to the first the repository did not answer for.</summary>
-    private async Task<(IReadOnlyList<ApiGuide> Read, CatalogueRepositoryUnavailableException? Stopped)> TextsAsync(GuideFolder folder, IReadOnlyList<GuideFile> files, CancellationToken cancellationToken)
+    private async Task<(IReadOnlyList<ApiGuide> Read, CatalogueRepositoryUnavailableException? Stopped)> TextsAsync(RepositoryFolder folder, IReadOnlyList<RepositoryFile> files, CancellationToken cancellationToken)
     {
         var read = new List<ApiGuide>();
         try

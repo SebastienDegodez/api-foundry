@@ -52,7 +52,7 @@ public sealed class TeamFolderEditingSteps
         IRepositoryOwners owners = new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new InstanceOwners(bindings)));
         ITeamFolderRevisionSources revise = TeamFolderReads.Of(folder);
         retrieveTeamFolder = new RetrieveTeamFolderUseCase(folder, folder, new TeamRepositoryReads(
-            AdminBindings.Settings(_ => AllowedRepositories.None()), AdminBindings.Bindings(_ => new BoundRepositories([]))));
+            AdminBindings.Settings(_ => AllowedRepositories.None()), AdminBindings.Bindings(_ => new BoundRepositories([]))), Contributor.OfTheTeam);
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new French(), new Wording(), Contributor.OfTheTeam);
         openPullRequest = new OpenTeamFolderPullRequestUseCase(new OpenTeamFolderSources(access, owners, new French(), Contributor.OfTheTeam), revise, new Wording(), forge, new PublishedEvents());
         retrieveOpened = new RetrieveOpenedTeamFolderPullRequestUseCase(revise, forge, Contributor.OfTheTeam);

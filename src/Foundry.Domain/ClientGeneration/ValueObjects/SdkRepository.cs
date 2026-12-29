@@ -23,6 +23,17 @@ public sealed record SdkRepository(SdkTarget Target, GivenRepository Given)
     /// <summary>The same repository, given by them.</summary>
     public SdkRepository GivenBy(SdkGift? gift) => this with { Given = Given with { Gift = gift } };
 
+    /// <summary>
+    /// Refused with <see cref="SdkLanguageNotOnForgeException"/> when Foundry has no pipeline for its language on its forge: on Azure DevOps, .NET alone.
+    /// </summary>
+    public void RequireLanguageOnForge()
+    {
+        if (Repository.Forge == Forge.AzureDevOps && Target.Language != ClientLanguage.CSharp)
+        {
+            throw new SdkLanguageNotOnForgeException(Target.Language, Repository.Forge);
+        }
+    }
+
     /// <summary>Whether this repository is the one of that API in that language.</summary>
     public bool Serves(SdkTarget target) => Target == target;
 

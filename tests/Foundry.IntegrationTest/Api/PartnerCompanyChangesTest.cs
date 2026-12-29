@@ -40,7 +40,7 @@ public sealed class PartnerCompanyChangesTest : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        acme = await PartnerIdentityProvider.StartAsync(new() { ["sub"] = "nadia", ["preferred_username"] = "Nadia", ["groups"] = Administrators });
+        acme = await PartnerIdentityProvider.StartAsync(new() { ["sub"] = "nadia", ["preferred_username"] = "Nadia", ["client_id"] = "microcks-foundry", ["groups"] = Administrators });
         login = await PartnerIdentityProvider.StartAsync(Marc);
         sso = await PartnerIdentityProvider.StartAsync(Lea);
         (acme.Clock, login.Clock, sso.Clock) = (clock, clock, clock);

@@ -34,7 +34,7 @@ const labels = {
   'ui.tutorial.journey.deliver.title': 'Deliver examples', 'ui.tutorial.needsProposal': 'Generate first',
   'ui.tutorial.page.catalogue': 'Tour of the Catalogue', 'ui.tutorial.page.api': 'Tour of the page of an API', 'ui.tutorial.journey.portal.title': 'Discover an API',
   'ui.tutorial.inside.api': 'Open an API of the catalogue', 'ui.tutorial.step.catalogue.about.title': 'The catalogue',
-  'ui.search.result.operation': '{0} · {1}', 'ui.search.kind.operation': 'Operation',
+  'ui.search.result.operation': '{0} · {1}', 'ui.search.kind.operation': 'Operation', 'ui.search.result.skill': '{0} · {1}', 'ui.search.kind.skill': 'Skill',
   'ui.nav.portal': 'Portal', 'ui.tab.catalogue': 'Catalogue', 'ui.tab.changes': 'Changes', 'ui.tab.quality': 'Quality', 'ui.quality.title': 'Quality of the APIs', 'ui.tab.agents': 'For agents', 'ui.agents.title': 'Connect an AI agent', 'ui.catalogue.title': 'API catalogue',
   'ui.catalogue.recent.title': 'Recent changes', 'ui.catalogue.recent.line': '{0} {1} → {2} · {3} breaking · {4}'
 };
@@ -88,6 +88,14 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (method === 'GET' && url.endsWith('/api/team-space/setup')) return setup();
   if (method === 'PUT' && url.endsWith('/api/team-space/setup')) return { status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false, manageable: true, forge: 'github', repository: 'acme/contracts' } };
   if (url.endsWith('/api/microcks/apis')) return { status: 200, body: [order] };
+  if (url.includes('/api/portal/search?q=instalment')) {
+    return { status: 200, body: { results: [{ kind: 'skill', api: 'acme-payments', version: '2.1.0', owner: { kind: 'team', teams: ['payments-team'] },
+      operation: null, field: null, skill: 'Split a payment' }], total: 1 } };
+  }
+  if (url.endsWith('/api/portal/apis/acme-payments/agent-card')) {
+    return { status: 200, body: { owner: { kind: 'team', teams: ['payments-team'] }, refused: null,
+      card: { name: 'Payments agent', description: '', version: '1.0.0', skills: [], addresses: [], authentication: [], changedAt: null } } };
+  }
   if (url.includes('/api/portal/search?q=refund')) {
     return { status: 200, body: { results: [{ kind: 'operation', api: 'acme-payments', version: '2.1.0', owner: { kind: 'team', teams: ['payments-team'] },
       operation: 'refunds.get', field: null }], total: 1 } };
@@ -452,6 +460,15 @@ describe('App', () => {
     await waitFor(() => expect(asked.some(call => call.url.endsWith('/api/portal/apis/acme-payments/operations/refunds.get'))).toBe(true));
     await waitFor(() => expect(container.querySelector('#operations')).not.toBeNull());
     expect(field).toHaveProperty('value', '');
+  });
+
+  it('opens the page of the API on its agent when the search found a skill', async () => {
+    await mount();
+    const field = screen.getByRole('combobox');
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: 'instalment' } });
+    fireEvent.click(await screen.findByRole('option', { name: /Split a payment/ }));
+    expect(await screen.findByRole('article', { name: 'Payments agent' })).not.toBeNull();
   });
 
   // EP-001-S17: the pages of the portal under its own top bar, without the sidebar of the tooling screens.

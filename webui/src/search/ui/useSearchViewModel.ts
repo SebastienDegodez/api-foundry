@@ -80,7 +80,7 @@ export const useSearchViewModel = ({ api, labels, page, disabled = NONE_DISABLED
   const results = useMemo(() => {
     const local = searchResults(label, query, apis, disabled);
     const found: SearchEntry[] = catalogue.results.map(result => ({
-      kind: 'catalogue', key: `catalogue ${result.kind} ${result.api} ${result.operation ?? ''} ${result.field ?? ''}`,
+      kind: 'catalogue', key: `catalogue ${result.kind} ${result.api} ${result.operation ?? ''} ${result.field ?? result.skill ?? ''}`,
       text: foundText(label, result), found: result, what: foundKind(label, result)
     }));
     return [...local.filter(result => result.kind === 'screen'), ...found, ...local.filter(result => result.kind !== 'screen')];

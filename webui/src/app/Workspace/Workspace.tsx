@@ -134,10 +134,10 @@ export const Workspace = ({ api, host, language, session, administration, space 
       setAuditOf(null);
     }
   });
-  // A name of the catalogue the search of the top bar found (EP-001-S05): the catalogue opens on the page of its API or of
-  // its operation, anew for each choice, and no longer once another screen is shown.
+  // A name of the catalogue the search of the top bar found (EP-001-S05): the catalogue opens on the page of its API, on
+  // the tab « Agent » for a skill, or of its operation, anew for each choice, and no longer once another screen is shown.
   // A notice to the consumers of the Overview opens the « Changements » page of its API the same way (FR-303).
-  const [found, setFound] = useState<{ page?: 'operations' | 'changes'; name: string; operation: string | null; round: number } | null>(
+  const [found, setFound] = useState<{ page?: 'operations' | 'changes' | 'agent'; name: string; operation: string | null; round: number } | null>(
     linkedApi ? { page: 'changes', name: linkedApi, operation: null, round: 0 } : null);
   useOnChange([screen], () => {
     if (screen !== 'catalogue') {
@@ -243,7 +243,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
               setScreen('generate');
             }}
             onFound={chosen => {
-              setFound(last => ({ name: chosen.api, operation: chosen.operation, round: (last?.round ?? 0) + 1 }));
+              setFound(last => ({ page: chosen.kind === 'skill' ? 'agent' : 'operations', name: chosen.api, operation: chosen.operation, round: (last?.round ?? 0) + 1 }));
               setScreen('catalogue');
             }} />
         ) : null}

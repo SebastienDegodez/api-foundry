@@ -270,7 +270,7 @@ public sealed class PartnerCompanyExportTest : IAsyncLifetime
 
     private HttpClient Person(string name, params string[] groups)
     {
-        acme.Person = new() { ["sub"] = name, ["preferred_username"] = name, ["groups"] = groups };
+        acme.Person = new() { ["sub"] = name, ["preferred_username"] = name, ["client_id"] = "microcks-foundry", ["groups"] = groups };
         var client = Bearer(host!, acme.Bearer());
         client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr");
         return client;

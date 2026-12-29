@@ -1,0 +1,1 @@
+default-src 'self'; object-src 'none'; base-uri 'none'

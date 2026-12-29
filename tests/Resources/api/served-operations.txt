@@ -49,6 +49,9 @@ GET /api/portal/apis/{name}/calendar/migrations
 GET /api/portal/apis/{name}/score
 GET /api/portal/apis/{name}/scoring
 POST /api/portal/apis/{name}/scoring/restart
+# The card of the agent that serves that API, none on the parity host.
+GET /api/portal/apis/{name}/agent-card
+GET /api/portal/apis/{name}/agent-card.json
 # The guides the owner team of that API wrote in its repository, none on the parity host, where any one of them is refused 404 ApiGuideNotFound.
 GET /api/portal/apis/{name}/guides
 GET /api/portal/apis/{name}/guides/{guide}/text

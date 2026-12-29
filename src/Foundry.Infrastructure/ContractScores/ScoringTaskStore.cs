@@ -24,7 +24,7 @@ internal sealed class ScoringTaskStore(IApiDocuments documents, Action<string>? 
         await documents.OfAsync(api, cancellationToken) is { } document ? ScoringTaskDocument.Read(document, skipped) : null;
 
     public async Task<IReadOnlyList<ScoringTask>> AmongAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken) =>
-        [.. (await documents.AmongAsync(apis, reason => skipped("Ignored the scoring of a contract: " + reason), cancellationToken))
+        [.. (await documents.AmongAsync(apis, reason => skipped("Ignored the scoring of a contract: " + reason), cancellationToken)).Values
             .Select(document => ScoringTaskDocument.Read(document, skipped)).OfType<ScoringTask>()];
 }
 

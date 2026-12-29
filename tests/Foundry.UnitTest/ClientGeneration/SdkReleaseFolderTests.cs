@@ -8,7 +8,7 @@ namespace Foundry.UnitTest.ClientGeneration;
 /// <summary>What a working copy tells of the version of its SDK (EP-007): <see cref="SdkReleaseFolder"/>, <see cref="SdkReleaseHeld"/>; and what is written of a contract: <see cref="Escaped"/>, the page of its changes.</summary>
 public sealed class SdkReleaseFolderTests : IDisposable
 {
-    private static readonly SdkProject Project = SdkProject.Of(new ApiName("acme-payments"));
+    private static readonly SdkProject Project = SdkProject.Of(new SdkTarget(new ApiName("acme-payments"), ClientLanguage.CSharp));
 
     private readonly string folder = Directory.CreateTempSubdirectory("foundry-sdk-release-folder-").FullName;
 

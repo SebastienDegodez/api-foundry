@@ -14,12 +14,10 @@ internal static class GuideReaders
     internal static async Task<GuidesOfOwner> GuidesForAsync(
         IKeptCatalogueGateway catalogue, IKeptApiGuidesGateway guides, IUserAuthorization person, ApiName api, CancellationToken cancellationToken)
     {
-        var seen = await SeenCatalogue.ReadAsync(catalogue, person, cancellationToken);
-        var entry = seen?.Entries.Named(api) ?? throw new ApiNotInCatalogueException(api);
-        seen.RequireOwned(api);
+        var (seen, owner) = await TeamWordsReaders.SeenForAsync(catalogue, person, api, cancellationToken);
         var kept = await guides.OfAsync(api, cancellationToken);
         var privates = await catalogue.PrivateApisAsync(cancellationToken);
-        return new GuidesOfOwner(entry.Import.Owner, kept.ReadIn(seen, privates), kept.AreSharedWithAny(privates));
+        return new GuidesOfOwner(owner, kept.ReadIn(seen, privates), kept.AreSharedWithAny(privates));
     }
 }
 

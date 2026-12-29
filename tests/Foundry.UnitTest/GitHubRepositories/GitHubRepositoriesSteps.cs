@@ -82,7 +82,7 @@ public sealed class GitHubRepositoriesSteps
         submitProposal = new SubmitProposalUseCase(proposals, Contributor.OfTheTeam);
         var gate = DeliveryGates.Sources(DeliveryGates.KeepFiles, checks);
         var access = AdminBindings.DeclaredAndBound(AdminBindings.Settings(teamSpace => allowed.GetValueOrDefault(teamSpace, AllowedRepositories.None())));
-        retrieveRepositoryContract = new RetrieveRepositoryContractUseCase(repositories, access);
+        retrieveRepositoryContract = new RetrieveRepositoryContractUseCase(repositories, access, Contributor.OfTheTeam);
         inspectContract = new InspectContractUseCase(contractReader);
         generateExamples = ContractExampleProposals.Of(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader, new DisplayNameWriter(),
             AlgorithmCatalog.Of([]), new SeededDrawSource());

@@ -168,8 +168,8 @@ public sealed partial class StateStorageSteps
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var owned = new OwnedAuditSourceReader(audits, new OwnedApisOfDesign(ownership),
             new TeamDeclaredRepositories(new TeamSpaceContracts(sources)), new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
-        var listed = await new ListContractAuditsUseCase(owned).ListAsync(teamSpace, TestContext.Current.CancellationToken);
-        var retrieve = new RetrieveContractAuditUseCase(owned);
+        var listed = await new ListContractAuditsUseCase(owned, Contributor.OfTheTeam).ListAsync(teamSpace, TestContext.Current.CancellationToken);
+        var retrieve = new RetrieveContractAuditUseCase(owned, Contributor.OfTheTeam);
         return Json(listed) + '\n' + string.Join('\n', await Task.WhenAll(listed.Contracts.Select(async contract => Json(await retrieve.RetrieveAsync(teamSpace, contract.Key, TestContext.Current.CancellationToken)))));
     }
 
