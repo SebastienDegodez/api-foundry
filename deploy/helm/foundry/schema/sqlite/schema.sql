@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 42
+  version INTEGER NOT NULL DEFAULT 43
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -481,6 +481,15 @@ CREATE TABLE api_deletion_decisions (
 CREATE TABLE personal_token_policy_decisions (
   position INTEGER NOT NULL PRIMARY KEY,
   id TEXT NOT NULL UNIQUE,
+  line TEXT NOT NULL
+);
+
+-- The agents of the people (A6.5): one row per step, asked, connected or refused, in the order they were recorded, the JSON line the file mode
+-- appends (the identifier of the step, the issuer and the subject of the person, the client of the agent, when, and for a connection the
+-- team space and the permission ticked), never rewritten. The last one of an agent holds. All are read at each call an agent makes: one
+-- damaged row refuses every agent.
+CREATE TABLE agent_steps (
+  position INTEGER NOT NULL PRIMARY KEY,
   line TEXT NOT NULL
 );
 

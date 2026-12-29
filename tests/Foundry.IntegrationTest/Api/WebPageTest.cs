@@ -48,6 +48,20 @@ public sealed class WebPageTest
     }
 
     [Fact]
+    public async Task The_address_api_foundry_mcp_sends_a_person_to_opens_the_page_that_connects_an_agent_with_the_whole_request()
+    {
+        using var host = new WebPageHost(BuiltPage());
+        using var browser = host.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        using var sent = await browser.GetAsync(
+            "/connect-agent?client_id=foundry-mcp&redirect_uri=https%3A%2F%2Fmcp%2Fback&response_type=code&state=7f", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Redirect, sent.StatusCode);
+        Assert.Equal(
+            "/?client_id=foundry-mcp&redirect_uri=https%3A%2F%2Fmcp%2Fback&response_type=code&state=7f#connect-agent", sent.Headers.Location?.OriginalString);
+    }
+
+    [Fact]
     public void A_folder_that_holds_no_built_page_stops_the_start_naming_the_setting()
     {
         using var host = new WebPageHost(Directory.CreateTempSubdirectory("foundry-no-page-").FullName);

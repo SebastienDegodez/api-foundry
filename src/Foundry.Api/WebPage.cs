@@ -7,7 +7,8 @@ namespace Foundry.Api;
 /// (<c>npm run build</c> in <c>webui/</c>) in the folder <c>FOUNDRY_WEBUI_DIRECTORY</c> names, <c>/</c> answering its
 /// <c>index.html</c>. Same origin as the API, so the session cookie signs its calls in. The files need no sign-in: the
 /// page asks who is signed in, then sends the person to sign in. A missing folder stops the start, naming the setting.
-/// The page routes by its hash (<c>#generate</c>), so no other path falls back to it. Without the setting, no page.
+/// The page routes by its hash (<c>#generate</c>), so no other path falls back to it, but <c>/connect-agent</c>: API Foundry MCP
+/// sends the browser of a person there with its request in the query (A6.5), and no hash can carry one. Without the setting, no page.
 /// </summary>
 internal static class WebPage
 {
@@ -28,6 +29,7 @@ internal static class WebPage
         var files = new PhysicalFileProvider(Path.GetFullPath(directory));
         app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
         app.UseStaticFiles(new StaticFileOptions { FileProvider = files });
+        app.MapGet("/connect-agent", (HttpRequest request) => Results.LocalRedirect($"/{request.QueryString}#connect-agent")).AllowAnonymous();
         return app;
     }
 }

@@ -298,6 +298,11 @@ spec:
             - name: FOUNDRY_MCP_ADDRESS
               value: {{ . | quote }}
             {{- end }}
+            {{- with .Values.catalogue.mcpPersonClient }}
+            # The client whose tokens serve only an agent the person connected (A6.5).
+            - name: FOUNDRY_MCP_PERSON_CLIENT
+              value: {{ . | quote }}
+            {{- end }}
             {{- with .Values.otlp.endpoint }}
             # The OTLP endpoint the Sources screen shows the teams.
             - name: FOUNDRY_OTLP_ENDPOINT

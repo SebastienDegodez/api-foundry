@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Web;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Containers;
@@ -109,7 +110,7 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
             .WithName("api-foundry-mcp:integration-test")
             .Build();
         await gatewayImage.CreateAsync();
-        host = new McpFoundryHost(Issuer, decisions);
+        host = new McpFoundryHost(Issuer, decisions, PublicAddress);
         host.UseKestrel(infrastructure.HostPort);
         host.StartServer();
         FoundryApi.BaseAddress = new Uri($"http://localhost:{infrastructure.HostPort}");
@@ -118,7 +119,59 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
     }
 
     /// <summary>A new agent, with no session yet, whose every answer is kept.</summary>
-    public McpAgent Agent() => new(PublicAddress, KeycloakUrl);
+    public McpAgent Agent() => new(PublicAddress, KeycloakUrl, asked => ConnectAsync(asked, "foundry-agent", "checkout-team"));
+
+    /// <summary>An agent that Karim connects, when it is <paramref name="client"/> that waits, for <paramref name="space"/>.</summary>
+    public McpAgent AgentFor(string client, string space) => new(PublicAddress, KeycloakUrl, asked => ConnectAsync(asked, client, space));
+
+    /// <summary>
+    /// What the page « Connecter un agent » does for Karim, whose browser API Foundry MCP sent there: it connects <paramref name="client"/>, to read
+    /// <paramref name="space"/>, unless it does not wait for them, then asks where the browser goes on to.
+    /// </summary>
+    private async Task<Uri> ConnectAsync(Uri asked, string client, string space)
+    {
+        Assert.StartsWith(new Uri(FoundryApi.BaseAddress!, "/connect-agent?").AbsoluteUri, asked.AbsoluteUri, StringComparison.Ordinal);
+        var waiting = (await PageAsync(HttpMethod.Get, "/api/my-agents/waiting", null))!["agents"]!.AsArray();
+        if (waiting.Any(agent => (string?)agent!["client"] == client))
+        {
+            await PageAsync(HttpMethod.Post, "/api/my-agents/connections", new JsonObject { ["client"] = client, ["space"] = space, ["mayPropose"] = false });
+        }
+
+        var query = HttpUtility.ParseQueryString(asked.Query);
+        var signIn = await PageAsync(
+            HttpMethod.Get,
+            $"/api/my-agents/sign-in?clientId={query["client_id"]}&redirectUri={Uri.EscapeDataString(query["redirect_uri"]!)}&state={Uri.EscapeDataString(query["state"]!)}",
+            null);
+        return new Uri((string)signIn!["address"]!);
+    }
+
+    private async Task<JsonNode?> PageAsync(HttpMethod method, string path, JsonNode? body)
+    {
+        using var request = new HttpRequestMessage(method, path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await PortalTokenAsync());
+        request.Content = body is null ? null : new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
+        using var response = await FoundryApi.SendAsync(request);
+        var answer = await response.Content.ReadAsStringAsync();
+        Assert.True(response.IsSuccessStatusCode, $"{method} {path}: {(int)response.StatusCode} {answer}");
+        return answer.Length > 0 ? JsonNode.Parse(answer) : null;
+    }
+
+    /// <summary>The token the realm would issue to the agent <paramref name="client"/> of <paramref name="person"/>, signed with the realm's key.</summary>
+    public string AgentTokenOf(string person, string client)
+    {
+        var now = DateTimeOffset.UtcNow;
+        return Signed(new JsonObject { ["alg"] = "RS256", ["typ"] = "JWT", ["kid"] = signingKeyId }, new JsonObject
+        {
+            ["iss"] = Issuer,
+            ["sub"] = person,
+            ["aud"] = PublicAddress,
+            ["azp"] = client,
+            ["scope"] = AgentScope,
+            ["iat"] = now.ToUnixTimeSeconds(),
+            ["exp"] = (now + TimeSpan.FromMinutes(10)).ToUnixTimeSeconds(),
+            ["jti"] = Guid.NewGuid().ToString(),
+        });
+    }
 
     /// <summary>An agent token of Karim, as the realm issues it to his agent for API Foundry MCP.</summary>
     public Task<string> AgentTokenAsync() => PasswordGrantAsync("foundry-agent", null);
@@ -149,8 +202,8 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
     }
 
     /// <summary>
-    /// Karim's own token for the Foundry API, as the elicitation of API Foundry MCP obtains it, signed with the realm's key:
-    /// his groups (checkout-team, loyalty, foundry-admins) and the space <paramref name="consented"/> he consented his agent for.
+    /// Karim's own token for the Foundry API, signed with the realm's key, given to a program that names in it the space it works in: their groups
+    /// (checkout-team, loyalty, foundry-admins) and the space <paramref name="consented"/>.
     /// </summary>
     public string PersonToken(string consented)
     {
@@ -161,7 +214,7 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
             ["iss"] = Issuer,
             ["sub"] = "karim",
             ["aud"] = "microcks-foundry",
-            ["azp"] = "foundry-mcp",
+            ["azp"] = "a-program",
             ["groups"] = new JsonArray("checkout-team", "loyalty", "foundry-admins"),
             ["foundry_space"] = consented,
             ["iat"] = now.ToUnixTimeSeconds(),
@@ -254,10 +307,18 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
             .Build());
         await StartAsync(new ContainerBuilder(Front)
             .WithNetwork(network)
-            .WithResourceMapping(await File.ReadAllBytesAsync(Path.Combine(Here, "front", "nginx.conf")), "/etc/nginx/conf.d/default.conf")
+            .WithResourceMapping(Encoding.UTF8.GetBytes(await FrontAsync()), "/etc/nginx/conf.d/default.conf")
             .WithPortBinding(frontPort, 8080)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort(8080).ForPath("/").ForStatusCode(HttpStatusCode.NotFound)))
             .Build());
+    }
+
+    /// <summary>The front as the sample runs it; only the address of the Foundry API is that of this machine.</summary>
+    private async Task<string> FrontAsync()
+    {
+        var front = await File.ReadAllTextAsync(Path.Combine(Here, "front", "nginx.conf"));
+        Assert.Contains("http://foundry-api:8080/", front, StringComparison.Ordinal);
+        return front.Replace("http://foundry-api:8080/", $"http://host.testcontainers.internal:{infrastructure.HostPort}/", StringComparison.Ordinal);
     }
 
     /// <summary>The configuration job, as the sample runs it: deploy/mcp/configuration applied through the control plane's API.</summary>
@@ -278,7 +339,7 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
                 ["MCP_FOUNDRY_API_CONTRACT"] = "/mcp/foundry-api.yaml",
                 ["MCP_FOUNDRY_API_URL"] = $"http://host.testcontainers.internal:{infrastructure.HostPort}",
                 ["MCP_PERSON_CLIENT_ID"] = "foundry-mcp",
-                ["MCP_PERSON_AUTHORIZATION_ENDPOINT"] = $"{Issuer}/protocol/openid-connect/auth",
+                ["MCP_PERSON_AUTHORIZATION_ENDPOINT"] = $"http://localhost:{infrastructure.HostPort}/connect-agent",
                 ["MCP_PERSON_TOKEN_ENDPOINT"] = $"{InsideRealm}/protocol/openid-connect/token",
                 ["MCP_AGENT_TOKEN_ISSUER"] = Issuer,
                 ["MCP_AGENT_TOKEN_JWKS_URI"] = $"{InsideRealm}/protocol/openid-connect/certs",
@@ -486,7 +547,7 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
     /// The Foundry API with OIDC on, as the chart starts it: the realm of the agents, its catalogue read from its stores, no
     /// projector, the team folders of tests/Resources/team-context (checkout-team, loyalty, payments-team).
     /// </summary>
-    private sealed class McpFoundryHost(string realm, string decisions) : WebApplicationFactory<Program>
+    private sealed class McpFoundryHost(string realm, string decisions, string address) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -498,6 +559,10 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
             builder.UseSetting("foundry:catalogue:projection-interval", "0s");
             builder.UseSetting("foundry:microcks:console-url", "https://microcks.acme.internal/");
             builder.UseSetting("FOUNDRY_OIDC_AUTH_SERVER_URL", realm);
+            // The portal's client of this realm stands in for the web page: Karim connects their agents with it.
+            builder.UseSetting("FOUNDRY_OIDC_PERSON_CLIENTS", "microcks-foundry");
+            builder.UseSetting("FOUNDRY_MCP_ADDRESS", address);
+            builder.UseSetting("FOUNDRY_MCP_PERSON_CLIENT", "foundry-mcp");
         }
     }
 }

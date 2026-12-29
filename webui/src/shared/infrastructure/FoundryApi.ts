@@ -60,6 +60,8 @@ import type {
   TrialChanges,
   MyTeamSpaces,
   CreatedPersonalToken,
+  ConnectedAgent,
+  WaitingAgents,
   JoinableSpaces,
   JoinRequests,
   IdentityProvider,
@@ -400,6 +402,11 @@ export interface FoundryApi {
   // The personal tokens of the person signed in (A6.1), and one created, answered with the token itself this once (A6.3).
   personalTokens(): Promise<PersonalTokens>;
   createPersonalToken(token: PersonalTokenRequest): Promise<CreatedPersonalToken>;
+  // The agents that wait for the person (A6.5), one connected and one refused, then where the browser goes on to.
+  waitingAgents(): Promise<WaitingAgents>;
+  connectAgent(agent: ConnectedAgent): Promise<void>;
+  refuseAgent(client: string): Promise<void>;
+  agentSignIn(asked: { clientId: string; redirectUri: string; state: string }): Promise<string>;
   // The team spaces the person may ask to join, a request made and one taken back (A2.10), each answered with them as they now are.
   joinableSpaces(): Promise<JoinableSpaces>;
   askToJoin(space: string): Promise<JoinableSpaces>;

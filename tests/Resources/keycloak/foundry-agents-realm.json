@@ -58,12 +58,6 @@
       "redirectUris": ["@MCP_ORIGIN@/elicitation/callback"],
       "protocolMappers": [
         {
-          "name": "consented team space",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-hardcoded-claim-mapper",
-          "config": {"claim.name": "foundry_space", "claim.value": "checkout-team", "jsonType.label": "String", "access.token.claim": "true", "id.token.claim": "false", "userinfo.token.claim": "false"}
-        },
-        {
           "name": "groups",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-group-membership-mapper",

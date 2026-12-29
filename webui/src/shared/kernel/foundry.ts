@@ -1574,6 +1574,13 @@ export type JoinRequest = {
 };
 // « answerable »: whether the person administers a team space, or the instance; the oldest request first.
 export type JoinRequests = { answerable: boolean; requests: JoinRequest[] };
+// An agent that waits for the person to connect it (A6.5), by the client its token was issued to.
+export type WaitingAgent = { client: string; askedAt: string };
+// A team space the person may connect an agent for; « mayPropose »: they change something there, and so may let it propose.
+export type AgentSpace = { id: string; mayPropose: boolean };
+export type WaitingAgents = { agents: WaitingAgent[]; spaces: AgentSpace[]; hasConnected: boolean };
+// What the person ticks for an agent: one space, to read, or also to propose.
+export type ConnectedAgent = { client: string; space: string; mayPropose: boolean };
 // What a personal token allows, each including the one before (A6.1).
 export type TokenPermission = 'reading' | 'generation' | 'proposal';
 // A personal token as the person reads it again, never the token itself; « expiresOn », the last day it serves, in UTC; its last

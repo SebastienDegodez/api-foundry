@@ -9,11 +9,11 @@ namespace Foundry.IntegrationTest.Mcp;
 /// <summary>
 /// An agent speaking MCP to API Foundry MCP over streamable HTTP, as an MCP client does, and the browser of the person who
 /// connects it: it initializes a session with its agent token, lists and calls tools, and when a call asks the person to
-/// connect (a URL elicitation, JSON-RPC error -32042) it opens the page as Karim's browser would, signs him in at the
-/// identity provider, and calls again. Every answer API Foundry MCP gives, headers and body, to the agent or to the
+/// connect (a URL elicitation, JSON-RPC error -32042) it opens the page as Karim's browser would, goes through the page « Connecter un agent » of
+/// Foundry (<c>connect</c>), signs Karim in at the identity provider, and calls again. Every answer API Foundry MCP gives, headers and body, to the agent or to the
 /// person's browser, is kept in <see cref="Seen"/> (AC-05); what the identity provider answers the person is not.
 /// </summary>
-public sealed partial class McpAgent(string address, string identityProvider) : IDisposable
+public sealed partial class McpAgent(string address, string identityProvider, Func<Uri, Task<Uri>> connect) : IDisposable
 {
     private const string ProtocolVersion = "2025-06-18";
     private const int ElicitationRequired = -32042;
@@ -26,6 +26,9 @@ public sealed partial class McpAgent(string address, string identityProvider) : 
 
     /// <summary>Everything the agent and the person received.</summary>
     public string Seen => seen.ToString();
+
+    /// <summary>What it writes itself in the header by which the front names an agent; none, no header.</summary>
+    public string? Claimed { get; set; }
 
     /// <summary>The agent token it presents; none, no Authorization header.</summary>
     public string? Token { get; set; }
@@ -92,6 +95,11 @@ public sealed partial class McpAgent(string address, string identityProvider) : 
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token);
         }
 
+        if (Claimed is not null)
+        {
+            request.Headers.Add("X-Foundry-Agent", Claimed);
+        }
+
         if (session is not null)
         {
             request.Headers.Add("Mcp-Session-Id", session);
@@ -104,15 +112,16 @@ public sealed partial class McpAgent(string address, string identityProvider) : 
     }
 
     /// <summary>
-    /// Karim's browser on the page the server gave: the page sends him to the identity provider, he signs in, the identity
+    /// Karim's browser on the page the server gave: the page sends it to Foundry, then to the identity provider, Karim signs in, the identity
     /// provider sends him back to the server, which keeps his own token for the Foundry API.
     /// </summary>
     private async Task ConnectAsKarimAsync(string page)
     {
         using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false };
         using var browser = new HttpClient(handler);
-        using var connect = await BrowseAsync(browser, HttpMethod.Get, new Uri(page), null);
-        var signIn = connect.Headers.Location ?? throw new InvalidOperationException("the elicitation page sent the person nowhere");
+        using var opened = await BrowseAsync(browser, HttpMethod.Get, new Uri(page), null);
+        var signIn = opened.Headers.Location ?? throw new InvalidOperationException("the elicitation page sent the person nowhere");
+        signIn = await connect(signIn);
         if (!signIn.AbsoluteUri.StartsWith(identityProvider, StringComparison.Ordinal))
         {
             throw new InvalidOperationException("the elicitation page sent the person to " + signIn);

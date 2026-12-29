@@ -65,6 +65,7 @@ public static class AccessModule
         services.TryAddSingleton<IPersonReadingsGateway>(provider => provider.GetRequiredService<ReadablePersonalTokens>());
         services.TryAddSingleton<ICreatedTokens>(provider => provider.GetRequiredService<ReadablePersonalTokens>());
         AddTokenPolicy(services, configuration);
+        AddAgents(services, configuration);
         services.TryAddSingleton<CreatePersonalTokenUseCase>();
         services.TryAddSingleton<ListPersonalTokensUseCase>();
         services.TryAddSingleton<ITokenCallsGateway, TokenCallsOfTheMinute>();
@@ -108,6 +109,24 @@ public static class AccessModule
         services.TryAddSingleton<IKeptTokenPolicyGateway>(provider => provider.GetRequiredService<ITokenPolicyJournalGateway>());
         services.TryAddSingleton<DecideTokenPolicyUseCase>();
         services.TryAddSingleton<ReadTokenPolicyUseCase>();
+    }
+
+    /// <summary>The agents the people connect (A6.5): they present themselves, wait for their person, and are asked what they may do at each call.</summary>
+    private static void AddAgents(IServiceCollection services, IConfiguration configuration)
+    {
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<IAgentLines>(provider => new DatabaseAgentLines(provider.GetRequiredService<IStateDatabase>()));
+        }
+
+        services.TryAddSingleton<IAgentLines>(_ => new FileAgentLines(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<IAgentConnectionJournalGateway>(provider => new AgentJournal(provider.GetRequiredService<IAgentLines>()));
+        services.TryAddSingleton<IKeptAgentConnectionsGateway>(provider => provider.GetRequiredService<IAgentConnectionJournalGateway>());
+        services.TryAddSingleton<PresentAgentUseCase>();
+        services.TryAddSingleton<IdentifyAgentUseCase>();
+        services.TryAddSingleton<ListWaitingAgentsUseCase>();
+        services.TryAddSingleton<ConnectAgentUseCase>();
+        services.TryAddSingleton<RefuseAgentUseCase>();
     }
 
     private static Func<IServiceProvider, ReadablePersonalTokens> TokensOf(IServiceCollection services, IConfiguration configuration)

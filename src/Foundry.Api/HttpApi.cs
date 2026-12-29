@@ -135,6 +135,7 @@ internal static class HttpApi
             .MapApiDeletions()
             .MapSpaceRoles()
             .MapPersonalTokens()
+            .MapMyAgents()
             .MapJoinRequests()
             .MapTrustedForges()
             .MapIdentityProvider()

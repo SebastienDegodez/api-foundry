@@ -220,6 +220,14 @@ internal static class Refusals
         PersonalTokenNotAcceptedException => (403, PersonalTokenNotAcceptedException.Reason, []),
         TokenPermissionMissingException missing => (403, missing.Message, []),
         ReviewNeedsAPersonException => (403, ReviewNeedsAPersonException.Reason, []),
+        // The agents (A6.5): connected by their person, then refused what was not ticked.
+        AgentNotConnectedException => (401, AgentNotConnectedException.Reason, []),
+        AgentNotRecognisedException => (403, AgentNotRecognisedException.Reason, []),
+        AgentMayNotProposeException => (403, AgentMayNotProposeException.Reason, []),
+        AgentNotAcceptedException => (403, AgentNotAcceptedException.Reason, []),
+        AgentSpaceClosedException => (403, AgentSpaceClosedException.Reason, []),
+        AgentNotWaitingException => (404, AgentNotWaitingException.Reason, []),
+        AgentConnectionsUnreadableException => (503, AgentConnectionsUnreadableException.Reason, []),
         // The creations asked with an idempotency key.
         SettingChangedException => (412, SettingChangedException.Reason, []),
         IdempotencyKeyReusedException => (422, IdempotencyKeyReusedException.Reason, []),

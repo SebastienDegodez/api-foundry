@@ -1,0 +1,100 @@
+import { resolve } from 'node:path';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FoundryRefusal, type WaitingAgents } from '../../../shared/kernel/foundry';
+import { fakeFoundryApi } from '../../../testing/fakeFoundryApi';
+import { messageFile } from '../../../testing/messageFile';
+import { ConnectAgentScreen } from './ConnectAgentScreen';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+afterEach(cleanup);
+
+const labels = messageFile(resolve(process.cwd(), '..', 'src/Foundry.Infrastructure/Resources/i18n/messages_fr.properties'));
+const ASKED = '?client_id=foundry-mcp&redirect_uri=https%3A%2F%2Fmcp%2Fback&response_type=code&state=7f';
+const PROVIDER = 'https://sso.acme.example/authorize?state=7f';
+const waiting = (...clients: string[]): WaitingAgents => ({
+  agents: clients.map(client => ({ client, askedAt: '2027-01-12T09:00:00Z' })),
+  spaces: [{ id: 'loyalty', mayPropose: false }, { id: 'payments-team', mayPropose: true }],
+  hasConnected: false
+});
+
+function mount(overrides: Parameters<typeof fakeFoundryApi>[0] = {}, search = ASKED) {
+  const leaveTo = vi.fn();
+  const connectAgent = vi.fn(async () => undefined);
+  const refuseAgent = vi.fn(async () => undefined);
+  const agentSignIn = vi.fn(async () => PROVIDER);
+  const api = fakeFoundryApi({ waitingAgents: async () => waiting('claude-code'), connectAgent, refuseAgent, agentSignIn, ...overrides });
+  render(<ConnectAgentScreen api={api} labels={labels} search={search} leaveTo={leaveTo} />);
+  return { leaveTo, connectAgent, refuseAgent, agentSignIn };
+}
+
+const box = (name: string) => screen.getByRole<HTMLInputElement>('checkbox', { name });
+const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name });
+
+describe('« Connecter un agent »', () => {
+  it('AC-01: gives only what is ticked, for one space, then goes on to the provider', async () => {
+    const { leaveTo, connectAgent, agentSignIn } = mount();
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Espace' }), { target: { value: 'payments-team' } });
+    expect(screen.getByText(/^claude-code demande à travailler/)).toBeTruthy();
+    expect([box('Lire les API').checked, box('Proposer des exemples').checked]).toEqual([true, false]);
+    fireEvent.click(button('Connecter avec 1 droit'));
+    await waitFor(() => expect(leaveTo).toHaveBeenCalledExactlyOnceWith(PROVIDER));
+    expect(connectAgent).toHaveBeenCalledExactlyOnceWith({ client: 'claude-code', space: 'payments-team', mayPropose: false });
+    expect(agentSignIn).toHaveBeenCalledExactlyOnceWith({ clientId: 'foundry-mcp', redirectUri: 'https://mcp/back', state: '7f' });
+  });
+
+  it('reads with what it proposes, and gives nothing when nothing is ticked', async () => {
+    const { connectAgent } = mount();
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Espace' }), { target: { value: 'payments-team' } });
+    fireEvent.click(box('Lire les API'));
+    expect(button('Connecter sans droit').disabled).toBe(true);
+    fireEvent.click(box('Proposer des exemples'));
+    expect([box('Lire les API').checked, box('Lire les API').disabled]).toEqual([true, true]);
+    fireEvent.click(button('Connecter avec 2 droits'));
+    await waitFor(() => expect(connectAgent).toHaveBeenCalledExactlyOnceWith({ client: 'claude-code', space: 'payments-team', mayPropose: true }));
+  });
+
+  it('AC-03: does not let an agent propose where the person only reads', async () => {
+    mount();
+    expect(await screen.findByRole('combobox', { name: 'Espace' })).toHaveProperty('value', 'loyalty');
+    expect(box('Proposer des exemples').disabled).toBe(true);
+    expect(screen.getByText('Vous lisez cet espace, sans le modifier : votre agent non plus.')).toBeTruthy();
+  });
+
+  it('AC-04: refuses, and the browser goes nowhere', async () => {
+    const { leaveTo, refuseAgent, connectAgent } = mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Refuser' }));
+    expect(await screen.findByRole('heading', { name: 'Connexion refusée' })).toBeTruthy();
+    expect(refuseAgent).toHaveBeenCalledExactlyOnceWith('claude-code');
+    expect([connectAgent.mock.calls.length, leaveTo.mock.calls.length]).toEqual([0, 0]);
+  });
+
+  it('offers nothing from the link of somebody else', async () => {
+    const { leaveTo } = mount({ waitingAgents: async () => waiting() });
+    expect(await screen.findByRole('heading', { name: 'Aucun agent ne vous attend' })).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(leaveTo).not.toHaveBeenCalled();
+  });
+
+  it('goes on at once for an agent already connected', async () => {
+    const { leaveTo } = mount({ waitingAgents: async () => ({ ...waiting(), hasConnected: true }) });
+    await waitFor(() => expect(leaveTo).toHaveBeenCalledExactlyOnceWith(PROVIDER));
+  });
+
+  it('chooses among several agents, and stays when the person opened the page by themselves', async () => {
+    const { connectAgent, agentSignIn } = mount({ waitingAgents: async () => waiting('claude-code', 'assistant') }, '');
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Agent' }), { target: { value: 'assistant' } });
+    fireEvent.click(button('Connecter avec 1 droit'));
+    expect(await screen.findByRole('heading', { name: 'Votre agent est connecté' })).toBeTruthy();
+    expect(connectAgent).toHaveBeenCalledExactlyOnceWith({ client: 'assistant', space: 'loyalty', mayPropose: false });
+    expect(agentSignIn).not.toHaveBeenCalled();
+  });
+
+  it('says why Foundry refuses, and keeps what was ticked', async () => {
+    mount({ connectAgent: async () => { throw new FoundryRefusal('gone', 'AgentNotWaiting'); } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Connecter avec 1 droit' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/^Cet agent ne vous attend plus/);
+    expect(box('Lire les API').checked).toBe(true);
+  });
+});

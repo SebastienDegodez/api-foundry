@@ -15,7 +15,7 @@ timeline
 
 ## Read the team context
 
-Context: API Foundry MCP, then Team context. Trigger: an agent connected by a person calls the tool `get_team_context` at the address of API Foundry MCP, with or without a `team`; the gateway calls `GET /api/portal/agents/team-context?team=` with the person's own token. The entry point reads two facts of that token: the team space the person consented the agent for (claim `foundry_space`, none when absent or not a team space name), and the team spaces the person belongs to now (claim `groups`, never the administrators' group).
+Context: API Foundry MCP, then Team context. Trigger: an agent connected by a person calls the tool `get_team_context` at the address of API Foundry MCP, with or without a `team`; the gateway calls `GET /api/portal/agents/team-context?team=` with the person's own token and the name of the agent. The entry point reads two facts: the team space the person [connected the agent](../agent-connection/README.md) for (for a program that calls Foundry itself, the claim `foundry_space` of its token; none when absent or not a team space name), and the team spaces the person belongs to now (claim `groups`, never the administrators' group).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -28,11 +28,11 @@ Context: API Foundry MCP, then Team context. Trigger: an agent connected by a pe
 Rules:
 
 - **One call.** Everything the agent needs of its team comes in one answer, the list of what it may read with it.
-- **The consented space alone.** A token carries one space; the person's other team spaces and the administration of the platform open nothing. The consent is bounded at each call by the person's current team spaces: a space they left opens nothing.
+- **The consented space alone.** An agent is connected for one space; the person's other team spaces and the administration of the platform open nothing. The consent is bounded at each call by the person's current team spaces: a space they left opens nothing.
 - **Absent alike.** Another team, a team that does not exist and a name that is no team space all answer `{"readable": [...]}`, byte for byte.
 - **Signalé, valeurs masquées (NFR-04).** A dictionary or a memory file whose field names a credential (`password`, `userPwd`…) is served with its `name`, its `field` and `credentials: true`, its `items` left empty: its values never reach the agent; a skill that gives a credential a value is refused when the team folder is read, as for a generation.
 - **Provenance.** No entry is produced by AI today: the files of `.foundry/` are written by people and changed by pull request, and the memory is learned from corrections people made. An entry an AI proposes will be served flagged « proposée par l'IA » with its date, and « relue par » once reviewed.
-- **MCP only.** The portal's own session carries no `foundry_space`: it reads no team context through this route.
+- **MCP only.** The portal's own session is no agent: it reads no team context through this route.
 
 Observed: the agent of Karim, member of checkout-team and loyalty and administrator, connected for checkout-team, calls `get_team_context` without `team`: `readable` `["checkout-team"]`, the dictionary `devises.yaml` (EUR, GBP, CHF), the rule « montants en centimes », the memory entry « le panier expire après 30 minutes » and the skill « écrire un test de paiement »; with `team` `payments-team`, then `equipe-fantome`, the same `{"readable":["checkout-team"]}`. No tool, Markdown or page answers Karim the rule « remboursement plafonné à 5 000 € » of payments-team.
 

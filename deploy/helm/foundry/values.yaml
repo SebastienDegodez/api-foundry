@@ -363,6 +363,10 @@ catalogue:
   # https://foundry.example.com/mcp/api-foundry/catalogue. Empty: the page says the
   # instance publishes no address.
   mcpAddress: ""
+  # The client API Foundry MCP obtains the person's token with (A6.5), at the identity
+  # provider: a call with a token of this client that names no agent the person
+  # connected is refused. To set with mcpAddress; empty: no such check.
+  mcpPersonClient: ""
 
 # The typed clients of the APIs (FR-410). Every language of Kiota is offered; `languages` replaces them, for the whole
 # instance, by yours, in the order the portal shows them. The command line connected to the instance follows the same list.

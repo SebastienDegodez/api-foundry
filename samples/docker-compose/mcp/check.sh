@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Checks API Foundry MCP (profile mcp) as an agent and as the person behind it, with curl:
 #   the refusals (no token, a token for another service), the discovery of RFC 9728, the name of the server,
-#   the elicitation toward the Foundry API (sign-in on Keycloak as karim, consent outside the client), then a tool call
+#   the elicitation toward the Foundry API (karim connects the agent on the page of Foundry, outside the client, then signs in on Keycloak), then a tool call
 #   with the person's own token, and that no answer names reShapr nor carries a token.
 # Usage: bash samples/docker-compose/mcp/check.sh     after: docker compose ... --profile mcp up -d --build --wait
-# MCP_URL, KEYCLOAK_URL and MCP_USER/MCP_PASSWORD change the defaults. Exits 1 on any KO.
+# MCP_URL, KEYCLOAK_URL, FOUNDRY_URL and MCP_USER/MCP_PASSWORD change the defaults. Exits 1 on any KO.
 set -euo pipefail
 
 mcp="${MCP_URL:-http://localhost:7777/mcp/api-foundry/catalogue}"
 keycloak="${KEYCLOAK_URL:-http://localhost:8180/realms/foundry}"
+foundry="${FOUNDRY_URL:-http://localhost:8084}"
 user="${MCP_USER:-karim}"
 password="${MCP_PASSWORD:-karim-password}"
 work="$(mktemp -d)"
@@ -76,11 +77,25 @@ mode="$(json "d['error']['data']['elicitations'][0]['mode']" < "$work/b" 2>/dev/
 [[ "$mode" == url && "$url" == http*elicitation/connect* ]] && ok "tools/call before consent: URL elicitation $url" \
   || ko "tools/call before consent: $(head -c 300 "$work/b")"
 
-# The person's browser: the page sends them to Keycloak, they sign in, Keycloak sends them back to the gateway.
+# The person's browser: the page sends them to « Connecter un agent » of Foundry, where they tick what they give this agent (here by the same calls as the
+# page, with a token of the person), then to Keycloak, where they sign in, and Keycloak sends them back to the gateway.
 jar="$work/cookies"
-authorize="$(curl -s -o /dev/null -w '%{redirect_url}' "$url")"
-[[ "$authorize" == "$keycloak"/protocol/openid-connect/auth* ]] && ok "the elicitation page sends the person to sign in" \
-  || ko "the elicitation page: $authorize"
+asked="$(curl -s -o /dev/null -w '%{redirect_url}' "$url")"
+[[ "$asked" == "$foundry"/connect-agent\?* ]] && ok "the elicitation page sends the person to connect the agent" || ko "the elicitation page: $asked"
+person="$(token foundry-smoke)"
+mine() { curl -fsS -H "Authorization: Bearer $person" -H 'content-type: application/json' "$foundry/api/my-agents/$1" "${@:2}"; }
+if [[ "$(mine waiting | json "'foundry-mcp-check' in [a['client'] for a in d['agents']]")" == True ]]; then
+  mine connections -d '{"client":"foundry-mcp-check","space":"claims-team","mayPropose":false}' && ok "the person connects the agent, to read, for claims-team" \
+    || ko "the connection of the agent"
+else
+  ok "the agent is already connected"
+fi
+authorize="$(python3 -I -c "
+import sys, urllib.parse as u
+asked = dict(u.parse_qsl(u.urlsplit(sys.argv[1]).query))
+print(u.urlencode({'clientId': asked['client_id'], 'redirectUri': asked['redirect_uri'], 'state': asked['state']}))" "$asked")"
+authorize="$(mine "sign-in?$authorize" | json "d['address']")"
+[[ "$authorize" == "$keycloak"/protocol/openid-connect/auth* ]] && ok "then Foundry sends the person to sign in" || ko "the sign-in: $authorize"
 curl -s -c "$jar" -b "$jar" "$authorize" > "$work/login.html"
 action="$(python3 -I -c "import html,re,sys; print(html.unescape(re.search(r'action=\"([^\"]+)\"', open(sys.argv[1]).read()).group(1)))" "$work/login.html")"
 callback="$(curl -s -o /dev/null -w '%{redirect_url}' -c "$jar" -b "$jar" "$action" \

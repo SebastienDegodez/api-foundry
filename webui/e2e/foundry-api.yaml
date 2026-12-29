@@ -842,6 +842,29 @@ paths:
                       "ui.compatibility.verdict.unavailable": "Compatibility not classified",
                       "ui.compatibility.verdict.unchanged": "Unchanged for consumers",
                       "ui.compatibility.version": "version {0} → {1} suggested",
+                      "ui.connectAgent.agent": "Agent",
+                      "ui.connectAgent.connected": "Your agent is connected",
+                      "ui.connectAgent.connected.text": "Go back to it: it can go on. If nothing happens, ask it to try again.",
+                      "ui.connectAgent.intro": "{0} asks to work in API Foundry for you. It will do what you tick, and nothing more.",
+                      "ui.connectAgent.locked": "Always locked:",
+                      "ui.connectAgent.locked.text": "an agent touches no token, does not change its own rights and never approves a proposal.",
+                      "ui.connectAgent.nobody": "No agent waits for you",
+                      "ui.connectAgent.nobody.text": "If somebody sent you this link, close this page: it is not for you. If it is your agent, ask it to try again.",
+                      "ui.connectAgent.propose": "Propose examples",
+                      "ui.connectAgent.propose.closed": "You read this space without changing it: so does your agent.",
+                      "ui.connectAgent.propose.hint": "They wait for a review, as the rules of the space say.",
+                      "ui.connectAgent.read": "Read the APIs",
+                      "ui.connectAgent.read.hint": "The catalogue you read, its contracts and its guides, and the context of this space.",
+                      "ui.connectAgent.refuse": "Refuse",
+                      "ui.connectAgent.refused": "Connection refused",
+                      "ui.connectAgent.refused.text": "This agent has no right. You can close this page.",
+                      "ui.connectAgent.space": "Space",
+                      "ui.connectAgent.space.hint": "It is given no right in your other spaces.",
+                      "ui.connectAgent.submit.many": "Connect with {0} rights",
+                      "ui.connectAgent.submit.none": "Connect with no right",
+                      "ui.connectAgent.submit.one": "Connect with {0} right",
+                      "ui.connectAgent.title": "Connect an agent",
+                      "ui.connectAgent.work": "Work",
                       "ui.connections": "Connections",
                       "ui.connections.connect": "Connect",
                       "ui.connections.microcks.connected": "Microcks",
@@ -2057,6 +2080,13 @@ paths:
                       "ui.recette.withdrawn": "Recette address withdrawn",
                       "ui.refusal.AddressNotVerified": "Your address is not verified, contact an administrator",
                       "ui.refusal.AgentCardNotFound": "This API has no agent card",
+                      "ui.refusal.AgentConnectionsUnreadable": "Foundry cannot read what the agents may do: they are refused, and none is connected. Try again; if it lasts, an operator must restore their storage",
+                      "ui.refusal.AgentMayNotPropose": "This agent may not propose examples: its person did not tick « Propose examples » when they connected it",
+                      "ui.refusal.AgentNotAccepted": "An agent does not do this, whatever it was given: do it on the web page of Foundry",
+                      "ui.refusal.AgentNotConnected": "This agent is not connected: its person connects it on the page Foundry gives, and ticks what it may do",
+                      "ui.refusal.AgentNotRecognised": "Foundry does not know which agent calls: the front of API Foundry MCP must ask it at each call. Tell an operator",
+                      "ui.refusal.AgentNotWaiting": "This agent no longer waits for you: ask it to try again, then come back to this page",
+                      "ui.refusal.AgentSpaceClosed": "This agent was connected for a space its person has no role in any more: it does nothing there",
                       "ui.refusal.AlreadyInTeamSpace": "You already have a role in {0}",
                       "ui.refusal.ApiAlreadyAssigned": "This API is already assigned to this space",
                       "ui.refusal.ApiAlreadyDeleted": "This API is already deleted from the catalogue",
@@ -2155,6 +2185,7 @@ paths:
                       "ui.refusal.RepositoryNotedByArchived": "Also noted for {0}, archived, which will share it once restored",
                       "ui.refusal.RepositoryOwnedByAnotherTeam": "The repository {0} belongs to the team {1}: only its team proposes examples of its contracts and opens pull requests onto it",
                       "ui.refusal.RestoredApiReadByPartners": "Open to {0}, who will see it again",
+                      "ui.refusal.ReviewNeedsAPerson": "A person reviews what is proposed: an agent, or a program that calls with your token, does not decide on it nor opens a pull request. Do it on the web page of Foundry; a script reviews examples with a personal token that has the permission Proposal",
                       "ui.refusal.SdkContractNotInForce": "{0} has no contract in force to initialise its SDK from: its contract is only proposed",
                       "ui.refusal.SdkContractUnreadable": "The contract in force of {0} cannot be read in Microcks now: nothing was written; try again later",
                       "ui.refusal.SdkForgeTokenRefused": "{0} refuses Foundry's token: it has expired, was revoked, or lacks the scope that reads code. Replace the token of the instance, then try again",
@@ -7509,6 +7540,50 @@ paths:
               examples:
                 all:
                   value: {"readable": true, "manageable": true, "pipelines": [{"api": "acme-orders", "forge": "GitHub", "repository": "checkout-team/order-web", "person": "Olga", "at": "2026-12-22T09:00:00Z", "sdk": false, "suspended": true}, {"api": "acme-payments", "forge": "GitHub", "repository": "payments-team/acme-payments-sdk-dotnet", "person": "Thomas", "at": "2026-12-20T09:00:00Z", "sdk": true, "suspended": false}], "decisions": [{"person": "Olga", "at": "2026-12-22T09:00:00Z", "api": "acme-orders", "repository": "checkout-team/order-web", "authorised": true}]}
+  /api/my-agents/waiting:
+    get:
+      operationId: waitingAgents
+      summary: The agents that wait for the person (A6.5). One example, that of Karim, who contributes to payments-team and reads loyalty.
+      responses:
+        '200':
+          description: The agents, and the spaces the person may connect one for
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitingAgents'
+              examples:
+                karim:
+                  value: {"agents": [{"client": "claude-code", "askedAt": "2027-01-12T09:00:00Z"}], "spaces": [{"id": "payments-team", "mayPropose": true}, {"id": "loyalty", "mayPropose": false}], "hasConnected": false}
+  /api/my-agents/connections:
+    post:
+      operationId: connectAgent
+      summary: Connects an agent (A6.5). One example, Claude Code for payments-team, to read and propose.
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object}
+            examples:
+              karim:
+                value: {"client": "claude-code", "space": "payments-team", "mayPropose": true}
+      responses:
+        '204':
+          description: Connected
+          x-microcks-refs: [karim]
+  /api/my-agents/refusals:
+    post:
+      operationId: refuseAgent
+      summary: Refuses an agent (A6.5). One example, Claude Code.
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object}
+            examples:
+              karim:
+                value: {"client": "claude-code"}
+      responses:
+        '204':
+          description: Refused
+          x-microcks-refs: [karim]
   /api/my-join-requests:
     get:
       operationId: joinableSpaces
@@ -12062,6 +12137,13 @@ components:
         manageable: {type: boolean}
         pipelines: {type: array, items: {type: object, required: [api, forge, repository, person, at, sdk, suspended]}}
         decisions: {type: array, items: {type: object, required: [person, at, api, repository, authorised]}}
+    WaitingAgents:
+      type: object
+      required: [agents, spaces, hasConnected]
+      properties:
+        agents: {type: array, items: {type: object}}
+        spaces: {type: array, items: {type: object}}
+        hasConnected: {type: boolean}
     JoinableSpaces:
       type: object
       required: [address, spaces]

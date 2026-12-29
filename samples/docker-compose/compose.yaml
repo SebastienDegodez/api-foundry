@@ -117,6 +117,8 @@ services:
       FOUNDRY_CATALOGUE_PROJECTION_INTERVAL: PT1M
       # The address of API Foundry MCP (profile mcp) on the page « Pour les agents ».
       FOUNDRY_MCP_ADDRESS: http://localhost:7777/mcp/api-foundry/catalogue
+      # The client API Foundry MCP obtains the token of the person with: such a token serves an agent the person connected, and nothing else.
+      FOUNDRY_MCP_PERSON_CLIENT: foundry-mcp
       # The languages the typed clients are offered in, in the order of the portal: every one of Kiota. Keep yours alone, or
       # start with FOUNDRY_CLIENTS_LANGUAGES=csharp,typescript, and the « SDK » tab and the command line follow.
       FOUNDRY_CLIENTS_LANGUAGES: ${FOUNDRY_CLIENTS_LANGUAGES:-csharp,java,python,typescript,go,php,ruby,dart}
@@ -350,10 +352,10 @@ services:
       MCP_CONFIGURATION_DIRECTORY: /mcp/configuration
       MCP_FOUNDRY_API_CONTRACT: /mcp/foundry-api.yaml
       MCP_FOUNDRY_API_URL: http://foundry-api:8080
-      # The person signs in to the Foundry API through the identity provider of the instance: their browser reaches
-      # it at localhost:8180, the gateway at keycloak:8080.
+      # The person first ticks what they give the agent, on the page « Connecter un agent » of Foundry, which sends their browser on to the
+      # identity provider of the instance; the gateway asks it for the token at keycloak:8080.
       MCP_PERSON_CLIENT_ID: foundry-mcp
-      MCP_PERSON_AUTHORIZATION_ENDPOINT: http://localhost:8180/realms/foundry/protocol/openid-connect/auth
+      MCP_PERSON_AUTHORIZATION_ENDPOINT: http://localhost:8084/connect-agent
       MCP_PERSON_TOKEN_ENDPOINT: http://keycloak:8080/realms/foundry/protocol/openid-connect/token
       # Agent tokens: Keycloak stands in for Foundry's own authorization server until it is built (ADR-002).
       MCP_AGENT_TOKEN_ISSUER: http://localhost:8180/realms/foundry
@@ -425,6 +427,8 @@ services:
     ports:
       - "127.0.0.1:7777:8080"
     depends_on:
+      foundry-ready:
+        condition: service_healthy
       mcp-gateway:
         condition: service_healthy
 
