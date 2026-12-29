@@ -10,6 +10,7 @@ using Foundry.Infrastructure.Stores;
 using Foundry.Infrastructure.TeamContext;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.PartnerChanges;
+using Foundry.UnitTest.Visibility;
 using Reqnroll;
 
 // Bindings of outside-without-owner.feature (A4.2, NFR-P07) at the use-case level: what a partner and a person who did not sign in read
@@ -101,7 +102,7 @@ public sealed class OutsideWithoutOwnerSteps : IDisposable
         await KeepAsync();
         await new ProjectPartnerCataloguesUseCase(Kept(), Sources(), Openings(), new PartnersOf(Lumen), new FilePartnerCatalogueStore(directory))
             .HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
-        await new ProjectPublicCatalogueUseCase(Kept(), new FileApiOperationsStore(directory), new FileVisibilityJournal(directory), Openings(), new FilePublicCatalogueStore(directory))
+        await new ProjectPublicCatalogueUseCase(Kept(), PublicContentOf.Of(new FileApiOperationsStore(directory)), new FileVisibilityJournal(directory), Openings(), new FilePublicCatalogueStore(directory))
             .HandleAsync(new ProjectPublicCatalogueCommand(PassId.New()), Token);
     }
 

@@ -80,7 +80,8 @@ writes it too, after them ([Masks on an API for its partners](../partner-masks/R
 | Trigger | Command | `ProjectPublicCatalogue` (new) | `Pass: PassId` |
 | Reads | Gateway | `IKeptCatalogueGateway.Read` | the entries of the internal view and the date of its pass |
 | Reads | Gateway | `IKeptVisibilitiesGateway.Read` | the visibility in force of each API |
-| Reads | Gateway | `IKeptApiOperationsGateway.Read` | the operations the pass kept of each public API |
+| Reads | Port | `IPublicContentSources` (new) | the operations the pass kept of each public API; the names of the teams, of their services and of their repositories, the services seen calling, none when a source of names cannot be read; the partner companies |
+| Domain | Value object | `KnownNames`, `InternalNames` | the names nobody who is not signed in may read ([Change notices](../partner-changes/README.md)) |
 | State change | Read Model | `IPublicCatalogueStoreGateway.Write` (new) | `PublicCatalogueView` (new): `VerifiedAt`, and per public API its name, version, protocol and operations (`CatalogueOperationDescription`). `<foundry.decisions.directory>/.catalogue/public.json`, or the one row of `public_catalogue` in the database of the state; replaced whole |
 
 Rules:
@@ -89,6 +90,12 @@ Rules:
   owner team masks from its partners is not written in it either ([Masks on an API for its partners](../partner-masks/README.md)).
 - **Only what a team owns.** An API without owner is left out when the view is read, not when it is written ([API ownership](../api-ownership/README.md#an-api-without-owner)): public again as soon as a team owns it.
 - **Nothing of a team.** No owner, no traffic, no divergence, no audit, no example, no mock address.
+- **Without a text that names the inside.** Anyone reads this view, a partner who signs out among them: each text of the contract
+  is judged as it is for a partner ([Open part of an API](../partner-content/README.md)), and one that names a team, a service, a
+  repository, a partner company or an API that is not public is left out whole; the operations and the fields stay. The name of
+  a public API that is shown, and a name the API bears itself, in a path, an operation or a field of a request, withhold nothing. The
+  names are read once for a pass. While they cannot be read, no text goes out, and the next pass that reads them gives
+  the texts back. The owner team is not told how many: it reads what anyone does at the Markdown of the API, signed out.
 - **Internal and private never.** Only an API whose visibility in force is public is written.
 
 ## Read the public APIs without signing in
