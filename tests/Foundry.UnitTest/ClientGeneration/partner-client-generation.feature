@@ -147,15 +147,15 @@ Feature: Un développeur d'une entreprise partenaire génère le client des opé
       | /conditions-partenaires              |
 
   @AC-04 @error
-  Scenario Outline: S14_payments-team apprend qu'une licence qui nomme ce qu'elle masque est retenue
+  Scenario Outline: S14_payments-team apprend qu'une licence qui nomme ce qu'elle masque est retenue, outre les textes du contrat qui la nomment
     Given la licence du contrat est « <licence> », et la passe est repassée
     When Inès, administratrice de payments-team, lit les partenaires d'acme-payments
-    Then elle lit que <retenus> textes nomment ce qui est masqué
+    Then elle lit que <retenus> textes sont retenus
 
     Examples:
       | licence                           | retenus |
-      | Conditions générales              | 0       |
-      | Conditions sauf internalRiskScore | 1       |
+      | Conditions générales              | 2       |
+      | Conditions sauf internalRiskScore | 3       |
 
   @AC-03 @error
   Scenario Outline: S15_Une adresse des mocks pour les partenaires qui ne peut pas servir arrête le démarrage

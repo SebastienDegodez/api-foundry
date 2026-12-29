@@ -22,21 +22,23 @@ public sealed class OpenPart
 
     /// <summary>
     /// The changes of this version a partner reads, in their order, each with what of its guide this partner may read: the
-    /// guide is withheld in part or whole, never the change, and nothing says so to the partner.
+    /// guide is withheld in part or whole, and nothing says so to the partner. The change is left out only when its own value, or an
+    /// alternative on its way, names what this partner may not read.
     /// </summary>
     public IEnumerable<PartnerChange> Shown(PublishedVersion version, InternalNames internals) =>
-        version.Changes.Where(change => Shows(version.Comparison, change.Change))
+        version.Changes.Where(change => Shows(version.Comparison, change.Change, internals))
             .Select(change => new PartnerChange(change.Change, new PartnerGuide(change.PublishedOn(), TextOf(change, internals))));
 
     /// <summary>The changes of this version this partner does not read, or whose guide they do not read whole: for the owner team alone.</summary>
     public IEnumerable<PublishedChange> Withheld(PublishedVersion version, InternalNames internals) =>
-        version.Changes.Where(change => !Shows(version.Comparison, change.Change) || TextOf(change, internals) != change.WholeText());
+        version.Changes.Where(change => !Shows(version.Comparison, change.Change, internals) || TextOf(change, internals) != change.WholeText());
 
-    /// <summary>Whether a partner reads this change: neither its operation nor its field is masked, and it names nothing that is.</summary>
-    private bool Shows(VersionComparison comparison, NamedChange change)
+    /// <summary>Whether a partner reads this change: neither its operation nor its field is masked, and it names nothing that is, nor any of these names.</summary>
+    private bool Shows(VersionComparison comparison, NamedChange change, InternalNames internals)
     {
         var operation = change.Named();
-        return !masks.Hide(operation) && !HidesPlaceOf(comparison, change) && !change.Texts().Any(MaskedNames.InAChangeOf(operation, contract, masks).ToldBy);
+        return !masks.Hide(operation) && !HidesPlaceOf(comparison, change) && !change.Texts().Any(MaskedNames.InAChangeOf(operation, contract, masks).ToldBy)
+            && !change.Texts().Where(text => text.Length > 0).Any(internals.ToldBy);
     }
 
     /// <summary>

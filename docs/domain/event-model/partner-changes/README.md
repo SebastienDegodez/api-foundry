@@ -56,7 +56,8 @@ Rules:
 - **A change of what is masked does not exist.** It is left out when its operation is masked, when a mask of that operation
   covers its field, or when a masked field leaves its place, or is no longer in the contract in force, and the new version
   brings one of the same name elsewhere: it may be that one. The same name masked in another operation, or that stays in
-  its place, takes no change away. It is also left out when its value or an alternative on its way names something masked.
+  its place, takes no change away. It is also left out when its value or an alternative on its way names something masked,
+  or, for the company that may not read it, a name of the company, of another one or of an API not open to it.
   A mask put after the publication takes the notice away, and lifting it gives it back at its date.
 - **A guide that names what it should not is withheld, the change stays.** Each text is judged for each company: the
   explanation that names another company or an API not open to one of them is left out for it, and read by the others it
@@ -69,7 +70,7 @@ Rules:
   and still does once the space has another name, since its journal is never rewritten. A name the partner reads anyway, its
   own or that of an API open to it, withholds nothing. The form where the name is typed says so.
 - **When in doubt, withheld.** When the team folders, the journal of the team spaces, the `services.yaml` or the `config.yaml` of a team, or the operations
-  kept of an API of the catalogue cannot be read, or a line of that journal is one this version does not apply, every text is withheld from every company until they can: the name missed
+  kept of an API of the catalogue cannot be read, or a line of that journal is one this version does not apply, every text, and every change that writes a value, is withheld from every company until they can: the name missed
   could be in any of them. Foundry writes to its log which file, which journal or the operations of which API, and why, once for each state.
   An absent file, an empty one or one that holds comments alone declares no name and withholds nothing; neither does what is
   kept of an API gone from the catalogue.
@@ -86,8 +87,7 @@ Rules:
   an entry of `services.yaml` without a name, the API of a
   contract still in design), the short name of a company (« Norda » for « Norda Bank »), a repository covered only by a binding
   to a whole owner, a name escaped twice, or a figure of the traffic typed in an explanation: the owner team reviews the guide before it publishes it. The
-  words of the contract itself, a value of an `enum` that names a service among them, are those of the published contract:
-  masked by its owner team or read, never judged by these names.
+  texts of the contract itself are judged by the same names ([Open part of an API](../partner-content/README.md)).
 
 ## Read the notices and the changes of an API
 

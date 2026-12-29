@@ -54,6 +54,14 @@ Rules:
   test of non-leakage reads every member of the document, in a file and in the database, against that list.
 - **Without what is masked.** What the owner team masks from the partners, an operation, a field or an example, is not
   written, nor any text that names it ([Masks on an API for its partners](../partner-masks/README.md)).
+- **Without a text that names the inside.** Each text of the contract is judged for each company by the names it may not read,
+  as a guide is ([Change notices](../partner-changes/README.md)): the descriptions of the API, of an operation, of a response
+  and of a field, the licence, the group, the accesses, the values, the pattern, the format, the unit, the default value and the
+  example of a field, and the name of a verified example. One that names a team, a service, a repository, an API not open or another
+  company is left out whole, for this company alone; a name the open API bears itself, in a path, an operation or a field of a
+  request, withholds nothing. A path, an `operationId`, the name of a field, a status, a type and a bound stay: they make
+  the contract, and the owner team masks or renames them. While the names cannot be read, no text goes out; the operations and
+  the fields stay, and the next pass that reads the names gives the texts back.
 - **An older document.** A view written before the open part lists the APIs open to the company with no operation, and
   their operations answer « Page introuvable », until the next pass writes it again.
 
