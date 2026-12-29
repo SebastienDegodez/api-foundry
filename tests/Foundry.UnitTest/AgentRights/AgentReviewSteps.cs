@@ -1,9 +1,12 @@
 using System.Security.Claims;
+using Foundry.Application.Catalogue;
+using Foundry.Application.ClientGeneration;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared;
 using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Proposals;
@@ -24,6 +27,8 @@ public sealed class AgentReviewSteps
     private const string Page = "portail";
 
     private static readonly TeamSpaceId Payments = new("payments-team");
+    private static readonly ApiName Cart = new("cart-api");
+    private static readonly MigrationGuideId Guide = new("0000000000000000");
     private static readonly ProposalId Examples = new("cart-api-1.0");
     private static readonly ProposedContractId Proposed = new("cart-api-from-traffic");
     private static readonly ReviewItemKey Example = new(new OperationKey("GET /carts/{id}"), new ItemName("nominal-1"));
@@ -47,6 +52,12 @@ public sealed class AgentReviewSteps
             .HandleAsync(new AcceptProposedContractCommand(Payments, Proposed, Karim), Token),
         ["rejette un contrat proposé"] = access => new RejectProposedContractUseCase(null!, null!, null!, access.User())
             .HandleAsync(new RejectProposedContractCommand(Payments, Proposed, Karim, new DecisionReason("incomplet")), Token),
+        ["accepte un guide de migration"] = access => new AcceptMigrationGuideUseCase(null!, null!, null!, TimeProvider.System, access.User())
+            .HandleAsync(new AcceptMigrationGuideCommand(Cart, Guide, null!), Token),
+        ["rejette un guide de migration"] = access => new RejectMigrationGuideUseCase(null!, null!, null!, TimeProvider.System, access.User())
+            .HandleAsync(new RejectMigrationGuideCommand(Cart, Guide), Token),
+        ["initialise un dépôt SDK"] = access => new InitialiseSdkRepositoryUseCase(access.User(), null!, null!, null!, null!)
+            .HandleAsync(new InitialiseSdkRepositoryCommand(null!, new SdkTarget(Cart, ClientLanguage.CSharp)), Token),
     };
 
     private readonly InMemoryProposalRepository proposals = new();
@@ -78,7 +89,7 @@ public sealed class AgentReviewSteps
     [When(@"^un programme accepte un exemple avec le jeton de Karim$")]
     public Task ProgramAccepts() => AcceptAsync(PresentedBy("foundry-mcp"));
 
-    [When(@"^son agent ((?:refuse|corrige|annule|approuve|réécrit|ouvre|rejette) .+|accepte un contrat proposé)$")]
+    [When(@"^son agent ((?:refuse|corrige|annule|approuve|réécrit|ouvre|rejette|initialise) .+|accepte un (?:contrat|guide) .+)$")]
     public async Task AgentDecides(string decision) => refusal = await Record.ExceptionAsync(() => Decisions[decision](AccessOf(Agent())));
 
     [Then(@"^c'est refusé, car une personne doit relire$")]

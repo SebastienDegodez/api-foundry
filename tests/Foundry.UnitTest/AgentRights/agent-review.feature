@@ -29,6 +29,9 @@ Fonctionnalité: Un agent propose, une personne décide
       | réécrit le texte de la PR         |
       | accepte un contrat proposé        |
       | rejette un contrat proposé        |
+      | accepte un guide de migration     |
+      | rejette un guide de migration     |
+      | initialise un dépôt SDK           |
 
   # AC-03
   Scénario: Un agent n'ouvre pas de PR

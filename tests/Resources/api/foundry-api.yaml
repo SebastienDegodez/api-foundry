@@ -8722,7 +8722,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "The caller is not a member of the owner team"
+          description: "The caller is not a member of the owner team, or is an agent of theirs (ReviewNeedsAPerson)"
           content:
             application/problem+json:
               schema:
@@ -19044,7 +19044,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "ContextManagementMissing, ReaderMayNotChange, NotATeamSpaceMember"
+          description: "ContextManagementMissing, ReaderMayNotChange, NotATeamSpaceMember, ReviewNeedsAPerson"
           content:
             application/problem+json:
               schema:
@@ -19053,7 +19053,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ContextManagementMissing", "ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["ContextManagementMissing", "ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the settings of payments-qa-team: the right « Team context: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "ContextManagementMissing", parameters: ["payments-qa-team"]}
