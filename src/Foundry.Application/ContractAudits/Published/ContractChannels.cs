@@ -40,6 +40,9 @@ public sealed record DescribedChannel(string Operation, ChannelDirection Directi
     /// <summary>The names of the servers it is on; none when it names none, and is on all of them.</summary>
     public IReadOnlyList<string>? Servers { get; init; }
 
+    /// <summary>Whether the contract refers to its channel in another file, or to one it does not hold: its messages and its servers are not known.</summary>
+    public bool Unresolved { get; init; }
+
     /// <summary>What the operation itself asks to be opened; none when it says nothing of it.</summary>
     public DescribedAccess? Access { get; init; }
 

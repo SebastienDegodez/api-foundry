@@ -82,6 +82,59 @@ public sealed class ChannelDescriptionsTest
     }
 
     [Theory]
+    [InlineData("messages.yaml#/Order", null)]
+    [InlineData("#/components/messages/Missing", "Missing")]
+    public void A_message_that_is_not_in_the_document_is_unreadable(string reference, string? name)
+    {
+        var message = Assert.Single(Assert.Single(Second("defaultContentType: application/json\nchannels: {orders: {subscribe: {message: {$ref: '" + reference + "'}}}}")).Messages);
+
+        Assert.Equal((name, false, null, null), (message.Name, message.Payload.Readable, message.ContentType, message.Headers));
+    }
+
+    [Theory]
+    [InlineData("{subscribe: {message: {$ref: '#/components/messages/Order'}}}")]
+    [InlineData("{subscribe: {message: {$ref: '#/components/messages/Alias'}}}")]
+    public void A_shared_message_that_is_one_of_several_gives_each_of_them(string channel)
+    {
+        var messages = Assert.Single(Second("channels: {orders: " + channel + "}\n" + """
+            components:
+              messages:
+                Alias: {$ref: '#/components/messages/Order'}
+                Order: {oneOf: [{$ref: '#/components/messages/Paid'}, {name: Refunded, payload: {type: string}}, {$ref: 'other.yaml#/Lost'}]}
+                Paid: {payload: {type: object}}
+            """)).Messages;
+
+        Assert.Equal([("Paid", true), ("Refunded", true), (null, false)], messages.Select(message => (message.Name, message.Payload.Readable)));
+    }
+
+    [Theory]
+    [InlineData("channels.yaml#/orders")]
+    [InlineData("#/channels/missing")]
+    public void An_operation_whose_channel_is_not_in_the_document_says_so_and_names_no_server(string reference)
+    {
+        var channel = Assert.Single(Channels("asyncapi: 3.0.0\nservers: {a: {host: a.test}}\noperations: {pay: {action: receive, summary: Payer, channel: {$ref: '" + reference + "'}}}"));
+
+        Assert.Equal((true, true, "Payer", null), (channel.Unresolved, channel.Readable, channel.Purpose, channel.Address));
+        Assert.Empty(channel.Messages);
+        Assert.Empty(channel.Servers!);
+    }
+
+    [Fact]
+    public void A_channel_of_the_second_version_that_is_not_in_the_document_says_so_whatever_the_way()
+    {
+        var channels = Second("channels: {orders: {$ref: 'channels.yaml#/orders'}, silent: }");
+
+        Assert.Equal([("SUBSCRIBE orders", true), ("PUBLISH orders", true)], channels.Select(channel => (channel.Operation, channel.Unresolved)));
+    }
+
+    [Fact]
+    public void A_channel_in_the_document_is_no_unresolved_one() => Assert.False(Assert.Single(Second("channels: {orders: {subscribe: {}}}")).Unresolved);
+
+    [Fact]
+    public void A_server_a_channel_refers_to_in_another_file_is_named_by_its_reference() =>
+        Assert.Equal(["other.yaml#/servers/a"], Assert.Single(Channels("asyncapi: 3.0.0\nchannels: {c: {servers: [{$ref: 'other.yaml#/servers/a'}]}}\noperations: {pay: {action: send, channel: {$ref: '#/channels/c'}}}")).Servers);
+
+    [Theory]
     [InlineData("application/vnd.oai.openapi;version=3.0.0", null)]
     [InlineData("application/vnd.apache.avro+json;version=1.9.0", "Avro")]
     [InlineData("application/x-protobuf", "Protobuf")]

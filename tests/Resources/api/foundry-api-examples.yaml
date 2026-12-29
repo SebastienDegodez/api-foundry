@@ -1007,7 +1007,7 @@ operations:
                   minItems: null
                   maxItems: null
   # FR-101, FR-103: the channel of an operation of an Events API; the parity host's catalogue holds a REST API alone: the refusal.
-  GET /api/portal/apis/{name}/channels/{operation}:
+  GET /api/portal/apis/{name}/channels:
     notAnEvent:
       request:
         parameters:

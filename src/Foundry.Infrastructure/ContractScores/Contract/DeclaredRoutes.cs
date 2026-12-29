@@ -23,7 +23,7 @@ internal sealed record DeclaredRoutes(IReadOnlyList<UsedPart> Channels, IReadOnl
         // Many channels may refer to one: its messages are read once.
         var messages = document.IsThird
             ? Declared(channels).SelectMany(channel => EventDocument.Members(EventDocument.Member(channel.Node, "messages")).Select(message => (message.Value, Place: new ContractPlace(channel.Place.Owner, message.Key))))
-            : Declared(operations).SelectMany(operation => EventDocument.MessagesOf(operation.Node).Select(message => (Value: message, Place: new ContractPlace(operation.Place.Owner, EventDocument.Words(message, "name")))));
+            : Declared(operations).SelectMany(operation => document.MessagesOf(operation.Node).Select(message => (Value: message, Place: new ContractPlace(operation.Place.Owner, EventDocument.Words(message, "name")))));
         return new DeclaredRoutes(
             channels,
             operations,

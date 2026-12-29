@@ -1,4 +1,5 @@
 using Foundry.Application.ContractAudits;
+using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
@@ -50,6 +51,9 @@ public sealed record ApiOperationViewModel(
     /// never one whose contract is only proposed.
     /// </summary>
     public bool Downloadable { get; init; }
+
+    /// <summary>Whether it is an Events API, whose messages no address of a mock answers.</summary>
+    internal bool ServesEvents() => Protocol == ApiProtocol.Events.Name;
 }
 
 /// <summary>An operation of the version in force: how the page names it (its <c>operationId</c>, else its key), its key and its group.</summary>

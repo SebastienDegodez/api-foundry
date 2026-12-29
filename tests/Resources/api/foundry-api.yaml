@@ -9832,11 +9832,11 @@ paths:
           $ref: "#/components/responses/TooManyTokenCalls"
       tags:
         - "client-generation"
-  /api/portal/apis/{name}/channels/{operation}:
+  /api/portal/apis/{name}/channels:
     get:
       operationId: "CatalogueResource_channel"
       summary: "Read a channel of an Events API"
-      description: "The channel of an operation of an Events API as the last pass read it in its AsyncAPI contract: what the API does on it (sends or receives, whatever the version of the contract), its parameters, its messages with their headers apart and the fields of their content, and the servers it is on. What Foundry could not read is said, never made up: reading, then readable and format on each content. 404 OperationNotFound for an operation the version in force does not serve as an event, 403 ApiWithoutOwner for an API no team owns."
+      description: "The channel of an operation of an Events API as the last pass read it in its AsyncAPI contract: what the API does on it (sends or receives, whatever the version of the contract), its parameters, its messages with their headers apart and the fields of their content, and the servers it is on. What Foundry could not read is said, never made up: reading, then readable and format on each content. 404 OperationNotFound for an operation the version in force does not serve as an event, none or a blank one included, 403 ApiWithoutOwner for an API no team owns."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -9845,8 +9845,8 @@ paths:
           schema:
             type: "string"
         - name: "operation"
-          description: "The operation, as the page of the API names it"
-          in: "path"
+          description: "The operation, as the page of the API names it (SUBSCRIBE orders/created)"
+          in: "query"
           required: true
           schema:
             type: "string"
@@ -16964,7 +16964,7 @@ paths:
     get:
       operationId: "CatalogueResource_apiContext"
       summary: "Read an API in Markdown for an agent"
-      description: "The context of an API for an agent, its card in the catalogue and its page written in Markdown in the language of the request, from the same documents: the name and the card line, its protocol, the date of its last verification (UTC, « ancienne » once stale), the operations observed in the traffic counted, its dated facts as the card writes them (contract / traffic divergences, examples, audit summary, import), the address of its mock, each operation of the version in force with the address of its own Markdown, and each guide its owner team wrote with the address of its own. Each text of the contract is in a fenced code block announced « Texte du contrat ». 404 ApiNotInCatalogue, as the page. Without signing in, the Markdown of a public API alone, from the « public » view: its name, version and protocol, the date of the pass, what its contract says, its operations and the fields of their requests, nothing of a team; any other API answers 404 ApiNotInCatalogue, as one that does not exist. With operation, the context of that operation instead, byte for byte the document of /api/portal/apis/{name}/operations/{operation}/context.md, signed in only, a blank one answering OperationNotFound: the get_operation tool of API Foundry MCP reads it."
+      description: "The context of an API for an agent, its card in the catalogue and its page written in Markdown in the language of the request, from the same documents: the name and the card line, its protocol, the date of its last verification (UTC, « ancienne » once stale), the operations observed in the traffic counted, its dated facts as the card writes them (contract / traffic divergences, examples, audit summary, import), the address of its mock (none is written for an Events API), each operation of the version in force with the address of its own Markdown, and each guide its owner team wrote with the address of its own. Each text of the contract is in a fenced code block announced « Texte du contrat ». 404 ApiNotInCatalogue, as the page. Without signing in, the Markdown of a public API alone, from the « public » view: its name, version and protocol, the date of the pass, what its contract says, its operations and the fields of their requests, nothing of a team; any other API answers 404 ApiNotInCatalogue, as one that does not exist. With operation, the context of that operation instead, byte for byte the document of /api/portal/apis/{name}/operations/{operation}/context.md, signed in only, a blank one answering OperationNotFound: the get_operation tool of API Foundry MCP reads it."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -17027,7 +17027,7 @@ paths:
     get:
       operationId: "CatalogueResource_operationContext"
       summary: "Read an operation in Markdown for an agent"
-      description: "The context of an operation for an agent, its page written in Markdown in the language of the request, from the same document as the page: the card of the API, the date of its last verification (UTC, « ancienne » once stale), the address of its mock, the operation, its description, the fields of its request and of each of its responses with their type, their rules and what the contract says of them, and its examples reviewed and delivered, each with its request and response unless the origin of one of their values is not open to an agent (the traffic, what a team keeps for itself, an origin that hides the first one, an unknown one) or the answer would pass 40,000 characters: the first examples are then given in full, the others by name, and their number said. Each text of the contract is in a fenced code block announced « Texte du contrat », longer than any run of backticks it holds. 404 ApiNotInCatalogue, also for an API that has no contract in force yet, or OperationNotFound, whose parameters name the API, the operation asked, then the operations of the API."
+      description: "The context of an operation for an agent, its page written in Markdown in the language of the request, from the same document as the page: the card of the API, the date of its last verification (UTC, « ancienne » once stale), the address of its mock (none is written for an Events API), the operation, its description, the fields of its request and of each of its responses with their type, their rules and what the contract says of them, and its examples reviewed and delivered, each with its request and response unless the origin of one of their values is not open to an agent (the traffic, what a team keeps for itself, an origin that hides the first one, an unknown one) or the answer would pass 40,000 characters: the first examples are then given in full, the others by name, and their number said. Each text of the contract is in a fenced code block announced « Texte du contrat », longer than any run of backticks it holds. 404 ApiNotInCatalogue, also for an API that has no contract in force yet, or OperationNotFound, whose parameters name the API, the operation asked, then the operations of the API."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -24700,7 +24700,10 @@ components:
           type: "array"
           items:
             type: "string"
-          description: "The names of the servers the contract gives the channel, left out when it is on all of them"
+          description: "The names of the servers the contract gives the channel, left out when it is on all of them; the contract may declare none of them"
+        unresolved:
+          type: "boolean"
+          description: "Whether the contract refers to the channel in another file, or to one it does not hold, so that its messages and its servers are not known; left out otherwise"
         access:
           $ref: "#/components/schemas/EventAccess"
         tooLarge:
@@ -24736,7 +24739,7 @@ components:
       properties:
         readable:
           type: "boolean"
-          description: "Whether Foundry could read them"
+          description: "Whether Foundry could read them: not when they are in another file, missing from the contract, or too many"
         type:
           anyOf:
             - $ref: "#/components/schemas/ContractFieldType"

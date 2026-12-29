@@ -29,8 +29,8 @@ namespace Foundry.Api.Catalogue;
 /// under the other filters (<c>counts</c>, EP-001-S19). <c>GET /api/portal/apis/{name}/proposed-contract</c>:
 /// the proposed contract of an API without contract, its shape only (FR-107). <c>GET /api/portal/search?q=</c>, signed in, no
 /// team space asked: the APIs, operations and fields of the catalogue whose name each word typed starts (FR-106).
-/// <c>GET /api/portal/apis/{name}/channels/{operation}</c>: the channel of an operation of an Events API, its messages, their
-/// fields and the servers it is on (FR-101, FR-103).
+/// <c>GET /api/portal/apis/{name}/channels?operation=</c>: the channel of an operation of an Events API, its messages, their
+/// fields and the servers it is on (FR-101, FR-103); the operation is a value, never a segment of the address: nearly every channel holds a slash.
 /// <c>GET /api/portal/apis/{name}/operations/{operation}/context.md</c>: the context of an operation for an agent, its page
 /// written in Markdown (<c>text/markdown</c>) in the language of the request (FR-201, NFR-05).
 /// <c>POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try</c>, signed in, no team space asked:
@@ -59,8 +59,8 @@ internal static class CatalogueEndpoints
         api.MapGet("/portal/apis/{name}/operations/{operation}", async (string name, string operation, ReadApiOperationUseCase read, CancellationToken cancellationToken) =>
             ApiOperationView.Of(await read.HandleAsync(new ReadApiOperationQuery(new ApiName(name), OperationSegment.Of(operation)), cancellationToken)));
         // FR-101, FR-103: the channel of an operation of an Events API, its messages and its servers, as the last pass kept them.
-        api.MapGet("/portal/apis/{name}/channels/{operation}", async (string name, string operation, ReadEventChannelUseCase read, CancellationToken cancellationToken) =>
-            EventChannelView.Of(await read.HandleAsync(new ReadEventChannelQuery(new ApiName(name), OperationSegment.Of(operation)), cancellationToken)));
+        api.MapGet("/portal/apis/{name}/channels", async (string name, string? operation, ReadEventChannelUseCase read, CancellationToken cancellationToken) =>
+            EventChannelView.Of(await read.HandleAsync(new ReadEventChannelQuery(new ApiName(name), operation ?? string.Empty), cancellationToken)));
         // EP-002-S01: the context of an operation for an agent, the page of the operation as the last pass kept it, written
         // in Markdown in the language of the request (FR-201, NFR-05): the same document as the page, read once.
         api.MapGet("/portal/apis/{name}/operations/{operation}/context.md", (string name, string operation, HttpRequest request, IServiceProvider services, CancellationToken cancellationToken) =>

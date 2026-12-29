@@ -15,6 +15,7 @@ internal static class PublishedChannels
             Description = channel.Description,
             Purpose = channel.Purpose,
             Servers = channel.Servers,
+            Unresolved = channel.Unresolved,
             Access = Access(channel.Access),
             TooLarge = !channel.Readable,
         };

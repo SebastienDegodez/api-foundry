@@ -18,7 +18,7 @@ internal sealed class SchemaFields(ShapeNodes nodes, Func<YamlNode, YamlNode?> l
     /// <summary>The schemas, properties and required names looked at: many times those of the largest contract described.</summary>
     private const long MostSteps = 5_000_000;
 
-    /// <summary>The characters of the names and of the rules kept: a long list of values many fields share counts for each of them.</summary>
+    /// <summary>The characters of the names, of the types and of the rules kept: a long list of values many fields share counts for each of them.</summary>
     private const long MostCharacters = 20_000_000;
 
     private const string Array = "array";
@@ -84,7 +84,8 @@ internal sealed class SchemaFields(ShapeNodes nodes, Func<YamlNode, YamlNode?> l
         Step(Combined(schema).Count);
         var meaning = (meanings ??= new FieldMeanings(nodes, Fact, sharedExample)).Of([.. beside, declared], schema);
         var (type, rules) = (Type(schema), Rules(schema));
-        characters += name.Length + (type.Format?.Length ?? 0) + (type.Unit?.Length ?? 0) + (rules.Pattern?.Length ?? 0) + rules.Values.Sum(value => (long)value.Length + 1);
+        characters += name.Length + rules.Values.Sum(value => (long)value.Length + 1)
+            + ((string?[])[type.Kind, type.Items, type.Format, type.Unit, rules.Pattern, rules.Minimum?.Value, rules.Maximum?.Value]).Sum(text => (long)(text?.Length ?? 0));
         return characters <= MostCharacters ? new DescribedField(name, place, type, required, rules) { Meaning = meaning } : throw TooLarge();
     }
 

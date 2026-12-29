@@ -44,6 +44,9 @@ internal sealed class EventReferences
         return Of(node) is null ? node : null;
     }
 
+    /// <summary>Whether this node refers to another document, or to nothing this one declares.</summary>
+    internal bool IsUnresolved(JsonNode? node) => Of(node) is not null && Target(node) is null;
+
     /// <summary>The reference a node is; none for any other node.</summary>
     internal static string? Of(JsonNode? node) => EventDocument.Words(node, "$ref");
 

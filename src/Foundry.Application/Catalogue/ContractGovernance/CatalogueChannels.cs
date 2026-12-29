@@ -31,9 +31,13 @@ public sealed record CatalogueChannel(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Purpose { get; init; }
 
-    /// <summary>The names of the servers it is on; none when it is on all of them.</summary>
+    /// <summary>The names of the servers the contract gives it, which may declare none of them; none when it is on all of them.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<string>? Servers { get; init; }
+
+    /// <summary>Whether the contract refers to the channel in another file, or to one it does not hold: its messages and its servers are not known.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Unresolved { get; init; }
 
     /// <summary>The accesses the operation itself asks for; none when the contract says nothing of them.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

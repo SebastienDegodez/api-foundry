@@ -1,5 +1,6 @@
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Infrastructure.AsyncApi;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
 
 namespace Foundry.Infrastructure.ContractCompatibility;
@@ -22,6 +23,13 @@ internal sealed class ReadingWeight
     internal string? Text(IReadOnlyList<JsonNode> parts, params string[] names)
     {
         var text = names.SelectMany(name => parts.Select(part => EventDocument.Words(part, name))).FirstOrDefault(written => written is not null)?.Trim();
+        return Kept(text);
+    }
+
+    /// <summary>This text, counted.</summary>
+    [return: NotNullIfNotNull(nameof(text))]
+    internal string? Kept(string? text)
+    {
         Take(text?.Length ?? 0);
         return text;
     }

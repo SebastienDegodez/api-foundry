@@ -12,8 +12,13 @@ namespace Foundry.Infrastructure.ContractCompatibility;
 internal sealed class ChannelWalk(EventDocument document, long budget)
 {
     private readonly ReadingWeight weight = new();
-    private readonly AccessWalk accesses = new(document);
+
+    /// <summary>The names of the operations, apart: a channel left out keeps its own.</summary>
+    private readonly ReadingWeight names = new();
+    private AccessWalk? accesses;
     private MessageWalk? messages;
+
+    private AccessWalk Accesses => accesses ??= new AccessWalk(document, weight);
 
     private MessageWalk Messages => messages ??= new MessageWalk(document, weight, budget);
 
@@ -28,19 +33,24 @@ internal sealed class ChannelWalk(EventDocument document, long budget)
         let declared = document.References.Target(channel.Value)
         from way in (string[])["subscribe", "publish"]
         let operation = EventDocument.Member(declared, way)
-        where operation is not null
+        let unresolved = document.References.IsUnresolved(channel.Value)
+        where operation is not null || unresolved
         select Described(
-            new DescribedChannel(way.ToUpperInvariant() + " " + channel.Key, way == "subscribe" ? ChannelDirection.Sends : ChannelDirection.Receives, channel.Key),
-            declared, operation, () => EventDocument.MessagesOf(operation).Select(message => (message, (string?)null)));
+            Named(way.ToUpperInvariant() + " " + channel.Key, way == "subscribe" ? ChannelDirection.Sends : ChannelDirection.Receives, unresolved), channel.Key,
+            declared, operation, () => document.MessagesOf(operation).Select(message => (message, (string?)null)));
 
     private IEnumerable<DescribedChannel> OfTheThird() =>
         from written in EventDocument.Members(document.Root["operations"])
         let operation = document.References.Target(written.Value)
         let action = EventDocument.Words(operation, "action")
-        let declared = document.References.Target(EventDocument.Member(operation, "channel"))
+        let channel = EventDocument.Member(operation, "channel")
+        let declared = document.References.Target(channel)
         select Described(
-            new DescribedChannel(action?.ToUpperInvariant() + " " + written.Key, DirectionOf(action), EventDocument.Words(declared, "address")),
+            Named(action?.ToUpperInvariant() + " " + written.Key, DirectionOf(action), document.References.IsUnresolved(channel)), EventDocument.Words(declared, "address"),
             declared, operation, () => MessagesOf(operation, declared));
+
+    private DescribedChannel Named(string operation, ChannelDirection direction, bool unresolved) =>
+        new(names.Kept(operation), direction, null) { Unresolved = unresolved };
 
     private static ChannelDirection DirectionOf(string? action) => action switch
     {
@@ -55,7 +65,7 @@ internal sealed class ChannelWalk(EventDocument document, long budget)
             ? named.Select(message => (message, (string?)null))
             : EventDocument.Members(EventDocument.Member(channel, "messages")).Select(message => (message.Value, (string?)message.Key));
 
-    private DescribedChannel Described(DescribedChannel named, JsonNode? channel, JsonNode? operation, Func<IEnumerable<(JsonNode? Written, string? Place)>> carried)
+    private DescribedChannel Described(DescribedChannel named, string? address, JsonNode? channel, JsonNode? operation, Func<IEnumerable<(JsonNode? Written, string? Place)>> carried)
     {
         try
         {
@@ -64,12 +74,13 @@ internal sealed class ChannelWalk(EventDocument document, long budget)
             IReadOnlyList<JsonNode> declared = channel is null ? [] : [channel];
             return named with
             {
+                Address = weight.Kept(address),
                 Description = weight.Text(declared, "description", "summary"),
                 Purpose = weight.Text(parts, "description", "summary"),
                 Parameters = [.. EventDocument.Members(EventDocument.Member(channel, "parameters")).Select(parameter => Messages.Parameter(parameter.Key, parameter.Value))],
                 Messages = [.. carried().Select(message => Messages.Message(message.Written, message.Place))],
-                Servers = ServersOf(channel),
-                Access = accesses.Of(parts),
+                Servers = named.Unresolved ? [] : ServersOf(channel),
+                Access = Accesses.Of(parts),
             };
         }
         catch (ContractNotReadableException)
@@ -81,23 +92,21 @@ internal sealed class ChannelWalk(EventDocument document, long budget)
     /// <summary>The names of the servers of a channel, which the third version refers to; none when it is on all of them.</summary>
     private List<string>? ServersOf(JsonNode? channel)
     {
-        List<string> named = [.. EventDocument.Elements(EventDocument.Member(channel, "servers")).Select(NameOf).Where(name => name.Length > 0)];
+        List<string> named = [.. EventDocument.Elements(EventDocument.Member(channel, "servers")).Select(NameOf).Where(name => name.Length > 0).Select(name => weight.Kept(name))];
         weight.Parts(named.Count);
         return named.Count == 0 ? null : named;
     }
 
-    private static string NameOf(JsonNode? server) => server is JsonValue text && text.TryGetValue<string>(out var name) ? name : EventReferences.NameOf(server, string.Empty);
+    private static string NameOf(JsonNode? server) => server is JsonValue text && text.TryGetValue<string>(out var name) ? name : EventReferences.NameOf(server, EventReferences.Of(server) ?? string.Empty);
 
     private DescribedServer Server(string name, JsonNode? written)
     {
         var parts = document.WithTraits(written);
         weight.Parts(1);
-        var address = ServerLocation.WithPath(document, document.References.Target(written));
-        weight.Parts((address?.Length ?? 0) / 50);
-        return new DescribedServer(name, address, weight.Text(parts, "protocol"))
+        return new DescribedServer(weight.Kept(name), weight.Kept(ServerLocation.WithPath(document, document.References.Target(written))), weight.Text(parts, "protocol"))
         {
             Description = weight.Text(parts, "description", "summary"),
-            Access = accesses.Of(parts),
+            Access = Accesses.Of(parts),
         };
     }
 }

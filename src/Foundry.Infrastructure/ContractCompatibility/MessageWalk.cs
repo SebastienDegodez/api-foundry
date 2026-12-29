@@ -6,7 +6,7 @@ namespace Foundry.Infrastructure.ContractCompatibility;
 
 /// <summary>
 /// One reading of the messages of an AsyncAPI document: what each says of itself, itself or by its traits, its content and its headers. A
-/// content in another language than JSON Schema is told by that language alone; one in another file, or beyond the bounds of the fields, is
+/// content in another language than JSON Schema is told by that language alone; one the contract does not hold, or beyond the bounds of the fields, is
 /// said unreadable: no field is made up.
 /// </summary>
 internal sealed class MessageWalk
@@ -16,6 +16,9 @@ internal sealed class MessageWalk
 
     /// <summary>The longest name of a language kept as the contract writes it.</summary>
     private const int LongestLanguage = 100;
+
+    /// <summary>A content the contract places elsewhere, or beyond the bounds.</summary>
+    private static readonly DescribedContent Unread = DescribedContent.None with { Readable = false };
 
     private readonly EventDocument document;
     private readonly ReadingWeight weight;
@@ -35,7 +38,12 @@ internal sealed class MessageWalk
     {
         var parts = document.WithTraits(written);
         weight.Parts(1 + parts.Count);
-        return new DescribedMessage(weight.Text(parts, "name") ?? NameOf(written, place), PayloadOf(parts))
+        if (document.References.IsUnresolved(written))
+        {
+            return new DescribedMessage(weight.Kept(NameOf(written, place)), Unread);
+        }
+
+        return new DescribedMessage(weight.Text(parts, "name") ?? weight.Kept(NameOf(written, place)), PayloadOf(parts))
         {
             Title = weight.Text(parts, "title"),
             Description = weight.Text(parts, "description", "summary"),
@@ -76,19 +84,29 @@ internal sealed class MessageWalk
     {
         if (schema.Language is not SchemaLanguage.Json)
         {
-            return DescribedContent.None with { Format = LanguageOf(schema) };
+            return DescribedContent.None with { Format = weight.Kept(LanguageOf(schema)) };
         }
 
-        var unread = DescribedContent.None with { Readable = false };
         try
         {
             var node = nodes.Of(schema.Node);
-            return node is not null && fields.AreWhollyHere(node) ? new DescribedContent(fields.TypeOf(node), fields.OfContent(place, node)) : unread;
+            return node is not null && fields.AreWhollyHere(node) ? new DescribedContent(Weighed(fields.TypeOf(node)), fields.OfContent(place, node)) : Unread;
         }
         catch (ContractNotReadableException)
         {
-            return unread;
+            return Unread;
         }
+    }
+
+    /// <summary>The type of a content, counted: the fields count only their own.</summary>
+    private DescribedType Weighed(DescribedType type)
+    {
+        foreach (var text in (string?[])[type.Kind, type.Items, type.Format, type.Unit])
+        {
+            weight.Kept(text);
+        }
+
+        return type;
     }
 
     private static string LanguageOf(MessageSchema schema) => schema switch

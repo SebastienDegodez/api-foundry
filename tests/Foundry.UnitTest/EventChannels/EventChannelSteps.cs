@@ -12,6 +12,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractCompatibility;
+using Foundry.Infrastructure.Messages;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
@@ -36,7 +37,7 @@ public sealed class EventChannelSteps : IDisposable, IKeptCatalogueGateway, IDes
     private readonly List<string> served =
     [
         "SUBSCRIBE orders/created", "SUBSCRIBE orders/{region}/updated", "SUBSCRIBE orders/payments", "PUBLISH orders/cancel", "SUBSCRIBE orders/stock",
-        "SUBSCRIBE orders/shipping", "SUBSCRIBE orders/elsewhere", "SUBSCRIBE orders/silent", "SEND sendCreated", "RECEIVE receiveAll",
+        "SUBSCRIBE orders/shipping", "SUBSCRIBE orders/elsewhere", "SUBSCRIBE orders/silent", "SUBSCRIBE orders/lost", "SUBSCRIBE orders/remote", "SEND sendCreated", "RECEIVE receiveAll",
     ];
 
     private readonly FileApiOperationsStore operations;
@@ -194,6 +195,31 @@ public sealed class EventChannelSteps : IDisposable, IKeptCatalogueGateway, IDes
 
     [Then("^le canal ne décrit aucun message$")]
     public void NoMessage() => Assert.Empty(Channel.Messages);
+
+    [Then("^il lit que le canal nomme les serveurs « (.+) », que le contrat ne déclare pas$")]
+    public void UndeclaredServers(string names)
+    {
+        Assert.Equal(names, string.Join(", ", Channel.Servers!));
+        Assert.Empty(Page.Servers);
+    }
+
+    [Then("^la page dit que le contrat place ce canal ailleurs, sans message ni serveur$")]
+    public void Elsewhere()
+    {
+        Assert.True(Channel.Unresolved);
+        Assert.Empty(Channel.Messages);
+        Assert.Empty(Page.Servers);
+    }
+
+    [Then("^ni le contexte d'orders-events ni celui de cette opération ne parlent de mock$")]
+    public async Task NoMockInMarkdown()
+    {
+        var wording = new MessagesOperationContextWording();
+        var api = new WriteApiContextUseCase(wording).Handle(new WriteApiContextQuery(new CatalogueViewModel([]) { Protocols = ApiProtocols.Known }, await ApiPageAsync(null), Language.French));
+        var operation = new WriteOperationContextUseCase(wording).Handle(new WriteOperationContextQuery(await ApiPageAsync(Page.Operation), Language.French));
+        Assert.All([api, operation], context => Assert.DoesNotMatch("(?i)mock|microcks", context));
+        Assert.Contains("SUBSCRIBE orders/created", operation, StringComparison.Ordinal);
+    }
 
     [Then("^la page dit que le contrat est illisible, sans message ni serveur$")]
     public void Unreadable() => AssertWithout(ChannelReading.Unreadable);

@@ -45,11 +45,11 @@ internal sealed class EventDocument
         _ => null,
     };
 
-    /// <summary>What the messages of an operation of the second version are: the one it writes, or each of those it may be.</summary>
-    internal static IReadOnlyList<JsonNode?> MessagesOf(JsonNode? operation) => Member(operation, "message") switch
+    /// <summary>What the messages of an operation of the second version are: the one it writes, or each of those it may be, there or in the shared message it refers to.</summary>
+    internal IReadOnlyList<JsonNode?> MessagesOf(JsonNode? operation) => Member(operation, "message") switch
     {
         null => [],
-        var message when Member(message, "oneOf") is JsonArray several => [.. several],
+        var message when Member(References.Target(message), "oneOf") is JsonArray several => [.. several],
         var message => [message],
     };
 

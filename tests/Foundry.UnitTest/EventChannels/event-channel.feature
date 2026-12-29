@@ -43,6 +43,10 @@ Feature: Karim ouvre un canal d'une API Événements et lit ses messages
           subscribe: {message: {name: Elsewhere, payload: {$ref: 'commandes.yaml#/Commande'}}}
         orders/silent:
           subscribe: {}
+        orders/lost:
+          servers: [ancien, oubli]
+          subscribe: {message: {$ref: '#/components/messages/OrderLost'}}
+        orders/remote: {$ref: 'canaux.yaml#/remote'}
       components:
         securitySchemes:
           sasl: {type: scramSha512}
@@ -235,3 +239,23 @@ Feature: Karim ouvre un canal d'une API Événements et lit ses messages
   Scenario: S19_La page d'une API Événements ne donne pas l'adresse d'un mock REST, qui ne répondrait pas
     When Karim ouvre le canal « SUBSCRIBE orders/created »
     Then la page d'orders-events ne donne ni adresse de mock ni essai
+
+  @AC-03 @edge
+  Scenario: S20_Un canal qui ne nomme que des serveurs absents du contrat les nomme, sans adresse
+    When Karim ouvre le canal « SUBSCRIBE orders/lost »
+    Then il lit que le canal nomme les serveurs « ancien, oubli », que le contrat ne déclare pas
+
+  @AC-05 @edge
+  Scenario: S21_Un message que le contrat ne contient pas n'est pas lu, et la page le dit
+    When Karim ouvre le canal « SUBSCRIBE orders/lost »
+    Then le contenu du message OrderLost n'a pas pu être lu, sans champ
+
+  @AC-05 @edge
+  Scenario: S22_Un canal écrit dans un autre fichier est dit tel, sans message ni serveur
+    When Karim ouvre le canal « SUBSCRIBE orders/remote »
+    Then la page dit que le contrat place ce canal ailleurs, sans message ni serveur
+
+  @edge
+  Scenario: S23_Le contexte pour un agent d'une API Événements ne parle pas de mock
+    When Karim ouvre le canal « SUBSCRIBE orders/created »
+    Then ni le contexte d'orders-events ni celui de cette opération ne parlent de mock

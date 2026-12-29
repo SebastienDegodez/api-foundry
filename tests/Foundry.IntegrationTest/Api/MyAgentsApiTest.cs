@@ -50,6 +50,7 @@ public sealed class MyAgentsApiTest(FoundryHost host) : IClassFixture<FoundryHos
     [InlineData("GET", "/api/admin/team-spaces/payments-team/api-rights")]
     [InlineData("POST", "/api/proposals/any/items/accept", "{}")]
     [InlineData("GET", "/api/team-folder/settings")]
+    [InlineData("GET", "/api/portal/apis/orders-events/channels?operation=SUBSCRIBE%20orders%2Fcreated")]
     public async Task What_no_agent_does_is_refused_to_one_that_may_propose(string method, string route, string? body = null)
     {
         await ConnectAsync("omar", "assistant", mayPropose: true);

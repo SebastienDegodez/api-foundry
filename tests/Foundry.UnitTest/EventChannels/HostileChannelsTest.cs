@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using System.Text.Json;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Infrastructure.ContractCompatibility;
 
@@ -48,6 +49,54 @@ public sealed class HostileChannelsTest
         Assert.True(channels.Sum(channel => channel.Messages.Sum(message => (long)message.Description!.Length)) <= 5_000_000);
     }
 
+    /// <summary>One long text of each kind a description keeps, told by two thousand operations.</summary>
+    [Theory]
+    [InlineData("the address", "{address: LONG}", "{action: send, channel: {$ref: '#/channels/c'}}")]
+    [InlineData("the name of a server", "{servers: [LONG]}", "{action: send, channel: {$ref: '#/channels/c'}}")]
+    [InlineData("the name of a server referred to", "{servers: [{$ref: '#/servers/LONG'}]}", "{action: send, channel: {$ref: '#/channels/c'}}")]
+    [InlineData("the key of a message", "{messages: {? LONG : {}}}", "{action: send, channel: {$ref: '#/channels/c'}}")]
+    [InlineData("the reference to a message", "{messages: {m: {$ref: '#/components/messages/LONG'}}}", "{action: send, channel: {$ref: '#/channels/c'}}")]
+    [InlineData("the key of a parameter", "{parameters: {? LONG : {}}}", "{action: send, channel: {$ref: '#/channels/c'}}")]
+    [InlineData("the type of a content", "{messages: {m: {payload: {type: LONG}}}}", "{action: send, channel: {$ref: '#/channels/c'}}")]
+    [InlineData("the format of a content", "{messages: {m: {payload: {type: string, format: LONG}}}}", "{action: send, channel: {$ref: '#/channels/c'}}")]
+    [InlineData("the unit of a content", "{messages: {m: {payload: {type: string, x-unit: LONG}}}}", "{action: send, channel: {$ref: '#/channels/c'}}")]
+    [InlineData("the items of a content", "{messages: {m: {payload: {type: array, items: {type: LONG}}}}}", "{action: send, channel: {$ref: '#/channels/c'}}")]
+    [InlineData("the type of a field", "{messages: {m: {payload: {properties: {a: {type: LONG}}}}}}", "{action: send, channel: {$ref: '#/channels/c'}}")]
+    [InlineData("the type of the items of a field", "{messages: {m: {payload: {properties: {a: {type: array, items: {type: LONG}}}}}}}", "{action: send, channel: {$ref: '#/channels/c'}}")]
+    [InlineData("the lowest value of a field", "{messages: {m: {payload: {properties: {a: {minimum: LONG}}}}}}", "{action: send, channel: {$ref: '#/channels/c'}}")]
+    [InlineData("the highest value of a field", "{messages: {m: {payload: {properties: {a: {maximum: LONG}}}}}}", "{action: send, channel: {$ref: '#/channels/c'}}")]
+    [InlineData("a security scheme", "{}", "{action: send, security: [{type: LONG}]}")]
+    [InlineData("the scheme of a security scheme", "{}", "{action: send, security: [{type: http, scheme: LONG}]}")]
+    [InlineData("the key of a security scheme", "{}", "{action: send, security: [{type: httpApiKey, in: header, name: LONG}]}")]
+    [InlineData("the name of an undefined security scheme", "{}", "{action: send, security: [{$ref: '#/components/securitySchemes/LONG'}]}")]
+    public void Any_long_text_told_by_many_operations_ends_with_channels_or_contents_left_out(string part, string channel, string operation)
+    {
+        var read = Read(Shared(channel, operation));
+
+        Assert.Equal(2000, read.Channels.Count);
+        Assert.True(read.Channels[0].Readable, part);
+        Assert.False(read.Channels[^1].Readable && read.Channels[^1].Messages.All(message => message.Payload.Readable), part);
+        AssertBounded(read);
+    }
+
+    [Fact]
+    public void A_long_action_told_by_many_operations_is_refused() =>
+        Assert.Equal(ContractNotReadableReason.TooLarge, Assert.Throws<ContractNotReadableException>(() => Read(Shared("{}", "{action: LONG}"))).Reason);
+
+    [Theory]
+    [InlineData("{url: LONG}")]
+    [InlineData("{security: [{gone: []}, {? LONG : []}]}")]
+    public void A_long_text_told_by_many_servers_never_makes_an_endless_description(string server)
+    {
+        var text = new StringBuilder("asyncapi: 2.6.0\nchannels: {}\ncomponents: {shared: ").Append(server.Replace("LONG", new string('x', 2000), StringComparison.Ordinal)).Append("}\nservers:\n");
+        for (var one = 0; one < 20_000; one++)
+        {
+            text.Append(Invariant($"  s{one}: {{$ref: '#/components/shared'}}\n"));
+        }
+
+        Assert.Equal(ContractNotReadableReason.TooLarge, Assert.Throws<ContractNotReadableException>(() => Read(text.ToString())).Reason);
+    }
+
     [Fact]
     public void Many_operations_with_many_messages_are_bounded()
     {
@@ -79,6 +128,21 @@ public sealed class HostileChannelsTest
 
         Assert.True(refusal is null or ContractNotReadableException, refusal?.ToString());
     }
+
+    /// <summary>A contract whose two thousand operations refer to this one, on this channel.</summary>
+    private static string Shared(string channel, string operation)
+    {
+        var text = new StringBuilder("asyncapi: 3.0.0\nchannels: {c: ").Append(channel).Append("}\ncomponents: {operations: {shared: ").Append(operation).Append("}}\noperations:\n");
+        for (var one = 0; one < 2000; one++)
+        {
+            text.Append(Invariant($"  o{one}: {{$ref: '#/components/operations/shared'}}\n"));
+        }
+
+        return text.Replace("LONG", new string('x', 20_000)).ToString();
+    }
+
+    /// <summary>The characters of the whole description stay near the length of the bounds, far below the forty million an unbounded one would keep.</summary>
+    private static void AssertBounded(ContractChannels read) => Assert.InRange(JsonSerializer.Serialize(read).Length, 0, 25_000_000);
 
     private static ContractChannels Read(string text)
     {
