@@ -5,6 +5,7 @@ import { accessText } from '../../shared/kernel/accesses';
 import { contractRows, shapeText, type AnswerRow } from '../../shared/kernel/answers';
 import type { EventAccess, EventChannel, EventChannelPage, EventContent, EventMessage, EventServer } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
+import { mockView, type MockView } from './channelMocks';
 
 // What a content is, « objet » or why its fields are not shown, and its fields.
 export type ContentView = { text: string; rows: AnswerRow[] };
@@ -31,6 +32,8 @@ export type ChannelView = {
   messagesNote: string | null;
   servers: ServerView[];
   serversNote: string | null;
+  // None beside a channel Foundry could not read, while no pass read its mock either.
+  mock: MockView | null;
 };
 
 const accessOf = (label: Label, access: EventAccess | undefined) => accessText(label, access ?? {}) ?? label('ui.channels.access.unsaid');
@@ -89,7 +92,8 @@ function noServerText(label: Label, { unresolved, servers = [] }: EventChannel):
 export function channelView(label: Label, page: EventChannelPage): ChannelView {
   const { channel } = page;
   if (!channel) {
-    return { note: label(`ui.channels.reading.${page.reading}`), description: null, facts: [], parameters: [], messages: [], messagesNote: null, servers: [], serversNote: null };
+    const mock = page.mock ? mockView(label, page) : null;
+    return { note: label(`ui.channels.reading.${page.reading}`), description: null, facts: [], parameters: [], messages: [], messagesNote: null, servers: [], serversNote: null, mock };
   }
   return {
     note: null,
@@ -99,6 +103,7 @@ export function channelView(label: Label, page: EventChannelPage): ChannelView {
     messages: channel.messages.map((message, index) => messageView(label, message, index)),
     messagesNote: channel.messages.length > 0 ? null : label(channel.unresolved ? 'ui.channels.message.unresolved' : 'ui.channels.message.none'),
     servers: page.servers.map(server => serverView(label, server)),
-    serversNote: page.servers.length > 0 ? null : noServerText(label, channel)
+    serversNote: page.servers.length > 0 ? null : noServerText(label, channel),
+    mock: mockView(label, page)
   };
 }

@@ -35,6 +35,7 @@ export function anEventChannel(overrides: Partial<EventChannelPage> = {}): Event
       messages: [{ name: 'OrderCreated', payload: { readable: true, type: { ...text, kind: 'object' }, fields: [{ name: 'orderId', place: 'payload', type: text, required: true, rules }] } }]
     },
     servers: [{ name: 'production', address: 'broker.acme.test:9093', protocol: 'kafka' }],
+    microcksUrl: null, mock: null,
     ...overrides
   };
 }

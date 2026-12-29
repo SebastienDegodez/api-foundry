@@ -11,6 +11,14 @@ import { expect, test } from './a11ylint';
 //   Scenario: S5_Karim choisit le message à lire
 //   @AC-05
 //   Scenario: S9_Un contenu que Foundry ne détaille pas est dit, sans champ
+//
+// tests/Foundry.UnitTest/ChannelMocks/event-mock.feature:
+//   @AC-01 @walking-skeleton
+//   Scenario: S1_Karim lit chaque exemple, et sait lequel est relu
+//   @AC-02 @AC-04
+//   Scenario: S4_Karim lit où Microcks envoie les messages, et tous les combien
+//   @AC-03
+//   Scenario: S7_Quand Microcks n'envoie pas ces messages, la page dit pourquoi et ne donne aucune adresse
 
 const open = async (page: Page, operation: string) => {
   await page.goto('/#catalogue');
@@ -65,5 +73,60 @@ test.describe('the channel of an Events API', () => {
     await expect(page.getByText('Described in Avro: Foundry does not show these fields.')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Message' }).getByRole('table')).toHaveCount(0);
     await capture(page, 'event-channel-avro');
+  });
+
+  test('S1_Karim lit chaque exemple d\'un message, contenu et en-têtes, et l\'ouvre dans Microcks (AC-01, AC-04)', async ({ page }) => {
+    await open(page, 'SUB orders/created');
+
+    const examples = page.getByRole('region', { name: 'Examples of the message' });
+    await expect(examples.getByText('from the contract')).toBeVisible();
+    await expect(examples.getByText('not reviewed in Foundry')).toBeVisible();
+    await expect(examples.getByRole('term')).toHaveText('correlationId');
+    await expect(examples.getByRole('figure', { name: 'Content of the example' })).toContainText('"orderId": "ord_48Kp2"');
+    const link = page.getByRole('region', { name: 'Listen to the mock' }).getByRole('link', { name: 'Open in Microcks' });
+    await expect(link).toHaveAttribute('href', /#\/services\/orders-events:1\.2\.0\?operation=SUBSCRIBE%20orders%2Fcreated&exchange=commande-deux-articles$/);
+
+    await examples.getByRole('radio', { name: 'commande-en-dollars' }).check();
+    await expect(examples.getByText('from another file imported in Microcks')).toBeVisible();
+    await expect(examples.getByRole('figure', { name: 'Content of the example' })).toContainText('"currency": "USD"');
+    await expect(link).toHaveAttribute('href', /&exchange=commande-en-dollars$/);
+  });
+
+  test('S4_Karim copie où écouter le mock, le protocole et l\'intervalle (AC-02)', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await open(page, 'SUB orders/created');
+
+    const mock = page.getByRole('region', { name: 'Listen to the mock' });
+    await expect(mock.getByText('Microcks sends the examples every 3 seconds.')).toBeVisible();
+    const kafka = mock.getByRole('region', { name: 'Kafka' });
+    await kafka.getByRole('group', { name: 'Topic' }).getByRole('button', { name: 'Copy' }).click();
+    await expect(mock.getByRole('status')).toHaveText('Copied');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('ordersevents-1.2.0-orders-created');
+    await kafka.getByRole('button', { name: 'Copy everything' }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toBe('Protocol: Kafka\nBroker: kafka.recette.acme.example:9092\nTopic: ordersevents-1.2.0-orders-created\nInterval: 3 seconds');
+    await expect(mock.getByRole('region', { name: 'WebSocket' }).getByRole('group', { name: 'Address' })).toContainText('microcks.acme.example:8081/api/ws/orders-events/1.2.0/orders/created');
+  });
+
+  test('S3_Chaque exemple est rangé sous son message, et un broker inconnu est dit (AC-01, AC-02)', async ({ page }) => {
+    await open(page, 'SUB orders/payments');
+
+    const examples = page.getByRole('region', { name: 'Examples of the message' });
+    await expect(examples).toContainText('payée-par-carte');
+    await page.getByRole('radio', { name: 'OrderRefunded' }).check();
+    await expect(examples).toContainText('article-rendu');
+    await expect(examples).not.toContainText('payée-par-carte');
+    await expect(page.getByText('Microcks does not give the address to connect to. Ask the team that runs it.')).toBeVisible();
+  });
+
+  test('S7_Quand Microcks n\'envoie pas ces messages, la page le dit et ne donne aucune adresse (AC-03)', async ({ page }) => {
+    await open(page, 'PUB orders/cancel');
+
+    const mock = page.getByRole('region', { name: 'Listen to the mock' });
+    await expect(mock.getByText('Microcks does not send these messages: no sending interval is set for this channel.')).toBeVisible();
+    await expect(mock.getByRole('button')).toHaveCount(0);
+    await expect(mock.getByRole('group')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Examples of the message' })).toContainText('annulation-client');
+    await capture(page, 'event-channel-not-sent');
   });
 });

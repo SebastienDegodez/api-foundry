@@ -1,0 +1,35 @@
+/* Where to listen to the mock of a channel: a block a protocol, its values on the soft ground of what is copied, their terms in
+   one column. */
+@scope (.mock-listening) {
+  .mock-standing {
+    margin: 0;
+    line-height: 1.5;
+  }
+  .target {
+    margin-top: 1.2em;
+  }
+  h5 {
+    margin: 0 0 0.6em;
+    font-size: 1em;
+  }
+  .unknown-broker {
+    margin: 0 0 0.6em;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .term {
+    flex: 0 0 5.5em;
+    color: var(--muted);
+  }
+  .copy-all {
+    margin-top: 0.8em;
+  }
+  .copied {
+    margin: 0.8em 0 0;
+    color: var(--muted);
+  }
+  .microcks {
+    display: inline-block;
+    margin-top: 1.2em;
+  }
+}

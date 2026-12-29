@@ -826,7 +826,27 @@ export type EventChannelPage = {
   reading: 'read' | 'awaited' | 'unreadable' | 'undescribed' | 'tooLarge';
   channel: EventChannel | null;
   servers: EventServer[];
+  // The operation in the console of Microcks; null when Foundry knows none.
+  microcksUrl: string | null;
+  // Null until a pass reads the mock of the operation.
+  mock: EventMock | null;
 };
+// The mock of the operation (FR-104, FR-105): whether Microcks sends its messages by itself, else why not; the interval and where to
+// listen, given only when it sends them; its examples as Microcks holds them, and how many of them are not given.
+export type EventMockStanding = 'sent' | 'noComponent' | 'stopped' | 'intervalNotServed' | 'onRequest' | 'noExample' | 'noProtocol';
+// The protocol as Microcks names it (KAFKA), its broker, null when Microcks does not tell it, and the topics, queues or paths on it.
+export type EventMockTarget = { protocol: string; broker: string | null; destinations: string[] };
+export type EventExample = {
+  name: string;
+  // The place of its message among those of the channel; null when neither Microcks nor the contract tells it.
+  message: number | null;
+  headers: { name: string; value: string }[];
+  content: string;
+  ofContract: boolean;
+  reviewed: boolean;
+  microcksUrl: string | null;
+};
+export type EventMock = { standing: EventMockStanding; everySeconds: number | null; targets: EventMockTarget[]; examples: EventExample[]; leftOut: number };
 // An example of an operation a merged pull request delivered (EP-001-S07, FR-104, NFR-02): its name, nominal or error with
 // the status of its response when known, its technique and the kinds of origin of its values (never a value), who
 // reviewed it and when (null for the team's rule, the date null for an older line of the journal), and when it merged.

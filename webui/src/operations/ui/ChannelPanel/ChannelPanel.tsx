@@ -1,18 +1,23 @@
 import { AccessLine } from '../../../shared/AccessLine/AccessLine';
 import { FieldTable } from '../../../shared/FieldTable/FieldTable';
 import { MessageContent } from '../MessageContent/MessageContent';
+import { MessageExamples } from '../MessageExamples/MessageExamples';
+import { MockListening } from '../MockListening/MockListening';
 import type { ChannelViewModel } from '../useChannelViewModel/useChannelViewModel';
 import './ChannelPanel.css';
 
 // The channel of an operation of an Events API: what it announces and whether the API sends or receives, the parameters of its
-// address, the message chosen among its own, its headers apart from its content, then where and how to connect.
+// address, the message chosen among its own, its headers apart from its content, its examples, where to listen to the mock,
+// then where and how to connect. The examples and the mock stay beside a contract Foundry could not read: Microcks holds them.
 export const ChannelPanel = ({ vm }: { vm: ChannelViewModel }) => {
   const { label, channel, message } = vm;
   if (!channel) {
     return null;
   }
+  const mock = channel.mock ? <>{channel.mock.known ? <MessageExamples vm={vm} /> : null}<MockListening vm={vm} /></> : null;
   if (channel.note) {
-    return <p className="empty" role="status">{channel.note}</p>;
+    const note = <p className="empty" role="status">{channel.note}</p>;
+    return mock ? <article className="operation channel">{note}{mock}</article> : note;
   }
   return (
     <article className="operation channel">
@@ -49,6 +54,7 @@ export const ChannelPanel = ({ vm }: { vm: ChannelViewModel }) => {
           </>
         ) : <p className="empty">{channel.messagesNote}</p>}
       </section>
+      {mock}
       <section className="card" aria-labelledby="channel-servers">
         <h4 id="channel-servers">{label('ui.channels.servers')}</h4>
         {channel.serversNote ? <p className="empty">{channel.serversNote}</p> : (
