@@ -5,7 +5,7 @@ import { dayAndTime } from './written';
 
 export type AgentCallRow = { key: string; when: string; action: string; target: string; right: string; outcome: AgentCall['outcome']; result: string };
 
-const RIGHTS = { reading: 'ui.connectAgent.read', generation: 'ui.connectAgent.propose' };
+const RIGHTS = { reading: 'ui.connectAgent.read', generation: 'ui.connectAgent.propose', administration: 'ui.agentAdministration.title' };
 
 // The label of an operation: « GET /api/portal/apis/{name}/context.md » is ui.agentCall.get.portal.apis.name.context.md.
 const keyOf = (operation: string) => `ui.agentCall.${operation.toLowerCase().replace(' /api/', '.').replace(/[^a-z0-9]+/g, '.').replace(/\.$/, '')}`;

@@ -101,7 +101,7 @@ public sealed class DeletedApiWiringTest : IAsyncLifetime
     };
 
     /// <summary>What a Microcks that holds api-paiement alone answers, without an importer nor an example.</summary>
-    private static (int Status, string Body) Answer(string target) => target switch
+    internal static (int Status, string Body) Answer(string target) => target switch
     {
         _ when target.StartsWith("/api/services?page=0", StringComparison.Ordinal) => (200, """[{"id":"s1","name":"api-paiement","version":"1.0.0","type":"REST"}]"""),
         _ when target.StartsWith("/api/services/", StringComparison.Ordinal) => (200, """{"service":{"id":"s1","name":"api-paiement","version":"1.0.0","type":"REST"},"messagesMap":{}}"""),

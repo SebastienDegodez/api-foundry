@@ -2,7 +2,7 @@
 
 An agent does nothing in API Foundry until its person has connected it. On « Connecter un agent », they read which agent asks, choose one team space, and tick what
 it may do there: read, or read and propose. The agent does this and nothing else, within what its person may do at the time of each call. It never approves a proposal,
-administers no token and does not change its own rights.
+administers no token and does not change its own rights. It administers only what its person gave it on purpose, one API or the roles of the space, until a day.
 
 Context: [Access](../access.md). The front of API Foundry MCP tells Foundry which agent calls ([ADR-001](../../../adr/adr-001-api-foundry-mcp-on-reshapr.md)); the
 security (`IUserAuthorization`) applies what was ticked for every context. PRD: A6.5, A6.8, A6.9, A6.10, A6.11.
@@ -34,6 +34,8 @@ timeline
     ConnectAgent : its person ticks what it may do
     RefuseAgent : its person refuses it
     ChangeAgentRights : its person lets it propose, or no longer
+    GiveAgentAdministration : its person gives it one API, or the roles of the space, for some days
+    WithdrawAgentAdministration : its person takes that back
     DisconnectAgent : its person, or an administrator of the instance, takes everything back
     RecordAgentUse : a call was served
     RecordAgentCall : a connected agent called, served or refused
@@ -66,17 +68,18 @@ Rules:
 
 ## Connect or refuse an agent
 
-Trigger: `POST /api/my-agents/connections`, body `{ "client": "claude-code", "space": "payments-team", "mayPropose": false }`, or `POST /api/my-agents/refusals`, body
+Trigger: `POST /api/my-agents/connections`, body `{ "client": "claude-code", "space": "payments-team", "mayPropose": false }`,
+with `"administration"` when the person gives something to administer (see « Give something to administer »), or `POST /api/my-agents/refusals`, body
 `{ "client": "claude-code" }`. The page reads `GET /api/my-agents/waiting` first.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `ConnectAgent`, `RefuseAgent` (new) | `Id`, `Client: AgentClient`; for a connection `Space: TeamSpaceId`, `MayPropose: bool` |
+| Trigger | Command | `ConnectAgent`, `RefuseAgent` (new) | `Id`, `Client: AgentClient`; for a connection `Space: TeamSpaceId`, `MayPropose: bool`, `Administration: AdministrationGiven?` |
 | Reads | Port | `IPersonSignedIn`, `IUserAuthorization` | the person signed in to the web page, their role in the space, whether they change something there |
-| State change | Aggregate | `AgentConnections.Answer` | one entry `connected` with its `TokenScope` (space, reading or generation), or `refused`, with the name of the person and when |
+| State change | Aggregate | `AgentConnections.Answer` | one entry `connected` with its `AgentRights` (space, reading or generation, what it administers until which day), or `refused`, with the name of the person and when |
 | Refusal | Exception | `WebSignInRequired` (403) | an agent, a token or a program: nobody connects an agent but a person |
 | Refusal | Exception | `AgentNotWaiting` (404, new) | no agent of this name waits for this person |
-| Refusal | Exception | `NotATeamSpaceMember`, `ReaderMayNotChange` (403) | the person gives more than they have |
+| Refusal | Exception | `NotATeamSpaceMember`, `ReaderMayNotChange` (403) | the person gives more than they have; `ApiManagementMissing`, `MembersManagementMissing` (403) for what they do not administer |
 
 Rules:
 
@@ -92,10 +95,11 @@ Trigger: any call to Foundry that carries `X-Foundry-Agent`.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `IdentifyAgent` (new) | the person of the token, `Agent: AgentReference` read from the header |
-| Outcome | Value object | `TokenScope` | the space and the permission; every right of the person is then bounded by it |
+| Outcome | Value object | `AgentRights` | the space, the permission, and what it administers while the day it was given until is not over; every right of the person is then bounded by it |
 | Refusal | Exception | `AgentNotConnected` (401, new) | not connected, refused, or of another person: the gateway asks the person again |
 | Refusal | Exception | `AgentNotRecognised` (403, new) | a header Foundry cannot read, one beside a personal token, or a token of the client of API Foundry MCP without any header |
 | Refusal | Exception | `AgentMayNotPropose`, `AgentNotAccepted`, `AgentSpaceClosed` (403, new) | the right was not ticked, no agent calls this route, the person has left the space |
+| Refusal | Exception | `AgentMayNotAdminister` (403, new) | it was given nothing to administer, its last day is over, the token is not one the gateway obtained, or it reads the administration of something else |
 | Refusal | Exception | `AgentConnectionsUnreadable` (503, new) | the journal cannot be read: every agent is refused, the people are not |
 
 Rules:
@@ -113,7 +117,7 @@ Trigger: `GET /api/my-agents` for the page « Mes agents »; `GET /api/admin/age
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListMyAgents`, `ListInstanceAgents` (new) | the person signed in to the web page; an administrator of the instance for the second |
-| Outcome | View model | `ConnectedAgentsViewModel` (new) | for each: its reference, its client, its person, its space, whether it proposes, since when, and its last activity |
+| Outcome | View model | `ConnectedAgentsViewModel` (new) | for each: its reference, its client, its person, its space, whether it proposes, what it administers until which day, since when, and its last activity |
 | Refusal | Exception | `WebSignInRequired`, `NotAnAdministrator` (403) | an agent reads neither list |
 
 Rules:
@@ -139,6 +143,36 @@ Rules:
 - **An administrator of the instance disconnects any agent, and changes the rights of none**: only a person gives theirs.
 - **A disconnected agent may ask again.** Its person finds it on « Mes agents » and answers on « Connecter un agent ». API Foundry MCP may keep the token of the person: it opens nothing for an
   agent that is not connected.
+
+## Give something to administer
+
+Trigger: `PUT /api/agents/{id}/administration`, body `{ "charge": "api", "api": "cart-api", "days": 7 }` or `{ "charge": "roles", "days": 7 }`, or `DELETE` of the
+same path; both answer 204. The page that connects an agent sends the same body with the connection.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `GiveAgentAdministration`, `WithdrawAgentAdministration` (new) | `Id`, `Agent: AgentReference`; to give, `Administration: AdministrationGiven` (`Charge: AgentCharge`, `Days: int`) |
+| Reads | Port | `ISpaceApis`, `IUserAuthorization` | the APIs of the space the person manages, and whether they manage its roles |
+| State change | Aggregate | `AgentConnections.Administer`, `AgentConnections.AdministerNothing` | one entry `connected` with an `AgentAdministration` (`Charge`, `LastDay`), or without |
+| Refusal | Exception | `AgentAdministrationTooLong` (422, new) | less than a day, or more than 30 |
+| Refusal | Exception | `AgentNotFound` (404), `WebSignInRequired` (403) | not connected, or of somebody else; an agent gives itself nothing |
+| Refusal | Exception | `ApiManagementMissing`, `MembersManagementMissing` (403) | the person gives only what they administer; to take back asks nothing |
+
+Rules:
+
+- **Never a side effect.** The page chooses nothing in advance, and an agent that proposes administers nothing by that.
+- **One API or the roles of the space, never both, never the instance.** What is given next takes the place of what was given before.
+- **Seven days unless the person says otherwise, 30 at most**, the last day in UTC included. The agent then reads and proposes as before.
+- **What it may do.** With an API: its visibility within the company and the end of service of its versions. Making it public asks an administrator of the instance, so an
+  agent never does it. An API that becomes internal again is read again by the partner companies it is open to: the page says so. With the roles: give a role of the space to
+  a person or a group, or take it back; such a role stays after the last day, and the page says so.
+- **Closed whatever it was given**: the rights on one API, the partner openings, the trusted pipelines, the recette address, the requests to join, the settings and every token.
+- **It reads the administration of what it was given only**: the roles, or the visibility and the calendar of its API. To change something else is refused as to somebody who does not manage it.
+- **With the token the gateway obtained only.** The name of an agent is no secret: another program of the person that writes `X-Foundry-Agent` by itself administers nothing.
+- **Within its person at each call**: somebody who no longer manages the API or the roles stops their agent from doing it at its next call.
+
+Not yet: no tool of API Foundry MCP administers nor proposes, so an agent uses these rights through the HTTP API only; the journals of the roles and of the APIs name the
+person, not the agent, whose calls are in its own history.
 
 ## Keep and read what an agent did
 
@@ -173,4 +207,5 @@ Not yet: the calls refused before Foundry knows the agent is connected (`AgentNo
 | Serve the call of an agent | #1110 AC-01, AC-02, AC-03 |
 | Show the agents connected | #1111 AC-01 |
 | Change or disconnect an agent | #1111 AC-02, AC-03, AC-04 |
+| Give something to administer | #1112 AC-01 to AC-05 |
 | Keep and read what an agent did | #1113 AC-01, AC-02, AC-03 |

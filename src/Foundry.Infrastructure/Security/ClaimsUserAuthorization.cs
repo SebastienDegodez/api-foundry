@@ -21,7 +21,7 @@ namespace Foundry.Infrastructure.Security;
 /// none and has no right, it never becomes an internal one. Who administers the instance is told by <paramref name="administrators"/> (A2.1). An identity Foundry built from a personal token (<see cref="PersonalTokenIdentity"/>,
 /// A6.1) has the rights of its person bounded by the limits of the token, in every answer of this class: one team space, its permission, the administration of that space
 /// only when it was given, and never the administration of the instance. An agent its person connected (<see cref="AgentIdentity"/>, A6.5) is bounded the same way by what they ticked. A program that calls with a person's token, an agent among them
-/// (<see cref="IsAProgram"/>), has the rights of that person less that administration, never given as a side effect, and less the review of what is proposed (<see cref="RequireReviewer"/>).
+/// (<see cref="IsAProgram"/>), has the rights of that person less that administration, never given as a side effect: an agent alone may be given an API or the roles of its space to administer (<see cref="AgentCharge"/>, A6.8), until a day. It also has them less the review of what is proposed (<see cref="RequireReviewer"/>).
 /// </summary>
 internal sealed class ClaimsUserAuthorization(
     Func<ClaimsPrincipal> currentUser, InstanceAdministrators administrators, Func<PartnerCompanies> partners, Func<InstanceRights> rights) : IUserAuthorization
@@ -62,9 +62,11 @@ internal sealed class ClaimsUserAuthorization(
     public IReadOnlyList<ApiName> ApisGivenToChange(TeamSpaceId teamSpaceId) =>
         TeamSpaces().Contains(teamSpaceId) ? Held().ApisGivenToChange(teamSpaceId) : [];
 
-    public IReadOnlyList<TeamSpaceId> ManageableTeamSpaces(ApiName api) => IsAPartner() || IsAProgram() ? [] : WithoutAdministrators(Held().SpacesManaging(api));
+    public IReadOnlyList<TeamSpaceId> ManageableTeamSpaces(ApiName api) =>
+        Administering(person => person.SpacesManaging(api), (charge, person) => charge.SpacesManaging(api, person));
 
-    public IReadOnlyList<TeamSpaceId> AdministeredTeamSpaces() => IsAPartner() || IsAProgram() ? [] : WithoutAdministrators(Held().Roles.ManageableSpaces);
+    public IReadOnlyList<TeamSpaceId> AdministeredTeamSpaces() =>
+        Administering(person => person.Roles.ManageableSpaces, (charge, person) => charge.SpacesAdministered(person));
 
     public bool AdministersTheInstance() => Limits() is null && !IsAPartner() && !IsAProgram() && administrators.Include(currentUser());
 
@@ -91,9 +93,17 @@ internal sealed class ClaimsUserAuthorization(
             throw IsAConnectedAgent() ? new AgentSpaceClosedException() : new PersonalTokenRefusedException();
         }
 
-        if (needed is not { } ability || !scope.Holds(ability))
+        if (needed is not { } ability || !IsGiven(scope, ability))
         {
             throw RefusalOf(needed);
+        }
+    }
+
+    public void RequireGivenToAdminister(ApiName? api)
+    {
+        if (IsAConnectedAgent() && (AgentIdentity.ChargeIn(currentUser()) is not { } charge || charge.Api != api))
+        {
+            throw new AgentMayNotAdministerException();
         }
     }
 
@@ -176,9 +186,36 @@ internal sealed class ClaimsUserAuthorization(
 
     private UserRights Held()
     {
-        var held = rights().HeldBy(HoldersOf(currentUser()));
+        var held = HeldByThePerson();
         return Limits() is { } scope ? held.Within(scope) : held;
     }
+
+    private UserRights HeldByThePerson() => rights().HeldBy(HoldersOf(currentUser()));
+
+    /// <summary>
+    /// The team spaces where the user administers: by themselves, or, for an agent its person connected, where the person does and gave it to the agent; none for
+    /// any other program.
+    /// </summary>
+    private List<TeamSpaceId> Administering(Func<UserRights, IEnumerable<TeamSpaceId>> byThemselves, Func<AgentCharge, UserRights, IEnumerable<TeamSpaceId>> byTheAgent)
+    {
+        if (IsAPartner())
+        {
+            return [];
+        }
+
+        if (!IsAProgram())
+        {
+            return WithoutAdministrators(byThemselves(Held()));
+        }
+
+        return AgentIdentity.ChargeIn(currentUser()) is { } charge && Limits() is { } scope
+            ? WithoutAdministrators(byTheAgent(charge, HeldByThePerson()).Where(space => space == scope.Space))
+            : [];
+    }
+
+    /// <summary>Whether this ability was given: to administer is given to an agent apart from what it reads or proposes.</summary>
+    private bool IsGiven(TokenScope scope, TokenAbility ability) =>
+        ability is TokenAbility.Administration && IsAConnectedAgent() ? AgentIdentity.ChargeIn(currentUser()) is not null : scope.Holds(ability);
 
     /// <summary>The limits of the personal token the identity was built from, or what the person ticked for the agent that calls; none for a person who signed in.</summary>
     private TokenScope? Limits() => ScopeClaims.In(currentUser());
@@ -191,6 +228,7 @@ internal sealed class ClaimsUserAuthorization(
     {
         (null, true) => new AgentNotAcceptedException(),
         (null, false) => new PersonalTokenNotAcceptedException(),
+        (TokenAbility.Administration, true) => new AgentMayNotAdministerException(),
         (_, true) => new AgentMayNotProposeException(),
         ({ } ability, false) => new TokenPermissionMissingException(ability),
     };

@@ -1,12 +1,12 @@
 namespace Foundry.Domain.Access;
 
-/// <summary>A step of an agent and, for a connection alone, what its person ticked: one team space and what it may do there.</summary>
+/// <summary>A step of an agent and, for a connection alone, what its person gave it.</summary>
 public sealed record AgentAnswer
 {
-    private AgentAnswer(AgentStep step, TokenScope? scope)
+    private AgentAnswer(AgentStep step, AgentRights? rights)
     {
         Step = step;
-        Scope = scope;
+        Rights = rights;
     }
 
     public static AgentAnswer Asking { get; } = new(AgentStep.Asking, null);
@@ -18,8 +18,8 @@ public sealed record AgentAnswer
     public AgentStep Step { get; }
 
     /// <summary>What the agent may do; none unless it is connected.</summary>
-    public TokenScope? Scope { get; }
+    public AgentRights? Rights { get; }
 
-    /// <summary>The connection with these rights. An agent reviews nothing (A6.8): it is never given more than to propose.</summary>
-    public static AgentAnswer Connection(TokenScope scope) => new(AgentStep.Connection, scope.AtMost(TokenAbility.Generation));
+    /// <summary>The connection with these rights.</summary>
+    public static AgentAnswer Connection(AgentRights rights) => new(AgentStep.Connection, rights);
 }

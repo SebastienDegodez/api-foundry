@@ -31,7 +31,7 @@ internal static class ContractExampleProposals
         var sources = SourcesOf(settings, contractReader, writer, catalog, draws);
         var answers = new ProposalGapAnswers(TimeProvider.System);
         return new AiGeneration(
-            new FillExampleGapsUseCase(sources, ExampleGapFillings.WithAi(choices, engine, journal, teamSkills, outputs, log, budget), answers, Contributor.OfTheTeam),
+            new FillExampleGapsUseCase(sources, ExampleGapFillings.WithAi(choices, engine, journal, teamSkills, outputs, log, budget), answers, new NoHiddenApis(), Contributor.OfTheTeam),
             new ProposeContractExamplesUseCase(sources, new StoredAiAnswers(answers), Contributor.OfTheTeam));
     }
 

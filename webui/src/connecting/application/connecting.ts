@@ -19,10 +19,10 @@ export function standingOf({ agents, hasConnected }: WaitingAgents): Standing {
 // The two rights of an agent: to propose includes to read.
 export type Ticked = { read: boolean; propose: boolean };
 
-// Propose cannot be ticked where the person only reads; it brings the reading with it.
-export function given({ read, propose }: Ticked, space: AgentSpace | undefined): Ticked {
+// Propose cannot be ticked where the person only reads; to propose or to administer brings the reading with it.
+export function given({ read, propose }: Ticked, space: AgentSpace | undefined, administers: boolean): Ticked {
   const mayPropose = propose && space?.mayPropose === true;
-  return { read: read || mayPropose, propose: mayPropose };
+  return { read: read || mayPropose || administers, propose: mayPropose };
 }
 
 export const countOf = ({ read, propose }: Ticked): number => Number(read) + Number(propose);

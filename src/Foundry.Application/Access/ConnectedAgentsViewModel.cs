@@ -12,4 +12,11 @@ public sealed record ConnectedAgentsViewModel(IReadOnlyList<ConnectedAgentViewMo
 public sealed record ConnectedAgentViewModel(string Id, string Client, string Person, AgentRightsViewModel Rights, DateTimeOffset? LastUsedAt, bool LastUseUnknown);
 
 /// <summary>What an agent may do: the only team space it is for, whether it also proposes, and since when.</summary>
-public sealed record AgentRightsViewModel(string Space, bool MayPropose, DateTimeOffset GivenAt);
+public sealed record AgentRightsViewModel(string Space, bool MayPropose, DateTimeOffset GivenAt)
+{
+    /// <summary>What it administers; none when it was given nothing, or until a day that is over.</summary>
+    public AgentAdministrationViewModel? Administration { get; init; }
+}
+
+/// <summary>What an agent administers (A6.8): the only API it manages, none when it manages the roles of its space; and the last day it counts, in UTC.</summary>
+public sealed record AgentAdministrationViewModel(string? Api, DateOnly LastDay);

@@ -21,7 +21,7 @@ public sealed class AgentHistorySteps : IDisposable
     private const string Search = "GET /api/portal/search";
 
     private static readonly AgentHistoryRows All = new(0, int.MaxValue);
-    private static readonly TokenScope Reading = new(new TeamSpaceId("payments-team"), TokenAbility.Reading);
+    private static readonly Domain.Access.AgentRights Reading = new(new TokenScope(new TeamSpaceId("payments-team"), TokenAbility.Reading), null);
 
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-agent-history-").FullName;
     private readonly PassTime clock = new() { Now = new(2027, 1, 14, 9, 0, 0, TimeSpan.Zero) };
@@ -53,7 +53,7 @@ public sealed class AgentHistorySteps : IDisposable
         foreach (var row in calls.Rows)
         {
             var at = DateTimeOffset.Parse($"{row["jour"]}T{row["heure"]}:00Z", CultureInfo.InvariantCulture);
-            await CallAsync(client, new AgentAction(row["appel"], Named(row["sur quoi"])), AgentResult.Of(Reading.Permission, PersonalTokenPermissions.Read(row["droit demandé"]), row["réponse"] switch
+            await CallAsync(client, new AgentAction(row["appel"], Named(row["sur quoi"])), AgentResult.Of(Reading, PersonalTokenPermissions.Read(row["droit demandé"]), row["réponse"] switch
             {
                 "servi" => AgentOutcome.Done,
                 "refusé" => AgentOutcome.Refused,
@@ -67,7 +67,7 @@ public sealed class AgentHistorySteps : IDisposable
     {
         for (var call = 1; call <= times; call++)
         {
-            await CallAsync(client, new AgentAction(Search, call.ToString(CultureInfo.InvariantCulture)), AgentResult.Of(Reading.Permission, TokenAbility.Reading, AgentOutcome.Done), clock.Now);
+            await CallAsync(client, new AgentAction(Search, call.ToString(CultureInfo.InvariantCulture)), AgentResult.Of(Reading, TokenAbility.Reading, AgentOutcome.Done), clock.Now);
         }
     }
 

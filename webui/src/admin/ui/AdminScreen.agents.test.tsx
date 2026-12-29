@@ -16,7 +16,7 @@ afterEach(cleanup);
 
 const labels = messageFile(resolve(process.cwd(), '..', 'src/Foundry.Infrastructure/Resources/i18n/messages_fr.properties'));
 const agent = (person: string, mayPropose: boolean): AgentInService =>
-  ({ id: `k.${person}`, client: 'claude-code', person, rights: { space: 'paiements', mayPropose, givenAt: '2027-01-12T09:00:00Z' }, lastUsedAt: null, lastUseUnknown: false });
+  ({ id: `k.${person}`, client: 'claude-code', person, rights: { space: 'paiements', mayPropose, administration: mayPropose ? { api: null, lastDay: '2027-01-19' } : null, givenAt: '2027-01-12T09:00:00Z' }, lastUsedAt: null, lastUseUnknown: false });
 
 const mount = (overrides: Parameters<typeof fakeFoundryApi>[0]) =>
   render(<AdminScreen api={fakeFoundryApi(overrides)} saveFile={vi.fn()} labels={labels} onNamed={vi.fn()} onMembers={vi.fn()} onBack={vi.fn()} onRefusal={vi.fn()} />);
@@ -28,7 +28,7 @@ describe('the zone « Agents connectés » of the Administration (A6.10)', () =>
     const disconnectAgent = vi.fn(async (_id: string) => undefined);
     mount({ instanceAgents, disconnectAgent });
     const rows = (await zone()).getAllByRole('row').slice(1).map(row => row.textContent);
-    expect(rows).toEqual(['claude-codeKarimpaiementsLire, proposeraucuneCe qu\'il a faitDéconnecter', 'claude-codeOmarpaiementsLire les APIaucuneCe qu\'il a faitDéconnecter']);
+    expect(rows).toEqual(['claude-codeKarimpaiementsLire, proposer · Gérer les rôles de l\'espace, jusqu\'au 2027-01-19aucuneCe qu\'il a faitDéconnecter', 'claude-codeOmarpaiementsLire les APIaucuneCe qu\'il a faitDéconnecter']);
 
     fireEvent.click((await zone()).getByRole('button', { name: 'Ce que claude-code, agent de Karim, a fait' }));
     expect(await screen.findByRole('region', { name: 'Ce que claude-code, agent de Karim, a fait' })).toBeTruthy();

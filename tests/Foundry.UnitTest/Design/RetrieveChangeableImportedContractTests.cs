@@ -28,7 +28,7 @@ public sealed class RetrieveChangeableImportedContractTests
     }
 
     private RetrieveChangeableImportedContractUseCase UseCase() =>
-        new(new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new ShopBindings())), new InMemoryContractReader()), microcks, Contributor.OfTheTeam);
+        new(new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new ShopBindings())), new InMemoryContractReader()), microcks, new NoHiddenApis(), Contributor.OfTheTeam);
 
     private sealed class ShopBindings : IInstanceBindings
     {

@@ -1,4 +1,5 @@
 import type {
+  AdministrationGiven,
   AgentConnection,
   AiEngines,
   AiProviders,
@@ -413,6 +414,9 @@ export interface FoundryApi {
   myAgents(): Promise<AgentsInService>;
   instanceAgents(): Promise<AgentsInService>;
   letAgentPropose(id: string, mayPropose: boolean): Promise<void>;
+  // Gives an agent one thing to administer, in place of the one it has, or takes it back (A6.8).
+  giveAgentAdministration(id: string, given: AdministrationGiven): Promise<void>;
+  withdrawAgentAdministration(id: string): Promise<void>;
   disconnectAgent(id: string): Promise<void>;
   // What an agent did, a page of it, the first by default (A6.11).
   agentHistory(id: string, page: number): Promise<AgentHistory>;
