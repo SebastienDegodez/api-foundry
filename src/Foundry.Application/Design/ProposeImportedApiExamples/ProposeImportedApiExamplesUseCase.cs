@@ -16,7 +16,8 @@ public sealed class ProposeImportedApiExamplesUseCase(IExampleGenerationSources 
     {
         authorization.RequireTeamMember(query.TeamSpaceId);
         var owner = await sources.Owned().OfImportedAsync(query.Api, cancellationToken);
-        (await hidden.HiddenFromAsync(authorization.TeamSpaces(), cancellationToken)).RequireSeen(query.Api);
+        var teams = authorization.TeamSpaces();
+        (await hidden.HiddenFromAsync(teams, cancellationToken)).RequireSeen(query.Api, owner, teams);
         owner.RequireChangeBy(query.TeamSpaceId, query.Api);
         var generate = new GenerateExamplesQuery(
             query.ProposalId, query.TeamSpaceId,

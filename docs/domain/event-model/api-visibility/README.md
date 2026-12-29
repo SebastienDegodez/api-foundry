@@ -112,7 +112,10 @@ an API and its tabs (changes, calendar, subscriptions, migrations, migration gui
 contract of the typed client, visibility) all go through it. So does whoever starts from an API of Microcks: the list
 `GET /api/microcks/apis` leaves it out, and reading its contract, generating its examples or having its gaps filled is refused with
 `ImportedApiNotFound` (404), as for an API Microcks does not hold, never with `ApiOwnedByAnotherTeam` (`IHiddenApis` of Test design and
-`IUnlistedApis` of the imported APIs, answered by the published `ITeamSpaceApis`). The passes of the projection read the whole catalogue.
+`IUnlistedApis` of the imported APIs, answered by the published `ITeamSpaceApis`). There, the owner Microcks tells now decides before
+the last pass of the catalogue (`HiddenApis.Hide`): a private API imported again, or whose repository changed team, is seen by its team at
+once. Known limit: a contract uploaded under the name of an API private to another team is still refused as owned by another team
+(`ApiOwnedByAnotherTeam`), which tells that the API exists. The passes of the projection read the whole catalogue.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

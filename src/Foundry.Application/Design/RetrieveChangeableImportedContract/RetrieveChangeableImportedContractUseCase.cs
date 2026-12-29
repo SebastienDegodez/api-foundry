@@ -16,7 +16,8 @@ public sealed class RetrieveChangeableImportedContractUseCase(IOwnedApis ownersh
     {
         user.RequireTeamMember(teamSpaceId);
         var owner = await ownership.OfImportedAsync(api, cancellationToken);
-        (await hidden.HiddenFromAsync(user.TeamSpaces(), cancellationToken)).RequireSeen(api);
+        var teams = user.TeamSpaces();
+        (await hidden.HiddenFromAsync(teams, cancellationToken)).RequireSeen(api, owner, teams);
         owner.RequireChangeBy(teamSpaceId, api);
         return ContractDocument.OfImported(api, await microcks.ContractOfAsync(api, cancellationToken));
     }

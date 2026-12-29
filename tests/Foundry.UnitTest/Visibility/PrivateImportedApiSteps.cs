@@ -24,6 +24,7 @@ namespace Foundry.UnitTest.Visibility;
 public sealed class PrivateImportedApiSteps : IDisposable
 {
     private const string Repository = "acme/paiements-api";
+    private const string RepositoryOfNoTeam = "acme/sans-equipe";
 
     private readonly CatalogueOfTheModules host = new(SignedInUser.MemberOf("paiements"));
     private readonly AskedGaps gaps = new();
@@ -48,14 +49,31 @@ public sealed class PrivateImportedApiSteps : IDisposable
         new ChooseApiVisibilityUseCase(host.Port<IKeptCatalogueGateway>(), host.Port<IApiVisibilityJournalGateway>(), host.Clock, SignedInUser.ManagerOf("paiements")).HandleAsync(
             new ChooseApiVisibilityCommand(new VisibilityDecisionId(Guid.NewGuid()), new ApiName(api), visibility == "privée" ? ApiVisibility.Private : ApiVisibility.Internal, "Inès"), Token);
 
-    [When(@"^(?:Karim|Inès|Nadia), (de \S+|qui administre l'instance), liste les API de Microcks$")]
+    [Given(@"^(\S+) a quitté Microcks, ce que le catalogue sait$")]
+    public Task LeftMicrocks(string api)
+    {
+        host.Loses(api);
+        return host.ReadsMicrocksAsync(1);
+    }
+
+    [Given(@"^(\S+) (\S+) n'a plus d'équipe, ce que le catalogue sait$")]
+    public Task HasNoOwner(string api, string version)
+    {
+        host.Holds(api, version, RepositoryOfNoTeam);
+        return host.ReadsMicrocksAsync(1);
+    }
+
+    [Given(@"^(\S+) (\S+) est importée à nouveau du dépôt de paiements, ce que le catalogue ne sait pas encore$")]
+    public void ImportedAgain(string api, string version) => host.Holds(api, version, Repository);
+
+    [When(@"^(?:Karim|Inès|Nadia|Lina), (de \S+(?: et de \S+)?|qui administre l'instance), liste les API de Microcks$")]
     public async Task Lists(string person) =>
         listed = [.. (await new ListImportedApisUseCase(host.Port<IImportedApiOwnerships>(), host.Port<IUnlistedApis>(), Described(person)).ListAsync(Token)).Apis.Select(api => api.Api.Name.Value).Order(StringComparer.Ordinal)];
 
-    [When(@"^(?:Karim|Inès), (de \S+), veut ([^,]+) d'(\S+) (\S+)$")]
+    [When(@"^(?:Karim|Inès|Lina), (de \S+(?: et de \S+)?), veut ([^,]+) d'(\S+) (\S+)$")]
     public Task Asks(string person, string action, string api, string version) => AskAsync(person, action, ApiIdentity.Of(api, version));
 
-    [When(@"^(?:Karim|Nadia), (de \S+|qui administre l'instance), veut (.+) d'(\S+) (\S+), puis d'(\S+) (\S+)$")]
+    [When(@"^(?:Karim|Inès|Nadia), (de \S+|qui administre l'instance), veut (.+) d'(\S+) (\S+), puis d'(\S+) (\S+)$")]
     public async Task AsksTwice(string person, string action, string first, string firstVersion, string second, string secondVersion)
     {
         await AskAsync(person, action, ApiIdentity.Of(first, firstVersion));
@@ -87,7 +105,7 @@ public sealed class PrivateImportedApiSteps : IDisposable
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private static SignedInUser Described(string person) =>
-        person.StartsWith("de ", StringComparison.Ordinal) ? SignedInUser.MemberOf(person[3..]) : SignedInUser.Administrator();
+        person.StartsWith("de ", StringComparison.Ordinal) ? SignedInUser.MemberOf(person[3..].Split(" et de ")) : SignedInUser.Administrator();
 
     private async Task AskAsync(string person, string action, ApiIdentity api)
     {

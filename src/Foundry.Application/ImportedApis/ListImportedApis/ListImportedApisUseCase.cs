@@ -1,4 +1,5 @@
 using Foundry.Application.Shared;
+using Foundry.Domain.Design;
 
 namespace Foundry.Application.ImportedApis;
 
@@ -11,7 +12,8 @@ public sealed class ListImportedApisUseCase(IImportedApiOwnerships ownership, IU
     public async ValueTask<ImportedApisViewModel> ListAsync(CancellationToken cancellationToken)
     {
         var imported = await ownership.ImportedAsync(cancellationToken);
-        var hidden = await unlisted.HiddenFromAsync(user.TeamSpaces(), cancellationToken);
-        return new(imported.Where(owned => !hidden.Contains(owned.Api.Name)));
+        var teams = user.TeamSpaces();
+        var hidden = new HiddenApis(await unlisted.HiddenFromAsync(teams, cancellationToken));
+        return new(imported.Where(owned => !hidden.Hide(owned.Api.Name, owned.Owner, teams)));
     }
 }

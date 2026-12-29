@@ -45,7 +45,8 @@ public sealed class FillExampleGapsUseCase(IExampleGenerationSources sources, IE
                 return upload.Contract;
             case ExampleGapSource.ImportedApi imported:
                 var owner = await sources.Owned().OfImportedAsync(imported.Api, cancellationToken);
-                (await hidden.HiddenFromAsync(authorization.TeamSpaces(), cancellationToken)).RequireSeen(imported.Api);
+                var teams = authorization.TeamSpaces();
+                (await hidden.HiddenFromAsync(teams, cancellationToken)).RequireSeen(imported.Api, owner, teams);
                 owner.RequireChangeBy(command.TeamSpaceId, imported.Api);
                 return ContractDocument.OfImported(imported.Api, await sources.Microcks().ContractOfAsync(imported.Api, cancellationToken));
             case ExampleGapSource.Repository repository:

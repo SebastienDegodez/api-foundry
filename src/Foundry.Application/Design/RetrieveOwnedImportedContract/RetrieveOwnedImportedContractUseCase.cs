@@ -14,7 +14,8 @@ public sealed class RetrieveOwnedImportedContractUseCase(IOwnedApis ownership, I
     public async ValueTask<ContractDocument> RetrieveAsync(ApiIdentity api, CancellationToken cancellationToken)
     {
         var owner = await ownership.OfImportedAsync(api, cancellationToken);
-        (await hidden.HiddenFromAsync(user.TeamSpaces(), cancellationToken)).RequireSeen(api);
+        var teams = user.TeamSpaces();
+        (await hidden.HiddenFromAsync(teams, cancellationToken)).RequireSeen(api, owner, teams);
         owner.RequireOneOf(api.Name);
         return ContractDocument.OfImported(api, await microcks.ContractOfAsync(api, cancellationToken));
     }
