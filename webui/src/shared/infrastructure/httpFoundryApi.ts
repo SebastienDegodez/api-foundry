@@ -412,6 +412,10 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     myAgents: () => askEveryPage<'agents', AgentsInService>('/api/my-agents', 'agents'),
     instanceAgents: () => askEveryPage<'agents', AgentsInService>('/api/admin/agents', 'agents'),
     letAgentPropose: (id, mayPropose) => ask<void>(`/api/agents/${encodeURIComponent(id)}`, { json: { mayPropose }, method: 'PATCH' }),
+    giveAgentAdministration: (id, given) => ask<void>(`/api/agents/${encodeURIComponent(id)}/administration`, { json: given, method: 'PUT' }),
+    withdrawAgentAdministration: async id => {
+      await ask(`/api/agents/${encodeURIComponent(id)}/administration`, 'delete');
+    },
     agentHistory: (id, page) => ask<AgentHistory>(`/api/agents/${encodeURIComponent(id)}/calls?page=${page}`),
     disconnectAgent: async id => {
       await ask(`/api/agents/${encodeURIComponent(id)}`, 'delete');

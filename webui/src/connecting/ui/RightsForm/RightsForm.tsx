@@ -1,3 +1,4 @@
+import { AgentAdministration } from '../../../shared/AgentAdministration/AgentAdministration';
 import type { Label } from '../../../shared/kernel/labels';
 import type { ConnectForm } from '../useConnectAgentViewModel/useConnectAgentViewModel';
 import './RightsForm.css';
@@ -39,6 +40,7 @@ export const RightsForm = ({ label, form }: RightsFormProps) => (
           </div>
         ))}
       </fieldset>
+      {form.administration ? <AgentAdministration form={form.administration} withNothing /> : null}
       <p className="locked"><strong>{label('ui.connectAgent.locked')}</strong> {label('ui.connectAgent.locked.text')}</p>
       <div className="actions">
         <button type="submit" className="primary" disabled={!form.ready || form.busy}>{form.submit}</button>

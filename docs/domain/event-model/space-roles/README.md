@@ -144,7 +144,7 @@ Rules:
 - **A reader reads why before they try.** The web page keeps the actions that change the team space shown and disabled, each
   described by the right missing; Foundry refuses them all the same.
 - **A token does not administer by default.** It says who the person is, not that they are the one who acts: an agent they connected, or a program, reads and
-  proposes as a contributor does, never [decides on a proposal](../proposal-review/README.md#rules), and manages neither a space, nor an API, nor the instance. The person administers from the web page, or from
+  proposes as a contributor does, never [decides on a proposal](../proposal-review/README.md#rules), and manages neither a space, nor an API, nor the instance. Only a person's choice changes that: a [personal token « Administration »](../personal-tokens/README.md), or [what they gave an agent to administer](../agent-connection/README.md#give-something-to-administer). The person administers from the web page, or from
   a page whose client the instance names (`FOUNDRY_OIDC_PERSON_CLIENTS`). Naming there the client of a script lets it administer: possible, discouraged. A token that carries `foundry_space` is an agent's, whatever its client.
 - **The administrators' group of the instance is never a team space**, whatever its role.
 - **A journal of the roles that cannot be read fails every request that asks a right in a team space** (500): no right is

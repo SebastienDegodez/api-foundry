@@ -3611,6 +3611,9 @@ paths:
                       space: "payments-team"
                       mayPropose: true
                       givenAt: "2027-01-12T09:00:00Z"
+                      administration:
+                        api: "cart-api"
+                        lastDay: "2027-01-19"
                     lastUsedAt: "2027-01-14T10:15:00Z"
                     lastUseUnknown: false
                   - id: "2f1c9d0e5b7a4c3d8e6f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f.YXNzaXN0YW50"
@@ -3620,6 +3623,7 @@ paths:
                       space: "checkout"
                       mayPropose: false
                       givenAt: "2027-01-10T14:00:00Z"
+                      administration: null
                     lastUsedAt: null
                     lastUseUnknown: false
                 page:
@@ -3706,6 +3710,9 @@ paths:
                       space: "payments-team"
                       mayPropose: true
                       givenAt: "2027-01-12T09:00:00Z"
+                      administration:
+                        api: "cart-api"
+                        lastDay: "2027-01-19"
                     lastUsedAt: "2027-01-14T10:15:00Z"
                     lastUseUnknown: false
                 page:
@@ -3928,6 +3935,181 @@ paths:
           description: "Error answered by the host"
       tags:
         - "access"
+  /api/agents/{id}/administration:
+    parameters:
+      - name: "id"
+        description: "The identifier of the agent, as the lists of the agents give it"
+        in: "path"
+        required: true
+        example: "2f1c9d0e5b7a4c3d8e6f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f.Y2xhdWRlLWNvZGU"
+        schema:
+          type: "string"
+    put:
+      operationId: "MyAgentResource_giveAdministration"
+      summary: "Give an agent something to administer"
+      description: "The person signed in to the web page gives an agent of theirs one thing to administer, in place of the one it has: an API of the team space it is connected for, that they manage, or the roles of this team space, that they administer. It counts from the next call of the agent on, until the end of its last day, and only while the person may do it themselves. It is traced with the name of the caller and when. Such an agent creates, changes and revokes no token, does not change its own rights and never accepts a proposal."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentAdministrationGiven"
+            example:
+              charge: "api"
+              api: "cart-api"
+              days: 7
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "204":
+          description: "No Content"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for charge", reason: "MalformedRequest", parameters: ["charge"]}
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          description: "ApiManagementMissing, MembersManagementMissing, NotATeamSpaceMember, NotAnInternalUser, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiManagementMissing", "MembersManagementMissing", "NotATeamSpaceMember", "NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Forbidden", status: 403, detail: "you do not manage the APIs of payments-team: the right « API: Manage » is missing, an administrator can give it to you", reason: "ApiManagementMissing", parameters: ["payments-team"]}
+        "404":
+          description: "AgentNotFound, ApiNotOwnedBySpace"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AgentNotFound", "ApiNotOwnedBySpace"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Not Found", status: 404, detail: "this agent is not connected, or is not one of yours", reason: "AgentNotFound", parameters: []}
+        "415":
+          $ref: "#/components/responses/OtherContentType"
+        "422":
+          description: "AgentAdministrationTooLong"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AgentAdministrationTooLong"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Unprocessable Entity", status: 422, detail: "an agent administers for a day at least and 30 days at most", reason: "AgentAdministrationTooLong", parameters: ["30"]}
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        "503":
+          description: "AgentConnectionsUnreadable"
+          headers:
+            "Retry-After":
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AgentConnectionsUnreadable"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Service Unavailable", status: 503, detail: "Foundry cannot read what the agents may do: they are refused, and none is connected. Try again; if it lasts, an operator must restore their storage", reason: "AgentConnectionsUnreadable", parameters: []}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+    delete:
+      operationId: "MyAgentResource_withdrawAdministration"
+      summary: "Take back what an agent administers"
+      description: "The person signed in to the web page takes back what an agent of theirs administers, whatever became of their own rights; it keeps on reading, and proposing if it may. It counts from the next call of the agent on, and is traced with the name of the caller and when. 204 too when it administers nothing."
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "204":
+          description: "No Content"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          description: "NotAnInternalUser, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Forbidden", status: 403, detail: "this is done by a person signed in to the web page of Foundry: not with a token, nor by an agent. Sign in to Foundry again if you are on its page", reason: "WebSignInRequired", parameters: []}
+        "404":
+          description: "AgentNotFound"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AgentNotFound"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Not Found", status: 404, detail: "this agent is not connected, or is not one of yours", reason: "AgentNotFound", parameters: []}
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        "503":
+          description: "AgentConnectionsUnreadable"
+          headers:
+            "Retry-After":
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AgentConnectionsUnreadable"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Service Unavailable", status: 503, detail: "Foundry cannot read what the agents may do: they are refused, and none is connected. Try again; if it lasts, an operator must restore their storage", reason: "AgentConnectionsUnreadable", parameters: []}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
   /api/agents/{id}/calls:
     parameters:
       - name: "id"
@@ -4059,8 +4241,12 @@ paths:
                 spaces:
                   - id: "checkout"
                     mayPropose: true
+                    managesRoles: false
+                    managedApis: []
                   - id: "payments-team"
                     mayPropose: true
+                    managesRoles: true
+                    managedApis: ["cart-api", "refunds-api"]
                 hasConnected: false
         "401":
           $ref: "#/components/responses/NotSignedIn"
@@ -4103,7 +4289,7 @@ paths:
     post:
       operationId: "MyAgentResource_connect"
       summary: "Connect an agent, with what it may do"
-      description: "The person signed in to the web page connects an agent of theirs that waits, for one team space where they have a role: it reads, and also proposes examples when mayPropose is true, which asks the right to change something there. Nothing else, and no other space. What it may do is read again at each of its calls, within what the person may do at that moment."
+      description: "The person signed in to the web page connects an agent of theirs that waits, for one team space where they have a role: it reads, and also proposes examples when mayPropose is true, which asks the right to change something there. With administration, it also administers one thing the caller administers there, until a day. Nothing else, and no other space. What it may do is read again at each of its calls, within what the person may do at that moment."
       requestBody:
         required: true
         content:
@@ -4127,10 +4313,19 @@ paths:
                   type: ["boolean", "null"]
                   example: false
                   description: "Whether it may also propose examples, which a person reviews; false when it is absent"
+                administration:
+                  description: "What it also administers; nothing when it is absent"
+                  anyOf:
+                    - $ref: "#/components/schemas/AgentAdministrationGiven"
+                    - type: "null"
             example:
               client: "claude-code"
               space: "payments-team"
               mayPropose: false
+              administration:
+                charge: "api"
+                api: "cart-api"
+                days: 7
       security:
         - identityToken: []
         - browserSession: []
@@ -4154,7 +4349,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "NotATeamSpaceMember, NotAnInternalUser, ReaderMayNotChange, WebSignInRequired"
+          description: "ApiManagementMissing, MembersManagementMissing, NotATeamSpaceMember, NotAnInternalUser, ReaderMayNotChange, WebSignInRequired"
           content:
             application/problem+json:
               schema:
@@ -4163,12 +4358,12 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotATeamSpaceMember", "NotAnInternalUser", "ReaderMayNotChange", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        enum: ["ApiManagementMissing", "MembersManagementMissing", "NotATeamSpaceMember", "NotAnInternalUser", "ReaderMayNotChange", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
         "404":
-          description: "AgentNotWaiting"
+          description: "AgentNotWaiting, ApiNotOwnedBySpace"
           content:
             application/problem+json:
               schema:
@@ -4177,12 +4372,26 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["AgentNotWaiting"]
+                        enum: ["AgentNotWaiting", "ApiNotOwnedBySpace"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "this agent no longer waits for you: ask it to try again, then come back to this page", reason: "AgentNotWaiting", parameters: []}
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          description: "AgentAdministrationTooLong"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AgentAdministrationTooLong"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Unprocessable Entity", status: 422, detail: "an agent administers for a day at least and 30 days at most", reason: "AgentAdministrationTooLong", parameters: ["30"]}
         "429":
           $ref: "#/components/responses/TooManyChanges"
         "503":
@@ -25437,7 +25646,7 @@ components:
           description: "The team spaces where the caller has a role, by identifier"
           items:
             type: "object"
-            required: ["id", "mayPropose"]
+            required: ["id", "mayPropose", "managesRoles", "managedApis"]
             properties:
               id:
                 type: "string"
@@ -25446,6 +25655,15 @@ components:
               mayPropose:
                 type: "boolean"
                 description: "Whether the caller changes something there, and so may let an agent propose"
+              managesRoles:
+                type: "boolean"
+                description: "Whether the caller administers this team space, and so may let an agent manage its roles"
+              managedApis:
+                type: "array"
+                description: "The APIs of this team space the caller manages, one of which an agent may be given, in alphabetical order"
+                items:
+                  type: "string"
+                  description: "The name of an API"
         hasConnected:
           type: "boolean"
           description: "Whether an agent of the caller is already connected"
@@ -25479,7 +25697,7 @@ components:
           example: "cart-api"
         right:
           type: ["string", "null"]
-          enum: ["reading", "generation", null]
+          enum: ["reading", "generation", "administration", null]
           description: "The right of the agent it used; null when the agent does not have the one it asks, or when it asks none"
           example: "reading"
         outcome:
@@ -25497,6 +25715,41 @@ components:
           description: "The agents connected"
           items:
             $ref: "#/components/schemas/ConnectedAgent"
+    AgentAdministration:
+      type: "object"
+      description: "What an agent administers for its person, within what its person administers"
+      required: ["api", "lastDay"]
+      properties:
+        api:
+          type: ["string", "null"]
+          description: "The only API it manages: who sees it, and the end of service of its versions; null when it manages the roles of its team space instead"
+          example: "cart-api"
+        lastDay:
+          type: "string"
+          format: "date"
+          description: "The last day it counts, in UTC, whole"
+          example: "2027-01-19"
+    AgentAdministrationGiven:
+      type: "object"
+      description: "What a person gives an agent to administer: one API they manage, or the roles of the team space they administer"
+      required: ["charge"]
+      properties:
+        charge:
+          type: "string"
+          enum: ["api", "roles"]
+          description: "One API of the team space of the agent, or the roles of this team space"
+          example: "api"
+        api:
+          type: ["string", "null"]
+          description: "The name of the API; absent for the roles"
+          example: "cart-api"
+        days:
+          type: ["integer", "null"]
+          minimum: 1
+          maximum: 30
+          default: 7
+          description: "How many days it counts after today; 7 when it is absent"
+          example: 7
     ConnectedAgent:
       type: "object"
       description: "An agent a person connected, and what it may do."
@@ -25516,7 +25769,7 @@ components:
         rights:
           type: "object"
           description: "What the agent may do, within what its person may do"
-          required: ["space", "mayPropose", "givenAt"]
+          required: ["space", "mayPropose", "givenAt", "administration"]
           properties:
             space:
               type: "string"
@@ -25529,6 +25782,11 @@ components:
               type: "string"
               format: "date-time"
               description: "When its person last gave it these rights"
+            administration:
+              description: "What it administers, given apart; null when it was given nothing, or once its last day is over"
+              anyOf:
+                - $ref: "#/components/schemas/AgentAdministration"
+                - type: "null"
         lastUsedAt:
           type: ["string", "null"]
           format: "date-time"

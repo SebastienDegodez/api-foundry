@@ -27,12 +27,12 @@ public sealed class PostgresAgentTests(PostgresServer postgres) : IClassFixture<
         var written = 0;
 
         await Task.WhenAll(Enumerable.Range(0, 6).Select(turn => replicas[turn % 2].RecordAsync(NewId(), held => Counted(held.Present(agent, At)), Stop)));
-        await replicas[0].RecordAsync(NewId(), held => held.Answer(agent, AgentAnswer.Connection(reading), new RoleTrace("Karim", At)), Stop);
+        await replicas[0].RecordAsync(NewId(), held => held.Answer(agent, AgentAnswer.Connection(new AgentRights(reading, null)), new RoleTrace("Karim", At)), Stop);
 
         Assert.Equal(1, written);
         foreach (var replica in replicas)
         {
-            Assert.Equal(reading, (await replica.ReadAsync(Stop)).ScopeOf(agent));
+            Assert.Equal(reading, (await replica.ReadAsync(Stop)).RightsOf(agent)?.Scope);
         }
 
         AgentEntry? Counted(AgentEntry? entry)

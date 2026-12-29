@@ -81,6 +81,12 @@ public interface IUserAuthorization
     void RequireTokenPermission(TokenAbility? needed);
 
     /// <summary>
+    /// Refuses, with <see cref="AgentMayNotAdministerException"/>, an agent that reads the administration of what its person did not give it (A6.8): this API, or the
+    /// roles of its space when <paramref name="api"/> is none. Never refuses anyone else.
+    /// </summary>
+    void RequireGivenToAdminister(ApiName? api);
+
+    /// <summary>
     /// Refuses whoever may not decide on a proposal nor open a pull request for the person (A6.8), whatever the rights of that person: an agent, or another program
     /// that calls with their token, with <see cref="ReviewNeedsAPersonException"/>; a personal token without the permission « Proposition », as
     /// <see cref="RequireTokenPermission"/>. It says nothing of the API the decision is about: <see cref="RequireChange(TeamSpaceId, ApiName)"/> does.

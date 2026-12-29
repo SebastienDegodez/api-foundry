@@ -1,4 +1,4 @@
-@scope (#connect-agent form) {
+@scope (#connect-agent form) to (.agent-administration) {
   :scope {
     background: var(--surface);
     border: 1px solid var(--line);

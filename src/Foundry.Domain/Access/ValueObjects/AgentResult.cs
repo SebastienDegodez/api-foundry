@@ -4,5 +4,6 @@ namespace Foundry.Domain.Access;
 public sealed record AgentResult(TokenAbility? Right, AgentOutcome Outcome)
 {
     /// <summary>The result of a call that asks <paramref name="needed"/>, made by an agent that has <paramref name="held"/>.</summary>
-    public static AgentResult Of(TokenAbility held, TokenAbility? needed, AgentOutcome outcome) => new(needed <= held ? needed : null, outcome);
+    public static AgentResult Of(AgentRights held, TokenAbility? needed, AgentOutcome outcome) =>
+        new(needed is { } right && held.Holds(right) ? right : null, outcome);
 }

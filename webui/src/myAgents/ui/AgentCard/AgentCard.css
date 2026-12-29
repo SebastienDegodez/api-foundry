@@ -1,4 +1,4 @@
-@scope (.agent-card) to (.agent-history) {
+@scope (.agent-card) to (.agent-history, .agent-administration) {
   header {
     display: flex;
     flex-wrap: wrap;
@@ -44,6 +44,11 @@
   }
   tbody th {
     font-weight: 600;
+  }
+  form {
+    margin: 0.75em 0 0;
+    padding: 1em 0 0;
+    border-top: 1px solid var(--line);
   }
   .refusal {
     margin: 0.75em 0 0;

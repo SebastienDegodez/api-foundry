@@ -36,6 +36,32 @@ for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const)
   });
 }
 
+for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const) {
+  test(`A6.8: Karim takes back what an agent administers, and gives it to another (${name})`, async ({ page }) => {
+    await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+    await page.route('**/api/agents/*/administration', route => route.fulfill({ status: 204 }));
+    const agent = (client: string, administration: object | null) => ({
+      id: client, client, person: 'Karim', lastUsedAt: null, rights: { space: 'payments-team', mayPropose: false, givenAt: '2027-01-12T09:00:00Z', administration }
+    });
+    await page.route('**/api/my-agents', route => route.fulfill({ json: { agents: [agent('claude-code', { api: 'cart-api', lastDay: '2027-01-19' }), agent('recette', null)] } }));
+    await page.goto('/#my-agents');
+    await expect(page.getByRole('article', { name: 'claude-code' }).getByText('Manage cart-api, until 2027-01-19')).toBeVisible();
+    await page.getByRole('button', { name: 'Give recette something to administer' }).click();
+    const form = page.getByRole('form', { name: 'Give recette something to administer' });
+    await expect(form.getByRole('button', { name: 'Give this right' })).toBeDisabled();
+    await form.getByRole('radio', { name: 'Manage the roles of the space' }).check();
+    await page.screenshot({ path: `e2e-captures/my-agents-administer-${name}.png`, fullPage: true });
+    const given = page.waitForRequest(request => request.method() === 'PUT');
+    await form.getByRole('button', { name: 'Give this right' }).click();
+    expect((await given).postDataJSON()).toEqual({ charge: 'roles', days: 7 });
+    await expect(form).toBeHidden();
+    const withdrawn = page.waitForRequest(request => request.method() === 'DELETE');
+    await page.getByRole('button', { name: 'Withdraw what claude-code administers' }).click();
+    await withdrawn;
+    await expect(page.getByText('claude-code administers nothing any more.')).toBeVisible();
+  });
+}
+
 test('AC-03: Nadia sees whose each agent is', async ({ page }) => {
   await page.goto('/#admin');
   const zone = page.getByRole('region', { name: 'Connected agents' });

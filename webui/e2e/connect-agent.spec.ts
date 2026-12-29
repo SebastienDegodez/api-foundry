@@ -35,6 +35,26 @@ for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const)
   });
 }
 
+for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const) {
+  test(`A6.8: Karim has it manage one API for two weeks (${name})`, async ({ page }) => {
+    await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+    await page.goto(ASKED);
+    await page.getByRole('combobox', { name: 'Space' }).selectOption('payments-team');
+    const administer = page.getByRole('group', { name: 'Administer' });
+    await expect(administer.getByRole('radio', { name: 'Administer nothing' })).toBeChecked();
+    await administer.getByRole('radio', { name: 'Manage an API' }).check();
+    await administer.getByRole('combobox', { name: 'API' }).selectOption('refunds-api');
+    await expect(administer.getByRole('combobox', { name: 'For' })).toHaveValue('7');
+    await administer.getByRole('combobox', { name: 'For' }).selectOption('14');
+    await page.screenshot({ path: `e2e-captures/connect-agent-administers-${name}.png`, fullPage: true });
+    const sent = page.waitForRequest(request => request.method() === 'POST');
+    await page.getByRole('button', { name: 'Connect with 2 rights' }).click();
+    expect((await sent).postDataJSON()).toEqual({
+      client: 'claude-code', space: 'payments-team', mayPropose: false, administration: { charge: 'api', api: 'refunds-api', days: 14 }
+    });
+  });
+}
+
 test('AC-04: Karim refuses, and the browser stays', async ({ page }) => {
   await page.goto(ASKED);
   await page.getByRole('button', { name: 'Refuse' }).click();
@@ -43,7 +63,7 @@ test('AC-04: Karim refuses, and the browser stays', async ({ page }) => {
 });
 
 test('the link of somebody else connects nothing', async ({ page }) => {
-  await page.route('**/api/my-agents/waiting', route => route.fulfill({ json: { agents: [], spaces: [{ id: 'payments-team', mayPropose: true }], hasConnected: false } }));
+  await page.route('**/api/my-agents/waiting', route => route.fulfill({ json: { agents: [], spaces: [{ id: 'payments-team', mayPropose: true, managesRoles: false, managedApis: [] }], hasConnected: false } }));
   await page.goto(ASKED);
   await expect(page.getByRole('heading', { level: 2, name: 'No agent waits for you' })).toBeVisible();
   await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
