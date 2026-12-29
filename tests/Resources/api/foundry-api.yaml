@@ -6615,6 +6615,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are not a member of team space one", reason: "NotATeamSpaceMember", parameters: ["one"]}
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -12959,6 +12961,8 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -13943,6 +13947,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
