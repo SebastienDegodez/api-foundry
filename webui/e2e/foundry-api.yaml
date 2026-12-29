@@ -1482,6 +1482,9 @@ paths:
                       "ui.guides.sharedWithPrivate": "Guides kept from other teams",
                       "ui.guides.sharedWithPrivate.why": "Another API of this folder is private: only people who see it read these guides. To show them to everyone, put the contract of each API in its own folder, with its guides.",
                       "ui.guides.unread": "This guide could not be read.",
+                      "ui.instanceAgents.intro": "Every agent of the instance, whose it is and what it may do. You can disconnect one; only its person changes its rights.",
+                      "ui.instanceAgents.none": "No agent is connected.",
+                      "ui.instanceAgents.title": "Connected agents",
                       "ui.join.address": "Your requests carry your address {0}.",
                       "ui.join.again": "Ask again",
                       "ui.join.againFor": "Ask again to join {0}",
@@ -1525,6 +1528,42 @@ paths:
                       "ui.migrationGuides.reviewed": "reviewed by {0} on {1}",
                       "ui.migrationGuides.title": "Migration guides to review",
                       "ui.migrationGuides.unpublished": "migration guide not published",
+                      "ui.myAgents.activity": "Last activity",
+                      "ui.myAgents.activity.at": "{0} at {1}",
+                      "ui.myAgents.activity.hint": "The last activity is noted at most once an hour; a refused request does not count.",
+                      "ui.myAgents.activity.line": "Last activity: {0}",
+                      "ui.myAgents.activity.none": "none",
+                      "ui.myAgents.activity.unknown": "unknown, Foundry cannot read it",
+                      "ui.myAgents.decision": "Decision",
+                      "ui.myAgents.disconnect": "Disconnect",
+                      "ui.myAgents.disconnect.cancel": "Keep this agent",
+                      "ui.myAgents.disconnect.consequence": "It may ask its person for access again, who will choose its rights again. What it already proposed stays.",
+                      "ui.myAgents.disconnect.done": "{0} is disconnected.",
+                      "ui.myAgents.disconnect.loss": "Its next request will be refused.",
+                      "ui.myAgents.disconnect.title": "Disconnect {0}",
+                      "ui.myAgents.disconnect.titleOf": "Disconnect {0}, agent of {1}",
+                      "ui.myAgents.give": "Give",
+                      "ui.myAgents.give.title": "Give {0} the right to propose",
+                      "ui.myAgents.given": "{0} · rights given on {1}",
+                      "ui.myAgents.givenNow": "{0} can now propose.",
+                      "ui.myAgents.held": "Yes",
+                      "ui.myAgents.intro": "Each agent has its own rights, in one space. A change counts from its next request on.",
+                      "ui.myAgents.list": "Connected agents",
+                      "ui.myAgents.none": "No agent is connected. When an agent asks you for access, you choose what it may do, then it appears here.",
+                      "ui.myAgents.notHeld": "No",
+                      "ui.myAgents.readsAndProposes": "Read, propose",
+                      "ui.myAgents.right": "Right",
+                      "ui.myAgents.rights": "Rights of {0}",
+                      "ui.myAgents.state": "Given",
+                      "ui.myAgents.title": "My agents",
+                      "ui.myAgents.unnamed": "Unnamed agent",
+                      "ui.myAgents.waiting.answer": "Answer",
+                      "ui.myAgents.waiting.many": "{0} agents wait for your answer.",
+                      "ui.myAgents.waiting.one": "1 agent waits for your answer.",
+                      "ui.myAgents.whileConnected": "While it is connected",
+                      "ui.myAgents.withdraw": "Withdraw",
+                      "ui.myAgents.withdraw.title": "Withdraw from {0} the right to propose",
+                      "ui.myAgents.withdrawn": "{0} can no longer propose.",
                       "ui.nav.account": "My account",
                       "ui.nav.administration": "Administration",
                       "ui.nav.build": "Build",
@@ -2087,6 +2126,7 @@ paths:
                       "ui.refusal.AgentMayNotPropose": "This agent may not propose examples: its person did not tick « Propose examples » when they connected it",
                       "ui.refusal.AgentNotAccepted": "An agent does not do this, whatever it was given: do it on the web page of Foundry",
                       "ui.refusal.AgentNotConnected": "This agent is not connected: its person connects it on the page Foundry gives, and ticks what it may do",
+                      "ui.refusal.AgentNotFound": "No agent you may change is connected under this identifier",
                       "ui.refusal.AgentNotRecognised": "Foundry does not know which agent calls: the front of API Foundry MCP must ask it at each call. Tell an operator",
                       "ui.refusal.AgentNotWaiting": "This agent no longer waits for you: ask it to try again, then come back to this page",
                       "ui.refusal.AgentSpaceClosed": "This agent was connected for a space its person has no role in any more: it does nothing there",
@@ -3178,6 +3218,7 @@ paths:
                       "ui.tab.divergences": "Contract vs traffic",
                       "ui.tab.generate": "Generate",
                       "ui.tab.join": "Join a space",
+                      "ui.tab.my-agents": "My agents",
                       "ui.tab.overview": "Overview",
                       "ui.tab.quality": "Quality",
                       "ui.tab.review": "Review",
@@ -3358,6 +3399,7 @@ paths:
                       "ui.tutorial.page.divergences": "Tour of Contract vs traffic",
                       "ui.tutorial.page.generate": "Tour of Generate",
                       "ui.tutorial.page.join": "Tour of Join a space",
+                      "ui.tutorial.page.my-agents": "Tour of My agents",
                       "ui.tutorial.page.overview": "Tour of the Overview",
                       "ui.tutorial.page.preview": "Tour of the Preview",
                       "ui.tutorial.page.quality": "Tour of Quality",
@@ -3375,6 +3417,8 @@ paths:
                       "ui.tutorial.start": "Tutorial",
                       "ui.tutorial.step.admin.about.text": "Here the administrator of the instance reads which AI providers are enabled and what they were asked, and looks after the spaces of the teams and the partner companies.\n\nOnly an administrator of the instance changes something here. For example, Nadia creates the space of a team that arrives, then names its members.",
                       "ui.tutorial.step.admin.about.title": "Administration",
+                      "ui.tutorial.step.admin.agents.text": "You read here every agent connected, whose it is, its space, its rights and its last activity.\n\nDisconnect the one that misbehaves: its next request is refused. Its person can connect it again, so tell them.",
+                      "ui.tutorial.step.admin.agents.title": "Connected agents",
                       "ui.tutorial.step.admin.apis.text": "An API belongs to the space of the repository it is imported from. When no space has that repository, the API has no owner, and it comes first here: give it one.\n\nChoose the API, then the space. For example, assign api-paiement to payments: its members may change it at once. When the API is open to partners, their names are shown before you confirm, because their access follows it.\n\nWithdraw the assignment to give the API back to the space of its repository. When no space has that repository, the API has no owner and its partners no longer see it: their names are shown before you confirm.",
                       "ui.tutorial.step.admin.apis.title": "API assignments",
                       "ui.tutorial.step.admin.claims.text": "A team that finds an API without owner in the catalogue asks for it from its page. The claims that wait for you are listed here, the oldest first.\n\nValidate one and the API belongs to that space at once; the other claims on it close by themselves. Refuse it and the API stays without owner. For example, api-stock is asked by both payments and checkout: validate the one that maintains it.\n\nWhen partners were given the API before it lost its owner, their names are shown before you confirm, because they see it again.\n\nUnless you disable it here, a person of another team validates a claim too, never one of their own team; refusing stays with you.",
@@ -3601,6 +3645,10 @@ paths:
                       "ui.tutorial.step.join.about.title": "Join a space",
                       "ui.tutorial.step.join.spaces.text": "Choose the space of your team and ask to join it. Only its name is shown until you are in.\n\nFor example, Claire asks for Paiements: she reads Request pending, and may withdraw it. If it is refused, she may ask again. You have one request at a time for each space. Request closed: space archived means that this space no longer works: ask to join another one.",
                       "ui.tutorial.step.join.spaces.title": "Ask, then wait for the answer",
+                      "ui.tutorial.step.my-agents.about.text": "An agent is a program that works for you, a coding assistant for example. It can only do what you gave it, in one space, and never more than you.\n\nYou stay in control here: you change its rights or disconnect it, and it counts from its next request on.",
+                      "ui.tutorial.step.my-agents.about.title": "My agents",
+                      "ui.tutorial.step.my-agents.list.text": "Each agent shows its space, its rights and its last activity. Withdraw « Propose examples » if it should only read.\n\nAn activity surprises you? Disconnect the agent: it will have to ask you for access again.",
+                      "ui.tutorial.step.my-agents.list.title": "Connected agents",
                       "ui.tutorial.step.overview.about.text": "Welcome! This is where the team starts its day. Foundry prepares the work, but people decide: this screen gathers what is waiting for your decision, what your examples cover and what has already been delivered.\n\nGet into the habit of coming back here after each task. If three proposals are waiting and coverage sits at 62 %, open the oldest proposal first: it is often the one holding a teammate up.",
                       "ui.tutorial.step.overview.about.title": "Overview",
                       "ui.tutorial.step.overview.contractTraffic.text": "This card counts the divergences found between your contracts and the traffic observed. Teammates watch it closely: a contract that says one thing while production does another misleads every consumer.\n\nFollow the figure to the Contract vs traffic screen and settle each divergence there. A typical case is 2 divergences: a field moisture that the contract does not declare, and a status flowering that is outside the enum.",
@@ -7543,6 +7591,32 @@ paths:
               examples:
                 all:
                   value: {"readable": true, "manageable": true, "pipelines": [{"api": "acme-orders", "forge": "GitHub", "repository": "checkout-team/order-web", "person": "Olga", "at": "2026-12-22T09:00:00Z", "sdk": false, "suspended": true}, {"api": "acme-payments", "forge": "GitHub", "repository": "payments-team/acme-payments-sdk-dotnet", "person": "Thomas", "at": "2026-12-20T09:00:00Z", "sdk": true, "suspended": false}], "decisions": [{"person": "Olga", "at": "2026-12-22T09:00:00Z", "api": "acme-orders", "repository": "checkout-team/order-web", "authorised": true}]}
+  /api/my-agents:
+    get:
+      operationId: myAgents
+      summary: The agents the person connected (A6.10). One example, those of Karim.
+      responses:
+        '200':
+          description: The agents
+          content:
+            application/json:
+              schema: {type: object}
+              examples:
+                karim:
+                  value: {"agents": [{"id": "2f1c9d0e.Y2xhdWRlLWNvZGU", "client": "claude-code", "person": "Karim", "rights": {"space": "payments-team", "mayPropose": true, "givenAt": "2027-01-12T09:00:00Z"}, "lastUsedAt": "2027-01-14T10:15:00Z", "lastUseUnknown": false}, {"id": "2f1c9d0e.YXNzaXN0YW50", "client": "assistant", "person": "Karim", "rights": {"space": "loyalty", "mayPropose": false, "givenAt": "2027-01-10T14:00:00Z"}, "lastUsedAt": null, "lastUseUnknown": false}], "page": {"number": 1, "size": 30, "total": 2}}
+  /api/admin/agents:
+    get:
+      operationId: instanceAgents
+      summary: The agents connected to the instance (A6.10). One example, those of Karim and Omar.
+      responses:
+        '200':
+          description: The agents
+          content:
+            application/json:
+              schema: {type: object}
+              examples:
+                nadia:
+                  value: {"agents": [{"id": "2f1c9d0e.Y2xhdWRlLWNvZGU", "client": "claude-code", "person": "Karim", "rights": {"space": "payments-team", "mayPropose": true, "givenAt": "2027-01-12T09:00:00Z"}, "lastUsedAt": "2027-01-14T10:15:00Z", "lastUseUnknown": false}, {"id": "2f1c9d0e.YXNzaXN0YW50", "client": "assistant", "person": "Karim", "rights": {"space": "loyalty", "mayPropose": false, "givenAt": "2027-01-10T14:00:00Z"}, "lastUsedAt": null, "lastUseUnknown": false}, {"id": "7ab3c9d0.cmVjZXR0ZQ", "client": "recette", "person": "Omar", "rights": {"space": "checkout-team", "mayPropose": false, "givenAt": "2027-01-09T14:00:00Z"}, "lastUsedAt": "2027-01-11T08:00:00Z", "lastUseUnknown": false}], "page": {"number": 1, "size": 30, "total": 3}}
   /api/my-agents/waiting:
     get:
       operationId: waitingAgents

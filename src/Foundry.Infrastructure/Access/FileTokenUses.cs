@@ -5,13 +5,13 @@ using Foundry.Infrastructure.Stores;
 namespace Foundry.Infrastructure.Access;
 
 /// <summary>
-/// The last uses of the personal tokens in the folder the replicas share (A6.4): one file
+/// The last uses of the personal tokens, or of the agents, in the folder the replicas share (A6.4): one file
 /// <c>.access/personal-token-uses/&lt;fingerprint of the token&gt;</c> each, holding the instant, rewritten in place under its exclusive lock, so
 /// that the replicas write once an hour together. A file a crash cut short tells no use, and the next one takes its place.
 /// </summary>
-internal sealed class FileTokenUses(string directory) : ITokenUseStore
+internal sealed class FileTokenUses(string directory, string uses = "personal-token-uses") : ITokenUseStore
 {
-    private readonly string folder = Path.Combine(Path.GetFullPath(directory), ".access", "personal-token-uses");
+    private readonly string folder = Path.Combine(Path.GetFullPath(directory), ".access", uses);
 
     public async Task<DateTimeOffset?> KeepAsync(TokenUse use, CancellationToken cancellationToken)
     {

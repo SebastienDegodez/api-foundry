@@ -1604,6 +1604,12 @@ export type IdentityProvider = {
   provider: { kind: 'oidc' | 'github'; address: string | null; organisations: string[] };
   person: { id: string | null; name: string | null; email: string | null; groups: string[] };
 };
+// An agent connected (A6.10): its person, by the name they had when they last gave it its rights, the one team space it is for, whether it also proposes, and
+// its last activity, at most an hour late.
+export type AgentInService = {
+  id: string; client: string; person: string; rights: { space: string; mayPropose: boolean; givenAt: string }; lastUsedAt: string | null; lastUseUnknown: boolean;
+};
+export type AgentsInService = { agents: AgentInService[] };
 // The tokens of a team space or of the instance and whose each is, the most recent first, for who administers them (A6.4).
 export type IssuedTokens = { tokens: { person: string; token: PersonalToken }[] };
 // What the instance allows its personal tokens (A6.2): whether they are open, the days a new one lasts at most, and the permissions

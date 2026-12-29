@@ -27,7 +27,7 @@ public sealed class PostgresAgentTests(PostgresServer postgres) : IClassFixture<
         var written = 0;
 
         await Task.WhenAll(Enumerable.Range(0, 6).Select(turn => replicas[turn % 2].RecordAsync(NewId(), held => Counted(held.Present(agent, At)), Stop)));
-        await replicas[0].RecordAsync(NewId(), held => held.Answer(agent, AgentAnswer.Connection(reading), At), Stop);
+        await replicas[0].RecordAsync(NewId(), held => held.Answer(agent, AgentAnswer.Connection(reading), new RoleTrace("Karim", At)), Stop);
 
         Assert.Equal(1, written);
         foreach (var replica in replicas)
@@ -40,6 +40,25 @@ public sealed class PostgresAgentTests(PostgresServer postgres) : IClassFixture<
             Interlocked.Add(ref written, entry is null ? 0 : 1);
             return entry;
         }
+    }
+
+    [Fact]
+    public async Task The_replicas_keep_the_last_activity_of_an_agent_once_an_hour_together()
+    {
+        var database = await postgres.AppliedDatabaseAsync();
+        await using var first = Replica(postgres.SecretOf(database));
+        await using var second = Replica(postgres.SecretOf(database));
+        IAgentUsesGateway[] replicas = [first.GetRequiredService<IAgentUsesGateway>(), second.GetRequiredService<IAgentUsesGateway>()];
+        PersonAgent agent = new(Karim, AgentClient.Named("claude-code")!), never = new(Karim, AgentClient.Named("assistant")!);
+
+        await Task.WhenAll(replicas.Select(replica => replica.KeepAsync(new AgentUse(agent, At), Stop)));
+        await replicas[1].KeepAsync(new AgentUse(agent, At.AddMinutes(59)), Stop);
+        Assert.Equal((agent, (DateTimeOffset?)At), Told(await replicas[0].LastOfAsync([agent, never], Stop)));
+
+        await replicas[1].KeepAsync(new AgentUse(agent, At.AddMinutes(60)), Stop);
+        Assert.Equal((agent, (DateTimeOffset?)At.AddMinutes(60)), Told(await replicas[0].LastOfAsync([agent, never], Stop)));
+
+        static (PersonAgent, DateTimeOffset?) Told(IReadOnlyDictionary<PersonAgent, DateTimeOffset?> uses) => (uses.Single().Key, uses.Single().Value);
     }
 
     private static CancellationToken Stop => TestContext.Current.CancellationToken;

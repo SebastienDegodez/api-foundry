@@ -609,6 +609,15 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await asked(api => api.revokePersonalToken('t1'))).toMatchObject({ url: 'http://foundry/api/personal-tokens/t1', method: 'DELETE', body: undefined });
   });
 
+  it('reads the agents connected with a GET, changes one with a PATCH, disconnects it with a DELETE (A6.10)', async () => {
+    expect(await asked(api => api.myAgents())).toMatchObject({ url: 'http://foundry/api/my-agents', method: undefined });
+    expect(await asked(api => api.instanceAgents())).toMatchObject({ url: 'http://foundry/api/admin/agents', method: undefined });
+    const changed = await asked(api => api.letAgentPropose('k.a1', false));
+    expect(changed).toMatchObject({ url: 'http://foundry/api/agents/k.a1', method: 'PATCH' });
+    expect(changed.json).toEqual({ mayPropose: false });
+    expect(await asked(api => api.disconnectAgent('k.a1'))).toMatchObject({ url: 'http://foundry/api/agents/k.a1', method: 'DELETE', body: undefined });
+  });
+
   it('reads the team spaces and the roles of one with a GET, gives a role with a PUT, withdraws it with a DELETE (A2.2)', async () => {
     const roles = 'http://foundry/api/admin/team-spaces/payments-team/roles';
     expect(await asked(api => api.teamSpaces())).toMatchObject({ url: 'http://foundry/api/admin/team-spaces', method: undefined });

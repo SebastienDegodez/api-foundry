@@ -9,6 +9,7 @@ import { ApiAssignments } from './ApiAssignments/ApiAssignments';
 import { ApiClaims } from './ApiClaims/ApiClaims';
 import { ApiDeletions } from './ApiDeletions/ApiDeletions';
 import { IdentityProvider } from './IdentityProvider/IdentityProvider';
+import { InstanceAgents } from './InstanceAgents/InstanceAgents';
 import { OtherTeamValidation } from './OtherTeamValidation/OtherTeamValidation';
 import { PartnerCompanies } from './PartnerCompanies/PartnerCompanies';
 import { SandboxRepository } from './SandboxRepository/SandboxRepository';
@@ -19,6 +20,7 @@ import { useAdminViewModel, type AdminViewModelInput } from './useAdminViewModel
 import { useApiAssignmentsViewModel } from './useApiAssignmentsViewModel/useApiAssignmentsViewModel';
 import { useApiClaimsViewModel } from './useApiClaimsViewModel/useApiClaimsViewModel';
 import { useApiDeletionsViewModel } from './useApiDeletionsViewModel/useApiDeletionsViewModel';
+import { useInstanceAgentsViewModel } from './useInstanceAgentsViewModel/useInstanceAgentsViewModel';
 import { useIdentityProviderViewModel } from './useIdentityProviderViewModel/useIdentityProviderViewModel';
 import { useOtherTeamValidationViewModel } from './useOtherTeamValidationViewModel/useOtherTeamValidationViewModel';
 import { usePartnerCompaniesViewModel, type PartnerCompaniesViewModelInput } from './usePartnerCompaniesViewModel/usePartnerCompaniesViewModel';
@@ -65,6 +67,7 @@ export const AdminScreen = ({ saveFile, onNamed, onMembers, inMicrocks = false, 
   const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters);
   const readTokens = useCallback(() => api.instanceTokens(), [api]);
   const tokens = useIssuedTokens({ label, labels, read: readTokens, revoke: id => api.revokePersonalToken(id) });
+  const agents = useInstanceAgentsViewModel({ api, labels });
   const admin = useAdminViewModel({ ...input, changes });
   const apis = admin.sdk?.apis ?? [];
   const readPipelines = useCallback(() => api.trustedPipelines(), [api]);
@@ -82,6 +85,7 @@ export const AdminScreen = ({ saveFile, onNamed, onMembers, inMicrocks = false, 
       {forges ? <TrustedForges forges={forges} /> : null}
       {pipelines ? <TrustedPipelines pipelines={pipelines} of="instance" apis={apis} /> : null}
       {tokens ? <IssuedTokens label={label} tokens={tokens} of="instance">{policy ? <TokenPolicy policy={policy} /> : null}</IssuedTokens> : null}
+      {agents ? <InstanceAgents agents={agents} /> : null}
       {partners ? <PartnerCompanies partners={partners} /> : null}
       {sandbox ? <SandboxRepository sandbox={sandbox} /> : null}
     </AdminView>

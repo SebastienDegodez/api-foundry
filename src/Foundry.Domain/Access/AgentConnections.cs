@@ -21,22 +21,45 @@ public sealed class AgentConnections
     public TokenScope? ScopeOf(PersonAgent agent) => last.GetValueOrDefault(agent)?.Answer.Scope;
 
     /// <summary>Whether this person has an agent connected.</summary>
-    public bool AreConnectedFor(PersonId person) => last.Any(one => one.Key.Person == person && one.Value.Answer.Step is AgentStep.Connection);
+    public bool AreConnectedFor(PersonId person) => ConnectedFor(person).Count > 0;
+
+    /// <summary>The agents connected, the last to be given its rights first.</summary>
+    public IReadOnlyList<AgentEntry> Connected() => EntriesWhere(one => one.Value.Answer.Step is AgentStep.Connection);
+
+    /// <summary>Those of this person.</summary>
+    public IReadOnlyList<AgentEntry> ConnectedFor(PersonId person) => [.. Connected().Where(entry => entry.Agent.Person == person)];
 
     /// <summary>The agents that wait for this person, the last to ask first.</summary>
     public IReadOnlyList<AgentEntry> WaitingFor(PersonId person, DateTimeOffset now) =>
-        [.. last.Where(one => one.Key.Person == person && IsWaiting(one.Value, now)).Select(one => new AgentEntry(one.Key, one.Value)).OrderByDescending(entry => entry.Moment.At)];
+        EntriesWhere(one => one.Key.Person == person && IsWaiting(one.Value, now));
 
     /// <summary>The entry of an agent that presents itself; none when it is connected or already waits.</summary>
     public AgentEntry? Present(PersonAgent agent, DateTimeOffset now) =>
-        last.GetValueOrDefault(agent) is { } known && (known.Answer.Step is AgentStep.Connection || IsWaiting(known, now)) ? null : EntryOf(agent, AgentAnswer.Asking, now);
+        last.GetValueOrDefault(agent) is { } known && (known.Answer.Step is AgentStep.Connection || IsWaiting(known, now)) ? null : EntryOf(agent, AgentAnswer.Asking, new RoleTrace(agent.Client.Id, now));
 
     /// <summary>The entry that answers an agent that waits.</summary>
     /// <exception cref="AgentNotWaitingException">It does not wait.</exception>
-    public AgentEntry Answer(PersonAgent agent, AgentAnswer answer, DateTimeOffset now) =>
-        last.GetValueOrDefault(agent) is { } known && IsWaiting(known, now) ? EntryOf(agent, answer, now) : throw new AgentNotWaitingException();
+    public AgentEntry Answer(PersonAgent agent, AgentAnswer answer, RoleTrace trace) =>
+        last.GetValueOrDefault(agent) is { } known && IsWaiting(known, trace.At) ? EntryOf(agent, answer, trace) : throw new AgentNotWaitingException();
 
-    private static AgentEntry EntryOf(PersonAgent agent, AgentAnswer answer, DateTimeOffset now) => new(agent, new AgentMoment(answer, now));
+    /// <summary>The entry that gives a connected agent this permission, in the team space it is connected for; none when it has it already.</summary>
+    /// <exception cref="AgentNotFoundException">It is not connected.</exception>
+    public AgentEntry? Change(PersonAgent agent, TokenAbility permission, RoleTrace trace)
+    {
+        var held = ScopeOf(agent) ?? throw new AgentNotFoundException();
+        var given = AgentAnswer.Connection(held with { Permission = permission });
+        return given.Scope == held ? null : EntryOf(agent, given, trace);
+    }
 
-    private static bool IsWaiting(AgentMoment known, DateTimeOffset now) => known.Answer.Step is AgentStep.Asking && now < known.At + LongestWait;
+    /// <summary>The entry that takes everything back from a connected agent: it may ask its person again.</summary>
+    /// <exception cref="AgentNotFoundException">It is not connected.</exception>
+    public AgentEntry Disconnect(PersonAgent agent, RoleTrace trace) =>
+        ScopeOf(agent) is null ? throw new AgentNotFoundException() : EntryOf(agent, AgentAnswer.Disconnection, trace);
+
+    private List<AgentEntry> EntriesWhere(Func<KeyValuePair<PersonAgent, AgentMoment>, bool> kept) =>
+        [.. last.Where(kept).Select(one => new AgentEntry(one.Key, one.Value)).OrderByDescending(entry => entry.Moment.Trace.At)];
+
+    private static AgentEntry EntryOf(PersonAgent agent, AgentAnswer answer, RoleTrace trace) => new(agent, new AgentMoment(answer, trace));
+
+    private static bool IsWaiting(AgentMoment known, DateTimeOffset now) => known.Answer.Step is AgentStep.Asking && now < known.Trace.At + LongestWait;
 }

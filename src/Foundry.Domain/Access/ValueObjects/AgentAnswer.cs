@@ -13,6 +13,8 @@ public sealed record AgentAnswer
 
     public static AgentAnswer Refusal { get; } = new(AgentStep.Refusal, null);
 
+    public static AgentAnswer Disconnection { get; } = new(AgentStep.Disconnection, null);
+
     public AgentStep Step { get; }
 
     /// <summary>What the agent may do; none unless it is connected.</summary>

@@ -12,7 +12,7 @@ public sealed class ConnectAgentUseCase(IAgentConnectionJournalGateway journal, 
     public async Task HandleAsync(ConnectAgentCommand command, CancellationToken cancellationToken)
     {
         var (id, client, space, mayPropose) = command;
-        var person = (signedIn.Read() ?? throw new WebSignInRequiredException()).Person.Id;
+        var (person, standing) = (signedIn.Read() ?? throw new WebSignInRequiredException()).Person;
         authorization.RequireTeamMember(space);
         if (mayPropose)
         {
@@ -21,6 +21,6 @@ public sealed class ConnectAgentUseCase(IAgentConnectionJournalGateway journal, 
 
         var given = AgentAnswer.Connection(new TokenScope(space, mayPropose ? TokenAbility.Generation : TokenAbility.Reading));
         using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
-        await journal.RecordAsync(id, agents => agents.Answer(new PersonAgent(person, client), given, clock.GetUtcNow()), budget.Token);
+        await journal.RecordAsync(id, agents => agents.Answer(new PersonAgent(person, client), given, new RoleTrace(standing.Login, clock.GetUtcNow())), budget.Token);
     }
 }

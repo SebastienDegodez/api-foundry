@@ -176,6 +176,11 @@ GET /api/my-agents/waiting
 POST /api/my-agents/connections
 POST /api/my-agents/refusals
 GET /api/my-agents/sign-in
+# A6.10: the agents connected, of the person signed in or of the instance, changed and disconnected.
+GET /api/my-agents
+GET /api/admin/agents
+PATCH /api/agents/{id}
+DELETE /api/agents/{id}
 # A2.10, A2.11: the requests to join a team space, of the person signed in, then for an administrator.
 GET /api/my-join-requests
 POST /api/my-join-requests

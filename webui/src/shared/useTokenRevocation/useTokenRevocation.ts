@@ -1,13 +1,17 @@
-// The revocation of a personal token (A6.4), alike on the three pages that list tokens: its button opens the window that says what the
+// The revocation of a personal token (A6.4) or the end of an agent (A6.10), alike on every page that lists them: its button opens the window that says what the
 // revocation stops, Foundry revokes, then the page reads its list again. A refusal is written in the window. The focus goes back to the
 // button when the person gives up, to the title of the list once the token is revoked, whose button is gone.
 import { useEffect, useRef, useState } from 'react';
-import type { TokenRow } from '../application/personalTokens';
 import type { ConfirmationViewModel } from '../ConfirmationWindow/ConfirmationWindow';
 import { refusalOf, refusalText, type Label, type Labels, type Refusal } from '../kernel/labels';
 import { useFocus, type FocusNode } from '../useFocus/useFocus';
 
+// What a button ends: its name, and what the button and the title of the window say; null when there is nothing to end.
+export type RevocableRow = { id: string; name: string; revoke: string | null };
+
 export type TokenRevocationInput = {
+  // The labels of the window: « ui.tokens.revoke » by default.
+  texts?: string;
   label: Label;
   labels: Labels;
   // What the list is read with: another one closes the window and drops the answers of the former.
@@ -19,7 +23,7 @@ export type TokenRevocationInput = {
 export type TokenRevocation = {
   titleNode: FocusNode;
   buttonNode: (id: string) => FocusNode;
-  ask: (row: TokenRow) => void;
+  ask: (row: RevocableRow) => void;
   // What a screen reader hears once a token is revoked; empty before.
   said: string;
   confirmation: ConfirmationViewModel | null;
@@ -28,9 +32,9 @@ export type TokenRevocation = {
 const TITLE = 'title';
 const buttonOf = (id: string) => `token ${id}`;
 
-export function useTokenRevocation({ label, labels, source, revoke, onRevoked }: TokenRevocationInput): TokenRevocation {
+export function useTokenRevocation({ texts = 'ui.tokens.revoke', label, labels, source, revoke, onRevoked }: TokenRevocationInput): TokenRevocation {
   const { nodeOf, focusOn } = useFocus();
-  const [open, setOpen] = useState<TokenRow | null>(null);
+  const [open, setOpen] = useState<RevocableRow | null>(null);
   const [deciding, setDeciding] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [revoked, setRevoked] = useState<string | null>(null);
@@ -45,7 +49,7 @@ export function useTokenRevocation({ label, labels, source, revoke, onRevoked }:
     };
   }, [source]);
 
-  const confirm = ({ id, name }: TokenRow) => {
+  const confirm = ({ id, name }: RevocableRow) => {
     if (deciding) {
       return;
     }
@@ -76,12 +80,12 @@ export function useTokenRevocation({ label, labels, source, revoke, onRevoked }:
       setRefusal(null);
       setRevoked(null);
     },
-    said: revoked === null ? '' : label('ui.tokens.revoke.done', revoked),
+    said: revoked === null ? '' : label(`${texts}.done`, revoked),
     confirmation: open && {
       title: open.revoke ?? '',
-      loss: label('ui.tokens.revoke.loss'),
-      consequence: label('ui.tokens.revoke.consequence'),
-      cancelLabel: label('ui.tokens.revoke.cancel'),
+      loss: label(`${texts}.loss`),
+      consequence: label(`${texts}.consequence`),
+      cancelLabel: label(`${texts}.cancel`),
       deciding,
       refusal: refusal && refusalText(labels, refusal),
       confirm: () => confirm(open),

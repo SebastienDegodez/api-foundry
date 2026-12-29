@@ -40,6 +40,10 @@ public sealed class MyAgentsApiTest(FoundryHost host) : IClassFixture<FoundryHos
     [InlineData("GET", "/api/my-tokens")]
     [InlineData("GET", "/api/my-agents/waiting")]
     [InlineData("POST", "/api/my-agents/connections", Rest)]
+    [InlineData("GET", "/api/my-agents")]
+    [InlineData("GET", "/api/admin/agents")]
+    [InlineData("PATCH", "/api/agents/any", """{"mayPropose":true}""")]
+    [InlineData("DELETE", "/api/agents/any")]
     [InlineData("GET", "/api/admin/team-spaces/payments-team/roles")]
     [InlineData("POST", "/api/proposals/any/items/accept", "{}")]
     [InlineData("GET", "/api/team-folder/settings")]
@@ -92,6 +96,54 @@ public sealed class MyAgentsApiTest(FoundryHost host) : IClassFixture<FoundryHos
         var (late, reason) = await AskAsync(HttpMethod.Post, "/api/my-agents/connections", "paul", Rest);
 
         Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.NotFound, "AgentNotWaiting"), (refused, late, Proposals.Refusal(reason)));
+    }
+
+    [Fact]
+    public async Task A_person_changes_then_disconnects_their_agent_and_its_next_call_is_refused()
+    {
+        await ConnectAsync("lina", "claude-code", mayPropose: true);
+        var agent = "/api/agents/" + Reference("lina", "claude-code");
+        await AskAsync(HttpMethod.Get, "/api/portal/agents/team-context", "lina", agent: "claude-code");
+
+        var page = await UsedAsync("lina");
+        var (changed, _) = await AskAsync(HttpMethod.Patch, agent, "lina", """{"mayPropose":false}""");
+        var (proposed, reason) = await AskAsync(HttpMethod.Post, "/api/proposals", "lina", "{}", "claude-code");
+        var (somebodyElse, unknown) = await AskAsync(HttpMethod.Delete, agent, "claire");
+        var (disconnected, _) = await AskAsync(HttpMethod.Delete, agent, "lina");
+        var (after, refusal) = await AskAsync(HttpMethod.Get, "/api/portal/agents/team-context", "lina", agent: "claude-code");
+
+        Assert.Equal(("claude-code", "payments-team", true),
+            (page.GetProperty("client").GetString(), page.GetProperty("rights").GetProperty("space").GetString(), page.GetProperty("rights").GetProperty("mayPropose").GetBoolean()));
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.Forbidden, "AgentMayNotPropose"), (changed, proposed, Proposals.Refusal(reason)));
+        Assert.Equal((HttpStatusCode.NotFound, "AgentNotFound"), (somebodyElse, Proposals.Refusal(unknown)));
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.Unauthorized, "AgentNotConnected"), (disconnected, after, Proposals.Refusal(refusal)));
+    }
+
+    [Theory]
+    [InlineData("PATCH", "not-an-agent", """{"mayPropose":true}""", HttpStatusCode.NotFound, "AgentNotFound")]
+    [InlineData("PATCH", "not-an-agent", "{}", HttpStatusCode.NotFound, "AgentNotFound")]
+    [InlineData("PATCH", null, "{}", HttpStatusCode.BadRequest, "MalformedRequest")]
+    [InlineData("DELETE", "not-an-agent", null, HttpStatusCode.NotFound, "AgentNotFound")]
+    public async Task A_change_nobody_can_read_changes_nothing(string method, string? agent, string? body, HttpStatusCode expected, string reason)
+    {
+        var (status, refusal) = await AskAsync(new HttpMethod(method), "/api/agents/" + (agent ?? Reference("lina", "claude-code")), "lina", body);
+
+        Assert.Equal((expected, reason), (status, Proposals.Refusal(refusal)));
+    }
+
+    /// <summary>The only agent of this person once its use, written apart from the call, is told.</summary>
+    private async Task<JsonElement> UsedAsync(string person)
+    {
+        while (true)
+        {
+            var agent = (await AskAsync(HttpMethod.Get, "/api/my-agents", person)).Body.GetProperty("agents")[0];
+            if (agent.GetProperty("lastUsedAt").ValueKind is JsonValueKind.String)
+            {
+                return agent;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(20), Token);
+        }
     }
 
     private static string Reference(string person, string client) => AgentReference.Of(Of(person, client)).Text;

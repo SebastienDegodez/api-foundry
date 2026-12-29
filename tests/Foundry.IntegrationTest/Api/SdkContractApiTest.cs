@@ -364,7 +364,7 @@ public sealed partial class SdkContractApiTest : IAsyncLifetime
         await journal.RecordAsync(new RoleDecisionId(Guid.NewGuid()), agents => agents.Present(agent, clock.GetUtcNow()), Token);
         await journal.RecordAsync(
             new RoleDecisionId(Guid.NewGuid()),
-            agents => agents.Answer(agent, AgentAnswer.Connection(new TokenScope(new("loyalty"), TokenAbility.Reading)), clock.GetUtcNow()), Token);
+            agents => agents.Answer(agent, AgentAnswer.Connection(new TokenScope(new("loyalty"), TokenAbility.Reading)), new RoleTrace("Karim", clock.GetUtcNow())), Token);
 
         foreach (var route in new[] { Contract, File(Commit) })
         {
