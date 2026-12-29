@@ -9105,7 +9105,7 @@ paths:
     get:
       operationId: "MicrocksContractResource_list"
       summary: "List the APIs Microcks holds"
-      description: "Every API Microcks imported, whatever its owner, with the team spaces that own it and whether the one the caller works in may change it: every one, or a page of them when page or size is given; a page with fewer rows than asked is the last one."
+      description: "Every API Microcks imported, whatever its owner but those private to a team the caller is not of, with the team spaces that own it and whether the one the caller works in may change it: every one, or a page of them when page or size is given; a page with fewer rows than asked is the last one."
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PageSize"
@@ -9208,7 +9208,7 @@ paths:
     get:
       operationId: "MicrocksContractResource_inspect"
       summary: "Read the contract of an API in Microcks"
-      description: "What the REST contract of one version of an API imported in Microcks describes: its operations. Refused for an API no team owns."
+      description: "What the REST contract of one version of an API imported in Microcks describes: its operations. Refused for an API no team owns; one private to a team the caller is not of is answered as absent."
       parameters:
         - name: "name"
           description: "The name of the API"

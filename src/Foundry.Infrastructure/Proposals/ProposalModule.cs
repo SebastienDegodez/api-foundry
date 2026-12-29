@@ -160,6 +160,9 @@ public static class ProposalModule
         services.TryAddSingleton<Foundry.Application.Design.IRepositoryOwners>(provider => provider.GetRequiredService<ITeamHoldings>());
         services.TryAddSingleton<Foundry.Application.Proposal.IRepositoryOwners, ProposalRepositoryOwners>();
         services.TryAddSingleton<IImportedApiOwnerships, DesignImportedApiOwnerships>();
+        // A5.3: the APIs private to another team. The catalogue, which the host adds after, answers: asked when first resolved.
+        services.TryAddSingleton<IUnlistedApis>(provider => new CatalogueUnlistedApis(provider.GetRequiredService<ITeamSpaceApis>()));
+        services.TryAddSingleton<IHiddenApis>(provider => new CatalogueHiddenApis(provider.GetRequiredService<ITeamSpaceApis>()));
         services.TryAddSingleton<ListImportedApisUseCase>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
