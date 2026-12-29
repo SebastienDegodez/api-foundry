@@ -28,10 +28,10 @@
   "devDependencies": {
     "@a11ylint/core": "1.0.0-alpha.7",
     "@babel/core": "8.1.7",
-    "@babel/eslint-parser": "8.1.5",
+    "@babel/eslint-parser": "8.1.8",
     "@eslint/compat": "2.1.1",
     "@microcks/microcks-testcontainers": "0.3.5",
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/node": "26.6.12",
@@ -46,9 +46,9 @@
     "eslint-plugin-react": "7.37.5",
     "eslint-scope": "9.1.2",
     "jsdom": "31.2.0",
-    "testcontainers": "12.2.2",
+    "testcontainers": "12.2.3",
     "typescript": "7.0.2",
-    "vite": "8.4.2",
+    "vite": "8.4.5",
     "vitest": "5.1.2"
   }
 }

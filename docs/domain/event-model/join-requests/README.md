@@ -67,8 +67,7 @@ never was (`JoinRequestNotWaiting`, 404).
 ## Read the spaces to join
 
 Trigger: `GET /api/my-join-requests`, page « Join a space ». A person of no space reads it in place of the screens of a team;
-an administrator of the instance of no space arrives on the Administration (A3.4), and opens it from the menu. Inside Microcks nobody
-joins a space: a person of none reads that it is done on the page of Foundry.
+an administrator of the instance of no space arrives on the Administration (A3.4), and opens it from the menu.
 
 The answer (`JoinableSpacesViewModel`) holds the address the requests carry, null when it is not verified, and each space: its
 identifier, its name, and the last request of the person, waiting or refused. It holds nothing else of a space: no member, no

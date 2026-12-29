@@ -139,7 +139,7 @@ spec:
               value: {{ join "," . | quote }}
             {{- end }}
             {{- with .Values.hostOrigins }}
-            # Integrated in Microcks (E5.6): the exact origins allowed to call Foundry cross-origin.
+            # The exact origins allowed to call Foundry cross-origin.
             - name: FOUNDRY_HOST_ORIGINS
               value: {{ join "," . | quote }}
             {{- end }}

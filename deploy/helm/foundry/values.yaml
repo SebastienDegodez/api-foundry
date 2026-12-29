@@ -135,13 +135,12 @@ oidc:
   authServerUrl: ""
   clientId: microcks-foundry
   # Audience every bearer token must name in its `aud` claim (E5.6): a token issued
-  # for another client of the realm is refused (401). Integrated in Microcks, the
-  # realm adds it to the tokens of Microcks' UI client with an Audience mapper.
+  # for another client of the realm is refused (401).
   audience: microcks-foundry
   # By default a bearer token does not administer Foundry: an agent may hold it. The
   # clients listed here are those of a page where the person acts themselves, and keep
-  # their administration, their personal tokens and their requests to join a space:
-  # integrated in Microcks, its UI client (microcks-app-js). A script that must
+  # their administration, their personal tokens and their requests to join a space.
+  # A script that must
   # administer needs its own client here: possible, discouraged. Never list the client of
   # the agents.
   personClients: []
@@ -192,9 +191,8 @@ adminGroup: foundry-admins
 # withdraw them from the Administration: remove the address of a person who leaves.
 adminEmails: []
 
-# Integrated in Microcks (E5.6): the exact origins of the pages that load the web
-# component and call Foundry with the person's bearer token, for instance
-# [https://microcks.example.com], written as the browser sends them: lowercase,
+# The exact origins of other pages allowed to call Foundry from a browser with the
+# person's bearer token, for instance [https://portal.example.com], written as the browser sends them: lowercase,
 # the port only when not the default. No `*`, no path, no regular expression, no
 # IPv6 literal. Empty: no other origin may call Foundry.
 hostOrigins: []

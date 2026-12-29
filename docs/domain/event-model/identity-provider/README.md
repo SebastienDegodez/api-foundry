@@ -37,8 +37,6 @@ Rules:
   for this page. What it did not send is said, never guessed.
 - **Themselves alone, and no secret.** No route gives the identity of another person. The answer holds no token, no secret and no key, and Foundry
   keeps and logs nothing of it.
-- **The provider of the person.** Inside Microcks, the person presents the token of Microcks: the zone shows the provider that issued it, and says
-  that Microcks manages the sign-in.
 
 ## Limits
 
