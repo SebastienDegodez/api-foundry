@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Foundry.Domain.ContractScores;
 using Foundry.Domain.ContractScores.Contract;
 using Foundry.Infrastructure.Checks;
+using Foundry.Infrastructure.OpenApi;
 using Json.Schema;
 using Microsoft.OpenApi;
 
@@ -69,7 +70,7 @@ internal static class DeclaredExamples
             return examples.All(example =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                return budget.Accepts(schema(), AsWritten(example));
+                return budget.Accepts(schema(), WrittenNulls.In(example));
             });
         }
         catch (Exception unevaluable) when (unevaluable is RefResolutionException or JsonSchemaException or ArgumentException or JsonException)
@@ -77,16 +78,6 @@ internal static class DeclaredExamples
             return false;
         }
     }
-
-    /// <summary>The example with the nulls its author wrote: the parser replaces each by a text of its own.</summary>
-    internal static JsonNode? AsWritten(JsonNode? example) => example switch
-    {
-        null => null,
-        _ when JsonNullSentinel.IsJsonNullSentinel(example) => null,
-        JsonObject fields => new JsonObject(fields.Select(field => KeyValuePair.Create(field.Key, AsWritten(field.Value)))),
-        JsonArray items => new JsonArray([.. items.Select(AsWritten)]),
-        _ => example.DeepClone(),
-    };
 
     /// <summary>A content of an operation, where it is, by its media type.</summary>
     private sealed record PlacedContent(ContractPlace Place, string Type, IOpenApiMediaType Media);

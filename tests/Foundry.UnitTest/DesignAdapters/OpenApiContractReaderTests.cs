@@ -449,4 +449,17 @@ public sealed class OpenApiContractReaderTests
         (await reader.ReadAsync(Contracts.Of(version, $"  /orders:\n    get:\n      responses:\n        \"200\":\n          description: found\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  field: {schema}\n"), TestContext.Current.CancellationToken))
             .Operation(new OperationKey("GET /orders"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!
             .Structure.Members.Properties.Schema("field")!;
+
+    // A value left empty in YAML is null (#1071); quoted, it is an empty text.
+    [Theory]
+    [InlineData("{note: }", "{\"note\":null}")]
+    [InlineData("{note: null}", "{\"note\":null}")]
+    [InlineData("{note: [~]}", "{\"note\":[null]}")]
+    [InlineData("{note: \"\"}", "{\"note\":\"\"}")]
+    public async Task A_value_left_empty_in_an_example_is_null(string example, string read)
+    {
+        var schema = await Property("3.1.0", "{type: object, example: " + example + "}");
+
+        Assert.Equal(new ExampleValue(read), schema.Declared.Example);
+    }
 }

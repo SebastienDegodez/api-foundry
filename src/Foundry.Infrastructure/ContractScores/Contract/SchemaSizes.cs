@@ -1,6 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Foundry.Infrastructure.OpenApi;
 using Microsoft.OpenApi;
 
 namespace Foundry.Infrastructure.ContractScores.Contract;
@@ -24,7 +25,7 @@ internal sealed class SchemaSizes(Func<IOpenApiSchema, bool> isWithheld)
     /// <summary>The sizes of the bodies, and those of the schemas that are the same wherever one starts.</summary>
     private readonly Dictionary<object, SchemaSize> bodies = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<object, SchemaSize> known = new(ReferenceEqualityComparer.Instance);
-    private readonly ToldOnce<JsonNode, int> written = new(value => DeclaredExamples.AsWritten(value)?.ToJsonString(AsSent).Length ?? "null".Length);
+    private readonly ToldOnce<JsonNode, int> written = new(value => WrittenNulls.In(value)?.ToJsonString(AsSent).Length ?? "null".Length);
     private readonly HashSet<object> path = new(ReferenceEqualityComparer.Instance);
     private int left = PerContract;
 

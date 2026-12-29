@@ -377,13 +377,13 @@ internal sealed class OpenApiSchemas(IReadOnlySet<string> credentialHeaders)
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, Compact))
         {
-            if (value is null || JsonNullSentinel.IsJsonNullSentinel(value))
+            if (WrittenNulls.In(value) is not { } written)
             {
                 writer.WriteNullValue();
             }
             else
             {
-                value.WriteTo(writer);
+                written.WriteTo(writer);
             }
         }
 
