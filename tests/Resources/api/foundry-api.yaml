@@ -2,7 +2,7 @@ openapi: "3.1.1"
 info:
   title: "Foundry HTTP API"
   version: "reference"
-  description: "What the web pages, the command line and the agents ask Foundry: the catalogue of the APIs and their changes, the generation and the review of examples, the audits, the traffic, the typed clients and the rights. Each instance serves it at its own address. The contract test (ApiContractTest) checks the host against it, FoundryContractTest its access and its refusals. A person or an application makes at most 600 calls other than GET in a minute of the clock, on each replica: each answer to one that counts says how many are left (RateLimit, RateLimit-Policy). A personal token has a count of its own, of all its calls, which its answers do not tell. A 429 says when to ask again (Retry-After); a 503 says how long to wait at least, longer when its detail calls for an operator."
+  description: "What the web pages, the command line and the agents ask Foundry: the catalogue of the APIs and their changes, the generation and the review of examples, the audits, the traffic, the typed clients and the rights. Each instance serves it at its own address. The contract test (ApiContractTest) checks the host against it, FoundryContractTest its access and its refusals. A person or an application makes at most 600 calls other than GET in a minute of the clock, on each replica: each answer to one that counts says how many are left (RateLimit, RateLimit-Policy). An agent a person connected makes at most 600 calls of any method in that minute, counted apart from those of its person and told the same way. A personal token has a count of its own, of all its calls, which its answers do not tell. A 429 says when to ask again (Retry-After); a 503 says how long to wait at least, longer when its detail calls for an operator."
   contact:
     name: "API Foundry"
     url: "https://github.com/SebastienDegodez/api-foundry/issues"
@@ -7792,7 +7792,7 @@ paths:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "no audit of the contract git:contracts/unknown.yaml in your team space", reason: "ContractAuditNotFound", parameters: ["git:contracts/unknown.yaml"]}
         "429":
-          $ref: "#/components/responses/TooManyTokenCalls"
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -8868,6 +8868,8 @@ paths:
                 - [Foundry HTTP API](/api/portal/apis/Foundry%20HTTP%20API/context.md): payments-team · version reference · REST
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
       tags:
         - "catalogue"
   /api/messages:
@@ -9549,7 +9551,7 @@ paths:
         "403":
           $ref: "#/components/responses/NotAllowed"
         "429":
-          $ref: "#/components/responses/TooManyTokenCalls"
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -9620,7 +9622,7 @@ paths:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Conflict", status: 409, detail: "the contract of acme-payments is only proposed from its traffic: no client is generated before it is verified", reason: "ContractOnlyProposed", parameters: ["acme-payments"]}
         "429":
-          $ref: "#/components/responses/TooManyTokenCalls"
+          $ref: "#/components/responses/TooManyChanges"
       tags:
         - "client-generation"
   /api/portal/apis/{name}/contract:
@@ -10009,7 +10011,7 @@ paths:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "Foundry imported no such contract for the SDK of api-paiement: none yet, or none of this repository at this commit", reason: "SdkContractNotImported", parameters: ["api-paiement"]}
         "429":
-          $ref: "#/components/responses/TooManyTokenCalls"
+          $ref: "#/components/responses/TooManyChanges"
         "503":
           description: "IdentityProviderUnavailable: the keys that sign the token of the pipeline cannot be read. SdkContractUnreadable: the contract cannot be read for now"
           headers:
@@ -10108,7 +10110,7 @@ paths:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "Foundry imported no such contract for the SDK of acme-payments: none yet, or none of this repository at this commit", reason: "SdkContractNotImported", parameters: ["acme-payments"]}
         "429":
-          $ref: "#/components/responses/TooManyTokenCalls"
+          $ref: "#/components/responses/TooManyChanges"
         "503":
           description: "IdentityProviderUnavailable: the keys that sign the token of the pipeline cannot be read. SdkContractUnreadable: the contract cannot be read for now"
           headers:
@@ -10782,7 +10784,7 @@ paths:
         "403":
           $ref: "#/components/responses/NotAllowed"
         "429":
-          $ref: "#/components/responses/TooManyTokenCalls"
+          $ref: "#/components/responses/TooManyChanges"
       tags:
         - "client-generation"
   /api/portal/apis/{name}/proposed-contract:
@@ -11088,6 +11090,8 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -11379,6 +11383,8 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -11523,6 +11529,8 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -11847,7 +11855,7 @@ paths:
         "403":
           $ref: "#/components/responses/NotAllowed"
         "429":
-          $ref: "#/components/responses/TooManyTokenCalls"
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -13049,6 +13057,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "This API has no agent card", reason: "AgentCardNotFound", parameters: ["acme-orders"]}
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -13218,6 +13228,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -13652,7 +13664,7 @@ paths:
         "403":
           $ref: "#/components/responses/NotAllowed"
         "429":
-          $ref: "#/components/responses/TooManyTokenCalls"
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -13876,7 +13888,7 @@ paths:
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
         "429":
-          $ref: "#/components/responses/TooManyTokenCalls"
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -16006,7 +16018,7 @@ paths:
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
         "429":
-          $ref: "#/components/responses/TooManyTokenCalls"
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -16601,7 +16613,7 @@ paths:
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
         "429":
-          $ref: "#/components/responses/TooManyTokenCalls"
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -16668,6 +16680,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
       tags:
         - "catalogue"
   /api/portal/apis/{name}/context.md:
@@ -16731,6 +16745,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
       tags:
         - "catalogue"
   /api/portal/apis/{name}/operations/{operation}/context.md:
@@ -16814,6 +16830,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
       tags:
         - "catalogue"
   /api/portal/apis/{name}/operations/{operation}/examples/{example}/try:
@@ -17753,7 +17771,7 @@ paths:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "no such proposal", reason: "ProposalNotFound", parameters: []}
         "429":
-          $ref: "#/components/responses/TooManyTokenCalls"
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -17917,7 +17935,7 @@ paths:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "no such proposal", reason: "ProposalNotFound", parameters: []}
         "429":
-          $ref: "#/components/responses/TooManyTokenCalls"
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -17966,7 +17984,7 @@ paths:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "no such proposal", reason: "ProposalNotFound", parameters: []}
         "429":
-          $ref: "#/components/responses/TooManyTokenCalls"
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -18030,7 +18048,7 @@ paths:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "no such proposal", reason: "ProposalNotFound", parameters: []}
         "429":
-          $ref: "#/components/responses/TooManyTokenCalls"
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -18724,7 +18742,7 @@ paths:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "no such proposal", reason: "ProposalNotFound", parameters: []}
         "429":
-          $ref: "#/components/responses/TooManyTokenCalls"
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -18835,7 +18853,7 @@ paths:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "no such proposal", reason: "ProposalNotFound", parameters: []}
         "429":
-          $ref: "#/components/responses/TooManyTokenCalls"
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -21253,7 +21271,7 @@ paths:
         "403":
           $ref: "#/components/responses/NotAllowed"
         "429":
-          $ref: "#/components/responses/TooManyTokenCalls"
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -22941,7 +22959,7 @@ components:
             $ref: "#/components/schemas/Problem"
           example: {title: "Unprocessable Entity", status: 422, detail: "This Idempotency-Key already served for another request: give a new key, or send the first request again unchanged", reason: "IdempotencyKeyReused", parameters: []}
     TooManyChanges:
-      description: "TooManyRequests: this caller asked more than 600 changes in a minute. TooManyTokenCalls: this personal token calls too often; RateLimit and RateLimit-Policy are then absent"
+      description: "TooManyRequests: this caller asked more than 600 changes in a minute, or this agent made more than 600 calls. TooManyTokenCalls: this personal token calls too often; RateLimit and RateLimit-Policy are then absent"
       headers:
         "Retry-After":
           $ref: "#/components/headers/RetryAfter"
@@ -29731,12 +29749,12 @@ components:
         pattern: "^\"\\d+\"$"
       example: "\"3\""
     RateLimitPolicy:
-      description: "How many changes one caller may ask (q), in how many seconds (w)"
+      description: "How many changes one caller may ask, or calls one agent may make (q), in how many seconds (w)"
       schema:
         type: "string"
       example: "\"writes\";q=600;w=60"
     RateLimit:
-      description: "How many changes the caller may still ask in the current window (a), and the seconds before the next one (w)"
+      description: "How many changes, or calls for an agent, the caller may still ask in the current window (a), and the seconds before the next one (w)"
       schema:
         type: "string"
       example: "\"writes\";a=0;w=20"
