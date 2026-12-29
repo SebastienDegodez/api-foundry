@@ -1,5 +1,6 @@
 using Foundry.Application.Shared;
 using Foundry.Domain.Access;
+using Foundry.Infrastructure.Security;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Foundry.Api.Security;
@@ -50,6 +51,27 @@ internal static class PersonalTokenRoutes
         ["POST /api/audits/correction/pull-request"] = TokenAbility.Proposal,
     };
 
+    /// <summary>
+    /// The routes open to an agent its person connected (A6.5): those the tools of API Foundry MCP call, and those that read or propose examples. Those of
+    /// <see cref="Opened"/> that review are left to a person whatever was ticked (A6.8).
+    /// </summary>
+    private static readonly Dictionary<string, TokenAbility> OpenedToAgents = new(
+        Opened.Where(route => route.Value is not TokenAbility.Proposal).Concat(
+        [
+            new("GET /api/portal/search", TokenAbility.Reading),
+            new("GET /api/portal/apis/{name}/context.md", TokenAbility.Reading),
+            new("GET /api/portal/apis/{name}/operations/{operation}/context.md", TokenAbility.Reading),
+            new("GET /api/portal/apis/{name}/changes.md", TokenAbility.Reading),
+            new("GET /api/portal/apis/{name}/guides.md", TokenAbility.Reading),
+            new("GET /api/portal/apis/{name}/agent-card.json", TokenAbility.Reading),
+            new("GET /api/portal/agents/contract-score", TokenAbility.Reading),
+            new("POST /api/portal/agents/contract-score", TokenAbility.Reading),
+            new("GET /api/portal/agents/team-context", TokenAbility.Reading),
+        ]), StringComparer.Ordinal);
+
+    /// <summary>The routes open to an agent.</summary>
+    public static IEnumerable<string> AllOfAgents => OpenedToAgents.Keys;
+
     /// <summary>The routes open to a personal token.</summary>
     public static IEnumerable<string> All => Opened.Keys;
 
@@ -58,13 +80,16 @@ internal static class PersonalTokenRoutes
     {
         if (context.GetEndpoint() is { } endpoint && endpoint.Metadata.GetMetadata<IAllowAnonymous>() is null)
         {
-            context.RequestServices.GetRequiredService<IUserAuthorization>().RequireTokenPermission(NeededBy(context.Request.Method, endpoint));
+            context.RequestServices.GetRequiredService<IUserAuthorization>().RequireTokenPermission(
+                NeededBy(context.Request.Method, endpoint, UserAuthorizationModule.IsAgent(context.User) ? OpenedToAgents : Opened));
         }
 
         await next(context);
     }
 
     /// <summary>The permission this route asks; none when it is open to no personal token.</summary>
-    public static TokenAbility? NeededBy(string method, Endpoint endpoint) =>
-        endpoint is RouteEndpoint route && Opened.TryGetValue(method + " /" + route.RoutePattern.RawText?.Trim('/'), out var needed) ? needed : null;
+    public static TokenAbility? NeededBy(string method, Endpoint endpoint) => NeededBy(method, endpoint, Opened);
+
+    private static TokenAbility? NeededBy(string method, Endpoint endpoint, Dictionary<string, TokenAbility> opened) =>
+        endpoint is RouteEndpoint route && opened.TryGetValue(method + " /" + route.RoutePattern.RawText?.Trim('/'), out var needed) ? needed : null;
 }

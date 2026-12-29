@@ -3,6 +3,7 @@ import { httpFoundryApi } from '../../shared/infrastructure/httpFoundryApi';
 import { ReadOnlyReason } from '../../shared/ChangeButton/ChangeButton';
 import { GivenApis } from '../../shared/OfOneApi/OfOneApi';
 import { bearerToken, type Session } from '../../shared/infrastructure/session';
+import { ConnectAgentPage } from '../ConnectAgentPage/ConnectAgentPage';
 import { PartnerGate } from '../PartnerGate/PartnerGate';
 import { PartnerShell } from '../PartnerShell/PartnerShell';
 import { READER_NOTICE } from '../ReaderNotice/ReaderNotice';
@@ -12,6 +13,7 @@ import { useWorkingSpace } from '../useWorkingSpace/useWorkingSpace';
 import { Workspace } from '../Workspace/Workspace';
 
 const ADMINISTRATION = ['#admin', '#rights'];
+const CONNECT_AGENT = '#connect-agent';
 
 export type AppProps = {
   base: string;
@@ -34,13 +36,14 @@ export const App = ({ base, host, language, session }: AppProps) => {
     [base, host, session]
   );
   const [administration] = useState(() => ADMINISTRATION.includes(window.location.hash));
+  const [connectsAnAgent] = useState(() => host !== 'microcks' && window.location.hash === CONNECT_AGENT);
   const portal = usePartnerPortal(person, host !== 'microcks' && !administration);
   const atTheGate = portal.kind !== 'none' && portal.kind !== 'entered';
   // Standalone, the page waits to know who opened it, so that a partner never sees the workspace nor asks what it reads.
   const audience = usePartnerCatalogue(person, host !== 'microcks' && !administration && !atTheGate);
   // The team space they work in, named in every request of the workspace, even their only one: a role given meanwhile in a
   // second space does not stop the page (§11 Isolation).
-  const space = useWorkingSpace(person, !atTheGate && audience.kind === 'internal');
+  const space = useWorkingSpace(person, !atTheGate && audience.kind === 'internal' && !connectsAnAgent);
   const teamSpace = space.chosen;
   const api = useMemo(
     () => (teamSpace ? httpFoundryApi({ base, language: () => languageNow.current, token: () => bearerToken(session, host), teamSpace }) : person),
@@ -54,6 +57,9 @@ export const App = ({ base, host, language, session }: AppProps) => {
   }
   if (audience.kind === 'partner') {
     return <PartnerShell api={person} language={language} catalogue={audience.catalogue} />;
+  }
+  if (connectsAnAgent) {
+    return <ConnectAgentPage api={person} language={language} />;
   }
   if (space.reading) {
     return null;

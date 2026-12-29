@@ -141,6 +141,9 @@ public sealed class PersonalTokensApiTest : IDisposable
 
         var opened = served.Where(one => PersonalTokenRoutes.NeededBy(one.Method, one.Route) is not null).Select(one => $"{one.Method} /{one.Route.RoutePattern.RawText!.Trim('/')}");
         Assert.Equal(PersonalTokenRoutes.All.Order(StringComparer.Ordinal), opened.Order(StringComparer.Ordinal));
+        // A route open to an agent that nobody serves any more would read as a right it has.
+        Assert.Empty(PersonalTokenRoutes.AllOfAgents.Except(host.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .SelectMany(route => (route.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? []).Select(method => $"{method} /{route.RoutePattern.RawText!.Trim('/')}"))));
         var closed = served.Where(one => PersonalTokenRoutes.NeededBy(one.Method, one.Route) is null).ToList();
         Assert.True(closed.Count > 60, $"{closed.Count} routes closed");
         Assert.Equal(["DELETE", "GET", "PUT"], closed.Where(one => one.Route.RoutePattern.RawText!.Trim('/') == "api/admin/api-assignments").Select(one => one.Method).Order(StringComparer.Ordinal));

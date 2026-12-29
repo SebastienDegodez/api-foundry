@@ -435,6 +435,10 @@
           "description": "The public address of API Foundry MCP shown on the page « Pour les agents » (EP-002-S03); empty: none published.",
           "type": "string",
           "pattern": "^(https?://.+)?$"
+        },
+        "mcpPersonClient": {
+          "description": "The client API Foundry MCP obtains the person's token with (A6.5): its tokens serve only an agent the person connected; required with mcpAddress.",
+          "type": "string"
         }
       }
     },

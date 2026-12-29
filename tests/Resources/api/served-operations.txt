@@ -170,6 +170,12 @@ POST /api/portal/apis/{name}/trusted-pipelines
 DELETE /api/portal/apis/{name}/trusted-pipelines/{owner}/{repository}
 DELETE /api/portal/apis/{name}/trusted-pipelines/{organization}/{project}/{repository}
 GET /api/portal/apis/{name}/pipeline-contract
+# A6.5: the agents that present themselves, then wait for the person signed in, who connects or refuses them.
+GET /api/agent-presence
+GET /api/my-agents/waiting
+POST /api/my-agents/connections
+POST /api/my-agents/refusals
+GET /api/my-agents/sign-in
 # A2.10, A2.11: the requests to join a team space, of the person signed in, then for an administrator.
 GET /api/my-join-requests
 POST /api/my-join-requests

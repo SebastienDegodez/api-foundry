@@ -76,4 +76,7 @@ internal static class PostgresLockKinds
 
     /// <summary>The pass that does the scorings of the contracts, held for the whole pass by one replica (<c>scoring_tasks</c>).</summary>
     internal const int Scorings = 24;
+
+    /// <summary>The journal of the agents of the people, read before a step is appended to it (<c>agent_steps</c>).</summary>
+    internal const int Agents = 25;
 }

@@ -3427,6 +3427,383 @@ paths:
           description: "Error answered by the host"
       tags:
         - "access"
+  /api/agent-presence:
+    get:
+      operationId: "MyAgentResource_present"
+      summary: "Tell which agent calls API Foundry MCP"
+      description: "For the front that serves API Foundry MCP, which asks it before each call it passes on, with the token of the agent. When it is one the provider of the instance issued for the address of API Foundry MCP, the answer carries X-Foundry-Agent, which the front adds to the call; an agent its person has not connected then waits for them for one hour. Any other token has the same answer without the header: the gateway refuses it itself. Open without sign-in."
+      security: []
+      responses:
+        "204":
+          description: "No Content: X-Foundry-Agent names the agent, or is absent"
+          headers:
+            X-Foundry-Agent:
+              description: "The agent that calls, to add as it is to the call passed on; it opens nothing by itself"
+              schema:
+                type: "string"
+        "503":
+          description: "AgentConnectionsUnreadable"
+          headers:
+            "Retry-After":
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AgentConnectionsUnreadable"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Service Unavailable", status: 503, detail: "Foundry cannot read what the agents may do: they are refused, and none is connected. Try again; if it lasts, an operator must restore their storage", reason: "AgentConnectionsUnreadable", parameters: []}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/my-agents/waiting:
+    get:
+      operationId: "MyAgentResource_waiting"
+      summary: "List the agents that wait for the caller"
+      description: "The agents of the person signed in to the web page that presented themselves in the last hour and are not connected, the last to ask first, and the team spaces they may be connected for. Never those of somebody else. Never kept by a cache (Cache-Control: no-store)."
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaitingAgents"
+              example:
+                agents:
+                  - client: "claude-code"
+                    askedAt: "2027-01-12T09:00:00Z"
+                spaces:
+                  - id: "checkout"
+                    mayPropose: true
+                  - id: "payments-team"
+                    mayPropose: true
+                hasConnected: false
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          description: "NotAnInternalUser, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Forbidden", status: 403, detail: "this is done by a person signed in to the web page of Foundry: not with a token, nor by an agent. Sign in to Foundry again if you are on its page", reason: "WebSignInRequired", parameters: []}
+        "503":
+          description: "AgentConnectionsUnreadable"
+          headers:
+            "Retry-After":
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AgentConnectionsUnreadable"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Service Unavailable", status: 503, detail: "Foundry cannot read what the agents may do: they are refused, and none is connected. Try again; if it lasts, an operator must restore their storage", reason: "AgentConnectionsUnreadable", parameters: []}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/my-agents/connections:
+    post:
+      operationId: "MyAgentResource_connect"
+      summary: "Connect an agent, with what it may do"
+      description: "The person signed in to the web page connects an agent of theirs that waits, for one team space where they have a role: it reads, and also proposes examples when mayPropose is true, which asks the right to change something there. Nothing else, and no other space. What it may do is read again at each of its calls, within what the person may do at that moment."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["client", "space"]
+              properties:
+                client:
+                  type: "string"
+                  example: "claude-code"
+                  description: "The client of the agent, as the list of those that wait names it"
+                  minLength: 1
+                  maxLength: 200
+                space:
+                  type: "string"
+                  example: "payments-team"
+                  description: "The identifier of the team space"
+                  pattern: "^[a-z0-9][a-z0-9-]*$"
+                mayPropose:
+                  type: ["boolean", "null"]
+                  example: false
+                  description: "Whether it may also propose examples, which a person reviews; false when it is absent"
+            example:
+              client: "claude-code"
+              space: "payments-team"
+              mayPropose: false
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "204":
+          description: "No Content: the agent is connected"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for client", reason: "MalformedRequest", parameters: ["client"]}
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          description: "NotATeamSpaceMember, NotAnInternalUser, ReaderMayNotChange, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotATeamSpaceMember", "NotAnInternalUser", "ReaderMayNotChange", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
+        "404":
+          description: "AgentNotWaiting"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AgentNotWaiting"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Not Found", status: 404, detail: "this agent no longer waits for you: ask it to try again, then come back to this page", reason: "AgentNotWaiting", parameters: []}
+        "415":
+          $ref: "#/components/responses/OtherContentType"
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        "503":
+          description: "AgentConnectionsUnreadable"
+          headers:
+            "Retry-After":
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AgentConnectionsUnreadable"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Service Unavailable", status: 503, detail: "Foundry cannot read what the agents may do: they are refused, and none is connected. Try again; if it lasts, an operator must restore their storage", reason: "AgentConnectionsUnreadable", parameters: []}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/my-agents/refusals:
+    post:
+      operationId: "MyAgentResource_refuse"
+      summary: "Refuse an agent"
+      description: "The person signed in to the web page refuses an agent of theirs that waits: it is given nothing. It waits again only once it asks again."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["client"]
+              properties:
+                client:
+                  type: "string"
+                  example: "claude-code"
+                  description: "The client of the agent, as the list of those that wait names it"
+                  minLength: 1
+                  maxLength: 200
+            example:
+              client: "claude-code"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "204":
+          description: "No Content: the agent is refused"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for client", reason: "MalformedRequest", parameters: ["client"]}
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          description: "NotAnInternalUser, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Forbidden", status: 403, detail: "this is done by a person signed in to the web page of Foundry: not with a token, nor by an agent. Sign in to Foundry again if you are on its page", reason: "WebSignInRequired", parameters: []}
+        "404":
+          description: "AgentNotWaiting"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AgentNotWaiting"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Not Found", status: 404, detail: "this agent no longer waits for you: ask it to try again, then come back to this page", reason: "AgentNotWaiting", parameters: []}
+        "415":
+          $ref: "#/components/responses/OtherContentType"
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        "503":
+          description: "AgentConnectionsUnreadable"
+          headers:
+            "Retry-After":
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AgentConnectionsUnreadable"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Service Unavailable", status: 503, detail: "Foundry cannot read what the agents may do: they are refused, and none is connected. Try again; if it lasts, an operator must restore their storage", reason: "AgentConnectionsUnreadable", parameters: []}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/my-agents/sign-in:
+    get:
+      operationId: "MyAgentResource_signIn"
+      summary: "Tell where the browser goes once the agent is connected"
+      description: "The address of the identity provider where the browser of the person goes next, with what API Foundry MCP asked: the provider then sends it back to API Foundry MCP, which receives the token of the person. The provider checks the client and the address it sends back to."
+      parameters:
+        - name: "request"
+          description: "What API Foundry MCP asked, as it wrote it in the query of the page: client_id, redirect_uri and state, then response_type (code), scope, code_challenge, code_challenge_method, nonce, resource and audience when it gives them. Any other parameter is refused"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            minLength: 1
+          example: "client_id=foundry-mcp&redirect_uri=https%3A%2F%2Fmcp.example.com%2Felicitation%2Fcallback&response_type=code&state=7f3a"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentSignIn"
+              example:
+                address: "https://sso.example.com/authorize?client_id=foundry-mcp&response_type=code&state=7f3a"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for state", reason: "MalformedRequest", parameters: ["state"]}
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          description: "NotAnInternalUser"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Forbidden", status: 403, detail: "A personal token does not open this: do it on the web page of Foundry", reason: "PersonalTokenNotAccepted", parameters: []}
+        "503":
+          description: "IdentityProviderUnavailable"
+          headers:
+            "Retry-After":
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["IdentityProviderUnavailable"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Service Unavailable", status: 503, detail: "the identity provider does not answer for now: try again in a moment", reason: "IdentityProviderUnavailable", parameters: []}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
   /api/my-join-requests:
     get:
       operationId: "JoinRequestResource_mine"
@@ -10086,7 +10463,7 @@ paths:
     get:
       operationId: "TeamSpaceResource_agentTeamContext"
       summary: "Read the context of a team as an agent"
-      description: "The team context an agent reads through API Foundry MCP (get_team_context), in one call: the team contexts it may read (the team space the person consented it for, the claim foundry_space of the token, while the person still belongs to it; never through the administration of the platform), and the context asked (team, the consented one when absent): the dictionaries, the memory files, the rules (.foundry/rules/audit.yaml) and the skills of that team space. A team another than the consented one, or one that does not exist, answers without asked, alike. A dictionary whose field names a credential is « signalé, valeurs masquées »: credentials true, its name and field kept, its items left empty; never refused."
+      description: "The team context an agent reads through API Foundry MCP (get_team_context), in one call: the team contexts it may read (the team space the person connected it for, while the person still belongs to it; never through the administration of the platform), and the context asked (team, the consented one when absent): the dictionaries, the memory files, the rules (.foundry/rules/audit.yaml) and the skills of that team space. A team another than the consented one, or one that does not exist, answers without asked, alike. A dictionary whose field names a credential is « signalé, valeurs masquées »: credentials true, its name and field kept, its items left empty; never refused."
       parameters:
         - name: "team"
           description: "The team space whose context is asked, that of the agent without it"
@@ -21557,7 +21934,7 @@ components:
             $ref: "#/components/schemas/Problem"
           example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for scope", reason: "MalformedRequest", parameters: ["scope"]}
     NotSignedIn:
-      description: "Nobody is signed in, or the token is refused. A personal token says why: PersonalTokenRefused, PersonalTokenRevoked, PersonalTokenExpired, PersonalTokenAsleep; any other token gets no content"
+      description: "Nobody is signed in, or the token is refused. A personal token says why: PersonalTokenRefused, PersonalTokenRevoked, PersonalTokenExpired, PersonalTokenAsleep; so does an agent its person has not connected, AgentNotConnected; any other token gets no content"
       headers:
         WWW-Authenticate:
           description: "The token expected"
@@ -21569,7 +21946,7 @@ components:
             $ref: "#/components/schemas/Problem"
           example: {title: "Unauthorized", status: 401, detail: "Token refused: Foundry does not know it, or you have no role left in its team space. Create one in « My tokens »", reason: "PersonalTokenRefused", parameters: []}
     NotAllowed:
-      description: "The caller may not do it: the right of the team space that is missing, or the reason a personal token is refused (PersonalTokenNotAccepted, PersonalTokensClosed, TokenMayNotGenerate, TokenMayNotPropose), or ReviewNeedsAPerson: an agent does not decide on a proposal nor opens a pull request. No content for a person of a partner company"
+      description: "The caller may not do it: the right of the team space that is missing, or the reason a personal token is refused (PersonalTokenNotAccepted, PersonalTokensClosed, TokenMayNotGenerate, TokenMayNotPropose), or ReviewNeedsAPerson: an agent does not decide on a proposal nor opens a pull request. A connected agent is also refused what its person did not tick (AgentMayNotPropose), what no agent does (AgentNotAccepted), everything once its person left the space (AgentSpaceClosed), and a call that does not name it (AgentNotRecognised). No content for a person of a partner company"
       content:
         application/problem+json:
           schema:
@@ -24105,6 +24482,53 @@ components:
                 type: "boolean"
                 description: "Whether the decision lets a person of another team validate a claim"
           description: "The decisions that led there, the most recent first"
+    WaitingAgents:
+      type: "object"
+      description: "The agents that wait for the caller, and what they may be connected for."
+      required: ["agents", "spaces", "hasConnected"]
+      properties:
+        agents:
+          type: "array"
+          description: "The agents that wait, the last to ask first"
+          items:
+            type: "object"
+            required: ["client", "askedAt"]
+            properties:
+              client:
+                type: "string"
+                description: "The client the token of the agent was issued to; - when the provider names none"
+                minLength: 1
+                maxLength: 200
+              askedAt:
+                type: "string"
+                format: "date-time"
+                description: "When it asked"
+        spaces:
+          type: "array"
+          description: "The team spaces where the caller has a role, by identifier"
+          items:
+            type: "object"
+            required: ["id", "mayPropose"]
+            properties:
+              id:
+                type: "string"
+                description: "The identifier of the team space"
+                pattern: "^[a-z0-9][a-z0-9-]*$"
+              mayPropose:
+                type: "boolean"
+                description: "Whether the caller changes something there, and so may let an agent propose"
+        hasConnected:
+          type: "boolean"
+          description: "Whether an agent of the caller is already connected"
+    AgentSignIn:
+      type: "object"
+      description: "Where the browser goes next."
+      required: ["address"]
+      properties:
+        address:
+          type: "string"
+          format: "uri"
+          description: "The address of the identity provider"
     JoinableSpaces:
       type: "object"
       description: "The team spaces a person may ask to join, by identifier, with the name each is shown under, null when it was given none, and the last request of the person for it: waiting, refused, closed by the archiving of the space, which is listed for this while it is archived, or null."

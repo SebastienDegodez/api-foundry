@@ -51,6 +51,7 @@ what changed in an API since a version with its published migration guides, `get
 its team wrote for it, `get_agent_card`, the card of the agent that serves an API, and `get_contract_score`, the points of a
 contract and, for its owner team, what to correct, all six with the rights of the person who
 connected them, `score_contract`, the points of a contract the agent has just corrected, before any import, and `get_team_context`, the context of the team space they connected the agent for.
+At its first call, the agent gives a link: the page « Connecter un agent », where you choose one team space and tick what it may do.
 
 ```bash
 docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile mcp up -d --build --wait

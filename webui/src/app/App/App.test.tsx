@@ -158,6 +158,7 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   }
   if (url.endsWith('/api/admin/ai-usage')) return { status: 200, body: { days: 30, providers: [{ provider: 'openai', calls: 12 }], latest: [], unreadable: [], listed: true } };
   if (url.endsWith('/api/ai-engines')) return { status: 200, body: { engines: [], chosen: null } };
+  if (url.endsWith('/api/my-agents/waiting')) return { status: 200, body: { agents: [], spaces: [], hasConnected: false } };
   if (url.endsWith('/api/team-memory')) return { status: 200, body: { proposed: [], promoted: [], threshold: 3 } };
   if (url.endsWith('/api/dictionary-proposals')) return { status: 200, body: { proposed: [], threshold: 5 } };
   if (url.endsWith('/api/skills')) return { status: 200, body: { skills: [], refused: [] } };
@@ -219,6 +220,14 @@ const mount = async (host = '', session?: () => string) => {
 };
 
 describe('App', () => {
+  it('shows « Connecter un agent » alone at its address, and reads nothing of a team space (A6.5)', async () => {
+    window.history.replaceState(null, '', '/?client_id=foundry-mcp&redirect_uri=https%3A%2F%2Fmcp%2Fback&state=7f#connect-agent');
+    await mount();
+    expect(await screen.findByRole('heading', { name: 'ui.connectAgent.nobody' })).toBeTruthy();
+    expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
+    expect(asked.filter(call => /my-team-spaces|team-space$|audits/.test(call.url))).toEqual([]);
+  });
+
   describe('the team space the person works in (A2.2)', () => {
     const picker = () => screen.queryByRole('combobox', { name: 'Space' }) as HTMLSelectElement | null;
     const namedSpaces = () => new Set(asked.filter(call => call.url.endsWith('/api/team-space')).map(call => call.headers?.['Foundry-Team-Space']));

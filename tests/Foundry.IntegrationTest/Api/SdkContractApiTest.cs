@@ -4,6 +4,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Foundry.Domain.Access;
+using Foundry.Infrastructure.Access;
 using Foundry.IntegrationTest.Forges;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
@@ -348,6 +350,35 @@ public sealed partial class SdkContractApiTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, owner);
         Assert.Equal((HttpStatusCode.Forbidden, "SdkContractReserved"), (other, Proposals.Refusal(refusal)));
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(Contract, Token)).StatusCode);
+    }
+
+    // A6.5: this route signs a person in once more; their agent, connected for loyalty, stays the agent.
+    [Theory]
+    [InlineData("payments-team,loyalty", "SdkContractReserved")]
+    [InlineData("payments-team", "AgentSpaceClosed")]
+    public async Task An_agent_reads_no_contract_beyond_the_space_its_person_connected_it_for(string groups, string reason)
+    {
+        const string Issuer = "https://id.acme.example";
+        PersonAgent agent = new(new PersonId(Issuer, "claire"), AgentClient.Named("claude-code")!);
+        AgentJournal journal = new(host.Services.GetRequiredService<IAgentLines>());
+        await journal.RecordAsync(new RoleDecisionId(Guid.NewGuid()), agents => agents.Present(agent, clock.GetUtcNow()), Token);
+        await journal.RecordAsync(
+            new RoleDecisionId(Guid.NewGuid()),
+            agents => agents.Answer(agent, AgentAnswer.Connection(new TokenScope(new("loyalty"), TokenAbility.Reading)), clock.GetUtcNow()), Token);
+
+        foreach (var route in new[] { Contract, File(Commit) })
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, route);
+            request.Headers.Add(TestIdentity.Header, groups);
+            request.Headers.Add(TestIdentity.SubjectHeader, "claire");
+            request.Headers.Add(TestIdentity.IssuerHeader, Issuer);
+            request.Headers.Add("X-Foundry-Agent", AgentReference.Of(agent).Text);
+
+            using var answer = await client.SendAsync(request, Token);
+
+            using var refusal = JsonDocument.Parse(await answer.Content.ReadAsStringAsync(Token));
+            Assert.Equal((HttpStatusCode.Forbidden, reason), (answer.StatusCode, Proposals.Refusal(refusal.RootElement)));
+        }
     }
 
     private static string File(string commit, string repository = EnterpriseServer.ContractRepository) =>

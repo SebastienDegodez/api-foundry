@@ -75,7 +75,8 @@
 - Reach the gateway only through `mcp` (nginx, port 7777): it routes `/mcp/api-foundry/` (rewritten to the gateway's
   `/mcp/api_foundry/`, and back in the challenge and the resource metadata), `/.well-known/oauth-protected-resource/`
   and `/elicitation/`, and drops the `X-Reshapr-*` headers. Keep `RESHAPR_GATEWAY_FQDNS` equal to its public address.
-  The tests of `tests/Foundry.IntegrationTest/Mcp/` run this `mcp/nginx.conf` as is.
+  It asks Foundry which agent calls (`auth_request`) and writes `X-Foundry-Agent` over what the agent sent: never forward the agent's own.
+  The tests of `tests/Foundry.IntegrationTest/Mcp/` run this `mcp/nginx.conf`, the address of Foundry apart.
 - Change the configuration in `deploy/mcp/configuration/` (`api-foundry-mcp.json`, one file per tool, such as `search-apis.json`);
   `mcp-configure` applies it through the control plane's API at each start (`configure.py`, idempotent, standard
   library only), each `{{NAME}}` of it from the variable `MCP_NAME` of the job.

@@ -74,6 +74,8 @@ internal static partial class FoundrySecurity
             PersonalTokenHandler.IsClaimedBy(context.Request) ? UserAuthorizationModule.PersonalTokens : PartnerSchemeOf(context) ?? internalScheme);
         // EP-007 (Q3): the token of the CI of an SDK repository, for the contract it is generated from and nothing else.
         authentication.AddSdkPipelines(configuration);
+        // A6.5: the token of an agent, read for the front of API Foundry MCP alone.
+        authentication.AddMcpAgents(configuration, issuer);
         services.AddSingleton(rules);
         services.AddSingleton<PartnerSchemes>();
         services.AddSingleton<PartnerProviders>();
@@ -162,14 +164,18 @@ internal static partial class FoundrySecurity
             LogTestNetwork(app.Logger);
         }
 
+        McpAgents.RequireSettings(app.Configuration);
         app.UseCors(HostOrigins);
         app.UseRateLimiter();
         app.Use(LookForPartnersAsync);
         app.UseAuthentication();
         app.Use(KnowPartnersAsync);
+        app.Use(McpAgents.BoundAsync);
         app.Use(RightsOfTheRequest.ReadAsync);
         app.Use(IdentityReading.RefreshAsync);
         app.UseAuthorization();
+        // Again: a policy that names a scheme signs the request in once more, as the whole person (SdkPipelines).
+        app.Use(McpAgents.BoundAsync);
         app.Use(PersonalTokenRoutes.RequireAsync);
         app.Use(WriteLimit.PassAsync);
         app.Use(RepeatableCalls.PassAsync);

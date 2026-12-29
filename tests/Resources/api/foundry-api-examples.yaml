@@ -1878,6 +1878,92 @@ operations:
           active: true
           decisions: []
   # A2.10: the only space of this instance, for a person with no role; then their request, and one that no longer waits.
+  GET /api/agent-presence:
+    nobody:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 204
+  GET /api/my-agents/waiting:
+    none:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: payments-team
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          agents: []
+          spaces:
+            - id: payments-team
+              mayPropose: true
+          hasConnected: false
+  POST /api/my-agents/connections:
+    gone:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: payments-team
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+          Content-Type: application/json
+        body:
+          client: claude-code
+          space: payments-team
+          mayPropose: false
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "this agent no longer waits for you: ask it to try again, then come back to this page"
+          reason: AgentNotWaiting
+          parameters: []
+  POST /api/my-agents/refusals:
+    gone:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: payments-team
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+          Content-Type: application/json
+        body:
+          client: claude-code
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "this agent no longer waits for you: ask it to try again, then come back to this page"
+          reason: AgentNotWaiting
+          parameters: []
+  GET /api/my-agents/sign-in:
+    incomplete:
+      request:
+        parameters:
+          request: "client_id=foundry-mcp&redirect_uri=https%3A%2F%2Fmcp.example.com%2Felicitation%2Fcallback&response_type=code"
+        headers:
+          Accept: application/json
+          Test-Groups: payments-team
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 400
+        mediaType: application/problem+json
+        body:
+          title: Bad Request
+          status: 400
+          detail: "the request gives no valid value for request"
+          reason: MalformedRequest
+          parameters: 
+            - request
   GET /api/my-join-requests:
     outside:
       request:

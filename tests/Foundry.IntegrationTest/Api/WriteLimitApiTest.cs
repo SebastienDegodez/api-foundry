@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Foundry.Domain.Access;
+using Foundry.Infrastructure.Access;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +16,8 @@ public sealed class WriteLimitApiTest : IDisposable
 {
     private const int Most = 600;
     private const string Unknown = "/api/proposals/unknown/approval";
+    private const string Score = "/api/portal/agents/contract-score";
+    private const string Issuer = "https://id.acme.example";
     private const string Policy = "\"writes\";q=600;w=60";
 
     private readonly FakeTimeProvider clock = new(new DateTimeOffset(2027, 1, 12, 9, 0, 40, TimeSpan.Zero));
@@ -47,14 +51,37 @@ public sealed class WriteLimitApiTest : IDisposable
         Assert.Equal((HttpStatusCode.NotFound, "\"writes\";a=599;w=60"), (next.Status, next.Left));
     }
 
+    // An agent in a loop leaves its person their own changes, and the other agents theirs (A6.5).
+    [Fact]
+    public async Task The_calls_of_an_agent_are_counted_apart_from_those_of_its_person()
+    {
+        PersonAgent agent = new(new PersonId(Issuer, "karim"), AgentClient.Named("claude-code")!);
+        AgentJournal journal = new(host.Services.GetRequiredService<IAgentLines>());
+        await journal.RecordAsync(new RoleDecisionId(Guid.NewGuid()), agents => agents.Present(agent, clock.GetUtcNow()), Stop);
+        await journal.RecordAsync(
+            new RoleDecisionId(Guid.NewGuid()), agents => agents.Answer(agent, AgentAnswer.Connection(new(new("payments-team"), TokenAbility.Reading)), clock.GetUtcNow()), Stop);
+        var named = AgentReference.Of(agent).Text;
+
+        await SendAsync("karim", HttpMethod.Post, Score, named);
+        var second = await SendAsync("karim", HttpMethod.Post, Score, named);
+        var person = await SendAsync("karim", HttpMethod.Post, Unknown);
+
+        Assert.Equal(("\"writes\";a=598;w=20", "\"writes\";a=599;w=20"), (second.Left, person.Left));
+    }
+
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
 
-    private async Task<Answer> SendAsync(string person, HttpMethod method, string route)
+    private async Task<Answer> SendAsync(string person, HttpMethod method, string route, string? agent = null)
     {
         using var client = host.CreateClient();
         using var request = Proposals.Request(method, route);
         request.Headers.Add(TestIdentity.SubjectHeader, person);
-        request.Headers.Add(TestIdentity.IssuerHeader, "https://id.acme.example");
+        request.Headers.Add(TestIdentity.IssuerHeader, Issuer);
+        if (agent is not null)
+        {
+            request.Headers.Add("X-Foundry-Agent", agent);
+        }
+
         using var response = await client.SendAsync(request, Stop);
         var body = response.IsSuccessStatusCode ? default : await response.Content.ReadFromJsonAsync<JsonElement>(Stop);
         return new Answer(response.StatusCode, Header(response, "RateLimit-Policy"), Header(response, "RateLimit"), response.Headers.RetryAfter?.Delta ?? TimeSpan.Zero,

@@ -20,7 +20,7 @@ namespace Foundry.Infrastructure.Security;
 /// (<see cref="PartnerClaim"/>) stays one whatever the companies known are: once its company is known no more, it belongs to
 /// none and has no right, it never becomes an internal one. Who administers the instance is told by <paramref name="administrators"/> (A2.1). An identity Foundry built from a personal token (<see cref="PersonalTokenIdentity"/>,
 /// A6.1) has the rights of its person bounded by the limits of the token, in every answer of this class: one team space, its permission, and
-/// never the administration of a space, of an API nor of the instance. A program that calls with a person's token, an agent among them
+/// never the administration of a space, of an API nor of the instance. An agent its person connected (<see cref="AgentIdentity"/>, A6.5) is bounded the same way by what they ticked. A program that calls with a person's token, an agent among them
 /// (<see cref="IsAProgram"/>), has the rights of that person less that administration, never given as a side effect, and less the review of what is proposed (<see cref="RequireReviewer"/>).
 /// </summary>
 internal sealed class ClaimsUserAuthorization(
@@ -69,7 +69,7 @@ internal sealed class ClaimsUserAuthorization(
     public bool AdministersTheInstance() => Limits() is null && !IsAPartner() && !IsAProgram() && administrators.Include(currentUser());
 
     public TeamSpaceId? ConsentedTeamSpace() =>
-        !IsAPartner() && currentUser().FindFirst(ConsentClaim)?.Value is { } space && TeamSpaceId.IsTeamSpace(space) ? new TeamSpaceId(space) : null;
+        IsAConnectedAgent() ? Limits()?.Space : !IsAPartner() && currentUser().FindFirst(ConsentClaim)?.Value is { } space && TeamSpaceId.IsTeamSpace(space) ? new TeamSpaceId(space) : null;
 
     public void RequireTeamMember(TeamSpaceId teamSpaceId)
     {
@@ -88,12 +88,12 @@ internal sealed class ClaimsUserAuthorization(
 
         if (!TeamSpaces().Contains(scope.Space))
         {
-            throw new PersonalTokenRefusedException();
+            throw IsAConnectedAgent() ? new AgentSpaceClosedException() : new PersonalTokenRefusedException();
         }
 
-        if (!scope.Holds(needed ?? throw new PersonalTokenNotAcceptedException()))
+        if (needed is not { } ability || !scope.Holds(ability))
         {
-            throw new TokenPermissionMissingException(needed.Value);
+            throw RefusalOf(needed);
         }
     }
 
@@ -180,8 +180,20 @@ internal sealed class ClaimsUserAuthorization(
         return Limits() is { } scope ? held.Within(scope) : held;
     }
 
-    /// <summary>The limits of the personal token the identity was built from; none for a person who signed in.</summary>
-    private TokenScope? Limits() => PersonalTokenIdentity.LimitsOf(currentUser());
+    /// <summary>The limits of the personal token the identity was built from, or what the person ticked for the agent that calls; none for a person who signed in.</summary>
+    private TokenScope? Limits() => ScopeClaims.In(currentUser());
+
+    /// <summary>Whether the call comes from an agent its person connected through API Foundry MCP (<see cref="AgentIdentity"/>).</summary>
+    private bool IsAConnectedAgent() => AgentIdentity.Is(currentUser());
+
+    /// <summary>The refusal of a call the limits leave out: open to neither, or not among what was given.</summary>
+    private Exception RefusalOf(TokenAbility? needed) => (needed, IsAConnectedAgent()) switch
+    {
+        (null, true) => new AgentNotAcceptedException(),
+        (null, false) => new PersonalTokenNotAcceptedException(),
+        (_, true) => new AgentMayNotProposeException(),
+        ({ } ability, false) => new TokenPermissionMissingException(ability),
+    };
 
     /// <summary>All an identity is for the roles: its groups, and its address when its issuer says it verified it: one it leaves unsaid opens no team space.</summary>
     internal static IReadOnlyList<RoleHolder> HoldersOf(ClaimsPrincipal user) =>

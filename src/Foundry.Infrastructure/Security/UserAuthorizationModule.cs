@@ -129,6 +129,40 @@ public static class UserAuthorizationModule
     /// <summary>The client the provider issued the token to, under the first of the names the providers give it.</summary>
     private static string? ClientOf(ClaimsPrincipal user) => (user.FindFirst("azp") ?? user.FindFirst("client_id") ?? user.FindFirst("appid"))?.Value;
 
+    /// <summary>
+    /// The identity of a call an agent makes for this person (A6.5), bounded in every answer of <see cref="IUserAuthorization"/> by what the person
+    /// ticked for it.
+    /// </summary>
+    public static ClaimsPrincipal AgentOf(ClaimsPrincipal person, TokenScope scope)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        return AgentIdentity.Of(person, scope);
+    }
+
+    /// <summary>Whether this identity is that of an agent (<see cref="AgentOf"/>).</summary>
+    public static bool IsAgent(ClaimsPrincipal user) => AgentIdentity.Is(user);
+
+    /// <summary>Who this identity is and the client its token was issued to; none when it does not say who, or names a client that cannot be read.</summary>
+    public static PersonAgent? AgentNamedBy(ClaimsPrincipal user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        return PersonNamedBy(user) is { } person && AgentClient.Named(ClientOf(user)) is { } client ? new PersonAgent(person, client) : null;
+    }
+
+    /// <summary>Whether the token of this identity was issued to this client.</summary>
+    public static bool IsOfClient(ClaimsPrincipal user, string client)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        return string.Equals(ClientOf(user), client, StringComparison.Ordinal);
+    }
+
+    /// <summary>Who this identity is: its issuer and the identifier that issuer gives it; none without both.</summary>
+    public static PersonId? PersonNamedBy(ClaimsPrincipal user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        return user.FindFirst(ClaimsUserAuthorization.IssuerClaim)?.Value is { Length: > 0 } issuer && user.FindFirst("sub")?.Value is { Length: > 0 } subject ? new PersonId(issuer, subject) : null;
+    }
+
     /// <summary>The authentication type of the identities <see cref="PersonOf"/> gives, and the scheme that checks the personal tokens.</summary>
     public const string PersonalTokens = PersonalTokenIdentity.Type;
 

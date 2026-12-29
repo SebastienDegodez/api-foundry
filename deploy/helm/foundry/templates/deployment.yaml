@@ -293,9 +293,17 @@ spec:
             # The staleness threshold of the catalogue of the portal (NFR-03).
             - name: FOUNDRY_CATALOGUE_STALE_AFTER
               value: {{ .Values.catalogue.staleAfter | quote }}
+            {{- if and .Values.catalogue.mcpAddress (not .Values.catalogue.mcpPersonClient) }}
+            {{- fail "catalogue.mcpPersonClient is required when catalogue.mcpAddress is set: name the client API Foundry MCP signs people in with" }}
+            {{- end }}
             {{- with .Values.catalogue.mcpAddress }}
             # The public address of API Foundry MCP, on the page « Pour les agents » (EP-002-S03).
             - name: FOUNDRY_MCP_ADDRESS
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.catalogue.mcpPersonClient }}
+            # The client whose tokens serve only an agent the person connected (A6.5).
+            - name: FOUNDRY_MCP_PERSON_CLIENT
               value: {{ . | quote }}
             {{- end }}
             {{- with .Values.otlp.endpoint }}

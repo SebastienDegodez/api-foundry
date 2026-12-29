@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 namespace Foundry.Api.Security;
 
 /// <summary>
-/// How often one person, or one application, may change something through the HTTP API: <see cref="Writes"/> times in a minute of the clock on
+/// How often one person, one of their agents, or one application, may change something through the HTTP API: <see cref="Writes"/> times in a minute of the clock on
 /// each replica, as a personal token, which has a measure of its own (<see cref="TokenCallIntake"/>). An agent in a loop is then told to slow
 /// down before it weighs on the others. Every call the caller may make counts, but <c>GET</c>; the answer says what is left (<c>RateLimit</c>,
 /// with <c>RateLimit-Policy</c>). Past the limit, <c>TooManyRequests</c> (429) says when to ask again (<c>Retry-After</c>).
@@ -20,7 +20,7 @@ internal sealed class WriteLimit(TimeProvider clock)
 
     private readonly Lock counting = new();
     private ClockMinute minute = ClockMinute.At(DateTimeOffset.MinValue);
-    private Dictionary<PersonId, int> made = [];
+    private Dictionary<(PersonId Person, string? Agent), int> made = [];
 
     /// <summary>Once the caller is known, before the route runs.</summary>
     public static Task PassAsync(HttpContext context, RequestDelegate next)
@@ -42,7 +42,7 @@ internal sealed class WriteLimit(TimeProvider clock)
     private void Count(HttpContext context)
     {
         var now = clock.GetUtcNow();
-        var (left, wait) = LeftTo(CallerIdentity.Of(context), now);
+        var (left, wait) = LeftTo((CallerIdentity.Of(context), McpAgents.NameOf(context)), now);
         // When the answer starts: a refusal clears what was written before it.
         context.Response.OnStarting(() =>
         {
@@ -57,7 +57,7 @@ internal sealed class WriteLimit(TimeProvider clock)
     }
 
     /// <summary>The changes left to this caller once this one is made, less than none when the minute is full, and the seconds before the next minute.</summary>
-    private (int Left, int Wait) LeftTo(PersonId caller, DateTimeOffset now)
+    private (int Left, int Wait) LeftTo((PersonId Person, string? Agent) caller, DateTimeOffset now)
     {
         lock (counting)
         {

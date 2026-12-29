@@ -5,9 +5,8 @@ namespace Foundry.IntegrationTest.Mcp;
 
 /// <summary>
 /// The team context Karim's agent reads through API Foundry MCP (EP-002-S05, FR-203, FR-205, NFR-02): the tool
-/// get_team_context calls <c>GET /api/portal/agents/team-context</c> with Karim's own token, whose claim
-/// <c>foundry_space</c> names the space he consented the agent for (checkout-team; the realm's elicitation client writes it,
-/// standing in for the consent of the authorization flow). Karim also belongs to loyalty and administers the platform; the
+/// get_team_context calls <c>GET /api/portal/agents/team-context</c> with Karim's own token, as the
+/// agent they connected for one space, checkout-team, on the page « Connecter un agent » (A6.5). Karim also belongs to loyalty and administers the platform; the
 /// team folders are those of tests/Resources/team-context. Same class as <see cref="ApiFoundryMcpTest"/>: one stack of API
 /// Foundry MCP for both.
 /// </summary>
