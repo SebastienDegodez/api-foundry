@@ -1,9 +1,9 @@
-using Foundry.Api.Shared;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Foundry.Api.Design;
 using Foundry.Api.Proposals;
+using Foundry.Api.Shared;
 using Foundry.Api.Workflows;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractScores;
@@ -66,6 +66,15 @@ public sealed class FoundryContractFieldsTest(FoundryHost host) : IClassFixture<
         var differing = Contents().Where(one => !Files.Contains(one.Place)).SelectMany(Differences);
 
         AssertNone(differing);
+    }
+
+    // The host published has no reflection: it does not start when a route reads or answers a type its JSON was not generated for.
+    [Fact]
+    public void Each_type_the_host_reads_or_answers_has_its_JSON_generated()
+    {
+        var missing = Contents().Where(one => !Files.Contains(one.Place) && FoundryJsonContext.Default.GetTypeInfo(TypeOf(one)) is null).Select(one => $"{one.Place}: {TypeOf(one)}");
+
+        AssertNone(missing);
     }
 
     [Fact]

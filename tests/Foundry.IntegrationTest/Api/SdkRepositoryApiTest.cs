@@ -55,7 +55,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
 
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "SdkRepositoryRightMissing"), (status, Proposals.Refusal(refusal)));
         Assert.Equal("Droit manquant pour l'application Foundry : workflows: write", refusal.GetProperty("detail").GetString());
-        Assert.Equal("""{"repositories":[]}""", kept.GetRawText());
+        Assert.Equal($$"""{"repositories":[],"page":{{ContractApiTest.FirstPage(0)}}}""", kept.GetRawText());
     }
 
     // AC-01 on Azure Repos
@@ -89,7 +89,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
 
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "SdkRepositoryRightMissing"), (status, Proposals.Refusal(refusal)));
         Assert.Equal("Droit manquant pour l'application Foundry : écrire le code (Contribute et Create branch)", refusal.GetProperty("detail").GetString());
-        Assert.Equal("""{"repositories":[]}""", kept.GetRawText());
+        Assert.Equal($$"""{"repositories":[],"page":{{ContractApiTest.FirstPage(0)}}}""", kept.GetRawText());
     }
 
     [Fact]
