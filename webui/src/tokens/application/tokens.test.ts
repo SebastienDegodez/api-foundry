@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { durationsUpTo, groupsReadText, tokenDays, tokenSpace } from './tokens';
+import type { TokenPermission } from '../../shared/kernel/foundry';
+import { durationsUpTo, groupsReadText, longestFor, permissionsFor, tokenDays, tokenSpace } from './tokens';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join(' ');
 const spaces = [{ id: 'checkout', text: 'Équipe Checkout · checkout' }, { id: 'paiements', text: 'paiements' }];
@@ -23,7 +24,29 @@ describe('the days of a new token (A6.2)', () => {
     [60, 45, 30],
     [90, 14, 14]
   ])('chosen %s under %i days: %i', (chosen, longest, expected) => {
-    expect(tokenDays(chosen, longest)).toBe(expected);
+    expect(tokenDays(chosen, longest, 'reading')).toBe(expected);
+  });
+
+  it.each([
+    [null, 30, 7],
+    [30, 30, 30],
+    [null, 3, 3]
+  ])('that administers a space, chosen %s under %i days: %i', (chosen, longest, expected) => {
+    expect(tokenDays(chosen, longest, 'administration')).toBe(expected);
+  });
+
+  it.each([['proposal', 90, 90], ['administration', 90, 30], ['administration', 10, 10]] as const)('%s under %i days lasts %i at most', (permission, longestDays, expected) => {
+    expect(longestFor(permission, { longestDays })).toBe(expected);
+  });
+});
+
+describe('the permissions of a new token (A6.1)', () => {
+  const policy = { permissions: ['reading', 'administration'] as TokenPermission[] };
+
+  it('are the administration of a space for who administers it alone', () => {
+    expect(permissionsFor(policy, { id: 'checkout', text: 'checkout', administered: true })).toEqual(['reading', 'administration']);
+    expect(permissionsFor(policy, { id: 'checkout', text: 'checkout', administered: false })).toEqual(['reading']);
+    expect(permissionsFor(policy, undefined)).toEqual(['reading']);
   });
 });
 

@@ -23,7 +23,8 @@ export const TokenForm = ({ label, form }: TokenFormProps) => (
       </label>
       <label>
         {label('ui.tokens.permission')}
-        <select className="foundry-select" value={form.permission} aria-describedby="token-permission-hint"
+        <select className="foundry-select" value={form.permission}
+          aria-describedby={form.warning ? 'token-permission-hint token-permission-warning' : 'token-permission-hint'}
           onChange={event => form.choosePermission(event.target.value as TokenPermission)}>
           {form.permissions.map(({ value, text }) => <option key={value} value={value}>{text}</option>)}
         </select>
@@ -37,6 +38,7 @@ export const TokenForm = ({ label, form }: TokenFormProps) => (
       <button type="submit" className="primary" disabled={!form.ready}>{label('ui.tokens.submit')}</button>
     </div>
     <p id="token-permission-hint" className="hint">{form.permissionHint}</p>
+    {form.warning ? <p id="token-permission-warning" className="warning"><strong>{form.warning.title}</strong> {form.warning.text}</p> : null}
     <p id="token-duration-hint" className="hint">{form.durationHint}</p>
     {form.refusal ? <p className="refusal" role="alert">{form.refusal}</p> : null}
   </form>

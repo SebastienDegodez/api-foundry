@@ -11,4 +11,7 @@ public enum TokenAbility
 
     /// <summary>Also reviews them, approves them and opens the pull requests.</summary>
     Proposal = 3,
+
+    /// <summary>Also administers its team space, when the person does: discouraged, and allowed by no instance until an administrator decides it.</summary>
+    Administration = 4,
 }

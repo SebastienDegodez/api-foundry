@@ -5,7 +5,7 @@ public sealed record MyTeamSpacesViewModel(IReadOnlyList<MyTeamSpaceViewModel> S
 
 /// <summary>
 /// One team space, by its identifier (<paramref name="Name"/>) and the name it is shown under, none when it was given none; whether
-/// the person may change it or only reads it; then, the APIs they were given and may change all the
+/// the person may change it or only reads it, and whether they administer it; then, the APIs they were given and may change all the
 /// same, by name. None for who changes the whole space.
 /// </summary>
-public sealed record MyTeamSpaceViewModel(string Name, string? DisplayName, bool Changeable, IReadOnlyList<string> ChangeableApis);
+public sealed record MyTeamSpaceViewModel(string Name, string? DisplayName, bool Changeable, bool Administered, IReadOnlyList<string> ChangeableApis);

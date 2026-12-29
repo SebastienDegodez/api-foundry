@@ -2,7 +2,7 @@
 @personal-token-policy
 Fonctionnalité: Limiter les jetons personnels de l'instance, ou les désactiver
   L'administratrice baisse la durée des jetons à créer, retire une permission à tous, ou les refuse tous. Sans décision de sa part, un
-  jeton dure 90 jours au plus et a l'une des trois permissions. Chaque changement garde qui l'a fait et quand.
+  jeton dure 90 jours au plus et va jusqu'à Proposition. Chaque changement garde qui l'a fait et quand.
   Nadia administre l'instance ; Karim est Contributeur de checkout et se connecte chaque jour.
 
   Contexte:
@@ -44,9 +44,9 @@ Fonctionnalité: Limiter les jetons personnels de l'instance, ou les désactiver
 
     Exemples:
       | retirée     | restent             | choisie     | issue                           |
-      | Proposition | Lecture, Génération | Proposition | il lit « n'autorise plus cette » |
+      | Proposition | Lecture, Génération | Proposition | il lit « n'autorise pas cette » |
       | Proposition | Lecture, Génération | Génération  | le jeton est créé               |
-      | Génération  | Lecture             | Génération  | il lit « n'autorise plus cette » |
+      | Génération  | Lecture             | Génération  | il lit « n'autorise pas cette » |
       | Génération  | Lecture             | Lecture     | le jeton est créé               |
 
   Scénario: Une permission rendue sert de nouveau aux jetons qui l'avaient

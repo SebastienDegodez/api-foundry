@@ -1558,9 +1558,9 @@ export type ApiRights = { space: string; apis: string[]; given: GivenApiRight[];
 // Who has a right on an API and why: given is null when the right comes from the role, role is null for someone only given the API.
 export type ExplainedApiRight = RoleHolder & { role: SpaceRole | null; right: ApiRight; given: { person: string; at: string } | null };
 export type ExplainedApiRights = { space: string; api: string; rights: ExplainedApiRight[] };
-// The team spaces where the person has a role, by name: they change a changeable one and only read the others.
+// The team spaces where the person has a role, by name: they change a changeable one and only read the others, and manage an administered one.
 // « changeableApis »: the APIs that a reader of the space was given and may change all the same (A2.2).
-export type MyTeamSpace = { name: string; displayName?: string | null; changeable: boolean; changeableApis: string[] };
+export type MyTeamSpace = { name: string; displayName?: string | null; changeable: boolean; administered?: boolean; changeableApis: string[] };
 export type MyTeamSpaces = { spaces: MyTeamSpace[] };
 // Where the last request of a person for a team space stands (A2.10).
 export type JoinStanding = 'waiting' | 'refused' | 'closed';
@@ -1582,7 +1582,7 @@ export type WaitingAgents = { agents: WaitingAgent[]; spaces: AgentSpace[]; hasC
 // What the person ticks for an agent: one space, to read, or also to propose.
 export type ConnectedAgent = { client: string; space: string; mayPropose: boolean };
 // What a personal token allows, each including the one before (A6.1).
-export type TokenPermission = 'reading' | 'generation' | 'proposal';
+export type TokenPermission = 'reading' | 'generation' | 'proposal' | 'administration';
 // A personal token as the person reads it again, never the token itself; « expiresOn », the last day it serves, in UTC; its last
 // use, up to an hour late, null when none was kept; who revoked it and when, null while nobody did (A6.4).
 export type PersonalToken = {

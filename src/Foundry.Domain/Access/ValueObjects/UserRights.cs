@@ -21,7 +21,7 @@ public sealed class UserRights
 
     /// <summary>
     /// What is left of these rights to a personal token (A6.1): in its team space alone, reading only without the permission to generate, and
-    /// never what manages the space or one of its APIs. It gives nothing the person has not.
+    /// managing the space only with the administration. A right to manage a single API never stays: only their role in the space does. It gives nothing the person has not.
     /// </summary>
     public UserRights Within(TokenScope scope) =>
         new(Roles.Within(scope), onApis.Where(one => one.Space == scope.Space && scope.Holds(TokenAbility.Generation)).Select(one => (one.Space, NeverManaging(one.Given))));

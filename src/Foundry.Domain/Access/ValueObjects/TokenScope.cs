@@ -8,8 +8,13 @@ namespace Foundry.Domain.Access;
 /// </summary>
 public sealed record TokenScope(TeamSpaceId Space, TokenAbility Permission)
 {
-    /// <summary>The strongest role a token leaves its person: a token never manages a team space, whatever the role of the person.</summary>
-    internal SpaceRole StrongestRole => Holds(TokenAbility.Generation) ? SpaceRole.Contributor : SpaceRole.Reader;
+    /// <summary>The strongest role a token leaves its person: it manages the team space with the administration alone.</summary>
+    internal SpaceRole StrongestRole => Permission switch
+    {
+        TokenAbility.Administration => SpaceRole.Administrator,
+        TokenAbility.Reading => SpaceRole.Reader,
+        _ => SpaceRole.Contributor,
+    };
 
     /// <summary>Whether the token has this permission, by itself or by a stronger one.</summary>
     public bool Holds(TokenAbility needed) => Permission >= needed;

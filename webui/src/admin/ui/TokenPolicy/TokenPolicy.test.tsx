@@ -49,6 +49,19 @@ describe('what the personal tokens allow, in the Administration (A6.2)', () => {
     expect(document.activeElement).toBe((await zone()).getByRole('heading', { name: 'Ce que permettent les jetons personnels' }));
   });
 
+  it('#1108: Nadia allows the administration, after the three others and once told that it is discouraged', async () => {
+    const changeTokenPolicy = vi.fn(async (_change: TokenPolicyChange) => left({ permissions: [...undecided.permissions, 'administration'] }));
+    mount({ changeTokenPolicy });
+    expect((await strongest()).value).toBe('proposal');
+    expect(within(await strongest()).getAllByRole('option').at(-1)?.textContent).toBe('Lecture, Génération, Proposition, Administration');
+    expect((await zone()).getByRole('combobox', { name: 'Permissions autorisées', description: /Administration est déconseillée/ })).toBeTruthy();
+    fireEvent.change(await strongest(), { target: { value: 'administration' } });
+    fireEvent.click(await save());
+
+    expect(await (await zone()).findByText('Limites enregistrées')).toBeTruthy();
+    expect(changeTokenPolicy).toHaveBeenCalledExactlyOnceWith({ strongestPermission: 'administration' });
+  });
+
   it('keeps what Nadia changes while Foundry saves the rest', async () => {
     let answer: (journal: TokenPolicyJournal) => void = () => undefined;
     mount({ changeTokenPolicy: () => new Promise(done => { answer = done; }) });
@@ -65,7 +78,7 @@ describe('what the personal tokens allow, in the Administration (A6.2)', () => {
   it('AC-02: Nadia withdraws Proposition, and with it no other limit', async () => {
     const changeTokenPolicy = vi.fn(async (_change: TokenPolicyChange) => left({ permissions: ['reading', 'generation'] }));
     mount({ changeTokenPolicy });
-    expect(within(await strongest()).getAllByRole('option').map(option => option.textContent)).toEqual(['Lecture', 'Lecture, Génération', 'Lecture, Génération, Proposition']);
+    expect(within(await strongest()).getAllByRole('option').map(option => option.textContent)).toEqual(['Lecture', 'Lecture, Génération', 'Lecture, Génération, Proposition', 'Lecture, Génération, Proposition, Administration']);
     fireEvent.change(await strongest(), { target: { value: 'generation' } });
     fireEvent.click(await save());
 

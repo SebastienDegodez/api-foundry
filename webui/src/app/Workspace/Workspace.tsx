@@ -420,7 +420,8 @@ export const Workspace = ({ api, host, language, session, administration, space 
             onConnect={() => window.location.assign('/?from=my-agents#connect-agent')} />
         ) : null}
         {screen === 'tokens' ? (
-          <TokensScreen api={api} labels={speech.labels} spaces={space.spaces.map(id => ({ id, text: written(id) }))} teamSpace={space.chosen} onRefusal={setRefusal} />
+          <TokensScreen api={api} labels={speech.labels} spaces={space.spaces.map(id => ({ id, text: written(id), administered: space.administered(id) }))}
+            teamSpace={space.chosen} onRefusal={setRefusal} />
         ) : null}
         {screen === 'settings' ? (
           <SettingsScreen api={api} labels={speech.labels} teamSpace={teamSpace} onRefusal={setRefusal} />
