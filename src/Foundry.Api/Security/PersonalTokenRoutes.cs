@@ -6,8 +6,8 @@ using Microsoft.AspNetCore.Authorization;
 namespace Foundry.Api.Security;
 
 /// <summary>
-/// What each route asks of a personal token (A6.1): the routes the command line calls, and those that generate examples, each with its
-/// permission. Closed by default: a route that is not here takes no personal token, whatever its permission and whatever the rights of
+/// What each route asks of a personal token (A6.1): the routes the command line calls, those that generate examples, and those that administer a
+/// team space inside the company, each with its permission. What manages tokens, may show an API to a partner company, or says where people send their secrets for the recette, is left to the person, on the web page. Closed by default: a route that is not here takes no personal token, whatever its permission and whatever the rights of
 /// its person, so that a route added tomorrow opens to none. The decision itself is that of
 /// <see cref="IUserAuthorization.RequireTokenPermission"/>, which leaves every other caller alone.
 /// </summary>
@@ -49,14 +49,24 @@ internal static class PersonalTokenRoutes
         ["PUT /api/proposals/{id}/pull-request-description"] = TokenAbility.Proposal,
         ["POST /api/proposals/{id}/pull-request"] = TokenAbility.Proposal,
         ["POST /api/audits/correction/pull-request"] = TokenAbility.Proposal,
+        ["GET /api/admin/team-spaces/{space}/roles"] = TokenAbility.Administration,
+        ["PUT /api/admin/team-spaces/{space}/roles"] = TokenAbility.Administration,
+        ["DELETE /api/admin/team-spaces/{space}/roles"] = TokenAbility.Administration,
+        ["GET /api/admin/team-spaces/{space}/api-rights"] = TokenAbility.Administration,
+        ["GET /api/admin/team-spaces/{space}/api-rights/explained"] = TokenAbility.Administration,
+        ["PUT /api/admin/team-spaces/{space}/api-rights"] = TokenAbility.Administration,
+        ["DELETE /api/admin/team-spaces/{space}/api-rights"] = TokenAbility.Administration,
+        ["GET /api/portal/apis/{name}/visibility"] = TokenAbility.Administration,
+        ["GET /api/portal/apis/{name}/calendar"] = TokenAbility.Administration,
+        ["POST /api/portal/apis/{name}/calendar/service-end"] = TokenAbility.Administration,
     };
 
     /// <summary>
     /// The routes open to an agent its person connected (A6.5): those the tools of API Foundry MCP call, and those that read or propose examples. Those of
-    /// <see cref="Opened"/> that review are left to a person whatever was ticked (A6.8).
+    /// <see cref="Opened"/> that review or administer are left to a person whatever was ticked (A6.8).
     /// </summary>
     private static readonly Dictionary<string, TokenAbility> OpenedToAgents = new(
-        Opened.Where(route => route.Value is not TokenAbility.Proposal).Concat(
+        Opened.Where(route => route.Value < TokenAbility.Proposal).Concat(
         [
             new("GET /api/portal/search", TokenAbility.Reading),
             new("GET /api/portal/apis/{name}/context.md", TokenAbility.Reading),

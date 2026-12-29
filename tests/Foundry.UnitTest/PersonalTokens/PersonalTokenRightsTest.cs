@@ -11,7 +11,7 @@ namespace Foundry.UnitTest.PersonalTokens;
 
 /// <summary>
 /// What a call made with a personal token may do (A6.1): the rights the person has now, in the one team space of the token, within its
-/// permission, and never what an administrator does, whatever their groups.
+/// permission; it manages that space with the administration alone, and never the instance, whatever their groups.
 /// </summary>
 public sealed class PersonalTokenRightsTest
 {
@@ -26,7 +26,7 @@ public sealed class PersonalTokenRightsTest
     [InlineData(SpaceRole.Contributor, TokenAbility.Generation, true)]
     [InlineData(SpaceRole.Administrator, TokenAbility.Reading, false)]
     [InlineData(SpaceRole.Administrator, TokenAbility.Proposal, true)]
-    public void A_token_changes_its_space_when_the_role_and_the_permission_both_allow_it_and_never_manages_it(SpaceRole role, TokenAbility permission, bool changes)
+    public void A_token_changes_its_space_when_the_role_and_the_permission_both_allow_it_and_never_manages_it_without_the_administration(SpaceRole role, TokenAbility permission, bool changes)
     {
         var rights = RightsOf(permission, [Decided(role)], "paiements", "foundry-admins");
 
@@ -42,8 +42,24 @@ public sealed class PersonalTokenRightsTest
     }
 
     [Theory]
+    [InlineData(SpaceRole.Reader, false, false)]
+    [InlineData(SpaceRole.Contributor, true, false)]
+    [InlineData(SpaceRole.Administrator, true, true)]
+    public void A_token_that_administers_does_what_the_role_of_its_person_allows_in_its_space_and_never_administers_the_instance(SpaceRole role, bool changes, bool manages)
+    {
+        var rights = RightsOf(TokenAbility.Administration, [Decided(role)], "paiements", "foundry-admins");
+
+        Assert.Equal([Checkout], rights.TeamSpaces());
+        Assert.Equal(changes ? [Checkout] : [], rights.ChangeableTeamSpaces());
+        Assert.Equal(manages ? [Checkout] : [], rights.AdministeredTeamSpaces());
+        Assert.Equal(manages ? [Checkout] : [], rights.ManageableTeamSpaces(Cart));
+        Assert.False(rights.AdministersTheInstance());
+    }
+
+    [Theory]
     [InlineData(TokenAbility.Reading, false)]
     [InlineData(TokenAbility.Generation, true)]
+    [InlineData(TokenAbility.Administration, true)]
     public void A_right_on_a_single_API_is_bounded_too(TokenAbility permission, bool changes)
     {
         Domain.Access.ApiRights[] given = [Given(Checkout, ApiRight.Manage), Given(Paiements, ApiRight.Manage)];
@@ -71,6 +87,9 @@ public sealed class PersonalTokenRightsTest
         { TokenAbility.Proposal, TokenAbility.Reading, true },
         { TokenAbility.Proposal, TokenAbility.Generation, true },
         { TokenAbility.Proposal, TokenAbility.Proposal, true },
+        { TokenAbility.Proposal, TokenAbility.Administration, false },
+        { TokenAbility.Administration, TokenAbility.Proposal, true },
+        { TokenAbility.Administration, TokenAbility.Administration, true },
     };
 
     [Theory]
@@ -81,13 +100,18 @@ public sealed class PersonalTokenRightsTest
 
         var refusal = Record.Exception(() => rights.RequireTokenPermission(needed));
 
-        Assert.Equal(holds ? null : needed == TokenAbility.Proposal ? "TokenMayNotPropose" : "TokenMayNotGenerate", refusal?.Message);
+        Assert.Equal(holds ? null : "TokenMayNot" + needed switch
+        {
+            TokenAbility.Administration => "Administer",
+            TokenAbility.Proposal => "Propose",
+            _ => "Generate",
+        }, refusal?.Message);
     }
 
     [Fact]
     public void A_call_open_to_no_token_refuses_the_strongest_one_and_leaves_everyone_else_alone()
     {
-        Assert.Throws<PersonalTokenNotAcceptedException>(() => RightsOf(TokenAbility.Proposal, [Decided(SpaceRole.Administrator)]).RequireTokenPermission(null));
+        Assert.Throws<PersonalTokenNotAcceptedException>(() => RightsOf(TokenAbility.Administration, [Decided(SpaceRole.Administrator)]).RequireTokenPermission(null));
 
         Of(new ClaimsPrincipal(new ClaimsIdentity([new("groups", "checkout")], "Bearer")), []).RequireTokenPermission(null);
     }

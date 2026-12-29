@@ -108,7 +108,7 @@ public sealed class ReaderRightsSteps : IDisposable
 
     [Then(@"^ses espaces sont « (.+) »$")]
     public void SpacesAre(string expected) =>
-        Assert.Equal(expected, string.Join(", ", spaces!.Spaces.Select(space => $"{space.Name} : {(space.Changeable ? "lire et modifier" : "lire")}")));
+        Assert.Equal(expected, string.Join(", ", spaces!.Spaces.Select(space => $"{space.Name} : {(space.Changeable ? space.Administered ? "administrer" : "lire et modifier" : "lire")}")));
 
     [Then(@"^aucun espace ne lui est proposé$")]
     public void NoSpace() => Assert.Empty(spaces!.Spaces);

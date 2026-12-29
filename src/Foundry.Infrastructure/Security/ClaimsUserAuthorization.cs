@@ -19,8 +19,8 @@ namespace Foundry.Infrastructure.Security;
 /// not verify it (<c>email_verified</c>). An identity Foundry marked a partner's when it validated it
 /// (<see cref="PartnerClaim"/>) stays one whatever the companies known are: once its company is known no more, it belongs to
 /// none and has no right, it never becomes an internal one. Who administers the instance is told by <paramref name="administrators"/> (A2.1). An identity Foundry built from a personal token (<see cref="PersonalTokenIdentity"/>,
-/// A6.1) has the rights of its person bounded by the limits of the token, in every answer of this class: one team space, its permission, and
-/// never the administration of a space, of an API nor of the instance. An agent its person connected (<see cref="AgentIdentity"/>, A6.5) is bounded the same way by what they ticked. A program that calls with a person's token, an agent among them
+/// A6.1) has the rights of its person bounded by the limits of the token, in every answer of this class: one team space, its permission, the administration of that space
+/// only when it was given, and never the administration of the instance. An agent its person connected (<see cref="AgentIdentity"/>, A6.5) is bounded the same way by what they ticked. A program that calls with a person's token, an agent among them
 /// (<see cref="IsAProgram"/>), has the rights of that person less that administration, never given as a side effect, and less the review of what is proposed (<see cref="RequireReviewer"/>).
 /// </summary>
 internal sealed class ClaimsUserAuthorization(

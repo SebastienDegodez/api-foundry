@@ -209,6 +209,7 @@ internal static class Refusals
         TokenPermissionUnreadableException => (422, TokenPermissionUnreadableException.Reason, []),
         TokenDurationRefusedException duration => (422, TokenDurationRefusedException.Reason, [TokenDuration.Shortest, duration.Longest]),
         TokenPermissionNotAllowedException => (422, TokenPermissionNotAllowedException.Reason, []),
+        SpaceAdministrationMissingException refusal => (403, SpaceAdministrationMissingException.Reason, [refusal.TeamSpace]),
         PersonalTokensClosedException => (403, PersonalTokensClosedException.Reason, []),
         TokenPolicyNotKeptException => (503, TokenPolicyNotKeptException.Reason, []),
         PersonalTokensUnreadableException => (503, PersonalTokensUnreadableException.Reason, []),

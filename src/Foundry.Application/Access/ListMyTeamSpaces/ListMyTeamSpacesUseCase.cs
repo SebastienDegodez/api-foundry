@@ -4,7 +4,7 @@ namespace Foundry.Application.Access;
 
 /// <summary>
 /// Lists the team spaces the person may work in, with their names (A2.2, §11 Isolation), so that they choose one and know where
-/// they only read. Anyone may ask: the answer is their own rights, none for a person without a role.
+/// they only read and which they administer. Anyone may ask: the answer is their own rights, none for a person without a role.
 /// </summary>
 public sealed class ListMyTeamSpacesUseCase(IKeptSpacesGateway kept, IUserAuthorization authorization)
 {
@@ -12,10 +12,10 @@ public sealed class ListMyTeamSpacesUseCase(IKeptSpacesGateway kept, IUserAuthor
     {
         var named = await kept.ReadAsync(cancellationToken);
         var changeable = authorization.ChangeableTeamSpaces();
+        var administered = authorization.AdministeredTeamSpaces();
         return new MyTeamSpacesViewModel([.. authorization.TeamSpaces()
             .OrderBy(space => space.Value, StringComparer.Ordinal)
-            .Select(space => changeable.Contains(space)
-                ? new MyTeamSpaceViewModel(space.Value, named.NameOf(space)?.Value, Changeable: true, [])
-                : new MyTeamSpaceViewModel(space.Value, named.NameOf(space)?.Value, Changeable: false, [.. authorization.ApisGivenToChange(space).Select(api => api.Value)]))]);
+            .Select(space => new MyTeamSpaceViewModel(space.Value, named.NameOf(space)?.Value, changeable.Contains(space), administered.Contains(space),
+                changeable.Contains(space) ? [] : [.. authorization.ApisGivenToChange(space).Select(api => api.Value)]))]);
     }
 }
