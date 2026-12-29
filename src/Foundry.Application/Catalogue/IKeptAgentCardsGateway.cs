@@ -8,4 +8,7 @@ public interface IKeptAgentCardsGateway
 {
     /// <summary>The card kept of this API; none before a pass kept one.</summary>
     Task<KeptAgentCard> OfAsync(ApiName api, CancellationToken cancellationToken);
+
+    /// <summary>The cards published among these APIs, by the name of their API; an API without one is not there.</summary>
+    Task<IReadOnlyDictionary<ApiName, PublishedAgentCard>> PublishedAmongAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken);
 }

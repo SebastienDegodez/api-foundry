@@ -408,6 +408,7 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
             ScoreHistory.StartedBy(KeptScore.Of(new ScoredText(api, "print"), scored, DivergencesCheckedAt)), CancellationToken.None);
         await OrdersChanges.PublishGuidesAsync(services.GetRequiredService<IMigrationGuideJournalGateway>());
         await PaymentsGuides.KeepAsync(services.GetRequiredService<IApiGuidesStoreGateway>());
+        await PaymentsAgents.KeepAsync(services.GetRequiredService<IAgentCardsStoreGateway>());
         CatalogueOperationDescription described = new(
         [
             new CatalogueOperation(Refunds, "refunds.create", "remboursements", [Field("paymentId", true), Field("amount", true), Field("currency", true), Field("merchantReference", false)])

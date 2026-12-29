@@ -51,14 +51,19 @@ public sealed class AgentCardApiTest : IDisposable
         var (_, before) = await replica.SendAsync(HttpMethod.Get, Route, "paiements");
         await PassAsync(replica);
         var (status, published) = await replica.SendAsync(HttpMethod.Get, Route, "paiements");
+        var (_, found) = await replica.SendAsync(HttpMethod.Get, "/api/portal/search?q=expliquer", "paiements");
         written = "{}";
         await PassAsync(replica);
+        var (_, raw) = await replica.SendAsync(HttpMethod.Get, Route + ".json", "paiements");
         var (_, others) = await replica.SendAsync(HttpMethod.Get, Route, "paiements");
         var (_, owners) = await replica.SendAsync(HttpMethod.Get, Route, "checkout");
 
         var owner = published.GetProperty("owner").GetRawText();
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Contains("checkout", owner, StringComparison.Ordinal);
+        var skill = Assert.Single(found.GetProperty("results").EnumerateArray());
+        Assert.Equal(("skill", "api-facture", "Expliquer"), (skill.GetProperty("kind").GetString(), skill.GetProperty("api").GetString(), skill.GetProperty("skill").GetString()));
+        Assert.Equal(Valid, raw.GetRawText());
         AssertJson("{\"owner\":" + owner + ",\"card\":null,\"refused\":null}", before);
         AssertJson("{\"owner\":" + owner + ",\"card\":" + Card + ",\"refused\":null}", published);
         AssertJson(published.GetRawText(), others);
@@ -76,11 +81,13 @@ public sealed class AgentCardApiTest : IDisposable
 
         var (unknown, noApi) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-inconnue/agent-card", "checkout");
         var (unowned, noOwner) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/agent-card", "checkout");
+        var (unread, noCard) = await replica.SendAsync(HttpMethod.Get, Route + ".json", "checkout");
         using var client = replica.CreateClient();
         using var signedOut = await client.GetAsync(new Uri(Route, UriKind.Relative), Token);
 
         Assert.Equal((HttpStatusCode.NotFound, "ApiNotInCatalogue"), (unknown, Proposals.Refusal(noApi)));
         Assert.Equal((HttpStatusCode.Forbidden, "ApiWithoutOwner"), (unowned, Proposals.Refusal(noOwner)));
+        Assert.Equal((HttpStatusCode.NotFound, "AgentCardNotFound"), (unread, Proposals.Refusal(noCard)));
         Assert.Equal(HttpStatusCode.Unauthorized, signedOut.StatusCode);
     }
 

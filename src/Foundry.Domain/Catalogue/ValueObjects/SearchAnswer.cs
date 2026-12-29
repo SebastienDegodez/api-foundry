@@ -8,6 +8,9 @@ public sealed record SearchAnswer(ValueList<SearchHit> Shown, int Total)
     /// <summary>The most results a search shows.</summary>
     public const int MostShown = 50;
 
+    /// <summary>The most skills of one API a search shows: a long card never hides the other results.</summary>
+    public const int MostSkillsOfAnApi = 3;
+
     /// <summary>Nothing found.</summary>
     public static SearchAnswer None { get; } = new([], 0);
 }

@@ -34,16 +34,16 @@ internal sealed class ApiDocumentFiles(string directory, string kind) : IApiDocu
         return await File.ReadAllTextAsync(file, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<string>> AmongAsync(IReadOnlyCollection<ApiName> apis, Action<string> unopened, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<ApiName, string>> AmongAsync(IReadOnlyCollection<ApiName> apis, Action<string> unopened, CancellationToken cancellationToken)
     {
-        List<string> documents = [];
+        Dictionary<ApiName, string> documents = [];
         foreach (var api in apis)
         {
             try
             {
                 if (await OfAsync(api, cancellationToken) is { } document)
                 {
-                    documents.Add(document);
+                    documents[api] = document;
                 }
             }
             catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)

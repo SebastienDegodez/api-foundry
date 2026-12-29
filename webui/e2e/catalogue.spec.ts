@@ -740,7 +740,7 @@ test.describe('the contract / traffic divergences of each API', () => {
 // The search of an API, an operation or a field in the catalogue (EP-001-S05, FR-106), AC-02 on the page. The scenarios
 // are tests/Foundry.UnitTest/Catalogue/catalogue-search.feature; Foundry finds, ranks and counts, the page writes what it
 // answered, before the APIs of Microcks, and opens the page of the name chosen. The mock answers « refund » with
-// refunds.create of acme-payments and its field reason, with its English labels only (see above).
+// a skill of the agent of acme-payments, refunds.create and its field reason, with its English labels only (see above).
 test.describe('the search of the catalogue', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
@@ -754,9 +754,9 @@ test.describe('the search of the catalogue', () => {
 
     const results = page.locator('#search-results').getByRole('option');
     await expect(results).toHaveText([
-      'refunds.create · acme-payments Operation', 'reason in refunds.create · acme-payments Field', 'Acme Refunds API 1.2.0 API in Microcks'
+      'Refund a payment · acme-payments Skill', 'refunds.create · acme-payments Operation', 'reason in refunds.create · acme-payments Field', 'Acme Refunds API 1.2.0 API in Microcks'
     ]);
-    await results.first().click();
+    await results.nth(1).click();
 
     const operations = page.locator('#operations');
     await expect(operations.locator('nav.crumbs')).toHaveText('Catalogue › acme-payments › remboursements');

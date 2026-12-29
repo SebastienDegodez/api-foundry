@@ -1,5 +1,5 @@
 // The results of the catalogue in the search of the top bar (EP-001-S05, FR-106) as pure functions: what the person reads
-// of each API, operation or field found, and of a search that found more than it shows. Foundry finds, ranks and counts;
+// of each API, skill of an agent, operation or field found, and of a search that found more than it shows. Foundry finds, ranks and counts;
 // the page only writes what it answered in the person's language.
 import type { CatalogueOwner, CatalogueSearchResult } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
@@ -16,6 +16,8 @@ function ownerText(label: Label, owner: CatalogueOwner): string {
 // « refundId dans refunds.get · acme-payments ».
 export function foundText(label: Label, found: CatalogueSearchResult): string {
   switch (found.kind) {
+    case 'skill':
+      return label('ui.search.result.skill', found.skill, found.api);
     case 'operation':
       return label('ui.search.result.operation', found.operation, found.api);
     case 'field':
@@ -25,7 +27,7 @@ export function foundText(label: Label, found: CatalogueSearchResult): string {
   }
 }
 
-// What a result is: « API », « Opération » or « Champ ».
+// What a result is: « API », « Compétence », « Opération » or « Champ ».
 export function foundKind(label: Label, found: CatalogueSearchResult): string {
   return label(`ui.search.kind.${found.kind}`);
 }

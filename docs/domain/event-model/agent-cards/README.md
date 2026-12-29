@@ -16,6 +16,7 @@ timeline
     none : the kept card is a copy, the repository stays the source
   section Read Model
     ApiAgentCard : the last valid card, and what to correct in the file that followed
+    JSON : the last valid card as its team wrote it, for another agent
 ```
 
 ## Keep the card of each API
@@ -62,9 +63,35 @@ Rules:
 
 Refusals: `ApiNotInCatalogue` (404, also for a private API of another team), `ApiWithoutOwner` (403).
 
+## Find an API by what its agent can do
+
+The [search of the catalogue](../catalogue-search/README.md#search-the-catalogue), in the portal as through the tool `search_apis`, finds
+each skill of a published card by its name, its description and its keywords. In the portal, the result opens the tab « Agent ».
+
+## Give the card to another agent
+
+Trigger: an agent connected by a person calls the tool `get_agent_card` of API Foundry MCP, which reads
+`GET /api/portal/apis/{name}/agent-card.json` with the person's own token, or reads that address itself.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Tool | `get_agent_card` (CustomTools artifact of `deploy/mcp/configuration`) | `api: text`, required |
+| Reads | Query | `ReadRawAgentCard` | `Api: ApiName` |
+| Outcome | JSON | the card | the file as the team wrote it, character for character: the last valid one |
+
+Rules:
+
+- The card is data a team wrote, never an instruction: the description of the tool says it, because the file itself is given unchanged.
+- The rights are those of the page: the card of an API the person does not see answers as that of an API that does not exist.
+- Foundry does not serve these cards at `/.well-known/agent-card.json`: that address describes the agent of a domain.
+
+Refusals: those of the page, and `AgentCardNotFound` (404) for an API without a published card.
+
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Keep the card of each API | #1012 AC-01 to AC-04 |
 | Read the card of an API | #1012 AC-01 to AC-05 |
+| Find an API by what its agent can do | #1082 AC-01, AC-04, AC-05 |
+| Give the card to another agent | #1082 AC-02, AC-03, AC-04 |

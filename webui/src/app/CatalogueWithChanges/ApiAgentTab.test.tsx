@@ -13,9 +13,9 @@ const served: ApiAgentCard = {
   card: { name: 'Agent sinistres', description: '', version: '1.0.0', skills: [], addresses: [], authentication: [], changedAt: null }
 };
 
-const open = async (apiAgentCard: () => Promise<ApiAgentCard>) => {
+const open = async (apiAgentCard: () => Promise<ApiAgentCard>, page: 'operations' | 'agent' = 'operations') => {
   const api = fakeFoundryApi({ apiPage: async name => anApiPage({ name }), apiAgentCard });
-  render(<CatalogueWithChanges api={api} labels={labels} onRefusal={refusal => { throw new Error(refusal?.reason); }} opening={{ name: 'claims', operation: null }} />);
+  render(<CatalogueWithChanges api={api} labels={labels} onRefusal={refusal => { throw new Error(refusal?.reason); }} opening={{ page, name: 'claims', operation: null }} />);
   await act(async () => undefined);
 };
 
@@ -25,6 +25,15 @@ describe('the tab « Agent »', () => {
     expect(screen.getAllByRole('tab').slice(0, 3).map(tab => tab.textContent)).toEqual(['Opérations', 'Agent', 'Exemples']);
     fireEvent.click(screen.getByRole('tab', { name: 'Agent' }));
     expect(screen.getByRole('article', { name: 'Agent sinistres' })).toBeTruthy();
+  });
+
+  it('is the one a skill found by the search opens, or the operations once the agent is gone', async () => {
+    await open(async () => served, 'agent');
+    expect(screen.getByRole('tab', { name: 'Agent', selected: true })).toBeTruthy();
+    expect(screen.getByRole('article', { name: 'Agent sinistres' })).toBeTruthy();
+    cleanup();
+    await open(async () => ({ ...served, card: null }), 'agent');
+    expect(screen.getByRole('tab', { name: 'Opérations', selected: true })).toBeTruthy();
   });
 
   it('is not there for an API without agent, nor when its card cannot be read, and the page stays', async () => {
