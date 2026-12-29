@@ -29,6 +29,23 @@ public sealed class PersonalTokenPolicyApiTest : IDisposable
         folder.Delete(recursive: true);
     }
 
+    // #1070: the read comes by pages, the rest of the answer on each; the answer to a decision holds every decision.
+    [Fact]
+    public async Task The_decisions_come_by_pages()
+    {
+        var replica = await StartedAsync(Modes.First().Data);
+        await DecideAsync(replica, new { longestDays = 7 });
+        var (_, decided) = await DecideAsync(replica, new { longestDays = 14 });
+
+        var (status, second, _) = await replica.AsKarimAsync(HttpMethod.Get, Policy + "?page=2&size=1", null, Admins, (TestIdentity.SubjectHeader, "nadia"), (TestIdentity.EmailHeader, "nadia@acme.example"));
+
+        Assert.Equal((HttpStatusCode.OK, 2), (status, decided.GetProperty("decisions").GetArrayLength()));
+        Assert.False(decided.TryGetProperty("page", out _));
+        Assert.Equal(14, second.GetProperty("policy").GetProperty("longestDays").GetInt32());
+        Assert.Equal(7, Assert.Single(second.GetProperty("decisions").EnumerateArray()).GetProperty("policy").GetProperty("longestDays").GetInt32());
+        Assert.Equal("""{"number":2,"size":1,"total":2}""", second.GetProperty("page").GetRawText());
+    }
+
     // AC-01
     [Theory]
     [MemberData(nameof(Modes))]
@@ -117,7 +134,7 @@ public sealed class PersonalTokenPolicyApiTest : IDisposable
         Assert.Equal((HttpStatusCode.Forbidden, "NotAnAdministrator"), (karim, Proposals.Refusal(notAdministrator)));
         Assert.Equal((HttpStatusCode.Forbidden, "NotAnAdministrator"), (agent, Proposals.Refusal(byAgent)));
         Assert.Equal((HttpStatusCode.Forbidden, "PersonalTokenNotAccepted"), (bearer, Proposals.Refusal(byToken)));
-        Assert.Equal(($$"""{"policy":{{Widest}},"decisions":[]}""", "no-store"), (kept.GetRawText(), cache));
+        Assert.Equal(($$"""{"policy":{{Widest}},"decisions":[],"page":{{ContractApiTest.FirstPage(0)}}}""", "no-store"), (kept.GetRawText(), cache));
     }
 
     [Fact]

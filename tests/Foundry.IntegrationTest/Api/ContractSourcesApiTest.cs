@@ -61,6 +61,20 @@ public sealed class ContractSourcesApiTest(ContractAuditHost host) : IClassFixtu
         Assert.Empty(payment.GetProperty("labels").EnumerateArray());
     }
 
+    // #1070: a list alone, whole for who asks no page as the test above, by pages for who asks one.
+    [Theory]
+    [InlineData("?size=1", "Order API")]
+    [InlineData("?page=2&size=1", "Payment API")]
+    [InlineData("?page=1", "Order API", "Payment API")]
+    [InlineData("?page=2")]
+    public async Task The_imported_APIs_can_be_read_by_pages(string asked, params string[] expected)
+    {
+        using var response = await host.SendAsync(HttpMethod.Get, "/api/microcks/apis" + asked, Groups, team: "payments-team");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(expected, (await response.JsonAsync()).EnumerateArray().Select(api => api.GetProperty("name").GetString()));
+    }
+
     [Fact]
     public async Task Without_Microcks_the_imported_APIs_are_unavailable()
     {

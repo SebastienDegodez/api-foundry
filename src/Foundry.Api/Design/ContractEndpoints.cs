@@ -31,12 +31,12 @@ internal static class ContractEndpoints
                     ? Results.Ok(ContractView.Of(await inspect.HandleAsync(new InspectContractQuery(await ContractUpload.DocumentAsync(request, cancellation)), cancellation)))
                     : Results.StatusCode(StatusCodes.Status415UnsupportedMediaType))
             .WithMetadata(new RequestSizeLimitAttribute(LargestUpload), new RequestFormLimitsAttribute { MultipartBodyLengthLimit = LargestUpload });
-        api.MapGet("/contracts/sources", async (HttpContext context, CallerTeamSpace caller, ListContractSourcesUseCase sources) =>
-            await sources.ListAsync(caller.Of(context), context.RequestAborted));
-        api.MapGet("/microcks/apis", async (HttpContext context, CallerTeamSpace caller, ListImportedApisUseCase list) =>
+        api.MapGet("/contracts/sources", async (Paging paging, HttpContext context, CallerTeamSpace caller, ListContractSourcesUseCase sources) =>
+            paging.Of(await sources.ListAsync(caller.Of(context), context.RequestAborted), answer => answer.Apis, (answer, rows) => answer with { Apis = [.. rows] }));
+        api.MapGet("/microcks/apis", async (PagingIfAsked paging, HttpContext context, CallerTeamSpace caller, ListImportedApisUseCase list) =>
         {
             var teamSpace = caller.Of(context);
-            return (await list.ListAsync(context.RequestAborted)).Apis.Select(owned => ImportedApiView.Of(owned, teamSpace)).ToList();
+            return paging.Cut([.. (await list.ListAsync(context.RequestAborted)).Apis.Select(owned => ImportedApiView.Of(owned, teamSpace))]);
         });
         // The domain refuses an absent repository, branch or path with the text "null".
         api.MapGet("/repositories/contract", async (string? forge, string? repository, string? branch, string? path, HttpContext context, CallerTeamSpace caller,

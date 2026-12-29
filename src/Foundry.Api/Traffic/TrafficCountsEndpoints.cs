@@ -1,4 +1,5 @@
 using Foundry.Api.Security;
+using Foundry.Api.Shared;
 using Foundry.Application.Design;
 
 namespace Foundry.Api.Traffic;
@@ -12,8 +13,8 @@ internal static class TrafficCountsEndpoints
 {
     public static RouteGroupBuilder MapTrafficCounts(this RouteGroupBuilder api)
     {
-        api.MapGet("/traffic/counts", async (HttpContext context, CallerTeamSpace caller, ReadTrafficCountsUseCase read, CancellationToken cancellation) =>
-            await read.HandleAsync(new ReadTrafficCountsQuery(caller.Of(context)), cancellation));
+        api.MapGet("/traffic/counts", async (Paging paging, HttpContext context, CallerTeamSpace caller, ReadTrafficCountsUseCase read, CancellationToken cancellation) =>
+            paging.Of(await read.HandleAsync(new ReadTrafficCountsQuery(caller.Of(context)), cancellation), answer => answer.Apis, (answer, rows) => answer with { Apis = [.. rows] }));
         return api;
     }
 }

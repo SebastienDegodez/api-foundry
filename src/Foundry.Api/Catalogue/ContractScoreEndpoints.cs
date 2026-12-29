@@ -36,7 +36,8 @@ internal static class ContractScoreEndpoints
             await restart.HandleAsync(new RestartScoringCommand(ScoringId.New(), new ApiName(name)), lifetime.ApplicationStopping);
             return Results.NoContent();
         });
-        api.MapGet("/portal/scores", (ReadContractScoresUseCase read, CancellationToken cancellationToken) => read.HandleAsync(new ReadContractScoresQuery(), cancellationToken));
+        api.MapGet("/portal/scores", async (Paging paging, ReadContractScoresUseCase read, CancellationToken cancellationToken) =>
+            paging.Of(await read.HandleAsync(new ReadContractScoresQuery(), cancellationToken), answer => answer.Scores, (answer, rows) => answer with { Scores = rows }));
         api.MapGet("/portal/agents/contract-score", async ([FromQuery(Name = "api")] string? asked, HttpRequest request, ReadContractScoreUseCase read, ReadScoringUseCase scoring, AgentContribution added, CancellationToken cancellationToken) =>
             string.IsNullOrWhiteSpace(asked)
                 ? AgentContractScoreView.Nothing

@@ -1,4 +1,5 @@
 using Foundry.Api.Security;
+using Foundry.Api.Shared;
 using Foundry.Application.ClientGeneration;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
@@ -20,8 +21,8 @@ internal static class SdkRepositoryEndpoints
     public static RouteGroupBuilder MapSdkRepositories(this RouteGroupBuilder api)
     {
         var administration = api.MapAdministration();
-        administration.MapGet("/sdk-repositories", async (ListSdkRepositoriesUseCase list, CancellationToken cancellationToken) =>
-            new SdkRepositoriesView(await list.HandleAsync(new ListSdkRepositoriesQuery(), cancellationToken)));
+        administration.MapGet("/sdk-repositories", async (Paging paging, ListSdkRepositoriesUseCase list, CancellationToken cancellationToken) =>
+            paging.Of(new SdkRepositoriesView(await list.HandleAsync(new ListSdkRepositoriesQuery(), cancellationToken)), answer => answer.Repositories, (answer, rows) => answer with { Repositories = rows }));
         // The answer is a read after the write.
         administration.MapPut("/sdk-repositories/{name}/{language}", async (HttpContext context, string name, string language, SdkRepositoryGift? gift,
             GiveSdkRepositoryUseCase give, ListSdkRepositoriesUseCase list, IHostApplicationLifetime lifetime) =>

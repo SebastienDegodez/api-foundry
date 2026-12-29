@@ -1,4 +1,5 @@
 using Foundry.Api.Security;
+using Foundry.Api.Shared;
 using Foundry.Application.ClientGeneration;
 using Foundry.Application.Shared;
 using Foundry.Domain.ClientGeneration;
@@ -19,8 +20,9 @@ internal static partial class SdkContractEndpoints
     public static RouteGroupBuilder MapSdkContracts(this RouteGroupBuilder api)
     {
         const string Contract = "/portal/apis/{name}/sdk-repositories/{language}/contract";
-        api.MapGet(Contract, (string name, string language, string? repository, string? commit, HttpContext context, ReadSdkContractUseCase read, ILoggerFactory logs) =>
-            ToldAsync(logs, () => read.HandleAsync(new ReadSdkContractQuery(TargetOf(name, language), SdkPipelines.RunOf(context.User), repository is null && commit is null ? null : ReferenceOf(repository, commit)), context.RequestAborted)));
+        api.MapGet(Contract, async (string name, string language, string? repository, string? commit, Paging paging, HttpContext context, ReadSdkContractUseCase read, ILoggerFactory logs) =>
+            paging.Of(await ToldAsync(logs, () => read.HandleAsync(new ReadSdkContractQuery(TargetOf(name, language), SdkPipelines.RunOf(context.User), repository is null && commit is null ? null : ReferenceOf(repository, commit)), context.RequestAborted)),
+                answer => answer.Guides, (answer, rows) => answer with { Guides = rows }));
         api.MapGet(Contract + "/{commit}", async (string name, string language, string commit, string? repository, HttpContext context, ReadSdkContractFileUseCase read, ILoggerFactory logs) =>
             Results.Bytes((await ToldAsync(logs, () => read.HandleAsync(new ReadSdkContractFileQuery(TargetOf(name, language), SdkPipelines.RunOf(context.User), ReferenceOf(repository, commit)), context.RequestAborted))).Content, "application/yaml"));
         return api;

@@ -22,8 +22,8 @@ internal static class ApiRightEndpoints
         var rights = api.MapGroup("/admin/team-spaces/{space}/api-rights");
         rights.MapGet("", async (string space, ListApiRightsUseCase list, CancellationToken cancellationToken) =>
             await list.HandleAsync(new ListApiRightsQuery(AccessRequests.SpaceOf(space)), cancellationToken));
-        rights.MapGet("/explained", async (string space, string? api, ExplainApiRightsUseCase explain, CancellationToken cancellationToken) =>
-            await explain.HandleAsync(new ExplainApiRightsQuery(AccessRequests.SpaceOf(space), ApiOf(api)), cancellationToken));
+        rights.MapGet("/explained", async (string space, string? api, Paging paging, ExplainApiRightsUseCase explain, CancellationToken cancellationToken) =>
+            paging.Of(await explain.HandleAsync(new ExplainApiRightsQuery(AccessRequests.SpaceOf(space), ApiOf(api)), cancellationToken), answer => answer.Rights, (answer, rows) => answer with { Rights = rows }));
         rights.MapPut("", async (string space, ApiRightBody? body, HttpContext context, DecideApiRightUseCase decide, ListApiRightsUseCase list,
             IHostApplicationLifetime lifetime) =>
         {

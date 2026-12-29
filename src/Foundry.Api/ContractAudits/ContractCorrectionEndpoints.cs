@@ -40,8 +40,8 @@ internal static class ContractChangeEndpoints
 {
     public static RouteGroupBuilder MapContractChanges(this RouteGroupBuilder api)
     {
-        api.MapGet("/contract-changes", async (HttpContext context, CallerTeamSpace caller, ListContractChangesUseCase list, CancellationToken cancellation) =>
-            ContractChangesView.Of(await list.HandleAsync(new ListContractChangesQuery(caller.Of(context)), cancellation)));
+        api.MapGet("/contract-changes", async (Paging paging, HttpContext context, CallerTeamSpace caller, ListContractChangesUseCase list, CancellationToken cancellation) =>
+            paging.Of(ContractChangesView.Of(await list.HandleAsync(new ListContractChangesQuery(caller.Of(context)), cancellation)), answer => answer.Changes, (answer, rows) => answer with { Changes = rows }));
         return api;
     }
 }

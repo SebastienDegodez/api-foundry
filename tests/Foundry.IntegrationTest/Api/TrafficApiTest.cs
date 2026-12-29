@@ -30,13 +30,31 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
             await response.TextAsync());
     }
 
+    // #1070: more calls than a page holds, all given to who asks no page.
+    [Fact]
+    public async Task The_calls_kept_can_be_read_by_pages_and_stay_whole_for_who_asks_none()
+    {
+        host.Export("paging-team", "orders-service", [.. Enumerable.Range(1, 31).Select(number => TrafficCall.Get($"/orders/{number}", OrderJson))]);
+
+        async Task<IReadOnlyList<string?>> PathsAsync(string asked)
+        {
+            using var response = await host.SendAsync(HttpMethod.Get, "/api/traffic/exchanges" + asked, "paging-team");
+            return [.. (await response.JsonAsync()).EnumerateArray().Select(call => call.GetProperty("path").GetString())];
+        }
+
+        var whole = await PathsAsync(string.Empty);
+        Assert.Equal(31, whole.Count);
+        Assert.Equal(whole.Take(30), await PathsAsync("?page=1"));
+        Assert.Equal(whole.Skip(30), await PathsAsync("?page=2"));
+    }
+
     [Fact]
     public async Task The_candidates_of_a_team_without_contract_are_none()
     {
         using var response = await host.SendAsync(HttpMethod.Get, "/api/traffic/candidates", "claims-team");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("""{"apis":[],"unreached":["microcks"]}""", await response.TextAsync());
+        Assert.Equal("""{"apis":[],"unreached":["microcks"],"page":{"number":1,"size":30,"total":0}}""", await response.TextAsync());
     }
 
     [Fact]

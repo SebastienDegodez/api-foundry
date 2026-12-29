@@ -50,7 +50,7 @@ public sealed class JoinRequestsApiTest : IDisposable
         var (second, gone) = await SendAsync(restarted, "nadia", HttpMethod.Post, $"{Answers}/{id}/refusal", groups: Administrators);
 
         Assert.Equal($$"""
-            {"answerable":true,"requests":[{"id":"{{id}}","space":"paiements","displayName":"Équipe Paiements","person":"claire","address":"claire@acme.example","at":"2027-01-12T09:00:00+00:00","proposedRole":"contributor","withoutAdministrator":false}]}
+            {"answerable":true,"requests":[{"id":"{{id}}","space":"paiements","displayName":"Équipe Paiements","person":"claire","address":"claire@acme.example","at":"2027-01-12T09:00:00+00:00","proposedRole":"contributor","withoutAdministrator":false}],"page":{{ContractApiTest.FirstPage(1)}}}
             """, waiting.GetRawText());
         Assert.Equal((HttpStatusCode.OK, """{"answerable":true,"requests":[]}"""), (accepted, left.GetRawText()));
         Assert.Contains("paiements", spaces.GetRawText(), StringComparison.Ordinal);
@@ -93,7 +93,7 @@ public sealed class JoinRequestsApiTest : IDisposable
         var (unreadable, _) = await SendAsync(host, "paul", HttpMethod.Post, $"{Answers}/none/{answer}");
         var (_, waiting) = await SendAsync(host, "ines", HttpMethod.Get, Answers);
 
-        Assert.Equal("""{"answerable":true,"requests":[]}""", seen.GetRawText());
+        Assert.Equal($$"""{"answerable":true,"requests":[],"page":{{ContractApiTest.FirstPage(0)}}}""", seen.GetRawText());
         Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound), (status, unknown, unreadable));
         Assert.Equal((Text(same, "reason"), Text(same, "detail")), (Text(refusal, "reason"), Text(refusal, "detail")));
         Assert.Equal(1, waiting.GetProperty("requests").GetArrayLength());
@@ -130,7 +130,7 @@ public sealed class JoinRequestsApiTest : IDisposable
         var (_, offered) = await SendAsync(host, null, HttpMethod.Get, Mine);
         var (status, refusal) = await SendAsync(host, null, HttpMethod.Post, Mine, new { space = "paiements" });
 
-        Assert.Equal("""{"address":null,"spaces":[]}""", offered.GetRawText());
+        Assert.Equal($$"""{"address":null,"spaces":[],"page":{{ContractApiTest.FirstPage(0)}}}""", offered.GetRawText());
         Assert.Equal((HttpStatusCode.Forbidden, "AddressNotVerified", "votre adresse n'est pas vérifiée, contactez un administrateur"), (status, Proposals.Refusal(refusal), Text(refusal, "detail")));
     }
 
@@ -148,7 +148,7 @@ public sealed class JoinRequestsApiTest : IDisposable
         Assert.Equal((HttpStatusCode.BadRequest, "MalformedRequest"), (role, Proposals.Refusal(unreadable)));
         Assert.Equal((HttpStatusCode.BadRequest, "MalformedRequest"), (space, Proposals.Refusal(unnamed)));
         Assert.Equal((HttpStatusCode.NotFound, "SpaceUnknown"), (unknown, Proposals.Refusal(none)));
-        Assert.Equal((HttpStatusCode.OK, """{"answerable":false,"requests":[]}"""), (member, answerable.GetRawText()));
+        Assert.Equal((HttpStatusCode.OK, $$"""{"answerable":false,"requests":[],"page":{{ContractApiTest.FirstPage(0)}}}"""), (member, answerable.GetRawText()));
     }
 
     [Fact]

@@ -8,7 +8,7 @@ namespace Foundry.Domain.Design;
 public sealed class DictionaryProposals
 {
     public const int Threshold = 2;
-    internal const int MostShown = 50;
+    public const int MostShown = 50;
 
     private readonly IReadOnlyList<DictionaryProposal> proposals;
 

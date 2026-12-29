@@ -53,8 +53,8 @@ internal static class PartnerEndpoints
         partners.MapDelete("/{company}/proposal", (string name, string company, HttpContext context, AnswerPartnerProposalUseCase answer, ReadPartnerOpeningsUseCase read,
             IHostApplicationLifetime lifetime) => AnswerAsync(new PartnerOpening(new ApiName(name), CompanyOf(company)), false, context, answer, read, lifetime));
         // EP-006-S03 (FR-602): what the owner team masks from every partner, or shows them again.
-        api.MapGet("/portal/apis/{name}/partner-masks", async (string name, string? operation, ReadMaskablePartsUseCase read, CancellationToken cancellationToken) =>
-            await read.HandleAsync(new ReadMaskablePartsQuery(new ApiName(name), new OperationKey(PartnerMaskBody.Written(operation, "operation"))), cancellationToken));
+        api.MapGet("/portal/apis/{name}/partner-masks", async (string name, string? operation, Paging paging, ReadMaskablePartsUseCase read, CancellationToken cancellationToken) =>
+            paging.Of(await read.HandleAsync(new ReadMaskablePartsQuery(new ApiName(name), new OperationKey(PartnerMaskBody.Written(operation, "operation"))), cancellationToken), answer => answer.Fields, (answer, rows) => answer with { Fields = rows }));
         api.MapPut("/portal/apis/{name}/partner-masks", MaskAsync);
         api.MapGet("/partner-decisions", async (HttpContext context, CallerTeamSpace caller, ListTeamPartnerDecisionsUseCase list, CancellationToken cancellationToken) =>
             TeamPartnerDecisionsView.Of(await list.HandleAsync(new ListTeamPartnerDecisionsQuery(caller.Of(context)), cancellationToken)));

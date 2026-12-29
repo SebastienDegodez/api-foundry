@@ -38,7 +38,8 @@ internal static class PersonalTokenEndpoints
         Unkept(api.MapAdministration()).MapGet("/personal-tokens", async (Paging paging, ListInstanceTokensUseCase list, CancellationToken cancellationToken) =>
             IssuedTokensPageView.Of(await list.HandleAsync(cancellationToken), paging));
         var policy = Unkept(api.MapAdministration()).MapGroup("/personal-token-policy");
-        policy.MapGet("", async (HttpContext context, ReadTokenPolicyUseCase read) => await ReadAsync(context, read));
+        policy.MapGet("", async (Paging paging, HttpContext context, ReadTokenPolicyUseCase read) =>
+            paging.Of(await ReadAsync(context, read), answer => answer.Decisions, (answer, rows) => answer with { Decisions = rows }));
         policy.MapPatch("", async (TokenPolicyBody? body, HttpContext context, DecideTokenPolicyUseCase decide, ReadTokenPolicyUseCase read, IHostApplicationLifetime lifetime) =>
         {
             await decide.HandleAsync(

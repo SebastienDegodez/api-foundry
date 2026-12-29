@@ -1,3 +1,4 @@
+using Foundry.Api.Shared;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
@@ -82,11 +83,17 @@ public sealed class FoundryContractFieldsTest(FoundryHost host) : IClassFixture<
     private IEnumerable<string> Differences(ServedContent one)
     {
         var told = Contract.FieldsIn(one.Content.Schema, one.Place).ToHashSet();
-        var served = FieldsOf(TypeOf(one), one.Place).ToHashSet();
+        var served = FieldsOf(TypeOf(one), one.Place).Concat(PageOf(one)).ToHashSet();
         var neverFilled = Contract.NeverFilledIn(one.Content.Schema, one.Place).ToHashSet();
         return served.Except(told).Where(field => !neverFilled.Any(empty => IsUnder(empty, field))).Select(field => $"left out: {field}")
             .Concat(told.Except(served).Select(field => $"made up: {field}"));
     }
+
+    /// <summary>What an answer by pages adds to its type.</summary>
+    private IEnumerable<string> PageOf(ServedContent one) =>
+        one.Content.Use == "answered" && one.Route.Metadata.GetRequiredMetadata<MethodInfo>().ReturnType.GenericTypeArguments is [{ IsGenericType: true } result] && result.GetGenericTypeDefinition() == typeof(PagedAnswer<>)
+            ? FieldsOf(typeof(PageView), $"{one.Place}.page").Prepend($"{one.Place}.page")
+            : [];
 
     private static bool IsUnder(string place, string field) =>
         field.StartsWith($"{place}.", StringComparison.Ordinal) || field.StartsWith($"{place}[]", StringComparison.Ordinal);

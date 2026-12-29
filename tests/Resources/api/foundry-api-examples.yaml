@@ -107,6 +107,10 @@ operations:
           entries: []
           automaticAcceptance: false
           automaticMerge: false
+          page:
+            number: 1
+            size: 30
+            total: 0
   GET /api/proposals/{id}:
     proposal:
       request:
@@ -410,6 +414,10 @@ operations:
               comparison: not-compared
               operations: 0
           unreached: []
+          page:
+            number: 1
+            size: 30
+            total: 1
   GET /api/repositories/contract:
     onBranch:
       request:
@@ -621,6 +629,10 @@ operations:
           api: Foundry HTTP API
           microcksRead: true
           mocks: []
+          page:
+            number: 1
+            size: 30
+            total: 0
   # FR-602: a mask refused to Karim, payments-team not owning the HTTP API contract.
   GET /api/portal/apis/{name}/partner-masks:
     notOwner:
@@ -1726,6 +1738,10 @@ operations:
         mediaType: application/json
         body:
           claims: []
+          page:
+            number: 1
+            size: 30
+            total: 0
   DELETE /api/my-api-claims/{id}:
     gone:
       request:
@@ -1760,6 +1776,10 @@ operations:
         mediaType: application/json
         body:
           claims: []
+          page:
+            number: 1
+            size: 30
+            total: 0
   POST /api/admin/api-claims/{id}/validation:
     gone:
       request:
@@ -1821,6 +1841,10 @@ operations:
         mediaType: application/json
         body:
           claims: []
+          page:
+            number: 1
+            size: 30
+            total: 0
   POST /api/api-claims/{id}/validation:
     gone:
       request:
@@ -1858,6 +1882,10 @@ operations:
         body:
           active: true
           decisions: []
+          page:
+            number: 1
+            size: 30
+            total: 0
   PATCH /api/admin/api-claim-validation:
     as-it-is:
       request:
@@ -2077,6 +2105,10 @@ operations:
             - space: payments-team
               displayName: null
               request: null
+          page:
+            number: 1
+            size: 30
+            total: 1
   POST /api/my-join-requests:
     asked:
       request:
@@ -2143,6 +2175,10 @@ operations:
               at: "2027-01-12T09:00:00+00:00"
               proposedRole: contributor
               withoutAdministrator: false
+          page:
+            number: 1
+            size: 30
+            total: 1
   POST /api/admin/join-requests/{id}/acceptance:
     gone:
       request:
@@ -2264,6 +2300,10 @@ operations:
             longestDays: 90
             permissions: [reading, generation, proposal]
           decisions: []
+          page:
+            number: 1
+            size: 30
+            total: 0
   PATCH /api/admin/personal-token-policy:
     too-long:
       request:
@@ -2383,6 +2423,10 @@ operations:
               displayName: null
               changeable: true
               changeableApis: []
+          page:
+            number: 1
+            size: 30
+            total: 1
   # A2.2: the team spaces archived, for an administrator: none, and none to restore.
   GET /api/admin/archived-team-spaces:
     none:
@@ -2776,6 +2820,10 @@ operations:
         mediaType: application/json
         body:
           repositories: []
+          page:
+            number: 1
+            size: 30
+            total: 0
   PUT /api/admin/sdk-repositories/{name}/{language}:
     forgeNotServed:
       request:
@@ -2911,6 +2959,10 @@ operations:
           name: null
           version: null
           operations: []
+          page:
+            number: 1
+            size: 30
+            total: 0
   # EP-001-S05: the search of the catalogue; the parity host's catalogue holds the HTTP API contract itself.
   # EP-002-S03: the page « Pour les agents »; the parity host publishes no address of API Foundry MCP.
   GET /api/portal/agents:
@@ -3517,6 +3569,10 @@ operations:
                   oldCalls: 870
                   newCalls: 0
           silentTeams: []
+          page:
+            number: 1
+            size: 30
+            total: 1
   POST /api/portal/apis/{name}/calendar/service-end:
     notCompared:
       request:
@@ -3722,6 +3778,10 @@ operations:
               agents: {percent: 66, status: machine-readable}
               humans: {percent: 100, status: exemplary}
               contribution: {earned: 15, possible: 40}
+          page:
+            number: 1
+            size: 30
+            total: 1
   # A5.2: the visibility of an API the parity host's catalogue holds, internal before any decision, and its choice refused
   # to a caller of no owner team.
   GET /api/portal/apis/{name}/visibility:
@@ -3739,6 +3799,10 @@ operations:
           team: null
           missingRightIn: null
           decisions: []
+          page:
+            number: 1
+            size: 30
+            total: 0
   PUT /api/portal/apis/{name}/visibility:
     notOwner:
       request:
@@ -3777,6 +3841,10 @@ operations:
           missingRightIn: null
           lapsed: null
           decisions: []
+          page:
+            number: 1
+            size: 30
+            total: 0
   PUT /api/portal/apis/{name}/recette:
     notOwner:
       request:
@@ -3911,6 +3979,10 @@ operations:
           artifact: Foundry HTTP API-reference.yaml
           auditedAt: "2026-12-06T09:30:00Z"
           findings: []
+          page:
+            number: 1
+            size: 30
+            total: 0
   GET /api/audits/sarif:
     report:
       request:
@@ -3989,6 +4061,10 @@ operations:
         mediaType: application/json
         body:
           contracts: []
+          page:
+            number: 1
+            size: 30
+            total: 0
   GET /api/partner-decisions:
     none:
       request:
@@ -4011,6 +4087,10 @@ operations:
         mediaType: application/json
         body:
           changes: []
+          page:
+            number: 1
+            size: 30
+            total: 0
   GET /api/traffic/bindings:
     unmatched:
       request:
@@ -4041,6 +4121,10 @@ operations:
           apis: []
           unreached:
             - git
+          page:
+            number: 1
+            size: 30
+            total: 0
   GET /api/traffic/contracts:
     preview:
       request:
@@ -4195,6 +4279,10 @@ operations:
           windowDays: 0
           windowHours: 0
           apis: []
+          page:
+            number: 1
+            size: 30
+            total: 0
   # EP-014-S03, the AI engines and their administration (payments-team has no engine on the parity host; the administrator
   # is named by the Test-Groups header of the test identity), the scenario file check, the workflows from scenarios and the
   # examples of an existing Arazzo whose one step has no operation (200: nothing proposed).
