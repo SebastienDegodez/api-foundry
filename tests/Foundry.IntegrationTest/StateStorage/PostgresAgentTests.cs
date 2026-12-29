@@ -61,6 +61,29 @@ public sealed class PostgresAgentTests(PostgresServer postgres) : IClassFixture<
         static (PersonAgent, DateTimeOffset?) Told(IReadOnlyDictionary<PersonAgent, DateTimeOffset?> uses) => (uses.Single().Key, uses.Single().Value);
     }
 
+    [Fact]
+    public async Task The_replicas_keep_the_calls_of_an_agent_in_one_history()
+    {
+        var database = await postgres.AppliedDatabaseAsync();
+        await using var first = Replica(postgres.SecretOf(database));
+        await using var second = Replica(postgres.SecretOf(database));
+        IAgentHistoryGateway[] replicas = [first.GetRequiredService<IAgentHistoryGateway>(), second.GetRequiredService<IAgentHistoryGateway>()];
+        PersonAgent agent = new(Karim, AgentClient.Named("claude-code")!);
+        AgentHistoryEntry[] calls = [.. Enumerable.Range(0, 3).Select(minute => new AgentHistoryEntry(
+            new AgentCall(new AgentAction("GET /api/portal/search", null), new AgentResult(TokenAbility.Reading, AgentOutcome.Refused)), At.AddMinutes(minute)))];
+
+        for (var call = 0; call < calls.Length; call++)
+        {
+            await replicas[call % 2].KeepAsync(agent, calls[call], Stop);
+        }
+
+        var read = await replicas[1].ReadAsync(agent, At, new AgentHistoryRows(1, 1), Stop);
+        Assert.Equal((calls[1], 3), (Assert.Single(read.Entries), read.Total));
+
+        await replicas[0].ForgetAsync(At.AddDays(AgentHistory.DaysKept + 1), Stop);
+        Assert.Equal(0, (await replicas[1].ReadAsync(agent, At, new AgentHistoryRows(0, 9), Stop)).Total);
+    }
+
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
 
     private static RoleDecisionId NewId() => new(Guid.NewGuid());

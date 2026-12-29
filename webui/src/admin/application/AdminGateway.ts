@@ -1,4 +1,4 @@
-import type { AgentsInService, AiProviders, AiUsage, ApiAssignments, ApiClaims, ApiDeletions, BuiltFile, Catalogue, CatalogueFilter, ClientGenerator, IdentityProvider, IssuedTokens, OtherTeamValidation, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceArchives, SpaceRestored, SpaceRepositories, TeamSpaces, TokenPolicyChange, TokenPolicyJournal, TrustedForges, TrustedPipelines } from '../../shared/kernel/foundry';
+import type { AgentHistory, AgentsInService, AiProviders, AiUsage, ApiAssignments, ApiClaims, ApiDeletions, BuiltFile, Catalogue, CatalogueFilter, ClientGenerator, IdentityProvider, IssuedTokens, OtherTeamValidation, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceArchives, SpaceRestored, SpaceRepositories, TeamSpaces, TokenPolicyChange, TokenPolicyJournal, TrustedForges, TrustedPipelines } from '../../shared/kernel/foundry';
 
 // What the Administration screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface AdminGateway {
@@ -76,6 +76,8 @@ export interface AdminGateway {
   // The agents connected to the instance and whose each is, and one of them disconnected (A6.10).
   instanceAgents(): Promise<AgentsInService>;
   disconnectAgent(id: string): Promise<void>;
+  // What an agent did, a page of it, the first by default (A6.11).
+  agentHistory(id: string, page: number): Promise<AgentHistory>;
   revokePersonalToken(id: string): Promise<void>;
   // The catalogue, whose APIs are those an SDK repository is given for.
   catalogue(filter: CatalogueFilter): Promise<Catalogue>;

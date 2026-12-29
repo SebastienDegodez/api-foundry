@@ -4,6 +4,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { isGone } from '../../../shared/kernel/agentsInService';
 import { labelOf, refusalOf, refusalText, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { SpaceChoice } from '../../../shared/kernel/spaces';
+import { useAgentHistory, type AgentHistoryViewModel } from '../../../shared/useAgentHistory/useAgentHistory';
 import { useTokenRevocation, type TokenRevocation } from '../../../shared/useTokenRevocation/useTokenRevocation';
 import type { MyAgentsGateway } from '../../application/MyAgentsGateway';
 import { agentRows, waitingText, type AgentRow } from '../../application/myAgents';
@@ -31,6 +32,7 @@ export type MyAgentsViewModel = {
   // What a screen reader hears once a right has changed or an agent is disconnected; empty before.
   said: string;
   disconnection: TokenRevocation;
+  history: AgentHistoryViewModel;
 };
 
 export function useMyAgentsViewModel({ api, labels, spaces, onRefusal, onConnect }: MyAgentsViewModelInput): MyAgentsViewModel {
@@ -82,6 +84,10 @@ export function useMyAgentsViewModel({ api, labels, spaces, onRefusal, onConnect
     }
   });
 
+  // A space the person is no longer in is written by its identifier.
+  const rows = agents && agentRows(label, agents, id => spaces.find(choice => choice.id === id)?.text ?? id);
+  const history = useAgentHistory({ label, labels, agents: rows, source: api });
+
   const change = async ({ id, name, mayPropose }: AgentRow) => {
     if (changing) {
       return;
@@ -112,12 +118,12 @@ export function useMyAgentsViewModel({ api, labels, spaces, onRefusal, onConnect
   return {
     label,
     waiting: text === null ? null : { text, answer: onConnect },
-    // A space the person is no longer in is written by its identifier.
-    rows: agents && agentRows(label, agents, id => spaces.find(choice => choice.id === id)?.text ?? id),
+    rows,
     change: row => void change(row),
     changing,
     refusalOf: id => (refused?.id === id ? refusalText(labels, refused.refusal) : null),
     said: disconnection.said || said,
-    disconnection
+    disconnection,
+    history
   };
 }

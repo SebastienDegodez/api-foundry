@@ -75,6 +75,7 @@ import {
   type AgentConnection,
   type WaitingAgents,
   type AgentsInService,
+  type AgentHistory,
   type JoinableSpaces,
   type JoinRequests,
   type IdentityProvider,
@@ -411,6 +412,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     myAgents: () => askEveryPage<'agents', AgentsInService>('/api/my-agents', 'agents'),
     instanceAgents: () => askEveryPage<'agents', AgentsInService>('/api/admin/agents', 'agents'),
     letAgentPropose: (id, mayPropose) => ask<void>(`/api/agents/${encodeURIComponent(id)}`, { json: { mayPropose }, method: 'PATCH' }),
+    agentHistory: (id, page) => ask<AgentHistory>(`/api/agents/${encodeURIComponent(id)}/calls?page=${page}`),
     disconnectAgent: async id => {
       await ask(`/api/agents/${encodeURIComponent(id)}`, 'delete');
     },

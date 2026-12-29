@@ -367,6 +367,62 @@ paths:
                       "ui.agent.tags": "Keywords: {0}",
                       "ui.agent.version": "version {0}",
                       "ui.agent.wholeFile": "The file",
+                      "ui.agentCall.get.audits.correction": "Read the correction of an audit",
+                      "ui.agentCall.get.portal.agents.contract.score": "Read the score of a contract",
+                      "ui.agentCall.get.portal.agents.team.context": "Read the context of the team space",
+                      "ui.agentCall.get.portal.apis.name.agent.card.json": "Read the card of an agent",
+                      "ui.agentCall.get.portal.apis.name.changes": "Read the changes of an API",
+                      "ui.agentCall.get.portal.apis.name.changes.md": "Read the changes of an API",
+                      "ui.agentCall.get.portal.apis.name.client.contract": "Read the contract for a client",
+                      "ui.agentCall.get.portal.apis.name.context.md": "Read an API",
+                      "ui.agentCall.get.portal.apis.name.guides.md": "Read the guides of an API",
+                      "ui.agentCall.get.portal.apis.name.operations": "List the operations of an API",
+                      "ui.agentCall.get.portal.apis.name.operations.operation": "Read an operation",
+                      "ui.agentCall.get.portal.apis.name.operations.operation.context.md": "Read an operation",
+                      "ui.agentCall.get.portal.apis.name.recette": "Read the acceptance tests of an API",
+                      "ui.agentCall.get.portal.apis.name.sdk.repositories.language.contract": "Read the contract of an SDK",
+                      "ui.agentCall.get.portal.apis.name.sdk.repositories.language.contract.commit": "Read the contract of a version of an SDK",
+                      "ui.agentCall.get.portal.catalogue": "List the catalogue",
+                      "ui.agentCall.get.portal.client.generator": "Read how clients are generated",
+                      "ui.agentCall.get.portal.scores": "Read the scores of the contracts",
+                      "ui.agentCall.get.portal.search": "Search the APIs",
+                      "ui.agentCall.get.proposals.id": "Read a proposal",
+                      "ui.agentCall.get.proposals.id.archive": "Download a proposal",
+                      "ui.agentCall.get.proposals.id.automatic.merge": "Read the automatic merge of a proposal",
+                      "ui.agentCall.get.proposals.id.checks": "Read the checks of a proposal",
+                      "ui.agentCall.get.proposals.id.preview": "Preview a proposal",
+                      "ui.agentCall.get.proposals.id.pull.request.description": "Read the description of a pull request",
+                      "ui.agentCall.get.traffic.divergences": "Read the gaps between contract and traffic",
+                      "ui.agentCall.post.portal.agents.contract.score": "Score a contract",
+                      "ui.agentCall.post.proposals": "Propose examples",
+                      "ui.agentCall.post.proposals.microcks": "Propose examples from Microcks",
+                      "ui.agentCall.post.proposals.repository": "Propose examples from a repository",
+                      "ui.agentCall.post.proposals.scenarios": "Propose scenarios",
+                      "ui.agentCall.post.traffic.candidates": "Propose examples from the traffic",
+                      "ui.agentCall.post.traffic.har": "Propose examples from a HAR file",
+                      "ui.agentCall.post.workflows.arazzo.examples": "Propose the examples of a workflow",
+                      "ui.agentCall.post.workflows.traffic": "Read a workflow from the traffic",
+                      "ui.agentCall.post.workflows.traffic.file": "Read a workflow from a traffic file",
+                      "ui.agentHistory.action": "Action",
+                      "ui.agentHistory.done": "Done",
+                      "ui.agentHistory.failed": "No result",
+                      "ui.agentHistory.hint": "Calls are kept 90 days, at most 2,000 a day. Foundry never keeps what a call or its answer held. « No result »: not found, not visible to this person, or an error.",
+                      "ui.agentHistory.newer": "More recent",
+                      "ui.agentHistory.none": "No call kept over the last 90 days.",
+                      "ui.agentHistory.noRight": "None",
+                      "ui.agentHistory.noTarget": "Nothing in particular",
+                      "ui.agentHistory.older": "Older",
+                      "ui.agentHistory.open": "What it did",
+                      "ui.agentHistory.open.title": "What {0} did",
+                      "ui.agentHistory.open.titleOf": "What {0}, agent of {1}, did",
+                      "ui.agentHistory.other": "Other call: {0}",
+                      "ui.agentHistory.page": "Page {0} of {1}",
+                      "ui.agentHistory.refused": "Refused",
+                      "ui.agentHistory.result": "Result",
+                      "ui.agentHistory.right": "With the right",
+                      "ui.agentHistory.target": "About",
+                      "ui.agentHistory.unknown": "An address or a method Foundry does not have",
+                      "ui.agentHistory.when": "When",
                       "ui.agents.access": "Access",
                       "ui.agents.also": "Also available",
                       "ui.agents.also.context.md": "Markdown context of each API, on its page",
@@ -2123,10 +2179,11 @@ paths:
                       "ui.refusal.AddressNotVerified": "Your address is not verified, contact an administrator",
                       "ui.refusal.AgentCardNotFound": "This API has no agent card",
                       "ui.refusal.AgentConnectionsUnreadable": "Foundry cannot read what the agents may do: they are refused, and none is connected. Try again; if it lasts, an operator must restore their storage",
+                      "ui.refusal.AgentHistoryUnreadable": "Foundry cannot read what this agent did. Its rights are unchanged. Try again; if it lasts, an operator must restore their storage",
                       "ui.refusal.AgentMayNotPropose": "Its person does not let this agent propose; they can change it on « My agents »",
                       "ui.refusal.AgentNotAccepted": "An agent does not do this, whatever it was given: do it on the web page of Foundry",
                       "ui.refusal.AgentNotConnected": "This agent is not connected: its person connects it on the page Foundry gives, and ticks what it may do",
-                      "ui.refusal.AgentNotFound": "No agent you may change is connected under this identifier",
+                      "ui.refusal.AgentNotFound": "This agent is not connected, or is not one of yours",
                       "ui.refusal.AgentNotRecognised": "Foundry does not know which agent calls: the front of API Foundry MCP must ask it at each call. Tell an operator",
                       "ui.refusal.AgentNotWaiting": "This agent no longer waits for you: ask it to try again, then come back to this page",
                       "ui.refusal.AgentSpaceClosed": "This agent was connected for a space its person has no role in any more: it does nothing there",
@@ -7604,6 +7661,21 @@ paths:
               examples:
                 karim:
                   value: {"agents": [{"id": "2f1c9d0e.Y2xhdWRlLWNvZGU", "client": "claude-code", "person": "Karim", "rights": {"space": "payments-team", "mayPropose": true, "givenAt": "2027-01-12T09:00:00Z"}, "lastUsedAt": "2027-01-14T10:15:00Z", "lastUseUnknown": false}, {"id": "2f1c9d0e.YXNzaXN0YW50", "client": "assistant", "person": "Karim", "rights": {"space": "loyalty", "mayPropose": false, "givenAt": "2027-01-10T14:00:00Z"}, "lastUsedAt": null, "lastUseUnknown": false}], "page": {"number": 1, "size": 30, "total": 2}}
+  /api/agents/{id}/calls:
+    get:
+      operationId: agentHistory
+      summary: What an agent did (A6.11). One example, that of Claude Code.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}, examples: {claude: {value: 2f1c9d0e.Y2xhdWRlLWNvZGU}}}
+      responses:
+        '200':
+          description: Its calls
+          content:
+            application/json:
+              schema: {type: object}
+              examples:
+                claude:
+                  value: {"calls": [{"at": "2027-01-14T10:15:00Z", "operation": "GET /api/portal/apis/{name}/context.md", "target": "cart-api", "right": "reading", "outcome": "done"}, {"at": "2027-01-14T10:13:00Z", "operation": "POST /api/proposals", "target": null, "right": "generation", "outcome": "done"}, {"at": "2027-01-14T10:12:00Z", "operation": "POST /api/admin/team-spaces/{space}/roles", "target": "payments-team", "right": null, "outcome": "refused"}, {"at": "2027-01-14T10:09:00Z", "operation": "GET /api/portal/apis/{name}/guides.md", "target": "loyalty-api", "right": "reading", "outcome": "failed"}, {"at": "2027-01-14T10:08:00Z", "operation": "GET /api/portal/search", "target": null, "right": "reading", "outcome": "done"}], "page": {"number": 1, "size": 30, "total": 5}}
   /api/admin/agents:
     get:
       operationId: instanceAgents

@@ -3719,7 +3719,7 @@ paths:
                         enum: ["AgentNotFound"]
                         type: string
                         description: "Why the call is refused"
-              example: {title: "Not Found", status: 404, detail: "no agent you may change is connected under this identifier", reason: "AgentNotFound", parameters: []}
+              example: {title: "Not Found", status: 404, detail: "this agent is not connected, or is not one of yours", reason: "AgentNotFound", parameters: []}
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -3784,7 +3784,7 @@ paths:
                         enum: ["AgentNotFound"]
                         type: string
                         description: "Why the call is refused"
-              example: {title: "Not Found", status: 404, detail: "no agent you may change is connected under this identifier", reason: "AgentNotFound", parameters: []}
+              example: {title: "Not Found", status: 404, detail: "this agent is not connected, or is not one of yours", reason: "AgentNotFound", parameters: []}
         "429":
           $ref: "#/components/responses/TooManyChanges"
         "503":
@@ -3801,6 +3801,115 @@ paths:
                     properties:
                       reason:
                         enum: ["AgentConnectionsUnreadable"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Service Unavailable", status: 503, detail: "Foundry cannot read what the agents may do: they are refused, and none is connected. Try again; if it lasts, an operator must restore their storage", reason: "AgentConnectionsUnreadable", parameters: []}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/agents/{id}/calls:
+    parameters:
+      - name: "id"
+        description: "The identifier of the agent, as the lists of the agents give it"
+        in: "path"
+        required: true
+        example: "2f1c9d0e5b7a4c3d8e6f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f.Y2xhdWRlLWNvZGU"
+        schema:
+          type: "string"
+    get:
+      operationId: "MyAgentResource_history"
+      summary: "Read what an agent did"
+      description: "Each call of the agent to Foundry of the last 90 days, those refused too, the last first: when, the operation, what it is about, with which of its rights, and what became of it. Never what a call or its answer held. At most 2,000 calls a day are kept. For the person of the agent or an administrator of the instance, signed in to the web page, even once the agent is disconnected. Never kept by a cache (Cache-Control: no-store)."
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/AgentHistory"
+                  - $ref: "#/components/schemas/Paged"
+              example:
+                calls:
+                  - at: "2027-01-14T10:12:00Z"
+                    operation: "POST /api/admin/team-spaces/{space}/roles"
+                    target: "payments-team"
+                    right: null
+                    outcome: "refused"
+                  - at: "2027-01-14T10:08:00Z"
+                    operation: "GET /api/portal/apis/{name}/context.md"
+                    target: "cart-api"
+                    right: "reading"
+                    outcome: "done"
+                page:
+                  number: 1
+                  size: 30
+                  total: 2
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          description: "WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Forbidden", status: 403, detail: "this is done by a person signed in to the web page of Foundry: not with a token, nor by an agent. Sign in to Foundry again if you are on its page", reason: "WebSignInRequired", parameters: []}
+        "404":
+          description: "AgentNotFound"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AgentNotFound"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Not Found", status: 404, detail: "this agent is not connected, or is not one of yours", reason: "AgentNotFound", parameters: []}
+        "503":
+          description: "AgentConnectionsUnreadable, AgentHistoryUnreadable"
+          headers:
+            "Retry-After":
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AgentConnectionsUnreadable", "AgentHistoryUnreadable"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Service Unavailable", status: 503, detail: "Foundry cannot read what the agents may do: they are refused, and none is connected. Try again; if it lasts, an operator must restore their storage", reason: "AgentConnectionsUnreadable", parameters: []}
@@ -24866,6 +24975,44 @@ components:
         hasConnected:
           type: "boolean"
           description: "Whether an agent of the caller is already connected"
+    AgentHistory:
+      type: "object"
+      description: "What an agent did, the last call first"
+      required: ["calls"]
+      properties:
+        calls:
+          type: "array"
+          description: "Its calls to Foundry, those refused too"
+          items:
+            $ref: "#/components/schemas/AgentCall"
+    AgentCall:
+      type: "object"
+      description: "A call of an agent to Foundry"
+      required: ["at", "operation", "target", "right", "outcome"]
+      properties:
+        at:
+          type: "string"
+          format: "date-time"
+          description: "When it was answered"
+          example: "2027-01-14T10:08:00Z"
+        operation:
+          type: "string"
+          description: "The operation asked, as this contract writes it; unknown when Foundry has no such address, or not this method"
+          example: "GET /api/portal/apis/{name}/context.md"
+        target:
+          type: ["string", "null"]
+          description: "What it is about, as its address names it: an API, a proposal, a team space; null when it names nothing"
+          example: "cart-api"
+        right:
+          type: ["string", "null"]
+          enum: ["reading", "generation", null]
+          description: "The right of the agent it used; null when the agent does not have the one it asks, or when it asks none"
+          example: "reading"
+        outcome:
+          type: "string"
+          enum: ["done", "refused", "failed"]
+          description: "What became of it: served, refused (the agent may not do it, or calls too often), or failed (what it asks is not there, not for its person, or could not be served)"
+          example: "done"
     ConnectedAgents:
       type: "object"
       description: "The agents connected, the last to be given its rights first."

@@ -17,6 +17,8 @@ export type AgentRow = {
   changeTitle: string;
   // « Déconnecter claude-code ».
   revoke: string;
+  // « Ce que claude-code a fait ».
+  history: string;
 };
 
 // The agents of the person; « spaceOf » writes a team space.
@@ -33,7 +35,8 @@ export const agentRows = (label: Label, agents: AgentInService[], spaceOf: (spac
     proposes: label(mayPropose ? 'ui.myAgents.held' : 'ui.myAgents.notHeld'),
     change: label(`ui.myAgents.${change}`),
     changeTitle: label(`ui.myAgents.${change}.title`, name),
-    revoke: label('ui.myAgents.disconnect.title', name)
+    revoke: label('ui.myAgents.disconnect.title', name),
+    history: label('ui.agentHistory.open.title', name)
   };
 });
 

@@ -408,6 +408,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     instanceAgents: async () => ({ agents: [] }),
     letAgentPropose: async () => undefined,
     disconnectAgent: async () => undefined,
+    agentHistory: async () => ({ calls: [], page: { number: 1, size: 30, total: 0 } }),
     waitingAgents: async () => ({ agents: [], spaces: [], hasConnected: false }),
     connectAgent: async () => undefined,
     refuseAgent: async () => undefined,

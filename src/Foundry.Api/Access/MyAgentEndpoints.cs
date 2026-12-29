@@ -16,7 +16,7 @@ namespace Foundry.Api.Access;
 /// the browser goes next, at the identity provider, for the gateway to receive the token of the person. <c>GET /api/agent-presence</c> is for the front of API Foundry
 /// MCP (<see cref="McpAgents"/>). « Mes agents » (A6.10). <c>GET /api/my-agents</c>: those of the person; <c>GET /api/admin/agents</c>: all of them, for an administrator of the
 /// instance. <c>PATCH /api/agents/{id}</c>, body <c>{ "mayPropose": false }</c>, changes what one may do, for its person; <c>DELETE</c> of the same path disconnects it, for
-/// its person or an administrator of the instance; both answer 204. No cache keeps any answer.
+/// its person or an administrator of the instance; both answer 204; <c>GET /api/agents/{id}/calls</c>, for the same people, what it did (A6.11). No cache keeps any answer.
 /// </summary>
 internal static class MyAgentEndpoints
 {
@@ -26,6 +26,7 @@ internal static class MyAgentEndpoints
     /// <summary>All it may hold (OAuth 2.1, OpenID Connect, RFC 8707).</summary>
     private static readonly HashSet<string> Forwarded =
         new([.. Required, "response_type", "scope", "code_challenge", "code_challenge_method", "nonce", "resource", "audience"], StringComparer.Ordinal);
+
     public static RouteGroupBuilder MapMyAgents(this RouteGroupBuilder api)
     {
         api.MapGet("/agent-presence", McpAgents.PresentAsync).AllowAnonymous();
@@ -50,8 +51,11 @@ internal static class MyAgentEndpoints
         MapConnected(Unkept(api.MapGroup("/agents/{id}")));
         return api;
     }
+
     private static void MapConnected(RouteGroupBuilder agent)
     {
+        agent.MapGet("/calls", async (string id, Paging paging, ReadAgentHistoryUseCase read, CancellationToken cancellationToken) =>
+            AgentHistoryPageView.Of(await read.HandleAsync(new ReadAgentHistoryQuery(AgentOf(id), AgentHistoryPageView.RowsOf(paging)), cancellationToken), paging));
         agent.MapPatch("", async (string id, AgentRightsBody? body, ChangeAgentRightsUseCase change, IHostApplicationLifetime lifetime) =>
         {
             await change.HandleAsync(

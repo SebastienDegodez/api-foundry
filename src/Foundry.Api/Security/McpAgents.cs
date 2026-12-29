@@ -97,7 +97,9 @@ internal static class McpAgents
 
         var scope = await context.RequestServices.GetRequiredService<IdentifyAgentUseCase>().HandleAsync(new IdentifyAgentQuery(person, agent), context.RequestAborted);
         context.User = UserAuthorizationModule.AgentOf(context.User, scope);
-        context.RequestServices.GetRequiredService<TokenUseRecorder>().NoteOnceAnswered(context, new PersonAgent(person, agent.Client));
+        var called = new PersonAgent(person, agent.Client);
+        context.RequestServices.GetRequiredService<TokenUseRecorder>().NoteOnceAnswered(context, called);
+        context.RequestServices.GetRequiredService<AgentCallRecorder>().NoteOnceAnswered(context, called, scope.Permission);
     }
 
     private static bool IsOfTheGateway(HttpContext context) =>

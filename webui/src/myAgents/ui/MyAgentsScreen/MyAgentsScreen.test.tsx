@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type AgentInService } from '../../../shared/kernel/foundry';
+import { FoundryRefusal, type AgentCall, type AgentHistory, type AgentInService } from '../../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../../testing/fakeFoundryApi';
 import { messageFile } from '../../../testing/messageFile';
 import { MyAgentsScreen } from './MyAgentsScreen';
@@ -109,10 +109,80 @@ describe('« Mes agents »', () => {
     const dialog = screen.queryByRole('dialog');
     if (dialog) {
       fireEvent.click(within(dialog).getByRole('button', { name }));
-      expect((await within(dialog).findByRole('alert')).textContent).toMatch(/^Aucun agent connecté/);
+      expect((await within(dialog).findByRole('alert')).textContent).toMatch(/^Cet agent n'est pas connecté/);
     }
     await waitFor(() => expect(screen.queryByRole('article')).toBeNull());
     expect(myAgents).toHaveBeenCalledTimes(2);
+  });
+
+  describe('what an agent did (A6.11)', () => {
+    const call = (operation: string, target: string | null, right: AgentCall['right'], outcome: AgentCall['outcome']): AgentCall => ({ at: '2027-01-14T10:15:00', operation, target, right, outcome });
+    const open = async (name: string) => {
+      await card(name);
+      fireEvent.click(button(`Ce que ${name} a fait`));
+    };
+    const cells = async () => within(await screen.findByRole('table', { name: 'Ce que claude-code a fait' })).getAllByRole('row').slice(1)
+      .map(row => [...row.children].map(cell => cell.textContent));
+
+    it('AC-01, AC-02: tells each call, refused ones included, then closes', async () => {
+      const agentHistory = vi.fn(async () => ({
+        calls: [
+          call('POST /api/admin/team-spaces/{space}/roles', 'payments-team', null, 'refused'), call('GET /api/portal/apis/{name}/context.md', 'cart-api', 'reading', 'done'),
+          call('POST /api/proposals', null, 'generation', 'failed'), call('GET /api/proposals/{id}', 'p-1', 'reading', 'done'), call('unknown', null, null, 'failed')
+        ],
+        page: { number: 1, size: 30, total: 5 }
+      }));
+      mount([agent('claude-code', 'payments-team', true)], { agentHistory });
+      await open('claude-code');
+      expect(await cells()).toEqual([
+        ['2027-01-14 à 10:15', 'Autre appel : POST /api/admin/team-spaces/{space}/roles', 'payments-team', 'Aucun', 'Refusé'],
+        ['2027-01-14 à 10:15', 'Lire une API', 'cart-api', 'Lire les API', 'Fait'],
+        ['2027-01-14 à 10:15', 'Proposer des exemples', 'Rien de précis', 'Proposer des exemples', 'Sans résultat'],
+        ['2027-01-14 à 10:15', 'Lire une proposition', 'p-1', 'Lire les API', 'Fait'],
+        ['2027-01-14 à 10:15', 'Une adresse ou une méthode que Foundry n\'a pas', 'Rien de précis', 'Aucun', 'Sans résultat']
+      ]);
+      expect(agentHistory).toHaveBeenCalledExactlyOnceWith('k.claude-code', 1);
+      expect(screen.queryByRole('button', { name: 'Plus anciens' })).toBeNull();
+      expect(button('Ce que claude-code a fait').getAttribute('aria-expanded')).toBe('true');
+      fireEvent.click(button('Ce que claude-code a fait'));
+      expect(screen.queryByRole('region', { name: 'Ce que claude-code a fait' })).toBeNull();
+    });
+
+    it('turns the pages', async () => {
+      const agentHistory = vi.fn(async (_: string, number: number) => ({ calls: [call('GET /api/portal/search', `page-${number}`, 'reading', 'done')], page: { number, size: 30, total: 31 } }));
+      mount([agent('claude-code', 'payments-team', true)], { agentHistory });
+      await open('claude-code');
+      expect(await screen.findByText('Page 1 sur 2')).toBeTruthy();
+      fireEvent.click(button('Plus récents'));
+      fireEvent.click(button('Plus anciens'));
+      expect(await screen.findByText('page-2')).toBeTruthy();
+      fireEvent.click(button('Plus anciens'));
+      fireEvent.click(button('Plus récents'));
+      expect(await screen.findByText('page-1')).toBeTruthy();
+      expect(agentHistory.mock.calls.map(([, page]) => page)).toEqual([1, 2, 1]);
+    });
+
+    it('shows that of the last agent opened, whatever answers late', async () => {
+      const answers = new Map<string, (history: AgentHistory) => void>();
+      mount([agent('claude-code', 'payments-team', true), agent('recette', 'payments-team', true)], { agentHistory: id => new Promise(resolve => { answers.set(id, resolve); }) });
+      const page = { number: 1, size: 30, total: 1 };
+      await open('claude-code');
+      await open('recette');
+      answers.get('k.recette')!({ calls: [call('GET /api/portal/search', 'of-recette', 'reading', 'done')], page });
+      answers.get('k.claude-code')!({ calls: [call('GET /api/portal/search', 'of-claude', 'reading', 'done')], page });
+      expect(await screen.findByText('of-recette')).toBeTruthy();
+      expect(screen.queryByText('of-claude')).toBeNull();
+    });
+
+    it('says that nothing is kept, or that Foundry cannot read it', async () => {
+      mount([agent('claude-code', 'payments-team', true)]);
+      await open('claude-code');
+      expect(await screen.findByText('Aucun appel gardé ces 90 derniers jours.')).toBeTruthy();
+      cleanup();
+      mount([agent('claude-code', 'payments-team', true)], { agentHistory: async () => Promise.reject(new FoundryRefusal('sent', 'AgentHistoryUnreadable')) });
+      await open('claude-code');
+      expect((await screen.findByRole('alert')).textContent).toMatch(/^Foundry ne peut pas lire ce que cet agent a fait/);
+    });
   });
 
   it.each([[1, '1 agent attend votre réponse.'], [2, '2 agents attendent votre réponse.']])('leads to the %i agents that wait', async (count, text) => {

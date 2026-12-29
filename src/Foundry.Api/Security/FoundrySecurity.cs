@@ -135,10 +135,13 @@ internal static partial class FoundrySecurity
             provider => provider.GetRequiredService<IHttpContextAccessor>().HttpContext?.User ?? new ClaimsPrincipal(),
             provider => IdentityReading.Of(provider.GetRequiredService<IHttpContextAccessor>().HttpContext));
         services.AddSingleton<TokenUseRecorder>();
+        services.AddSingleton<AgentCallRecorder>();
         services.AddSingleton<TokenCallIntake>();
         services.AddSingleton<RepeatableCalls>();
         services.AddSingleton<WriteLimit>();
         services.AddHostedService(provider => provider.GetRequiredService<TokenUseRecorder>());
+        services.AddHostedService(provider => provider.GetRequiredService<AgentCallRecorder>());
+        services.AddHostedService<AgentCallsPurge>();
         services.AddSingleton<CallerTeamSpace>();
         services.AddCors(cors => cors.AddPolicy(HostOrigins, policy => policy
             .WithOrigins(origins).AllowAnyMethod().AllowAnyHeader().WithExposedHeaders("Content-Disposition", "ETag", "RateLimit", "RateLimit-Policy", "Retry-After")));

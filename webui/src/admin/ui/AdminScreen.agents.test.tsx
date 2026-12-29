@@ -28,14 +28,28 @@ describe('the zone « Agents connectés » of the Administration (A6.10)', () =>
     const disconnectAgent = vi.fn(async (_id: string) => undefined);
     mount({ instanceAgents, disconnectAgent });
     const rows = (await zone()).getAllByRole('row').slice(1).map(row => row.textContent);
-    expect(rows).toEqual(['claude-codeKarimpaiementsLire, proposeraucuneDéconnecter', 'claude-codeOmarpaiementsLire les APIaucuneDéconnecter']);
+    expect(rows).toEqual(['claude-codeKarimpaiementsLire, proposeraucuneCe qu\'il a faitDéconnecter', 'claude-codeOmarpaiementsLire les APIaucuneCe qu\'il a faitDéconnecter']);
 
+    fireEvent.click((await zone()).getByRole('button', { name: 'Ce que claude-code, agent de Karim, a fait' }));
+    expect(await screen.findByRole('region', { name: 'Ce que claude-code, agent de Karim, a fait' })).toBeTruthy();
     fireEvent.click((await zone()).getByRole('button', { name: 'Déconnecter claude-code, agent de Karim' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Déconnecter claude-code, agent de Karim' }));
 
     expect(await screen.findByText('claude-code est déconnecté.')).toBeTruthy();
     await waitFor(async () => expect((await zone()).getAllByRole('row')).toHaveLength(2));
     expect(disconnectAgent).toHaveBeenCalledExactlyOnceWith('k.Karim');
+    expect(screen.queryByRole('region', { name: 'Ce que claude-code, agent de Karim, a fait' })).toBeNull();
+  });
+
+  it('AC-03: Nadia reads what the agent of Karim did (A6.11)', async () => {
+    const agentHistory = vi.fn(async () => ({
+      calls: [{ at: '2027-01-14T10:12:00', operation: 'POST /api/proposals', target: null, right: null, outcome: 'refused' as const }], page: { number: 1, size: 30, total: 1 }
+    }));
+    mount({ instanceAgents: async () => ({ agents: [agent('Karim', false)] }), agentHistory });
+    fireEvent.click((await zone()).getByRole('button', { name: 'Ce que claude-code, agent de Karim, a fait' }));
+    const history = await screen.findByRole('table', { name: 'Ce que claude-code, agent de Karim, a fait' });
+    expect(within(history).getAllByRole('row')[1]!.textContent).toBe('2027-01-14 à 10:12Proposer des exemplesRien de précisAucunRefusé');
+    expect(agentHistory).toHaveBeenCalledExactlyOnceWith('k.Karim', 1);
   });
 
   it('is offered to no one who does not administer the instance, and says that the agents cannot be read to who does', async () => {

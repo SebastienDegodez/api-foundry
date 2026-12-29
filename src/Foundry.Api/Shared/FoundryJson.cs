@@ -99,6 +99,7 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(AgentRefusalBody))]
 [JsonSerializable(typeof(ConnectedAgentsPageView))]
 [JsonSerializable(typeof(AgentRightsBody))]
+[JsonSerializable(typeof(AgentHistoryPageView))]
 [JsonSerializable(typeof(AgentSignInView))]
 [JsonSerializable(typeof(JoinAcceptanceBody))]
 [JsonSerializable(typeof(IdentityProviderViewModel))]

@@ -29,6 +29,9 @@ public sealed class AgentConnections
     /// <summary>Those of this person.</summary>
     public IReadOnlyList<AgentEntry> ConnectedFor(PersonId person) => [.. Connected().Where(entry => entry.Agent.Person == person)];
 
+    /// <summary>The agent this reference names, connected or not; none when it never presented itself.</summary>
+    public PersonAgent? Named(AgentReference reference) => last.Keys.FirstOrDefault(agent => AgentReference.Of(agent) == reference);
+
     /// <summary>The agents that wait for this person, the last to ask first.</summary>
     public IReadOnlyList<AgentEntry> WaitingFor(PersonId person, DateTimeOffset now) =>
         EntriesWhere(one => one.Key.Person == person && IsWaiting(one.Value, now));

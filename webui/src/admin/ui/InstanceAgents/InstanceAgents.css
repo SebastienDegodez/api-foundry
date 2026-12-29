@@ -1,4 +1,14 @@
-@scope (.instance-agents) {
+@scope (.instance-agents) to (.agent-history) {
+  h4 {
+    margin: 1em 0 0;
+    font-size: 0.95em;
+  }
+  .buttons {
+    white-space: nowrap;
+  }
+  .buttons button + button {
+    margin-left: 0.5em;
+  }
   h3 {
     margin: 0 0 0.3em;
     font-size: 1em;
