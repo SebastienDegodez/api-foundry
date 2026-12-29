@@ -47,5 +47,10 @@ internal sealed class PartnerUser(PartnerCompanyId? company) : IUserAuthorizatio
     {
     }
 
+    /// <summary>A person, who reviews by themselves.</summary>
+    public void RequireReviewer()
+    {
+    }
+
     public void RequireInternalUser() => throw new NotAnInternalUserException();
 }

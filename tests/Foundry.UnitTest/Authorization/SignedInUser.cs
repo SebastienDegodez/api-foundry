@@ -115,6 +115,15 @@ internal sealed class SignedInUser(IReadOnlyList<TeamSpaceId> teamSpaces, bool a
     {
     }
 
+    /// <summary>The agent of a person reviews nothing.</summary>
+    public void RequireReviewer()
+    {
+        if (consented is not null)
+        {
+            throw new ReviewNeedsAPersonException();
+        }
+    }
+
     /// <summary>An internal person is never refused as a partner.</summary>
     public void RequireInternalUser()
     {

@@ -219,6 +219,7 @@ internal static class Refusals
         PersonalTokenAsleepException => (401, PersonalTokenAsleepException.Reason, []),
         PersonalTokenNotAcceptedException => (403, PersonalTokenNotAcceptedException.Reason, []),
         TokenPermissionMissingException missing => (403, missing.Message, []),
+        ReviewNeedsAPersonException => (403, ReviewNeedsAPersonException.Reason, []),
         // The creations asked with an idempotency key.
         SettingChangedException => (412, SettingChangedException.Reason, []),
         IdempotencyKeyReusedException => (422, IdempotencyKeyReusedException.Reason, []),

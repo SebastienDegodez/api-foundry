@@ -13,13 +13,13 @@ internal static class ChangeableProposals
 {
     /// <summary>
     /// The proposal of the team space; refused to someone who does not belong to it, with <see cref="ProposalNotFoundException"/>
-    /// when it holds none, then to a reader of its API; refused first to a personal token without the permission « Proposition » (A6.1), which every decision on a proposal asks.
+    /// when it holds none, then to a reader of its API; refused first to who is no reviewer (<see cref="IUserAuthorization.RequireReviewer"/>): an agent, whatever the rights of its person (A6.8), or a personal token without the permission « Proposition » (A6.1).
     /// </summary>
     internal static async Task<DomainProposal> ToChangeAsync(this IProposalAccess access, ProposalId id, TeamSpaceId teamSpace, CancellationToken cancellationToken)
     {
         var user = access.User();
         user.RequireTeamMember(teamSpace);
-        user.RequireTokenPermission(TokenAbility.Proposal);
+        user.RequireReviewer();
         var proposal = await access.Proposals().FindAsync(id, teamSpace, cancellationToken) ?? throw new ProposalNotFoundException(id);
         user.RequireChange(teamSpace, proposal.Api().Name);
         return proposal;

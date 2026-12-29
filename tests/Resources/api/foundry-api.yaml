@@ -6816,7 +6816,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "ReaderMayNotChange, NotATeamSpaceMember"
+          description: "ReaderMayNotChange, NotATeamSpaceMember, ReviewNeedsAPerson"
           content:
             application/problem+json:
               schema:
@@ -6825,7 +6825,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotPropose]
+                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotPropose, ReviewNeedsAPerson]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
@@ -18003,7 +18003,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "ReaderMayNotChange, NotATeamSpaceMember"
+          description: "ReaderMayNotChange, NotATeamSpaceMember, ReviewNeedsAPerson"
           content:
             application/problem+json:
               schema:
@@ -18012,7 +18012,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
@@ -18158,7 +18158,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "ReaderMayNotChange, NotATeamSpaceMember"
+          description: "ReaderMayNotChange, NotATeamSpaceMember, ReviewNeedsAPerson"
           content:
             application/problem+json:
               schema:
@@ -18167,7 +18167,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
@@ -20096,7 +20096,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "ReaderMayNotChange, NotATeamSpaceMember"
+          description: "ReaderMayNotChange, NotATeamSpaceMember, ReviewNeedsAPerson"
           content:
             application/problem+json:
               schema:
@@ -20105,7 +20105,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
@@ -21568,7 +21568,7 @@ components:
             $ref: "#/components/schemas/Problem"
           example: {title: "Unauthorized", status: 401, detail: "Token refused: Foundry does not know it, or you have no role left in its team space. Create one in « My tokens »", reason: "PersonalTokenRefused", parameters: []}
     NotAllowed:
-      description: "The caller may not do it: the right of the team space that is missing, or the reason a personal token is refused (PersonalTokenNotAccepted, PersonalTokensClosed, TokenMayNotGenerate, TokenMayNotPropose). No content for a person of a partner company"
+      description: "The caller may not do it: the right of the team space that is missing, or the reason a personal token is refused (PersonalTokenNotAccepted, PersonalTokensClosed, TokenMayNotGenerate, TokenMayNotPropose), or ReviewNeedsAPerson: an agent does not decide on a proposal nor opens a pull request. No content for a person of a partner company"
       content:
         application/problem+json:
           schema:

@@ -169,8 +169,8 @@ space of the token, the role of the person there and never more than Contributor
 administers an API, a space or the instance, even for an administrator.
 
 The entry point then asks `IUserAuthorization.RequireTokenPermission` before every route, with the permission `PersonalTokenRoutes`
-gives it. A route that is not in this table is closed. The use cases that open a pull request or decide on a proposal ask it again, and
-so does every change (`RequireChange`).
+gives it. A route that is not in this table is closed. The use cases that open a pull request or decide on a proposal ask it again
+(`RequireReviewer`, which refuses an agent too), and so does every change (`RequireChange`).
 
 | Routes | Token needed |
 | --- | --- |

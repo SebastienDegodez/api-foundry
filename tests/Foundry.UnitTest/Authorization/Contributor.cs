@@ -51,6 +51,11 @@ internal sealed class Contributor : IUserAuthorization
     {
     }
 
+    /// <summary>A person, who reviews by themselves.</summary>
+    public void RequireReviewer()
+    {
+    }
+
     public void RequireInternalUser()
     {
     }

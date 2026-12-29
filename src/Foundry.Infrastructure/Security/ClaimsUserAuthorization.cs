@@ -21,7 +21,7 @@ namespace Foundry.Infrastructure.Security;
 /// none and has no right, it never becomes an internal one. Who administers the instance is told by <paramref name="administrators"/> (A2.1). An identity Foundry built from a personal token (<see cref="PersonalTokenIdentity"/>,
 /// A6.1) has the rights of its person bounded by the limits of the token, in every answer of this class: one team space, its permission, and
 /// never the administration of a space, of an API nor of the instance. A program that calls with a person's token, an agent among them
-/// (<see cref="IsAProgram"/>), has the rights of that person less that administration: it is never given as a side effect.
+/// (<see cref="IsAProgram"/>), has the rights of that person less that administration, never given as a side effect, and less the review of what is proposed (<see cref="RequireReviewer"/>).
 /// </summary>
 internal sealed class ClaimsUserAuthorization(
     Func<ClaimsPrincipal> currentUser, InstanceAdministrators administrators, Func<PartnerCompanies> partners, Func<InstanceRights> rights) : IUserAuthorization
@@ -95,6 +95,16 @@ internal sealed class ClaimsUserAuthorization(
         {
             throw new TokenPermissionMissingException(needed.Value);
         }
+    }
+
+    public void RequireReviewer()
+    {
+        if (IsAProgram())
+        {
+            throw new ReviewNeedsAPersonException();
+        }
+
+        RequireTokenPermission(TokenAbility.Proposal);
     }
 
     public void RequireChange(TeamSpaceId teamSpaceId) => RequireChangeAmong(ChangeableTeamSpaces(), teamSpaceId);
