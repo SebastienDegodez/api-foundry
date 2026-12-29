@@ -68,6 +68,11 @@ Refusals: `ApiNotInCatalogue` (404, also for a private API of another team), `Ap
 The [search of the catalogue](../catalogue-search/README.md#search-the-catalogue), in the portal as through the tool `search_apis`, finds
 each skill of a published card by its name, its description and its keywords. In the portal, the result opens the tab « Agent ».
 
+## Count the card in the points
+
+The catalogue publishes `IAgentCardStates`: for each API, a valid card, a card to correct, or none. The [points of the contract](../contract-score/README.md)
+read it to judge the criterion [`agent-card`](../contract-score/grid.md#understand). It blocks no status, no pull request and no pipeline.
+
 ## Give the card to another agent
 
 Trigger: an agent connected by a person calls the tool `get_agent_card` of API Foundry MCP, which reads
@@ -94,4 +99,5 @@ Refusals: those of the page, and `AgentCardNotFound` (404) for an API without a 
 | Keep the card of each API | #1012 AC-01 to AC-04 |
 | Read the card of an API | #1012 AC-01 to AC-05 |
 | Find an API by what its agent can do | #1082 AC-01, AC-04, AC-05 |
+| Count the card in the points | #1083 AC-01 to AC-04 |
 | Give the card to another agent | #1082 AC-02, AC-03, AC-04 |

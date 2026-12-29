@@ -4,12 +4,28 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.ContractScores;
 
-/// <summary>The text of the contract of an API, named by its print: two texts of the same print are the same contract.</summary>
-public sealed record ScoredText(ApiIdentity Api, string Print)
+/// <summary>What is judged of an API: the text of its contract, and the card of its agent beside it.</summary>
+public sealed record ScoredText(ApiIdentity Api, ScoredFiles Files)
 {
+    /// <summary>The contract of an API no agent serves.</summary>
+    public ScoredText(ApiIdentity api, string print)
+        : this(api, new ScoredFiles(print, AgentCardStanding.None))
+    {
+    }
+
+    public string Print => Files.Print;
+
+    public AgentCardStanding Card => Files.Card;
+
     /// <summary>The contract of an API whose text is not kept yet: another one than any that is.</summary>
     public static ScoredText Awaited(ApiIdentity api) => new(api, string.Empty);
+
+    /// <summary>The same contract, beside a card in this state.</summary>
+    internal ScoredText Beside(AgentCardStanding card) => this with { Files = Files with { Card = card } };
 }
+
+/// <summary>The files a score judges: the contract, named by the print of its text (two texts of the same print are the same contract), and the state of the card of the agent.</summary>
+public sealed record ScoredFiles(string Print, AgentCardStanding Card);
 
 /// <summary>How a score was made: with this version of the grid, at this date.</summary>
 public sealed record Scoring(int GridVersion, DateTimeOffset At);
@@ -28,12 +44,12 @@ public sealed record KeptScore(ScoreOrigin Origin, ContractAppraisal Appraisal)
 
     /// <summary>The score of this contract as this version of the grid made it.</summary>
     public static KeptScore Of(ScoredText text, ContractToScore contract, Scoring scoring) =>
-        new(new ScoreOrigin(text, scoring), ScoringGrid.Appraise(contract, scoring.GridVersion));
+        new(new ScoreOrigin(text, scoring), ScoringGrid.Appraise(contract.Beside(text.Card), scoring.GridVersion));
 
     /// <summary>The same points with another status, at this date.</summary>
     internal KeptScore With(ContractScore score, DateTimeOffset at) =>
         new(Origin with { Scoring = Origin.Scoring with { At = at } }, Appraisal with { Score = score });
 
-    /// <summary>Whether it is still the score of this text: the same contract of the same version, by the grid in force.</summary>
+    /// <summary>Whether it is still the score of this text: the same contract of the same version, beside a card in the same state, by the grid in force.</summary>
     public bool Holds(ScoredText text) => Origin.Text == text && Origin.Scoring.GridVersion == ScoringGrid.Version;
 }

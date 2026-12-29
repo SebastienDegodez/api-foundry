@@ -2,11 +2,12 @@ using Foundry.Domain.ContractScores.Grid;
 
 namespace Foundry.Domain.ContractScores;
 
-/// <summary>Why the score of an API moved: its contract changed, or the grid did.</summary>
+/// <summary>Why the score of an API moved: its contract changed, the grid did, or the card of its agent.</summary>
 public enum MoveCause
 {
     Contract,
     Grid,
+    AgentCard,
 }
 
 /// <summary>A rise or a fall of the score of an API: the score it led to, with its one cause, and what moved for each audience.</summary>
@@ -23,7 +24,11 @@ public sealed record ScoreMove(MoveTrace Trace, MovedScore Moved)
 
     /// <summary>The grid once it changed, whatever the text: a contract is only compared with itself by one grid.</summary>
     private static MoveCause CauseOf(ScoreOrigin before, ScoreOrigin after) =>
-        before.Text != after.Text && before.Scoring.GridVersion == after.Scoring.GridVersion ? MoveCause.Contract : MoveCause.Grid;
+        before.Text == after.Text || before.Scoring.GridVersion != after.Scoring.GridVersion ? MoveCause.Grid : CauseOf(before.Text, after.Text);
+
+    /// <summary>The card once the contract is the same one.</summary>
+    private static MoveCause CauseOf(ScoredText before, ScoredText after) =>
+        before.Beside(after.Card) == after ? MoveCause.AgentCard : MoveCause.Contract;
 }
 
 /// <summary>Where a move comes from: the contract and the grid of the score it led to, and its cause.</summary>

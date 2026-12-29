@@ -42,14 +42,15 @@ public sealed record ScoreHistory(KeptScore Last, IReadOnlyList<ScoreMove> Moves
     public bool IsOfALaterGrid() => Last.Origin.Scoring.GridVersion > ScoringGrid.Version;
 
     /// <summary>
-    /// This history once its contract, or the grid, changed. When both did, the contract is scored by the former grid first, so
-    /// that each move has one cause: what the contract lost is lost at once, what the grid takes waits for the end of a grace.
+    /// This history once its contract, the card of its agent or the grid changed. When several did, the contract is scored by the former
+    /// grid first, beside the former card, then beside the new one, so that each move has one cause: what the contract or the card lost is
+    /// lost at once, what the grid takes waits for the end of a grace.
     /// A former grid that can no longer be replayed leaves one move, because of the grid: the contract is not blamed for it.
     /// </summary>
     public ScoreHistory Next(ScoredText text, ContractToScore contract, DateTimeOffset at)
     {
         var former = Last.Origin.Scoring.GridVersion;
-        var history = text == Last.Origin.Text || !ScoringGrid.Replays(former) ? this : ByContract(KeptScore.Of(text, contract, new Scoring(former, at)));
+        var history = ScoringGrid.Replays(former) ? ByText(text.Beside(Last.Origin.Text.Card), contract, at).ByText(text, contract, at) : this;
         return former == ScoringGrid.Version ? history : history.ByGrid(KeptScore.Of(text, contract, at));
     }
 
@@ -59,6 +60,10 @@ public sealed record ScoreHistory(KeptScore Last, IReadOnlyList<ScoreMove> Moves
         var score = Last.Appraisal.Score.At(now);
         return score == Last.Appraisal.Score ? this : Then(Last.With(score, now));
     }
+
+    /// <summary>This history once this text is scored by the same grid; the very same one when it already is.</summary>
+    private ScoreHistory ByText(ScoredText text, ContractToScore contract, DateTimeOffset at) =>
+        text == Last.Origin.Text ? this : ByContract(KeptScore.Of(text, contract, new Scoring(Last.Origin.Scoring.GridVersion, at)));
 
     private ScoreHistory ByContract(KeptScore next) => Then(next.With(next.Appraisal.Score.After(Last.Appraisal.Score), next.Origin.Scoring.At));
 

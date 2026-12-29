@@ -4,6 +4,7 @@ using Foundry.Domain.ContractScores;
 using Foundry.Domain.ContractScores.Contract;
 using Foundry.Domain.ContractScores.Grid;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractScores;
 using Foundry.Infrastructure.ContractScores.Contract;
@@ -16,9 +17,12 @@ public sealed class CorrectionExamplesTest
 {
     private const string Reason = "ui.score.why.";
 
-    /// <summary>Every criterion of the grid: each has its reason in the words (ScoreWordingTest).</summary>
+    /// <summary>The one criterion that is not read in the contract, but in the file beside it.</summary>
+    private const string AgentCard = "agent-card";
+
+    /// <summary>Every criterion of the contract: each has its reason in the words (ScoreWordingTest).</summary>
     public static TheoryData<string> Criteria =>
-        [.. MessageBundle.For(Language.English).Keys.Where(key => key.StartsWith(Reason, StringComparison.Ordinal)).Select(key => key[Reason.Length..])];
+        [.. MessageBundle.For(Language.English).Keys.Where(key => key.StartsWith(Reason, StringComparison.Ordinal)).Select(key => key[Reason.Length..]).Where(criterion => criterion != AgentCard)];
 
     [Theory]
     [MemberData(nameof(Criteria))]
@@ -31,6 +35,15 @@ public sealed class CorrectionExamplesTest
 
         Assert.DoesNotContain(criterion, appraisal.Advice.Improvements.Select(improvement => improvement.Lack.Criterion));
         Assert.Contains(appraisal.Score.Agents.Criteria.Concat(appraisal.Score.Humans.Criteria), points => points.Criterion == criterion && points.Points.Earned > 0);
+    }
+
+    [Fact]
+    public void The_example_of_the_agent_card_is_a_card_the_catalogue_publishes()
+    {
+        var example = CorrectionExamples.Of(AgentCard);
+        Assert.NotNull(example);
+
+        Assert.Empty(new AgentCardReader().Read(example).Faults());
     }
 
     [Fact]
