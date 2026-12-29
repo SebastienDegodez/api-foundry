@@ -11,8 +11,8 @@ using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Application.PipelineGeneration;
-using Foundry.Infrastructure.FoundryInstances;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.FoundryInstances;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 

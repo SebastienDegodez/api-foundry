@@ -3,7 +3,7 @@ using System.Reflection;
 using System.Text;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Infrastructure.Messages;
+namespace Foundry.Toolkit.Messages;
 
 /// <summary>
 /// The words a person reads, in their language: the message files (<c>messages.properties</c>, English, and

@@ -4,8 +4,7 @@ using Foundry.Application.ClientGeneration;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
-using Foundry.Infrastructure.FoundryInstances;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 
@@ -22,7 +21,7 @@ namespace Foundry.Cli;
 /// language is the one of the manifest, and the whole contract is generated, so that <c>--lang</c>, <c>--ops</c> and
 /// <c>--update</c> are refused beside it.
 /// </summary>
-internal sealed class ClientProjectCommand(TextWriter output, CliEnvironment environment, CommandFiles files, CommandModel model, ArgumentScan scan, string workingDirectory) : ICommandRun
+internal sealed class ClientProjectCommand(TextWriter output, CliEnvironment environment, CommandModel model, ArgumentScan scan, string workingDirectory) : ICommandRun
 {
     public MessageBundle Messages { get; } = MessageBundle.ForCommandLine(environment.Language(null));
 
@@ -36,7 +35,7 @@ internal sealed class ClientProjectCommand(TextWriter output, CliEnvironment env
         var query = new PlanSdkRegenerationQuery(new ApiName(scan.Argument!), Reference());
         var copy = (workingDirectory, scan.Value(model.ClientProposed) is { } proposed ? Path.GetFullPath(proposed, workingDirectory) : null);
         var (kiota, path) = (new KiotaLibrary(), environment.Value(null, "PATH"));
-        using var foundry = FoundryConnection.Of(environment, model, scan, environment.Language(null), files);
+        using var foundry = FoundryConnection.Of(environment, model, scan, environment.Language(null));
         try
         {
             var plan = await ClientGenerationModule.PlanningProject(foundry, kiota, path, copy).HandleAsync(query, cancellation);

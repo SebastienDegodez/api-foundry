@@ -10,7 +10,7 @@ using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractScores;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposal;
-using Foundry.Infrastructure.Settings;
+using Foundry.Toolkit.Settings;
 using Foundry.Infrastructure.TeamContext;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

@@ -17,7 +17,7 @@ using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.Traffic;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 using Foundry.Infrastructure.Stores;
 using Foundry.UnitTest.DecisionJournal;
 using Microsoft.Data.Sqlite;

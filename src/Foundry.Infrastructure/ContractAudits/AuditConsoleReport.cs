@@ -1,5 +1,5 @@
 using Foundry.Domain.Contract;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Infrastructure.ContractAudits;
 

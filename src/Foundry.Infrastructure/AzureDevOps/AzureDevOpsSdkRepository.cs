@@ -1,7 +1,7 @@
 using Foundry.Application.ClientGeneration;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.JsonTrees;
+using Foundry.Toolkit.JsonTrees;
 
 namespace Foundry.Infrastructure.AzureDevOps;
 

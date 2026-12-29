@@ -6,7 +6,7 @@ using Foundry.Application.ClientGeneration;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 using Foundry.UnitTest.Authorization;
 using Microsoft.Extensions.Configuration;
 using Reqnroll;

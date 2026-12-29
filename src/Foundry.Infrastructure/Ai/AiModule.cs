@@ -2,7 +2,7 @@ using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Design;
 using Foundry.Infrastructure.Design;
-using Foundry.Infrastructure.Settings;
+using Foundry.Toolkit.Settings;
 using Foundry.Infrastructure.Stores;
 using Foundry.Infrastructure.TeamContext;
 using Microsoft.Extensions.Configuration;

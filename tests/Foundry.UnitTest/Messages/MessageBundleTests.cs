@@ -1,5 +1,5 @@
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.UnitTest.Messages;
 

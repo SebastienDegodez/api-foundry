@@ -8,10 +8,11 @@ using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
-using Foundry.UnitTest.PartnerChanges;
 using Foundry.UnitTest.Catalogue;
+using Foundry.UnitTest.PartnerChanges;
 using Foundry.UnitTest.PartnerOpenings;
 using Reqnroll;
 

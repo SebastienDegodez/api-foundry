@@ -1,5 +1,5 @@
 using Foundry.Application.ContractScores;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 

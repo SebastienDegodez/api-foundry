@@ -1,7 +1,7 @@
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.JsonTrees;
+using Foundry.Toolkit.JsonTrees;
 
 namespace Foundry.Infrastructure.Microcks;
 

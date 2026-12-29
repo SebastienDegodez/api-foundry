@@ -1,5 +1,5 @@
 using Foundry.Api.Security;
-using Foundry.Infrastructure.Settings;
+using Foundry.Toolkit.Settings;
 
 namespace Foundry.Api.Catalogue;
 

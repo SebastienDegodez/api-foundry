@@ -2,8 +2,7 @@ using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
-using Foundry.Infrastructure.FoundryInstances;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 
@@ -13,7 +12,7 @@ namespace Foundry.Cli;
 /// the exit code a call has. It takes no value for the contract: without that, a contract with a field named <c>schema</c> would
 /// have its call answered 0 though nothing was sent.
 /// </summary>
-internal sealed class OperationSchemaCommand(TextWriter output, CliEnvironment environment, CommandFiles files, CommandModel model, ArgumentScan scan) : ICommandRun
+internal sealed class OperationSchemaCommand(TextWriter output, CliEnvironment environment, CommandModel model, ArgumentScan scan) : ICommandRun
 {
     public MessageBundle Messages { get; } = MessageBundle.ForCommandLine(environment.Language(null));
 
@@ -31,7 +30,7 @@ internal sealed class OperationSchemaCommand(TextWriter output, CliEnvironment e
         {
             CallTargetOption.Of(scan.Value(model.CallTarget));
             var named = Alone(api, operation);
-            using var foundry = FoundryConnection.Connected(environment, model, scan, files);
+            using var foundry = FoundryConnection.Connected(environment, model, scan);
             var described = await CatalogueModule.DescribingOperation(foundry).HandleAsync(new DescribeOperationQuery(new ApiName(api), new OperationId(named)), cancellation);
             return (ExitCode.Valid, OperationSchemaReport.Of(api, named, described, new CallUsage(model).Of(api, named, described), NoticesOf(described)));
         }

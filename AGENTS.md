@@ -18,6 +18,7 @@ src/
   Foundry.Domain/           ← core: model, rules, algorithms (no package, no I/O)
   Foundry.Application/      ← use cases and the interfaces they need, one folder per feature
   Foundry.Infrastructure/   ← adapters (Microcks, forges, parsers, files, AI); message files and JSON schemas in Resources/
+  Foundry.Toolkit/          ← support code shared by the adapters and the entry points: messages, settings, lenient JSON, client of a Foundry instance
   Foundry.Api/              ← HTTP host and OTLP receiver: composition root, Native AOT
   Foundry.Cli/              ← `foundry` command line for pipelines: composition root, Native AOT
   Foundry.Analyzers/        ← Roslyn analyzers applied to Foundry.Domain

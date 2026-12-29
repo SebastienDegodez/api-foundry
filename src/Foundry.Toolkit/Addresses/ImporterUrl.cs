@@ -1,14 +1,14 @@
 using System.Globalization;
 using System.Text;
 
-namespace Foundry.Infrastructure.Microcks;
+namespace Foundry.Toolkit.Addresses;
 
 /// <summary>
 /// An importer's repository URL read by the rules of RFC 2396, which the forge rules depend on: the host, the port, and
 /// the raw path normalized as the forge resolves it when Microcks fetches the file. Refused with
 /// <see cref="ArgumentException"/> when it is not a URI (a space, a character no URI holds, a broken percent escape).
 /// </summary>
-internal sealed class ImporterUrl
+public sealed class ImporterUrl
 {
     private const string Illegal = "\"<>\\^`{|}";
 

@@ -6,7 +6,7 @@ using Foundry.Application.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.AzureDevOps;
 using Foundry.Infrastructure.GitHub;
-using Foundry.Infrastructure.Settings;
+using Foundry.Toolkit.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

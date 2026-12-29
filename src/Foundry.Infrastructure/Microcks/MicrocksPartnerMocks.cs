@@ -2,7 +2,7 @@ using Foundry.Application.Catalogue;
 using Foundry.Application.Design.Published;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.JsonTrees;
+using Foundry.Toolkit.JsonTrees;
 
 namespace Foundry.Infrastructure.Microcks;
 

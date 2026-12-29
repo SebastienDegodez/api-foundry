@@ -13,7 +13,8 @@ public sealed class ArchitectureTests
     [Theory]
     [InlineData("Foundry.Domain")]
     [InlineData("Foundry.Application", "Foundry.Domain")]
-    [InlineData("Foundry.Infrastructure", "Foundry.Application")]
+    [InlineData("Foundry.Toolkit", "Foundry.Domain")]
+    [InlineData("Foundry.Infrastructure", "Foundry.Application", "Foundry.Toolkit")]
     [InlineData("Foundry.Api", "Foundry.Infrastructure")]
     [InlineData("Foundry.Cli", "Foundry.Infrastructure")]
     [InlineData(Rules.EventsProject)]
@@ -37,7 +38,7 @@ public sealed class ArchitectureTests
 
     private static readonly string[] InnerLayersOfTheEvents = ["Foundry.Domain", "Foundry.Application", "Foundry.Infrastructure"];
 
-    private static readonly string[] ProjectsOfTheEvents = [.. InnerLayersOfTheEvents, "Foundry.Api", "Foundry.Cli"];
+    private static readonly string[] ProjectsOfTheEvents = [.. InnerLayersOfTheEvents, "Foundry.Toolkit", "Foundry.Api", "Foundry.Cli"];
 
     // ----- Domain and Application: allow-list, then the reasons -----
 
@@ -48,6 +49,30 @@ public sealed class ArchitectureTests
     [Fact]
     public void Application_depends_only_on_the_domain_and_the_language_core() =>
         Assert.Empty(Rules.DependsOnlyOn(Layer.Application, Layer.Domain.Namespace, Rules.EventsProject));
+
+    /// <summary>
+    /// The support code the adapters and the entry points share (<c>Foundry.Toolkit</c>: words, settings, lenient JSON, client of
+    /// a Foundry instance) knows the shared kernel alone of the domain: it holds no port, no use case and no business type.
+    /// </summary>
+    [Fact]
+    public void Toolkit_uses_no_context_no_layer_and_no_framework_but_the_configuration() =>
+        Assert.Empty(Rules.DependsOnNone(Layer.Toolkit,
+            [.. ContextsOfTheDomain(), Layer.Application.Namespace, Layer.Infrastructure.Namespace, Layer.Api.Namespace, Layer.Cli.Namespace,
+                "Microsoft.AspNetCore", "Microsoft.Extensions.DependencyInjection", .. Rules.DatabaseAccess]));
+
+    /// <summary>The one package of the support code: any other library belongs to an adapter or to an entry point.</summary>
+    [Fact]
+    public void Toolkit_references_the_configuration_abstractions_alone() =>
+        Assert.Equal(["Microsoft.Extensions.Configuration.Abstractions"],
+            XDocument.Load(ProjectFile("Foundry.Toolkit")).Descendants("PackageReference").Select(package => (string?)package.Attribute("Include")));
+
+    /// <summary>The namespaces of the domain but its shared kernel, each one named so that a new context is refused too.</summary>
+    private static string[] ContextsOfTheDomain() =>
+    [
+        .. Layer.Domain.Assembly.GetTypes().Select(type => type.Namespace).OfType<string>()
+            .Where(name => name.StartsWith("Foundry.Domain.", StringComparison.Ordinal) && !name.StartsWith("Foundry.Domain.SharedKernel", StringComparison.Ordinal))
+            .Distinct(),
+    ];
 
     /// <summary>
     /// The points of a contract keep their parts apart, inside one context: what a contract declares knows nothing of the grid
@@ -162,7 +187,7 @@ public sealed class ArchitectureTests
 
     /// <summary>
     /// The adapters of Infrastructure are <c>internal</c>: a public type, nested ones included, is a module (a static
-    /// <c>*Module</c> class of <c>IServiceCollection</c> extension methods). No folder is exempt. Known gaps, measured.
+    /// <c>*Module</c> class of <c>IServiceCollection</c> extension methods). No folder is exempt. No known gap.
     /// </summary>
     [Fact]
     public void Infrastructure_exposes_only_its_modules() =>
@@ -175,8 +200,8 @@ public sealed class ArchitectureTests
     /// </summary>
     private static readonly HashSet<string> TechnicalInfrastructureFolders = new(StringComparer.Ordinal)
     {
-        "Ai", "ApiExamples", "ApiMetadata", "Archive", "AzureDevOps", "DomainEvents", "Draws", "ExampleCorrection", "Forges", "FoundryInstances",
-        "GeneratedDocuments", "GitHub", "Http", "JsonTrees", "Messages", "Microcks", "OpenApi", "Plugin", "Rejections", "Security", "Settings", "Stores", "Yaml",
+        "Ai", "ApiExamples", "ApiMetadata", "Archive", "AzureDevOps", "DomainEvents", "Draws", "ExampleCorrection", "Forges",
+        "GeneratedDocuments", "GitHub", "Http", "Messages", "Microcks", "OpenApi", "Plugin", "Rejections", "Security", "Stores", "Yaml",
     };
 
     /// <summary>The Infrastructure folders of a context, by the context of Application they serve.</summary>
@@ -248,12 +273,12 @@ public sealed class ArchitectureTests
     public void Application_use_cases_take_at_most_five_parameters() =>
         Assert.Empty(Rules.UseCasesOverTheParameterBound(Layer.Application, 5, UseCaseKnownGaps.OverTheParameterBound));
 
-    /// <summary>A constructor takes at most six parameters, in the core and its adapters. Known gaps, to split class by class.</summary>
+    /// <summary>A constructor takes at most six parameters, in the core, its adapters and the support code they share. Known gaps, to split class by class.</summary>
     [Fact]
     public void Constructors_take_at_most_six_parameters() =>
         Assert.Empty(CoreLayers.SelectMany(layer => Rules.ClassesOverTheConstructorBound(layer, 6, UseCaseKnownGaps.ConstructorsOverSixParameters)));
 
-    private static readonly Layer[] CoreLayers = [Layer.Domain, Layer.Application, Layer.Infrastructure];
+    private static readonly Layer[] CoreLayers = [Layer.Domain, Layer.Application, Layer.Toolkit, Layer.Infrastructure];
 
     /// <summary>
     /// A use case that acts for a team space checks the user's right to it through <c>IUserAuthorization</c>: the route filter
@@ -307,7 +332,7 @@ public sealed class ArchitectureTests
             .. Rules.StaleGaps(gaps => Rules.SourceFilesDefaultingACancellationToken(SourceRoot(), gaps), UseCaseKnownGaps.DefaultingACancellationToken),
         ]);
 
-    private static readonly Layer[] SourceLayers = [Layer.Domain, Layer.Application, Layer.Infrastructure, Layer.Api, Layer.Cli];
+    private static readonly Layer[] SourceLayers = [Layer.Domain, Layer.Application, Layer.Toolkit, Layer.Infrastructure, Layer.Api, Layer.Cli];
 
     private static string[] SharedUsingAFeature(string[] knownGaps) =>
         Rules.SharedUsesNoFeature(Layer.Application, "Foundry.Application.", "Shared", exemptPublished: true, knownGaps);
@@ -460,6 +485,7 @@ public sealed class ArchitectureTests
     {
         { "Domain", Layer.Domain },
         { "Application", Layer.Application },
+        { "Toolkit", Layer.Toolkit },
         { "Infrastructure", Layer.Infrastructure },
         { "Api", Layer.Api },
         { "Cli", Layer.Cli },

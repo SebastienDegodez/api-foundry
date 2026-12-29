@@ -4,7 +4,7 @@ using Foundry.Application.Shared;
 using Foundry.Domain.Access;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Access;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
 using Reqnroll;

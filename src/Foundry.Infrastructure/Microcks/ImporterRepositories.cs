@@ -1,5 +1,6 @@
 using Foundry.Application.Design.Published;
 using Foundry.Domain.SharedKernel;
+using Foundry.Toolkit.Addresses;
 
 namespace Foundry.Infrastructure.Microcks;
 

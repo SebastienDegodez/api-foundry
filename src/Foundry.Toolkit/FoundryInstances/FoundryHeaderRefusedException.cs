@@ -1,4 +1,4 @@
-namespace Foundry.Infrastructure.FoundryInstances;
+namespace Foundry.Toolkit.FoundryInstances;
 
 /// <summary>
 /// The token or the team space holds a control character, which would add headers to the request. The message never holds the

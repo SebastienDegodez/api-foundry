@@ -1,5 +1,4 @@
-using Foundry.Infrastructure.FoundryInstances;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 
@@ -9,7 +8,7 @@ namespace Foundry.Cli;
 /// its pull request, holding the patch just previewed (its digest). Exits <c>2</c> when its checks fail, <c>1</c> when
 /// Foundry refuses (a secondary source, a correction changed since).
 /// </summary>
-internal sealed class CorrectionCommand(TextWriter output, CliEnvironment environment, CommandFiles files, CommandModel model, ArgumentScan scan) : ICommandRun
+internal sealed class CorrectionCommand(TextWriter output, CliEnvironment environment, CommandModel model, ArgumentScan scan) : ICommandRun
 {
     public MessageBundle Messages { get; private set; } = MessageBundle.ForCommandLine(environment.Language(null));
 
@@ -18,7 +17,7 @@ internal sealed class CorrectionCommand(TextWriter output, CliEnvironment enviro
         var contract = scan.Value(model.CorrectionContract)!;
         var language = environment.Language(scan.Value(model.Language));
         Messages = MessageBundle.ForCommandLine(language);
-        using var foundry = FoundryConnection.Of(environment, model, scan, language, files);
+        using var foundry = FoundryConnection.Of(environment, model, scan, language);
         var preview = await foundry.CorrectionAsync(contract, cancellation);
         Line(Messages.Text("correction.heading", preview.Path("contract").AsText(), preview.Path("apiName").AsText(), preview.Path("apiVersion").AsText(), preview.Path("corrected").AsLong(0), preview.Path("addedLines").AsInt(0), preview.Path("removedLines").AsInt(0)));
         preview.Path("corrections").Elements().ToList().ForEach(correction =>

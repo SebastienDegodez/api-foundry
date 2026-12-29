@@ -1,5 +1,6 @@
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Microcks;
+using Foundry.Toolkit.Addresses;
 
 namespace Foundry.UnitTest.ApiOwnerships;
 

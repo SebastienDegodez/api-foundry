@@ -1,6 +1,5 @@
 using Foundry.Api.Security;
 using Foundry.Application.Traffic;
-using Foundry.Infrastructure.HarImport;
 
 namespace Foundry.Api.Traffic;
 
@@ -17,7 +16,7 @@ internal static class HarImportEndpoints
 
     public static RouteGroupBuilder MapHarImport(this RouteGroupBuilder api)
     {
-        api.MapPost("/traffic/har", async (HttpContext context, CallerTeamSpace caller, ImportHarFileUseCase import, HarLimits limits, HarImports imports, IHostApplicationLifetime lifetime) =>
+        api.MapPost("/traffic/har", async (HttpContext context, CallerTeamSpace caller, ImportHarFileUseCase import, HarUploadLimits limits, HarImports imports, IHostApplicationLifetime lifetime) =>
         {
             if (!imports.TryEnter())
             {
@@ -49,7 +48,7 @@ internal static class HarImportEndpoints
     }
 
     /// <summary>The file, inflated when it starts with the gzip signature; unreadable when its gzip is broken.</summary>
-    private static ReadOnlyMemory<byte> Content(byte[] file, HarLimits limits)
+    private static ReadOnlyMemory<byte> Content(byte[] file, HarUploadLimits limits)
     {
         try
         {
@@ -65,7 +64,7 @@ internal static class HarImportEndpoints
         }
     }
 
-    private static HarTooLargeException TooLarge(HarLimits limits) => new(limits.MaxFileSize / Mebibyte, limits.MaxInflatedSize / Mebibyte);
+    private static HarTooLargeException TooLarge(HarUploadLimits limits) => new(limits.MaxFileSize / Mebibyte, limits.MaxInflatedSize / Mebibyte);
 
     private static bool Gzip(byte[] file) => file.Length > 1 && file[0] == 0x1f && file[1] == 0x8b;
 
@@ -86,7 +85,7 @@ internal static class HarImportEndpoints
 }
 
 /// <summary>How many HAR imports run at once on this replica: at most <c>concurrent-imports</c>, the others refused.</summary>
-internal sealed class HarImports(HarLimits limits) : IDisposable
+internal sealed class HarImports(HarUploadLimits limits) : IDisposable
 {
     private readonly SemaphoreSlim running = new(limits.ConcurrentImports, limits.ConcurrentImports);
 

@@ -15,12 +15,15 @@ public sealed record Layer(Assembly Assembly, string Namespace)
 
     public static Layer Infrastructure { get; } = new(typeof(Foundry.Infrastructure.IInfrastructureMarker).Assembly, "Foundry.Infrastructure");
 
+    /// <summary>The support code the adapters and the entry points share: no port, no adapter.</summary>
+    public static Layer Toolkit { get; } = new(typeof(Foundry.Toolkit.IToolkitMarker).Assembly, "Foundry.Toolkit");
+
     public static Layer Api { get; } = new(typeof(Foundry.Api.IApiMarker).Assembly, "Foundry.Api");
 
     public static Layer Cli { get; } = new(typeof(Foundry.Cli.ICliMarker).Assembly, "Foundry.Cli");
 
-    /// <summary>The layers that sit outside the core: the adapters and the entry points.</summary>
-    public static string[] OuterNamespaces { get; } = [Infrastructure.Namespace, Api.Namespace, Cli.Namespace];
+    /// <summary>The layers that sit outside the core: the adapters, the entry points and the support code they share.</summary>
+    public static string[] OuterNamespaces { get; } = [Infrastructure.Namespace, Toolkit.Namespace, Api.Namespace, Cli.Namespace];
 
     /// <summary>Every type of the layer but the compiler's own (named <c>&lt;…&gt;</c>).</summary>
     public PredicateList Types() => NetArchTest.Rules.Types.InAssembly(Assembly)

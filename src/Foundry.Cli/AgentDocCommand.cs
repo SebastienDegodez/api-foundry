@@ -2,8 +2,7 @@ using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
-using Foundry.Infrastructure.FoundryInstances;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 
@@ -32,7 +31,7 @@ internal sealed class AgentDocCommand(TextWriter output, TextWriter errors, CliE
         DescribedApiViewModel described;
         try
         {
-            using var foundry = FoundryConnection.Connected(environment, model, scan, files);
+            using var foundry = FoundryConnection.Connected(environment, model, scan);
             described = await CatalogueModule.DescribingApi(foundry).HandleAsync(new DescribeApiQuery(api), cancellation);
         }
 #pragma warning disable CA1031 // Whatever stopped the description is told with its exit code.

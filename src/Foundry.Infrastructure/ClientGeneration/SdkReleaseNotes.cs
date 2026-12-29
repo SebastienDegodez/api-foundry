@@ -2,7 +2,7 @@ using System.Globalization;
 using Foundry.Application.ClientGeneration;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Infrastructure.ClientGeneration;
 

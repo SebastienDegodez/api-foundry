@@ -5,7 +5,7 @@ using Foundry.Application.Traffic;
 using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Traffic;
 using Foundry.Infrastructure.Access;
-using Foundry.Infrastructure.Settings;
+using Foundry.Toolkit.Settings;
 using Foundry.Infrastructure.TeamContext;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

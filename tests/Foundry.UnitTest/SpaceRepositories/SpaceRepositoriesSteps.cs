@@ -11,7 +11,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.Access;
 using Foundry.Infrastructure.Catalogue;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 using Foundry.Infrastructure.Security;
 using Foundry.Infrastructure.Stores;
 using Foundry.Infrastructure.TeamContext;

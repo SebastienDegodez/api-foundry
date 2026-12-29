@@ -10,6 +10,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;

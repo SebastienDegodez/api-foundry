@@ -1,10 +1,10 @@
-using Foundry.Application.Shared;
 using Foundry.Application.Catalogue.Published;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
+using Foundry.Application.Shared;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Contract;
@@ -16,11 +16,11 @@ using Foundry.Infrastructure.ContractCorrection;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Proposals;
-using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
 using Foundry.Infrastructure.TeamContext;
-using Microsoft.Extensions.Configuration;
 using Foundry.SharedKernel.Events;
+using Foundry.Toolkit.Messages;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 

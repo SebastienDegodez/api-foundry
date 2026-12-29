@@ -4,8 +4,7 @@ using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
-using Foundry.Infrastructure.Messages;
-using Foundry.Infrastructure.Microcks;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 

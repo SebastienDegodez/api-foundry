@@ -1,7 +1,6 @@
 using Foundry.Application.Catalogue;
 using Foundry.Infrastructure.Catalogue;
-using Foundry.Infrastructure.FoundryInstances;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 
@@ -12,7 +11,7 @@ namespace Foundry.Cli;
 /// is no list. The exit code is 0 for a list, even empty, <see cref="ExitCode.Usage"/> for a command it does not accept and
 /// <see cref="ExitCode.Impossible"/> when the instance gives no list.
 /// </summary>
-internal sealed class ApisCommand(TextWriter output, TextWriter errors, CliEnvironment environment, CommandFiles files, CommandModel model, ArgumentScan scan) : ICommandRun
+internal sealed class ApisCommand(TextWriter output, TextWriter errors, CliEnvironment environment, CommandModel model, ArgumentScan scan) : ICommandRun
 {
     public MessageBundle Messages { get; } = MessageBundle.ForCommandLine(environment.Language(null));
 
@@ -34,7 +33,7 @@ internal sealed class ApisCommand(TextWriter output, TextWriter errors, CliEnvir
         try
         {
             var scope = Scope();
-            using var foundry = FoundryConnection.Connected(environment, model, scan, files);
+            using var foundry = FoundryConnection.Connected(environment, model, scan);
             return (ExitCode.Valid, ApiListReport.Of(scope, await CatalogueModule.Discovering(foundry).HandleAsync(new DiscoverApisQuery(scope), cancellation)));
         }
 #pragma warning disable CA1031 // Whatever stopped the list is told in its report, with its exit code.

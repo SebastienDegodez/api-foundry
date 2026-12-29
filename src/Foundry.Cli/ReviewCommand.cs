@@ -1,7 +1,7 @@
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.FoundryInstances;
-using Foundry.Infrastructure.JsonTrees;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.FoundryInstances;
+using Foundry.Toolkit.JsonTrees;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 
@@ -124,7 +124,7 @@ internal sealed class ReviewCommand(TextWriter output, CliEnvironment environmen
     {
         var language = environment.Language(scan.Value(model.Language));
         Messages = MessageBundle.ForCommandLine(language);
-        return instance ??= FoundryConnection.Of(environment, model, scan, language, files);
+        return instance ??= FoundryConnection.Of(environment, model, scan, language);
     }
 
     private static List<JsonTree> Items(JsonTree proposal) => [.. proposal.Path("items").Elements()];

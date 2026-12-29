@@ -1,5 +1,4 @@
-using Foundry.Infrastructure.FoundryInstances;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 
@@ -16,8 +15,8 @@ internal sealed class TrafficCommand(TextWriter output, CliEnvironment environme
     {
         var language = environment.Language(scan.Value(model.Language));
         Messages = MessageBundle.ForCommandLine(language);
-        using var foundry = FoundryConnection.Of(environment, model, scan, language, files);
-        var imported = await foundry.ImportHarAsync(scan.Value(model.Har)!, cancellation);
+        using var foundry = FoundryConnection.Of(environment, model, scan, language);
+        var imported = await foundry.ImportHarAsync(files.ReadBytes(scan.Value(model.Har)!), cancellation);
         await output.WriteAsync(Messages.Text("traffic.imported", imported.Path("exchanges").AsInt(0), imported.Path("ignored").AsInt(0), imported.Path("incomplete").AsLong(0)) + "\n");
         return ExitCode.Valid;
     }

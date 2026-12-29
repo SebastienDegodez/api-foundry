@@ -3,7 +3,7 @@ using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Forges;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Infrastructure.ClientGeneration;
 

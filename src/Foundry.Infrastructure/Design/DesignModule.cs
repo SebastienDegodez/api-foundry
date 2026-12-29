@@ -1,32 +1,33 @@
-using Foundry.Application.Shared;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
-using Foundry.Application.TeamSpace;
-using Foundry.Application.TeamSpace.Published;
-using Foundry.Application.Proposal;
 using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared;
+using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
-using Foundry.Infrastructure.ContractCompatibility;
-using Foundry.Infrastructure.ContractCorrection;
-using Foundry.Infrastructure.GeneratedDocuments;
-using Foundry.Infrastructure.ContractAudits;
-using Foundry.Infrastructure.HarImport;
-using Foundry.Infrastructure.Messages;
-using Foundry.Infrastructure.Proposals;
-using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.ApiExamples;
 using Foundry.Infrastructure.ApiMetadata;
+using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.ContractCompatibility;
+using Foundry.Infrastructure.ContractCorrection;
 using Foundry.Infrastructure.Draws;
+using Foundry.Infrastructure.GeneratedDocuments;
+using Foundry.Infrastructure.HarImport;
+using Foundry.Infrastructure.Messages;
+using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Plugin;
 using Foundry.Infrastructure.Proposal;
-using Foundry.Infrastructure.Settings;
+using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Stores;
 using Foundry.Infrastructure.TeamContext;
 using Foundry.Infrastructure.Traffic;
+using Foundry.Toolkit.Addresses;
+using Foundry.Toolkit.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -229,10 +230,9 @@ public static class DesignModule
         services.TryAddSingleton<IContractServers, OpenApiServerHosts>();
         services.TryAddSingleton<IContractEditor, YamlContractEditor>();
         services.TryAddSingleton<IContractShapes>(_ => YamlContractShapes.From(configuration));
-        services.TryAddSingleton(_ => HarLimits.From(configuration));
-        services.TryAddSingleton<IRecordingReaderGateway>(provider =>
+        services.TryAddSingleton<IRecordingReaderGateway>(_ =>
         {
-            var limits = provider.GetRequiredService<HarLimits>();
+            var limits = HarLimits.From(configuration);
             return new HarRecordings(limits.MaxEntries, limits.MaxBodyCharacters);
         });
     }

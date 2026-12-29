@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Foundry.Infrastructure.JsonTrees;
+namespace Foundry.Toolkit.JsonTrees;
 
 /// <summary>The number text rules of the JSON trees: a double written in its shortest form, a text read as a double or as a long.</summary>
 internal static class JsonNumbers

@@ -5,7 +5,7 @@ using Foundry.Domain.Catalogue;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ApiExamples;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 using YamlDotNet.RepresentationModel;
 
 namespace Foundry.Infrastructure.Catalogue;

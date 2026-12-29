@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Text;
 
-namespace Foundry.Infrastructure.JsonTrees;
+namespace Foundry.Toolkit.JsonTrees;
 
 /// <summary>
 /// Reads the first JSON value of a text with strict defaults (strict JSON, no comment, no trailing comma, no leading zero, no

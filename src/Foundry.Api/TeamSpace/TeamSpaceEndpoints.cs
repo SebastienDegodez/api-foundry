@@ -2,7 +2,7 @@ using Foundry.Api.Security;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
-using Foundry.Infrastructure.Settings;
+using Foundry.Toolkit.Settings;
 
 namespace Foundry.Api.TeamSpace;
 

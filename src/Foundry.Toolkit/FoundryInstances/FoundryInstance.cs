@@ -4,10 +4,10 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
-using Foundry.Infrastructure.JsonTrees;
-using Foundry.Infrastructure.Microcks;
+using Foundry.Toolkit.JsonTrees;
+using Foundry.Toolkit.Addresses;
 
-namespace Foundry.Infrastructure.FoundryInstances;
+namespace Foundry.Toolkit.FoundryInstances;
 
 /// <summary>
 /// The HTTP resources of a shared Foundry instance, as <c>foundry review</c> calls them (E5.4): proposals live in that
@@ -28,15 +28,13 @@ public sealed class FoundryInstance : IDisposable
     private readonly HttpClient client;
     private readonly string baseAddress;
     private readonly Dictionary<string, string> headers;
-    private readonly CommandFiles files;
 
-    private FoundryInstance(string address, Dictionary<string, string> headers, CommandFiles files)
+    private FoundryInstance(string address, Dictionary<string, string> headers)
     {
         // A redirect is not followed: a 3xx is a refusal.
         client = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, RequestHeaderEncodingSelector = (_, _) => Encoding.Latin1, ConnectTimeout = Timeout }) { Timeout = Timeout };
         baseAddress = address.TrimEnd('/');
         this.headers = headers;
-        this.files = files;
     }
 
     /// <summary>
@@ -45,7 +43,7 @@ public sealed class FoundryInstance : IDisposable
     /// language; a token over plain HTTP outside the loopback interface is refused before anything is sent
     /// (<see cref="ArgumentException"/>).
     /// </summary>
-    public static FoundryInstance At(string address, string? token, string? teamSpace, string language, CommandFiles files)
+    public static FoundryInstance At(string address, string? token, string? teamSpace, string language)
     {
         var (scheme, host) = HttpAddresses.Parts(address) ?? throw new ArgumentException("Not an http or https address: " + address, nameof(address));
         if (token is not null && !Secure(scheme, host))
@@ -69,7 +67,7 @@ public sealed class FoundryInstance : IDisposable
         {
             headers["Foundry-Team-Space"] = teamSpace;
         }
-        return new FoundryInstance(address, headers, files);
+        return new FoundryInstance(address, headers);
     }
 
     /// <summary>Whether nobody on the way reads nor writes what is exchanged with this address: https, or the loopback interface.</summary>
@@ -115,10 +113,10 @@ public sealed class FoundryInstance : IDisposable
         Json(Send(Posted(ProposalPath(proposalId, "/pull-request"), [new("forge", forge), new("repository", repository), new("base", @base)])));
 
     /// <summary>Imports a HAR file into the traffic of the team space (E2.17).</summary>
-    public JsonTree ImportHar(string har)
+    public JsonTree ImportHar(byte[] har)
     {
         var request = Request(HttpMethod.Post, "/api/traffic/har", "application/json");
-        request.Content = Content(files.ReadBytes(har), "application/json");
+        request.Content = Content(har, "application/json");
         return Json(Send(request));
     }
 
@@ -129,11 +127,11 @@ public sealed class FoundryInstance : IDisposable
     /// The Arazzo workflows the traffic of the team space gives for this contract, previewed with their checks (E3.1); the
     /// default correlation header when none is named.
     /// </summary>
-    public JsonTree TrafficWorkflows(string contract, string? header) =>
+    public JsonTree TrafficWorkflows(SentFile contract, string? header) =>
         Json(Send(Multipart("/api/workflows/traffic", WorkflowParts(contract, header), "application/json")));
 
     /// <summary>The file of one previewed workflow, rebuilt from the same inputs (E3.1).</summary>
-    public string TrafficWorkflowFile(string contract, string? header, string workflow, string previewed)
+    public string TrafficWorkflowFile(SentFile contract, string? header, string workflow, string previewed)
     {
         var parts = WorkflowParts(contract, header);
         parts.Add(("workflow", Part.Text(workflow)));
@@ -142,9 +140,9 @@ public sealed class FoundryInstance : IDisposable
     }
 
     /// <summary>The examples of the steps of an existing Arazzo document (E3.8), with the proposal of the new ones when one is submitted.</summary>
-    public JsonTree ArazzoExamples(string contract, string arazzo)
+    public JsonTree ArazzoExamples(SentFile contract, SentFile arazzo)
     {
-        List<(string, Part)> parts = [("contract", Part.File(contract, files.ReadBytes(contract))), ("arazzo", Part.File(arazzo, files.ReadBytes(arazzo)))];
+        List<(string, Part)> parts = [("contract", Part.File(contract)), ("arazzo", Part.File(arazzo))];
         return Json(Send(Multipart("/api/workflows/arazzo-examples", parts, "application/json")));
     }
 
@@ -200,11 +198,11 @@ public sealed class FoundryInstance : IDisposable
     public async Task<JsonTree> OpenPullRequestAsync(string proposalId, string forge, string repository, string @base, CancellationToken cancellation) =>
         Json(await SendAsync(Posted(ProposalPath(proposalId, "/pull-request"), [new("forge", forge), new("repository", repository), new("base", @base)]), cancellation));
 
-    /// <summary>The asynchronous form of <see cref="ImportHar"/>: the HAR file is still read synchronously, as <see cref="CommandFiles"/> reads it.</summary>
-    public async Task<JsonTree> ImportHarAsync(string har, CancellationToken cancellation)
+    /// <summary>The asynchronous form of <see cref="ImportHar"/>.</summary>
+    public async Task<JsonTree> ImportHarAsync(byte[] har, CancellationToken cancellation)
     {
         var request = Request(HttpMethod.Post, "/api/traffic/har", "application/json");
-        request.Content = Content(files.ReadBytes(har), "application/json");
+        request.Content = Content(har, "application/json");
         return Json(await SendAsync(request, cancellation));
     }
 
@@ -213,11 +211,11 @@ public sealed class FoundryInstance : IDisposable
         Json(await SendAsync(Get("/api/traffic/divergences"), cancellation));
 
     /// <summary>The asynchronous form of <see cref="TrafficWorkflows"/>.</summary>
-    public async Task<JsonTree> TrafficWorkflowsAsync(string contract, string? header, CancellationToken cancellation) =>
+    public async Task<JsonTree> TrafficWorkflowsAsync(SentFile contract, string? header, CancellationToken cancellation) =>
         Json(await SendAsync(Multipart("/api/workflows/traffic", WorkflowParts(contract, header), "application/json"), cancellation));
 
     /// <summary>The asynchronous form of <see cref="TrafficWorkflowFile"/>.</summary>
-    public async Task<string> TrafficWorkflowFileAsync(string contract, string? header, string workflow, string previewed, CancellationToken cancellation)
+    public async Task<string> TrafficWorkflowFileAsync(SentFile contract, string? header, string workflow, string previewed, CancellationToken cancellation)
     {
         var parts = WorkflowParts(contract, header);
         parts.Add(("workflow", Part.Text(workflow)));
@@ -225,10 +223,10 @@ public sealed class FoundryInstance : IDisposable
         return Text(await SendAsync(Multipart("/api/workflows/traffic/file", parts, "application/yaml, application/json"), cancellation));
     }
 
-    /// <summary>The asynchronous form of <see cref="ArazzoExamples"/>: the files are still read synchronously, as <see cref="CommandFiles"/> reads them.</summary>
-    public async Task<JsonTree> ArazzoExamplesAsync(string contract, string arazzo, CancellationToken cancellation)
+    /// <summary>The asynchronous form of <see cref="ArazzoExamples"/>.</summary>
+    public async Task<JsonTree> ArazzoExamplesAsync(SentFile contract, SentFile arazzo, CancellationToken cancellation)
     {
-        List<(string, Part)> parts = [("contract", Part.File(contract, files.ReadBytes(contract))), ("arazzo", Part.File(arazzo, files.ReadBytes(arazzo)))];
+        List<(string, Part)> parts = [("contract", Part.File(contract)), ("arazzo", Part.File(arazzo))];
         return Json(await SendAsync(Multipart("/api/workflows/arazzo-examples", parts, "application/json"), cancellation));
     }
 
@@ -318,8 +316,8 @@ public sealed class FoundryInstance : IDisposable
         string.Equals(scheme, "https", StringComparison.OrdinalIgnoreCase)
         || (string.Equals(scheme, "http", StringComparison.OrdinalIgnoreCase) && Loopback.Contains(host, StringComparer.Ordinal));
 
-    private List<(string Name, Part Part)> WorkflowParts(string contract, string? header) =>
-        [("contract", Part.File(contract, files.ReadBytes(contract))), ("header", Part.Text(header ?? string.Empty)), ("traceFallback", Part.Text("true"))];
+    private static List<(string Name, Part Part)> WorkflowParts(SentFile contract, string? header) =>
+        [("contract", Part.File(contract)), ("header", Part.Text(header ?? string.Empty)), ("traceFallback", Part.Text("true"))];
 
     private HttpRequestMessage Multipart(string path, List<(string Name, Part Part)> parts, string accept)
     {
@@ -337,7 +335,7 @@ public sealed class FoundryInstance : IDisposable
     {
         public static Part Text(string value) => new(null, Encoding.UTF8.GetBytes(value));
 
-        public static Part File(string file, byte[] content) => new(CommandFiles.FileName(file), content);
+        public static Part File(SentFile file) => new(file.Name, file.Content);
 
         public void WriteTo(MemoryStream body, string boundary, string name)
         {

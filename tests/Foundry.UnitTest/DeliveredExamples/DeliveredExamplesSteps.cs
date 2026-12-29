@@ -16,7 +16,7 @@ using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Domain.Traffic;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 using Foundry.Infrastructure.Proposal;
 using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.DeliveryPreview;

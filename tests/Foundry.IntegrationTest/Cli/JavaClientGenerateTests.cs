@@ -3,7 +3,7 @@ using Foundry.Application.Catalogue;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 using Foundry.IntegrationTest.ClientGeneration;
 using Foundry.IntegrationTest.Containers;
 using Microsoft.Extensions.DependencyInjection;

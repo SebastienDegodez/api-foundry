@@ -2,7 +2,7 @@ using Foundry.Application.Shared;
 using Foundry.Domain.SharedKernel;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
-using Foundry.Infrastructure.Settings;
+using Foundry.Toolkit.Settings;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Foundry.Api.Proposals;

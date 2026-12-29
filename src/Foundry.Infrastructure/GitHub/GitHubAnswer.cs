@@ -1,4 +1,4 @@
-using Foundry.Infrastructure.JsonTrees;
+using Foundry.Toolkit.JsonTrees;
 
 namespace Foundry.Infrastructure.GitHub;
 

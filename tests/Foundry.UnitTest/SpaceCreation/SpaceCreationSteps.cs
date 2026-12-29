@@ -14,7 +14,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Access;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Security;
 using Foundry.Infrastructure.Stores;

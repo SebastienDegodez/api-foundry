@@ -1,4 +1,4 @@
-namespace Foundry.Infrastructure.FoundryInstances;
+namespace Foundry.Toolkit.FoundryInstances;
 
 /// <summary>
 /// The Foundry instance refused an exchange: its HTTP status, the reason of the core (<c>ProposalAlreadyApproved</c>,

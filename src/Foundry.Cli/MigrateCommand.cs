@@ -1,8 +1,7 @@
 using Foundry.Application.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
-using Foundry.Infrastructure.FoundryInstances;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 
@@ -41,7 +40,7 @@ internal sealed class MigrateCommand(MigrateCommand.Outputs outputs, CliEnvironm
             {
                 throw new UsageRefusedException("usage.migrate");
             }
-            using var foundry = FoundryConnection.Connected(environment, model, scan, outputs.Files);
+            using var foundry = FoundryConnection.Connected(environment, model, scan);
             var migrating = ClientGenerationModule.Migrating(foundry, new KiotaLibrary(), environment.Value(null, "PATH"), workingDirectory);
             var touched = await migrating.HandleAsync(new ListTouchedCallsQuery(new ApiName(api), new ApiVersion(version)), cancellation);
             var apply = scan.Flag(model.MigrateApply);
@@ -57,6 +56,6 @@ internal sealed class MigrateCommand(MigrateCommand.Outputs outputs, CliEnvironm
         }
     }
 
-    /// <summary>Where the command writes, and the files the connection reads.</summary>
-    internal sealed record Outputs(TextWriter Output, TextWriter Errors, CommandFiles Files);
+    /// <summary>Where the command writes.</summary>
+    internal sealed record Outputs(TextWriter Output, TextWriter Errors);
 }

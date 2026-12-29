@@ -1,7 +1,7 @@
 using Foundry.Application.ContractScores;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractScores;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 using Foundry.Infrastructure.Security;
 
 namespace Foundry.Cli;

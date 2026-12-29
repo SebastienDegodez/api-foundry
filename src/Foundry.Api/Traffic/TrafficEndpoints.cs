@@ -6,7 +6,7 @@ using Foundry.Application.Proposal;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.Settings;
+using Foundry.Toolkit.Settings;
 
 namespace Foundry.Api.Traffic;
 

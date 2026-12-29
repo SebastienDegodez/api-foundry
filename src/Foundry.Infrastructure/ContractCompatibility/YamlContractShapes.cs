@@ -2,7 +2,7 @@ using Foundry.Application.ContractAudits.Published;
 using System.Text;
 using Foundry.Application.ContractAudits;
 using Foundry.Domain.Contract;
-using Foundry.Infrastructure.Settings;
+using Foundry.Toolkit.Settings;
 using Microsoft.Extensions.Configuration;
 using YamlDotNet.Core;
 using Foundry.Infrastructure.ContractAudits;

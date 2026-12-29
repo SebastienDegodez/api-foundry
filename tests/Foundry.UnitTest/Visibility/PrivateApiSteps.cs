@@ -10,8 +10,8 @@ using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.Messages;
 using Foundry.UnitTest.Authorization;
-using Foundry.UnitTest.ClientGeneration;
 using Foundry.UnitTest.Catalogue;
+using Foundry.UnitTest.ClientGeneration;
 using Reqnroll;
 
 // Bindings of private-api.feature: a private API hidden from the other teams at the use-case level (A5.2, NFR-A02, AC-03).

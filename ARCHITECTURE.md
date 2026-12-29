@@ -23,6 +23,8 @@ flowchart LR
   api[Foundry.Api<br/>HTTP host, OTLP receiver] --> infrastructure
   cli[Foundry.Cli<br/>foundry command line] --> infrastructure
   infrastructure[Foundry.Infrastructure<br/>adapters] --> application[Foundry.Application<br/>use cases]
+  infrastructure --> toolkit[Foundry.Toolkit<br/>shared support code]
+  toolkit --> domain
   application --> domain[Foundry.Domain<br/>core]
   webui[webui<br/>React web component] -.HTTP.-> api
 ```
@@ -31,7 +33,8 @@ flowchart LR
 | --- | --- | --- |
 | `Foundry.Domain` | Model, rules and algorithms | nothing but the .NET base library |
 | `Foundry.Application` | Use cases and the interfaces they need | `Foundry.Domain` |
-| `Foundry.Infrastructure` | Adapters for external systems, files and persistence; the message files | `Foundry.Application` |
+| `Foundry.Infrastructure` | Adapters for external systems, files and persistence; the message files | `Foundry.Application`, `Foundry.Toolkit` |
+| `Foundry.Toolkit` | What the adapters and the entry points share and no port describes: messages, settings, lenient JSON, client of a Foundry instance | `Foundry.Domain`, its shared kernel only |
 | `Foundry.Api` | HTTP API, OTLP receiver and probes; composition root | `Foundry.Infrastructure` |
 | `Foundry.Cli` | `foundry` command line for pipelines, with Kiota as a library; composition root | `Foundry.Infrastructure` |
 | `Foundry.Analyzers` | Roslyn analyzers run on the domain at build time | nothing (an analyzer, not a dependency) |
@@ -45,7 +48,7 @@ The rules of this layout (use cases, contexts, CQS, visibility, the async and ca
 
 Architecture tests (NetArchTest, in `Foundry.IntegrationTest`, run on every pull request) enforce the dependency rules, each with a counter-example proving it can fail and a list of known gaps that only shrinks (`UseCaseKnownGaps.cs`):
 
-- each project references only its inner neighbour; the domain uses no framework, I/O or network API, the application no adapter, entry point, ASP.NET Core or hosting library, and infrastructure no entry point;
+- each project references only its inner neighbour, and Infrastructure `Foundry.Toolkit` besides; the domain uses no framework, I/O or network API, the application no adapter, entry point, ASP.NET Core or hosting library, and infrastructure no entry point;
 - a context uses another only through its `Published` namespace or the shared kernel, and a use case never calls another use case;
 - the core never formats user-facing text: it returns a reason and its parameters, and the entry points write it in the reader's language (the HTTP API answers a refusal as an RFC 9457 problem, `application/problem+json`, with the reason and the parameters as extension members);
 - the core draws no random number itself: randomness comes through a domain interface, so generation stays reproducible;

@@ -19,7 +19,6 @@ using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.DomainEvents;
 using Foundry.Infrastructure.Forges;
-using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.TeamContext;

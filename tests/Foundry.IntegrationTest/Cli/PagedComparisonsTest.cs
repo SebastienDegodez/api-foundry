@@ -1,7 +1,7 @@
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
-using Foundry.Infrastructure.FoundryInstances;
+using Foundry.Toolkit.FoundryInstances;
 
 namespace Foundry.IntegrationTest.Cli;
 
@@ -54,7 +54,7 @@ public sealed class PagedComparisonsTest
 
     private static async Task<MigrationComparisons> ReadAsync(LocalAnswers portal)
     {
-        using var foundry = FoundryInstance.At(portal.Address, null, null, "en", new CommandFiles(Path.GetTempPath()));
+        using var foundry = FoundryInstance.At(portal.Address, null, null, "en");
         return await new PortalMigrationSources(foundry, null!).ComparisonsOfAsync(new ApiName("acme-orders"), TestContext.Current.CancellationToken);
     }
 

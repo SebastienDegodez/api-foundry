@@ -1,4 +1,4 @@
-namespace Foundry.Infrastructure.FoundryInstances;
+namespace Foundry.Toolkit.FoundryInstances;
 
 /// <summary>The Foundry instance did not answer within the timeout, or could not be reached at its address. Never carries the token.</summary>
 public sealed class FoundryUnreachableException : Exception

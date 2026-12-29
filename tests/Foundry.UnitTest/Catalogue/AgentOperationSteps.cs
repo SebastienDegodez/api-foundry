@@ -12,6 +12,7 @@ using Foundry.Application.ContractAudits.Published;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 using Foundry.UnitTest.Authorization;
 using Reqnroll;
 

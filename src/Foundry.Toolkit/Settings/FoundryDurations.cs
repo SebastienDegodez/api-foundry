@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Xml;
 
-namespace Foundry.Infrastructure.Settings;
+namespace Foundry.Toolkit.Settings;
 
 /// <summary>
 /// A duration: a plain number is seconds, else a number and <c>ms</c>, <c>s</c>, <c>m</c>, <c>h</c> or <c>d</c>

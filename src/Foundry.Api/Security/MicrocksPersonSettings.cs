@@ -1,5 +1,5 @@
 using Foundry.Infrastructure.Microcks;
-using Foundry.Infrastructure.Settings;
+using Foundry.Toolkit.Settings;
 
 namespace Foundry.Api.Security;
 

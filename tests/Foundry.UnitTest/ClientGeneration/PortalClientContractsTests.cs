@@ -6,8 +6,7 @@ using Foundry.Application.ContractAudits;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.ContractCompatibility;
-using Foundry.Infrastructure.FoundryInstances;
-using Foundry.Infrastructure.Microcks;
+using Foundry.Toolkit.FoundryInstances;
 
 namespace Foundry.UnitTest.ClientGeneration;
 
@@ -37,7 +36,7 @@ public sealed class PortalClientContractsTests : IDisposable
         }
 
         listener.Start();
-        foundry = FoundryInstance.At(listener.Prefixes.Single(), "tok", null, "fr", new CommandFiles(Path.GetTempPath()));
+        foundry = FoundryInstance.At(listener.Prefixes.Single(), "tok", null, "fr");
         _ = AnswerAsync();
     }
 

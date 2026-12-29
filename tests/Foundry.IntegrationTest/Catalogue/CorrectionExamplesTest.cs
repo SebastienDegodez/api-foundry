@@ -8,7 +8,7 @@ using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractScores;
 using Foundry.Infrastructure.ContractScores.Contract;
-using Foundry.Infrastructure.Messages;
+using Foundry.Toolkit.Messages;
 
 namespace Foundry.IntegrationTest.Catalogue;
 

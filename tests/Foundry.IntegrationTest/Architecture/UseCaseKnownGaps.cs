@@ -94,19 +94,5 @@ internal static class UseCaseKnownGaps
     /// The public types of Infrastructure, nested ones included, that are not a module (a static <c>*Module</c> class of
     /// <c>IServiceCollection</c> extension methods), measured: no folder is exempt.
     /// </summary>
-    public static readonly string[] PublicInfrastructureTypes =
-    [
-        // The command line's and the Api's own client and settings types, not adapters of a port: they belong to the entry points'
-        // support code, to move out of Infrastructure or behind a module.
-        "Foundry.Infrastructure.FoundryInstances.CommandFiles",
-        "Foundry.Infrastructure.FoundryInstances.FoundryInstance",
-        "Foundry.Infrastructure.FoundryInstances.FoundryRefusedException",
-        "Foundry.Infrastructure.FoundryInstances.FoundryUnreachableException",
-        "Foundry.Infrastructure.HarImport.HarLimits",
-        "Foundry.Infrastructure.JsonTrees.JsonTree",
-        "Foundry.Infrastructure.Messages.MessageBundle",
-        "Foundry.Infrastructure.Messages.MissingMessageException",
-        "Foundry.Infrastructure.Settings.FoundryDurations",
-        "Foundry.Infrastructure.Settings.FoundrySettings",
-    ];
+    public static readonly string[] PublicInfrastructureTypes = [];
 }
