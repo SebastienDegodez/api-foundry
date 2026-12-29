@@ -2096,7 +2096,7 @@ paths:
                       "ui.partners.masks": "Masked from the partners",
                       "ui.partners.masks.intro": "A mask holds for every partner company. What is masked no longer exists for them: no page, no Markdown, no search result. A description, a group or the name of an example that names it is no longer shown to them either: a name that is a common word withholds many.",
                       "ui.partners.masks.none": "Nothing is masked: a partner sees the whole open part of the API.",
-                      "ui.partners.masks.withheld": "Texts of the contract at least one partner company does not read, because they name what is masked or a name it may not read (a team, a service, a repository, an API or another company), or because Foundry cannot read a source of names, which its log names: {0}",
+                      "ui.partners.masks.withheld": "Texts of the contract at least one partner company does not read, because they name what is masked or inside the company: {0}",
                       "ui.partners.missing": "The right « Partners: Manage » is missing in {0}. An administrator of the space or of the instance can give it to you.",
                       "ui.partners.mock.awaitingRepository": "mock {0} waiting · no sandbox repository declared",
                       "ui.partners.mock.awaitingWorkflow": "mock {0} waiting · workflow of the sandbox repository to merge",
