@@ -126,3 +126,13 @@ Feature: La carte d'un dossier partagé par plusieurs API n'est jamais prise pou
     And la carte « agent-card.json » dans « apis/zeta », qui parle d'acme-payments
     And une passe du catalogue
     Then Karim, de checkout-team, lit pour acme-payments l'agent qui parle d'acme-payments
+
+  @edge
+  Scenario: S15_Le dossier devient partagé : l'équipe n'a plus à corriger un fichier que Foundry ignore désormais
+    Given acme-refunds, de payments-team, dont le contrat est « apis/refunds/refunds.yaml »
+    And une carte « agent-card.json » invalide dans « apis/refunds »
+    And une passe du catalogue
+    Then Inès, de payments-team, a un fichier à corriger pour acme-refunds
+    Given acme-ledger est importée d'« apis/refunds/ledger.yaml »
+    And le dépôt ne répond pas pendant une passe du catalogue
+    Then Inès, de payments-team, n'a plus de fichier à corriger pour acme-refunds

@@ -43,7 +43,7 @@ public sealed class KeepAgentCardsUseCase(ICatalogueStoreGateway catalogue, IAge
         var kept = await cards.InFolderAsync(api.Name, cancellationToken);
         var (card, stopped) = place is null
             ? (KeptAgentCard.None, null)
-            : await NextAsync(place.Folder, new AgentCardName(place.Contract, known.SharingWith(api.Name).Count > 0), kept.Card, cancellationToken);
+            : await NextAsync(place.Folder, new AgentCardName(place.Contract, known.IsShared(api.Name)), kept.Card, cancellationToken);
         var next = new FolderAgentCard(card, known.Of(api.Name));
         if (next != kept)
         {

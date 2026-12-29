@@ -41,6 +41,9 @@ public sealed class SharedAgentCardsSteps : IDisposable
     [Given(@"^la carte « (\S+) » dans « (\S+) », qui parle d'(\S+)$")]
     public void ACard(string file, string folder, string api) => folders.Files[folder + "/" + file] = WrittenCard.With("name", $"\"Agent d'{api}\"");
 
+    [Given(@"^une carte « (\S+) » invalide dans « (\S+) »$")]
+    public void AnInvalidCard(string file, string folder) => folders.Files[folder + "/" + file] = "{}";
+
     [Given(@"^(acme-\S+) est importée d'« (\S+) »$")]
     public void ImportedFrom(string api, string contract) => Change(api, one => one with { Contracts = [contract] });
 
@@ -95,6 +98,12 @@ public sealed class SharedAgentCardsSteps : IDisposable
 
     [Then(@"^Karim, de (\S+), lit pour (\S+) l'agent qui parle d'(\S+)$")]
     public async Task TheAgent(string team, string api, string subject) => Assert.Equal("Agent d'" + subject, (await AgentAsync(api, team)).Card?.Name);
+
+    [Then(@"^Inès, de (\S+), a un fichier à corriger pour (\S+)$")]
+    public async Task ToCorrect(string team, string api) => Assert.NotNull((await AgentAsync(api, team)).Refused);
+
+    [Then(@"^Inès, de (\S+), n'a plus de fichier à corriger pour (\S+)$")]
+    public async Task NothingToCorrect(string team, string api) => Assert.Null((await AgentAsync(api, team)).Refused);
 
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
 

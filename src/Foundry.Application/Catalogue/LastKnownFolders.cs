@@ -26,5 +26,5 @@ internal static class LastKnownFolders
 
     /// <summary>In an order of their own: only the first folder of an API, its own, follows the one Microcks gives its importers in.</summary>
     private static ValueList<KnownFolder> Sorted(IEnumerable<RepositoryFolder> folders) =>
-        [.. folders.Select(folder => folder.OnAnyBranch()).Distinct().OrderBy(folder => folder.Repository.Value + "/" + folder.Path, StringComparer.Ordinal)];
+        [.. folders.Select(folder => folder.OnAnyBranch()).Distinct().OrderBy(folder => folder.ToString(), StringComparer.Ordinal)];
 }
