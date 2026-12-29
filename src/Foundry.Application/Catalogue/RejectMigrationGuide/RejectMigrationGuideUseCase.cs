@@ -8,6 +8,7 @@ namespace Foundry.Application.Catalogue;
 /// then its rejection recorded in <see cref="IMigrationGuideJournalGateway"/> by the first owner team of the caller, dated
 /// by the clock: nothing is published. Refused with <see cref="MigrationGuideNotFoundException"/> and
 /// <see cref="MigrationGuideAlreadyReviewedException"/>.
+/// An agent reviews no guide (<see cref="IUserAuthorization.RequireReviewer"/>, A6.8).
 /// </summary>
 public sealed class RejectMigrationGuideUseCase(
     IKeptCatalogueGateway catalogue,
@@ -18,6 +19,7 @@ public sealed class RejectMigrationGuideUseCase(
 {
     public async Task HandleAsync(RejectMigrationGuideCommand command, CancellationToken cancellationToken)
     {
+        authorization.RequireReviewer();
         var proposed = await MigrationGuideSources.ProposedAsync(catalogue, operations, command.Api, authorization.ChangeableTeamSpaces(command.Api), cancellationToken);
         var guide = await MigrationGuideReviewing.UnreviewedAsync(proposed, journal, command.Api, command.Guide, cancellationToken);
         using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);

@@ -6,7 +6,7 @@ namespace Foundry.Application.ClientGeneration;
 /// <summary>
 /// Handles <see cref="InitialiseSdkRepositoryCommand"/> (PRD of the portal P4.10, EP-007 AC-01, AC-03 to AC-05): a member of
 /// the owner team of the API alone initialises its SDK repository (<see cref="SdkInitialisationReservedToOwnerTeamException"/>,
-/// whatever the API, so that the refusal tells nothing of it); the repository must have been given to Foundry
+/// whatever the API, so that the refusal tells nothing of it), never an agent of theirs (<see cref="IUserAuthorization.RequireReviewer"/>, A6.8); the repository must have been given to Foundry
 /// (<see cref="SdkRepositoryNotGivenException"/>). Its forge decides next (<c>SdkRepositoryState.ShouldOpenInitialisation</c>): a
 /// pull request of its initialisation still open is never opened again, an autonomous repository is refused, and so is one
 /// whose forge tells nothing of it. Its language must be one the instance offers
@@ -30,6 +30,7 @@ public sealed class InitialiseSdkRepositoryUseCase(
     {
         ArgumentNullException.ThrowIfNull(command);
         authorization.RequireInternalUser();
+        authorization.RequireReviewer();
         var (target, teams) = (command.Target, authorization.ChangeableTeamSpaces());
         var owner = await sources.OwnerTeamOfAsync(target.Api, teams, cancellationToken) ?? throw new SdkInitialisationReservedToOwnerTeamException(target.Api);
         var repository = (await repositories.ReadAsync(cancellationToken)).Serving(target) ?? throw new SdkRepositoryNotGivenException(target);

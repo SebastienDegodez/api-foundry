@@ -80,6 +80,13 @@ public interface IUserAuthorization
     /// </summary>
     void RequireTokenPermission(TokenAbility? needed);
 
+    /// <summary>
+    /// Refuses whoever may not decide on a proposal nor open a pull request for the person (A6.8), whatever the rights of that person: an agent, or another program
+    /// that calls with their token, with <see cref="ReviewNeedsAPersonException"/>; a personal token without the permission « Proposition », as
+    /// <see cref="RequireTokenPermission"/>. It says nothing of the API the decision is about: <see cref="RequireChange(TeamSpaceId, ApiName)"/> does.
+    /// </summary>
+    void RequireReviewer();
+
     /// <summary>Refuses, with <see cref="NotAnAdministratorException"/>, a user who does not administer the instance.</summary>
     void RequireAdministrator();
 
