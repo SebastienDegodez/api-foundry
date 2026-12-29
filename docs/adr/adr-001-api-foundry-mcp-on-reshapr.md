@@ -22,7 +22,7 @@ ratified_by: null
 
 `docs/PRD-access.md` (decision « Serveur MCP ») wants an MCP server named API Foundry MCP that we
 do not write: reShapr (Apache 2.0) without its web interface, in an image of Foundry's own, optional, with its own
-PostgreSQL. Only reShapr's MCP gateway (the proxy) and its control plane are used. Eight questions are answered
+PostgreSQL. Only reShapr's MCP gateway (the proxy) and its control plane are used. Nine questions are answered
 before the search of APIs for agents is built. What follows was observed on the pinned images (the release
 and digests are in `deploy/mcp/Dockerfile` and `samples/docker-compose/compose.yaml`), by reading their decompiled
 classes and resources and by running them: `deploy/mcp/image.test.sh` and the profile `mcp` of the compose sample
@@ -131,8 +131,8 @@ Limits seen:
 
 - **No binding between the agent and the person who signs in.** An agent of karim, whose elicitation link was opened
   by nadia, called the Foundry API with nadia's token (her groups). Anyone who opens an agent's link lends it their
-  rights: a phishing path against the rule that an agent acts only with its person's rights. To close upstream (below)
-  before an agent may write.
+  rights: a phishing path against the rule that an agent acts only with its person's rights. Closed in Foundry
+  (answer 9), before an agent may write.
 - The authorization request carries neither PKCE nor `scope` (the scopes of the configuration are ignored); the state
   is the elicitation id.
 - No refresh token: when the Foundry API answers 401, the gateway forgets the token and elicits again.
@@ -191,6 +191,43 @@ be the only writing operation exposed, but clients will not know which tool writ
 method and path (`get_api_portal_search`); a CustomTools artifact attached to the plan lists `search_apis` in its place
 (the call through it was not tried).
 
+### 9. Which agent calls Foundry, and for whom?
+
+The token the elicitation obtains names the person, never the agent: two agents of karim look the same to Foundry, and an
+agent whose link nadia opened looks like hers. The gateway needs no change to close this. Tried on the pinned gateway,
+with clients that keep a session and with stateless ones, Foundry being a recording stand-in:
+
+- **The front asks Foundry who the agent is.** Before it passes a call on, it has Foundry check the agent's token (nginx
+  `auth_request`) and adds the short answer as a header, `X-Foundry-Agent`; the gateway passes that header on. An
+  agent that writes the header itself is overwritten by the front. The answer names what the issuer already writes in a token: the issuer, the
+  subject and the client. No claim is asked of the identity provider.
+- **The person consents on a page of Foundry.** The authorization address of the elicitation is that page, not the
+  provider's. Foundry keeps the agents that called and wait for a consent, each with its person; the page shows those of the
+  person signed in, their client and what they ask, then sends the browser on to the provider, which gives the
+  gateway the token of the person as before. Foundry writes no authorization server.
+- **Each call is checked again.** Foundry serves it when the person of the token is the person of the agent, and this
+  person gave this agent the right. It reads both at each call, so that a withdrawal counts at the next one.
+
+| Tried | Answer |
+| --- | --- |
+| Two agents of karim, each with its client | Each is told apart, and consented to apart |
+| nadia opens the link of karim's agent | Refused on the page: no agent of hers waits |
+| nadia has an agent of her own waiting, and opens the link of another person's agent | The token of nadia reaches that agent; every call it makes is refused, the persons differ |
+| A right is withdrawn from one agent | Its next call is refused, the other agent goes on |
+| An agent writes the header of another | Overwritten: it stays itself |
+
+Limits:
+
+- A stateless client shares the token of its person with their other agents (the gateway keeps it per issuer and
+  subject). The first call of a second agent is therefore answered with an error, and the next one asks for the consent.
+- The front must be able to ask before it passes a call on: nginx, and the ingresses that support an external
+  authentication. Without it, Foundry receives no header and serves nothing to an agent.
+- Both tokens must give the person the same subject. A provider that gives each client its own subject for the same
+  person (« pairwise », as Entra ID does) needs its stable identifier to be read in its place. **To verify.**
+- Two installations of the same client are one agent, unless each registers with the issuer.
+- The agent's token reaches Foundry to be checked, never to open the API: the call itself carries the person's token.
+- The chain with the provider after Foundry's page was not tried: the stand-in gave the code itself.
+
 ## Consequences
 
 **Positive:**
@@ -200,8 +237,8 @@ method and path (`get_api_portal_search`); a CustomTools artifact attached to th
 
 **Negative / trade-offs:**
 - A front is required so that no « reShapr » shows; the address says `api_foundry`.
-- The elicitation does not bind the person to the agent and uses neither PKCE nor scopes: acceptable for reading the
-  catalogue, to fix before an agent may write.
+- The gateway binds the person to the agent nowhere, and uses neither PKCE nor scopes: Foundry checks the binding at each
+  call (answer 9), which the front must make possible.
 - No tool annotations, an English elicitation message and the suffix « MCP server » are fixed by reShapr.
 - Two JVMs and a PostgreSQL for an optional component; patching jars depends on reShapr's internal layout.
 
