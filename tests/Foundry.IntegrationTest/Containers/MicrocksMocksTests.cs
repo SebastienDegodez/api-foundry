@@ -60,6 +60,28 @@ public sealed class MicrocksMocksTests(SharedInfrastructure infrastructure) : IC
         Assert.Equal(value, (string?)JsonNode.Parse(answer.Body)![field]);
     }
 
+    /// <summary>
+    /// Microcks finds no mock where a sign a segment of a path may hold is escaped, and finds it where a <c>#</c> is. It answers
+    /// no address of a name that holds <c>? / ; % +</c>, escaped or not: no address of Foundry can reach those.
+    /// </summary>
+    [Theory]
+    [InlineData("Orders & Payments")]
+    [InlineData("API (beta)")]
+    [InlineData("l'API")]
+    [InlineData("a!$&'()*,:=@b")]
+    [InlineData("API #1")]
+    public async Task The_mock_of_an_API_whose_name_holds_punctuation_answers(string name)
+    {
+        var token = TestContext.Current.CancellationToken;
+        await ImportNamedAsync(name, token);
+        var ping = new ImportedExampleRequest("GET /ping", "pong", "GET", "/ping", string.Empty, new Dictionary<string, string>(), string.Empty);
+        var call = MockCall.Of(MockAddress.Of(infrastructure.Microcks.GetHttpEndpoint(), ApiIdentity.Of(name, "1.0.0")), ping.Path, ping.Query);
+
+        var answer = await new MicrocksMocks(Patience).SendAsync(call!, ping.Sent(), token);
+
+        Assert.Equal((200, "pong"), (answer.Status, answer.Body));
+    }
+
     [Fact]
     public async Task A_mock_where_nothing_listens_is_out_of_reach()
     {
@@ -133,6 +155,39 @@ public sealed class MicrocksMocksTests(SharedInfrastructure infrastructure) : IC
 
     private void Import() =>
         infrastructure.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/mock-trial/acme-payments-2.3.0.yaml"), "acme-payments-2.3.0.yaml");
+
+    /// <summary>Imports an API of this name, whose one operation answers « pong »: it stays in the shared Microcks, so it holds nothing another test looks for.</summary>
+    private async Task ImportNamedAsync(string name, CancellationToken token)
+    {
+        var contract = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllTextAsync(contract, $$"""
+                openapi: 3.0.3
+                info:
+                  title: {{JsonValue.Create(name).ToJsonString()}}
+                  version: "1.0.0"
+                paths:
+                  /ping:
+                    get:
+                      responses:
+                        '200':
+                          description: The answer
+                          content:
+                            text/plain:
+                              schema:
+                                type: string
+                              examples:
+                                pong:
+                                  value: pong
+                """, token);
+            infrastructure.ImportAsMainArtifact(contract, "punctuated-" + Convert.ToHexString(Encoding.UTF8.GetBytes(name)) + ".yaml");
+        }
+        finally
+        {
+            File.Delete(contract);
+        }
+    }
 
     /// <summary>The request of a refund of 4990 centimes of the payment pay_31Fz9c in this currency, as Microcks imported it.</summary>
     private static ImportedExampleRequest Refund(string currency) => new(
