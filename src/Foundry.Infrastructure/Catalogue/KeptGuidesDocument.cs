@@ -8,16 +8,17 @@ namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
 /// The JSON document of the guides of an API, the same in a file and in a row of a database: each guide with the identity of its file in git,
-/// its text and the date of its last change, what was left out, and the other APIs of the folder (none in a document written before they were kept, until the next pass).
+/// its text and the date of its last change, what was left out, the other APIs of the folder, and the folders known (none in a document written before they were kept, until the next pass).
 /// </summary>
-internal sealed record KeptGuidesDocument(List<StoredGuide> Guides, List<StoredRepositoryFile> TooLong, int TooMany, List<string>? SharedWith = null)
+internal sealed record KeptGuidesDocument(List<StoredGuide> Guides, List<StoredRepositoryFile> TooLong, int TooMany, List<string>? SharedWith = null, List<StoredFolder>? Folders = null)
 {
     internal static string TextOf(FolderGuides kept) => JsonSerializer.Serialize(
         new KeptGuidesDocument(
             [.. kept.Guides.Guides.Select(StoredGuide.Of)],
             [.. kept.Guides.LeftOut.TooLong.Select(StoredRepositoryFile.Of)],
             kept.Guides.LeftOut.TooMany,
-            [.. kept.SharedWith.Select(api => api.Value)]),
+            [.. kept.Folder.SharedWith.Select(api => api.Value)],
+            [.. kept.Folder.Known.Select(StoredFolder.Of)]),
         KeptGuidesJson.Default.KeptGuidesDocument);
 
     /// <summary>The guides a document holds; none, told to <paramref name="skipped"/>, when it cannot be read: the next pass reads them in the repository again.</summary>
@@ -26,7 +27,7 @@ internal sealed record KeptGuidesDocument(List<StoredGuide> Guides, List<StoredR
 
     private FolderGuides Kept() => new(
         new ApiGuides([.. Guides.Select(guide => guide.Guide())], new GuidesLeftOut([.. TooLong.Select(file => file.File())], TooMany)),
-        [.. (SharedWith ?? []).Select(name => new ApiName(name))]);
+        new GuidesFolder([.. (Folders ?? []).Select(folder => folder.Folder())], [.. (SharedWith ?? []).Select(name => new ApiName(name))]));
 }
 
 /// <summary>A guide: its file, its text as written, and its last change in ISO-8601, UTC; none when the forge told none.</summary>

@@ -20,11 +20,11 @@ public sealed class KeepApiGuidesUseCase(ICatalogueStoreGateway catalogue, IGuid
         }
 
         var known = await folders.FoldersAsync(cancellationToken);
-        var neighbours = new FolderNeighbours(known, last.Entries);
+        var places = await LastKnownFolders.AmongAsync(last.Entries, known, async api => (await guides.OfAsync(api, cancellationToken)).Folder.Known);
         var failures = new List<Exception>();
         foreach (var api in last.Entries.Where(entry => entry.Proposal is null).Select(entry => entry.Api.Identity))
         {
-            if (await KeepAsync(api, known[api].FirstOrDefault(), neighbours, cancellationToken) is { } unavailable)
+            if (await KeepAsync(api, known[api].FirstOrDefault(), places, cancellationToken) is { } unavailable)
             {
                 failures.Add(new ApiGuidesNotReadException(api.Name, unavailable));
             }
@@ -37,11 +37,11 @@ public sealed class KeepApiGuidesUseCase(ICatalogueStoreGateway catalogue, IGuid
     }
 
     /// <summary>Keeps the guides of this API, and gives what stopped their reading; none when they were read whole.</summary>
-    private async Task<CatalogueRepositoryUnavailableException?> KeepAsync(ApiIdentity api, RepositoryFolder? folder, FolderNeighbours neighbours, CancellationToken cancellationToken)
+    private async Task<CatalogueRepositoryUnavailableException?> KeepAsync(ApiIdentity api, RepositoryFolder? folder, KnownFolders places, CancellationToken cancellationToken)
     {
         var kept = await guides.OfAsync(api.Name, cancellationToken);
         var (next, stopped) = folder is null ? (ApiGuides.None, null) : await ReadAsync(folder, kept.Guides, cancellationToken);
-        var shared = new FolderGuides(next, neighbours.Of(api, kept.SharedWith));
+        var shared = new FolderGuides(next, new GuidesFolder(places.Of(api.Name), places.SharingWith(api.Name)));
         if (shared != kept)
         {
             // The guides of an API are its one write: each API stands alone.

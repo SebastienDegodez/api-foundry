@@ -1,22 +1,21 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Foundry.Domain.Catalogue;
-using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Stores;
 
 namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
 /// The JSON document of the card of the agent of an API, the same in a file and in a row of a database: the card published, its text as the team
-/// wrote it, the file refused since with what to correct in it, and the other APIs of the folder (none in a document written before they were kept, until the next pass).
+/// wrote it, the file refused since with what to correct in it, and the folders of its contract (none in a document written before they were kept, until the next pass).
 /// </summary>
-internal sealed record KeptAgentCardDocument(StoredAgentCard? Published, StoredRefusedCard? Refused, List<string>? SharedWith = null)
+internal sealed record KeptAgentCardDocument(StoredAgentCard? Published, StoredRefusedCard? Refused, List<StoredFolder>? Folders = null)
 {
     internal static string TextOf(FolderAgentCard kept) => JsonSerializer.Serialize(
         new KeptAgentCardDocument(
             kept.Card.Published is { } published ? StoredAgentCard.Of(published) : null,
             kept.Card.Refused is { } refused ? new StoredRefusedCard(StoredRepositoryFile.Of(refused.File), [.. refused.Faults]) : null,
-            [.. kept.SharedWith.Select(api => api.Value)]),
+            [.. kept.Folders.Select(StoredFolder.Of)]),
         KeptAgentCardJson.Default.KeptAgentCardDocument);
 
     /// <summary>The card a document holds; none, told to <paramref name="skipped"/>, when it cannot be read: the next pass reads it in the repository again.</summary>
@@ -25,7 +24,7 @@ internal sealed record KeptAgentCardDocument(StoredAgentCard? Published, StoredR
 
     private FolderAgentCard Kept() => new(
         new KeptAgentCard(Published?.Card(), Refused is null ? null : new RefusedAgentCard(Refused.File.File(), [.. Refused.Faults])),
-        [.. (SharedWith ?? []).Select(name => new ApiName(name))]);
+        [.. (Folders ?? []).Select(folder => folder.Folder())]);
 }
 
 /// <summary>The card published: its file, its text as written, and its last change in ISO-8601, UTC; none when the forge told none.</summary>

@@ -121,3 +121,11 @@ Feature: Les guides d'un dossier partagé par plusieurs API ne disent rien d'une
     And plus aucun import ne nomme le contrat d'acme-ledger
     And une passe du catalogue
     Then Karim, de checkout-team, ne lit aucun guide d'acme-payments
+
+  @security
+  Scenario: S15_Une API arrive dans le dossier pendant l'échec : elle n'en montre pas les guides
+    Given payments-team rend acme-ledger privée
+    And plus aucun import ne nomme le contrat d'acme-ledger
+    And acme-refunds, de refunds-team, dont le contrat est dans « apis/payments » du dépôt acme/shop/apis
+    And une passe du catalogue
+    Then Karim, de checkout-team, ne lit aucun guide d'acme-refunds

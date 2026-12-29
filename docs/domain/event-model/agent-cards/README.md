@@ -26,7 +26,7 @@ Trigger: a pass of the catalogue, after the catalogue is projected and the guide
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `KeepAgentCards` | `PassId: PassId` |
-| State change | Kept document | `KeptAgentCard`, one per API | `Published: PublishedAgentCard (Text: RepositoryText (Written, ChangedAt), Card: AgentCard)`, `Refused: RefusedAgentCard (File: RepositoryFile, Faults: list of CardFault (Place, Expected))`, `SharedWith: list of ApiName`, the other APIs of the folder |
+| State change | Kept document | `KeptAgentCard`, one per API | `Published: PublishedAgentCard (Text: RepositoryText (Written, ChangedAt), Card: AgentCard)`, `Refused: RefusedAgentCard (File: RepositoryFile, Faults: list of CardFault (Place, Expected))`, `Folders: list of KnownFolder (Repository, Path)`, those its contract was last imported from, its own first |
 
 ```mermaid
 flowchart LR
@@ -42,11 +42,12 @@ Rules:
 - The card is beside the contract Microcks imports, on the same branch, tag or commit, in a repository bound to a team. An API whose contract comes from anywhere else has no card, and one only proposed neither.
 - The file is `agent-card.json`. When a folder holds several contracts, `<contract>.agent-card.json` is the card of one of them: `orders.agent-card.json` for `orders.yaml`. The named one goes first.
 - In a folder where Microcks imports the contracts of several APIs, `agent-card.json` alone is the card of none of them: nothing says which one the agent serves. The versions of one API are one API, and the branch each contract is read on does not count. Foundry says nothing of the file it leaves aside.
-- An API imported from several files counts in the folder of each, and its own card is beside the first. The pass keeps the names of the other APIs of the folder with the card, even when the repository does not answer: an API whose import fails keeps counting in its last folder, until it is imported again or leaves Microcks. An API whose import never succeeded is not known there; one that Microcks still imports from another folder, in another version for instance, counts only in that one.
+- An API imported from several files counts in the folder of each, and its own card is beside the first. The pass keeps the folders of each API, even when the repository does not answer: an API no importer names a file for, as when its import fails, keeps counting in its last ones, until it is imported from a repository bound to a team again, is only proposed, or leaves Microcks. Meanwhile, `<contract>.agent-card.json` is how the others there have a card. An API whose import never succeeded is known in no folder; one that Microcks still imports from another folder, in another version for instance, counts only in that one.
+- When a folder becomes shared, an `agent-card.json` published before is withdrawn at once, even when the repository does not answer.
 - The files are listed at each pass; a file is read only when its identity in git changed.
 - The form is the one of A2A 1.0 (`AgentCardForm`): the fields the protocol requires, with the type it gives them; identifiers of skills that differ; each security requirement naming a scheme the card defines. A field Foundry does not know is kept and never refused.
 - A file over 200 KB, or that is not JSON, is refused. At most 20 places to correct are told at once.
-- A refused file leaves the last valid card as it is. A repository that does not answer, or that Foundry may no longer read, leaves everything as it is, and the pass tells it at its end. A folder, a file or a repository Foundry does not find holds no card: the GitHub App removed from the repository is one that is not found.
+- A refused file leaves the last valid card as it is. A repository that does not answer, or that Foundry may no longer read, leaves the card as it is, save for a folder that becomes shared, and the pass tells it at its end. A folder, a file or a repository Foundry does not find holds no card: the GitHub App removed from the repository is one that is not found.
 - The text of the card is kept as written, character for character.
 
 ## Read the card of an API

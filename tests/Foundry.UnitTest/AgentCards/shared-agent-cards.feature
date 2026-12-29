@@ -73,3 +73,48 @@ Feature: La carte d'un dossier partagé par plusieurs API n'est jamais prise pou
     And une passe du catalogue
     When les imports arrivent dans l'ordre inverse
     Then une passe du catalogue n'écrit rien
+
+  @security
+  Scenario Outline: S9_Une API arrive dans le dossier pendant l'échec : la carte n'est pas prise pour la sienne
+    Given l'import d'acme-ledger échoue
+    And acme-refunds, de payments-team, dont le contrat est « apis/payments/refunds.yaml »
+    And une passe du catalogue
+    And <suite>
+    And une passe du catalogue
+    Then Karim, de checkout-team, ne lit aucun agent pour acme-refunds
+
+    Examples:
+      | suite                                                   |
+      | acme-payments quitte Microcks                           |
+      | acme-payments est importée d'« apis/own/payments.yaml » |
+
+  @security
+  Scenario: S10_Une API privée arrive dans le dossier pendant que le dépôt ne répond pas : la carte n'est plus montrée
+    Given acme-refunds, de payments-team, dont le contrat est « apis/refunds/refunds.yaml »
+    And la carte « agent-card.json » dans « apis/refunds », qui parle d'acme-refunds
+    And une passe du catalogue
+    Then Karim, de checkout-team, lit pour acme-refunds l'agent qui parle d'acme-refunds
+    Given acme-ledger est importée d'« apis/refunds/ledger.yaml »
+    And le dépôt ne répond pas pendant une passe du catalogue
+    Then Karim, de checkout-team, ne lit aucun agent pour acme-refunds
+
+  @happy-path
+  Scenario: S11_L'API publique quitte le dossier pendant l'échec : sa carte se lit dans son nouveau dossier
+    Given l'import d'acme-ledger échoue
+    And acme-payments est importée d'« apis/own/payments.yaml »
+    And la carte « agent-card.json » dans « apis/own », qui parle d'acme-payments
+    And une passe du catalogue
+    Then Karim, de checkout-team, lit pour acme-payments l'agent qui parle d'acme-payments
+
+  @edge
+  Scenario: S12_L'API privée quitte Microcks et n'est plus que proposée d'après son trafic : elle ne compte plus
+    Given acme-ledger n'est plus que proposée d'après son trafic
+    And une passe du catalogue
+    Then Karim, de checkout-team, lit pour acme-payments l'agent qui parle d'acme-ledger
+
+  @edge
+  Scenario: S13_Deux versions d'une API ne partagent rien avec elle-même
+    Given acme-ledger est importée d'« apis/ledger/ledger.yaml »
+    And la version 1.0.0 d'acme-payments est aussi importée d'« apis/payments/v1.yaml »
+    And une passe du catalogue
+    Then Karim, de checkout-team, lit pour acme-payments l'agent qui parle d'acme-ledger

@@ -21,7 +21,7 @@ public sealed partial class ContractScoreSteps
         var text = new RepositoryText(form == "valide" ? WrittenCard.With("version", $"\"{cardsWritten}\"") : WrittenCard.With("skills", "[]"), DateTimeOffset.UnixEpoch);
         var file = new RepositoryFile("agent-card.json", new RepositoryContent(new BlobId($"aa{cardsWritten++}"), null));
         var kept = await Cards().OfAsync(new ApiName(api), Stop);
-        await Cards().WriteAsync(new ApiName(api), FolderAgentCard.Alone(kept.Following(file, text, new AgentCardReader().Read(text.Written))), Stop);
+        await Cards().WriteAsync(new ApiName(api), new FolderAgentCard(kept.Following(file, text, new AgentCardReader().Read(text.Written)), []), Stop);
     }
 
     [Given("^la carte d'agent de l'API d'événements est invalide$")]

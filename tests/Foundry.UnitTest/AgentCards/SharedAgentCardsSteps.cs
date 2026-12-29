@@ -56,6 +56,13 @@ public sealed class SharedAgentCardsSteps : IDisposable
     [Given(@"^(acme-\S+) quitte Microcks$")]
     public void Leaves(string api) => imports.Served.RemoveAll(one => one.Name == api);
 
+    [Given(@"^(acme-\S+) n'est plus que proposée d'après son trafic$")]
+    public void OnlyProposed(string api) => Change(api, one => one with { Proposed = true, Failed = true });
+
+    [Given(@"^la version (\S+) d'(acme-\S+) est aussi importée d'« (\S+) »$")]
+    public void AnotherVersion(string version, string api, string contract) =>
+        imports.Served.Add(imports.Served.Single(one => one.Name == api) with { Version = version, Contracts = [contract] });
+
     [When("^les imports arrivent dans l'ordre inverse$")]
     public void Reversed() => imports.Served.Reverse();
 
@@ -103,13 +110,23 @@ public sealed class SharedAgentCardsSteps : IDisposable
     /// <summary>An API Microcks serves, and the files its importers read; while its import fails, Microcks still serves it and names none.</summary>
     private sealed record ImportedApi(string Name, string Team, IReadOnlyList<string> Contracts, bool Failed = false)
     {
+        internal string Version { get; init; } = "2.0.0";
+
+        internal bool Proposed { get; init; }
+
         private static readonly RepositoryName Repository = new(Forge.GitHub, "acme/apis");
 
-        private ApiIdentity Identity => ApiIdentity.Of(Name, "2.0.0");
+        private ApiIdentity Identity => ApiIdentity.Of(Name, Version);
 
-        internal CatalogueEntry Entry() => new(new ServedApi(Identity, ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId(Team)]), new ImportDate(null)));
+        private ApiOwner Owner => ApiOwner.Of([new TeamSpaceId(Team)]);
 
-        internal PublishedOwnedApi Published() => new(Identity, ApiOwner.Of([new TeamSpaceId(Team)]), [], PublishedApiProtocol.Rest, null, [])
+        private ServedApi Api => new(Identity, ApiProtocol.Rest);
+
+        internal CatalogueEntry Entry() => Proposed
+            ? CatalogueEntry.WithoutContract(Api, Owner, new ContractProposal(new Foundry.Domain.Catalogue.ProposalReview(ProposalReviewState.InReview, new ReviewDates(Pass, null)), new ProposedShape([])))
+            : new CatalogueEntry(Api, new ApiImport(Owner, new ImportDate(null)));
+
+        internal PublishedOwnedApi Published() => new(Identity, Owner, [], PublishedApiProtocol.Rest, null, [])
         {
             ContractFiles = Failed ? [] : [.. Contracts.Select(contract => new PublishedContractFile(Repository, contract, "main"))],
         };
