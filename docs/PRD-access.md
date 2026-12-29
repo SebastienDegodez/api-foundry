@@ -55,7 +55,7 @@ Les principes de la phase 1 restent vrais. Ceux-ci s'y ajoutent :
 3. **Fermé par défaut.** Une personne sans rôle ne voit aucun espace. Une API sans propriétaire ne se modifie pas et ne montre pas son détail.
 4. **Personne ne s'accorde un droit à soi-même.** Une revendication est validée par l'administrateur plateforme, ou par quelqu'un qui n'est pas membre de l'espace qui revendique.
 5. **Un jeton a moins de droits que la personne.** Un jeton d'accès personnel ou un jeton d'agent porte un espace et des permissions explicites ; ses droits effectifs sont, à chaque appel, ceux du jeton limités par les droits actuels de la personne.
-6. **Un agent n'écrit qu'une proposition.** Elle est relue par un humain dans Foundry avant toute PR ; rien ne demande jamais un secret à l'agent.
+6. **Un agent n'écrit qu'une proposition, sauf droit donné exprès.** Elle est relue par un humain dans Foundry avant toute PR ; rien ne demande jamais un secret à l'agent.
 7. **Tout est tracé.** Chaque affectation, revendication, validation, changement de visibilité et émission ou révocation de jeton est journalisé avec son auteur (phase 1, §11 Audit).
 
 **Ce qui change par rapport à la phase 1.** Ces évolutions sont voulues :
@@ -152,14 +152,14 @@ Ordre proposé : A1 et A2, puis A3, puis A4 et A5, puis A6.
 
 | ID | Exigence |
 |---|---|
-| A6.1 | Une personne crée un jeton d'accès personnel pour un espace où elle a un rôle, avec des permissions explicites (lecture, génération, proposition) et une expiration obligatoire |
+| A6.1 | Une personne crée un jeton d'accès personnel pour un espace où elle a un rôle, avec des permissions explicites (lecture, génération, proposition) et une expiration obligatoire. Une quatrième permission, administration, ne vaut que pour cet espace. Elle est déconseillée, absente par défaut, et ne permet pas de gérer des jetons. |
 | A6.2 | L'administrateur plateforme fixe la durée maximale (90 jours par défaut), les permissions permises et peut désactiver les jetons personnels |
 | A6.3 | Le jeton est montré une seule fois, puis conservé seulement sous forme d'empreinte ; il porte un préfixe reconnaissable par les outils de détection de secrets |
 | A6.4 | La personne voit ses jetons (nom, espace, permissions, expiration, dernier usage) et les révoque ; un administrateur d'espace révoque ceux de son espace ; l'administrateur plateforme révoque tous les jetons |
 | A6.5 | Un agent se connecte par un flux d'autorisation OAuth 2.1 (code et PKCE) : la personne se connecte au fournisseur, choisit l'espace, les permissions et la durée, et consent. L'agent ne reçoit jamais un jeton personnel, ni un jeton du fournisseur, ni le cookie de session |
 | A6.6 | Le jeton d'agent est de courte durée, lié à l'adresse du serveur MCP auquel il est destiné, et renouvelé avec rotation. Un jeton présenté à un autre service est refusé |
 | A6.7 | Le serveur MCP ne relaie jamais le jeton qu'il reçoit vers l'API Foundry ; il obtient pour cet appel un jeton qui ne donne pas plus de droits |
-| A6.8 | La seule écriture d'un agent est une proposition d'évolution de contrat : elle attend la relecture d'un humain dans Foundry, comme toute autre, et rien ne part en PR sans cette relecture. La proposition nomme la personne et l'agent |
+| A6.8 | La seule écriture d'un agent est une proposition d'évolution de contrat : elle attend la relecture d'un humain dans Foundry, comme toute autre, et rien ne part en PR sans cette relecture. La proposition nomme la personne et l'agent. Il n'administre que par un droit donné exprès, sur une API ou un espace, 30 jours au plus. Il ne valide jamais une proposition et ne gère aucun jeton. |
 | A6.9 | La connexion de l'agent à l'API Foundry passe par une élicitation qui ouvre une page dans le navigateur ; le consentement s'y donne, hors du client MCP et du modèle. Aucune élicitation ne demande un secret ni un identifiant, et le jeton obtenu n'est jamais montré au client ni au modèle |
 | A6.10 | « Agents connectés » montre chaque agent autorisé (client, espace, permissions, dernière activité) ; la personne le déconnecte, ce qui révoque ses jetons |
 | A6.11 | Le journal d'audit nomme, pour chaque action d'un agent ou d'un jeton, la personne et le jeton ou l'agent |
