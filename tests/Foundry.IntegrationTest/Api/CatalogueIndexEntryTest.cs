@@ -107,6 +107,8 @@ public sealed partial class CatalogueIndexEntryTest
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Equal("text/markdown", mediaType);
         Assert.Contains("refunds.create", markdown, StringComparison.Ordinal);
+        // Without the text of the contract that names the team; the others are read.
+        Assert.Contains("Lit un remboursement.", markdown, StringComparison.Ordinal);
         Assert.DoesNotContain("payments-team", markdown, StringComparison.Ordinal);
         Assert.DoesNotContain("1284", markdown, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.NotFound, internalStatus);
@@ -348,8 +350,8 @@ public sealed partial class CatalogueIndexEntryTest
                 InternalCatalogue.Of(CatalogueEntries.Of([payments, .. others], []), new CataloguePass(LastPass, VersionComparisons.None)), cancellationToken);
             var described = new CatalogueOperationDescription(
             [
-                new CatalogueOperation("POST /refunds", "refunds.create", "remboursements", [Field("amount")]),
-                new CatalogueOperation("GET /refunds/{refundId}", "refunds.get", "remboursements", [Field("refundId")]),
+                new CatalogueOperation("POST /refunds", "refunds.create", "remboursements", [Field("amount")]) { Description = "Demandez à payments-team." },
+                new CatalogueOperation("GET /refunds/{refundId}", "refunds.get", "remboursements", [Field("refundId")]) { Description = "Lit un remboursement." },
             ]);
             await new FileApiOperationsStore(decisions.FullName).WriteAsync(Payments, described,
                 new OperationsTraffic(LastPass, [new OperationTraffic("POST /refunds", 1284, [new FieldTraffic("amount", 1284)])]), [], cancellationToken);

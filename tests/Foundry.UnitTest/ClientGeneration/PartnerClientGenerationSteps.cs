@@ -280,7 +280,7 @@ public sealed class PartnerClientGenerationSteps : IDisposable
         openings = await new ReadPartnerOpeningsUseCase(Kept, PartnerContentOf.Of(operations), companies, journal, SignedInUser.ManagerOf(Team))
             .HandleAsync(new ReadPartnerOpeningsQuery(Payments.Name), Token);
 
-    [Then(@"^elle lit que (\d+) textes nomment ce qui est masqué$")]
+    [Then(@"^elle lit que (\d+) textes sont retenus$")]
     public void TextsAreWithheld(int withheld) => Assert.Equal(withheld, openings!.Withheld);
 
     [Then(@"^Kiota reçoit acme-payments 2\.3\.0 et ne génère que « ([^»]+) »$")]

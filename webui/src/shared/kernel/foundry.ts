@@ -1345,7 +1345,7 @@ export type PartnerOpenings = {
   masks: PartnerMaskInForce[];
   maskDecisions: PartnerMaskDecision[];
   maskable: MaskableOperation[];
-  // How many texts of the contract no partner reads because they name what is masked, for the owner team alone.
+  // How many texts of the contract at least one company does not read, because they name what is masked or a name it may not read, for the owner team alone.
   withheld: number;
   // How many breaking changes with a published guide a company the API is open to does not read, or not whole; for the owner team alone.
   guidesWithheld: number;

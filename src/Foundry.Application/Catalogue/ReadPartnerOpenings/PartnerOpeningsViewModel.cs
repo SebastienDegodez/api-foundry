@@ -25,7 +25,7 @@ public sealed record PartnerOpeningsViewModel(ApiName Api, bool Changeable, IRea
     /// <summary>The operations who may decide can still mask, whole or in part; none for anyone else.</summary>
     public IReadOnlyList<MaskableOperationViewModel> Maskable { get; init; } = [];
 
-    /// <summary>How many texts of the contract, descriptions, groups and names of examples, no partner reads because they name what is masked: told to who may decide alone.</summary>
+    /// <summary>How many texts of the contract, descriptions, groups and names of examples, no partner reads because they name what is masked, or at least one company the API is open to because they name what it may not read (FR-607): told to who may decide alone, never which company.</summary>
     public int Withheld { get; init; }
 
     /// <summary>

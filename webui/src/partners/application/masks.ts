@@ -38,7 +38,7 @@ export function decisionText(labels: Labels, { mask, move }: MaskDecision): stri
   return label(move.masked ? 'ui.partners.mask.done.masking' : 'ui.partners.mask.done.lifting', maskText(label, mask));
 }
 
-// « Textes que les partenaires ne lisent plus, parce qu'ils nomment ce qui est masqué : 3 »; none when they read them all.
+// How many texts of the contract at least one company does not read, for what is masked or a name it may not read; nothing when each reads them all.
 export function withheldText(labels: Labels, { withheld }: PartnerOpenings): string | null {
   return withheld === 0 ? null : labelOf(labels, 'ui.partners.masks.withheld', withheld);
 }

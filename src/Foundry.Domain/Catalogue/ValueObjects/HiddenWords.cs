@@ -1,13 +1,18 @@
 namespace Foundry.Domain.Catalogue;
 
-/// <summary>The hidden names a text writes in words (FR-602), first-class collection: an <c>operationId</c>, a channel, a field, an example.</summary>
+/// <summary>
+/// The hidden names a text writes in words (FR-602), first-class collection: an <c>operationId</c>, a channel, a field, an example.
+/// Found by the letters of what a text writes: every text of a contract is searched for every name of the company.
+/// </summary>
 internal sealed class HiddenWords
 {
-    private readonly IReadOnlyList<HiddenWord> words;
+    private readonly ILookup<string, HiddenWord> words;
+    private readonly int longest;
 
     private HiddenWords(IEnumerable<HiddenWord> words)
     {
-        this.words = [.. words];
+        this.words = words.ToLookup(word => word.Letters);
+        longest = this.words.Select(word => word.Key.Length).DefaultIfEmpty().Max();
     }
 
     /// <summary>These hidden names, each knowing the longer names among those shown that hold it; one without any letter nor digit is in no text.</summary>
@@ -21,19 +26,21 @@ internal sealed class HiddenWords
     internal static HiddenWords OfLetters(IEnumerable<string> hidden, IReadOnlyCollection<string> shown) => new(hidden.Select(letters => HiddenWord.Of(letters, shown)));
 
     /// <summary>These and those.</summary>
-    internal HiddenWords And(HiddenWords others) => new(words.Concat(others.words));
+    internal HiddenWords And(HiddenWords others) => new(All().Concat(others.All()));
 
     /// <summary>These but those a partner reads there.</summary>
     internal HiddenWords But(IEnumerable<string> shown)
     {
         var read = shown.Select(NameLetters.Of).ToHashSet();
-        return new(words.Where(word => !read.Contains(word.Letters)));
+        return new(All().Where(word => !read.Contains(word.Letters)));
     }
 
-    internal bool ToldBy(WrittenWords written) => words.Any(word => word.ToldBy(written));
+    internal bool ToldBy(WrittenWords written) => written.NamesUpTo(longest).SelectMany(name => words[name]).Any(word => word.ToldBy(written));
 
     /// <summary>The letters of each of them.</summary>
-    internal IEnumerable<string> Letters => words.Select(word => word.Letters);
+    internal IEnumerable<string> Letters => words.Select(word => word.Key);
+
+    private IEnumerable<HiddenWord> All() => words.SelectMany(word => word);
 }
 
 /// <summary>A hidden name by its letters, and the longer shown names that hold it: <c>refunds</c> tells nothing in <c>refunds.create</c>, shown.</summary>

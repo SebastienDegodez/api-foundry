@@ -7,6 +7,7 @@ using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Messages;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
+using Foundry.UnitTest.PartnerChanges;
 using Reqnroll;
 
 // Bindings of public-catalogue.feature: the « public » view of the catalogue at the use-case level (A5.2, AC-01 to AC-06).
@@ -29,7 +30,9 @@ public sealed class PublicCatalogueSteps : IDisposable
     private readonly KeptOperations operations = new();
     private readonly InstanceClock clock = new();
     private readonly string directory = Path.Combine(Path.GetTempPath(), "foundry-public-" + Guid.NewGuid().ToString("N"));
+    private readonly TeamsKnown teams = new("payments-team", "checkout-service") { Repositories = [new RepositoryName(Forge.GitHub, "acme/payments-contracts")] };
     private KeptCatalogue catalogue = new();
+    private string written = string.Empty;
     private string? index;
     private readonly List<string> refusals = [];
 
@@ -51,6 +54,31 @@ public sealed class PublicCatalogueSteps : IDisposable
             new CatalogueOperation("GET /" + operation.Replace('.', '/'), operation, null, [new("id", "path", new("string", null, null, null), true, NoRule)]))]));
     }
 
+    [Given(@"^le contrat d'acme-payments écrit « (.+) » dans la description de refunds\.create$")]
+    public async Task TheContractWrites(string text)
+    {
+        var api = entries[0].Api.Identity;
+        var described = (await operations.ReadAsync(api, TestContext.Current.CancellationToken))!;
+        operations.Describe(api, described with { Operations = [described.Operations[0] with { Description = text }, .. described.Operations.Skip(1)] });
+        written = text;
+    }
+
+    [Given(@"^les noms des équipes ne se lisent plus$")]
+    public void TheNamesAreNotRead() => teams.Unreadable = true;
+
+    [When(@"^les noms des équipes se lisent de nouveau$")]
+    public void TheNamesAreReadAgain() => teams.Unreadable = false;
+
+    [Then(@"^la description de refunds\.create est (montrée|retenue) sans connexion$")]
+    public async Task TheDescriptionIsRead(string read)
+    {
+        var document = await Store().ReadAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(read == "montrée" ? written : null, document!.Named(entries[0].Name())!.Operations!.Operations[0].Description);
+        // The Markdown escapes some signs of a text: its first word is enough to tell it.
+        Assert.Equal(read == "montrée", (await MarkdownOf("acme-payments")).Contains(written.Split(' ')[0] + " ", StringComparison.Ordinal));
+    }
+
+    [When(@"^une passe du catalogue faite le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
     [Given(@"^une passe du catalogue faite le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
     public async Task APassOfTheCatalogue(string day, string time)
     {
@@ -124,7 +152,7 @@ public sealed class PublicCatalogueSteps : IDisposable
     public async Task TheMarkdownIsRefusedAsNonexistent(string name) => Assert.Equal(ApiNotInCatalogueException.Reason, await RefusalOf(name));
 
     private Task Project() =>
-        new ProjectPublicCatalogueUseCase(catalogue, operations, Journal(), new FilePartnerDecisionJournal(directory), Store()).HandleAsync(new ProjectPublicCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
+        new ProjectPublicCatalogueUseCase(catalogue, PublicContentOf.Of(operations, teams, new PartnerCompany(new PartnerCompanyId("norda-bank"), "Norda Bank")), Journal(), new FilePartnerDecisionJournal(directory), Store()).HandleAsync(new ProjectPublicCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
 
     private async Task<string> MarkdownOf(string name)
     {

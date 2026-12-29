@@ -16,7 +16,7 @@ namespace Foundry.UnitTest.PartnerContent;
 /// The isolation of a partner company from the internal view (FR-607, NFR-02, Q4). The internal view of a test company is
 /// filled with landmark values (counts of traffic, divergences, an audit, the owner team, the repository, the reviewer, the
 /// kinds of origin of the values, a value of a team dictionary in the body of an example, and what the owner team masked, named
-/// in the texts of the contract too); a pass writes the document of
+/// in the texts of the contract too, as are a team, a service, a repository and an API not open); a pass writes the document of
 /// the company, in a file and in SQLite. The document is compared with a white list of members: any member outside it
 /// fails, whatever its value. Then its page, its Markdown and its index are read as a partner reads them: none holds a
 /// landmark. The document read back also answers the same page as the one written.
@@ -42,7 +42,14 @@ public sealed class PartnerIsolationTest : IDisposable
         "apis[].operations[].fields[].rules.maximum.value", "apis[].operations[].fields[].rules.maximum.exclusive",
         "apis[].operations[].fields[].rules.minLength", "apis[].operations[].fields[].rules.maxLength",
         "apis[].operations[].fields[].rules.pattern", "apis[].operations[].fields[].rules.minItems",
-        "apis[].operations[].fields[].rules.maxItems", "apis[].operations[].examples[]", "apis[].operations[].examples[].name",
+        "apis[].operations[].fields[].rules.maxItems", "apis[].operations[].answers", "apis[].operations[].answers[]", "apis[].operations[].answers[].status",
+        "apis[].operations[].answers[].body", "apis[].operations[].answers[].body.readable", "apis[].operations[].answers[].body.type", "apis[].operations[].answers[].body.fields", "apis[].operations[].answers[].body.fields[]",
+        "apis[].operations[].answers[].body.fields[].name", "apis[].operations[].answers[].body.fields[].place", "apis[].operations[].answers[].body.fields[].required",
+        "apis[].operations[].answers[].body.fields[].type", "apis[].operations[].answers[].body.fields[].type.kind", "apis[].operations[].answers[].body.fields[].type.items",
+        "apis[].operations[].answers[].body.fields[].type.format", "apis[].operations[].answers[].body.fields[].type.unit", "apis[].operations[].answers[].body.fields[].rules",
+        "apis[].operations[].answers[].body.fields[].rules.values", "apis[].operations[].answers[].body.fields[].rules.minimum", "apis[].operations[].answers[].body.fields[].rules.maximum",
+        "apis[].operations[].answers[].body.fields[].rules.minLength", "apis[].operations[].answers[].body.fields[].rules.maxLength", "apis[].operations[].answers[].body.fields[].rules.pattern",
+        "apis[].operations[].answers[].body.fields[].rules.minItems", "apis[].operations[].answers[].body.fields[].rules.maxItems", "apis[].operations[].examples[]", "apis[].operations[].examples[].name",
         "apis[].operations[].examples[].technique", "apis[].operations[].examples[].status", "apis[].operations[].examples[].reviewedAt",
         "apis[].changes", "apis[].changes[]", "apis[].changes[].current", "apis[].changes[].proposed", "apis[].changes[].onlyProposed", "apis[].changes[].servedUntil",
         "apis[].changes[].changes", "apis[].changes[].changes[]", "apis[].changes[].changes[].key", "apis[].changes[].changes[].id",
@@ -58,6 +65,8 @@ public sealed class PartnerIsolationTest : IDisposable
         "1240", "1 240", "1\u202F240", "3170", "payments-team", "payments-contracts", "Inès", "dictionary", "motif métier interne",
         "refundReason", "sha256", "checkout-service", "2025",
         // What the owner team masked (FR-602), a field of a response among it, whose change no partner reads either (FR-609).
+        // An API not open, which the texts of the contract name.
+        "acme-ledger",
         "refunds.purge", "/refunds/{id}", "noteInterne", "exemple-masque", "scoreDeRisque", "remboursement-noteInterne",
     ];
 
@@ -124,7 +133,7 @@ public sealed class PartnerIsolationTest : IDisposable
         Assert.Equal(["remboursement-partiel-25-eur", "devise-inconnue"], page.Examples.Select(example => example.Example));
         Assert.Equal(new PartnerExampleViewModel("devise-inconnue", "error", "422", "declared-error", Reviewed), page.Examples[1]);
         Assert.Equal(("acme-payments", "2.3.0", Pass, "Remboursements d'un paiement."), (api.Name, api.Version, api.VerifiedAt, api.Description));
-        Assert.Equal([new OperationSummaryViewModel("refunds.create", "POST /refunds", "remboursements"), new OperationSummaryViewModel("refunds.list", "GET /refunds", null)], api.Operations);
+        Assert.Equal([new OperationSummaryViewModel("refunds.create", "POST /refunds", "remboursements"), new OperationSummaryViewModel("refunds.list", "GET /refunds", null), new OperationSummaryViewModel("balances.list", "GET /balances", null)], api.Operations);
         Assert.Equal(("POST /refunds", "remboursements", "Rembourse un paiement."), (page.Key, page.Group, page.Description));
     }
 
@@ -149,7 +158,7 @@ public sealed class PartnerIsolationTest : IDisposable
         var ends = new FileServiceEndJournal(folder);
         await ends.RecordAsync(Payments.Name, new AnnouncementId(Guid.NewGuid()),
             new ServiceEndAnnouncement(new ServiceEndChange(new ServiceEnd(Payments.Version, new DateOnly(2027, 3, 31)), null), new AnnouncementTrace(new TeamSpaceId("payments-team"), Reviewed)), Token);
-        await catalogue.WriteAsync(InternalCatalogue.Of(CatalogueEntries.Of([Entry()], []), new CataloguePass(Pass, VersionComparisons.Of([proposal]))), Token);
+        await catalogue.WriteAsync(InternalCatalogue.Of(CatalogueEntries.Of([Entry(), Ledger], []), new CataloguePass(Pass, VersionComparisons.Of([proposal]))), Token);
         await operations.WriteAsync(Payments, Described(),
             new OperationsTraffic(Pass, [new OperationTraffic("POST /refunds", 3170, [new FieldTraffic("amount", 1240)]) { Consumers = [new ConsumerTraffic("checkout-service", 3170)] }]),
             [new ImportedExampleRequest("POST /refunds", "remboursement-partiel-25-eur", "POST", "/refunds", string.Empty, new Dictionary<string, string>(),
@@ -167,6 +176,9 @@ public sealed class PartnerIsolationTest : IDisposable
             .HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
     }
 
+    /// <summary>An API open to nobody.</summary>
+    private static CatalogueEntry Ledger => new(new ServedApi(ApiIdentity.Of("acme-ledger", "1.4.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("ledger-team")]), new ImportDate(null)));
+
     private static CatalogueEntry Entry() =>
         new CatalogueEntry(new ServedApi(Payments, ApiProtocol.Rest),
                 new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportOrigin(new ImportDate(new DateTimeOffset(2025, 3, 1, 0, 0, 0, TimeSpan.Zero)), new RepositoryName(Forge.GitHub, "acme/payments-contracts"))))
@@ -178,6 +190,7 @@ public sealed class PartnerIsolationTest : IDisposable
                 Example("devise-inconnue", new ExampleAnswer("declared-error", "422"), new ExampleReviewer("Inès", Reviewed), ReplayOutcome.Passed),
                 Example("exemple-masque", new ExampleAnswer("nominal", "201"), new ExampleReviewer("Inès", Reviewed), ReplayOutcome.Passed),
                 Example("remboursement-noteInterne", new ExampleAnswer("nominal", "201"), new ExampleReviewer("Inès", Reviewed), ReplayOutcome.Passed),
+                Example("remboursement-checkout-service", new ExampleAnswer("nominal", "201"), new ExampleReviewer("Inès", Reviewed), ReplayOutcome.Passed),
                 Example("remboursement-automatique", new ExampleAnswer("nominal", "201"), null, ReplayOutcome.Passed),
                 Example("remboursement-rejoue-en-echec", new ExampleAnswer("nominal", "201"), new ExampleReviewer("Inès", Reviewed), ReplayOutcome.Failed),
             ]));
@@ -199,6 +212,12 @@ public sealed class PartnerIsolationTest : IDisposable
                 new CatalogueFieldRules(["EUR", "USD"], null, null, 3, 3, "^[A-Z]{3}$", null, null)),
             new CatalogueField("lines[].sku", "body", new CatalogueFieldType("array", "string", null, null), false,
                 new CatalogueFieldRules([], null, new CatalogueBound("10", true), null, null, null, 1, 5)),
+            // Each text of a field names the inside: a team, a service, a repository or an API not open.
+            new CatalogueField("channel", "body", new CatalogueFieldType("string", null, "payments-team", "checkout-service"), false,
+                new CatalogueFieldRules(["WEB", "CHECKOUT_SERVICE", "checkout-service"], null, null, null, null, "^checkout-service$", null, null))
+            {
+                Meaning = new CatalogueFieldMeaning { Description = "Voir acme-ledger.", Default = "checkout-service", Example = "payments-contracts" },
+            },
             new CatalogueField("noteInterne", "body", new CatalogueFieldType("object", null, null, null), false, NoRule),
             new CatalogueField("noteInterne.auteur", "body", new CatalogueFieldType("string", null, null, null), true, NoRule),
         ])
@@ -207,10 +226,22 @@ public sealed class PartnerIsolationTest : IDisposable
         },
         new CatalogueOperation("DELETE /refunds/{id}", "refunds.purge", "remboursements", []),
         new CatalogueOperation("GET /refunds", "refunds.list", "remboursements avec noteInterne", []) { Description = "Liste ce que refunds.purge n'a pas supprimé." },
+        new CatalogueOperation("GET /balances", "balances.list", "payments-team", []) { Description = "Lue par checkout-service.", Security = ["apiKey header X-Checkout-Service"] },
     ])
     {
         Description = "Remboursements d'un paiement.",
-        Answers = [new CatalogueAnswer("POST /refunds", "201", ["scoreDeRisque"])],
+        License = new CatalogueLicense("Licence de payments-team", null),
+        Answers =
+        [
+            new CatalogueAnswer("POST /refunds", "201", ["scoreDeRisque"]),
+            new CatalogueAnswer("GET /balances", "200", ["total"])
+            {
+                Body = new CatalogueAnswerBody(true, null, [new CatalogueField("total", "response 200", new CatalogueFieldType("integer", null, null, null), true, NoRule) { Meaning = new CatalogueFieldMeaning { Description = "Calculé par acme-ledger." } }])
+                {
+                    Description = "Voir payments-contracts.",
+                },
+            },
+        ],
     };
 
     /// <summary>The paths of every member of this element, an array read through <c>[]</c>.</summary>
