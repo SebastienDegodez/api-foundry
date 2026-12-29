@@ -129,6 +129,8 @@ public sealed class OpenApiContractReadingsTest
     [InlineData("const: ", "a:", true)]
     [InlineData("const: ", "a: \"\"", false)]
     [InlineData("enum: [pay, ~]", "a:", true)]
+    [InlineData("enum: [pay, ]", "a: ~", false)]
+    [InlineData("enum: [{ b: }]", "a: { b: ~ }", true)]
     public void A_value_left_empty_in_an_example_or_a_schema_is_null(string schema, string example, bool conforms)
     {
         var read = Read($$"""
@@ -148,6 +150,28 @@ public sealed class OpenApiContractReadingsTest
             """);
 
         Assert.Equal([conforms], read.Calls().Use.Exchanges.Contents.All.Select(content => content.HasConformingExample));
+    }
+
+    [Theory]
+    [InlineData("examples: { empty: { value: { a: } } }", true)]
+    [InlineData("examples: { empty: { value: { a: '' } } }", false)]
+    [InlineData("examples: { value: { value: { a: } } }", true)]
+    [InlineData("schema: { type: object, properties: { a: { type: 'null' } }, examples: [{ a: }] }", true)]
+    [InlineData("schema: { type: object, properties: { a: { type: 'null' }, example: { type: string } }, example: { a: , example: '' } }", true)]
+    public void Each_way_to_give_an_example_reads_its_empty_values(string content, bool conforms)
+    {
+        var schema = content.StartsWith("schema", StringComparison.Ordinal) ? string.Empty : "schema: { type: object, properties: { a: { type: 'null' } } }, ";
+        var read = Read($$"""
+            openapi: 3.1.0
+            info: { title: Stock, version: "1" }
+            paths:
+              /items:
+                get:
+                  responses:
+                    '200': { description: Items, content: { application/json: { {{schema}}{{content}} } } }
+            """);
+
+        Assert.Equal([conforms], read.Calls().Use.Exchanges.Contents.All.Select(one => one.HasConformingExample));
     }
 
     [Fact]

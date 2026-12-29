@@ -15,7 +15,8 @@ namespace Foundry.Infrastructure.OpenApi;
 /// (a <c>$ref</c>, a discriminator mapping, a link's <c>operationRef</c>, an example's <c>externalValue</c>), and hands back
 /// the document as plain YAML with its aliases and merge keys expanded, and its objects open by
 /// <c>additionalProperties: true</c> spelled so the reader tells them apart (<see cref="OpenObjects"/>), and an unquoted text
-/// the reader cannot read between braces or brackets quoted, and a value left empty written <c>null</c>. Every refusal is a
+/// the reader cannot read between braces or brackets quoted, and the values left empty in its examples written <c>null</c>
+/// (<see cref="EmptyValues"/>). Every refusal is a
 /// <see cref="ContractNotSupportedException"/>. Nothing here touches the file system or the network, and the OpenAPI reader
 /// that reads the result is configured to resolve nothing outside it either: two barriers, each enough on its own.
 /// </summary>
@@ -59,7 +60,8 @@ internal static partial class ContractGuard
         Scan(plain, Role.Keywords, false);
         RefusePointerChains(plain);
         var spelled = OpenObjects.Spelled(plain);
-        return rewritten || spelled ? Written(plain) : text;
+        var filled = EmptyValues.Filled(plain);
+        return rewritten || spelled || filled ? Written(plain) : text;
     }
 
     /// <summary>
@@ -82,7 +84,7 @@ internal static partial class ContractGuard
 
     /// <summary>
     /// The root of the one document of the text, its aliases and merge keys expanded, and whether the text has to be written
-    /// again from it: it held some, or an unquoted text only a YAML 1.2 reader reads, or a value left empty. A text that names no anchor, alias or
+    /// again from it: it held some, or an unquoted text only a YAML 1.2 reader reads. A text that names no anchor, alias or
     /// merge key gives its tree as it is, without a copy.
     /// </summary>
     private static (YamlMappingNode Root, bool Rewritten) Plain(string text, Predicate<YamlMappingNode> isExpected)
@@ -102,7 +104,7 @@ internal static partial class ContractGuard
             throw new RefusedException();
         }
 
-        return (measured.Repeats ? (YamlMappingNode)Expanded(root, new Budget(), 0) : root, measured.Repeats || measured.QuotesNeeded || measured.HoldsEmptyValues);
+        return (measured.Repeats ? (YamlMappingNode)Expanded(root, new Budget(), 0) : root, measured.Repeats || measured.QuotesNeeded);
     }
 
     private static string Written(YamlMappingNode plain)
@@ -182,13 +184,7 @@ internal static partial class ContractGuard
         /// </summary>
         internal bool QuotesNeeded { get; private set; }
 
-        /// <summary>
-        /// Whether the text leaves a value empty (<c>a:</c>): null in YAML, an empty text for the OpenAPI reader. It is handed on, and
-        /// written again, as <c>null</c>.
-        /// </summary>
-        internal bool HoldsEmptyValues { get; private set; }
-
-        public ParsingEvent? Current { get; private set; }
+        public ParsingEvent? Current => inner.Current;
 
         public bool MoveNext()
         {
@@ -197,10 +193,6 @@ internal static partial class ContractGuard
                 return false;
             }
 
-            Current = inner.Current is Scalar { Value: "", Style: ScalarStyle.Plain, Tag.IsEmpty: true } empty
-                ? new Scalar(empty.Anchor, empty.Tag, "null", ScalarStyle.Plain, true, false, empty.Start, empty.End)
-                : inner.Current;
-            HoldsEmptyValues |= !ReferenceEquals(Current, inner.Current);
             events++;
             depth += inner.Current switch
             {

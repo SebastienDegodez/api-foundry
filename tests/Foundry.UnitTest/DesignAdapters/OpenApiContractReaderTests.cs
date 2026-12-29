@@ -462,4 +462,30 @@ public sealed class OpenApiContractReaderTests
 
         Assert.Equal(new ExampleValue(read), schema.Declared.Example);
     }
+
+    [Fact]
+    public void Only_the_values_of_the_data_are_written_null()
+    {
+        const string Empties = """
+            openapi: 3.1.0
+            info: {title: Shop, version: "1.0", description: , x-note: {example: }}
+            paths:
+              /orders:
+                get:
+                  responses:
+                    "200":
+                      description:
+                      content:
+                        application/json:
+                          schema: {type: object, properties: {example: {description: }, status: {default: }}}
+                          example: {"": 1, note: , text: ""}
+            """;
+
+        var guarded = ContractGuard.Guarded(new ContractDocument("api.yaml", Empties));
+
+        var written = Foundry.Infrastructure.Checks.YamlDocument.Read(guarded).Tree!;
+        var media = written["paths"]!["/orders"]!["get"]!["responses"]!["200"]!["content"]!["application/json"]!;
+        Assert.Equal("""{"":1,"note":null,"text":""}""", media["example"]!.ToJsonString());
+        Assert.Equal(2, guarded.Split("null").Length - 1);
+    }
 }
