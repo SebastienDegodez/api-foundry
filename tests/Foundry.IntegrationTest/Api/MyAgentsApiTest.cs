@@ -127,10 +127,15 @@ public sealed class MyAgentsApiTest(FoundryHost host) : IClassFixture<FoundryHos
     {
         await ConnectAsync("hugo", "claude-code", mayPropose: false);
         var calls = "/api/agents/" + Reference("hugo", "claude-code") + "/calls";
+        // A call is kept once it is answered: the next one waits for it, so that their order is told.
         await AskAsync(HttpMethod.Get, "/api/portal/search?q=secret-word", "hugo", agent: "claude-code");
+        await HistoryAsync(calls, "hugo", 1);
         await AskAsync(HttpMethod.Get, "/api/portal/apis/any/context.md", "hugo", agent: "claude-code");
+        await HistoryAsync(calls, "hugo", 2);
         await AskAsync(HttpMethod.Post, "/api/proposals", "hugo", "{}", "claude-code");
+        await HistoryAsync(calls, "hugo", 3);
         await AskAsync(HttpMethod.Get, "/api/admin/team-spaces/payments-team/roles", "hugo", agent: "claude-code");
+        await HistoryAsync(calls, "hugo", 4);
         await AskAsync(HttpMethod.Get, "/api/nowhere/secret-word", "hugo", agent: "claude-code");
 
         var history = await HistoryAsync(calls, "hugo", 5);
