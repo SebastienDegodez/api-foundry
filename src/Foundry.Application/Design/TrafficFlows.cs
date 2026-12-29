@@ -10,7 +10,7 @@ namespace Foundry.Application.Design;
 /// ownership rule), read through <c>ListTeamContracts</c>, an API in both sources being one API, with its name, its
 /// Microcks labels <see cref="Label"/>, <see cref="HostLabel"/> and <see cref="VersionLabel"/> and the lines of its
 /// <c>.foundry/mappings.yaml</c> that name it by its name and version. An API that declares a host or a version is bound
-/// by all its labels say, never by its name alone. Another team's API is never a correspondence. A label or a mapping value
+/// by all its labels say, never by its name alone, which still counts beside the same name of another version. Another team's API is never a correspondence. A label or a mapping value
 /// longer than <see cref="Longest"/> characters names nothing; while Microcks does not answer, no label binds. Reads only:
 /// the reads come through <see cref="TrafficReads"/>, holds no port.
 /// </summary>
@@ -68,12 +68,12 @@ internal static class TrafficFlows
 
     /// <summary>
     /// What binds a flow to the API by itself: its name, then its label <see cref="Label"/>; when it declares a host or a
-    /// version, only its labels together, and nothing when one of them is too long to be compared.
+    /// version, only its labels together, and nothing when one of them is too long to be compared. A URL declares no host.
     /// </summary>
     private static IEnumerable<Correspondence> Own(ApiIdentity api, IReadOnlyList<string> labels)
     {
         var service = Values(labels, Label).FirstOrDefault();
-        var host = Values(labels, HostLabel).FirstOrDefault();
+        var host = Values(labels, HostLabel).FirstOrDefault(value => FlowHost.Read(value) is not null);
         var version = Values(labels, VersionLabel).FirstOrDefault();
         if (host is null && version is null)
         {

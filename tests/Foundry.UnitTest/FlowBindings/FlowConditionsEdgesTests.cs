@@ -88,5 +88,56 @@ public sealed class FlowConditionsEdgesTests
         await flows.TheApiListsItsFlows("Order API", "1.3", new BoundFlowView("gateway", "microcks-label", 2), new BoundFlowView("gateway", "team-mapping", 1));
     }
 
+    [Fact]
+    public async Task The_unmatched_calls_of_one_host_are_one_row_whatever_its_port_and_its_case()
+    {
+        flows.AServiceIsReadOnAHost("gateway", 1, "/orders/C-1", "Orders.Local:8443");
+        flows.AServiceIsReadOnAHost("GATEWAY", 1, "/orders/C-1", "orders.local");
+        flows.AServiceIsReadOnAHost("gateway", 2, "/orders/C-1", "orders.local");
+
+        await flows.TheUnmatchedTrafficIs(new UnmatchedFlowView("gateway", "orders.local:8443", 4, null));
+    }
+
+    [Fact]
+    public async Task The_unmatched_calls_without_a_host_and_those_of_a_url_are_rows_of_their_own()
+    {
+        flows.AVersionIsRead("gateway", "1.0.0", 1, "/orders/C-1");
+        flows.AServiceIsReadOnAHost("gateway", 2, "/orders/C-1", "https://orders.local");
+        flows.AServiceIsReadOnAHost("gateway", 3, "/orders/C-1", "https://pay.local");
+
+        await flows.TheUnmatchedTrafficIs(
+            new UnmatchedFlowView("gateway", null, 1, null),
+            new UnmatchedFlowView("gateway", "https://orders.local", 2, null),
+            new UnmatchedFlowView("gateway", "https://pay.local", 3, null));
+    }
+
+    [Fact]
+    public async Task Each_host_of_a_service_names_it_as_it_was_first_observed()
+    {
+        flows.AServiceIsReadOnAHost("Gate_Way", 1, "/orders/C-1", "orders.local");
+        flows.AServiceIsReadOnAHost("gate-way", 2, "/orders/C-1", "pay.local");
+
+        await flows.TheUnmatchedTrafficIs(
+            new UnmatchedFlowView("Gate_Way", "orders.local", 1, null), new UnmatchedFlowView("Gate_Way", "pay.local", 2, null));
+    }
+
+    [Fact]
+    public async Task The_bound_calls_of_several_hosts_stay_one_flow()
+    {
+        flows.AServiceIsReadOnAHost("order-api", 1, "/orders/C-1", "orders.local");
+        flows.AServiceIsReadOnAHost("order-api", 2, "/orders/C-1", "other.local");
+
+        await flows.TheApiListsItsFlows("Order API", "1.3", new BoundFlowView("order-api", "service-name", 3));
+    }
+
+    [Fact]
+    public async Task A_url_as_host_is_ignored_and_the_version_beside_still_asked_for()
+    {
+        Label("foundry-service-host", "https://orders.local");
+        Label("foundry-service-version", "1.3.0");
+
+        await flows.TheApiAnnouncesItsCorrespondences("Order API", "1.3", "microcks-label:order-api", "microcks-version:1.3.0");
+    }
+
     private void Label(string label, string value) => flows.ANamedLabel(label, value, "Order API", "1.3");
 }

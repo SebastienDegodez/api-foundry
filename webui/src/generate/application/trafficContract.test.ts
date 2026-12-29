@@ -42,6 +42,8 @@ describe('the contract consolidated from the traffic of a flow', () => {
   it('lists the unmatched flows of the bindings', () => {
     expect(unmatchedFlows({ unmatched: [{ service: 'orders-svc' }, { service: 'basket' }] }))
       .toEqual(['orders-svc', 'basket']);
+    expect(unmatchedFlows({ unmatched: [{ service: 'gateway' }, { service: 'basket' }, { service: 'gateway' }] }))
+      .toEqual(['gateway', 'basket']);
     expect(unmatchedFlows(null)).toEqual([]);
   });
 

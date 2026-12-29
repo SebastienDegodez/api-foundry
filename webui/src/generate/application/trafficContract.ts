@@ -6,9 +6,10 @@ import type { Label } from '../../shared/kernel/labels';
 // page writes what Foundry returns: it never infers a field, decides a type
 // conflict nor writes the document itself.
 
-// The flows without contract, as the binding of the flows lists them.
+// The flows without contract, as the binding of the flows lists them: a
+// service listed once per host is one flow.
 export function unmatchedFlows(bindings: { unmatched?: { service: string }[] } | null | undefined) {
-  return (bindings?.unmatched ?? []).map(flow => flow.service);
+  return [...new Set((bindings?.unmatched ?? []).map(flow => flow.service))];
 }
 
 function calls(label: Label, count: number) {

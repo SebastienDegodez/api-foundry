@@ -9,12 +9,12 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public sealed record FlowIdentity(FlowName? Service, FlowTraits Traits)
 {
-    /// <summary>The identity these texts give, each blank text read as none.</summary>
+    /// <summary>The identity these texts give, each blank text read as none, and so is a host that is a URL.</summary>
     public static FlowIdentity Of(string? service, string? host, string? version) =>
         new(
             string.IsNullOrWhiteSpace(service) ? null : new FlowName(new FlowName(service).Key),
             new FlowTraits(
-                string.IsNullOrWhiteSpace(host) ? null : new FlowHost(host),
+                FlowHost.Read(host),
                 string.IsNullOrWhiteSpace(version) ? null : new FlowVersion(version)));
 
     /// <summary>The flow of a service, whatever its host and its version.</summary>

@@ -63,13 +63,19 @@ Feature: Rattacher un flux par son hôte ou sa version
     And le flux « api-paiement » est rattaché à API Paiement 2.0 par un label Microcks, avec 2 échanges
     And API Paiement 2.0 annonce les correspondances « microcks-label:api-paiement » et « microcks-version:2.0.0 »
 
-  @AC-02 @rules
-  Scenario: S6_La version déclarée passe avant le nom, l'autre version garde les appels de son nom
+  @AC-02 @AC-04 @rules
+  Scenario Outline: S6_La version déclarée reçoit ses appels, ceux de la version « <observée> » que rien ne déclare attendent
     Given le label « foundry-service-version » posé avec « 2.0.0 » sur API Paiement 2.0
-    When « api-paiement » en version « 2.0.0 » reçoit 2 lectures « GET /payments/P-1 »
-    And « api-paiement » en version « 1.0.0 » reçoit 3 lectures « GET /payments/P-1 »
+    When « api-paiement » en version « 2.0.0 » reçoit 2 lectures « GET /payments/P-1 » sur l'hôte « pay.recette.example »
+    And « api-paiement » en version « <observée> » reçoit 3 lectures « GET /payments/P-1 » sur l'hôte « pay.recette.example »
     Then le flux « api-paiement » est rattaché à API Paiement 2.0 par un label Microcks, avec 2 échanges
-    And le flux « api-paiement » est rattaché à API Paiement 1.0 par son service.name, avec 3 échanges
+    And les candidats du trafic de payments-team ne concernent que API Paiement 2.0, avec 1 candidat
+    And le trafic non rattaché de payments-team liste « api-paiement » sur l'hôte « pay.recette.example », avec 3 échanges
+
+    Examples:
+      | observée |
+      | 2.0.1    |
+      | 1.0.0    |
 
   @AC-02 @edge-case
   Scenario: S7_La même version d'un autre service n'est pas rattachée
@@ -86,7 +92,7 @@ Feature: Rattacher un flux par son hôte ou sa version
     And « gateway » en version « 1.3.1 » reçoit 1 lectures « GET /orders/C-1 » sur l'hôte « orders.recette.example »
     And « gateway » en version « 1.3.0 » reçoit 1 lectures « GET /orders/C-1 » sur l'hôte « autre.recette.example »
     Then aucun flux n'est rattaché
-    And le trafic non rattaché de payments-team liste « gateway » sur l'hôte « orders.recette.example », avec 3 échanges
+    And le trafic non rattaché de payments-team liste « gateway » sur l'hôte « orders.recette.example », avec 2 échanges, et sur l'hôte « autre.recette.example », avec 1 échange
     When « gateway » en version « 1.3.0 » reçoit 2 lectures « GET /orders/C-1 » sur l'hôte « orders.recette.example »
     Then le flux « gateway » est rattaché à API Commande 1.3 par un label Microcks, avec 2 échanges
 
@@ -147,3 +153,18 @@ Feature: Rattacher un flux par son hôte ou sa version
     When Karim importe un fichier HAR d'une lecture « GET /orders/C-1 »
     Then les candidats du trafic de payments-team ne concernent que API Commande 1.3, avec 1 candidat
     And le trafic non rattaché de payments-team est vide
+
+  @AC-02 @AC-04 @rules
+  Scenario: S16_Un appel sans service.version attend quand une autre version de l'API déclare la sienne, une ligne de l'équipe le rattache
+    Given le label « foundry-service-version » posé avec « 2.0.0 » sur API Paiement 2.0
+    When « api-paiement » reçoit 3 lectures « GET /payments/P-1 » sur l'hôte « pay.recette.example »
+    Then aucun flux n'est rattaché
+    And le trafic non rattaché de payments-team liste « api-paiement » sur l'hôte « pay.recette.example », avec 3 échanges
+    Given le fichier .foundry/mappings.yaml de payments-team qui rattache « api-paiement » à API Paiement 1.0
+    Then le flux « api-paiement » est rattaché à API Paiement 1.0 par une correspondance de l'équipe, avec 3 échanges
+
+  @AC-01 @edge-case
+  Scenario: S17_Une adresse complète n'est pas un hôte, le label est ignoré et l'API garde les appels de son nom
+    Given le label « foundry-service-host » posé avec « https://orders.recette.example » sur API Commande 1.3
+    When « api-commande » reçoit 2 lectures « GET /orders/C-1 » sur l'hôte « orders.recette.example »
+    Then le flux « api-commande » est rattaché à API Commande 1.3 par son service.name, avec 2 échanges

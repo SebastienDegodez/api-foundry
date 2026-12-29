@@ -17,6 +17,7 @@ public sealed class SplitFlowContractTests
 {
     private static readonly TeamSpaceId Team = new("orders-team");
     private static readonly ApiIdentity OrderApi = ApiIdentity.Of("Order API", "1.3");
+    private static readonly ApiIdentity BillingApi = ApiIdentity.Of("Billing API", "1.0");
 
     private readonly OrdersTraffic traffic = new();
     private readonly CorrectionSources sources = new();
@@ -24,9 +25,7 @@ public sealed class SplitFlowContractTests
 
     public SplitFlowContractTests()
     {
-        sources.ImportApi(OrderApi, "Order API-1.3.yaml", "contrat Order API 1.3", new ContractOutline(OrderApi, new OutlineBody(
-            new OperationOutlines([]), new ContractTerms(new Foundry.Domain.Contract.ContractReferences([], []), new PropertyNames([])))));
-        contracts.Prepare("Order API-1.3.yaml", ContractMother.RestContract(OrderApi.DisplayName(), [new OperationKey("GET /orders")]));
+        Import(OrderApi, "Order API-1.3.yaml", "GET /orders");
         sources.Label(OrderApi, "foundry-service-host=orders.local");
         Read(2, "/orders", "orders.local");
     }
@@ -46,7 +45,27 @@ public sealed class SplitFlowContractTests
     {
         var refusal = await Assert.ThrowsAsync<ProposedFlowBoundException>(async () => await Consolidated());
 
-        Assert.Equal(OrderApi, refusal.Api);
+        Assert.Equal([OrderApi], refusal.Apis);
+    }
+
+    [Fact]
+    public async Task Every_contract_the_calls_are_bound_to_is_named_once()
+    {
+        Import(BillingApi, "Billing API-1.0.yaml", "GET /invoices");
+        sources.Label(BillingApi, "foundry-service-host=billing.local");
+        Read(1, "/invoices", "billing.local");
+        Read(1, "/orders", "orders.local");
+
+        var refusal = await Assert.ThrowsAsync<ProposedFlowBoundException>(async () => await Consolidated());
+
+        Assert.Equal([OrderApi, BillingApi], refusal.Apis);
+    }
+
+    private void Import(ApiIdentity api, string artifact, string operation)
+    {
+        sources.ImportApi(api, artifact, "contrat " + api.DisplayName(), new ContractOutline(api, new OutlineBody(
+            new OperationOutlines([]), new ContractTerms(new Foundry.Domain.Contract.ContractReferences([], []), new PropertyNames([])))));
+        contracts.Prepare(artifact, ContractMother.RestContract(api.DisplayName(), [new OperationKey(operation)]));
     }
 
     private void Read(int reads, string path, string host) =>

@@ -1351,7 +1351,7 @@ paths:
                       "ui.divergences.intro": "Where the copies of a contract and the observed traffic part ways.",
                       "ui.divergences.level": "Level",
                       "ui.divergences.mappingFor": "Bind {0} to",
-                      "ui.divergences.mappingHint": "Add these lines to .foundry/mappings.yaml in your team folder, or set the label foundry-service-name: {0} on the API's APIMetadata in Microcks. When several APIs send their traffic under this name, tell them apart with the labels foundry-service-host and foundry-service-version. Foundry writes neither.",
+                      "ui.divergences.mappingHint": "Add these lines to .foundry/mappings.yaml in your team folder, or set the label foundry-service-name: {0} on the API's APIMetadata in Microcks. When several APIs send their traffic under this name, tell them apart with the labels foundry-service-host and foundry-service-version: these lines bind every remaining call of the service, whatever its host or its version. Foundry writes neither.",
                       "ui.divergences.none": "No divergence: every call observed keeps its contract, or no call reached it yet.",
                       "ui.divergences.operation": "Operation",
                       "ui.divergences.review": "Review",

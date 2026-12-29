@@ -18,8 +18,23 @@ public sealed class FlowIdentityTests
     [InlineData("::1", "::1")]
     [InlineData("[2001:DB8::1]:8443", "2001:db8::1")]
     [InlineData("[::1]", "::1")]
+    [InlineData("2001:db8::1", "2001:db8::1")]
+    [InlineData("orders:https", "orders:https")]
+    [InlineData("orders:", "orders:")]
     public void A_host_reads_in_lower_case_without_its_port_nor_its_final_dot(string written, string read) =>
         Assert.Equal(read, new FlowHost(written).Value);
+
+    [Theory]
+    [InlineData("https://orders.recette.example")]
+    [InlineData("https://[::1]:8443/orders")]
+    [InlineData("orders.recette.example/orders")]
+    [InlineData(" ")]
+    [InlineData(null)]
+    public void A_url_a_path_or_a_blank_is_no_host(string? written)
+    {
+        Assert.Null(FlowHost.Read(written));
+        Assert.Equal(FlowIdentity.Of("orders-svc", null, "1"), FlowIdentity.Of("orders-svc", written, "1"));
+    }
 
     [Fact]
     public void A_version_reads_as_written_without_the_spaces_around_it()

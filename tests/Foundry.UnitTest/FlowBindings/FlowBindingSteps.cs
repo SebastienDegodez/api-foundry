@@ -364,6 +364,8 @@ public sealed class FlowBindingSteps
             (await listTrafficCandidates.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken)).Apis.Select(api => api.Api + " " + api.Examples().Stream().LongCount()));
     }
 
+    internal async Task TheUnmatchedTrafficIs(params UnmatchedFlowView[] flows) => Assert.Equal(flows, (await Bindings()).Unmatched);
+
     internal async Task TheApiListsItsFlows(string name, string version, params BoundFlowView[] flows) =>
         Assert.Equal(flows, Api(await Bindings(), name, version).Flows);
 
@@ -427,6 +429,14 @@ public sealed class FlowBindingSteps
     public async Task TheUnmatchedTrafficListsTheFlow(string service, string host, int exchanges)
     {
         Assert.Equal([new UnmatchedFlowView(service.Trim(), host.Trim(), exchanges, null)], (await Bindings()).Unmatched);
+    }
+
+    [Then(@"^le trafic non rattaché de payments-team liste « ([^»]+) » sur l'hôte « ([^»]+) », avec (\d+) échanges, et sur l'hôte « ([^»]+) », avec (\d+) échanges?$")]
+    public async Task TheUnmatchedTrafficListsEachHost(string service, string firstHost, int firstExchanges, string secondHost, int secondExchanges)
+    {
+        Assert.Equal(
+            [new UnmatchedFlowView(service, firstHost, firstExchanges, null), new UnmatchedFlowView(service, secondHost, secondExchanges, null)],
+            (await Bindings()).Unmatched);
     }
 
     [Then(@"^aucun flux n'est rattaché$")]

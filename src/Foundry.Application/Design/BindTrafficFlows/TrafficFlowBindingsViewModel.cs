@@ -40,7 +40,7 @@ public sealed record TrafficFlowBindingsViewModel(
     public sealed record BoundFlowView(string Service, string Rule, int Exchanges);
 
     /// <summary>
-    /// A flow no rule binds: its service, the host of its first exchange, its exchanges, and the API a line of the team's
+    /// A flow no rule binds: its service, one host it was called on, its exchanges there, and the API a line of the team's
     /// <c>mappings.yaml</c> names for it when that API is not one the team may bind to (<c>Shop API 1.0</c>).
     /// </summary>
     public sealed record UnmatchedFlowView(string Service, string? Host, int Exchanges, string? UnknownApi);

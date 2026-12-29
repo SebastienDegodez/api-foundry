@@ -24,6 +24,27 @@ public sealed class CorrespondenceConditionsTests
     }
 
     [Fact]
+    public void An_api_its_labels_narrow_still_shares_its_name_with_the_other_versions()
+    {
+        var declared = Label("api-paiement", null, "2.0.0");
+        var table = new CorrespondenceTable([Api(Pay1, Name("API Paiement")), Api(Pay2, declared), Api(Orders, Name("API Commande"))]);
+
+        Assert.Equal(new FlowBinding(Pay2, BindingRule.MicrocksLabel), table.Bind(FlowIdentity.Of("api-paiement", null, "2.0.0")));
+        Assert.Null(table.Bind(FlowIdentity.Of("api-paiement", null, "2.0.1")));
+        Assert.Null(table.Bind(FlowIdentity.Of("api-paiement", null, null)));
+        Assert.Equal(new FlowBinding(Orders, BindingRule.ServiceName), table.Bind(FlowIdentity.Of("api-commande", null, null)));
+    }
+
+    [Fact]
+    public void A_name_two_apis_share_gives_way_to_the_label_of_one_of_them()
+    {
+        var table = new CorrespondenceTable(
+            [Api(Pay1, Name("API Paiement"), Label("api-paiement", null, null)), Api(Pay2, Label("api-paiement", null, "2.0.0"))]);
+
+        Assert.Equal(new FlowBinding(Pay1, BindingRule.MicrocksLabel), table.Bind(FlowIdentity.Of("api-paiement", null, "1.0.0")));
+    }
+
+    [Fact]
     public void Labels_that_tie_never_give_way_to_a_name_only_to_a_line_of_the_team()
     {
         ApiCorrespondences[] tied =

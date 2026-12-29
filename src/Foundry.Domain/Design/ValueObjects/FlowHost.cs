@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Foundry.Domain.Design;
 
 /// <summary>
@@ -8,16 +10,24 @@ namespace Foundry.Domain.Design;
 public sealed record FlowHost
 {
     private const char Port = ':';
+    private const char Path = '/';
 
     public FlowHost(string value)
     {
         Value = WithoutPort(value.Trim().ToLowerInvariant()).TrimEnd('.');
     }
 
+    /// <summary>The host that text names, none for a blank text, nor for a URL or a path, which hold a <c>/</c>.</summary>
+    public static FlowHost? Read(string? value) =>
+        string.IsNullOrWhiteSpace(value) || value.Contains(Path) ? null : new FlowHost(value);
+
     /// <summary>The host as it is compared: <c>orders.recette.example</c>.</summary>
     public string Value { get; }
 
-    /// <summary>What precedes the port; an IPv6 address holds several colons, and has a port only after its brackets.</summary>
+    /// <summary>
+    /// What precedes the port, a number after the only colon; an IPv6 address holds several colons, and has a port only
+    /// after its brackets.
+    /// </summary>
     private static string WithoutPort(string host)
     {
         if (host.StartsWith('['))
@@ -26,6 +36,6 @@ public sealed record FlowHost
         }
 
         var parts = host.Split(Port);
-        return parts.Length == 2 ? parts[0] : host;
+        return parts.Length == 2 && ushort.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out _) ? parts[0] : host;
     }
 }

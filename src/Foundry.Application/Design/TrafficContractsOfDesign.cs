@@ -39,7 +39,7 @@ public sealed class TrafficContractsOfDesign(
         var unmatched = exchanges.Where(exchange => binder.Of(exchange) is null).ToList();
         if (unmatched.Count == 0)
         {
-            throw new TrafficFlowBoundException(flowName, binder.Of(exchanges[0])!.Api);
+            throw new TrafficFlowBoundException(flowName, [.. exchanges.Select(exchange => binder.Of(exchange)!.Api).Distinct()]);
         }
 
         var consolidated = Consolidated(unmatched, await PathReads.Of(patterns, sources.DecisionsAsync).DecidedAsync(teamSpaceId, cancellationToken));

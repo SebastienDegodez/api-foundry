@@ -28519,7 +28519,7 @@ components:
           description: "The service that answers, as its traffic names it"
         host:
           type: ["string", "null"]
-          description: "The host of its first call, null when the traffic does not say"
+          description: "The host these calls reached, null when the traffic does not say; a service called on several hosts is listed once per host"
         exchanges:
           type: "integer"
           description: "How many of its calls are kept"

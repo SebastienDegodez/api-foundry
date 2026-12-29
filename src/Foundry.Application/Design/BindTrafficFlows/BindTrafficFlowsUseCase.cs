@@ -10,9 +10,9 @@ namespace Foundry.Application.Design;
 /// The flows a team space observes, each bound to its contract or listed unmatched (E2.4, §14): the exchanges the team
 /// space keeps (<c>ListObservedExchanges</c>), grouped by the key of their service (<see cref="FlowName"/>:
 /// <c>Orders_Svc</c> and <c>orders-svc</c> are one flow, named as first observed) in the order they first appeared, each
-/// flow bound by the <see cref="TrafficFlows"/> of the team space or listed unmatched, the host of its first exchange
-/// beside; the calls of one service whose hosts or versions bind them to several APIs are listed under each, those left
-/// unmatched apart (<see cref="FlowBinder"/>); at most <see cref="TrafficFlowBindingsViewModel.Listed"/> unmatched flows
+/// flow bound by the <see cref="TrafficFlows"/> of the team space or listed unmatched, one row per
+/// host, so that a person sees which one to label; the calls of one service whose hosts or versions bind them to several
+/// APIs are listed under each, those left unmatched apart (<see cref="FlowBinder"/>); at most <see cref="TrafficFlowBindingsViewModel.Listed"/> unmatched flows
 /// and as many flows per API are listed, the others counted. An exchange a Collector exported without a service is listed
 /// under its host when a label binds it, and counted apart otherwise. Observed names are compared as text, never run as a
 /// pattern. Reads only.
@@ -28,7 +28,8 @@ public sealed class BindTrafficFlowsUseCase(ITrafficDesignSources sources, IUser
         var mapped = await sources.MappingsAsync(teamSpaceId, cancellationToken);
         var table = TrafficFlows.TableOf(teamSpaceId, read, labels, mapped.Flows);
         var binder = new FlowBinder(table);
-        var flows = new OrderedDictionary<(string Key, FlowBinding? Binding), Flow>();
+        var flows = new OrderedDictionary<FlowKey, Flow>();
+        var names = new Dictionary<string, FlowName>(StringComparer.Ordinal);
         var unnamed = 0;
         foreach (var exchange in await sources.ExchangesAsync(teamSpaceId, cancellationToken))
         {
@@ -39,15 +40,17 @@ public sealed class BindTrafficFlowsUseCase(ITrafficDesignSources sources, IUser
                 continue;
             }
             // Only a label that declares the host binds a call no service named.
-            Grouped(flows, new FlowName(exchange.Service ?? exchange.Host!), binding, exchange);
+            var name = new FlowName(exchange.Service ?? exchange.Host!);
+            names.TryAdd(name.Key, name);
+            Grouped(flows, names[name.Key], binding, exchange);
         }
         var bound = new OrderedDictionary<ApiIdentity, List<BoundFlowView>>();
         var unmatched = new List<UnmatchedFlowView>();
         // A source that did not answer may hold the API a line names: no line is said to name an unknown API then.
         var unknownApis = read.Unreached.Count == 0 ? TrafficFlows.UnknownApis(mapped, table) : new Dictionary<string, string>();
-        foreach (var ((_, binding), flow) in flows)
+        foreach (var (key, flow) in flows)
         {
-            Place(binding, flow, bound, unmatched, unknownApis);
+            Place(key.Binding, flow, bound, unmatched, unknownApis);
         }
         return new TrafficFlowBindingsViewModel(
             [.. table.Stream().Select(api => View(api, bound.GetValueOrDefault(api.Api) ?? []))],
@@ -58,11 +61,12 @@ public sealed class BindTrafficFlowsUseCase(ITrafficDesignSources sources, IUser
     }
 
     private static void Grouped(
-        OrderedDictionary<(string Key, FlowBinding? Binding), Flow> flows, FlowName name, FlowBinding? binding, ObservedExchange exchange)
+        OrderedDictionary<FlowKey, Flow> flows, FlowName name, FlowBinding? binding, ObservedExchange exchange)
     {
-        if (!flows.TryGetValue((name.Key, binding), out var flow))
+        var key = new FlowKey(name.Key, binding, binding is null ? FlowHost.Read(exchange.Host)?.Value ?? exchange.Host : null);
+        if (!flows.TryGetValue(key, out var flow))
         {
-            flows.Add((name.Key, binding), flow = new Flow(name, []));
+            flows.Add(key, flow = new Flow(name, []));
         }
         flow.Exchanges.Add(exchange);
     }
@@ -115,9 +119,12 @@ public sealed class BindTrafficFlowsUseCase(ITrafficDesignSources sources, IUser
         }
     }
 
+    /// <summary>What makes one row: the service, what binds it, and the host of the calls nothing binds, as hosts are compared.</summary>
+    private sealed record FlowKey(string Service, FlowBinding? Binding, string? UnmatchedHost);
+
     /// <summary>
     /// The exchanges of one flow bound alike: the services whose names read the same key, named as the first of them was
-    /// observed, or the host of the calls no service named.
+    /// observed on any host, or the host of the calls no service named.
     /// </summary>
     private sealed record Flow(FlowName Name, List<ObservedExchange> Exchanges);
 }
