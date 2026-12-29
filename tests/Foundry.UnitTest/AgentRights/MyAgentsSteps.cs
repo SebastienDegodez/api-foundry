@@ -23,7 +23,8 @@ public sealed class MyAgentsSteps : IDisposable
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-my-agents-").FullName;
     private readonly PassTime clock = new() { Now = new(2027, 1, 12, 9, 0, 0, TimeSpan.Zero) };
     private readonly AgentJournal journal;
-    private readonly AgentUses uses;
+    private readonly List<string> damaged = [];
+    private AgentUses uses;
     private readonly Dictionary<string, HashSet<string>> groups = new()
     {
         ["Karim"] = ["payments-team", "loyalty"],
@@ -37,7 +38,7 @@ public sealed class MyAgentsSteps : IDisposable
     public MyAgentsSteps()
     {
         journal = new AgentJournal(new FileAgentLines(directory), Assert.Fail);
-        uses = new AgentUses(new RememberedTokenUses(new FileTokenUses(directory, "agent-uses"), Assert.Fail));
+        uses = UsesTelling(Assert.Fail);
     }
 
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
@@ -64,6 +65,22 @@ public sealed class MyAgentsSteps : IDisposable
     [Given(@"^Karim quitte payments-team$")]
     public void Leaves() => groups["Karim"].Remove("payments-team");
 
+    [Given(@"^personne ne peut lire la dernière activité gardée$")]
+    public void DamagesTheUse()
+    {
+        File.WriteAllText(Assert.Single(Directory.GetFiles(Path.Combine(directory, ".access", "agent-uses"))), "2027-01");
+        uses = UsesTelling(damaged.Add);
+    }
+
+    [When(@"^Nadia ouvre la liste de l'instance sans la page web$")]
+    public async Task ListsWithoutThePage()
+    {
+        var nadia = Person("Nadia");
+        PersonSignedIn elsewhere = new(() => nadia, () => null, RightsOf(nadia), clock);
+        refusal = await Record.ExceptionAsync(() => new ListInstanceAgentsUseCase(journal, uses, elsewhere, RightsOf(nadia)).HandleAsync(Stop));
+    }
+
+    [Given(@"^l'agent « (.+) » de (Karim) a servi à « (.+) »$")]
     [When(@"^l'agent « (.+) » de (Karim) a servi à « (.+) »$")]
     public Task Served(string client, string person, string time) =>
         new RecordAgentUseUseCase(uses).HandleAsync(new RecordAgentUseCommand(PassId.New(), new AgentUse(AgentOf(person, client), At(time))), Stop);
@@ -89,7 +106,7 @@ public sealed class MyAgentsSteps : IDisposable
     [Then(@"^Karim voit ses agents$")]
     public async Task Sees(DataTable expected) => Assert.Equal(
         expected.Rows.Select(row => (row["agent"], "Karim", row["espace"], row["propose"], row["dernière activité"])),
-        (await MineAsync()).Agents.Select(agent => (agent.Client, agent.Person, agent.Rights.Space, agent.Rights.MayPropose ? "oui" : "non", TimeOf(agent.LastUsedAt))));
+        (await MineAsync()).Agents.Select(agent => (agent.Client, agent.Person, agent.Rights.Space, agent.Rights.MayPropose ? "oui" : "non", agent.LastUseUnknown ? "inconnue" : TimeOf(agent.LastUsedAt))));
 
     [Then(@"^sa dernière activité est « (.+) »$")]
     public async Task LastUsed(string time)
@@ -144,6 +161,8 @@ public sealed class MyAgentsSteps : IDisposable
 
     [Then(@"^c'est refusé avec « (.+) »$")]
     public void IsRefused(string reason) => Assert.Equal(reason + "Exception", refusal?.GetType().Name);
+
+    private AgentUses UsesTelling(Action<string> told) => new(new RememberedTokenUses(new FileTokenUses(directory, "agent-uses"), told));
 
     private static RoleDecisionId NewId() => new(Guid.NewGuid());
 

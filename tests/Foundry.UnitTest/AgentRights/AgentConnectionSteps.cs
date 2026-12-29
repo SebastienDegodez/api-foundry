@@ -51,7 +51,7 @@ public sealed class AgentConnectionSteps : IDisposable
     public async Task ConnectedForOmar(string client)
     {
         await Presents(client, "Omar");
-        await journal.RecordAsync(NewId(), agents => agents.Answer(AgentOf("Omar", client), AgentAnswer.Connection(new TokenScope(Payments, TokenAbility.Reading)), clock.Now), Token);
+        await journal.RecordAsync(NewId(), agents => agents.Answer(AgentOf("Omar", client), AgentAnswer.Connection(new TokenScope(Payments, TokenAbility.Reading)), new RoleTrace("Omar", clock.Now)), Token);
     }
 
     [Given(@"^l'agent « (.+) » (?:de |d')(Karim|Omar) qui attend$")]

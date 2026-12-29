@@ -24,6 +24,15 @@ Fonctionnalité: La personne garde la main sur ses agents
     Quand l'agent « claude-code » de Karim a servi à « 11:15 »
     Alors sa dernière activité est « 11:15 »
 
+  Scénario: Une dernière activité illisible est dite inconnue
+    Étant donné l'agent « claude-code » de Karim a servi à « 10:15 »
+    Et personne ne peut lire la dernière activité gardée
+    Et l'agent « assistant » de Karim, connecté pour lire « loyalty »
+    Alors Karim voit ses agents
+      | agent       | espace        | propose | dernière activité |
+      | assistant   | loyalty       | non     | aucune            |
+      | claude-code | payments-team | oui     | inconnue          |
+
   Scénario: Un agent qui attend ou qui est refusé n'est pas un agent connecté
     Étant donné l'agent « assistant » de Karim qui attend
     Alors Karim ne voit que l'agent « claude-code »
@@ -80,6 +89,8 @@ Fonctionnalité: La personne garde la main sur ses agents
     Alors c'est refusé avec « AgentNotFound »
     Quand Nadia déconnecte l'agent « claude-code » de Karim
     Alors c'est refusé avec « AgentNotFound »
+    Quand Karim donne à l'agent « claude-code » le droit de proposer
+    Alors c'est refusé avec « AgentNotFound »
 
   Scénario: L'agent de quelqu'un d'autre
     Quand Omar déconnecte l'agent « claude-code » de Karim
@@ -94,6 +105,10 @@ Fonctionnalité: La personne garde la main sur ses agents
     Et Karim ne voit pas la liste de l'instance
     Quand Nadia retire le droit de proposer à l'agent « claude-code » de Karim
     Alors c'est refusé avec « AgentNotFound »
+
+  Scénario: La liste de l'instance se lit depuis la page web
+    Quand Nadia ouvre la liste de l'instance sans la page web
+    Alors c'est refusé avec « WebSignInRequired »
 
   # AC-04
   Plan du scénario: Un agent ne change ni ses droits ni ceux d'un autre
