@@ -86,9 +86,9 @@ internal static class PartnerEndpoints
             WritePartnerOperationContextUseCase write, CancellationToken cancellationToken) =>
             Results.Text(
                 write.Handle(new WritePartnerOperationContextQuery(await read.HandleAsync(new ReadPartnerOperationQuery(name, OperationSegment.Of(operation)), cancellationToken), RequestLanguage.Of(request))),
-                "text/markdown; charset=utf-8"));
+                "text/markdown; charset=utf-8")).KeptByNoCache();
         partner.MapGet("/llms.txt", async (HttpRequest request, WritePartnerIndexUseCase write, CancellationToken cancellationToken) =>
-            Results.Text(await write.HandleAsync(new WritePartnerIndexQuery(RequestLanguage.Of(request)), cancellationToken), "text/plain; charset=utf-8"));
+            Results.Text(await write.HandleAsync(new WritePartnerIndexQuery(RequestLanguage.Of(request)), cancellationToken), "text/plain; charset=utf-8")).KeptByNoCache();
         partner.MapGet("/search", async (string? q, SearchPartnerCatalogueUseCase search, CancellationToken cancellationToken) =>
             PartnerSearchView.Of(await search.HandleAsync(new SearchPartnerCatalogueQuery(q ?? string.Empty), cancellationToken)));
         return partner;

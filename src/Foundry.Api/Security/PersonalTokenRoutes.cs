@@ -1,3 +1,4 @@
+using Foundry.Api.Catalogue;
 using Foundry.Application.Shared;
 using Foundry.Domain.Access;
 using Foundry.Infrastructure.Security;
@@ -93,17 +94,26 @@ internal static class PersonalTokenRoutes
     /// <summary>The routes open to a personal token.</summary>
     public static IEnumerable<string> All => Opened.Keys;
 
-    /// <summary>Asks the permission of the route before it runs; a route open to anyone needs none.</summary>
+    /// <summary>
+    /// Asks the permission of the route before it runs. A route open to anyone needs none, unless it shows more to who is signed in: one the
+    /// table names, or the index of the catalogue, which is read as the rest of the catalogue is.
+    /// </summary>
     public static async Task RequireAsync(HttpContext context, RequestDelegate next)
     {
-        if (context.GetEndpoint() is { } endpoint && endpoint.Metadata.GetMetadata<IAllowAnonymous>() is null)
+        if (context.GetEndpoint() is { } endpoint)
         {
-            context.RequestServices.GetRequiredService<IUserAuthorization>().RequireTokenPermission(
-                NeededBy(context.Request.Method, endpoint, UserAuthorizationModule.IsAgent(context.User) ? OpenedToAgents : Opened));
+            var needed = NeededBy(context.Request.Method, endpoint, UserAuthorizationModule.IsAgent(context.User) ? OpenedToAgents : Opened)
+                ?? (IsTheIndex(endpoint) ? TokenAbility.Reading : null);
+            if (needed is not null || endpoint.Metadata.GetMetadata<IAllowAnonymous>() is null)
+            {
+                context.RequestServices.GetRequiredService<IUserAuthorization>().RequireTokenPermission(needed);
+            }
         }
 
         await next(context);
     }
+
+    private static bool IsTheIndex(Endpoint endpoint) => endpoint is RouteEndpoint { RoutePattern.RawText: AgentContextEndpoints.IndexPath };
 
     /// <summary>The permission this route asks; none when it is open to no personal token.</summary>
     public static TokenAbility? NeededBy(string method, Endpoint endpoint) => NeededBy(method, endpoint, Opened);

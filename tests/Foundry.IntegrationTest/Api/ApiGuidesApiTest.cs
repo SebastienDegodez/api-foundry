@@ -91,6 +91,7 @@ public sealed class ApiGuidesApiTest : IDisposable
         using var request = Proposals.Request(HttpMethod.Get, route, "paiements");
         using var response = await client.SendAsync(request, Token);
         Assert.Equal((HttpStatusCode.OK, "text/markdown"), (response.StatusCode, response.Content.Headers.ContentType?.MediaType));
+        Assert.True(response.Headers.CacheControl?.NoStore);
         return await response.Content.ReadAsStringAsync(Token);
     }
 

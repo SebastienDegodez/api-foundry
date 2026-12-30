@@ -184,19 +184,9 @@ public static class UserAuthorizationModule
     /// <summary>
     /// The channel by which the entry point reaches the provider of a partner company (FR-603): its discovery, its keys, its
     /// tokens. An administrator types the address of the issuer, and the issuer itself names the others: the channel reaches
-    /// public addresses by <c>https</c> alone (<see cref="PublicNetworkChannel"/>), unless the company is seeded by the
-    /// settings of the platform or the instance is a test one (<c>foundry.partner-issuers.test-network</c>).
+    /// public addresses by <c>https</c> alone (<see cref="PublicNetworkChannel"/>), unless the instance is a test one
+    /// (<c>foundry.partner-issuers.test-network</c>), whether the company is declared or seeded by the settings of the platform.
     /// </summary>
-    public static HttpMessageHandler PartnerChannelOf(IConfiguration configuration, PartnerDeclaration partner)
-    {
-        ArgumentNullException.ThrowIfNull(partner);
-        return IsOnTestNetwork(configuration, partner) ? new SocketsHttpHandler { AllowAutoRedirect = false } : PublicNetworkChannel.Create();
-    }
-
-    /// <summary>Whether the provider of this company may be reached by <c>http</c>, on a private network.</summary>
-    public static bool IsOnTestNetwork(IConfiguration configuration, PartnerDeclaration partner)
-    {
-        ArgumentNullException.ThrowIfNull(partner);
-        return partner.IsSeeded || AllowsTestNetwork(configuration);
-    }
+    public static HttpMessageHandler PartnerChannelOf(IConfiguration configuration) =>
+        AllowsTestNetwork(configuration) ? new SocketsHttpHandler { AllowAutoRedirect = false } : PublicNetworkChannel.Create();
 }
