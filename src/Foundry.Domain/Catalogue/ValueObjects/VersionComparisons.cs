@@ -39,9 +39,11 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
     /// <summary>These comparisons, as a pass kept them.</summary>
     public static VersionComparisons Of(IEnumerable<VersionComparison> comparisons) => new(comparisons);
 
-    /// <summary>The comparisons but those that tell of the APIs of these names, compared or proposed (A5.2).</summary>
-    public VersionComparisons Except(IReadOnlySet<ApiName> names) =>
-        new(comparisons.Where(comparison => !comparison.TellsOfOne(names)), Replaced.Where(comparison => !comparison.TellsOfOne(names)));
+    /// <summary>The comparisons but those that tell of the APIs of these names, compared or proposed; none of them is named by the others (A5.2).</summary>
+    public VersionComparisons Except(IReadOnlySet<ApiName> names) => new(Without(comparisons, names), Without(Replaced, names));
+
+    private static IEnumerable<VersionComparison> Without(IEnumerable<VersionComparison> comparisons, IReadOnlySet<ApiName> names) =>
+        comparisons.Where(comparison => !comparison.TellsOfOne(names)).Select(comparison => comparison.Untold(names));
 
     /// <summary>These comparisons, with these it replaced, as a pass kept them.</summary>
     public VersionComparisons Replacing(IEnumerable<VersionComparison> replaced) =>
@@ -84,6 +86,12 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
     /// <summary>The comparisons of this API, with those a more recent one replaced (FR-301).</summary>
     internal VersionComparisons WithReplacedOf(ApiName api) =>
         new(comparisons.Where(comparison => comparison.Api() == api), Replaced.Where(comparison => comparison.Api() == api));
+
+    /// <summary>The merged comparisons that brought this API as the next version of another one, a gRPC service.</summary>
+    internal IEnumerable<VersionComparison> Bringing(ApiName api) => Merged().Where(comparison => comparison.Api() != api && comparison.Tells(api));
+
+    /// <summary>These comparisons, with those that came before them.</summary>
+    internal VersionComparisons After(IEnumerable<VersionComparison> former) => new(comparisons.Concat(former), Replaced);
 
     /// <summary>The comparisons whose pull request was merged, replaced or not, the oldest merge first.</summary>
     internal IEnumerable<VersionComparison> Merged() =>

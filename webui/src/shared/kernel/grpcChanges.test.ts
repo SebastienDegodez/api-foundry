@@ -25,6 +25,7 @@ describe('the words of a change of a gRPC service', () => {
     [change('sent', [], 'renamed', 'added', 'risky', 'Refund'), 'renommé Refund'],
     [change('sent', ['note'], 'field', 'added', 'compatible'), 'champ note ajouté'],
     [change('sent', ['note'], 'field', 'added'), 'champ note ajouté, obligatoire'],
+    [change('both', ['note'], 'field', 'added'), 'champ note ajouté, obligatoire'],
     [change('received', [], 'stream', 'added'), 'la réponse devient un flux'],
     [change('sent', [], 'stream', 'removed'), 'la requête n\'est plus un flux'],
     [change('sent', ['note'], 'unreserved', 'added', 'risky', '5'), 'numéro 5 retiré sans être réservé : il peut resservir avec un autre sens'],

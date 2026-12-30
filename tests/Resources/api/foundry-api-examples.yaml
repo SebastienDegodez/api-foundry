@@ -3454,6 +3454,7 @@ operations:
                 places: []
                 others: 0
               proposedApi: null
+              leftAside: null
               replay:
                 url: https://github.com/acme/payments-contracts/pull/43
                 openedAt: "2026-12-10T09:15:00Z"

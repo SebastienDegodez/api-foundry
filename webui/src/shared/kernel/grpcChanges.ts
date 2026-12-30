@@ -6,11 +6,14 @@ import { labelOf, type Labels } from './labels';
 
 const SEPARATOR = ' · ';
 
+// What the client of a service does with the message: it sends it, receives it, or both.
+const PARTS = new Set(['sent', 'received', 'both']);
+
 // A type has no place in itself, a field one, a value two: it is under an equal sign.
 const SUBJECTS = ['type', 'field', 'value'];
 
 // Whether this change is one of a gRPC service; a method removed or added is written as the operation of a REST API.
-export const isOfAService = (change: ApiChange) => change.kind === 'obsolete' || change.part === 'sent' || change.part === 'received';
+export const isOfAService = (change: ApiChange) => change.kind === 'obsolete' || PARTS.has(change.part);
 
 // Whether this key is that of a method, a message or an enumeration of a gRPC service: « METHOD CreateRefund », « MESSAGE Money ».
 export const isOfGrpc = (key: string) => /^(METHOD|MESSAGE|ENUM) /.test(key);

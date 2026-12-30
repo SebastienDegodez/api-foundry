@@ -70,6 +70,15 @@ public sealed class GrpcChangesContextTest
         Assert.Contains("\n## v1 → v2\n", written, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("fr", "La même pull request touche aussi acme.payments.v2.RefundService : Foundry ne montre pas cette autre comparaison.")]
+    [InlineData("en", "The same pull request also touches acme.payments.v2.RefundService: Foundry does not show that other comparison.")]
+    public void The_other_version_the_pull_request_touches_is_said_not_shown(string language, string sentence)
+    {
+        Assert.Contains($"\n{sentence}\n", Written(new ApiChangesViewModel([Comparison([]) with { LeftAside = "acme.payments.v2.RefundService" }]) { Grpc = true }, Of(language)), StringComparison.Ordinal);
+        Assert.DoesNotContain("pull request touche aussi", Written(new ApiChangesViewModel([Comparison([])]) { Grpc = true }), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_service_that_changes_nothing_says_so_of_what_Foundry_compares_only_with_the_types_no_file_declares()
     {
@@ -113,6 +122,7 @@ public sealed class GrpcChangesContextTest
     [InlineData("sent", "note", "required", "removed", "", "champ note : il n'est plus obligatoire (required)")]
     [InlineData("sent", "note", "unreserved", "added", "5", "numéro 5 retiré sans être réservé : il peut resservir avec un autre sens")]
     [InlineData("sent", "", "unreserved", "added", "5 to 8", "numéro 5 to 8 : il n'est plus réservé et peut resservir avec un autre sens")]
+    [InlineData("both", "note", "required", "added", "", "champ note : il devient obligatoire (required)")]
     [InlineData("sent", "", "reused", "added", "note = 5", "numéro réservé réutilisé : note = 5")]
     public void Each_change_is_worded_by_its_field_its_value_or_its_side(string part, string location, string kind, string sign, string value, string sentence) =>
         Assert.Contains($"\nChangement : {sentence}\n", Written(Page(Request, Change(part, location, kind, sign, "risky", value))), StringComparison.Ordinal);

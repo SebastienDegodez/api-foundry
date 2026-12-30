@@ -6,8 +6,16 @@ namespace Foundry.Infrastructure.ContractCompatibility;
 /// </summary>
 internal sealed record ProtoHeading(string Package, IReadOnlyList<string> Imports, IReadOnlyList<string> Services, IReadOnlyList<string> Types)
 {
+    /// <summary>The full names of its services; one too long to be shown is none, and never keeps the others from being compared.</summary>
+    internal IEnumerable<string> ServiceNames => Services.Select(Full).Where(GrpcDeclaredTypes.IsNameable);
+
+    /// <summary>The full names of all it declares, each once.</summary>
+    internal IEnumerable<string> Names => Services.Concat(Types).Select(Full).Distinct(StringComparer.Ordinal);
+
     /// <summary>What it declares: two files that declare the same name of the same package are two versions of one file.</summary>
     internal bool Replaces(ProtoHeading other) => Package == other.Package && Services.Concat(Types).Intersect(other.Services.Concat(other.Types), StringComparer.Ordinal).Any();
+
+    private string Full(string name) => Package.Length == 0 ? name : Package + "." + name;
 
     internal static ProtoHeading Of(string text)
     {
@@ -27,7 +35,7 @@ internal sealed record ProtoHeading(string Package, IReadOnlyList<string> Import
                 statement.Add(token);
             }
 
-            depth = Math.Max(0, depth + (token.Is('{') ? 1 : token.Is('}') ? -1 : 0));
+            depth = Math.Max(0, depth + Step(token));
             if (depth == 0 && token.Is('}'))
             {
                 statement.Clear();
@@ -35,6 +43,17 @@ internal sealed record ProtoHeading(string Package, IReadOnlyList<string> Import
         }
 
         return new ProtoHeading(package, imports, services, types);
+    }
+
+    /// <summary>How much deeper what follows this word is.</summary>
+    private static int Step(ProtoToken token)
+    {
+        if (token.Is('{'))
+        {
+            return 1;
+        }
+
+        return token.Is('}') ? -1 : 0;
     }
 
     /// <summary>Keeps what the start of a statement names; gives the package when it is what it names.</summary>
@@ -45,7 +64,7 @@ internal sealed record ProtoHeading(string Package, IReadOnlyList<string> Import
             case [{ Text: "package" }, { Word: ProtoWord.Name } package]:
                 return package.Text;
             case [{ Text: "service" }, { Word: ProtoWord.Name } service]:
-                services.Add(GrpcDeclaredTypes.Checked(service.Text));
+                services.Add(service.Text);
                 break;
             case [{ Text: "message" or "enum" }, { Word: ProtoWord.Name } type]:
                 types.Add(type.Text);

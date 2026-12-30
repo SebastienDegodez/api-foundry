@@ -44,24 +44,29 @@ internal sealed class MicrocksGrpcContract
 
     /// <summary>The method of this name; none when the contract does not describe it.</summary>
     internal GrpcMethodContract? Method(string name) =>
-        methods.TryGetValue(name, out var method) ? new(messages, method.InputType, method.OutputType) : null;
+        methods.TryGetValue(name, out var method) ? new(messages, method.InputType, method.OutputType) { TakesAStream = method.ClientStreaming } : null;
 }
 
 /// <summary>What a method takes and gives.</summary>
 internal sealed class GrpcMethodContract(GrpcContractMessages messages, string sent, string received)
 {
+    /// <summary>Whether a client may send it several messages.</summary>
+    internal bool TakesAStream { get; init; }
+
     /// <summary>Whether a client can send this message.</summary>
-    internal GrpcFit FitOfSent(GrpcJsonText text) => text.Fit(root => new GrpcMessageFit(messages, isSent: true).Of(root, sent));
+    internal GrpcFit FitOfSent(GrpcJsonText text) => text.Fit(FitOfSent);
+
+    internal GrpcFit FitOfSent(JsonElement message) => new GrpcMessageFit(messages, isSent: true).Of(message, sent);
 
     /// <summary>Whether the mock can give this response.</summary>
     internal GrpcFit FitOfReceived(GrpcJsonText text) => text.Fit(root => new GrpcMessageFit(messages, isSent: false).Of(root, received));
 
     /// <summary>
     /// The fields the mock compares, of those its rules name. The rules name a field as the contract does (<c>payment_id</c>), while the message comes
-    /// to them by its names in JSON (<c>paymentId</c>): a field whose two names differ is never compared.
+    /// to them by its names in JSON (<c>paymentId</c>): a field whose two names differ is never compared. Null when Foundry cannot read the message, whose file the contract lacks.
     /// </summary>
-    internal IReadOnlyList<string> Compared(IReadOnlySet<string> rules) =>
-        [.. messages.Fields(sent)?.All.Where(field => rules.Contains(field.JsonName) && !field.IsRepeated).Select(field => field.JsonName) ?? []];
+    internal IReadOnlyList<string>? Compared(IReadOnlySet<string> rules) =>
+        messages.Fields(sent)?.All.Where(field => rules.Contains(field.JsonName) && !field.IsRepeated).Select(field => field.JsonName).ToList();
 
     /// <summary>What the mock looks an example up by for this message, which follows the contract.</summary>
     internal GrpcCriteria CriteriaOf(GrpcJsonText text, IReadOnlySet<string> rules) =>

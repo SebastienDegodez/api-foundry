@@ -10,7 +10,7 @@ public sealed record ComparedVersions
     public ComparedVersions(ApiVersion current, ApiVersion proposed)
     {
         Current = current;
-        this.proposed = new NamedVersion(proposed, null);
+        this.proposed = new NamedVersion(proposed, new ProposedNames(null, null));
     }
 
     public ApiVersion Current { get; }
@@ -23,8 +23,18 @@ public sealed record ComparedVersions
     /// </summary>
     public ApiName? ProposedAs
     {
-        get => proposed.Name;
-        init => proposed = proposed with { Name = value };
+        get => proposed.Names.Own;
+        init => proposed = proposed with { Names = proposed.Names with { Own = value } };
+    }
+
+    /// <summary>
+    /// The other service the same pull request touches, whose comparison is not kept beside this one: the next version of a gRPC service it
+    /// adds, or the version in force it changes too; none when it touches no other.
+    /// </summary>
+    public ApiName? LeftAside
+    {
+        get => proposed.Names.LeftAside;
+        init => proposed = proposed with { Names = proposed.Names with { LeftAside = value } };
     }
 
     public void Deconstruct(out ApiVersion current, out ApiVersion proposing) => (current, proposing) = (Current, Proposed);
@@ -40,5 +50,8 @@ public sealed record ComparedVersions
         VersionMajor.OfPath(operation) is { } major ? new[] { Current, Proposed }.FirstOrDefault(major.Names) ?? counted : counted;
 }
 
-/// <summary>A version proposed, and the name it bears when it is not that of the version in force.</summary>
-internal sealed record NamedVersion(ApiVersion Version, ApiName? Name);
+/// <summary>A version proposed, and the names told beside it.</summary>
+internal sealed record NamedVersion(ApiVersion Version, ProposedNames Names);
+
+/// <summary>The name a version proposed bears when it is not that of the version in force, and that of the version its pull request proposes too.</summary>
+internal sealed record ProposedNames(ApiName? Own, ApiName? LeftAside);

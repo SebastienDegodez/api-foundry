@@ -45,6 +45,12 @@ describe('the « Changements » page of a gRPC service', () => {
     expect(new Set(blocks.map(block => block.key)).size).toBe(2);
   });
 
+  it('says which other service the same pull request touches, whose comparison is not shown', () => {
+    const blocks = comparisonBlocks(labels, 'acme.payments.v1.RefundService', [{ ...comparison, proposedApi: null, leftAside: 'acme.payments.v2.RefundService' }, comparison], null, true);
+    expect(blocks.map(block => block.leftAside)).toEqual([
+      'La même pull request touche aussi acme.payments.v2.RefundService : Foundry ne montre pas cette autre comparaison.', null]);
+  });
+
   it('offers to subscribe to the methods that lead to a message, never to the message', () => {
     expect(subscriptionBlock(labels, { operations: [], mine: [{ operation: 'CreateRefund', declaredAt: '2026-12-10T09:00:00Z' }] }, [comparison]).choices.map(choice => choice.operation))
       .toEqual([null, 'PreviewRefund', 'WatchRefunds']);

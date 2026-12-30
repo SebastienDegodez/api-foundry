@@ -80,6 +80,7 @@ public sealed class GrpcVersionsTest : IDisposable
 
         Assert.True(broken.Breaks());
         Assert.Null(broken.Versions().ProposedAs);
+        Assert.Equal(new ApiName(V2), broken.Versions().LeftAside);
         Assert.Equal(new ApiIdentity(new ApiName(V1), new ApiVersion("v1")), broken.Replayed());
     }
 
@@ -93,10 +94,49 @@ public sealed class GrpcVersionsTest : IDisposable
         var next = Assert.Single(await PassAsync());
 
         Assert.Equal((new ApiName(V1), new ApiName(V2), new ApiVersion("v2")), (next.Api(), next.Versions().ProposedAs, next.Versions().Proposed));
+        Assert.Equal(new ApiName(V1), next.Versions().LeftAside);
         Assert.Equal(new ApiIdentity(new ApiName(V2), new ApiVersion("v2")), next.Replayed());
         Assert.True(next.Compares(new ApiIdentity(new ApiName(V2), new ApiVersion("v2"))));
         Assert.True(next.Compares(new ApiIdentity(new ApiName(V1), new ApiVersion("v1"))));
         Assert.False(next.Compares(new ApiIdentity(new ApiName(V1), new ApiVersion("v2"))));
+    }
+
+    [Theory]
+    [InlineData("pay/v1/pay.proto", V1, "string a = 1; string b = 2;")]
+    [InlineData("pay/v1/pay.proto", V1, "string a = 2;")]
+    [InlineData("pay/v2/pay.proto", V2, "string a = 4;")]
+    public async Task A_pull_request_that_touches_one_version_alone_leaves_none_aside(string path, string service, string fields)
+    {
+        Import(V1, "v1");
+        sources.Open(Repository, 7, "a1", path, Proto(service, fields));
+
+        Assert.Null(Assert.Single(await PassAsync()).Versions().LeftAside);
+    }
+
+    [Fact]
+    public async Task A_comparison_kept_as_it_was_tells_the_version_the_pull_request_now_adds()
+    {
+        Import(V1, "v1");
+        sources.Open(Repository, 7, "a1", "pay/v1/pay.proto", Proto(V1, "string a = 2;"));
+        await PassAsync();
+        sources.Push(7, "a2", Proto(V1, "string a = 2;"));
+        sources.AlsoChange(7, "pay/v2/pay.proto", Proto(V2, "string a = 4;"));
+
+        Assert.Equal(new ApiName(V2), Assert.Single(await PassAsync()).Versions().LeftAside);
+    }
+
+    [Fact]
+    public async Task The_version_left_aside_is_kept_and_not_named_once_hidden()
+    {
+        Import(V1, "v1");
+        sources.Open(Repository, 7, "a1", "pay/v1/pay.proto", Proto(V1, "string a = 2;"));
+        sources.AlsoChange(7, "pay/v2/pay.proto", Proto(V2, "string b = 3;"));
+        var comparisons = await PassAsync();
+        await Store().WriteAsync(InternalCatalogue.Of(CatalogueEntries.None, new CataloguePass(clock.Now, comparisons)), Token);
+
+        Assert.Equal(new ApiName(V2), Assert.Single((await Store().ReadAsync(Token))!.Comparisons).Versions().LeftAside);
+        Assert.Null(Assert.Single(comparisons.Except(new HashSet<ApiName> { new(V2) })).Versions().LeftAside);
+        Assert.Equal(new ApiName(V2), Assert.Single(comparisons.Except(new HashSet<ApiName> { new(V3) })).Versions().LeftAside);
     }
 
     [Fact]
@@ -131,6 +171,35 @@ public sealed class GrpcVersionsTest : IDisposable
 
         Assert.True(kept[V1].Outcome.Findings.Operations.Unavailable);
         Assert.True(kept["acme.stock.v1.Stock"].Breaks());
+    }
+
+    [Fact]
+    public async Task A_service_whose_name_is_too_long_never_keeps_the_others_of_the_pull_request_from_being_compared()
+    {
+        Import(V1, "v1");
+        Import("acme.stock.v1.Stock", "v1");
+        sources.Open(Repository, 7, "a1", "stock.proto", Proto("acme.stock.v1.Stock", "string a = 5;"));
+        sources.AlsoChange(7, "long.proto", Proto("acme.pay.v1." + new string('P', 501), "string a = 5;"));
+        sources.AlsoChange(7, "pay.proto", Proto(V1, "string a = 6;"));
+
+        Assert.Equal([V1, "acme.stock.v1.Stock"], (await PassAsync()).Where(comparison => comparison.Breaks()).Select(comparison => comparison.Api().Value).Order());
+    }
+
+    // Each of its messages is led to by each of its methods: the bound of the names the catalogue keeps is that of a GraphQL schema.
+    [Fact]
+    public async Task A_service_whose_messages_are_led_to_by_too_many_methods_is_not_classified()
+    {
+        static string Woven(string type) => "syntax = \"proto3\"; package acme.pay.v1; service Pay {" + string.Concat(Enumerable.Range(0, 400).Select(one => $" rpc M{one} (T0) returns (T0);"))
+            + " }\n" + string.Concat(Enumerable.Range(0, 400).Select(one => $"message T{one} {{ {type} a = 1; T{(one + 1) % 400} next = 2; }}\n"));
+
+        Import(V1, "v1");
+        services.Hold(V1, Woven("int32"));
+        sources.Open(Repository, 7, "a1", "pay.proto", Woven("string"));
+
+        var operations = Assert.Single(await PassAsync()).Outcome.Findings.Operations;
+
+        Assert.True(operations.Unavailable);
+        Assert.Empty(operations);
     }
 
     // A team subscribes to « Do »: the change of the method itself and that of a message it uses both reach it.

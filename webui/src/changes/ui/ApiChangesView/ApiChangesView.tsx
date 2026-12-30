@@ -76,6 +76,7 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
             </p>
           ) : null}
           {comparison.proposedApi ? <p className="note proposed-api">{comparison.proposedApi}</p> : null}
+          {comparison.leftAside ? <p className="note">{comparison.leftAside}</p> : null}
           {comparison.note ? <p className="note">{comparison.note}</p> : null}
           {comparison.notCompared.length > 0 ? (
             <section className="not-compared" aria-labelledby={`changes-not-compared-${index}`}>

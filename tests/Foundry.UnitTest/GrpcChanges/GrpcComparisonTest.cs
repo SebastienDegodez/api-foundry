@@ -137,8 +137,8 @@ public sealed class GrpcComparisonTest
     {
         static string Of(string name, string number) => $"syntax = \"proto3\"; package a.v1; service S {{ rpc Do ({name}) returns (Out); }} message {name} {{ string a = {number}; {name} next = 9; }} message Out {{ repeated {name} all = 1; map<string, {name}> named = 2; }}";
 
-        Assert.Equal(["MESSAGE In/received renamed Input added risky"], Changes(Of("In", "1"), Of("Input", "1")));
-        Assert.Equal(["MESSAGE In/received/a renumbered 1 → 2 added breaking", "MESSAGE In/received renamed Input added risky"], Changes(Of("In", "1"), Of("Input", "2")));
+        Assert.Equal(["MESSAGE In/both renamed Input added risky"], Changes(Of("In", "1"), Of("Input", "1")));
+        Assert.Equal(["MESSAGE In/both/a renumbered 1 → 2 added breaking", "MESSAGE In/both renamed Input added risky"], Changes(Of("In", "1"), Of("Input", "2")));
     }
 
     [Fact]
@@ -157,11 +157,11 @@ public sealed class GrpcComparisonTest
         Changes(Out("Shared f = 1;"), Out("In f = 1;")));
 
     [Fact]
-    public void A_message_the_client_only_sent_is_compared_once_it_also_receives_it()
+    public void A_message_the_client_only_sent_is_still_judged_as_sent_once_a_new_field_answers_it()
     {
         static string Of(string fields, string answered) => "syntax = \"proto3\"; package a.v1; service S { rpc Do (In) returns (Out); } message In { Kind kind = 1; " + fields + " } enum Kind { A = 0; } message Out { " + answered + " }";
 
-        Assert.Equal(["MESSAGE Out/received/in field  added compatible", "MESSAGE In/received/a renumbered 2 → 3 added breaking"], [.. Changes(Of("string a = 2;", ""), Of("string a = 3;", "In in = 1;")).Reverse()]);
+        Assert.Equal(["MESSAGE Out/received/in field  added compatible", "MESSAGE In/sent/a renumbered 2 → 3 added breaking"], [.. Changes(Of("string a = 2;", ""), Of("string a = 3;", "In in = 1;")).Reverse()]);
         Assert.Equal(["MESSAGE In/sent/a renumbered 2 → 3 added breaking"], Changes(Of("string a = 2;", ""), Of("string a = 3;", "")));
     }
 
@@ -187,6 +187,38 @@ public sealed class GrpcComparisonTest
         static string Of(string fields) => "package a.v1; service S { rpc Do (In) returns (Out); } message In { " + fields + " } message Out { }";
 
         Assert.Equal(["MESSAGE In/sent/b field  added breaking"], Changes(Of("optional string a = 1;"), Of("optional string a = 1; required string b = 2;")));
+    }
+
+    // The requests of the former clients and the answers they read are both judged: the worst verdict is that of the message.
+    [Theory]
+    [InlineData("optional string a = 1;", "optional string a = 1; required string b = 2;", "MESSAGE Both/both/b field  added breaking")]
+    [InlineData("optional string a = 1;", "required string a = 1;", "MESSAGE Both/both/a required  added breaking|MESSAGE Both/both/a presence  removed risky")]
+    [InlineData("required string a = 1;", "optional string a = 1;", "MESSAGE Both/both/a required  removed breaking|MESSAGE Both/both/a presence  added risky")]
+    [InlineData("optional string a = 1;", "optional string a = 1; optional string b = 2;", "MESSAGE Both/both/b field  added compatible")]
+    public void A_message_both_sent_and_received_is_judged_by_the_worst_of_its_two_uses(string was, string becomes, string expected)
+    {
+        static string Of(string fields) => "package a.v1; service S { rpc Do (Both) returns (Both); } message Both { " + fields + " }";
+
+        Assert.Equal(expected.Split('|').Order(), Changes(Of(was), Of(becomes)).Order());
+    }
+
+    [Fact]
+    public void A_value_added_to_an_enumeration_both_sent_and_received_is_risky()
+    {
+        static string Of(string values) => "package a.v1; service S { rpc Do (Both) returns (Both); } message Both { optional Kind kind = 1; } enum Kind { A = 0; " + values + " }";
+
+        Assert.Equal(["ENUM Kind/both/=/B enum-value B added risky"], Changes(Of(""), Of("B = 1;")));
+    }
+
+    // Only what the clients of the version in force do can break: no request of theirs holds a message they only received.
+    [Theory]
+    [InlineData("rpc Do (In) returns (M);", "MESSAGE M/received/b field  added compatible")]
+    [InlineData("rpc Do (M) returns (In);", "MESSAGE M/sent/b field  added breaking")]
+    public void A_message_a_new_method_uses_the_other_way_is_judged_by_its_former_use(string method, string expected)
+    {
+        static string Of(string methods, string fields) => "package a.v1; service S { " + methods + " } message In { } message M { optional string a = 1; " + fields + " }";
+
+        Assert.Equal([expected, "METHOD New operation  added compatible"], Changes(Of(method, ""), Of(method + " rpc New (M) returns (M);", "required string b = 2;")).Order());
     }
 
     [Fact]

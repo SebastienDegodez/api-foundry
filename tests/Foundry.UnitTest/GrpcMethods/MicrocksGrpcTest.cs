@@ -113,7 +113,7 @@ public sealed class MicrocksGrpcTest
                     context.Response.Close(Encoding.UTF8.GetBytes(body ?? string.Empty), willBlock: true);
                 }
             }
-            catch (Exception stopped) when (stopped is HttpListenerException or ObjectDisposedException)
+            catch (Exception stopped) when (stopped is HttpListenerException or InvalidOperationException)
             {
                 // The test is over.
             }

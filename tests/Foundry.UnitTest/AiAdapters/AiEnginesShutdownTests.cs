@@ -202,7 +202,7 @@ public sealed class AiEnginesShutdownTests : IDisposable
                 var context = await listener.GetContextAsync().ConfigureAwait(false);
                 _ = Respond(context);
             }
-            catch (Exception stopped) when (stopped is HttpListenerException or ObjectDisposedException)
+            catch (Exception stopped) when (stopped is HttpListenerException or InvalidOperationException)
             {
                 // Closed before any request.
             }

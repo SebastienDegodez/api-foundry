@@ -118,6 +118,42 @@ public sealed class GrpcFilesTest
     [Fact]
     public void A_file_imported_by_one_it_imports_does_too() => Assert.Equal(Text("a.v1.S", Main, Unit + "//", Money), Proposal("a.v1.S", ("c/unit.proto", Unit + "//")));
 
+    // Each team keeps a common.proto of its own in one repository.
+    [Theory]
+    [InlineData("a/s.proto", "import \"money.proto\";", "a/money.proto", "z/money.proto")]
+    [InlineData("x/a/s.proto", "import \"b/money.proto\";", "x/b/money.proto", "w/b/money.proto")]
+    [InlineData("x/a/s.proto", "import \"b/money.proto\";", "b/money.proto", "w/b/money.proto")]
+    [InlineData("/x/a/s.proto", "import \"b/money.proto\";", "/x/b/money.proto", "/w/b/money.proto")]
+    public void An_import_is_the_file_at_its_path_from_a_folder_of_the_contract_rather_than_one_elsewhere_that_ends_alike(string main, string import, string imported, string elsewhere)
+    {
+        var changed = Main.Replace("import \"b/money.proto\";", import, StringComparison.Ordinal);
+
+        Assert.Equal(Text("a.v1.S", changed, Money + "//", Unit), Proposal("a.v1.S", (elsewhere, Money.Replace("unit = 1", "unit = 9", StringComparison.Ordinal)), (main, changed), (imported, Money + "//")));
+    }
+
+    [Fact]
+    public void A_file_an_imported_one_imports_is_looked_for_from_its_own_folder() => Assert.Equal(
+        Text("a.v1.S", Main + "//", Money + "//", Unit + "//"),
+        Proposal("a.v1.S", ("a/c/unit.proto", Unit + "// another"), ("x/s.proto", Main + "//"), ("y/b/money.proto", Money + "//"), ("y/c/unit.proto", Unit + "//")));
+
+    [Fact]
+    public void Two_files_an_import_may_be_are_never_told_as_a_change()
+    {
+        var other = Money.Replace("unit = 1", "unit = 9", StringComparison.Ordinal);
+
+        Assert.Equal("unavailable", Compared(Text("a.v1.S", Main, Money, Unit), Proposal("a.v1.S", ("x/b/money.proto", other), ("y/b/money.proto", Money + "//"))!).Compatibility);
+        Assert.Equal("breaking", Compared(Text("a.v1.S", Main, Money, Unit), Proposal("a.v1.S", ("x/b/money.proto", other), ("y/b/money.proto", other))!).Compatibility);
+        Assert.Equal("breaking", Compared(Text("a.v1.S", Main, Money, Unit), Proposal("a.v1.S", ("x/b/money.proto", other), ("y/b/money.proto", "package z; message Money { }"))!).Compatibility);
+    }
+
+    [Fact]
+    public void Two_files_that_declare_the_service_are_never_told_as_a_change()
+    {
+        var other = Main.Replace("money = 1", "money = 9", StringComparison.Ordinal);
+
+        Assert.Equal("unavailable", Compared(Text("a.v1.S", Main, Money, Unit), Proposal("a.v1.S", ("x/s.proto", other), ("y/s.proto", Main + "//"))!).Compatibility);
+    }
+
     [Fact]
     public void A_file_that_declares_the_same_names_without_the_service_removes_it()
     {
@@ -163,6 +199,14 @@ public sealed class GrpcFilesTest
         Assert.Equal((package, version), (text.Package, text.Version));
         Assert.Equal(text, GrpcContractText.Of(text.Text()));
         Assert.Null(GrpcContractText.Of("syntax = \"proto3\";"));
+    }
+
+    [Fact]
+    public void A_service_no_catalogue_could_name_is_none()
+    {
+        static string Of(int length) => $"package a; service {new string('S', length)} {{ }}";
+
+        Assert.Equal(498, Assert.Single(ProposedGraphQlPass.Shapes().GrpcServices(Files(("a.proto", Of(498)), ("b.proto", Of(499))))).Length - 2);
     }
 
     private static string Service(string type) => $"syntax = \"proto3\"; package a.v1; service S {{ rpc Do ({type}) returns ({type}); }}\n";
