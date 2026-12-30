@@ -651,7 +651,7 @@ describe('App', () => {
       expect(container.querySelector('.foundry')?.classList.contains('portal')).toBe(false);
     });
 
-    it('open « For agents » from the bar (EP-002-S03): the page of the address of API Foundry MCP, under the top bar of the portal', async () => {
+    it('open « Connect an agent » from the bar (EP-002-S03): the page of the address of API Foundry MCP, under the top bar of the portal', async () => {
       window.history.replaceState(null, '', '/#catalogue');
       await mount();
       fireEvent.click(bar().getByRole('button', { name: 'Connect an agent' }));

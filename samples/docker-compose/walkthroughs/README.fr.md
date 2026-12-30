@@ -28,7 +28,7 @@ bien avant la démo : il construit toutes les images, ce qui prend quelques minu
 
 - Il faut Docker avec un Docker Compose récent, `curl` et `jq`. Pour un seul morceau, lancez son `play.sh`.
 - Utilisateurs : `nadia`, `karim` ou `ada` (administratrice), mot de passe `<nom>-password`. La langue de la page se choisit
-  dans la barre du haut.
+  dans le menu du compte, au bout de la barre du haut.
 - `q` arrête un script. `OPEN=0` n'ouvre pas le navigateur. `AUTO=1` joue tout sans attendre.
 - Les morceaux du parcours 1 relancent l'API de Foundry : le trafic qu'elle garde est en mémoire.
 - Aucune forge git n'est simulée : là où la page ouvrirait une pull request, vous téléchargez le fichier.
