@@ -148,7 +148,7 @@ public sealed class ChannelContextRulesTest
     }
 
     private static string Context(ApiOperationViewModel page, IReadOnlyList<EventChannelViewModel> channels) =>
-        new WriteApiContextUseCase(new ChannelMarkdownTest.Keys()).Handle(new WriteApiContextQuery(new CatalogueViewModel([]) { Protocols = ApiProtocols.Known }, page, Language.French) { Channels = channels });
+        new WriteApiContextUseCase(new WordingKeys()).Handle(new WriteApiContextQuery(new CatalogueViewModel([]) { Protocols = ApiProtocols.Known }, page, Language.French) { Channels = channels });
 
     private static CatalogueField Field(string name) => new(name, "payload", new CatalogueFieldType("string", null, null, null), false, NoRule);
 

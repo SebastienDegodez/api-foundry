@@ -171,7 +171,7 @@ public sealed class GraphQlMarkdownTest
 
     private static GraphQlExampleViewModel Example(string name) => new(name, "{ film }", null, "Rép", GraphQlAnswered.Itself, null) { ReadableByAgents = true };
 
-    private static IReadOnlyList<string> Lines(GraphQlFieldViewModel field) => [.. GraphQlOperationWords.Field(field).Select(line => new ChannelMarkdownTest.Keys().Said(line, Language.French))];
+    private static IReadOnlyList<string> Lines(GraphQlFieldViewModel field) => [.. GraphQlOperationWords.Field(field).Select(line => new WordingKeys().Said(line, Language.French))];
 
     private static string Written(GraphQlOperationDetailViewModel detail, GraphQlMockViewModel? mock) =>
         Written(new GraphQlOperationViewModel(Films, "QUERY film", GraphQlReading.Read, detail) { Mock = mock }, false);
@@ -180,7 +180,7 @@ public sealed class GraphQlMarkdownTest
     private static string Written(GraphQlOperationViewModel operation, bool downloadable)
     {
         var page = new ApiOperationViewModel(Films, ApiOwner.Common(), null, null, false, [], new OperationPageViewModel("QUERY film", "QUERY film", null, [])) { Protocol = "GRAPHQL", Downloadable = downloadable };
-        var text = new WriteOperationContextUseCase(new ChannelMarkdownTest.Keys()).Handle(new WriteOperationContextQuery(page, Language.French) { GraphQl = operation });
+        var text = new WriteOperationContextUseCase(new WordingKeys()).Handle(new WriteOperationContextQuery(page, Language.French) { GraphQl = operation });
         return text[text.IndexOf("## operation.context.operation", StringComparison.Ordinal)..];
     }
 
@@ -188,7 +188,7 @@ public sealed class GraphQlMarkdownTest
     private static string List(GraphQlOperationsViewModel listed)
     {
         var page = new ApiOperationViewModel(Films, ApiOwner.Of([new TeamSpaceId("movies-team")]), null, null, false, [], null) { Protocol = "GRAPHQL" };
-        return new WriteApiContextUseCase(new ChannelMarkdownTest.Keys())
+        return new WriteApiContextUseCase(new WordingKeys())
             .Handle(new WriteApiContextQuery(new CatalogueViewModel([]) { Protocols = ApiProtocols.Known }, page, Language.French) { GraphQl = listed })
             .Split("## ui.catalogue.operations\n\n")[1];
     }
