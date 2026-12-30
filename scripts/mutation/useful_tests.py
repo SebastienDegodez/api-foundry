@@ -51,6 +51,7 @@ DETECTED = {"Killed", "Timeout"}
 UNDETECTED = {"Survived", "NoCoverage"}
 GAP = "\0"
 GROUPS = (r"(?<!\\)\((?:\\.|[^()\\])*\)", r"(?<!\\)\[(?:\\.|[^\]\\])*\]", r"\{[^{}]*\}")  # of a step pattern
+NO_CODE = re.compile(r"""//.*|/\*[\s\S]*?\*/|("{3,})[\s\S]*?\1|@"(?:[^"]|"")*"|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])+'""")  # comments, then the forms of a text
 BROAD = 0.1  # covered by more than this share of the tests (shared or static code): only its killers tell something
 MANY_ROWS = 100  # a test of so many rows (one per seed) runs the same code in each
 STRAY = 0.1  # under this share of its rows, those that cover a file do not tell that the test uses it
@@ -82,9 +83,9 @@ def text_of(root, path):
 
 
 def declared(text):
-    """Names of the types a C# file declares: its comments are left out, where « the interface of » declares nothing, and its
-    private types, which no other file can name."""
-    code = re.sub(r"//.*|/\*[\s\S]*?\*/", "", text)
+    """Names of the types a C# file declares: its comments and its texts are left out, where « the interface of » or the
+    schema a test reads declares nothing, and its private types, which no other file can name."""
+    code = NO_CODE.sub(" ", text)
     code = re.sub(r"\bprivate\s+(?:(?:static|sealed|abstract|readonly|partial|ref)\s+)*(?:class|record|struct|interface|enum)\b", "", code)
     return set(re.findall(r"\b(?:class|record|struct|interface|enum)\s+(?!class\b|struct\b)(\w+)", code))
 

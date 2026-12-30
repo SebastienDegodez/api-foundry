@@ -180,6 +180,13 @@ class SelectionTest(unittest.TestCase):
 
         self.assertEqual({"c"}, self.select(report({}), UNIT + "Design/Prices.cs"))
 
+    def test_reads_no_type_in_the_texts_of_a_changed_helper(self):
+        for schema in ('"class Order"', '@"C:\\ ""x"" class Order"', '"""\n    enum Order { A }\n    """', '"\\"" + "class Order"'):
+            with self.subTest(schema):
+                self.file(UNIT + "Design/Prices.cs", f"namespace Foundry.UnitTest.Design;\npublic static class Prices {{ const string Text = {schema}; }}\npublic sealed class Tail;\n")
+
+                self.assertEqual({"Prices", "Tail"}, useful_tests.declared((self.root / UNIT / "Design/Prices.cs").read_text()))
+
     def test_leaves_out_a_deleted_file(self):
         self.assertEqual(set(), self.select(report({}), UNIT + "Design/Gone.cs", "src/Foundry.Domain/Gone.cs"))
 
