@@ -37,7 +37,7 @@ scripts/mutation/           ← mutation pipeline: Stryker.NET run, memory branc
 docs/PRD*.md                ← product requirements: phase 1, portal, access (locked)
 docs/design/                ← proposals not yet decided
 docs/domain/event-model/    ← one folder per feature, plus one index per bounded context
-skraft-config.json          ← Skraft V2 component and gate commands
+skraft-config.json          ← Skraft V2 components (.NET and web UI) and gate commands
 ```
 
 ## Commands
