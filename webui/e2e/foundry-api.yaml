@@ -835,6 +835,7 @@ paths:
                       "ui.channels.reading.unreadable": "Foundry could not read the AsyncAPI contract of this API: its messages and its servers are not shown.",
                       "ui.channels.server.noAddress": "address not specified",
                       "ui.channels.server.noProtocol": "protocol not specified",
+                      "ui.channels.server.unresolved": "Foundry could not read this server: the contract places it in another file, or does not hold it. Download the contract to read it.",
                       "ui.channels.servers": "Connect",
                       "ui.channels.servers.none": "The contract gives no server.",
                       "ui.channels.servers.undeclared": "The channel names servers the contract does not declare: {0}.",
@@ -10326,7 +10327,7 @@ paths:
   /api/portal/apis/{name}/channels:
     get:
       operationId: eventChannel
-      summary: 'The channel of an operation of an Events API (FR-101, FR-103): what it announces, whether the API sends or receives, its messages with their headers apart, and the servers it is on. One example per operation of orders-events, dispatched on it: orders/cancel, which the API receives; orders/created, with headers; orders/payments, which carries two messages; orders/stock, whose content is in Avro.'
+      summary: 'The channel of an operation of an Events API (FR-101, FR-103): what it announces, whether the API sends or receives, its messages with their headers apart, and the servers it is on. One example per operation of orders-events, dispatched on it: orders/cancel, which the API receives; orders/created, with headers; orders/payments, which carries two messages; orders/stock, whose content is in Avro, on a server written in another file and on one the contract does not declare.'
       parameters:
         - name: name
           in: path
@@ -10373,7 +10374,7 @@ paths:
                     {"api": "orders-events", "version": "1.2.0", "operation": "SUBSCRIBE orders/payments", "reading": "read", "channel": {"operation": "SUBSCRIBE orders/payments", "direction": "sends", "address": "orders/payments", "description": "Ce qui arrive au paiement d'une commande.", "parameters": [], "messages": [{"name": "OrderPaid", "title": "Commande payée", "contentType": "application/json", "payload": {"readable": true, "type": {"kind": "object", "items": null, "format": null, "unit": null}, "fields": [{"name": "orderId", "place": "payload", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": true, "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}}, {"name": "paidAt", "place": "payload", "type": {"kind": "string", "items": null, "format": "date-time", "unit": null}, "required": true, "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}, "meaning": {"description": "Quand la banque a confirmé."}}]}}, {"name": "OrderRefunded", "title": "Commande remboursée", "contentType": "application/json", "payload": {"readable": true, "type": {"kind": "object", "items": null, "format": null, "unit": null}, "fields": [{"name": "orderId", "place": "payload", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": true, "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}}, {"name": "reason", "place": "payload", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": false, "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": 140, "pattern": null, "minItems": null, "maxItems": null}, "meaning": {"description": "Dit au client dans son message."}}]}}]}, "servers": [{"name": "production", "address": "broker.acme.example:9093", "protocol": "kafka-secure", "description": "Les événements réels, une semaine de rétention.", "access": {"security": ["scramSha512"], "securityOptional": false}}, {"name": "recette", "address": "recette.acme.example:9092", "protocol": "kafka", "access": {"security": [], "securityOptional": false}}]}
                 stock:
                   value:
-                    {"api": "orders-events", "version": "1.2.0", "operation": "SUBSCRIBE orders/stock", "reading": "read", "channel": {"operation": "SUBSCRIBE orders/stock", "direction": "sends", "address": "orders/stock", "description": "Le stock d'un article a bougé.", "parameters": [], "messages": [{"name": "StockMoved", "contentType": "application/avro", "payload": {"readable": true, "type": null, "fields": [], "format": "Avro"}}]}, "servers": [{"name": "recette", "address": "recette.acme.example:9092", "protocol": "kafka", "access": {"security": [], "securityOptional": false}}]}
+                    {"api": "orders-events", "version": "1.2.0", "operation": "SUBSCRIBE orders/stock", "reading": "read", "channel": {"operation": "SUBSCRIBE orders/stock", "direction": "sends", "address": "orders/stock", "description": "Le stock d'un article a bougé.", "servers": ["recette", "relais", "ancien"], "parameters": [], "messages": [{"name": "StockMoved", "contentType": "application/avro", "payload": {"readable": true, "type": null, "fields": [], "format": "Avro"}}]}, "servers": [{"name": "recette", "address": "recette.acme.example:9092", "protocol": "kafka", "access": {"security": [], "securityOptional": false}}, {"name": "relais", "address": null, "protocol": null, "unresolved": true}]}
   /api/portal/apis/{name}/operations/{operation}:
     get:
       operationId: operationPage
@@ -14283,6 +14284,7 @@ components:
               name: {type: string}
               address: {type: [string, 'null']}
               protocol: {type: [string, 'null']}
+              unresolved: {type: boolean}
               description: {type: string}
               access: {type: object, required: [security, securityOptional], properties: {security: {type: array, items: {type: string}}, securityOptional: {type: boolean}}}
     EventContent:

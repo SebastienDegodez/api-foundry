@@ -211,6 +211,17 @@ public sealed class EventChannelSteps : IDisposable, IKeptCatalogueGateway, IDes
         Assert.Empty(Page.Servers);
     }
 
+    [Then("^la page dit que le contrat place ailleurs le serveur « (.+) », et lui seul$")]
+    public void ServerElsewhere(string name)
+    {
+        var server = Assert.Single(Page.Servers, one => one.Unresolved);
+        Assert.Equal((name, null, null, null), (server.Name, server.Address, server.Protocol, server.Access));
+        Assert.Equal(2, Page.Servers.Count);
+    }
+
+    [Then(@"^les en-têtes du message (\S+) n'ont pas pu être tous lus$")]
+    public void HeadersUnread(string name) => Assert.False(Message(name).Headers!.Readable);
+
     [Then("^ni le contexte d'orders-events ni celui de cette opération ne parlent de mock$")]
     public async Task NoMockInMarkdown()
     {

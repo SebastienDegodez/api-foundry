@@ -9,12 +9,14 @@ namespace Foundry.Infrastructure.AsyncApi;
 internal sealed class EventDocument
 {
     private readonly ToldOnce<JsonNode, IReadOnlyList<JsonNode>> parts;
+    private readonly ToldOnce<JsonNode, bool> elsewhere;
 
     private EventDocument(JsonObject root)
     {
         Root = root;
         References = new EventReferences(root);
         parts = new ToldOnce<JsonNode, IReadOnlyList<JsonNode>>(own => [own, .. Elements(Member(own, "traits")).Select(References.Target).OfType<JsonNode>().Distinct(ReferenceEqualityComparer.Instance).OfType<JsonNode>()]);
+        elsewhere = new ToldOnce<JsonNode, bool>(own => Elements(Member(own, "traits")).Any(References.IsUnresolved));
     }
 
     internal JsonObject Root { get; }
@@ -59,4 +61,7 @@ internal sealed class EventDocument
     /// <summary>A part, then the traits it takes, which complete it: each where it is declared.</summary>
     internal IReadOnlyList<JsonNode> WithTraits(JsonNode? part) =>
         References.Target(part) is { } own ? parts.Of(own) : [];
+
+    /// <summary>Whether a part takes a trait of another document, or one this document does not hold: what it adds is not known.</summary>
+    internal bool HasTraitElsewhere(JsonNode? part) => References.Target(part) is { } own && elsewhere.Of(own);
 }

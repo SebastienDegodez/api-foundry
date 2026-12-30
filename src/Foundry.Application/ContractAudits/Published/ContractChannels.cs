@@ -81,6 +81,9 @@ public sealed record DescribedContent(DescribedType? Type, IReadOnlyList<Describ
 /// <summary>A server of an AsyncAPI contract: its name, its address, its variables replaced by their default value, and its protocol, each none when the contract gives none.</summary>
 public sealed record DescribedServer(string Name, string? Address, string? Protocol)
 {
+    /// <summary>Whether the contract refers to it in another file, or does not hold it: nothing else of it is known.</summary>
+    public bool Unresolved { get; init; }
+
     /// <summary>What the contract says of it, as written; none when it says nothing.</summary>
     public string? Description { get; init; }
 

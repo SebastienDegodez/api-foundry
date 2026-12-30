@@ -24700,7 +24700,7 @@ components:
           type: "array"
           items:
             type: "string"
-          description: "The names of the servers the contract gives the channel, left out when it is on all of them; the contract may declare none of them"
+          description: "The names of the servers the contract gives the channel, left out when it is on all of them; one that is not among the servers of the page is not declared by the contract"
         unresolved:
           type: "boolean"
           description: "Whether the contract refers to the channel in another file, or to one it does not hold, so that its messages and its servers are not known; left out otherwise"
@@ -24739,7 +24739,7 @@ components:
       properties:
         readable:
           type: "boolean"
-          description: "Whether Foundry could read them: not when they are in another file, missing from the contract, or too many"
+          description: "Whether Foundry could read them all: not when some are in another file, missing from the contract, or too many"
         type:
           anyOf:
             - $ref: "#/components/schemas/ContractFieldType"
@@ -24768,6 +24768,9 @@ components:
         protocol:
           type: ["string", "null"]
           description: "Its protocol, such as kafka or amqp, null when the contract gives none"
+        unresolved:
+          type: "boolean"
+          description: "Whether the contract refers to the server in another file, or to one it does not hold, so that only its name is known; left out otherwise"
         description:
           type: "string"
           description: "What the contract says of the server, left out when it says nothing"

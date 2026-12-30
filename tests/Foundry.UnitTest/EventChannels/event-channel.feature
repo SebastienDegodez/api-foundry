@@ -259,3 +259,38 @@ Feature: Karim ouvre un canal d'une API Événements et lit ses messages
   Scenario: S23_Le contexte pour un agent d'une API Événements ne parle pas de mock
     When Karim ouvre le canal « SUBSCRIBE orders/created »
     Then ni le contexte d'orders-events ni celui de cette opération ne parlent de mock
+
+  @AC-03 @AC-05 @edge
+  Scenario: S24_Un serveur écrit dans un autre fichier est dit tel, sans passer pour un serveur sans adresse
+    Given orders-events 1.0.0, API Événements de payments-team, dont Microcks tient le contrat :
+      """
+      asyncapi: 2.6.0
+      info: {title: orders-events, version: 1.0.0}
+      servers:
+        production: {$ref: 'serveurs.yaml#/production'}
+        recette: {url: 'recette.acme.test:9092', protocol: kafka}
+      channels:
+        orders/created: {subscribe: {message: {name: OrderCreated}}}
+      """
+    When Karim ouvre le canal « SUBSCRIBE orders/created »
+    Then la page dit que le contrat place ailleurs le serveur « production », et lui seul
+
+  @AC-01 @AC-05 @edge
+  Scenario: S25_Des en-têtes que complète un trait écrit dans un autre fichier sont dits non lus, avec ceux que le contrat donne
+    Given orders-events 1.0.0, API Événements de payments-team, dont Microcks tient le contrat :
+      """
+      asyncapi: 2.6.0
+      info: {title: orders-events, version: 1.0.0}
+      channels:
+        orders/created:
+          subscribe:
+            message:
+              name: OrderCreated
+              headers: {type: object, properties: {correlationId: {type: string, format: uuid}}}
+              traits: [{$ref: 'traits.yaml#/entetes'}]
+      """
+    When Karim ouvre le canal « SUBSCRIBE orders/created »
+    Then les en-têtes du message OrderCreated n'ont pas pu être tous lus
+    And ses en-têtes sont à part :
+      | nom           | type        | requis | règle | sens |
+      | correlationId | string uuid | non    |       |      |

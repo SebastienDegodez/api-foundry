@@ -86,6 +86,10 @@ public sealed record CatalogueContent(bool Readable, CatalogueFieldType? Type, I
 /// <summary>A server of an Events API: its name, its address and its protocol, each none when the contract gives none.</summary>
 public sealed record CatalogueServer(string Name, string? Address, string? Protocol)
 {
+    /// <summary>Whether the contract refers to it in another file, or does not hold it: nothing else of it is known.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Unresolved { get; init; }
+
     /// <summary>What the contract says of it, as written; none when it says nothing.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Description { get; init; }

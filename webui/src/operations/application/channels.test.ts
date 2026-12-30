@@ -15,7 +15,7 @@ describe('channelView', () => {
       note: null, description: 'Une commande vient d’être créée.', facts: [{ term: 'direction', detail: 'direction.sends' }], parameters: [],
       messages: [{ key: '0', name: 'OrderCreated', title: null, description: null, contentType: null, headers: null,
         payload: { text: 'ui.operations.type.object', rows: [{ name: 'orderId', type: 'ui.operations.type.string', rule: 'ui.operations.required' }] } }],
-      servers: [{ name: 'production', address: 'broker.acme.test:9093', protocol: 'kafka', description: null, access: 'access.unsaid' }]
+      servers: [{ name: 'production', note: null, address: 'broker.acme.test:9093', protocol: 'kafka', description: null, access: 'access.unsaid' }]
     });
   });
 
@@ -37,6 +37,13 @@ describe('channelView', () => {
     expect(notes(viewOf({ messages: [], servers: ['ancien', 'oubli'] }))).toEqual(['message.none', 'servers.undeclared ancien, oubli']);
     expect(notes(viewOf({ messages: [], servers: [], unresolved: true }))).toEqual(['message.unresolved', 'servers.unresolved']);
     expect(notes(channelView(label, page))).toEqual([null, null]);
+    expect(notes(viewOf({ servers: ['production'] }, page.servers))).toEqual([null, null]);
+  });
+
+  it('names the servers the contract does not declare beside those it does', () => {
+    const view = viewOf({ servers: ['production', 'ancien', 'oubli'] }, page.servers);
+    expect(view.servers.map(server => server.name)).toEqual(['production']);
+    expect(view.serversNote).toBe('servers.undeclared ancien, oubli');
   });
 
   it('says why a content has no field', () => {
@@ -55,8 +62,12 @@ describe('channelView', () => {
     ]);
   });
 
+  it('says that a server is placed elsewhere, rather than what the contract would leave unsaid of it', () => {
+    expect(viewOf({}, [{ name: 'a', address: null, protocol: null, unresolved: true }]).servers[0]).toMatchObject({ name: 'a', note: 'server.unresolved' });
+  });
+
   it('says what a server leaves unsaid, and that it asks for nothing', () => {
     expect(viewOf({}, [{ name: 'a', address: null, protocol: null, description: 'Le premier', access: { security: [], securityOptional: false } }]).servers)
-      .toEqual([{ name: 'a', address: 'server.noAddress', protocol: 'server.noProtocol', description: 'Le premier', access: 'ui.operations.access.none' }]);
+      .toEqual([{ name: 'a', note: null, address: 'server.noAddress', protocol: 'server.noProtocol', description: 'Le premier', access: 'ui.operations.access.none' }]);
   });
 });

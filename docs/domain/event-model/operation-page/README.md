@@ -189,7 +189,7 @@ Rules:
 - **One reading of AsyncAPI.** The score of the contract and this description read the same document, `EventDocument`, in the technical folder `Foundry.Infrastructure/AsyncApi`; each context takes what it needs from it.
 - **The direction is that of the API.** AsyncAPI 2 writes `publish` and `subscribe` from the side of the client: what a client subscribes to, the API sends. AsyncAPI 3 writes `send` and `receive` from the side of the API.
 - **The fields of a REST operation.** Payload, headers and parameters are read by the same walk as an OpenAPI schema (`SchemaFields`): same types, rules and meanings. The alternatives of `oneOf` and `anyOf` are not detailed, as for REST.
-- **Never a field made up.** A content in Avro, Protobuf or another language is told by that language alone; one in another file, missing from the contract, or too large, is told unreadable. A channel the contract refers to elsewhere is told `Unresolved`, without message nor server. No other document is opened.
+- **Never a field made up.** A content in Avro, Protobuf or another language is told by that language alone; one in another file, missing from the contract, or too large, is told unreadable. A channel the contract refers to elsewhere is told `Unresolved`, without message nor server; a server placed elsewhere is told `Unresolved` too, by its name alone. When a trait of a message is elsewhere, its headers are told unreadable, beside those the contract gives. No other document is opened.
 - **Bounded.** A reference that loops is followed once. The fields and every text kept of a contract have a budget; a channel beyond it is kept as `TooLarge`, without content.
 - **A document kept before** has no channels: the page says the next pass reads them.
 
@@ -206,12 +206,12 @@ Context: Catalogue. Trigger: a signed-in person chooses an operation in the menu
 
 Rules:
 
-- **What it shows.** What the channel announces, what the API does on it, the parameters of its address, its messages (the person chooses one when there are several), the headers of a message apart from its content, then the address, the protocol and the authentication of each server of the channel, or of all when it names none; one that names only servers the contract does not declare says their names. An authentication the contract does not tell is not told as « Aucune ».
+- **What it shows.** What the channel announces, what the API does on it, the parameters of its address, its messages (the person chooses one when there are several), the headers of a message apart from its content, then the address, the protocol and the authentication of each server of the channel, or of all when it names none; the servers it names that the contract does not declare are named, beside those it declares. A server written in another file is said so, never « adresse non précisée ». An authentication the contract does not tell is not told as « Aucune ».
 - **For signed-in persons only.** Neither the views of the partners nor the public view, the Markdown for agents, the search or a personal token read the channels: their port is apart from that of the operations.
 
 Refusals: `ApiNotInCatalogue` (404), a private API of another team included; `ApiWithoutOwner` (403); `OperationNotFound` (404), for a REST API too.
 
-Observed: `api`, `version`, `operation`, `reading`, `channel` (`operation`, `direction`, `address`, `description`, `purpose`, `servers`, `unresolved`, `parameters`, `messages` with `name`, `title`, `description`, `contentType`, `headers`, `payload` (`readable`, `type`, `fields`, `format`), `access`) and `servers` (`name`, `address`, `protocol`, `description`, `access` with `security`, `securityOptional`).
+Observed: `api`, `version`, `operation`, `reading`, `channel` (`operation`, `direction`, `address`, `description`, `purpose`, `servers`, `unresolved`, `parameters`, `messages` with `name`, `title`, `description`, `contentType`, `headers`, `payload` (`readable`, `type`, `fields`, `format`), `access`) and `servers` (`name`, `address`, `protocol`, `unresolved`, `description`, `access` with `security`, `securityOptional`).
 
 ## Read the page of an API by tabs
 

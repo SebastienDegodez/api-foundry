@@ -28,7 +28,7 @@ public sealed class KeptChannelsTest : IDisposable
             new CatalogueChannel("SUBSCRIBE everywhere", null, null, [], []),
             new CatalogueChannel("SUBSCRIBE huge", "sends", "huge", [], []) { TooLarge = true },
         ],
-        [new CatalogueServer("a", "a.test", "kafka"), new CatalogueServer("b", null, null) { Description = "Le second", Access = new CatalogueAccess([], true) }]);
+        [new CatalogueServer("a", "a.test", "kafka"), new CatalogueServer("b", null, null) { Description = "Le second", Access = new CatalogueAccess([], true) }, new CatalogueServer("c", null, null) { Unresolved = true }]);
 
     private static readonly CatalogueOperationDescription Described = new([new CatalogueOperation("SUBSCRIBE orders", null, null, [])]) { EventContractHeld = true, Channels = Channels };
 
