@@ -476,6 +476,7 @@ Stories #10 (declared errors, negatives per constraint) and #12 (boundary values
 | `TechniqueNotSupported` | `Technique` (from a code) | Names the unknown technique code. |
 | `TechniqueNotForEvents` | `EventContract` | HTTP 422, exit code 64 of the command line, with the technique: it has no meaning for a message ([Examples of messages](../domain/event-model/event-examples/README.md)). |
 | `TechniqueNotForGraphQl` | `GraphQlContract` | HTTP 422, exit code 64 of the command line, with the technique: it has no meaning for a query or a mutation ([Examples of a GraphQL API](../domain/event-model/graphql-examples/README.md)). |
+| `ProtoSyntaxNotImported` | `IContractReaderGateway` | HTTP 422, exit code 1 of the command line: no line of the `.proto` file starts with `syntax = "proto3"`, the only one Microcks 1.16.0 imports. |
 | `TechniqueNotForGrpc` | `GrpcContract` | HTTP 422, exit code 64 of the command line, with the technique: a `.proto` file writes no bound, no error answer and no state ([Examples of a gRPC service](../domain/event-model/grpc-examples/README.md)). |
 | `GraphQlSchemaUnnamed` | `IContractReaderGateway` | HTTP 422: the schema has no line `# microcksId: <name> : <version>`, from which Microcks and Foundry read its name and its version. |
 | `GraphQlSchemaTooLarge` | `IContractReaderGateway` | HTTP 422: written for the delivery checks, the schema goes beyond the limit of a contract, which the refusal gives; nothing is generated that could not be delivered. |

@@ -34,5 +34,5 @@ public sealed class ApiMetadataFolder(IReadOnlyList<FixedDispatcher> fixedDispat
 
     /// <summary>The example as the mock will hold it: the one already delivered under its name, else the one generated.</summary>
     private Example InTheMock(Example generated) =>
-        InPlace.FirstOrDefault(example => example.Key == generated.Key())?.InPlaceOf(generated) ?? generated;
+        InPlace.FirstOrDefault(example => example.Key.Name == generated.Key().Name && generated.Operation().IsReadAs(example.Key.Operation))?.InPlaceOf(generated) ?? generated;
 }

@@ -77,6 +77,7 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
         ContractNotSelfContainedException leaving => messages.Text(ContractNotSelfContainedException.Reason, TerminalText.Of(leaving.Reference)),
         GraphQlSchemaTooLargeException large => messages.Text(GraphQlSchemaTooLargeException.Reason, large.Characters),
         GraphQlSchemaUnnamedException => messages.Text(GraphQlSchemaUnnamedException.Reason),
+        ProtoSyntaxNotImportedException => messages.Text(ProtoSyntaxNotImportedException.Reason),
         ContractNotReadableException unreadable => messages.Text("ContractNotReadable." + unreadable.Reason.Code()),
         AuditRulesInvalidException rules => messages.Text(AuditRulesInvalidException.Reason, rules.Entry),
         AuditRulesUnreadableException => messages.Text("AuditRulesNotReadable"),

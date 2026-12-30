@@ -50,6 +50,10 @@ internal static class DeliveryGates
 
         public string FilesHeading(Language language) => French(language) ? "Fichiers" : "Files";
 
+        public string Replacing(Language language) => French(language)
+            ? "remplace le fichier du même nom que le dépôt aurait déjà"
+            : "replaces the file of the same name the repository may already hold";
+
         public string GroupHeading(Language language, Severity severity, int changes) =>
             severity == Severity.Breaking ? (French(language) ? "Cassant (" : "Breaking (") + changes + ")" : "Compatible (" + changes + ")";
 

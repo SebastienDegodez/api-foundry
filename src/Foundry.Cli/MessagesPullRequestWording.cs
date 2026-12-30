@@ -20,6 +20,8 @@ internal sealed class MessagesPullRequestWording : IPullRequestWording
 
     public string FilesHeading(Language language) => In(language).Text("pr.files");
 
+    public string Replacing(Language language) => In(language).Text("pr.replaces");
+
     public string GroupHeading(Language language, Severity severity, int changes) => In(language).Text("pr.group." + severity.Text(), changes);
 
     public string Truncated(Language language) => In(language).Text("pr.truncated");

@@ -127,6 +127,8 @@ public sealed class PullRequestMarkdownTests
 
         public string FilesHeading(Language language) => "Files";
 
+        public string Replacing(Language language) => "replaces the one of the repository";
+
         public string GroupHeading(Language language, Severity severity, int changes) =>
             (severity == Severity.Breaking ? "Breaking (" : "Compatible (") + changes + ")";
 

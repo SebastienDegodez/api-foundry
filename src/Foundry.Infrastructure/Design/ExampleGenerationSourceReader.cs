@@ -22,6 +22,8 @@ internal sealed class ExampleGenerationSourceReader(IExampleGenerationReads read
 
     public IApiExamplesWriterGateway Writer() => reads.Writer();
 
+    public IApiMetadataWriterGateway MetadataWriter() => reads.MetadataWriter();
+
     public IOwnedApis Owned() => ownership.Owned();
 
     public IRepositoryOwners Owners() => ownership.Owners();

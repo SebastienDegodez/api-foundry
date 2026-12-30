@@ -33,5 +33,5 @@ public sealed record GrpcContract(ApiIdentity Api, ValueList<IGrpcMethod> Method
     public ExampleDesign Design(Func<ContractOperation, ExampleDesign> techniques) => ExampleDesign.Joined(Methods.Select(method => method.Design(techniques)));
 
     public DispatchPlan Dispatchers(ExampleSet examples, ApiMetadataFolder folder) =>
-        DispatchPlan.OfMethods(Methods.OfType<GrpcMethod>().Select(method => method.Operation), examples, folder);
+        DispatchPlan.OfMethods(Methods.OfType<GrpcMethod>(), examples, folder);
 }

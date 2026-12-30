@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.Grpc;
 /// <summary>
 /// The methods of a gRPC service, each told as an operation of an OpenAPI 3.1 document: the reader, the checks and the editor of the REST
 /// examples then work on it as they are, no second engine. The message a method takes is the body of a request, the one it gives the body of
-/// the response, both in the JSON the mock reads. A method that exchanges a stream, or whose messages lead to a type no file read declares, is in
+/// the response, both in the JSON the mock reads. A method that exchanges a stream, whose messages lead to a type no file read declares, or that takes or gives a value without field, is in
 /// neither document, and says why.
 /// </summary>
 internal sealed class TranslatedGrpc
@@ -45,6 +45,11 @@ internal sealed class TranslatedGrpc
         {
             var held = GrpcContractText.Of(content);
             IReadOnlyList<ProtoFile> files = [.. (held?.Files ?? [content]).Select(ProtoFileReader.Of)];
+            if (files.SelectMany(file => file.Messages).Any(GivesANameTwice))
+            {
+                return null;
+            }
+
             var services = files.Where(file => file.Package.Length > 0).SelectMany(file => file.Services.Select(service => (Name: file.Package + "." + service.Name, Service: service)))
                 .Where(service => held is null || service.Name == held.Service).ToList();
             return services is [(var name, { Methods.Count: > 0 } only)]
@@ -56,6 +61,21 @@ internal sealed class TranslatedGrpc
             return null;
         }
     }
+
+    /// <summary>
+    /// Whether Microcks imports the service this text describes: it holds it already, or it finds the line it looks for in the file, whose spaces and
+    /// quotes it compares as they are.
+    /// </summary>
+    internal static bool IsImported(string content) =>
+        GrpcContractText.Of(content) is not null || content.Split('\n').Select(line => line.Trim())
+            .Any(line => line.StartsWith("syntax = \"proto3\"", StringComparison.Ordinal) || line.StartsWith("syntax=\"proto3\"", StringComparison.Ordinal));
+
+    /// <summary>What protobuf sends of the message that method takes.</summary>
+    internal ExampleValue OnTheWire(TranslatedMethod method, ExampleValue written) => new GrpcOnTheWire(types).Of(method.Sent, written);
+
+    /// <summary>Whether two fields of a message, or of one it holds, have the same name in JSON, which protobuf refuses.</summary>
+    private static bool GivesANameTwice(ProtoMessage message) =>
+        message.Fields.DistinctBy(field => field.JsonName).Count() < message.Fields.Count || message.Messages.Any(GivesANameTwice);
 
     /// <summary>The operation of the documents that stands for that method.</summary>
     internal static string RequestOf(string method) => "POST " + PathOf(method);
@@ -92,23 +112,17 @@ internal sealed class TranslatedGrpc
             return new TranslatedMethod(method.Name) { Unserved = GapReason.StreamNotGenerated };
         }
 
-        return Reached([sent, received]) is { } reached
-            ? new TranslatedMethod(method.Name) { Sent = sent!, Received = received!, Types = reached, IsToldApart = IsToldApart(sent!) }
-            : new TranslatedMethod(method.Name) { Unserved = GapReason.TypeNotRead };
+        if (Reached([sent, received]) is not { } reached)
+        {
+            return new TranslatedMethod(method.Name) { Unserved = GapReason.TypeNotRead };
+        }
+
+        return GrpcSchemas.HasFields(sent!) && GrpcSchemas.HasFields(received!)
+            ? new TranslatedMethod(method.Name) { Sent = sent!, Received = received!, Types = reached }
+            : new TranslatedMethod(method.Name) { Unserved = GapReason.MessageWithoutFields };
 
         string? Named(string type) => GrpcSchemas.Named(types, Service, type);
     }
-
-    /// <summary>
-    /// Whether the mock chooses among the examples of a message by itself: it compares simple values alone, and one by default is not sent, which an
-    /// enumeration or a boolean beside the one that varies often is.
-    /// </summary>
-    private bool IsToldApart(string sent) =>
-        types.Message(sent) is not { } message
-        || (message.Fields.All(field => field.Label != ProtoLabel.Repeated && (GrpcFileTypes.IsScalar(field.Type) || IsEnumeration(sent, field)))
-            && message.Fields.Count(field => field.Type == "bool" || IsEnumeration(sent, field)) <= 1);
-
-    private bool IsEnumeration(string message, ProtoField field) => GrpcSchemas.Named(types, message, field.Type) is { } name && types.Enumeration(name) is not null;
 
     /// <summary>The messages and the enumerations these types lead to, themselves included; none when one of them is in no file read.</summary>
     private IReadOnlyList<string>? Reached(IReadOnlyList<string?> from)
@@ -151,8 +165,6 @@ internal sealed record TranslatedMethod(string Name)
     internal string Received { get; init; } = string.Empty;
 
     internal IReadOnlyList<string> Types { get; init; } = [];
-
-    internal bool IsToldApart { get; init; }
 
     /// <summary>Why no example of it is designed.</summary>
     internal GapReason? Unserved { get; init; }

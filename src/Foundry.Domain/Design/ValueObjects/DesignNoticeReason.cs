@@ -17,12 +17,6 @@ public enum DesignNoticeReason
     /// enumeration, a list or an input type, or without argument, it always gives the first example (E1.11).
     /// </summary>
     MockAnswersFirstExample,
-
-    /// <summary>
-    /// Without a dispatcher, the mock of a gRPC method may always give the first example: its message holds more than simple values, or
-    /// several whose default value is not sent (E1.11).
-    /// </summary>
-    MockNeedsDispatcher,
 }
 
 /// <summary>The written form of a <see cref="DesignNoticeReason"/>.</summary>

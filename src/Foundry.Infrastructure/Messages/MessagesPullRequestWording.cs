@@ -14,6 +14,8 @@ internal sealed class MessagesPullRequestWording : IPullRequestWording
 
     public string FilesHeading(Language language) => MessageBundle.For(language).Text("pr.files");
 
+    public string Replacing(Language language) => MessageBundle.For(language).Text("pr.replaces");
+
     public string GroupHeading(Language language, Severity severity, int changes) =>
         MessageBundle.For(language).Text("pr.group." + severity.ToString().ToLowerInvariant(), changes);
 

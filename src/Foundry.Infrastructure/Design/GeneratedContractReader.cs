@@ -32,7 +32,12 @@ internal sealed class GeneratedContractReader(IContractReaderGateway rest) : ICo
             return OfGraphQl(document, graphQl);
         }
 
-        return TranslatedGrpc.Of(document.Content) is { } grpc ? OfGrpc(document, grpc) : await rest.ReadAsync(document, cancellationToken);
+        if (TranslatedGrpc.Of(document.Content) is not { } grpc)
+        {
+            return await rest.ReadAsync(document, cancellationToken);
+        }
+
+        return TranslatedGrpc.IsImported(document.Content) ? OfGrpc(document, grpc) : throw new ProtoSyntaxNotImportedException();
     }
 
     private static EventContract OfEvents(ContractDocument document, TranslatedEvents events)
@@ -55,16 +60,16 @@ internal sealed class GeneratedContractReader(IContractReaderGateway rest) : ICo
         return new GraphQlContract(ApiIdentity.Of(heading.Name, heading.Version), new GraphQlCalls([.. schema.Calls.Select(call => Told(call, requests))]));
     }
 
-    private static GrpcContract OfGrpc(ContractDocument document, TranslatedGrpc service)
+    internal static GrpcContract OfGrpc(ContractDocument document, TranslatedGrpc service)
     {
         var requests = service.Design() is { } design ? OpenApiContractReader.CallsByValue(new ContractDocument(document.Name, design)) : null;
-        return new GrpcContract(ApiIdentity.Of(service.Service, service.Version), [.. service.Methods.Select(method => Told(method, requests))]);
+        return new GrpcContract(ApiIdentity.Of(service.Service, service.Version), [.. service.Methods.Select(method => Told(service, method, requests))]);
     }
 
-    private static IGrpcMethod Told(TranslatedMethod method, RestContract? requests) =>
+    private static IGrpcMethod Told(TranslatedGrpc service, TranslatedMethod method, RestContract? requests) =>
         method.Unserved is { } reason
             ? new UnservedGrpcMethod(new OperationKey(method.Name), reason)
-            : new GrpcMethod(new ContractOperation(new OperationKey(method.Name), requests!.ExchangedBy(new OperationKey(TranslatedGrpc.RequestOf(method.Name)))!), method.IsToldApart);
+            : new GrpcMethod(new ContractOperation(new OperationKey(method.Name), requests!.ExchangedBy(new OperationKey(TranslatedGrpc.RequestOf(method.Name)))!), sent => service.OnTheWire(method, sent));
 
     private static IGraphQlCall Told(TranslatedCall call, IReadOnlyList<RestContract> requests) =>
         call.Request is { } request && requests.Select(some => some.ExchangedBy(new OperationKey(request))).FirstOrDefault(found => found is not null) is { } exchanged

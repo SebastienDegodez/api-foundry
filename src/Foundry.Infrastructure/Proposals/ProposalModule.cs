@@ -130,7 +130,7 @@ public static class ProposalModule
         // The delivery checks and the editing of the proposed APIExamples files, an edited value held against the contract.
         services.TryAddSingleton<IAsyncDeliveryChecks, ParsedDeliveryChecks>();
         services.TryAddSingleton<IDeliveryChecks>(provider => provider.GetRequiredService<IAsyncDeliveryChecks>());
-        services.TryAddSingleton<IRejectionFilter, YamlRejectionFilter>();
+        services.TryAddSingleton<IRejectionFilter, DispatchedRejectionFilter>();
         services.TryAddSingleton<IExampleCorrector, YamlExampleCorrector>();
         services.TryAddSingleton<IValueConformance, ContractValueConformance>();
         services.TryAddSingleton<IApiExamplesWriterGateway, YamlApiExamplesWriter>();

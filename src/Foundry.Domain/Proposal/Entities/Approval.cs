@@ -52,7 +52,7 @@ internal sealed class Approval
     {
         ProposedContent approved = ApprovedSnapshot().Content.Content;
         return new ProposedDelivery(
-            new ProposedContent(approved.Subject, filter.WithoutRejected(approved.Files(), withdrawn),
+            new ProposedContent(approved.Subject, filter.WithoutRejected(new ProposedDelivery(approved, draft.Proposed.Contract), withdrawn),
                 new CoverageReport([])),
             draft.Proposed.Contract);
     }

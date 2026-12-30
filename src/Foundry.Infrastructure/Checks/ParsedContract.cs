@@ -86,18 +86,21 @@ internal sealed class ParsedContract
     }
 
     /// <summary>The bodies of the files against the schemas of the contract (<see cref="BodyConformance"/>).</summary>
-    internal CheckResult Bodies(IReadOnlyList<ApiExamplesFile> files) =>
-        graphQl is not null ? GraphQlBodies.Check(graphQl, document, files)
-        : grpc is not null && document is not null ? GrpcBodies.Check(grpc, document, files)
-        : events is null ? BodyConformance.Check(document, files)
-        : EventBodies.Check(events, document, files);
+    internal CheckResult Bodies(IReadOnlyList<ApiExamplesFile> files) => (graphQl, grpc, events, document) switch
+    {
+        ({ } schema, _, _, _) => GraphQlBodies.Check(schema, document, files),
+        (_, { } service, _, { } read) => GrpcBodies.Check(service, read, files),
+        (_, _, { } messages, _) => EventBodies.Check(messages, document, files),
+        _ => BodyConformance.Check(document, files),
+    };
 
-    private IEnumerable<string> Declared(OpenApiDocument api) =>
-        graphQl is not null ? graphQl.Calls.Where(call => call.Request is not null).Select(call => call.Query.Key.InExamplesFile())
-        : grpc is not null ? grpc.Methods.Where(method => method.Unserved is null).Select(method => method.Name)
-        : events is null
-        ? (api.Paths ?? []).SelectMany(path => (path.Value.Operations ?? []).Select(operation => operation.Key.Method.ToUpperInvariant() + " " + path.Key))
-        : events.Messages.Select(message => message.Key.Operation.Value);
+    private IEnumerable<string> Declared(OpenApiDocument api) => (graphQl, grpc, events) switch
+    {
+        ({ } schema, _, _) => schema.Calls.Where(call => call.Request is not null).Select(call => call.Query.Key.InExamplesFile()),
+        (_, { } service, _) => service.Methods.Where(method => method.Unserved is null).Select(method => method.Name),
+        (_, _, { } messages) => messages.Messages.Select(message => message.Key.Operation.Value),
+        _ => (api.Paths ?? []).SelectMany(path => (path.Value.Operations ?? []).Select(operation => operation.Key.Method.ToUpperInvariant() + " " + path.Key)),
+    };
 
     private ValueList<CheckFinding> Missing() => [new CheckFinding(FindingReason.ContractMissing, Path(), string.Empty)];
 

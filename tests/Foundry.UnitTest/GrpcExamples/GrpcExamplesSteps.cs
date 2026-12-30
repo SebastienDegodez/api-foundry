@@ -1,7 +1,7 @@
 // Bindings of grpc-examples.feature: the generation enters through ProposeContractExamplesUseCase, the review and the
 // delivery through the use cases of the review, with the reader, the writer, the checks and the corrector of production;
 // the pipeline through GeneratePipelineExamplesUseCase. That Microcks imports the delivered file and answers its examples is
-// proven by the integration tests, on a real Microcks. Scenario names start with their number (S1_…S35_).
+// proven by the integration tests, on a real Microcks. Scenario names start with their number (S1_…S36_).
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -65,7 +65,7 @@ public sealed partial class GrpcExamplesSteps
     private readonly InMemoryPullRequestForge forge = new();
     private readonly InMemoryDecisionJournal decisions = new();
     private readonly InMemoryDeliveredExamplesJournal delivered = new();
-    private readonly IDeliverySources deliveries = DeliveryGates.Sources(new YamlRejectionFilter(), new ParsedDeliveryChecks());
+    private readonly IDeliverySources deliveries = DeliveryGates.Sources(new DispatchedRejectionFilter(), new ParsedDeliveryChecks());
     private readonly GeneratedContractReader reader = new(new OpenApiContractReader());
 
     private ContractDocument contract = RefundProto.File();
@@ -536,7 +536,7 @@ public sealed partial class GrpcExamplesSteps
     private static partial Regex Unquoted();
 
     /// <summary>Each example a rule names: the one a script returns, the one a case of a table gives.</summary>
-    [GeneratedRegex("""(?:return |: )"([^"]+)"(?=[;,}])""")]
+    [GeneratedRegex("""(?:return |(?<!"exp"|"operator"): )"([^"]+)"(?=[;,}])""")]
     private static partial Regex Returned();
 
     /// <summary>Each value a line of a script tests: the text it compares it with, or none when it awaits it missing.</summary>

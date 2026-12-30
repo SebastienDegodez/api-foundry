@@ -124,6 +124,8 @@ public sealed class ExamplesOfOneApiTest
 
         public IApiExamplesWriterGateway Writer() => throw NotRead();
 
+        public IApiMetadataWriterGateway MetadataWriter() => throw NotRead();
+
         public ValueTask<ScenarioMappings> MappingsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => throw NotRead();
 
         public ValueTask<IReadOnlyList<Scenario>> ReadAsync(FeatureDocument feature, CancellationToken cancellationToken) => throw NotRead();

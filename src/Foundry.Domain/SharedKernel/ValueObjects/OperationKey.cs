@@ -18,6 +18,12 @@ public sealed record OperationKey(string Value)
     /// <summary>The key of the query, or of the <paramref name="mutation"/>, a file names so; the name as it is when no GraphQL API gives such a name.</summary>
     public static OperationKey OfGraphQl(string name, bool mutation) => new(IsName(name) ? (mutation ? Mutation : Query) + name : name);
 
+    /// <summary>
+    /// Whether an example of a file read under that key is of this operation: a file names a method of a gRPC service by its name alone, which is
+    /// then read as a query (<see cref="OfGraphQl"/>).
+    /// </summary>
+    public bool IsReadAs(OperationKey read) => read == this || read.InExamplesFile() == Value;
+
     private string? GraphQlName(string verb) =>
         Value.StartsWith(verb, StringComparison.Ordinal) && IsName(Value[verb.Length..]) ? Value[verb.Length..] : null;
 

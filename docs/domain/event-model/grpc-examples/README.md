@@ -27,19 +27,21 @@ Trigger: a person asks for the examples of a gRPC service, from its `.proto` fil
 | Outcome | Read Model | `ContractOverview` | as in [Inspect a contract](../contract-inspection/README.md#inspect-a-contract), with `Kind: Grpc` |
 | Then | Command | `GenerateExamples` | as in [Nominal examples](../nominal-examples/README.md#generate-nominal-examples), with `Techniques: list of Technique` |
 | State change | Domain Event | `ProposalSubmitted` | unchanged |
-| Outcome | Read Model | `ProposalReview` | one `APIExamples` file, one item per example, the methods without example in `Uncovered` |
+| Outcome | Read Model | `ProposalReview` | the `APIExamples` file and the `APIMetadata` file of its dispatchers, one item per example, the methods without example in `Uncovered` |
 
 Rules:
 
 - **One engine.** `IContractReaderGateway` answers a `GrpcContract`: each method is told as an operation whose request body is the message sent and whose response body is the message received (`TranslatedGrpc`). The techniques, the [value resolution](../value-resolution/README.md), the seed and the origins are those of a REST contract. The same seed gives the same files, and the command line writes those of the screen byte for byte.
 - **From the contract, never from the traffic**: messages are not in the traces. The screen says it. Nothing comes from the AI, a scenario or a workflow either.
-- **The service and its version** are those Microcks names: `<package>.<service>`, the version being the last part of a package of three parts or more, else the whole package. A file loaded by a person holds exactly one service with a method, in a package; any other is `ContractNotSupported`. From Microcks, the files the service imports are read too.
-- **The techniques.** `nominal` and one example per value of an enumeration of the message sent (`equivalence-partitions`), the first value being the nominal one. Any other is refused with `TechniqueNotForGrpc`, because a `.proto` file writes no bound, no error answer and no state.
+- **The service and its version** are those Microcks names: `<package>.<service>`, the version being the last part of a package of three parts or more, else the whole package. A file loaded by a person holds exactly one service with a method, in a package; any other, or one with two fields of the same JSON name, is `ContractNotSupported`. Microcks 1.16.0 imports a file only when one of its lines starts with `syntax = "proto3"`, compared as text: a proto2 file, single quotes or other spaces are `ProtoSyntaxNotImported`, which gives the line to write. From Microcks, the files the service imports are read too.
+- **The techniques.** `nominal` and one example per value of an enumeration of the message sent (`equivalence-partitions`), one per number when `allow_alias` gives a number two names, since the mock answers the first only. The nominal example takes the first value, or, when the zero one ends in `_UNSPECIFIED` or `_UNKNOWN`, the first whose number is not zero; the zero one then has its own example. Any other is refused with `TechniqueNotForGrpc`, because a `.proto` file writes no bound, no error answer and no state.
 - **An enumeration received** takes the value of the field of the same name in the request, else its first value.
-- **A message as protobuf writes it in JSON**: a whole number of 64 bits is a text, a date and a duration a text, a field bears its JSON name, a map is an object. One member of a `oneof` is given, an `optional` field is left out, a `required` one of proto2 is given. A message that contains itself stops where it comes back.
+- **A message as protobuf writes it in JSON**: a whole number of 64 bits is a text, a date and a duration a text, a field bears its JSON name, a map is an object. One member of a `oneof` is given, an `optional` field is left out when no source gives its value, instead of being left to complete; a `required` one of an imported proto2 file is given. A message that contains itself stops where it comes back.
 - **A value no source gives is left to complete, not invented**, as for REST: a text whose name says nothing, `bytes`, `google.protobuf.Any`, `Value`, `ListValue` and `FieldMask`.
-- **A method without example is reported** by a `CoverageGap`: `stream-not-generated` (it sends or gives a stream: an example holds one message each way), `type-not-read` (a type is declared in a file Foundry did not read, which it does not guess), `answer-read-by-microcks` (an answer with `{{`, which Microcks would evaluate).
-- **How the mock chooses.** Microcks tells the examples of a method apart by itself only when all the fields of its message are simple values, and does not see a value by default, which is not sent. Else the `DesignNotice` `MockNeedsDispatcher` says that the examples file alone may not be enough. `foundry generate` writes the dispatcher, `JSON_BODY` for one field that varies, `JS` for several.
+- **A method without example is reported** by a `CoverageGap`: `stream-not-generated` (it sends or gives a stream: an example holds one message each way), `type-not-read` (a type is declared in a file Foundry did not read, which it does not guess), `answer-read-by-microcks` (an answer with `{{`, which Microcks would evaluate), `message-without-fields` (one of its messages is a value of Google without field, `StringValue`, `Any` or `Timestamp`, which an examples file does not hold alone). The other methods have theirs.
+- **How the mock chooses.** Each method of several examples has its dispatcher in the `APIMetadata` file, `JSON_BODY` for one field that varies, `JS` otherwise: Microcks alone compares neither a field in several words, nor a nested message, nor a value by default, which protobuf does not send. The dispatcher reads a value by default at its absence (`GrpcMethod.Sent`).
+- **The dispatchers follow the review.** The ZIP, the preview and the pull request write them again from the examples kept, as they were corrected (`DispatchedRejectionFilter`). An example whose request always gets an earlier one is `SameArgumentsAsBefore` and blocks.
+- **The file of the repository.** `foundry generate --merge-into` merges the dispatchers and keeps those already there. The pull request of the screen replaces the file of the same name, and its text says so: a proposal is delivered as it was approved, without reading the repository.
 - **A script is a whole function.** For a gRPC method Microcks runs the script of the `JS` dispatcher as it is written, where it writes `function process()` around the one of a REST operation; without it, the mock always gives the first example (`WrittenRule`).
 - **The checks** of the delivery name each field the contract refuses (`BodyOffContract`): an unknown field, a value outside its enumeration, a number out of the range of its type, a second member of a `oneof`. As for REST they flag without blocking. An answer Microcks would evaluate is `NotAnsweredAsWritten` and blocks.
 - **Bounds.** Those of every generation: `ExampleBudget`, 5,000 examples per technique, 2 million characters.
@@ -54,21 +56,21 @@ operations:
   CreateRefund:
     nominal:
       request:
-        body: {paymentId: paymentId-1, reason: REFUND_REASON_UNSPECIFIED}
+        body: {paymentId: paymentId-1, reason: REFUND_REASON_DUPLICATE}
       response:
         mediaType: application/json
         status: "200"
-        body: {refundId: refundId-1, reason: REFUND_REASON_UNSPECIFIED}
+        body: {refundId: refundId-1, reason: REFUND_REASON_DUPLICATE}
 ```
 
 What a real Microcks 1.16.0 shows (`GrpcExamplesInMicrocksTest`, calls sent with `grpcurl`):
 
-- the file a person delivers is imported, and the mock gives back each example of a method of simple fields;
-- with the dispatchers of `foundry generate`, it gives back every example, whatever the fields: 64 bits, dates, wrappers, maps, lists, `oneof`.
+- the two files a person delivers are imported, and the mock gives back every example, whatever the fields: names in several words, nested messages, several enumerations, booleans, 64 bits, dates, wrappers, maps, lists, `oneof`;
+- `foundry generate` writes the same two files.
 
-Refusals: those of [Inspect a contract](../contract-inspection/README.md#inspect-a-contract); `TechniqueNotForGrpc` (HTTP 422, exit code 64 of the command line). No proposal is submitted.
+Refusals: those of [Inspect a contract](../contract-inspection/README.md#inspect-a-contract); `ProtoSyntaxNotImported` (HTTP 422, exit code 1); `TechniqueNotForGrpc` (HTTP 422, exit code 64 of the command line). No proposal is submitted.
 
-Limits: the pull request and the ZIP of the screen hold the examples file alone, as for REST; the dispatcher comes from the command line. `MockNeedsDispatcher` is cautious: the mock may still choose right without it.
+Limits: two examples that differ only inside a list are one request for the dispatcher.
 
 Observed: `ProposalReview.Items` and `.Files`, `ProposalReview.Uncovered`, `ProposalReview.Notices`; on the mock, the answer to the message of each accepted example.
 

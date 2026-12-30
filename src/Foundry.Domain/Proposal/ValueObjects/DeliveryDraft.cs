@@ -26,6 +26,6 @@ internal sealed record DeliveryDraft(ProposedDelivery Proposed, PullRequestText?
     internal DeliveryCandidate Candidate(IRejectionFilter filter, IReadOnlyList<ReviewItemKey> rejected,
         Func<PullRequestText> generated)
     {
-        return Proposed.Outgoing(filter.WithoutRejected(Proposed.Files(), rejected), Edited ?? generated());
+        return Proposed.Outgoing(filter.WithoutRejected(Proposed, rejected), Edited ?? generated());
     }
 }

@@ -34,6 +34,9 @@ internal sealed class GrpcSchemas(GrpcFileTypes types, bool designed)
 
     internal static bool IsOfGoogle(string name) => name.StartsWith(Google, StringComparison.Ordinal);
 
+    /// <summary>Whether a message of that type is an object in JSON, as one an examples file holds is: the other types of Google are written as a value.</summary>
+    internal static bool HasFields(string name) => !IsOfGoogle(name) || name[Google.Length..] is "Empty" or "Struct";
+
     /// <summary>The schema of a value of that type, named whole; none when the design has nothing to tell of it.</summary>
     internal JsonObject? Of(string name)
     {
@@ -47,7 +50,25 @@ internal sealed class GrpcSchemas(GrpcFileTypes types, bool designed)
 
     /// <summary>The component of a message or of an enumeration the files declare.</summary>
     internal JsonObject Component(string name) =>
-        types.Message(name) is { } message ? Message(name, message) : new JsonObject { ["type"] = "string", ["enum"] = Names(types.Enumeration(name)!.Values.Select(value => value.Name)) };
+        types.Message(name) is { } message ? Message(name, message) : Enumeration(types.Enumeration(name)!.Values);
+
+    /// <summary>
+    /// The names of an enumeration. For the design, one for each number, since the mock answers the first alone, and as the value to give first one that
+    /// says something when the zero one is there to say that none is given.
+    /// </summary>
+    private JsonObject Enumeration(IReadOnlyList<ProtoValue> values)
+    {
+        IReadOnlyList<ProtoValue> told = designed ? [.. values.DistinctBy(value => value.Number)] : values;
+        var schema = new JsonObject { ["type"] = "string", ["enum"] = Names(told.Select(value => value.Name)) };
+        if (designed && told.Any(value => value.Number == 0 && SaysNone(value.Name)) && told.FirstOrDefault(value => value.Number != 0) is { } first)
+        {
+            schema["example"] = first.Name;
+        }
+
+        return schema;
+    }
+
+    private static bool SaysNone(string name) => name is "UNSPECIFIED" or "UNKNOWN" || name.EndsWith("_UNSPECIFIED", StringComparison.Ordinal) || name.EndsWith("_UNKNOWN", StringComparison.Ordinal);
 
     private JsonObject Message(string name, ProtoMessage message)
     {

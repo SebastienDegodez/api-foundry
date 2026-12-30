@@ -65,4 +65,20 @@ internal static class ExampleGenerations
         }
         return [.. files];
     }
+
+    /// <summary>The APIMetadata file of the dispatchers that plan writes (#626); none when it writes none.</summary>
+    internal static async ValueTask<ValueList<SubmittedFile>> DispatchersAsync(
+        IApiMetadataWriterGateway writer, ApiIdentity api, DispatchPlan plan, CancellationToken cancellationToken)
+    {
+        var dispatchers = plan.Written().Select(dispatch => new OperationDispatcher(dispatch.Operation(), dispatch.Dispatcher())).ToList();
+        return dispatchers.Count == 0 ? [] : [new SubmittedFile(new MetadataFileName(ApiSlug.Of(api)).Path(), await writer.WriteAsync(api, dispatchers, cancellationToken))];
+    }
+
+    /// <summary>
+    /// The same for a proposal a person reviews: the examples of a gRPC service alone, which the mock tells apart by a dispatcher only. No folder is read:
+    /// the pull request says that its file replaces the one the repository may hold.
+    /// </summary>
+    internal static async ValueTask<ValueList<SubmittedFile>> DispatchersAsync(
+        IApiMetadataWriterGateway writer, IExampleContract contract, ExampleSet examples, CancellationToken cancellationToken) =>
+        contract.Kind == ContractKind.Grpc ? await DispatchersAsync(writer, contract.Api, contract.Dispatchers(examples, new ApiMetadataFolder([])), cancellationToken) : [];
 }

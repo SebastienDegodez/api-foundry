@@ -345,6 +345,14 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
     And elle accepte les autres exemples
     Then la livraison est bloquée pour « equivalence.partitions reason REFUND_REASON_DAMAGED » de « CreateRefund », avec la cause « SameArgumentsAsBefore » et « nominal »
 
+  @AC-03 @error-case
+  Scenario: S36_Deux noms d'un même numéro sont la même demande pour le mock
+    Given le service a aussi la méthode « rpc Pay (Paid) returns (Paid); message Paid { Means means = 1; } enum Means { option allow_alias = true; NONE = 0; CARD = 1; DEBIT = 1; CASH = 2; } »
+    When Inès génère les exemples du fichier
+    And elle corrige « request.body.means » en « DEBIT » dans « equivalence.partitions means CASH » de « Pay »
+    And elle accepte les autres exemples
+    Then la livraison est bloquée pour « equivalence.partitions means CASH » de « Pay », avec la cause « SameArgumentsAsBefore » et « equivalence.partitions means CARD »
+
   @AC-02 @edge-case
   Scenario: S30_Le dispatcher de la ligne de commande suit l'exemple que l'équipe a déjà corrigé dans son fichier
     Given le message envoyé porte aussi « map<string, int32> labels = 9; repeated google.protobuf.Any others = 10; int32 quantity = 11; »
