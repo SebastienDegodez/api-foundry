@@ -25597,7 +25597,7 @@ components:
         answered:
           type: "string"
           enum: ["itself", "another", "failed", "unsent", "untold"]
-          description: "What the mock answers to its message. itself, this example; another, the example named in given; failed, an error, for the response it chooses does not follow the contract; unsent, nothing, for grpcurl refuses to send a message that does not follow the contract; untold, Foundry does not know"
+          description: "What the mock answers to its message. itself, this example; another, the example named in given; failed, an error, for the response it chooses does not follow the contract, or its message holds several, sent to a method that takes a stream, and the mock takes one; unsent, nothing, for grpcurl refuses to send a message that does not follow the contract; untold, Foundry does not know"
         given:
           type: ["string", "null"]
           description: "The example the mock gives instead, null unless it is another"

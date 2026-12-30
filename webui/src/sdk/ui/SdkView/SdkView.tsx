@@ -75,7 +75,7 @@ export const SdkView = ({ viewModel: vm }: { viewModel: SdkViewModel }) => {
               {vm.origin.map(row => (
                 <div key={row.name}>
                   <dt>{row.name}</dt>
-                  <dd>{row.value}</dd>
+                  <dd>{row.value ?? '–'}</dd>
                 </div>
               ))}
             </dl>

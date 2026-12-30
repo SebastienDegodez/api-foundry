@@ -208,7 +208,6 @@ public sealed class MicrocksGrpcMocksTest
     [Theory]
     [InlineData("pas du JSON", Unsent)]
     [InlineData("[]", Unsent)]
-    [InlineData("""{"id":"1"} {"id":"2"}""", Unsent)]
     public void A_text_that_is_no_message_cannot_be_sent(string request, string answer)
     {
         Assert.Equal(answer, Answer("One", request, Named));
@@ -279,6 +278,36 @@ public sealed class MicrocksGrpcMocksTest
 
         Assert.Equal((GrpcMockChoice.Untold, 0, GrpcMockAnswer.Untold), (mock.Choice, mock.Compared.Count, Assert.Single(mock.Examples).Answer));
         Assert.Equal(GrpcMockAnswer.Untold, Assert.Single(Mock("Gone", null, null, Contract, Held("a", "{}", Named)).Examples).Answer);
+    }
+
+    [Fact]
+    public void A_message_the_contract_lacks_leaves_how_the_mock_chooses_untold()
+    {
+        var files = ProtoFiles.Compiled(LabReflection.Descriptor);
+        files.File.SelectMany(file => file.Service).SelectMany(service => service.Method).Single(method => method.Name == "One").InputType = ".acme.missing.v1.OneRequest";
+
+        var mock = Mock("One", "QUERY_ARGS", "id && page", ProtoFiles.InBase64(files), Held("a", """{"id":"1"}""", Named, criteria: "?id=1"));
+
+        Assert.Equal((GrpcMockChoice.Untold, 0, GrpcMockAnswer.Untold), (mock.Choice, mock.Compared.Count, Assert.Single(mock.Examples).Answer));
+    }
+
+    [Theory]
+    [InlineData("One", """{"id":"1"} {"id":"2"}""", Unsent)]
+    [InlineData("Send", """{"id":"1"} {"id":"2"}""", Failed)]
+    [InlineData("Send", """{"id":"1"}{"id":"2"}{}""", Failed)]
+    [InlineData("Send", """{"id":"1"} {"nom":"x"}""", Unsent)]
+    [InlineData("Send", """{"id":"1"} []""", Unsent)]
+    [InlineData("Send", """{"id":"1"} null""", Untold)]
+    [InlineData("Send", """{"id":"1"} {"id":""", Unsent)]
+    [InlineData("Send", """{"id":"1"} pas du JSON""", Unsent)]
+    public void Several_messages_are_sent_to_a_method_that_takes_a_stream_alone_and_its_mock_refuses_them(string method, string request, string answer) =>
+        Assert.Equal(answer, Answer(method, request, Named));
+
+    [Fact]
+    public void Several_messages_are_untold_without_the_contract_that_says_whether_the_method_takes_a_stream()
+    {
+        Assert.Equal(GrpcMockAnswer.Untold, Assert.Single(Mock("Send", null, null, null, Held("a", """{"id":"1"} {"id":"2"}""", Named)).Examples).Answer);
+        Assert.Equal(GrpcMockAnswer.Unsent, Assert.Single(Mock("Send", null, null, null, Held("a", """{"id":"1"} []""", Named)).Examples).Answer);
     }
 
     [Fact]

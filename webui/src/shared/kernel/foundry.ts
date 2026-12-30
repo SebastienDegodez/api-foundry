@@ -991,7 +991,7 @@ export type GrpcExample = {
   response: string;
   // The gRPC status of the error (« NOT_FOUND »); null for a success.
   error: string | null;
-  // « failed »: the response the mock chooses does not follow the contract; « unsent »: the message does not, and grpcurl refuses to send it.
+  // « failed »: the response the mock chooses does not follow the contract, or the request holds several messages and it takes one; « unsent »: the message does not, and grpcurl refuses to send it.
   answered: 'itself' | 'another' | 'failed' | 'unsent' | 'untold';
   // The example the mock gives instead; null unless it is another.
   given: string | null;

@@ -23,6 +23,7 @@ operations:
     untold tpl: { request: { body: { id: tpl } }, response: { body: { name: "{{ request.body/id }}" } } }
     unsent unknownreq: { request: { body: { id: u, foo: 1 } }, response: { body: { name: one-unknownreq } } }
     itself header: { request: { headers: { x-a: b }, body: { id: hd } }, response: { body: { name: one-header } } }
+    unsent several: { request: { body: '{"id":"m1"} {"id":"m2"}' }, response: { body: { name: one-several } } }
   Snake:
     another s1: { request: { body: { payment_id: p1 } }, response: { body: { name: snake-1 } } }
     another s2: { request: { body: { payment_id: p2, lang: fr } }, response: { body: { name: snake-2 } } }
@@ -69,6 +70,8 @@ operations:
   Send:
     itself c1: { request: { body: { id: c1 } }, response: { body: { name: send-1 } } }
     itself c2: { request: { body: { id: c2 } }, response: { body: { name: send-2 } } }
+    failed several: { request: { body: '{"id":"c3"} {"id":"c4"}' }, response: { body: { name: send-several } } }
+    unsent severalbad: { request: { body: '{"id":"c5"} {"foo":1}' }, response: { body: { name: send-severalbad } } }
   Ruled:
     untold r1: { request: { body: { id: r1 } }, response: { body: { name: ruled-1 } } }
     untold r2: { request: { body: { id: r2 } }, response: { body: { name: ruled-2 } } }
