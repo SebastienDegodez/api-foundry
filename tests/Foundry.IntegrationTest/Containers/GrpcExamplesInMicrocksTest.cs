@@ -15,9 +15,9 @@ namespace Foundry.IntegrationTest.Containers;
 
 /// <summary>
 /// The examples of a gRPC service (E1.11), from their generation to the mock, against a real Microcks 1.16.0: Inès uploads the <c>.proto</c>
-/// file, corrects an example, rejects one, accepts the others and downloads the APIExamples file; Microcks imports it beside the contract and
-/// answers with each example of a method whose fields are simple. The command line, from the file or from Microcks, writes the same examples and the
-/// dispatchers, and the mock then answers with every one of them, whatever its fields, asked with <c>grpcurl</c>.
+/// file, corrects the examples, rejects one, accepts the others and downloads the archive; Microcks imports its two files beside the contract and,
+/// asked with <c>grpcurl</c>, answers with every one of the examples, whatever the fields of its message. The command line, from the file or from
+/// Microcks, writes the same two files.
 /// </summary>
 public sealed class GrpcExamplesInMicrocksTest(FoundryHost host) : IClassFixture<FoundryHost>, IAsyncLifetime
 {
@@ -41,7 +41,16 @@ public sealed class GrpcExamplesInMicrocksTest(FoundryHost host) : IClassFixture
           rpc Convert (Forms) returns (Forms);
           rpc Ping (google.protobuf.Empty) returns (google.protobuf.Empty);
           rpc WatchRefunds (RefundRequest) returns (stream Refund);
+          rpc Snake (SnakeRequest) returns (Refund);
+          rpc Nested (NestedRequest) returns (Refund);
+          rpc TwoEnums (TwoEnumsRequest) returns (Refund);
+          rpc EnumAndBoolean (EnumAndBooleanRequest) returns (Refund);
+          rpc Tell (RefundRequest) returns (google.protobuf.StringValue);
         }
+        message SnakeRequest { string payment_id = 1; Reason refund_reason = 2; Channel other = 3 [json_name = "ref"]; }
+        message NestedRequest { Line line = 1; message Line { Reason line_reason = 1; int32 rank = 2; } }
+        message TwoEnumsRequest { Reason reason = 1; Channel channel = 2; }
+        message EnumAndBooleanRequest { Reason reason = 1; bool partial = 2; int32 quantity = 3; }
         message RefundRequest { string payment_id = 1; Reason reason = 2; }
         message Refund { string refund_id = 1; Reason reason = 2; Channel channel = 3; int32 quantity = 4; }
         message ChargeBackRequest { Money amount = 1; Reason reason = 2; bool partial = 3; google.protobuf.Timestamp asked_at = 4; }
@@ -88,32 +97,34 @@ public sealed class GrpcExamplesInMicrocksTest(FoundryHost host) : IClassFixture
 
         var proposal = await GenerateAsync();
         Assert.Equal("GRPC", proposal.GetProperty("protocol").GetString());
-        Assert.Equal(["ChargeBack"], proposal.GetProperty("notices").EnumerateArray().Select(notice => notice.GetProperty("operation").GetString()));
-        Assert.Equal(["stream-not-generated"], proposal.GetProperty("uncovered").EnumerateArray()
-            .Where(gap => gap.GetProperty("operation").GetString() == "WatchRefunds").Select(gap => gap.GetProperty("reason").GetString()));
+        Assert.Empty(proposal.GetProperty("notices").EnumerateArray());
+        Assert.Equal([("WatchRefunds", "stream-not-generated"), ("Tell", "message-without-fields")], proposal.GetProperty("uncovered").EnumerateArray()
+            .Select(gap => (gap.GetProperty("operation").GetString(), gap.GetProperty("reason").GetString())));
         var written = await ByTheCommandLineAsync(file);
-        Assert.Equal(await File.ReadAllTextAsync(written.Examples, Token), Assert.Single(proposal.GetProperty("files").EnumerateArray()).GetProperty("content").GetString());
+        Assert.Equal(
+            [await File.ReadAllTextAsync(written.Examples, Token), await File.ReadAllTextAsync(written.Metadata, Token)],
+            proposal.GetProperty("files").EnumerateArray().Select(held => held.GetProperty("content").GetString()));
 
         Microcks.ImportAsMainArtifact(file);
         await using var shell = new ContainerBuilder(GrpcurlImage).WithEntrypoint("/bin/sh", "-c", "sleep 600").Build();
         await shell.StartAsync(Token);
 
-        // The file the screen delivers, alone: the mock tells apart the examples of simple fields.
+        // The files the screen delivers, alone: each example answers its own quantity, so that no other is taken for it.
         var delivered = await ReviewedAsync(proposal);
-        Microcks.ImportAsSecondaryArtifact(delivered);
-        var refunds = (await ExamplesOfAsync(delivered)).Where(example => example.Operation == "CreateRefund").ToList();
-        Assert.Equal([Nominal, "equivalence.partitions reason REASON_DAMAGED"], refunds.Select(example => example.Name));
-        Assert.Equal(9, refunds[0].Response["quantity"]!.GetValue<int>());
-        await AnswersEachAsync(shell, refunds);
+        Microcks.ImportAsSecondaryArtifact(delivered.Examples);
+        Microcks.ImportAsSecondaryArtifact(delivered.Metadata);
+        var examples = await ExamplesOfAsync(delivered.Examples);
+        Assert.Equal(["CreateRefund", "ChargeBack", "Convert", "Ping", "Snake", "Nested", "TwoEnums", "EnumAndBoolean"], examples.Select(example => example.Operation).Distinct());
+        Assert.Equal([Nominal, "equivalence.partitions reason REASON_UNSPECIFIED"], examples.Where(example => example.Operation == "CreateRefund").Select(example => example.Name));
+        var refunds = examples.Where(example => example.Response["quantity"] is not null).ToList();
+        Assert.Equal(refunds.Count, refunds.Select(example => example.Response["quantity"]!.GetValue<int>()).Distinct().Count());
+        Assert.Contains(refunds, example => example.Operation == "EnumAndBoolean" && example.Name == Rejected && example.Request["quantity"]!.GetValue<int>() == 0);
+        await AnswersEachAsync(shell, examples);
 
-        // The files of the command line, read again from Microcks: with the dispatchers, every example is answered.
+        // Read again from Microcks, the service gives the same files.
         var held = await ByTheCommandLineAsync("microcks:" + Service + ":v1");
         Assert.Equal(await File.ReadAllTextAsync(written.Examples, Token), await File.ReadAllTextAsync(held.Examples, Token));
-        Microcks.ImportAsSecondaryArtifact(written.Examples);
-        Microcks.ImportAsSecondaryArtifact(written.Metadata);
-        var examples = await ExamplesOfAsync(written.Examples);
-        Assert.Equal(["CreateRefund", "ChargeBack", "Convert", "Ping"], examples.Select(example => example.Operation).Distinct());
-        await AnswersEachAsync(shell, examples);
+        Assert.Equal(await File.ReadAllTextAsync(written.Metadata, Token), await File.ReadAllTextAsync(held.Metadata, Token));
     }
 
     private async Task AnswersEachAsync(IContainer shell, IReadOnlyList<DeliveredExample> examples)
@@ -148,15 +159,26 @@ public sealed class GrpcExamplesInMicrocksTest(FoundryHost host) : IClassFixture
         return await SendAsync(HttpMethod.Post, "/api/proposals", form, HttpStatusCode.Created);
     }
 
-    /// <summary>The APIExamples file of the ZIP archive, once a value of the nominal refund is corrected, one example rejected and the others accepted.</summary>
-    private async Task<string> ReviewedAsync(JsonElement proposal)
+    /// <summary>The files of the ZIP archive, once each refund answers a quantity of its own, a request holds a value protobuf does not send, one example is rejected and the others are accepted.</summary>
+    private async Task<(string Examples, string Metadata)> ReviewedAsync(JsonElement proposal)
     {
         var route = "/api/proposals/" + proposal.GetProperty("proposalId").GetString();
-        await SendAsync(HttpMethod.Post, route + "/items/correct", JsonContent.Create(new { operation = "CreateRefund", itemName = Nominal, path = "response.body.quantity", value = "9" }));
         await SendAsync(HttpMethod.Post, route + "/items/reject", JsonContent.Create(new { operation = "CreateRefund", itemName = Rejected, reason = "unlikely" }));
-        foreach (var item in proposal.GetProperty("items").EnumerateArray().Where(item => item.GetProperty("operation").GetString() != "CreateRefund" || item.GetProperty("itemName").GetString() != Rejected))
+        await SendAsync(HttpMethod.Post, route + "/items/correct", JsonContent.Create(new { operation = "EnumAndBoolean", itemName = Rejected, path = "request.body.quantity", value = "0" }));
+        foreach (var (rank, item) in proposal.GetProperty("items").EnumerateArray().Index())
         {
-            await SendAsync(HttpMethod.Post, route + "/items/accept", JsonContent.Create(new { operation = item.GetProperty("operation").GetString(), itemName = item.GetProperty("itemName").GetString() }));
+            var (operation, itemName) = (item.GetProperty("operation").GetString(), item.GetProperty("itemName").GetString());
+            if ((operation, itemName) == ("CreateRefund", Rejected))
+            {
+                continue;
+            }
+
+            if (operation is not ("Convert" or "Ping"))
+            {
+                await SendAsync(HttpMethod.Post, route + "/items/correct", JsonContent.Create(new { operation, itemName, path = "response.body.quantity", value = $"{rank + 1}" }));
+            }
+
+            await SendAsync(HttpMethod.Post, route + "/items/accept", JsonContent.Create(new { operation, itemName }));
         }
 
         await SendAsync(HttpMethod.Post, route + "/approval", null);
@@ -165,10 +187,9 @@ public sealed class GrpcExamplesInMicrocksTest(FoundryHost host) : IClassFixture
         using var answer = await client.SendAsync(request, Token);
         Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
         await using var archive = new ZipArchive(await answer.Content.ReadAsStreamAsync(Token));
-        var entry = Assert.Single(archive.Entries);
-        var path = Path.Combine(directory, entry.Name);
-        await entry.ExtractToFileAsync(path, overwrite: true, Token);
-        return path;
+        Assert.Equal(2, archive.Entries.Count);
+        await archive.ExtractToDirectoryAsync(directory, Token);
+        return FilesOf(Path.Combine(directory, "examples"));
     }
 
     private async Task<JsonElement> SendAsync(HttpMethod method, string route, HttpContent? content, HttpStatusCode expected = HttpStatusCode.OK)
@@ -189,7 +210,12 @@ public sealed class GrpcExamplesInMicrocksTest(FoundryHost host) : IClassFixture
         var run = await CliRun.Of(["generate", "--contract", contract, "--microcks-url", Microcks.GetHttpEndpoint().ToString(),
             "--team-space", SharedInfrastructure.Simulation("team-spaces/payments-team"), "--output-directory", output]);
         Assert.True(run.ExitCode == 0, run.Described);
-        var files = Directory.GetFiles(output, "*", SearchOption.AllDirectories);
+        return FilesOf(output);
+    }
+
+    private static (string Examples, string Metadata) FilesOf(string written)
+    {
+        var files = Directory.GetFiles(written, "*", SearchOption.AllDirectories);
         return (files.Single(path => path.EndsWith(".examples.yaml", StringComparison.Ordinal)), files.Single(path => path.EndsWith(".metadata.yaml", StringComparison.Ordinal)));
     }
 

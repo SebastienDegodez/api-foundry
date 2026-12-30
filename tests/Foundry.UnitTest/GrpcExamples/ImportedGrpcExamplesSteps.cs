@@ -34,7 +34,7 @@ public sealed class ImportedGrpcExamplesSteps : IDisposable
         syntax = "proto3";
         package acme.common.v1;
         message Money { int64 units = 1; Currency currency = 2; }
-        enum Currency { CURRENCY_UNSPECIFIED = 0; CURRENCY_EUR = 1; }
+        enum Currency { CURRENCY_UNSPECIFIED = 0; CURRENCY_EUR = 1; CURRENCY_USD = 2; }
         """;
 
     private static readonly SignedInUser Ines = SignedInUser.MemberOf("paiements");
@@ -81,7 +81,7 @@ public sealed class ImportedGrpcExamplesSteps : IDisposable
     {
         Assert.Null(refusal);
         Assert.NotNull(proposed);
-        Assert.Equal(["CreateRefund nominal", "CreateRefund equivalence.partitions amount.currency CURRENCY_EUR"], proposed.Items.Select(item => item.Operation.Value + " " + item.ItemName));
+        Assert.Equal(["CreateRefund nominal", "CreateRefund equivalence.partitions amount.currency CURRENCY_UNSPECIFIED", "CreateRefund equivalence.partitions amount.currency CURRENCY_USD"], proposed.Items.Select(item => item.Operation.Value + " " + item.ItemName));
     }
 
     [Then("la génération est refusée car « RefundService » appartient à paiements")]

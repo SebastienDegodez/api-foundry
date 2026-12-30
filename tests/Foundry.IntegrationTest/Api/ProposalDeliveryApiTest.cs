@@ -130,28 +130,36 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
         Assert.Contains("          variables:\n            stars: 5\n", file.Content, StringComparison.Ordinal);
     }
 
-    // E1.11 — the pull request of a gRPC service carries its examples as reviewed; a technique a .proto file writes nothing for is refused before.
+    // E1.11 — the pull request of a gRPC service carries its examples and its dispatchers as reviewed; a technique a .proto file writes nothing for is refused before.
     [Fact]
-    public async Task The_pull_request_of_a_gRPC_service_carries_its_examples_file_as_reviewed()
+    public async Task The_pull_request_of_a_gRPC_service_carries_its_examples_and_its_dispatchers_as_reviewed()
     {
         const string Operation = "Create";
-        const string Refunds = "syntax = \"proto3\"; package acme.v1; message Held { int32 rank = 1; } service Refunds { rpc Create (Held) returns (Held); }";
+        const string Desk = "equivalence.partitions way DESK";
+        const string Post = "equivalence.partitions way POST";
+        const string Home = "equivalence.partitions way HOME";
+        const string Refunds = "syntax = \"proto3\"; package acme.lab.v1; import \"google/protobuf/wrappers.proto\"; message Held { int32 rank = 1; Way way = 2; enum Way { DESK = 0; POST = 1; HOME = 2; } } service Refunds { rpc Create (Held) returns (Held); rpc Tell (Held) returns (google.protobuf.StringValue); }";
         using var client = host.CreateClient();
         var (refused, refusal) = await Generated(client, "refunds.proto", Refunds, "boundary-values");
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "TechniqueNotForGrpc"), (refused, refusal.GetProperty("reason").GetString()));
 
-        var (_, proposal) = await Generated(client, "refunds.proto", Refunds, "nominal");
+        var (_, proposal) = await Generated(client, "refunds.proto", Refunds, "equivalence-partitions");
         Assert.Equal("GRPC", proposal.GetProperty("protocol").GetString());
         var route = "/api/proposals/" + proposal.GetProperty("proposalId").GetString();
-        await Send(HttpMethod.Post, route + "/items/correct", new { operation = Operation, itemName = "nominal", path = "request.body.rank", value = "5" });
-        await Send(HttpMethod.Post, route + "/items/accept", new { operation = Operation, itemName = "nominal" });
+        await Send(HttpMethod.Post, route + "/items/correct", new { operation = Operation, itemName = Post, path = "request.body.rank", value = "5" });
+        await Send(HttpMethod.Post, route + "/items/accept", new { operation = Operation, itemName = Post });
+        await Send(HttpMethod.Post, route + "/items/accept", new { operation = Operation, itemName = Desk });
+        await Send(HttpMethod.Post, route + "/items/reject", new { operation = Operation, itemName = Home, reason = "unlikely" });
 
         var (status, opened) = await Send(HttpMethod.Post, route + "/pull-request", new { repository = "payments/order-api", @base = "main" });
 
         Assert.Equal(HttpStatusCode.Created, status);
         var forge = Assert.IsType<OpeningForge>(host.Services.GetRequiredService<IPullRequestForgeGateway>());
-        var file = Assert.Single(Assert.Single(forge.Deliveries, delivery => delivery.Branch().Value == opened.GetProperty("branch").GetString()).Files());
-        Assert.Contains("operations:\n  Create:\n    nominal:\n      request:\n        body:\n          rank: 5\n", file.Content, StringComparison.Ordinal);
+        List<ProposedFile> files = [.. Assert.Single(forge.Deliveries, delivery => delivery.Branch().Value == opened.GetProperty("branch").GetString()).Files()];
+        Assert.Equal(["examples/acme.lab.v1.refunds-v1.examples.yaml", "examples/acme.lab.v1.refunds-v1.metadata.yaml"], files.Select(file => file.Path));
+        Assert.Contains("    " + Post + ":\n      request:\n        body:\n          rank: 5\n", files[0].Content, StringComparison.Ordinal);
+        Assert.True(files[1].Content.Contains(Post, StringComparison.Ordinal) && files[1].Content.Contains(Desk, StringComparison.Ordinal), files[1].Content);
+        Assert.DoesNotContain(Home, files[1].Content, StringComparison.Ordinal);
     }
 
     private static async Task<(HttpStatusCode Status, JsonElement Body)> Generated(HttpClient client, string file, string contract, string technique)

@@ -1,7 +1,7 @@
 // Bindings of grpc-examples.feature: the generation enters through ProposeContractExamplesUseCase, the review and the
 // delivery through the use cases of the review, with the reader, the writer, the checks and the corrector of production;
 // the pipeline through GeneratePipelineExamplesUseCase. That Microcks imports the delivered file and answers its examples is
-// proven by the integration tests, on a real Microcks. Scenario names start with their number (S1_…S23_).
+// proven by the integration tests, on a real Microcks. Scenario names start with their number (S1_…S35_).
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -51,7 +51,8 @@ public sealed partial class GrpcExamplesSteps
 {
     private const string CreateRefund = "CreateRefund";
     private const string Nominal = "nominal";
-    private const string NeedsDispatcher = "MockNeedsDispatcher";
+    private const string Examples = "examples/acme.payments.v1.refundservice-v1.examples.yaml";
+    private const string Dispatchers = "examples/acme.payments.v1.refundservice-v1.metadata.yaml";
     private static readonly MessageBundle French = MessageBundle.For(Language.French);
     private static readonly TeamSpaceId Payments = new("payments-team");
     private static readonly ProposalId Proposal = new("proposal-grpc");
@@ -93,8 +94,15 @@ public sealed partial class GrpcExamplesSteps
     /// <summary>What a scenario writes before the messages it declares besides.</summary>
     private static string Before(string written) => written.Split(" message ")[0];
 
-    [Given("le fichier est écrit en proto2, où chaque champ est obligatoire")]
-    public void InProto2() => contract = RefundProto.File(syntax: "proto2", label: "required");
+    [Given(@"^le fichier porte la ligne de syntaxe « (.+) »$")]
+    public void TheSyntaxLine(string line) => contract = new ContractDocument(contract.Name, contract.Content.Replace("syntax = \"proto3\";", line, StringComparison.Ordinal));
+
+    [Given(@"^le fichier de l'équipe garde « ([^»]+) » de « ([^»]+) » avec la demande « ([^»]+) »$")]
+    public void TheTeamKeeps(string example, string operation, string request) => folder = new ApiMetadataFolder([])
+    {
+        InPlace = [new ExampleInPlace(new ExampleKey(new OperationKey(operation), new ExampleName(example)),
+            new ExampleExchange(new ExampleRequest(new ExampleParameters(new Dictionary<string, ExampleValue>(), new Dictionary<string, string>()), new ExampleValue(request)), new ExampleResponse("200", null)))],
+    };
 
     [Given(@"^le service a aussi une méthode « Many » dont l'énumération a (\d+) valeurs$")]
     public void Many(int values) => contract = RefundProto.File(
@@ -107,13 +115,14 @@ public sealed partial class GrpcExamplesSteps
     [Given("le service n'échange que des flux")]
     public void OnlyStreams() => contract = new ContractDocument(contract.Name, contract.Content.Replace("returns (Refund)", "returns (stream Refund)", StringComparison.Ordinal));
 
-    [Given(@"^le fichier (ne déclare aucun service|déclare un second service|déclare un service vide|n'a pas de package|ne se lit pas)$")]
+    [Given(@"^le fichier (ne déclare aucun service|déclare un second service|déclare un service vide|n'a pas de package|ne se lit pas|donne deux fois le même nom JSON)$")]
     public void Unnamed(string how) => contract = how switch
     {
         "ne déclare aucun service" => new ContractDocument(contract.Name, "syntax = \"proto3\"; package acme.payments.v1; message Refund { string city = 1; }"),
         "déclare un second service" => RefundProto.File(types: "service Other { rpc Pay (Refund) returns (Refund); }"),
         "déclare un service vide" => new ContractDocument(contract.Name, "syntax = \"proto3\"; package acme.payments.v1; service RefundService { }"),
         "n'a pas de package" => new ContractDocument(contract.Name, contract.Content.Replace("package acme.payments.v1;", string.Empty, StringComparison.Ordinal)),
+        "donne deux fois le même nom JSON" => RefundProto.File(types: "message Held { int32 a_b = 1; Inner inner = 2; message Inner { int32 payment_id = 1; string paymentId = 2; } }"),
         _ => new ContractDocument(contract.Name, contract.Content + "message {"),
     };
 
@@ -143,6 +152,17 @@ public sealed partial class GrpcExamplesSteps
         await new CorrectItemUseCase(proposals.ToChange(), proposals, decisions,
                 new CorrectionSourcesDouble(new FixedDecisionClock(), new ExampleEditing(new ContractValueConformance(), new YamlExampleCorrector())), new CorrectionEvents())
             .HandleAsync(new CorrectItemCommand(Proposal, Payments, Key(operation, example), Ines, new Correction(path, value)), Token));
+
+    [When(@"^elle met à zéro dans « ([^»]+) » : « ([^»]+) », et « ([^»]+) » à faux$")]
+    public async Task SheSetsTheDefaults(string example, string numbers, string boolean)
+    {
+        foreach (var number in numbers.Split(", "))
+        {
+            await SheCorrects("request.body." + number, "0", example, CreateRefund);
+        }
+
+        await SheCorrects("request.body." + boolean, "false", example, CreateRefund);
+    }
 
     [When(@"^elle vérifie la valeur « ([^»]*?) ?» pour « ([^»]+) » dans « ([^»]+) » de « ([^»]+) »$")]
     public Task SheTypes(string value, string path, string example, string operation) => AttemptAsync(async () =>
@@ -208,7 +228,7 @@ public sealed partial class GrpcExamplesSteps
     [Then(@"^le fichier APIExamples porte le nom « ([^»]+) », la version « ([^»]+) » et la seule opération « ([^»]+) »$")]
     public void TheFileIsOfTheService(string name, string version, string operation)
     {
-        var root = Root(Generated().Files.Single());
+        var root = Root(Generated().Files[0]);
         Assert.Equal((name, version), (Text(root["metadata"]["name"]), Text(root["metadata"]["version"])));
         Assert.Equal([operation], Members(root["operations"]));
     }
@@ -277,8 +297,29 @@ public sealed partial class GrpcExamplesSteps
         Assert.True((await VerdictAsync()).Deliverable);
     }
 
-    [Then("la pull request porte un seul fichier APIExamples")]
-    public void OneFile() => Assert.Equal("examples/acme.payments.v1.refundservice-v1.examples.yaml", Delivered().Path);
+    [Then("la pull request porte le fichier des exemples et celui des dispatchers")]
+    public void TwoFiles()
+    {
+        Assert.Null(refusal);
+        Assert.Equal([Examples, Dispatchers], Assert.Single(forge.Opened()).Files().Select(file => file.Path));
+    }
+
+    [Then("elle prévient que le fichier des dispatchers remplace celui que le dépôt aurait déjà")]
+    public void TheDispatchersReplace() => Assert.Contains(
+        "refundservice-v1.metadata.yaml` replaces the file of the same name the repository may already hold", Assert.Single(forge.Opened()).Description().Body.Value, StringComparison.Ordinal);
+
+    [Then(@"^le dispatcher livré de « ([^»]+) » choisit entre « ([^»]+) »$")]
+    public void TheDispatcherChooses(string operation, string examples) =>
+        Assert.Equal(examples.Split(", ").Order(StringComparer.Ordinal), Returned().Matches(Rules(operation)).Select(found => found.Groups[1].Value).Order(StringComparer.Ordinal));
+
+    [Then(@"^le dispatcher livré de « ([^»]+) » reconnaît « ([^»]+) » à :$")]
+    public void TheDispatcherKnows(string operation, string example, Table values)
+    {
+        var test = Rules(operation).Split('\n').Single(line => line.EndsWith($"return \"{example}\";", StringComparison.Ordinal));
+        Assert.Equal(
+            values.Rows.Select(row => (row["valeur"], row["attendue"])).Order(),
+            Tested().Matches(test).Select(found => (found.Groups["missing"].Value + found.Groups["place"].Value, found.Groups["text"].Value)).Order());
+    }
 
     [Then(@"^le fichier livré donne la ville « ([^»]+) » à « ([^»]+) » de « ([^»]+) »$")]
     public void TheDeliveredFileGives(string city, string example, string operation) =>
@@ -292,18 +333,38 @@ public sealed partial class GrpcExamplesSteps
         Assert.DoesNotContain(example, kept);
     }
 
-    [Then("l'archive ZIP porte le même fichier")]
+    [Then("l'archive ZIP porte les mêmes fichiers")]
     public async Task TheArchiveHoldsTheSame()
     {
         var archive = await new DownloadExamplesArchiveUseCase(proposals, new ZipArchiveWriter(), Contributor.OfTheTeam)
             .HandleAsync(new DownloadExamplesArchiveQuery(Proposal, Payments), Token);
         using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(archive.Content.ToArray()));
-        using var entry = new StreamReader(zip.Entries.Single(found => found.FullName == Delivered().Path).Open(), Encoding.UTF8);
-        Assert.Equal(Delivered().Content, await entry.ReadToEndAsync(Token));
+        List<(string, string)> held = [];
+        foreach (var entry in zip.Entries)
+        {
+            using var reading = new StreamReader(entry.Open(), Encoding.UTF8);
+            held.Add((entry.FullName, await reading.ReadToEndAsync(Token)));
+        }
+
+        Assert.Equal(Assert.Single(forge.Opened()).Files().Select(file => (file.Path, file.Content)), held);
     }
 
     [Then("le pipeline produit les mêmes exemples, octet pour octet")]
-    public void TheSameExamples() => Assert.Equal(Generated().Files.Single(), piped!.Draft.Files[0]);
+    public void TheSameExamples() => Assert.Equal(Generated().Files[0], piped!.Draft.Files[0]);
+
+    [Then("les mêmes dispatchers, octet pour octet")]
+    public void TheSameDispatchers() => Assert.Equal(piped!.Draft.Files[1], Assert.Single(Generated().Files, file => file.Path == Dispatchers));
+
+    [Then(@"^il écrit pour « ([^»]+) » un dispatcher qui lit « ([^»]+) »$")]
+    public void TheScriptReads(string operation, string text)
+    {
+        Assert.Null(refusal);
+        Assert.Contains(text, Text(Root(piped!.Draft.Files[1])["operations"][operation]["dispatcherRules"]), StringComparison.Ordinal);
+    }
+
+    [Then(@"^il n'y lit ni « ([^»]+) » ni « ([^»]+) », vides et donc jamais envoyés$")]
+    public void TheScriptLeaves(string first, string second) => Assert.All(new[] { first, second },
+        field => Assert.DoesNotContain("/" + field, Text(Root(piped!.Draft.Files[1])["operations"][CreateRefund]["dispatcherRules"]), StringComparison.Ordinal));
 
     [Then("il garde ce dispatcher et n'en écrit aucun")]
     public void TheDispatcherIsKept()
@@ -324,7 +385,7 @@ public sealed partial class GrpcExamplesSteps
     public void TheDispatcher(string operation, string kind, string rule)
     {
         var operations = Root(piped!.Draft.Files[1])["operations"];
-        Assert.Equal([operation], Members(operations));
+        Assert.Contains(operation, Members(operations));
         Assert.Equal(kind, Text(operations[operation]["dispatcher"]));
         Assert.Equal(rule, Spaces().Replace(Text(operations[operation]["dispatcherRules"])!, "$1"));
     }
@@ -336,20 +397,36 @@ public sealed partial class GrpcExamplesSteps
     [Then(@"^« ([^»]+) » a (\d+) exemples, tous de cette technique$")]
     public void OnlyThatTechnique(string operation, int count) => Assert.Equal(Enumerable.Repeat("equivalence-partitions", count), Of(operation).Select(item => item.Technique));
 
-    [Then(@"^la revue (prévient|ne prévient pas) pour « ([^»]+) » que le mock a besoin d'un dispatcher$")]
-    public async Task TheReviewWarns(string warns, string operation)
+    [Then(@"^les fichiers de l'écran (portent un|ne portent pas de) dispatcher pour « ([^»]+) »$")]
+    public void TheFilesHoldADispatcher(string holds, string operation) => Assert.Equal(
+        holds == "portent un", Generated().Files.Where(file => file.Path == Dispatchers).SelectMany(file => Members(Root(file)["operations"])).Contains(operation));
+
+    [Then("la revue n'annonce rien que le mock ne ferait pas")]
+    public async Task NothingIsNoticed() => Assert.Empty((await ReviewAsync()).Notices);
+
+    [Then(@"^il range ce manque sous la technique « ([^»]+) »$")]
+    public void TheGapIsOf(string technique) => Assert.Equal([technique], Generated().Uncovered.Select(gap => gap.Technique).Distinct());
+
+    [Then(@"^« ([^»]+) » a pour « ([^»]+) » les valeurs « ([^»]+) »$")]
+    public void TheValuesAre(string operation, string field, string values) =>
+        Assert.Equal(values.Split(", "), Of(operation).Select(item => Text(Exchange(operation, item.ItemName)["request"]["body"][field])));
+
+    [Then("le fichier est refusé car Microcks n'importe que la ligne « syntax = \"proto3\"; »")]
+    public void TheSyntaxIsRefused()
     {
-        Assert.NotEmpty(Of(operation));
-        Assert.Equal(warns == "prévient" ? [NeedsDispatcher] : [], (await ReviewAsync()).Notices.Where(notice => notice.Operation.Value == operation).Select(notice => notice.Reason));
-        Assert.Contains("« foundry generate » écrit aussi le dispatcher", French.Text(NeedsDispatcher), StringComparison.Ordinal);
+        Assert.Equal("ProtoSyntaxNotImported", refusal?.Message);
+        Assert.Contains("Microcks n'importe qu'un fichier .proto dont une ligne commence par « syntax = \"proto3\" »", French.Text("ProtoSyntaxNotImported"), StringComparison.Ordinal);
     }
 
-    [Then(@"^la livraison est bloquée pour « ([^»]+) » de « ([^»]+) », avec la cause « ([^»]+) »$")]
-    public async Task TheDeliveryIsBlocked(string example, string operation, string cause)
+    [Then("aucun exemple n'est proposé")]
+    public void NothingIsProposed() => Assert.Null(generated);
+
+    [Then(@"^la livraison est bloquée pour « ([^»]+) » de « ([^»]+) », avec la cause « ([^»]+) » et « ([^»]+) »$")]
+    public async Task TheDeliveryIsBlocked(string example, string operation, string cause, string detail)
     {
         var verdict = await VerdictAsync();
         Assert.False(verdict.Deliverable);
-        Assert.Equal([(cause, operation + " " + example, "response")], verdict.Checks.SelectMany(check => check.Findings).Select(finding => (finding.Reason, finding.Path, finding.Detail)));
+        Assert.Equal([(cause, operation + " " + example, detail)], verdict.Checks.SelectMany(check => check.Findings).Select(finding => (finding.Reason, finding.Path, finding.Detail)));
     }
 
     [Then(@"^(\d+) exemples par valeur sont proposés$")]
@@ -419,14 +496,19 @@ public sealed partial class GrpcExamplesSteps
 
     private static ValueDraft Value(ReviewItemDraft item, string path) => Assert.Single(item.Values, value => value.Path == path);
 
-    private SubmittedFile Delivered()
+    private SubmittedFile Delivered() => Delivered(Examples);
+
+    private SubmittedFile Delivered(string path)
     {
         Assert.Null(refusal);
-        var file = Assert.Single(Assert.Single(forge.Opened()).Files());
+        var file = Assert.Single(Assert.Single(forge.Opened()).Files(), file => file.Path == path);
         return new SubmittedFile(file.Path, file.Content);
     }
 
-    private YamlNode Exchange(string operation, string example) => Root(Generated().Files.Single())["operations"][operation][example];
+    /// <summary>The rule of the dispatcher the pull request holds for that operation.</summary>
+    private string Rules(string operation) => Text(Root(Delivered(Dispatchers))["operations"][operation]["dispatcherRules"])!;
+
+    private YamlNode Exchange(string operation, string example) => Root(Generated().Files[0])["operations"][operation][example];
 
     private YamlNode Sent() => Exchange(CreateRefund, Nominal)["request"]["body"];
 
@@ -452,6 +534,14 @@ public sealed partial class GrpcExamplesSteps
 
     [GeneratedRegex(@"^(true|false|-?[0-9.]+)$")]
     private static partial Regex Unquoted();
+
+    /// <summary>Each example a rule names: the one a script returns, the one a case of a table gives.</summary>
+    [GeneratedRegex("""(?:return |: )"([^"]+)"(?=[;,}])""")]
+    private static partial Regex Returned();
+
+    /// <summary>Each value a line of a script tests: the text it compares it with, or none when it awaits it missing.</summary>
+    [GeneratedRegex("""\["(?<text>[^"]*)"\]\.includes\(String\(at\(body, "(?<place>[^"]+)"\)\)\)|at\(body, "(?<missing>[^"]+)"\) === undefined""")]
+    private static partial Regex Tested();
 
     /// <summary>The spaces JSON writes beside a sign.</summary>
     [GeneratedRegex(@"(?<=[,:{}])\s+()|\s+(?=[}])()")]

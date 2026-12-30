@@ -9,8 +9,8 @@ internal static class RefundProto
     internal const string FileName = "refund-service.proto";
 
     /// <summary>The file, with the methods, the types and the fields of a request given besides.</summary>
-    internal static ContractDocument File(string methods = "", string types = "", string fields = "", string syntax = "proto3", string label = "") => new(FileName, $$"""
-        syntax = "{{syntax}}";
+    internal static ContractDocument File(string methods = "", string types = "", string fields = "") => new(FileName, $$"""
+        syntax = "proto3";
         package acme.payments.v1;
 
         import "google/protobuf/any.proto";
@@ -28,19 +28,19 @@ internal static class RefundProto
         }
 
         message RefundRequest {
-          {{label}} string payment_id = 1;
-          {{label}} RefundReason reason = 2;
+          string payment_id = 1;
+          RefundReason reason = 2;
           {{fields}}
         }
 
         message Refund {
-          {{label}} string refund_id = 1;
-          {{label}} RefundReason reason = 2;
-          {{label}} string city = 3;
+          string refund_id = 1;
+          RefundReason reason = 2;
+          string city = 3;
         }
 
         message WatchRequest {
-          {{label}} string payment_id = 1;
+          string payment_id = 1;
         }
 
         enum RefundReason {

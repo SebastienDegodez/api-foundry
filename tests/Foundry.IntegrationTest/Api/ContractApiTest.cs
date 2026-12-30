@@ -139,6 +139,18 @@ public sealed class ContractApiTest(FoundryHost host) : IClassFixture<FoundryHos
         Assert.Equal(["Create", "Watch"], view.GetProperty("operations").EnumerateArray().Select(operation => operation.GetString()));
     }
 
+    // Microcks answers 400 to such a file: refused at the load, rather than examples no mock would give.
+    [Fact]
+    public async Task A_proto_file_whose_syntax_Microcks_does_not_import_is_refused_with_the_line_to_write()
+    {
+        using var response = await Upload(Encoding.UTF8.GetBytes("syntax = \"proto2\"; package acme.v1; message Held { optional int32 rank = 1; } service Refunds { rpc Create (Held) returns (Held); }"), "refunds.proto");
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        var refusal = await Body(response);
+        Assert.Equal("ProtoSyntaxNotImported", refusal.GetProperty("reason").GetString());
+        Assert.Contains("syntax = \"proto3\"", refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
+    }
+
     // E1.11: the messages of an events API get examples too, so its contract is shown, and said to describe messages.
     [Fact]
     public async Task An_AsyncAPI_contract_shows_the_operations_of_its_channels_and_that_it_describes_messages()

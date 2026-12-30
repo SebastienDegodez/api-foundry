@@ -13,10 +13,10 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
   Scenario: S1_Inès obtient un exemple nominal et un par valeur de l'énumération, chacun avec sa technique et l'origine de ses valeurs
     When Inès génère les exemples du fichier
     Then « CreateRefund » a les exemples :
-      | exemple                                               | technique              | reason                    |
-      | nominal                                               | nominal                | REFUND_REASON_UNSPECIFIED |
-      | equivalence.partitions reason REFUND_REASON_DUPLICATE | equivalence-partitions | REFUND_REASON_DUPLICATE   |
-      | equivalence.partitions reason REFUND_REASON_DAMAGED   | equivalence-partitions | REFUND_REASON_DAMAGED     |
+      | exemple                                                 | technique              | reason                    |
+      | nominal                                                 | nominal                | REFUND_REASON_DUPLICATE   |
+      | equivalence.partitions reason REFUND_REASON_UNSPECIFIED | equivalence-partitions | REFUND_REASON_UNSPECIFIED |
+      | equivalence.partitions reason REFUND_REASON_DAMAGED     | equivalence-partitions | REFUND_REASON_DAMAGED     |
     And la raison des exemples par valeur vient de « technique equivalence.partitions v1 »
     And la ville de la réponse, « Lyon », vient du dictionnaire
     And chaque valeur de chaque exemple dit son origine
@@ -43,6 +43,7 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
     When Inès génère les exemples du fichier
     Then aucun exemple n'est produit pour « WatchRefunds »
     And le rapport donne la raison « stream-not-generated » pour « WatchRefunds »
+    And il range ce manque sous la technique « nominal »
 
   @AC-01 @edge-case
   Scenario Outline: S3_Chaque type du fichier s'écrit en JSON comme le mock le lit
@@ -146,14 +147,31 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
       | rpc PayBack (Refund) returns (acme.common.v1.Money)                                                            |
       | rpc PayBack (Refund) returns (Paid); message Paid { Part part = 1; } message Part { acme.common.v1.Money m = 1; } |
 
-  @AC-01 @edge-case
-  Scenario: S9_En proto2, un champ obligatoire est toujours présent, et sa suppression est refusée
-    Given le fichier est écrit en proto2, où chaque champ est obligatoire
+  @AC-03 @error-case
+  Scenario Outline: S9_Un fichier que Microcks n'importerait pas est refusé avant toute génération, et l'écran dit pourquoi
+    Given le fichier porte la ligne de syntaxe « <ligne> »
     When Inès génère les exemples du fichier
-    Then la demande nominale écrit « paymentId » comme « ".+" »
-    And aucun contrôle ne signale les exemples
-    When elle vérifie la valeur « » pour « request.body.paymentId » dans « nominal » de « CreateRefund »
-    Then Foundry répond « RequiredField », en précisant « »
+    Then le fichier est refusé car Microcks n'importe que la ligne « syntax = "proto3"; »
+    And aucun exemple n'est proposé
+
+    Examples:
+      | ligne                                    |
+      | syntax = "proto2";                       |
+      | syntax = 'proto3';                       |
+      | syntax  =  "proto3" ;                    |
+      | syntax = "proto2"; // syntax = "proto3"; |
+
+  @AC-03 @edge-case
+  Scenario Outline: S34_Une ligne de syntaxe que Microcks lit est lue
+    Given le fichier porte la ligne de syntaxe « <ligne> »
+    When Inès génère les exemples du fichier
+    Then « CreateRefund » garde ses 3 exemples
+
+    Examples:
+      | ligne                        |
+      | syntax = "proto3";           |
+      | syntax="proto3";             |
+      | syntax = "proto3"; // proto3 |
 
   @AC-02 @error-case
   Scenario Outline: S10_Une correction hors du contrat est signalée comme pour le REST
@@ -205,23 +223,31 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
     And elle accepte les autres exemples
     And elle ouvre la pull request
     Then les contrôles de la livraison sont passés
-    And la pull request porte un seul fichier APIExamples
+    And la pull request porte le fichier des exemples et celui des dispatchers
+    And elle prévient que le fichier des dispatchers remplace celui que le dépôt aurait déjà
     And le fichier livré donne la ville « Metz » à « nominal » de « CreateRefund »
     And le fichier livré ne garde pas « equivalence.partitions reason REFUND_REASON_DAMAGED » de « CreateRefund »
-    And l'archive ZIP porte le même fichier
+    And le dispatcher livré de « CreateRefund » choisit entre « equivalence.partitions reason REFUND_REASON_UNSPECIFIED, nominal »
+    And l'archive ZIP porte les mêmes fichiers
 
   @AC-02 @happy-path
   Scenario: S13_La ligne de commande produit les mêmes exemples que l'écran, et le dispatcher qui les distingue
     When Inès génère les exemples du fichier
     And le pipeline génère les exemples du même fichier
     Then le pipeline produit les mêmes exemples, octet pour octet
-    And il écrit pour « CreateRefund » le dispatcher « JSON_BODY », avec la règle :
+    And les mêmes dispatchers, octet pour octet
+
+  @AC-03 @happy-path
+  Scenario: S35_Quand un seul champ varie et que sa valeur zéro est la nominale, la règle se lit d'un coup d'œil
+    Given le service a aussi la méthode « rpc Pay (Paid) returns (Paid); message Paid { Means paid_by = 1; } enum Means { CARD = 0; CASH = 1; WALLET = 2; } »
+    When le pipeline génère les exemples du même fichier
+    Then il écrit pour « Pay » le dispatcher « JSON_BODY », avec la règle :
       """
-      {"exp":"/reason","operator":"equals","cases":{"REFUND_REASON_DUPLICATE":"equivalence.partitions reason REFUND_REASON_DUPLICATE","REFUND_REASON_DAMAGED":"equivalence.partitions reason REFUND_REASON_DAMAGED","default":"nominal"}}
+      {"exp":"/paidBy","operator":"equals","cases":{"CASH":"equivalence.partitions paidBy CASH","WALLET":"equivalence.partitions paidBy WALLET","default":"nominal"}}
       """
 
   @AC-03 @edge-case
-  Scenario: S25_Quand deux champs varient, le dispatcher est une fonction entière, comme Microcks la lit pour gRPC
+  Scenario: S25_Une valeur zéro n'est jamais envoyée : le dispatcher, une fonction entière pour gRPC, la reconnaît à son absence
     Given le message envoyé porte aussi « Way way = 9; enum Way { WAY_UNSPECIFIED = 0; WAY_DESK = 1; } »
     When Inès génère les exemples du fichier
     And le pipeline génère les exemples du même fichier
@@ -234,9 +260,9 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
       const raw = mockRequest.requestContent();
       let body;
       try { body = raw ? JSON.parse(raw) : undefined; } catch (e) { body = raw; }
-      if (["REFUND_REASON_DUPLICATE"].includes(String(at(body, "/reason")))) return "equivalence.partitions reason REFUND_REASON_DUPLICATE";
+      if (at(body, "/reason") === undefined) return "equivalence.partitions reason REFUND_REASON_UNSPECIFIED";
       if (["REFUND_REASON_DAMAGED"].includes(String(at(body, "/reason")))) return "equivalence.partitions reason REFUND_REASON_DAMAGED";
-      if (["WAY_DESK"].includes(String(at(body, "/way")))) return "equivalence.partitions way WAY_DESK";
+      if (at(body, "/way") === undefined) return "equivalence.partitions way WAY_UNSPECIFIED";
       return "nominal";
       }
       """
@@ -265,28 +291,107 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
     Then « CreateRefund » a 3 exemples, tous de cette technique
 
   @AC-03 @edge-case
-  Scenario Outline: S16_L'écran prévient quand le fichier d'exemples seul ne suffit pas au mock pour les distinguer
+  Scenario Outline: S16_Le mock distingue les exemples, quels que soient les champs du message, avec les seuls fichiers de l'écran
     Given le message envoyé porte aussi « <champ> »
     When Inès génère les exemples du fichier
-    Then la revue <avis> pour « CreateRefund » que le mock a besoin d'un dispatcher
+    Then les fichiers de l'écran portent un dispatcher pour « CreateRefund »
+    And la revue n'annonce rien que le mock ne ferait pas
 
     Examples:
-      | champ                                            | avis              |
-      | int32 quantity = 9;                              | ne prévient pas   |
-      | optional string city = 9;                        | ne prévient pas   |
-      | oneof destination { string city = 9; }           | ne prévient pas   |
-      | repeated int32 lines = 9;                        | prévient          |
-      | map<string, int32> labels = 9;                   | prévient          |
-      | google.protobuf.Timestamp asked_at = 9;          | prévient          |
-      | Line line = 9; message Line { int32 rank = 1; }  | prévient          |
-      | bool partial = 9;                                | prévient          |
-      | RefundReason other = 9;                          | prévient          |
+      | champ                                                       |
+      | int32 quantity = 9;                                         |
+      | RefundReason refund_reason = 9;                             |
+      | RefundReason other = 9 [json_name = "ref"];                 |
+      | repeated int32 lines = 9;                                   |
+      | Line line = 9; message Line { RefundReason line_reason = 1; } |
+      | bool partial = 9;                                           |
 
   @AC-03 @edge-case
   Scenario: S17_Une méthode à un seul exemple n'a besoin d'aucun dispatcher
     Given le service a aussi la méthode « rpc Pay (Paid) returns (Paid); message Paid { Line line = 1; } message Line { int32 rank = 1; } »
     When Inès génère les exemples du fichier
-    Then la revue ne prévient pas pour « Pay » que le mock a besoin d'un dispatcher
+    Then les fichiers de l'écran ne portent pas de dispatcher pour « Pay »
+
+  @AC-03 @edge-case
+  Scenario: S27_Sans exemple nominal, le mock distingue encore les autres
+    When Inès génère les exemples du fichier
+    And elle refuse « nominal » de « CreateRefund »
+    And elle accepte les autres exemples
+    And elle ouvre la pull request
+    Then le dispatcher livré de « CreateRefund » choisit entre « equivalence.partitions reason REFUND_REASON_DAMAGED, equivalence.partitions reason REFUND_REASON_UNSPECIFIED »
+
+  @AC-03 @edge-case
+  Scenario: S28_Le dispatcher suit la demande qu'Inès corrige, valeurs par défaut comprises
+    Given le message envoyé porte aussi « int32 quantity = 9; bool partial = 10; int64 cents = 11; optional int32 rank = 13; google.protobuf.Int32Value total = 14; Line line = 16; oneof by { int32 desk = 17; } message Line { int32 rank = 1; } »
+    When Inès génère les exemples du fichier
+    And elle met à zéro dans « equivalence.partitions reason REFUND_REASON_DAMAGED » : « quantity, cents, rank, total, line.rank, desk », et « partial » à faux
+    And elle accepte les autres exemples
+    And elle ouvre la pull request
+    Then le dispatcher livré de « CreateRefund » reconnaît « equivalence.partitions reason REFUND_REASON_DAMAGED » à :
+      | valeur     | attendue              |
+      | /reason    | REFUND_REASON_DAMAGED |
+      | /quantity  |                       |
+      | /partial   |                       |
+      | /cents     |                       |
+      | /rank      | 0                     |
+      | /total     | 0                     |
+      | /line/rank |                       |
+      | /desk      | 0                     |
+
+  @AC-03 @error-case
+  Scenario: S29_Deux exemples de même demande bloquent la livraison : le mock ne rendrait jamais le second
+    When Inès génère les exemples du fichier
+    And elle corrige « request.body.reason » en « REFUND_REASON_DUPLICATE » dans « equivalence.partitions reason REFUND_REASON_DAMAGED » de « CreateRefund »
+    And elle accepte les autres exemples
+    Then la livraison est bloquée pour « equivalence.partitions reason REFUND_REASON_DAMAGED » de « CreateRefund », avec la cause « SameArgumentsAsBefore » et « nominal »
+
+  @AC-02 @edge-case
+  Scenario: S30_Le dispatcher de la ligne de commande suit l'exemple que l'équipe a déjà corrigé dans son fichier
+    Given le message envoyé porte aussi « map<string, int32> labels = 9; repeated google.protobuf.Any others = 10; int32 quantity = 11; »
+    And le fichier de l'équipe garde « equivalence.partitions reason REFUND_REASON_DAMAGED » de « CreateRefund » avec la demande « {"paymentId":"p-7","reason":"REFUND_REASON_DUPLICATE"} »
+    When le pipeline génère les exemples du même fichier
+    Then il écrit pour « CreateRefund » un dispatcher qui lit « "p-7" »
+    And il n'y lit ni « labels » ni « others », vides et donc jamais envoyés
+
+  @AC-01 @error-case
+  Scenario Outline: S31_Une méthode dont un message n'a pas de champ n'a pas d'exemple, et l'écran le dit ; les autres en ont
+    Given le service a aussi la méthode « <méthode> »
+    When Inès génère les exemples du fichier
+    Then aucun exemple n'est produit pour « Say »
+    And l'écran en donne la raison « un de ses messages est une valeur sans champ (StringValue, BoolValue, Any…) : aucun exemple n'est généré, car le fichier d'exemples de Microcks n'en porte pas seule »
+    And « CreateRefund » garde ses 3 exemples
+    And aucun contrôle ne signale les exemples
+
+    Examples:
+      | méthode                                             |
+      | rpc Say (Refund) returns (google.protobuf.StringValue) |
+      | rpc Say (Refund) returns (google.protobuf.BoolValue)   |
+      | rpc Say (Refund) returns (google.protobuf.Int32Value)  |
+      | rpc Say (Refund) returns (google.protobuf.BytesValue)  |
+      | rpc Say (Refund) returns (google.protobuf.Any)         |
+      | rpc Say (Refund) returns (google.protobuf.Value)       |
+      | rpc Say (Refund) returns (google.protobuf.ListValue)   |
+      | rpc Say (Refund) returns (google.protobuf.FieldMask)   |
+      | rpc Say (Refund) returns (google.protobuf.Timestamp)   |
+      | rpc Say (google.protobuf.StringValue) returns (Refund) |
+
+  @AC-01 @edge-case
+  Scenario Outline: S32_L'exemple nominal porte une vraie valeur, et chaque numéro un seul exemple
+    Given le service a aussi la méthode « rpc Pay (Paid) returns (Paid); message Paid { Means means = 1; } enum Means { <valeurs> } »
+    When Inès génère les exemples du fichier
+    Then « Pay » a pour « means » les valeurs « <exemples> »
+
+    Examples:
+      | valeurs                                                            | exemples                  |
+      | M_UNSPECIFIED = 0; CARD = 1; CASH = 2;                             | CARD, M_UNSPECIFIED, CASH |
+      | M_UNKNOWN = 0; CARD = 1; CASH = 2;                                 | CARD, M_UNKNOWN, CASH     |
+      | UNKNOWN = 0; CARD = 1;                                             | CARD, UNKNOWN             |
+      | UNSPECIFIED = 0; CARD = 1;                                         | CARD, UNSPECIFIED         |
+      | M_NONE = 0; CARD = 1;                                              | M_NONE, CARD              |
+      | NOTUNKNOWN = 0; CARD = 1;                                          | NOTUNKNOWN, CARD          |
+      | M_UNSPECIFIED = 0;                                                 | M_UNSPECIFIED             |
+      | option allow_alias = true; NONE = 0; CARD = 1; DEBIT = 1; CASH = 2; | NONE, CARD, CASH          |
+      | option allow_alias = true; M_UNKNOWN = 0; NONE = 0; CARD = 1;      | CARD, M_UNKNOWN           |
 
   @AC-03 @edge-case
   Scenario: S18_Une réponse que Microcks évaluerait au lieu de la donner n'est pas livrée
@@ -303,7 +408,7 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
     When Inès génère les exemples du fichier
     And elle corrige « response.body.city » en « {{ now() }} » dans « nominal » de « CreateRefund »
     And elle accepte les autres exemples
-    Then la livraison est bloquée pour « nominal » de « CreateRefund », avec la cause « NotAnsweredAsWritten »
+    Then la livraison est bloquée pour « nominal » de « CreateRefund », avec la cause « NotAnsweredAsWritten » et « response »
 
   @AC-03 @edge-case
   Scenario Outline: S20_Une génération trop grande s'arrête à sa borne, et dit ce qu'elle laisse
@@ -330,12 +435,13 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
     Then le fichier est refusé par « et le fichier .proto d'un seul service gRPC, dans un package »
 
     Examples:
-      | cas                       |
-      | ne déclare aucun service  |
-      | déclare un second service |
-      | déclare un service vide   |
-      | n'a pas de package        |
-      | ne se lit pas             |
+      | cas                              |
+      | ne déclare aucun service         |
+      | déclare un second service        |
+      | déclare un service vide          |
+      | n'a pas de package               |
+      | ne se lit pas                    |
+      | donne deux fois le même nom JSON |
 
   @AC-04 @happy-path
   Scenario: S23_L'écran « Générer » dit que rien ne vient du trafic

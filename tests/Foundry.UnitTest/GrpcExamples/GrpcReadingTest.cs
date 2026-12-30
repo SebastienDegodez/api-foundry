@@ -2,6 +2,7 @@ using Foundry.Application.Design.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Design;
+using Foundry.Infrastructure.Draws;
 using Foundry.Infrastructure.OpenApi;
 
 namespace Foundry.UnitTest.GrpcExamples;
@@ -34,6 +35,23 @@ public sealed class GrpcReadingTest
     [Fact]
     public async Task A_type_of_Google_is_no_message_even_when_its_file_is_held() =>
         Assert.Equal(["at", "inner", "ok"], (await ReadAsync("acme.v1.First")).FieldNames().Distinct());
+
+    // Microcks imports the service in proto3 alone, whose files may import some of proto2.
+    [Fact]
+    public async Task A_required_field_of_an_imported_file_of_proto2_is_required()
+    {
+        const string Old = "syntax = \"proto2\"; package acme.old.v1; message Held { required string motto = 1; optional string other = 2; }";
+        const string New = "syntax = \"proto3\"; package acme.v1; service S { rpc A (acme.old.v1.Held) returns (acme.old.v1.Held); }";
+
+        var contract = await Reader.ExampleContractAsync(new ContractDocument("s", new GrpcContractText("acme.v1.S", [New, Old]).Text()), TestContext.Current.CancellationToken);
+        var designed = contract.Design(operation => new ExampleDesign(new ExampleSet([operation.NominalExample(ValueResolution.Of(new Seed("5"), ExamplesMode.Complete, ValueLanguage.French, new DigestDrawSource()))!]), [], []));
+
+        Assert.Equal(["request.body.motto", "response.body.motto"], designed.Examples.Stream().Single().Values().Notes.Select(note => note.Path.Text));
+    }
+
+    // A .proto file writes no status: the report of a merge says so.
+    [Fact]
+    public async Task A_method_declares_no_status() => Assert.Empty((await ReadAsync("acme.v1.First")).DeclaredStatuses(new OperationKey("A")));
 
     [Fact]
     public async Task A_service_its_files_do_not_declare_is_refused() =>
