@@ -4,12 +4,11 @@ using Foundry.Application.Design.Published;
 namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
-/// The examples Test design publishes of a GraphQL API, translated into the catalogue's own records, within what a page can show: fifty examples
-/// for an operation, half a million characters for the API, as for the messages of an Events API. What is beyond is left out whole, and counted.
+/// The examples Test design publishes of a GraphQL API, translated into the catalogue's own records, within what a page can show: half a million
+/// characters for the API, as for the messages of an Events API. What is beyond is left out whole, and counted with those that were not read.
 /// </summary>
 internal sealed class PublishedGraphQlMocks
 {
-    private const int MostOfAnOperation = 50;
     private const long MostCharacters = 500_000;
 
     private long taken;
@@ -22,8 +21,8 @@ internal sealed class PublishedGraphQlMocks
 
     private CatalogueGraphQlMock Operation(GraphQlOperationMock mock)
     {
-        List<CatalogueGraphQlExample> examples = [.. mock.Examples.Take(MostOfAnOperation).Where(Fits).Select(Example)];
-        return new CatalogueGraphQlMock(mock.Operation, Dispatch(mock.Choice), examples) { LeftOut = mock.Examples.Count - examples.Count };
+        List<CatalogueGraphQlExample> examples = [.. mock.Examples.Where(Fits).Select(Example)];
+        return new CatalogueGraphQlMock(mock.Operation, Dispatch(mock.Choice), examples) { LeftOut = mock.LeftOut + mock.Examples.Count - examples.Count };
     }
 
     /// <summary>Whether the example still fits, counted when it does: one too large leaves room for a smaller one.</summary>

@@ -8,9 +8,10 @@ namespace Foundry.Infrastructure.Microcks;
 
 /// <summary>
 /// Reads, through Microcks' REST API and with reads only, the operations Microcks serves for a GraphQL API version: the service of
-/// <c>GET /api/services/{name}:{version}?messages=true</c> (<c>404 Not Found</c> when Microcks does not hold it) names each query and each
+/// <c>GET /api/services/{name}:{version}</c> (<c>404 Not Found</c> when Microcks does not hold it) names each query and each
 /// mutation (<c>film</c>) and gives its verb apart (<c>method</c>: <c>QUERY</c>, <c>MUTATION</c>). Microcks serves no subscription, and lists
-/// none. Its schema is its <c>GRAPHQL_SCHEMA</c> resource, the main artifact first (<c>GET /api/resources/service/{id}</c>); its examples are the messages of the same service (<see cref="MicrocksGraphQlMocks"/>).
+/// none. Its schema is its <c>GRAPHQL_SCHEMA</c> resource, the main artifact first (<c>GET /api/resources/service/{id}</c>); its examples are the messages
+/// Microcks adds to it with <c>?messages=true</c>, asked once as they may weigh much more (<see cref="MicrocksGraphQlMocks"/>).
 /// </summary>
 internal sealed class MicrocksRestGraphQl(MicrocksReads reads) : IMicrocksGraphQlGateway
 {
@@ -34,17 +35,15 @@ internal sealed class MicrocksRestGraphQl(MicrocksReads reads) : IMicrocksGraphQ
             : null;
 
     public async ValueTask<IReadOnlyList<GraphQlOperationMock>?> GraphQlMocksOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        await HeldAsync(api, cancellationToken).ConfigureAwait(false) is { } held ? MicrocksGraphQlMocks.Of(held) : null;
+        await HeldAsync(api, withMessages: true, cancellationToken).ConfigureAwait(false) is { } held && IsGraphQl(held.Path("service")) ? MicrocksGraphQlMocks.Of(held) : null;
 
-    /// <summary>The service of the API; none when Microcks holds no such GraphQL API.</summary>
+    /// <summary>The service of the API, without its messages; none when Microcks holds no such GraphQL API.</summary>
     private async Task<JsonTree?> ServiceAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        (await HeldAsync(api, cancellationToken).ConfigureAwait(false))?.Path("service");
+        await HeldAsync(api, withMessages: false, cancellationToken).ConfigureAwait(false) is { } service && IsGraphQl(service) ? service : null;
 
-    /// <summary>The service of the API with its messages; none when Microcks holds no such GraphQL API.</summary>
-    private async Task<JsonTree?> HeldAsync(ApiIdentity api, CancellationToken cancellationToken)
-    {
-        var held = await reads.GetOrNoneAsync(
-            "/api/services/" + Uri.EscapeDataString(api.Name.Value + ":" + api.Version.Value) + "?messages=true", cancellationToken).ConfigureAwait(false);
-        return held is not null && held.Path("service").Path("type").AsText(string.Empty) == GraphQl ? held : null;
-    }
+    /// <summary>The service of the API or, with its messages, both; none when Microcks holds no such API.</summary>
+    private Task<JsonTree?> HeldAsync(ApiIdentity api, bool withMessages, CancellationToken cancellationToken) => reads.GetOrNoneAsync(
+        "/api/services/" + Uri.EscapeDataString(api.Name.Value + ":" + api.Version.Value) + "?messages=" + (withMessages ? "true" : "false"), cancellationToken);
+
+    private static bool IsGraphQl(JsonTree service) => service.Path("type").AsText(string.Empty) == GraphQl;
 }

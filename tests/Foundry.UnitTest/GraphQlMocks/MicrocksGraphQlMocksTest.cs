@@ -74,7 +74,10 @@ public sealed class MicrocksGraphQlMocksTest
     [Theory]
     [InlineData("""{"data":{"film":{"id":{{ randomInt() }}}}}""", GraphQlMockAnswer.Itself)]
     [InlineData("pas de JSON", GraphQlMockAnswer.Nothing)]
-    [InlineData("""{"errors":[],"data":null}""", GraphQlMockAnswer.Nothing)]
+    [InlineData("""{"errors":[]}""", GraphQlMockAnswer.Nothing)]
+    [InlineData("""{"errors":[],"data":null}""", GraphQlMockAnswer.Itself)]
+    [InlineData("""{"data":null}""", GraphQlMockAnswer.Itself)]
+    [InlineData("""{"data":{}}""", GraphQlMockAnswer.Nothing)]
     [InlineData("""{"errors":[{"message":"non"}],"data":null}""", GraphQlMockAnswer.Itself)]
     [InlineData("""{"data":{"film":null}}""", GraphQlMockAnswer.Itself)]
     public void A_response_the_mock_cannot_give_is_not_promised(string response, GraphQlMockAnswer answer) =>
@@ -93,12 +96,86 @@ public sealed class MicrocksGraphQlMocksTest
         Assert.Equal(answer, Read("QUERY_ARGS", ("un film", Call(query, "1"), "?id=1", Given))[0].Answer);
 
     [Fact]
-    public void A_query_too_large_or_too_deep_is_not_read()
+    public void A_query_too_large_or_too_deep_is_not_read_and_what_the_mock_answers_to_it_is_not_told()
     {
         var deep = string.Concat(Enumerable.Repeat("{ a ", 200)) + string.Concat(Enumerable.Repeat("}", 200));
 
-        Assert.All(["{ film }" + new string(' ', 3 * 1024 * 1024), deep], query => Assert.Null(MicrocksGraphQlCall.Of(query, null, JsonTree.Missing)));
+        Assert.All(["{ film }" + new string(' ', 3 * 1024 * 1024), deep], query =>
+            Assert.Equal(GraphQlMockAnswer.Untold, Read("QUERY_ARGS", ("un film", Call(query, "1"), "?id=1", Given))[0].Answer));
     }
+
+    [Theory]
+    [InlineData("""{"id":"\ud800"}""", GraphQlMockAnswer.Itself)]
+    [InlineData("""{"\udc00":1}""", GraphQlMockAnswer.Itself)]
+    public void Variables_that_hold_half_of_a_character_are_kept_as_the_example_writes_them(string variables, GraphQlMockAnswer answer)
+    {
+        var example = Read("", ("un film", $$"""{"query":"{ film { id } }","variables":{{variables}}}""", null, Given))[0];
+
+        Assert.Equal(("{ film { id } }", variables, answer), (example.Query, example.Variables, example.Answer));
+    }
+
+    [Fact]
+    public void A_content_whose_names_hold_half_of_a_character_is_shown_as_it_is()
+    {
+        const string Content = """{"\ud800aaaaaaa":1,"query":"{ film { id } }"}""";
+
+        var example = Read("", ("un film", Content, null, Given))[0];
+
+        Assert.Equal((Content, null, GraphQlMockAnswer.Nothing), (example.Query, example.Variables, example.Answer));
+    }
+
+    [Fact]
+    public void Variables_nested_as_deep_as_Microcks_reads_them_are_kept()
+    {
+        var variables = "{\"id\":" + new string('[', 200) + new string(']', 200) + "}";
+
+        Assert.Equal(variables, Read("", ("un film", "{\"query\":\"{ film { id } }\",\"variables\":" + variables + "}", null, Given))[0].Variables);
+    }
+
+    [Theory]
+    [InlineData(null, GraphQlMockAnswer.Itself)]
+    [InlineData("201", GraphQlMockAnswer.Itself)]
+    [InlineData("500", GraphQlMockAnswer.Itself)]
+    [InlineData("400", GraphQlMockAnswer.Nothing)]
+    [InlineData("600", GraphQlMockAnswer.Nothing)]
+    [InlineData("abc", GraphQlMockAnswer.Nothing)]
+    public void A_response_whose_status_is_400_or_none_is_not_given(string? status, GraphQlMockAnswer answer) =>
+        Assert.Equal(answer, Assert.Single(Mocks("QUERY_ARGS", "id", status, 1)).Examples[0].Answer);
+
+    [Theory]
+    [InlineData("id && lang", GraphQlMockAnswer.Itself)]
+    [InlineData("id&&lang", GraphQlMockAnswer.Itself)]
+    [InlineData("id, lang", GraphQlMockAnswer.Untold)]
+    [InlineData("id &&", GraphQlMockAnswer.Untold)]
+    [InlineData("", GraphQlMockAnswer.Untold)]
+    public void Rules_that_are_no_names_separated_as_Microcks_does_are_not_read(string rules, GraphQlMockAnswer answer) =>
+        Assert.Equal(answer, Assert.Single(Mocks("QUERY_ARGS", rules, null, 1)).Examples[0].Answer);
+
+    [Fact]
+    public void Beyond_fifty_the_examples_are_counted_and_thousands_are_read_at_once()
+    {
+        var started = System.Diagnostics.Stopwatch.StartNew();
+        var mock = Assert.Single(Mocks("QUERY_ARGS", "id", null, 20_000));
+
+        Assert.Equal((50, 19_950), (mock.Examples.Count, mock.LeftOut));
+        Assert.All(mock.Examples, example => Assert.Equal(GraphQlMockAnswer.Itself, example.Answer));
+        Assert.True(started.Elapsed < TimeSpan.FromSeconds(10), $"read in {started.Elapsed}");
+    }
+
+    /// <summary>The mock of <c>QUERY film</c>, served by these rules, with as many examples, each with its own value and this status.</summary>
+    private static IReadOnlyList<GraphQlOperationMock> Mocks(string dispatcher, string rules, string? status, int count) => MicrocksGraphQlMocks.Of(JsonTree.Read(new JsonObject
+    {
+        ["service"] = new JsonObject { ["operations"] = new JsonArray(new JsonObject { ["method"] = "QUERY", ["name"] = "film", ["dispatcher"] = dispatcher, ["dispatcherRules"] = rules }) },
+        ["messagesMap"] = new JsonObject
+        {
+            ["film"] = new JsonArray([.. Enumerable.Range(1, count).Select(number => new JsonObject
+            {
+                ["name"] = "exemple " + number,
+                ["request"] = new JsonObject { ["content"] = Call(ById, number.ToString(System.Globalization.CultureInfo.InvariantCulture)) },
+                ["response"] = new JsonObject { ["content"] = Given, ["status"] = status, ["dispatchCriteria"] = "?id=" + number },
+            })]),
+        },
+    }.ToJsonString()));
 
     private static string Call(string query, string id) => new JsonObject { ["query"] = query, ["variables"] = new JsonObject { ["id"] = id } }.ToJsonString();
 

@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Foundry.Application.Design.Published;
 using Foundry.Toolkit.JsonTrees;
 
@@ -8,32 +10,48 @@ namespace Foundry.Infrastructure.Microcks;
 /// of each. The map of the messages names an operation without its verb: a query and a mutation of one name share a list there, told apart by the
 /// call. An operation whose arguments are all simple values is served by <c>QUERY_ARGS</c>, the values of the arguments its call passes compared with
 /// those of the variables the example was imported with; one without a dispatcher always gives its first example; any other dispatcher was set by a
-/// person. The mock gives the fields the call asks for alone, and its status is always 200. An example without a name is left out.
+/// person. The mock gives the fields the call asks for alone, with the status 200 whatever the one of the example, save 400, which it takes for no
+/// response at all. It refuses a call without a parameter the operation requires, which no example tells. An example without a name is left out, and
+/// those beyond the first fifty of an operation are counted, not read.
 /// </summary>
 internal static class MicrocksGraphQlMocks
 {
-    private const string ByArguments = "QUERY_ARGS";
+    private const int MostOfAnOperation = 50;
 
     internal static IReadOnlyList<GraphQlOperationMock> Of(JsonTree held)
     {
-        List<Operation> operations = [.. held.Path("service").Path("operations").Elements().Select(Read).Where(operation => operation is { Verb.Length: > 0, Name.Length: > 0 })];
-        return [.. operations.Select(operation => Mock(operation, operations, held.Path("messagesMap").Path(operation.Name)))];
+        List<MicrocksGraphQlOperation> operations = [.. held.Path("service").Path("operations").Elements()
+            .Select(operation => new MicrocksGraphQlOperation(operation)).Where(operation => operation is { Verb.Length: > 0, Name.Length: > 0 })];
+        var named = operations.ToLookup(operation => operation.Name);
+        return [.. operations.Select(operation => Mock(
+            operation, [.. named[operation.Name].Where(other => other.Verb != operation.Verb)], held.Path("messagesMap").Path(operation.Name)))];
     }
 
-    private static Operation Read(JsonTree operation) => new(
-        operation.Path("method").AsText(string.Empty), operation.Path("name").AsText(string.Empty),
-        operation.Path("dispatcher").AsText(string.Empty), operation.Path("dispatcherRules").AsText(string.Empty));
-
-    private static GraphQlOperationMock Mock(Operation operation, List<Operation> operations, JsonTree messages)
+    private static GraphQlOperationMock Mock(MicrocksGraphQlOperation operation, List<MicrocksGraphQlOperation> others, JsonTree messages)
     {
-        List<Example> all = [.. messages.Elements().Select(pair => new Example(pair)).Where(example => example.Name.Length > 0)];
-        return new GraphQlOperationMock(operation.Verb + " " + operation.Name, operation.Choice(),
-            [.. all.Where(example => !example.IsOfAnother(operation, operations)).Select(example => Published(example, operation, all))]);
+        List<MicrocksGraphQlExample> all = [.. messages.Elements().Select(pair => new MicrocksGraphQlExample(pair, operation.Name)).Where(example => example.Name.Length > 0)];
+        List<MicrocksGraphQlExample> own = others.Count == 0 ? all : [.. all.Where(example => !example.IsOfAnother(operation, others))];
+        var given = new MicrocksGraphQlAnswers(operation, all);
+        return new GraphQlOperationMock(operation.Verb + " " + operation.Name, operation.Choice, [.. own.Take(MostOfAnOperation).Select(given.Published)])
+        {
+            LeftOut = Math.Max(0, own.Count - MostOfAnOperation),
+        };
     }
+}
 
-    private static GraphQlMockExample Published(Example example, Operation operation, List<Example> all)
+/// <summary>What the mock of an operation answers to the call of each of its examples, chosen among all that Microcks files under its name.</summary>
+internal sealed class MicrocksGraphQlAnswers(MicrocksGraphQlOperation operation, IReadOnlyList<MicrocksGraphQlExample> all)
+{
+    /// <summary>The one an operation without dispatcher always gives.</summary>
+    private readonly MicrocksGraphQlExample? first = all.FirstOrDefault(example => example.Criteria is null) ?? (all.Count > 0 ? all[0] : null);
+
+    /// <summary>The first of each criteria.</summary>
+    private readonly Dictionary<string, MicrocksGraphQlExample> found = all.Where(example => example.Criteria is not null)
+        .DistinctBy(example => example.Criteria).ToDictionary(example => example.Criteria!, StringComparer.Ordinal);
+
+    internal GraphQlMockExample Published(MicrocksGraphQlExample example)
     {
-        var (answer, given) = Answer(example, operation, all);
+        var (answer, given) = Answer(example);
         return new GraphQlMockExample(example.Name, example.Request.Query, example.Response, answer)
         {
             Variables = example.Request.Variables,
@@ -42,67 +60,108 @@ internal static class MicrocksGraphQlMocks
         };
     }
 
-    private static (GraphQlMockAnswer Answer, string? Given) Answer(Example example, Operation operation, List<Example> all)
+    private (GraphQlMockAnswer Answer, string? Given) Answer(MicrocksGraphQlExample example)
     {
-        if (example.Request.Call is not { } call || !call.Asks(operation.Verb, operation.Name))
+        if (operation.RequiresMore || example.Request.Call is not { } call || !call.Asks(operation.Verb, operation.Name))
         {
             return (GraphQlMockAnswer.Nothing, null);
         }
 
-        if (operation.Choice() == GraphQlMockChoice.Rule || !call.IsAlone)
+        if (operation.Choice == GraphQlMockChoice.Rule || operation.Arguments is not { } arguments || !call.IsAlone)
         {
             return (GraphQlMockAnswer.Untold, null);
         }
 
-        var given = operation.Choice() == GraphQlMockChoice.First
-            ? all.FirstOrDefault(other => other.Criteria is null) ?? all[0]
-            : all.FirstOrDefault(other => other.Criteria == call.CriteriaOf(operation.Rules));
-        if (given is null || !given.AnswersFor(operation.Name))
+        var given = operation.Choice == GraphQlMockChoice.First ? first : found.GetValueOrDefault(call.CriteriaOf(arguments));
+        if (given is not { IsGiven: true })
         {
             return (GraphQlMockAnswer.Nothing, null);
         }
 
         return ReferenceEquals(given, example) ? (GraphQlMockAnswer.Itself, null) : (GraphQlMockAnswer.Another, given.Name);
     }
+}
 
-    private sealed record Operation(string Verb, string Name, string Dispatcher, string Rules)
+/// <summary>A query or a mutation as Microcks serves it.</summary>
+internal sealed partial class MicrocksGraphQlOperation(JsonTree operation)
+{
+    private const string ByArguments = "QUERY_ARGS";
+
+    internal string Verb { get; } = operation.Path("method").AsText(string.Empty);
+
+    internal string Name { get; } = operation.Path("name").AsText(string.Empty);
+
+    internal GraphQlMockChoice Choice { get; } = operation.Path("dispatcher").AsText(string.Empty) switch
     {
-        internal GraphQlMockChoice Choice() => Dispatcher switch
+        "" => GraphQlMockChoice.First,
+        ByArguments => GraphQlMockChoice.Arguments,
+        _ => GraphQlMockChoice.Rule,
+    };
+
+    /// <summary>
+    /// The arguments its rules name as Microcks writes them (<c>id &amp;&amp; lang</c>), none without dispatcher; null for any other writing, which Microcks
+    /// reads in its own way.
+    /// </summary>
+    internal IReadOnlySet<string>? Arguments { get; } = ArgumentsOf(operation);
+
+    /// <summary>Whether it requires a parameter beside the call (a header, a cookie): the mock refuses a call without it.</summary>
+    internal bool RequiresMore { get; } = operation.Path("parameterConstraints").Elements().Any(constraint => constraint.Path("required").AsBoolean(false));
+
+    private static HashSet<string>? ArgumentsOf(JsonTree operation)
+    {
+        if (operation.Path("dispatcher").AsText(string.Empty) != ByArguments)
         {
-            "" => GraphQlMockChoice.First,
-            ByArguments => GraphQlMockChoice.Arguments,
-            _ => GraphQlMockChoice.Rule,
-        };
+            return [];
+        }
+
+        var named = operation.Path("dispatcherRules").AsText(string.Empty).Split("&&", StringSplitOptions.TrimEntries);
+        return Array.TrueForAll(named, Named().IsMatch) ? named.ToHashSet(StringComparer.Ordinal) : null;
     }
 
-    /// <summary>A named pair of a request and its response.</summary>
-    private sealed class Example(JsonTree pair)
+    [GeneratedRegex(@"^[_A-Za-z][_0-9A-Za-z]*\z")]
+    private static partial Regex Named();
+}
+
+/// <summary>A named pair of a request and its response, held for the operation of this name; its request and its response are read once, when they are asked for.</summary>
+internal sealed class MicrocksGraphQlExample(JsonTree pair, string operation)
+{
+    private const int Refused = 400;
+
+    private readonly Lazy<MicrocksGraphQlRequest> request = new(() => MicrocksGraphQlRequest.Of(pair.Path("request").Path("content").AsText(string.Empty)));
+    private readonly Lazy<bool> given = new(() => IsServed(pair.Path("response").Path("status").AsText(string.Empty)) && HoldsAnAnswer(pair.Path("response").Path("content").AsText(string.Empty), operation));
+
+    internal string Name { get; } = pair.Path("name").AsText(pair.Path("request").Path("name").AsText(string.Empty));
+
+    internal MicrocksGraphQlRequest Request => request.Value;
+
+    internal string Response { get; } = pair.Path("response").Path("content").AsText(string.Empty);
+
+    /// <summary>What Microcks finds the example by; none when its operation had no dispatcher as it was imported.</summary>
+    internal string? Criteria { get; } = pair.Path("response").Path("dispatchCriteria") is { IsTextual: true } criteria ? criteria.AsText() : null;
+
+    /// <summary>Whether the mock can give its response.</summary>
+    internal bool IsGiven => given.Value;
+
+    /// <summary>Whether its call is one of another operation of the same name.</summary>
+    internal bool IsOfAnother(MicrocksGraphQlOperation own, List<MicrocksGraphQlOperation> others) =>
+        Request.Call is { } call && !call.Asks(own.Verb, own.Name) && others.Exists(other => call.Asks(other.Verb, other.Name));
+
+    /// <summary>Whether the mock answers for a response of this status: it takes 400 for no response, and fails on what is no status.</summary>
+    private static bool IsServed(string status) =>
+        status.Length == 0 || (int.TryParse(status, NumberStyles.None, CultureInfo.InvariantCulture, out var code) && code is >= 100 and < 600 and not Refused);
+
+    /// <summary>
+    /// Whether this content is an answer the mock can give: it takes the value of the operation under <c>data</c>, and the errors; a <c>data</c> that is
+    /// null is given as it is. A template Microcks fills (<c>{{ … }}</c>) may be no JSON until then.
+    /// </summary>
+    private static bool HoldsAnAnswer(string content, string operation)
     {
-        internal string Name { get; } = pair.Path("name").AsText(pair.Path("request").Path("name").AsText(string.Empty));
-
-        internal MicrocksGraphQlRequest Request { get; } = MicrocksGraphQlRequest.Of(pair.Path("request").Path("content").AsText(string.Empty));
-
-        internal string Response { get; } = pair.Path("response").Path("content").AsText(string.Empty);
-
-        /// <summary>What Microcks finds the example by; none when its operation had no dispatcher as it was imported.</summary>
-        internal string? Criteria { get; } = pair.Path("response").Path("dispatchCriteria") is { IsTextual: true } criteria ? criteria.AsText() : null;
-
-        /// <summary>Whether its call is one of the operation of the same name and of the other verb.</summary>
-        internal bool IsOfAnother(Operation operation, List<Operation> operations) =>
-            Request.Call is { } call && !call.Asks(operation.Verb, operation.Name) && operations.Exists(other => other.Name == operation.Name && call.Asks(other.Verb, other.Name));
-
-        /// <summary>
-        /// Whether the mock can give this response: it takes the value of the operation under <c>data</c>, and the errors. A template Microcks fills
-        /// (<c>{{ … }}</c>) may be no JSON until then.
-        /// </summary>
-        internal bool AnswersFor(string operation)
+        if (MicrocksGraphQlRequest.Json(content) is not { } json)
         {
-            if (MicrocksGraphQlRequest.Json(Response) is not { } json)
-            {
-                return Response.Contains("{{", StringComparison.Ordinal);
-            }
-
-            return json.Path("errors") is { IsArray: true, IsEmpty: false } || !json.Path("data").Path(operation).IsMissing;
+            return content.Contains("{{", StringComparison.Ordinal);
         }
+
+        var data = json.Path("data");
+        return data.IsNull || !data.Path(operation).IsMissing || json.Path("errors") is { IsArray: true, IsEmpty: false };
     }
 }

@@ -1,4 +1,4 @@
-# A rule of its own for one operation, as a person sets it in the console of Microcks.
+# A rule of its own for an operation, a required header for another and rules separated by a comma for the last, as a person sets them in the console of Microcks.
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIMetadata
 metadata:
@@ -8,3 +8,9 @@ operations:
   ruled:
     dispatcher: FALLBACK
     dispatcherRules: '{"dispatcher": "QUERY_ARGS", "dispatcherRules": "id", "fallback": "untold by its rule"}'
+  held:
+    parameterConstraints:
+      - { name: X-Tenant, in: header, required: true, recopy: false }
+  listed:
+    dispatcher: QUERY_ARGS
+    dispatcherRules: id, lang

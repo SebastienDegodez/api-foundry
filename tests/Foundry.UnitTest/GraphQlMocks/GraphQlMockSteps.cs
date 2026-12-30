@@ -99,6 +99,24 @@ public sealed class GraphQlMockSteps : IDisposable, IKeptCatalogueGateway, IMicr
         }
     }
 
+    [Given("^la réponse de « (.+) » de « QUERY film » a le statut (\\d+) dans Microcks$")]
+    public void WithStatus(string example, string status)
+    {
+        held.Forget("QUERY film");
+        held.Hold("QUERY film", example, "query film($id: String) { film(id: $id) { id } }", """{"id":"abc"}""", """{"data":{"film":{"id":"abc"}}}""", status);
+    }
+
+    [Given("^Microcks exige l'en-tête « (.+) » de chaque appel de « (.+) »$")]
+    public void Requires(string header, string operation) => held.Require(operation, header);
+
+    [Given("^la requête de « (.+) » demande des champs sur (\\d+) niveaux$")]
+    public void Nested(string example, int levels)
+    {
+        held.Forget("QUERY film");
+        held.Hold("QUERY film", example, "query film($id: String) { film(id: $id) " + string.Concat(Enumerable.Repeat("{ next ", levels)) + "{ id }" + new string('}', levels) + " }",
+            """{"id":"abc"}""", """{"data":{"film":{"id":"abc"}}}""");
+    }
+
     [Given("^Microcks tient aussi pour « MUTATION film » l'exemple « (.+) »$")]
     public void AlsoHolds(string example) =>
         held.Hold("MUTATION film", example, "mutation film($id: String) { film(id: $id) { id } }", """{"id":"m"}""", """{"data":{"film":{"id":"m"}}}""");
@@ -193,6 +211,12 @@ public sealed class GraphQlMockSteps : IDisposable, IKeptCatalogueGateway, IMicr
     public void GivesAnother(string given, string example) => Assert.Equal(
         given == "rien" ? (GraphQlAnswered.Nothing, null) : (GraphQlAnswered.Another, given),
         (Example(example).Answered, Example(example).Given));
+
+    [Then("^la page dit que Foundry ne sait pas si le mock rend « (.+) » à son appel$")]
+    public void NotKnown(string example) => Assert.Equal((GraphQlAnswered.Untold, null), (Example(example).Answered, Example(example).Given));
+
+    [Then("^« (.+) » est (relu|non relu)$")]
+    public void IsReviewed(string example, string reviewed) => Assert.Equal(reviewed == "relu", Example(example).Reviewed);
 
     [Then("^elle ne donne aucune commande pour « (.+) »$")]
     public void NoCommand(string example) => Assert.Null(Example(example).Curl);

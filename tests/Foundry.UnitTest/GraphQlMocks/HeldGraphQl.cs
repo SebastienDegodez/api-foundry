@@ -9,7 +9,8 @@ namespace Foundry.UnitTest.GraphQlMocks;
 internal sealed class HeldGraphQl
 {
     private readonly Dictionary<string, (string? Dispatcher, string? Rules)> operations = [];
-    private readonly List<(string Operation, string Name, string Query, string Variables, string Response)> examples = [];
+    private readonly List<(string Operation, string Name, string Query, string Variables, string Response, string Status)> examples = [];
+    private readonly Dictionary<string, string> required = [];
 
     public HeldGraphQl(params string[] served)
     {
@@ -25,7 +26,10 @@ internal sealed class HeldGraphQl
 
     public void Forget(string operation) => examples.RemoveAll(example => example.Operation == operation);
 
-    public void Hold(string operation, string name, string query, string variables, string response) => examples.Add((operation, name, query, variables, response));
+    public void Hold(string operation, string name, string query, string variables, string response, string status = "200") =>
+        examples.Add((operation, name, query, variables, response, status));
+
+    public void Require(string operation, string header) => required[operation] = header;
 
     public string Json() => new JsonObject
     {
@@ -36,13 +40,15 @@ internal sealed class HeldGraphQl
             ["operations"] = new JsonArray([.. operations.Select(operation => new JsonObject
             {
                 ["method"] = operation.Key.Split(' ')[0], ["name"] = operation.Key.Split(' ')[1], ["dispatcher"] = operation.Value.Dispatcher, ["dispatcherRules"] = operation.Value.Rules,
+                ["parameterConstraints"] = required.TryGetValue(operation.Key, out var header)
+                    ? new JsonArray(new JsonObject { ["name"] = header, ["in"] = "header", ["required"] = true, ["recopy"] = false }) : null,
             })]),
         },
         ["messagesMap"] = new JsonObject(operations.Keys.Select(key => key.Split(' ')[1]).Distinct().Select(name => KeyValuePair.Create<string, JsonNode?>(
             name, new JsonArray([.. examples.Where(example => example.Operation.Split(' ')[1] == name).Select(Pair)])))),
     }.ToJsonString();
 
-    private JsonObject Pair((string Operation, string Name, string Query, string Variables, string Response) example)
+    private JsonObject Pair((string Operation, string Name, string Query, string Variables, string Response, string Status) example)
     {
         var content = new JsonObject { ["query"] = example.Query };
         if (example.Variables.Length > 0)
@@ -55,7 +61,7 @@ internal sealed class HeldGraphQl
             ["type"] = "reqRespPair",
             ["name"] = example.Name,
             ["request"] = new JsonObject { ["name"] = example.Name, ["content"] = content.ToJsonString() },
-            ["response"] = new JsonObject { ["name"] = example.Name, ["content"] = example.Response, ["status"] = "200", ["dispatchCriteria"] = CriteriaOf(example.Operation, content) },
+            ["response"] = new JsonObject { ["name"] = example.Name, ["content"] = example.Response, ["status"] = example.Status, ["dispatchCriteria"] = CriteriaOf(example.Operation, content) },
         };
     }
 

@@ -23,7 +23,7 @@ public sealed record GraphQlMockViewModel(GraphQlDispatch Dispatch, IReadOnlyLis
             held.ToDispatch(),
             [.. held.Examples.Select(example => GraphQlExampleViewModel.Of(example, address) with
             {
-                Reviewed = entry.Examples.HasReviewed(new ExampleOfOperation(name, example.Name)),
+                Reviewed = entry.Examples.HasReviewed(new ExampleOfOperation(new OperationKey(operation), example.Name)),
                 MicrocksUrl = console?.Showing(example.Name).Value,
             })],
             held.LeftOut);

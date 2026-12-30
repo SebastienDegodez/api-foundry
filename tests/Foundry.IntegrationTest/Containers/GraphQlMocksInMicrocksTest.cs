@@ -28,9 +28,9 @@ public sealed class GraphQlMocksInMicrocksTest(SharedInfrastructure infrastructu
 
         Assert.Equal(
             [("QUERY one", GraphQlMockChoice.Arguments), ("QUERY rated", GraphQlMockChoice.Arguments), ("QUERY all", GraphQlMockChoice.First), ("QUERY filtered", GraphQlMockChoice.First),
-                ("QUERY same", GraphQlMockChoice.Arguments), ("QUERY ruled", GraphQlMockChoice.Rule), ("MUTATION same", GraphQlMockChoice.Arguments)],
+                ("QUERY same", GraphQlMockChoice.Arguments), ("QUERY ruled", GraphQlMockChoice.Rule), ("QUERY held", GraphQlMockChoice.Arguments), ("QUERY listed", GraphQlMockChoice.Arguments), ("MUTATION same", GraphQlMockChoice.Arguments)],
             mocks.Select(mock => (mock.Operation, mock.Choice)));
-        Assert.Equal(22, mocks.Sum(mock => mock.Examples.Count));
+        Assert.Equal(28, mocks.Sum(mock => mock.Examples.Count));
         foreach (var (mock, example) in mocks.SelectMany(mock => mock.Examples.Select(example => (mock, example))))
         {
             Assert.Equal(example.Name.Split(' ')[0], example.Answer.ToString().ToLowerInvariant());

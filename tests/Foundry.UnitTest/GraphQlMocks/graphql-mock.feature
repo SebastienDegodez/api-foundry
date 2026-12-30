@@ -24,7 +24,7 @@ Feature: Karim lit les exemples d'une requête GraphQL et l'essaie sur le mock
 
   @AC-01 @walking-skeleton @happy-path
   Scenario: S1_Karim lit la requête, les variables et la réponse de chaque exemple, et sait lequel est relu
-    Given Inès a relu « Un nouvel espoir » de « film » dans Foundry
+    Given Inès a relu « Un nouvel espoir » de « QUERY film » dans Foundry
     When Karim ouvre « QUERY film »
     Then il lit les exemples :
       | exemple          | requête                                                | variables    | réponse                                                                                      | relu |
@@ -162,3 +162,49 @@ Feature: Karim lit les exemples d'une requête GraphQL et l'essaie sur le mock
   Scenario: S18_Un agent ne lit pas les exemples dans le contexte de l'opération
     When Karim ouvre « QUERY film »
     Then le contexte de l'opération pour un agent ne porte aucun exemple
+
+  @AC-02 @edge
+  Scenario: S19_Le mock ne rend pas un exemple dont la réponse a le statut 400
+    Given la réponse de « refusé » de « QUERY film » a le statut 400 dans Microcks
+    When Karim ouvre « QUERY film »
+    Then la page dit que le mock rend « rien » à l'appel de « refusé »
+    And elle ne donne aucune commande pour « refusé »
+
+  @AC-02 @edge
+  Scenario: S20_Un exemple d'une autre erreur est rendu, le mock répondant toujours 200
+    Given la réponse de « introuvable » de « QUERY film » a le statut 404 dans Microcks
+    When Karim ouvre « QUERY film »
+    Then le mock rend « introuvable » à son appel
+
+  @AC-02 @edge
+  Scenario: S21_Un en-tête exigé par l'opération, qu'aucune commande ne porte, se voit avant l'essai
+    Given Microcks exige l'en-tête « X-Tenant » de chaque appel de « QUERY film »
+    When Karim ouvre « QUERY film »
+    Then la page dit que le mock rend « rien » à l'appel de « Un nouvel espoir »
+    And elle ne donne aucune commande pour « Un nouvel espoir »
+
+  @AC-02 @edge
+  Scenario: S22_Une requête trop profonde pour Foundry n'est pas dite inconnue du mock
+    Given la requête de « profond » demande des champs sur 60 niveaux
+    When Karim ouvre « QUERY film »
+    Then la page dit que Foundry ne sait pas si le mock rend « profond » à son appel
+    And il peut copier la commande de « profond »
+
+  @AC-02 @edge
+  Scenario: S23_Une règle par arguments écrite autrement que par Microcks n'est pas devinée
+    Given Microcks choisit la réponse de « QUERY film » d'après « id, lang »
+    When Karim ouvre « QUERY film »
+    Then la page dit que Foundry ne sait pas si le mock rend « Un nouvel espoir » à son appel
+
+  @AC-01 @edge
+  Scenario Outline: S24_La relecture d'un exemple d'une requête ne vaut pas pour la modification du même nom
+    Given Microcks sert aussi « MUTATION film », choisie d'après « id »
+    And Microcks tient aussi pour « MUTATION film » l'exemple « Un nouvel espoir »
+    And Inès a relu « Un nouvel espoir » de « QUERY film » dans Foundry
+    When Karim ouvre « <opération> »
+    Then « Un nouvel espoir » est <relu>
+
+    Examples:
+      | opération     | relu     |
+      | QUERY film    | relu     |
+      | MUTATION film | non relu |

@@ -1,7 +1,11 @@
 namespace Foundry.Application.Design.Published;
 
-/// <summary>The mock of an operation of a GraphQL API, named by its verb then its name (<c>QUERY film</c>): how Microcks chooses its answer, and its examples in the order of Microcks.</summary>
-public sealed record GraphQlOperationMock(string Operation, GraphQlMockChoice Choice, IReadOnlyList<GraphQlMockExample> Examples);
+/// <summary>The mock of an operation of a GraphQL API, named by its verb then its name (<c>QUERY film</c>): how Microcks chooses its answer, and its first examples in the order of Microcks.</summary>
+public sealed record GraphQlOperationMock(string Operation, GraphQlMockChoice Choice, IReadOnlyList<GraphQlMockExample> Examples)
+{
+    /// <summary>How many more examples Microcks holds, which are not read.</summary>
+    public int LeftOut { get; init; }
+}
 
 /// <summary>How Microcks chooses the example that answers a call.</summary>
 public enum GraphQlMockChoice
