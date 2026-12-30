@@ -35,7 +35,11 @@ public sealed record OperationExamplesViewModel(IReadOnlyList<OperationExampleVi
     /// those the last pass kept (EP-001-S22).
     /// </summary>
     public static OperationExamplesViewModel Of(ApiExamples examples, OperationKey operation, IReadOnlyList<ImportedExampleRequest> requests) => new(
-        [.. examples.ReviewedOf(operation).Select(example => OperationExampleViewModel.Of(example) with { Exchange = ExampleExchangeViewModel.Of(example, requests) })],
+        [.. examples.ReviewedOf(operation).Select(example => OperationExampleViewModel.Of(example) with
+        {
+            Exchange = ExampleExchangeViewModel.Of(example, requests),
+            ReadableByAgents = examples.AreReadableByAgents(example.Example, otherwise: false),
+        })],
         [.. examples.AutomaticOf(operation).Select(OperationExampleViewModel.Of)])
     {
         AllVerified = examples.AllVerifiedOf(operation),
@@ -89,7 +93,6 @@ public sealed record OperationExampleViewModel(
             making.Origins, endorsement.Reviewer?.Name, endorsement.Reviewer?.At, endorsement.DeliveredAt)
         {
             Verified = delivered.Verified(),
-            ReadableByAgents = making.IsReadableByAgents(),
             LastTest = delivered.Trace.Replay is { } replay ? new ExampleLastTestViewModel(replay.OutcomeText(), replay.At) : null,
         };
     }

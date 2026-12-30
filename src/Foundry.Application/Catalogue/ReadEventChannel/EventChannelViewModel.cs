@@ -33,13 +33,22 @@ public sealed record EventChannelViewModel(ApiIdentity Api, string Operation, Ch
     /// <summary>The address of the operation in the console of Microcks; none when Foundry knows none.</summary>
     public string? MicrocksUrl { get; init; }
 
-    internal static EventChannelViewModel Of(ApiIdentity api, string operation, CatalogueChannels? kept)
+    /// <summary>The page of the channel of each of these operations, in their order.</summary>
+    internal static IReadOnlyList<EventChannelViewModel> OfEach(ApiIdentity api, IEnumerable<string> operations, CatalogueChannels? kept)
+    {
+        var channels = kept?.ByOperation();
+        return [.. operations.Select(operation => Of(api, operation, kept, channels?[operation].FirstOrDefault()))];
+    }
+
+    internal static EventChannelViewModel Of(ApiIdentity api, string operation, CatalogueChannels? kept) => OfEach(api, [operation], kept)[0];
+
+    private static EventChannelViewModel Of(ApiIdentity api, string operation, CatalogueChannels? kept, CatalogueChannel? described)
     {
         return kept switch
         {
             null => Without(ChannelReading.Awaited),
             { Readable: false } => Without(ChannelReading.Unreadable),
-            _ => kept.Channels.FirstOrDefault(channel => channel.Operation == operation) switch
+            _ => described switch
             {
                 null => Without(ChannelReading.Undescribed),
                 { TooLarge: true } => Without(ChannelReading.TooLarge),

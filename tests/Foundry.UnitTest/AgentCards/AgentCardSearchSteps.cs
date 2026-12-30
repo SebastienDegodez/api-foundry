@@ -188,7 +188,7 @@ public sealed class AgentCardSearchSteps : IDisposable
     {
         person.Clear();
         person.Add(new TeamSpaceId(team));
-        search ??= new SearchCatalogueUseCase(seen, operations, store, reader, new SignedInUser(person, administrator: false));
+        search ??= new SearchCatalogueUseCase(seen, SearchedIn.Of(operations), store, reader, new SignedInUser(person, administrator: false));
         return search.HandleAsync(new SearchCatalogueQuery(text), Stop);
     }
 

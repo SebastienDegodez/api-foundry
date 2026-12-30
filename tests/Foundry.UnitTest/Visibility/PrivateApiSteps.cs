@@ -95,7 +95,7 @@ public sealed class PrivateApiSteps : IDisposable
 
     [When(@"^Karim, de (\S+), cherche « (.+) »$")]
     public async Task KarimSearches(string team, string text) =>
-        found = await new SearchCatalogueUseCase(Visible(), operations, NoAgentCards.Instance, new AgentCardReader(), SignedInUser.MemberOf(team))
+        found = await new SearchCatalogueUseCase(Visible(), SearchedIn.Of(operations), NoAgentCards.Instance, new AgentCardReader(), SignedInUser.MemberOf(team))
             .HandleAsync(new SearchCatalogueQuery(text), TestContext.Current.CancellationToken);
 
     [When(@"^Karim, de (\S+), lit /llms\.txt connecté$")]

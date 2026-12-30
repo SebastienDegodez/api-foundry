@@ -9,19 +9,20 @@ namespace Foundry.Application.Catalogue;
 /// Handles <see cref="SearchCatalogueQuery"/> (FR-106, NFR-02), for the top bar of the portal and for the tool search_apis
 /// of API Foundry MCP, which calls it on behalf of the person who connected the agent (FR-203, EP-002-S03): the APIs,
 /// operations and fields of the catalogue the last pass of the projection kept (<see cref="IKeptCatalogueGateway"/>,
-/// <see cref="IKeptApiOperationsGateway"/>), never Microcks nor a team space, found in the inverted index of the internal
+/// <see cref="ISearchedApisSources"/>), never Microcks nor a team space, found in the inverted index of the internal
 /// view (<see cref="CatalogueIndex"/>), each with the contract / traffic divergences of its API as the pass dated them. The index is
 /// kept in memory with the pass it was built from, and built again, without a restart, at the first search after one of
 /// these: a new pass of the projector, which reads every import into Microcks (Q3); the restoration of an API that was
 /// deleted when the index was built (A2.9); a card of an agent published, changed or withdrawn, whose skills are found by their name, what they
 /// do and their keywords (<see cref="IKeptAgentCardsGateway"/>); the description of the operations of an API that had none then (a search
-/// between the write of the catalogue and that of its operations). An API without contract is found by its name alone: no operation is described for it; so is one no team owns, whose
+/// between the write of the catalogue and that of its operations). A channel of an Events API is found by its messages, their title included, and by the fields of their content, of their
+/// headers and of its address. An API without contract is found by its name alone: no operation is described for it; so is one no team owns, whose
 /// operations and fields nobody reads (A4.2). Two searches at the
 /// very moment a pass changes may both build the index of that pass: they build the same, and the last one is kept. The
 /// internal catalogue is searched by an internal person alone: an identity of a partner company is refused
 /// (<see cref="IUserAuthorization.RequireInternalUser"/>, FR-603, NFR-07); it searches the view of its company instead.
 /// </summary>
-public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, IKeptApiOperationsGateway operations, IKeptAgentCardsGateway cards, IAgentCardReaderGateway reader, IUserAuthorization authorization)
+public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, ISearchedApisSources sources, IKeptAgentCardsGateway cards, IAgentCardReaderGateway reader, IUserAuthorization authorization)
 {
     private KeptIndex? kept;
 
@@ -57,27 +58,40 @@ public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, IKep
 
     private async Task<KeptIndex> BuiltAsync(InternalCatalogue last, IReadOnlyDictionary<ApiName, PublishedAgentCard> published, CancellationToken cancellationToken)
     {
-        var apis = new List<(CatalogueEntry Entry, CatalogueOperationDescription? Described)>();
+        var apis = new List<(CatalogueEntry Entry, DescribedForSearch Described)>();
         foreach (var entry in last.Entries)
         {
-            apis.Add((entry, entry.Proposal is null ? await operations.ReadAsync(entry.Api.Identity, cancellationToken) : null));
+            apis.Add((entry, entry.Proposal is null ? await DescribedAsync(entry.Api, cancellationToken) : new([], true)));
         }
 
         return new KeptIndex(
             last.ProjectedAt,
             CatalogueIndex.Of(apis.Select(api => new SearchableApi(api.Entry, new SearchableContents(
-                [.. (api.Described?.Operations ?? []).Select(CatalogueSearchResults.Searchable)],
+                api.Described.Operations,
                 api.Entry.Proposal is null && published.TryGetValue(api.Entry.Api.Identity.Name, out var card) ? [.. reader.Read(card.Text.Written).Skills] : [])))),
-            [.. apis.Where(api => api.Entry.Proposal is null && api.Described is null).Select(api => api.Entry.Api.Identity)],
+            [.. apis.Where(api => !api.Described.Whole).Select(api => api.Entry.Api)],
             [.. apis.Select(api => api.Entry.Api.Identity.Name)],
             [.. published]);
     }
 
-    /// <summary>Whether one of these APIs has its operations described by now, that is, a pass described them after the index was built.</summary>
-    private async Task<bool> AnyDescribedAsync(IReadOnlyList<ApiIdentity> undescribed, CancellationToken cancellationToken)
+    /// <summary>What a pass described of an API with a contract: its operations, those of an Events API with the messages and the fields of their channels.</summary>
+    private async Task<DescribedForSearch> DescribedAsync(ServedApi api, CancellationToken cancellationToken)
+    {
+        var operations = (await sources.OperationsOfAsync(api.Identity, cancellationToken))?.Operations;
+        if (!api.ServesEvents())
+        {
+            return new([.. (operations ?? []).Select(CatalogueSearchResults.Searchable)], operations is not null);
+        }
+
+        var channels = await sources.ChannelsOfAsync(api.Identity, cancellationToken);
+        return new([.. (operations ?? []).Searchable(channels)], operations is not null && channels is not null);
+    }
+
+    /// <summary>Whether one of these APIs is described by now, that is, a pass described it after the index was built.</summary>
+    private async Task<bool> AnyDescribedAsync(IReadOnlyList<ServedApi> undescribed, CancellationToken cancellationToken)
     {
         return await undescribed.ToAsyncEnumerable().AnyAsync(
-            async (api, token) => await operations.ReadAsync(api, token) is not null, cancellationToken);
+            async (api, token) => (await DescribedAsync(api, token)).Whole, cancellationToken);
     }
 
     private static CatalogueSearchResultViewModel ResultOf(SearchHit hit, CatalogueEntry api) =>
@@ -91,8 +105,11 @@ public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, IKep
                 : null,
         };
 
-    /// <summary>The index of a pass, the APIs with a contract whose operations it did not find described, the names of all it holds, and the cards it was built from.</summary>
-    private sealed record KeptIndex(DateTimeOffset Pass, CatalogueIndex Index, IReadOnlyList<ApiIdentity> Undescribed, HashSet<ApiName> Names, HashSet<KeyValuePair<ApiName, PublishedAgentCard>> Cards)
+    /// <summary>The operations of an API as a search finds them, and whether the pass described all it describes: not before it kept its operations, nor the channels of an Events API.</summary>
+    private sealed record DescribedForSearch(ValueList<SearchableOperation> Operations, bool Whole);
+
+    /// <summary>The index of a pass, the APIs with a contract it did not find wholly described, the names of all it holds, and the cards it was built from.</summary>
+    private sealed record KeptIndex(DateTimeOffset Pass, CatalogueIndex Index, IReadOnlyList<ServedApi> Undescribed, HashSet<ApiName> Names, HashSet<KeyValuePair<ApiName, PublishedAgentCard>> Cards)
     {
         /// <summary>Whether it holds every API of this catalogue: one restored since comes back without waiting for a pass (A2.9), one deleted is left out of what is found.</summary>
         public bool Holds(InternalCatalogue catalogue) => catalogue.Entries.All(entry => Names.Contains(entry.Api.Identity.Name));

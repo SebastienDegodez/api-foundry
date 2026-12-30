@@ -8,7 +8,7 @@ namespace Foundry.Application.Catalogue;
 /// the name and the card line, its protocol, the date of its last verification (« ancienne » once stale), the operations
 /// observed in the traffic counted; then its dated facts as the card says them (divergences, examples, audit, import or
 /// proposed contract, <see cref="ApiContextWords"/>); the address of its mock, except for an Events API, which has none; that of its contract in force as a file, when it can be downloaded; and each operation of the version in force,
-/// with the address of its own Markdown (<see cref="ContextAddress"/>, EP-002-S01); then the guides of its owner team, each with the address of its own. It writes what the card and the page hold
+/// with the address of its own Markdown (<see cref="ContextAddress"/>, EP-002-S01); for an Events API, its direction and the names of its messages too; then the guides of its owner team, each with the address of its own. It writes what the card and the page hold
 /// and nothing else: nothing private to a team, no value of the traffic, nothing read elsewhere. Of an API no team owns it writes the name, the card line, the protocol and the import date, and stops there (A4.2). Each text that comes from
 /// the contract is in a block announced as such (<see cref="ContractTextBlock"/>); the hours are written in UTC.
 /// </summary>
@@ -67,20 +67,22 @@ public sealed class WriteApiContextUseCase(IOperationContextWording wording)
             context.Paragraph("[" + Say(Phrase.Label("ui.api.contract.download")) + "](" + ContextAddress.OfContract(page.Api.Name) + ")");
         }
 
-        WriteOperations(context, Say, page);
+        WriteOperations(context, Say, query);
         GuidesMarkdown.WriteList(context, Say, page.Api.Name, query.Guides);
         return context.Text();
     }
 
     /// <summary>Each operation of the version in force (its name, its key when it differs, its group), then the link to its Markdown.</summary>
-    private static void WriteOperations(OperationContextMarkdown context, Func<Phrase, string> say, ApiOperationViewModel page)
+    private static void WriteOperations(OperationContextMarkdown context, Func<Phrase, string> say, WriteApiContextQuery query)
     {
+        var page = query.Page;
         context.Heading(2, say(Phrase.Label("ui.catalogue.operations")));
         if (page.Operations.Count == 0)
         {
             context.Paragraph(say(Phrase.Label("ui.operations.none")));
         }
 
+        var channels = query.Channels.ToLookup(channel => channel.Operation);
         var link = say(Phrase.Label("api.context.operation"));
         foreach (var operation in page.Operations)
         {
@@ -95,8 +97,15 @@ public sealed class WriteApiContextUseCase(IOperationContextWording wording)
                 named.Add(group);
             }
 
-            context.Contract(named);
-            context.Paragraph("[" + link + "](" + ContextAddress.Of(page.Api.Name, operation.Operation) + ")");
+            var channel = channels[operation.Operation].FirstOrDefault();
+            context.Contract([.. named, .. (channel?.Channel?.Messages ?? []).Select((message, place) => say(ChannelWords.MessageLine(message, place)))]);
+            if (channel is not null)
+            {
+                context.Paragraph(say(channel.Channel is { } read ? ChannelWords.Direction(read) : ChannelWords.Unread(channel.Reading)));
+            }
+
+            var address = page.ServesEvents() ? ContextAddress.OfChannel(page.Api.Name, operation.Operation) : ContextAddress.Of(page.Api.Name, operation.Operation);
+            context.Paragraph("[" + link + "](" + address + ")");
         }
     }
 }

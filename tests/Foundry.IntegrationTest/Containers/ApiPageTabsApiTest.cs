@@ -79,6 +79,23 @@ public sealed class ApiPageTabsApiTest(SharedInfrastructure infrastructure) : IC
         using var download = await client.SendAsync(ContractApiTest.Request(HttpMethod.Get, "/api/portal/apis/orders-events/contract", Karim), token);
         Assert.Equal(HttpStatusCode.OK, download.StatusCode);
         Assert.Equal(kept, await download.Content.ReadAsStringAsync(token));
+        // The same channel for the agent of Karim: found by its message, then read in Markdown at the address the tool get_operation calls.
+        var (_, found) = await Read(client, "/api/portal/search?q=OrderCreated", token);
+        Assert.Contains("SUBSCRIBE orders/created", found.GetProperty("results").EnumerateArray().Where(result => result.GetProperty("api").GetString() == "orders-events").Select(result => result.GetProperty("operation").GetString()));
+        const string InTheQuery = "/api/portal/apis/orders-events/context.md?operation=SUBSCRIBE%20orders%2Fcreated";
+        var context = await Markdown(client, InTheQuery, token);
+        Assert.All(["The API sends the messages.", "OrderCreated", "Microcks does not send these messages"], text => Assert.Contains(text, context, StringComparison.Ordinal));
+        Assert.Contains("(" + InTheQuery + ")", await Markdown(client, "/api/portal/apis/orders-events/context.md", token), StringComparison.Ordinal);
+        using var anonymous = await client.GetAsync(InTheQuery, token);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+    }
+
+    private static async Task<string> Markdown(HttpClient client, string address, CancellationToken token)
+    {
+        using var request = ContractApiTest.Request(HttpMethod.Get, address, Karim);
+        using var response = await client.SendAsync(request, token);
+        Assert.Equal((HttpStatusCode.OK, "text/markdown"), (response.StatusCode, response.Content.Headers.ContentType?.MediaType));
+        return await response.Content.ReadAsStringAsync(token);
     }
 
     private static async Task<(HttpStatusCode Status, JsonElement Body)> Read(HttpClient client, string address, CancellationToken token)

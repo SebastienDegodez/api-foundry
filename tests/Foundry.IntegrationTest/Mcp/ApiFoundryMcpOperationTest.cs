@@ -107,6 +107,24 @@ public sealed partial class ApiFoundryMcpTest
         Assert.Contains("\nGET /health\n", text, StringComparison.Ordinal);
     }
 
+    // The channel of an Events API, whose name holds a slash, is found by its message, then read with the same tool.
+    [Fact]
+    public async Task A_channel_found_by_its_message_is_read_as_an_operation_is()
+    {
+        using var agent = await ConnectedAgentAsync();
+
+        var (found, _) = await agent.CallAsync(SearchApis, new JsonObject { ["q"] = "colis expedie" });
+        var channel = Assert.Single(JsonNode.Parse(found)!["results"]!.AsArray())!;
+        Assert.Equal(("parcels-events", ParcelsEvents.Sent), ((string)channel["api"]!, (string)channel["operation"]!));
+
+        var (text, isError) = await agent.CallAsync(GetOperation, Operation("parcels-events", (string)channel["operation"]!));
+
+        Assert.False(isError, text);
+        Assert.All(
+            ["The API sends the messages.", "ParcelSent", "trackingNumber", "{\"trackingNumber\":\"T1\"}", "kafka.acme.internal:9092", "parcelsevents-1.0.0-parcels-sent"],
+            told => Assert.Contains(told, text, StringComparison.Ordinal));
+    }
+
     // The name of an API may hold a space, as « Claims API » does: it reaches Foundry as the agent wrote it.
     [Fact]
     public async Task The_name_of_an_API_that_holds_a_space_reaches_Foundry_as_it_is()

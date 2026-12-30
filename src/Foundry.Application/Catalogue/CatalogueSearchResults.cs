@@ -9,6 +9,25 @@ internal static class CatalogueSearchResults
     internal static SearchableOperation Searchable(this CatalogueOperation operation) =>
         new(new OperationLabel(operation.Name, operation.Group), [.. operation.Fields.Select(field => field.Name)]);
 
+    /// <summary>
+    /// The operations of an Events API as a search finds them: also by the name and the title of each of their messages, and by the fields of their
+    /// content and headers and the parameters of their address, named as their page names them; by their own name alone while their channel is not known.
+    /// </summary>
+    internal static IReadOnlyList<SearchableOperation> Searchable(this IReadOnlyList<CatalogueOperation> operations, CatalogueChannels? channels)
+    {
+        var byOperation = channels?.ByOperation();
+        return [.. operations.Select(operation => operation.Searchable(byOperation?[operation.Name].FirstOrDefault()))];
+    }
+
+    private static SearchableOperation Searchable(this CatalogueOperation operation, CatalogueChannel? channel)
+    {
+        var messages = channel?.Messages ?? [];
+        var fields = messages.SelectMany(message => message.OnItsPage().Payload.Fields.Concat(message.Headers?.Fields ?? []));
+        return new(new OperationLabel(operation.Name, operation.Group), new SearchedNames(
+            [.. (channel?.Parameters ?? []).Concat(fields).Select(field => field.Name).Distinct()],
+            [.. messages.SelectMany(message => (string?[])[message.Name, message.Title]).OfType<string>()]));
+    }
+
     /// <summary>What was found there: an API, an operation, a field or a skill of an agent.</summary>
     internal static CatalogueSearchResultKind Kind(this HitSpot spot) => spot switch
     {
