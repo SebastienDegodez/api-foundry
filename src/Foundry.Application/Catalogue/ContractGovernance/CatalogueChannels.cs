@@ -11,6 +11,10 @@ public sealed record CatalogueChannels(bool Readable, IReadOnlyList<CatalogueCha
     /// <summary>Microcks holds no contract of the API, or one Foundry cannot read.</summary>
     public static CatalogueChannels Unreadable { get; } = new(false, [], []);
 
+    /// <summary>The mock Microcks holds of the API, whatever Foundry could read of its contract; none in a document kept before it was read.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CatalogueEventMocks? Mocks { get; init; }
+
     /// <summary>The servers a channel is on: those it names, in the order of the contract, or all of them.</summary>
     internal IReadOnlyList<CatalogueServer> ServersOf(CatalogueChannel channel) =>
         channel.Servers is { } named ? [.. Servers.Where(server => named.Contains(server.Name))] : Servers;
@@ -66,8 +70,12 @@ public sealed record CatalogueMessage(string? Name, CatalogueContent Payload)
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CatalogueContent? Headers { get; init; }
 
-    /// <summary>The same as its page shows it: the fields of a list named without the list.</summary>
-    internal CatalogueMessage OnItsPage() => this with { Payload = Payload.OnItsPage() };
+    /// <summary>The names the contract gives its examples, by which one Microcks holds is told to be of this message; none when it names none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? ExampleNames { get; init; }
+
+    /// <summary>The same as its page shows it: the fields of a list named without the list, its examples apart.</summary>
+    internal CatalogueMessage OnItsPage() => this with { Payload = Payload.OnItsPage(), ExampleNames = null };
 }
 
 /// <summary>

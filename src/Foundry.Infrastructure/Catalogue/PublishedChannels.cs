@@ -33,6 +33,7 @@ internal static class PublishedChannels
         Description = message.Description,
         ContentType = message.ContentType,
         Headers = message.Headers is { } headers ? Content(headers) : null,
+        ExampleNames = message.ExampleNames.Count == 0 ? null : message.ExampleNames,
     };
 
     private static CatalogueContent Content(DescribedContent content) =>

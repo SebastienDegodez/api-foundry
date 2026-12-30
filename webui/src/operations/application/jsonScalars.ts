@@ -53,3 +53,28 @@ export function jsonScalars(text: string): JsonScalar[] | null {
   }
   return scalars;
 }
+
+// The text with one member or one item a line, each value left as it is written; a text that is not JSON as it was.
+export function indentedJson(text: string): string {
+  if (!isJsonText(text)) {
+    return text;
+  }
+  let depth = 0;
+  let previous = '';
+  let indented = '';
+  const line = () => `\n${'  '.repeat(depth)}`;
+  for (const [token] of text.matchAll(TOKENS)) {
+    const opened = previous === '{' || previous === '[';
+    if (token === '}' || token === ']') {
+      depth--;
+      indented += opened ? token : line() + token;
+    } else {
+      indented += (opened || previous === ',' ? line() : '') + (token === ':' ? ': ' : token);
+    }
+    if (token === '{' || token === '[') {
+      depth++;
+    }
+    previous = token;
+  }
+  return indented;
+}

@@ -63,6 +63,9 @@ public sealed record DescribedMessage(string? Name, DescribedContent Payload)
 
     /// <summary>Its headers; none when the contract declares none.</summary>
     public DescribedContent? Headers { get; init; }
+
+    /// <summary>The names the contract gives its examples, one it leaves unnamed left out.</summary>
+    public IReadOnlyList<string> ExampleNames { get; init; } = [];
 }
 
 /// <summary>What a message carries: the type of its content, none when the contract describes none, and its fields, those of one item for a list (<c>[].id</c>).</summary>

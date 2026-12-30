@@ -64,7 +64,10 @@ public sealed class PostgresCatalogueStoresTests(PostgresServer postgres) : Cata
         var operations = Start().Operations;
         var channels = Assert.IsAssignableFrom<IKeptEventChannelsGateway>(operations);
         var orders = ApiIdentity.Of("orders-events", "1.0.0");
-        var kept = new CatalogueChannels(true, [new CatalogueChannel("SUBSCRIBE orders", "sends", "orders", [], []) { Servers = ["a"] }], [new CatalogueServer("a", "a.test", "kafka")]);
+        var kept = new CatalogueChannels(true, [new CatalogueChannel("SUBSCRIBE orders", "sends", "orders", [], []) { Servers = ["a"] }], [new CatalogueServer("a", "a.test", "kafka")])
+        {
+            Mocks = new CatalogueEventMocks(true, [3], [new CatalogueEventBroker("KAFKA", "kafka.test")], [new CatalogueEventMock("SUBSCRIBE orders", 3, ["KAFKA"], ["orders"], [new CatalogueEventExample("a", [], "{}")])]),
+        };
 
         await operations.WriteAsync(orders, new CatalogueOperationDescription([]) { Channels = kept }, NoCount, [], token);
         Assert.Equivalent(kept, await channels.ChannelsOfAsync(orders, token), strict: true);

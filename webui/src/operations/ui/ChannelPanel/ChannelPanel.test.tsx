@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { MockView } from '../../application/channelMocks';
 import type { ChannelView, MessageView } from '../../application/channels';
 import { ChannelPanel } from './ChannelPanel';
 
@@ -11,10 +12,10 @@ const message = (change: Partial<MessageView> = {}): MessageView => ({
   key: '0', name: 'OrderCreated', title: null, description: null, contentType: null, payload: { text: 'objet', rows: [row] }, headers: null, ...change
 });
 const channel = (change: Partial<ChannelView> = {}): ChannelView => ({
-  note: null, description: null, facts: [{ term: 'Sens', detail: 'L’API envoie' }], parameters: [], messages: [message()], messagesNote: null, servers: [], serversNote: null, ...change
+  note: null, description: null, facts: [{ term: 'Sens', detail: 'L’API envoie' }], parameters: [], messages: [message()], messagesNote: null, servers: [], serversNote: null, mock: null, ...change
 });
 const show = (view: ChannelView | null, chosen: MessageView | null = view?.messages[0] ?? null, chooseMessage = vi.fn()) =>
-  render(<ChannelPanel vm={{ label, channel: view, message: chosen, chooseMessage }} />);
+  render(<ChannelPanel vm={{ label, channel: view, message: chosen, chooseMessage, examples: [], example: null, chooseExample: vi.fn(), microcksUrl: null, copy: vi.fn(), copied: false }} />);
 
 describe('ChannelPanel', () => {
   it('shows nothing before Foundry answered, then the sentence that stands for a channel it could not read', () => {
@@ -22,6 +23,19 @@ describe('ChannelPanel', () => {
     show(channel({ note: 'Contrat illisible' }));
     expect(screen.getByRole('status').textContent).toBe('Contrat illisible');
     expect(screen.queryByRole('article')).toBeNull();
+  });
+
+  it('keeps the examples and the mock beside a contract Foundry could not read, and says nothing of examples no pass read', () => {
+    const mock: MockView = { examples: [], leftOut: null, standing: 'not sent', targets: [], destinationsLeftOut: null, microcksUrl: null, known: true };
+    show(channel({ note: 'Contrat illisible', messages: [], mock }));
+    expect(screen.getByRole('status').textContent).toBe('Contrat illisible');
+    expect(screen.getByRole('region', { name: 'examples' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'mock' }).textContent).toContain('not sent');
+    expect(screen.queryByRole('region', { name: 'servers' })).toBeNull();
+    cleanup();
+    show(channel({ mock: { ...mock, known: false } }));
+    expect(screen.queryByRole('region', { name: 'examples' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'mock' })).toBeTruthy();
   });
 
   it('shows what the channel announces, the fields of its message, and its headers apart', () => {

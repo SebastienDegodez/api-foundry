@@ -28,7 +28,7 @@ describe('channelView', () => {
   });
 
   it.each(['awaited', 'unreadable', 'undescribed', 'tooLarge'] as const)('says why there is no channel: %s', reading => {
-    expect(channelView(label, { ...page, reading, channel: null, servers: [] })).toEqual({ note: `reading.${reading}`, description: null, facts: [], parameters: [], messages: [], messagesNote: null, servers: [], serversNote: null });
+    expect(channelView(label, { ...page, reading, channel: null, servers: [] })).toEqual({ note: `reading.${reading}`, description: null, facts: [], parameters: [], messages: [], messagesNote: null, servers: [], serversNote: null, mock: null });
   });
 
   it('says why there is no message or no server, and nothing when there is one', () => {

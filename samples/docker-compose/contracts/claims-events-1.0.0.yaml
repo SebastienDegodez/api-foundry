@@ -75,6 +75,14 @@ components:
             minimum: 1
             x-unit: cents
             description: The amount claimed
+      examples:
+        - name: burst-pipe
+          summary: A claim with the amount already known
+          headers: {correlationId: 5d1c7f0e-3f0b-4f0c-9a53-0f6d9b1c2a11}
+          payload: {claimId: CLM-0142, policyNumber: POL-204518, declaredAt: '2026-12-14T08:12:00Z', amount: 84000}
+        - name: amount-unknown
+          summary: The amount comes later, with the documents
+          payload: {claimId: CLM-0143, policyNumber: POL-118204, declaredAt: '2026-12-14T09:40:00Z'}
     ClaimAccepted:
       name: ClaimAccepted
       title: Claim accepted
@@ -91,6 +99,9 @@ components:
             minimum: 1
             x-unit: cents
             description: The amount the insurer pays
+      examples:
+        - name: paid-in-full
+          payload: {claimId: CLM-0142, paidAmount: 84000}
     ClaimRefused:
       name: ClaimRefused
       title: Claim refused
@@ -106,6 +117,9 @@ components:
             type: string
             enum: [not-covered, too-late, duplicate]
             description: Why the insurer refuses it
+      examples:
+        - name: declared-too-late
+          payload: {claimId: CLM-0143, reason: too-late}
     DocumentAdded:
       name: DocumentAdded
       title: Document added

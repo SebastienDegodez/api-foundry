@@ -1,0 +1,71 @@
+/* The examples of a message: the one chosen named beside its two chips, « relu » in the green of what a person accepted, its
+   headers in two columns, then its content in a block in the ink of the theme, as the examples of a REST operation. */
+@scope (.message-examples) {
+  .example-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.3em 0.6em;
+    margin: 0;
+  }
+  .example-name code {
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .standing,
+  .origin {
+    padding: 0.1em 0.7em;
+    border-radius: 999px;
+    font-size: 0.85em;
+    color: var(--muted);
+    background: var(--soft);
+  }
+  .standing.reviewed {
+    font-weight: 600;
+    color: var(--ink);
+    background: color-mix(in srgb, var(--foundry-accepted, #2e7d4f) 22%, transparent);
+  }
+  .unplaced,
+  .left-out {
+    margin: 0.6em 0 0;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .example-headers {
+    display: grid;
+    gap: 0.3em;
+    margin: 0;
+  }
+  .example-headers > div {
+    display: grid;
+    grid-template-columns: minmax(6em, 14em) minmax(0, 1fr);
+    gap: 0.8em;
+  }
+  .example-headers dt,
+  .example-headers dd {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+  }
+  figure {
+    margin: 1.2em 0 0;
+    min-width: 0;
+  }
+  figcaption {
+    margin-bottom: 0.5em;
+    font-weight: 600;
+  }
+  pre {
+    margin: 0;
+    padding: 1em 1.2em;
+    border-radius: 10px;
+    font-size: 0.9em;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--surface);
+    background: var(--ink);
+  }
+}
