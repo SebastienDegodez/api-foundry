@@ -17,3 +17,13 @@ Feature: Partir d'un service gRPC importé dans Microcks
   Scenario: S2_Les types d'un fichier importé sont lus
     When Inès, de paiements, génère les exemples de « RefundService » v1 depuis Microcks
     Then « CreateRefund » a un exemple par devise du fichier importé, et un nominal
+
+  @AC-02 @error-case
+  Scenario: S3_Une autre équipe ne génère pas les exemples d'un service gRPC qui n'est pas le sien
+    When Karim, de checkout, génère les exemples de « RefundService » v1 depuis Microcks
+    Then la génération est refusée car « RefundService » appartient à paiements
+
+  @AC-01 @edge-case
+  Scenario: S4_Les autres listes d'API de Microcks restent ce qu'elles étaient
+    When Inès, de paiements, liste les API REST, d'événements et GraphQL de Microcks
+    Then elle n'y voit pas « RefundService »

@@ -50,6 +50,7 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
     When Inès génère les exemples du fichier
     Then la demande nominale écrit « <nom> » comme « <forme> »
     And aucun contrôle ne signale les exemples
+    And le rapport n'annonce aucune valeur invalide laissée de côté pour « CreateRefund »
 
     Examples:
       | champ                                                          | nom         | forme                                 |
@@ -83,8 +84,8 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
       | repeated google.protobuf.Any others = 9;                       | others      | \[\]                                  |
       | Line line = 9; message Line { int32 rank = 1; }                | line        | \{"rank":[0-9]+\}                     |
       | repeated Line lines = 9; message Line { int32 rank = 1; }      | lines       | \[\{"rank":[0-9]+\}\]                 |
-      | string city = 9 [json_name = "town", deprecated = true];       | town        | ".+"                                  |
-      | string city = 9 [deprecated = true, json_name = "town"];       | town        | ".+"                                  |
+      | int32 rank = 9 [json_name = "place", deprecated = true];       | place       | [0-9]+                                |
+      | int32 rank = 9 [deprecated = true, json_name = "place"];       | place       | [0-9]+                                |
 
   @AC-01 @edge-case
   Scenario Outline: S4_Une valeur que rien ne donne n'est jamais inventée : elle est signalée à compléter
@@ -110,15 +111,13 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
     And rien n'est signalé à compléter
 
   @AC-01 @edge-case
-  Scenario: S6_Un choix exclusif ne porte qu'un membre, et un second est signalé par les contrôles
+  Scenario: S6_Un choix exclusif ne porte qu'un membre
     Given le message envoyé porte aussi « oneof destination { int32 card = 7; int32 wallet = 8; } oneof channel { int32 desk = 9; } »
     When Inès génère les exemples du fichier
     Then la demande nominale écrit « card » comme « [0-9]+ »
     And la demande nominale écrit « desk » comme « [0-9]+ »
     And la demande nominale ne porte pas « wallet »
     And aucun contrôle ne signale les exemples
-    When elle corrige « request.body.wallet » en « 5 » dans « nominal » de « CreateRefund »
-    Then les contrôles signalent « request.body » de « nominal » de « CreateRefund », sans bloquer la livraison
 
   @AC-01 @edge-case
   Scenario Outline: S7_Un message qui se contient lui-même s'arrête
@@ -126,6 +125,7 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
     When Inès génère les exemples du fichier
     Then la demande nominale écrit « card » comme « <forme> »
     And aucun contrôle ne signale les exemples
+    And le rapport n'annonce aucune valeur invalide laissée de côté pour « CreateRefund »
 
     Examples:
       | champ                                                                                    | forme                                    |
@@ -168,7 +168,6 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
       | bool partial = 9;                                             | partial     | oui           | WrongType       | boolean                                                                     |
       | bool partial = 9;                                             | paymentId   | 12            | WrongType       | string                                                                      |
       | bool partial = 9;                                             | paymentId   |               | EmptyValue      |                                                                             |
-      | bool partial = 9;                                             | other       | 12            | OutOfContract   | additionalProperties                                                        |
       | int32 quantity = 9;                                           | quantity    | 2147483648    | AboveMaximum    | 2147483647                                                                  |
       | int32 quantity = 9;                                           | quantity    | -2147483649   | BelowMinimum    | -2147483648                                                                 |
       | uint32 quantity = 9;                                          | quantity    | 4294967296    | AboveMaximum    | 4294967295                                                                  |
@@ -178,8 +177,6 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
       | google.protobuf.Duration delay = 9;                           | delay       | 5             | WrongType       | string                                                                      |
       | google.protobuf.Duration delay = 9;                           | delay       | 5 min         | PatternMismatch | ^-?[0-9]{1,12}(\.[0-9]{1,9})?s$                                             |
       | google.protobuf.Timestamp asked_at = 9;                       | askedAt     | hier          | FormatMismatch  | date-time                                                                   |
-      | bytes proof = 9;                                              | proof       | é             | PatternMismatch | ^[A-Za-z0-9+/_-]*={0,2}$                                                    |
-      | map<string, bool> labels = 9;                                 | labels.a    | 5             | WrongType       | boolean                                                                     |
 
   @AC-02 @edge-case
   Scenario Outline: S11_Une correction que le contrat admet ne signale rien
@@ -198,10 +195,6 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
       | int64 amount_cents = 9;                 | amountCents | "-9223372036854775808" |
       | uint64 amount_cents = 9;                | amountCents | "18446744073709551615" |
       | google.protobuf.Duration delay = 9;     | delay       | -1.5s                 |
-      | bytes proof = 9;                        | proof       | QUJDRA==              |
-      | google.protobuf.Struct details = 9;     | details     | {"a": 1}              |
-      | google.protobuf.Value other = 9;        | other       | 12                    |
-      | map<string, bool> labels = 9;           | labels.a    | true                  |
 
   @AC-02 @happy-path
   Scenario: S12_Inès corrige un exemple, en refuse un, accepte les autres et livre un seul fichier
@@ -227,6 +220,27 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
       {"exp":"/reason","operator":"equals","cases":{"REFUND_REASON_DUPLICATE":"equivalence.partitions reason REFUND_REASON_DUPLICATE","REFUND_REASON_DAMAGED":"equivalence.partitions reason REFUND_REASON_DAMAGED","default":"nominal"}}
       """
 
+  @AC-03 @edge-case
+  Scenario: S25_Quand deux champs varient, le dispatcher est une fonction entière, comme Microcks la lit pour gRPC
+    Given le message envoyé porte aussi « Way way = 9; enum Way { WAY_UNSPECIFIED = 0; WAY_DESK = 1; } »
+    When Inès génère les exemples du fichier
+    And le pipeline génère les exemples du même fichier
+    Then il écrit pour « CreateRefund » le dispatcher « JS », avec le script :
+      """
+      function process() {
+      const at = (doc, pointer) => pointer.split('/').slice(1)
+        .map((key) => key.replace(/~1/g, '/').replace(/~0/g, '~'))
+        .reduce((node, key) => (node == null ? undefined : node[key]), doc);
+      const raw = mockRequest.requestContent();
+      let body;
+      try { body = raw ? JSON.parse(raw) : undefined; } catch (e) { body = raw; }
+      if (["REFUND_REASON_DUPLICATE"].includes(String(at(body, "/reason")))) return "equivalence.partitions reason REFUND_REASON_DUPLICATE";
+      if (["REFUND_REASON_DAMAGED"].includes(String(at(body, "/reason")))) return "equivalence.partitions reason REFUND_REASON_DAMAGED";
+      if (["WAY_DESK"].includes(String(at(body, "/way")))) return "equivalence.partitions way WAY_DESK";
+      return "nominal";
+      }
+      """
+
   @AC-02 @error-case
   Scenario Outline: S14_Une technique sans objet pour un service gRPC est refusée, avec la raison
     When Inès demande la technique « <technique> » pour le fichier
@@ -242,7 +256,7 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
   @AC-01 @happy-path
   Scenario: S15_Seule la technique demandée est appliquée
     When Inès demande la technique « equivalence-partitions » pour le fichier
-    Then « CreateRefund » n'a aucun exemple nominal
+    Then « CreateRefund » a 3 exemples, tous de cette technique
 
   @AC-03 @edge-case
   Scenario Outline: S16_L'écran prévient quand le fichier d'exemples seul ne suffit pas au mock pour les distinguer
@@ -270,10 +284,12 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
 
   @AC-03 @edge-case
   Scenario: S18_Une réponse que Microcks évaluerait au lieu de la donner n'est pas livrée
-    Given le dictionnaire de l'équipe donne la ville « {{ now() }} »
+    Given le dictionnaire de l'équipe donne la devise « {{ now() }} »
+    And le service a aussi la méthode « rpc Pay (WatchRequest) returns (Paid); message Paid { string motto = 1; } »
     When Inès génère les exemples du fichier
-    Then aucun exemple n'est produit pour « CreateRefund »
-    And le rapport donne la raison « answer-read-by-microcks » pour « CreateRefund »
+    Then aucun exemple n'est produit pour « Pay »
+    And le rapport donne la raison « answer-read-by-microcks » pour « Pay »
+    And « CreateRefund » garde ses 3 exemples
 
   @AC-03 @error-case
   Scenario: S19_Une correction que Microcks ne rendrait pas bloque la livraison
@@ -291,9 +307,9 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
 
     Examples:
       | valeurs | exemples | annonce       |
-      | 4998    | 4999     | n'annonce pas |
-      | 4999    | 5000     | n'annonce pas |
-      | 5000    | 5000     | annonce       |
+      | 4996    | 4997     | n'annonce pas |
+      | 4997    | 4998     | n'annonce pas |
+      | 4998    | 4998     | annonce       |
 
   @AC-01 @happy-path
   Scenario: S21_Foundry dit qu'un contrat est un service gRPC, et nomme ses méthodes

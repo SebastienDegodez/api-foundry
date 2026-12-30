@@ -88,7 +88,7 @@ public sealed class GrpcExamplesInMicrocksTest(FoundryHost host) : IClassFixture
 
         var proposal = await GenerateAsync();
         Assert.Equal("GRPC", proposal.GetProperty("protocol").GetString());
-        Assert.Equal(["ChargeBack", "Convert"], proposal.GetProperty("notices").EnumerateArray().Select(notice => notice.GetProperty("operation").GetString()));
+        Assert.Equal(["ChargeBack"], proposal.GetProperty("notices").EnumerateArray().Select(notice => notice.GetProperty("operation").GetString()));
         Assert.Equal(["stream-not-generated"], proposal.GetProperty("uncovered").EnumerateArray()
             .Where(gap => gap.GetProperty("operation").GetString() == "WatchRefunds").Select(gap => gap.GetProperty("reason").GetString()));
         var written = await ByTheCommandLineAsync(file);

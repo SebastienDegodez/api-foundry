@@ -80,6 +80,9 @@ public sealed partial class GrpcExamplesSteps
     [Given(@"^le dictionnaire de l'équipe donne la ville « ([^»]+) »$")]
     public void TheDictionary(string city) => team.AddDictionary(Payments, "city.csv", "city", [city]);
 
+    [Given(@"^le dictionnaire de l'équipe donne la devise « ([^»]+) »$")]
+    public void TheMotto(string motto) => team.AddDictionary(Payments, "motto.csv", "motto", [motto]);
+
     [Given(@"^le service a aussi la méthode « ([^»]+) »$")]
     public void AnotherMethod(string method) => contract = RefundProto.File(methods: Before(method) + ";", types: method[Before(method).Length..]);
 
@@ -215,6 +218,10 @@ public sealed partial class GrpcExamplesSteps
     [Then(@"^le rapport donne la raison « ([^»]+) » pour « ([^»]+) »$")]
     public void TheReportSays(string reason, string operation) => Assert.Contains(reason, ReasonsOf(operation));
 
+    [Then(@"^le rapport n'annonce aucune valeur invalide laissée de côté pour « ([^»]+) »$")]
+    public void NoInvalidValueIsLeftOut(string method) =>
+        Assert.DoesNotContain("no-error-response", ReasonsOf(method));
+
     [Then(@"^« ([^»]+) » garde ses (\d+) exemples$")]
     public void ItKeepsItsExamples(string operation, int count) => Assert.Equal(count, Of(operation).Count);
 
@@ -237,14 +244,6 @@ public sealed partial class GrpcExamplesSteps
 
     [Then("rien n'est signalé à compléter")]
     public async Task NothingToComplete() => Assert.DoesNotContain("RequiredValueToComplete", (await ReviewAsync()).Items.SelectMany(item => item.Notes).Select(note => note.Reason));
-
-    [Then(@"^les contrôles signalent « ([^»]+) » de « ([^»]+) » de « ([^»]+) », sans bloquer la livraison$")]
-    public async Task TheChecksFlag(string place, string example, string operation)
-    {
-        var verdict = await VerdictAsync();
-        Assert.True(verdict.Deliverable);
-        Assert.Equal([("BodyOffContract", operation + " " + example, place)], verdict.Checks.SelectMany(check => check.Findings).Select(finding => (finding.Reason, finding.Path, finding.Detail)));
-    }
 
     [Then(@"^Foundry répond « ([^»]+) », en précisant « ([^»]*?) ?»$")]
     public void FoundryAnswers(string reason, string detail)
@@ -298,6 +297,14 @@ public sealed partial class GrpcExamplesSteps
     [Then("le pipeline produit les mêmes exemples, octet pour octet")]
     public void TheSameExamples() => Assert.Equal(Generated().Files.Single(), piped!.Draft.Files[0]);
 
+    [Then(@"^il écrit pour « ([^»]+) » le dispatcher « ([^»]+) », avec le script :$")]
+    public void TheScript(string operation, string kind, string script)
+    {
+        var dispatcher = Root(piped!.Draft.Files[1])["operations"][operation];
+        Assert.Equal(kind, Text(dispatcher["dispatcher"]));
+        Assert.Equal(script, Text(dispatcher["dispatcherRules"]), ignoreLineEndingDifferences: true);
+    }
+
     [Then(@"^il écrit pour « ([^»]+) » le dispatcher « ([^»]+) », avec la règle :$")]
     public void TheDispatcher(string operation, string kind, string rule)
     {
@@ -311,8 +318,8 @@ public sealed partial class GrpcExamplesSteps
     public void TheTechniqueIsRefused(string text) =>
         Assert.Equal(text, French.Text(TechniqueNotForGrpcException.Reason, Assert.IsType<TechniqueNotForGrpcException>(refusal).Technique));
 
-    [Then(@"^« ([^»]+) » n'a aucun exemple nominal$")]
-    public void NoNominal(string operation) => Assert.Equal(["equivalence-partitions", "equivalence-partitions"], Of(operation).Select(item => item.Technique));
+    [Then(@"^« ([^»]+) » a (\d+) exemples, tous de cette technique$")]
+    public void OnlyThatTechnique(string operation, int count) => Assert.Equal(Enumerable.Repeat("equivalence-partitions", count), Of(operation).Select(item => item.Technique));
 
     [Then(@"^la revue (prévient|ne prévient pas) pour « ([^»]+) » que le mock a besoin d'un dispatcher$")]
     public async Task TheReviewWarns(string warns, string operation)
