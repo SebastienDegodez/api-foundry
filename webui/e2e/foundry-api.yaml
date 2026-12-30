@@ -751,6 +751,49 @@ paths:
                       "ui.changes.consumers.seen": "{0} · seen in the traffic",
                       "ui.changes.consumers.seenSubscribed": "{0} · seen in the traffic · subscribed",
                       "ui.changes.context": "Read this page in Markdown for an agent",
+                      "ui.changes.event.alternative.added": "{0}: alternative {1} added",
+                      "ui.changes.event.alternative.removed": "{0}: alternative {1} removed",
+                      "ui.changes.event.body.added": "{0} added",
+                      "ui.changes.event.body.removed": "{0} removed",
+                      "ui.changes.event.channel": "Channel",
+                      "ui.changes.event.channel.added": "channel added",
+                      "ui.changes.event.channel.removed": "channel removed",
+                      "ui.changes.event.consumers.none": "no subscribed team",
+                      "ui.changes.event.direction.receives": "the API receives",
+                      "ui.changes.event.direction.sends": "the API sends",
+                      "ui.changes.event.direction.unsaid": "direction not told by the contract",
+                      "ui.changes.event.enum-value.added": "{0}: value {1} added",
+                      "ui.changes.event.enum-value.removed": "{0}: value {1} removed",
+                      "ui.changes.event.enumeration.added": "{0} is now restricted to a list of values",
+                      "ui.changes.event.enumeration.removed": "{0} is no longer restricted to a list of values",
+                      "ui.changes.event.header": "headers",
+                      "ui.changes.event.header.field": "header {0}",
+                      "ui.changes.event.message.added": "message {2} added",
+                      "ui.changes.event.message.removed": "message {2} removed",
+                      "ui.changes.event.noChange": "No change in what Foundry compares, but the version.",
+                      "ui.changes.event.notCompared": "Foundry did not compare these parts of the contract, and cannot tell whether they change:",
+                      "ui.changes.event.notCompared.elsewhere": "a part is written in another file",
+                      "ui.changes.event.notCompared.elsewhere.named": "refers to {0}, which this contract does not hold",
+                      "ui.changes.event.notCompared.format.named": "written in {0}",
+                      "ui.changes.event.notCompared.others.many": "and {0} other parts",
+                      "ui.changes.event.notCompared.others.one": "and {0} other part",
+                      "ui.changes.event.notCompared.place": "{0}: {1}",
+                      "ui.changes.event.notCompared.unsaid": "the contract does not tell whether the API sends or receives",
+                      "ui.changes.event.nullable.added": "{0} can now be null",
+                      "ui.changes.event.nullable.removed": "{0} can no longer be null",
+                      "ui.changes.event.payload": "content",
+                      "ui.changes.event.payload.field": "field {0}",
+                      "ui.changes.event.property.added": "{0} added",
+                      "ui.changes.event.property.added.breaking": "{0} added, required",
+                      "ui.changes.event.property.removed": "{0} removed",
+                      "ui.changes.event.required.added": "{0} becomes required",
+                      "ui.changes.event.required.removed": "{0} is no longer required",
+                      "ui.changes.event.scope": "Foundry compares the channels, their direction, the messages, their fields and their headers. It does not compare the servers, the address parameters, the security, the protocol settings, the expected replies, the content types, nor the rules of a value (length, pattern, bounds): check them in the contract. It does not see who uses a channel: only the subscribed teams are shown and told.",
+                      "ui.changes.event.side": "{0} ({1})",
+                      "ui.changes.event.type.added": "{0} becomes of type {1}",
+                      "ui.changes.event.type.removed": "{0} is no longer of type {1}",
+                      "ui.changes.event.typed.added": "{0} is now constrained by a type",
+                      "ui.changes.event.typed.removed": "{0} is no longer constrained by a type",
                       "ui.changes.firstVersion": "first version, nothing to compare · {0}",
                       "ui.changes.guide.stale": "old",
                       "ui.changes.guide.title": "Migration guide: {0}",
@@ -1674,6 +1717,9 @@ paths:
                       "ui.migrationGuides.after": "After ({0})",
                       "ui.migrationGuides.before": "Before ({0})",
                       "ui.migrationGuides.deterministic": "proposed by Foundry, written by no AI",
+                      "ui.migrationGuides.event.example": "without a code example: Foundry writes none for a channel",
+                      "ui.migrationGuides.event.intro": "A guide is proposed for each breaking change. Foundry writes no code for a channel: say in the explanation what each team has to change. Nothing is published without the agreement of {0}. An accepted guide is not reviewed again as long as the proposed change stays the same.",
+                      "ui.migrationGuides.event.proposedExplanation": "{0} ({1}): adapt your code before moving to {2}.",
                       "ui.migrationGuides.example": "drawn from the verified example \"{0}\"",
                       "ui.migrationGuides.explanation": "Explanation",
                       "ui.migrationGuides.intro": "A guide is proposed for each breaking change, drawn from the diff and the verified examples only, never from traffic. Nothing is published without the agreement of {0}. A guide accepted cannot be reviewed again while the change proposed stays the same, and the partner companies the API is open to read it too: a text that names a team, a service, a repository, another company or an API not open to them is not shown to them.",
@@ -9166,7 +9212,7 @@ paths:
   /api/portal/apis/{name}/changes:
     get:
       operationId: apiChanges
-      summary: 'The « Changements » page of an API (EP-003-S02, FR-301, NFR-03): each version a pull request proposes, compared with the version in force, its changes by operation with the verdict of diff.classifier v1, and the services seen calling each changed operation in the traffic (EP-003-S06, FR-303). One example: acme-payments v2.4.1 → v3.0.0 proposed by the pull request n°42, « reason » now required in refunds.create called by checkout-service and billing-service, refunds.cancel removed and refunds.list given a compatible parameter, both called by no service; the migration guides of #556 review the two breaking changes, neither published yet (EP-003-S09: « guide de migration non publié » under each).'
+      summary: 'The « Changements » page of an API (EP-003-S02, FR-301, NFR-03): each version a pull request proposes, compared with the version in force, its changes by operation with the verdict of diff.classifier v1, and the services seen calling each changed operation in the traffic (EP-003-S06, FR-303). Two examples, dispatched on the name: acme-payments v2.4.1 → v3.0.0 proposed by the pull request n°42, « reason » now required in refunds.create called by checkout-service and billing-service, refunds.cancel removed and refunds.list given a compatible parameter, both called by no service; the migration guides of #556 review the two breaking changes, neither published yet (EP-003-S09: « guide de migration non publié » under each); orders-events v1.2.0 → v2.0.0, an Events API, amount removed from OrderCreated that the API sends, reason now required in CancelOrder that it receives, both breaking, an optional loyaltyId added, and a content in Avro nobody compared (#1135).'
       parameters:
         - name: name
           in: path
@@ -9174,6 +9220,7 @@ paths:
           schema: {type: string}
           examples:
             payments: {value: acme-payments}
+            events: {value: orders-events}
       responses:
         '200':
           description: The page
@@ -9181,7 +9228,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [comparisons, firstVersion, importedAt, verifiedAt, stale]
+                required: [comparisons, firstVersion, importedAt, verifiedAt, stale, events]
               examples:
                 payments:
                   value:
@@ -9204,12 +9251,32 @@ paths:
                              {"part": "request", "location": ["query", "since"], "kind": "parameter", "value": "", "sign": "added", "verdict": "compatible", "guide": null}]}
                          ]}
                       ],
-                      "firstVersion": false, "importedAt": "2026-12-01T08:00:00Z", "verifiedAt": "2026-12-09T11:10:00Z", "stale": false
+                      "firstVersion": false, "importedAt": "2026-12-01T08:00:00Z", "verifiedAt": "2026-12-09T11:10:00Z", "stale": false, "events": false
+                    }
+                events:
+                  value:
+                    {
+                      "comparisons": [
+                        {"currentVersion": "1.2.0", "proposedVersion": "2.0.0", "state": "proposed", "mergedAt": null,
+                         "pullRequest": {"repository": "acme/orders-contracts", "number": 7, "url": "https://github.com/acme/orders-contracts/pull/7", "head": "c0ffee1"},
+                         "comparedAt": "2026-12-09T11:05:00Z", "unavailable": false, "replay": null,
+                         "notCompared": {"places": [{"channel": {"address": "orders/stock", "direction": "sends"}, "location": ["StockMoved", "payload"], "kind": "format", "value": "Avro"}], "others": 0},
+                         "operations": [
+                           {"operation": "SUBSCRIBE orders/created", "key": "SEND orders/created", "channel": {"address": "orders/created", "direction": "sends"}, "consumers": [], "samples": null, "replayed": null, "changes": [
+                             {"part": "sends", "location": ["OrderCreated", "payload", "amount"], "kind": "property", "value": "", "sign": "removed", "verdict": "breaking",
+                              "guide": {"published": true, "explanation": "Read total.amount instead of amount.", "calls": null, "reviewedBy": "logistics-team", "reviewedAt": "2026-12-09T10:00:00Z", "stale": false}},
+                             {"part": "sends", "location": ["OrderCreated", "payload", "loyaltyId"], "kind": "property", "value": "", "sign": "added", "verdict": "compatible", "guide": null}]},
+                           {"operation": "PUBLISH orders/cancel", "key": "RECEIVE orders/cancel", "channel": {"address": "orders/cancel", "direction": "receives"}, "consumers": [], "samples": null, "replayed": null, "changes": [
+                             {"part": "receives", "location": ["CancelOrder", "payload", "reason"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking",
+                              "guide": {"published": false, "explanation": null, "calls": null, "reviewedBy": null, "reviewedAt": null, "stale": false}}]}
+                         ]}
+                      ],
+                      "firstVersion": false, "importedAt": "2026-12-01T08:00:00Z", "verifiedAt": "2026-12-09T11:10:00Z", "stale": false, "events": true
                     }
   /api/portal/apis/{name}/subscriptions:
     get:
       operationId: apiSubscriptions
-      summary: 'The subscriptions of the teams to an API (EP-003-S07, FR-303, NFR-03): beside each changed operation the teams subscribed the traffic does not show, dated, and the services seen whose team is subscribed; then those of the caller''s team. One example: acme-payments, facturation subscribed to the whole API on 2026-12-11 beside refunds.create, checkout-service seen and its team subscribed; checkout-team subscribed to nothing yet.'
+      summary: 'The subscriptions of the teams to an API (EP-003-S07, FR-303, NFR-03): beside each changed operation the teams subscribed the traffic does not show, dated, and the services seen whose team is subscribed; then those of the caller''s team. One example: acme-payments, facturation subscribed to the whole API on 2026-12-11 beside refunds.create, checkout-service seen and its team subscribed; checkout-team subscribed to nothing yet; then orders-events, facturation subscribed to orders/created (#1135).'
       parameters:
         - name: name
           in: path
@@ -9217,6 +9284,7 @@ paths:
           schema: {type: string}
           examples:
             payments: {value: acme-payments}
+            events: {value: orders-events}
       responses:
         '200':
           description: The subscriptions
@@ -9254,6 +9322,9 @@ paths:
                 payments:
                   value:
                     {"operations": [{"key": "POST /payments/{paymentId}/refunds", "declared": [{"team": "facturation", "declaredAt": "2026-12-11T08:00:00Z"}], "subscribed": ["checkout-service"]}], "mine": []}
+                events:
+                  value:
+                    {"operations": [{"key": "SEND orders/created", "declared": [{"team": "facturation", "declaredAt": "2026-12-05T08:00:00Z"}], "subscribed": []}], "mine": []}
     post:
       operationId: declareSubscription
       summary: 'Declare the subscription of the caller''s team to the API or one operation (EP-003-S07, FR-303): one example, checkout-team subscribing to refunds.cancel on 2026-12-12, then named beside it.'
@@ -9400,7 +9471,7 @@ paths:
   /api/portal/apis/{name}/migration-guides/review:
     get:
       operationId: migrationGuideReview
-      summary: 'The review of the migration guides of an API by its owner team (EP-003-S08, FR-304, FR-410, NFR-02): one example, acme-payments for payments-team, the guide of « reason » now required in refunds.create, its calls drawn from the verified example « remboursement partiel », and the guide of refunds.cancel removed, illustrated by no verified example; both proposed.'
+      summary: 'The review of the migration guides of an API by its owner team (EP-003-S08, FR-304, FR-410, NFR-02): one example, acme-payments for payments-team, the guide of « reason » now required in refunds.create, its calls drawn from the verified example « remboursement partiel », and the guide of refunds.cancel removed, illustrated by no verified example; both proposed. And orders-events for logistics-team, the guide of a channel, without a call.'
       parameters:
         - name: name
           in: path
@@ -9408,6 +9479,7 @@ paths:
           schema: {type: string}
           examples:
             payments: {value: acme-payments}
+            events: {value: orders-events}
       responses:
         '200':
           description: The review
@@ -9418,6 +9490,8 @@ paths:
               examples:
                 payments:
                   value: {"team": "payments-team", "guides": [{"id": "3f9c2a71b04e8d15", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "operation": "refunds.create", "key": "POST /payments/{paymentId}/refunds", "change": {"part": "request", "location": ["body", "reason"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking"}, "calls": {"example": "remboursement partiel", "before": "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    Currency = \"EUR\",\n    MerchantReference = \"CHK-20931\",\n});", "after": "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    Currency = \"EUR\",\n    MerchantReference = \"CHK-20931\",\n    Reason = \"duplicate\",\n});"}, "state": "proposed", "explanation": null, "reviewedBy": null, "reviewedAt": null}, {"id": "9d41e07a6c2b53f8", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "operation": "refunds.cancel", "key": "POST /payments/{paymentId}/refunds/{refundId}/cancel", "change": {"part": "operation", "location": [], "kind": "operation", "value": "", "sign": "removed", "verdict": "breaking"}, "calls": null, "state": "proposed", "explanation": null, "reviewedBy": null, "reviewedAt": null}]}
+                events:
+                  value: {"team": "logistics-team", "guides": [{"id": "5b7de2140c9fa638", "currentVersion": "1.2.0", "proposedVersion": "2.0.0", "operation": "PUBLISH orders/cancel", "key": "RECEIVE orders/cancel", "change": {"part": "receives", "location": ["CancelOrder", "payload", "reason"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking"}, "calls": null, "state": "proposed", "explanation": null, "reviewedBy": null, "reviewedAt": null}]}
   /api/portal/apis/{name}/migration-guides/{guide}/accept:
     post:
       operationId: acceptMigrationGuide
@@ -10136,7 +10210,7 @@ paths:
   /api/portal/apis/{name}/calendar:
     get:
       operationId: apiCalendar
-      summary: 'The « Calendrier » panel of the « Changements » page of an API (EP-003-S10, NFR-03). One example: acme-payments for payments-team, v3.0.0 proposed by the pull request n°42 and not yet on the mock, v2.4.1 served until 2027-07-31 as payments-team moved it on 2027-03-02, verified that day at 09:00.'
+      summary: 'The « Calendrier » panel of the « Changements » page of an API (EP-003-S10, NFR-03). One example: acme-payments for payments-team, v3.0.0 proposed by the pull request n°42 and not yet on the mock, v2.4.1 served until 2027-07-31 as payments-team moved it on 2027-03-02, verified that day at 09:00. And orders-events, whose v2.0.0 is proposed.'
       parameters:
         - name: name
           in: path
@@ -10144,6 +10218,7 @@ paths:
           schema: {type: string}
           examples:
             payments: {value: acme-payments}
+            events: {value: orders-events}
       responses:
         '200':
           description: The panel
@@ -10154,6 +10229,8 @@ paths:
               examples:
                 payments:
                   value: {"team": "payments-team", "missingRightIn": null, "newVersion": {"version": "3.0.0", "availableSince": null}, "oldVersion": {"version": "2.4.1", "servedUntil": "2027-07-31", "changedBy": "payments-team", "changedAt": "2027-03-02T09:00:00Z"}, "verifiedAt": "2027-03-02T09:00:00Z", "stale": false}
+                events:
+                  value: {"team": "logistics-team", "missingRightIn": null, "newVersion": {"version": "2.0.0", "availableSince": null}, "oldVersion": {"version": "1.2.0", "servedUntil": null, "changedBy": null, "changedAt": null}, "verifiedAt": "2026-12-09T11:10:00Z", "stale": false}
   /api/portal/apis/{name}/calendar/service-end:
     post:
       operationId: announceServiceEnd
@@ -10191,7 +10268,7 @@ paths:
   /api/portal/apis/{name}/calendar/migrations:
     get:
       operationId: teamMigrations
-      summary: 'The teams migrated to the new version of an API, in its « Calendrier » panel (EP-003-S11). One example: acme-payments as payments-team, its owner, reads it, 2 of 5 teams migrated to v3.0.0, counted on 2026-12-09 at 10:20, billing-team still on v2.4.1, fraud-team on both versions, qa-team subscribed without traffic.'
+      summary: 'The teams migrated to the new version of an API, in its « Calendrier » panel (EP-003-S11). One example: acme-payments as payments-team, its owner, reads it, 2 of 5 teams migrated to v3.0.0, counted on 2026-12-09 at 10:20, billing-team still on v2.4.1, fraud-team on both versions, qa-team subscribed without traffic. And orders-events, of which no traffic is seen: one team subscribed.'
       parameters:
         - name: name
           in: path
@@ -10199,6 +10276,7 @@ paths:
           schema: {type: string}
           examples:
             payments: {value: acme-payments}
+            events: {value: orders-events}
       responses:
         '200':
           description: The teams migrated
@@ -10235,6 +10313,8 @@ paths:
               examples:
                 payments:
                   value: {"oldVersion": "2.4.1", "newVersion": "3.0.0", "migrated": 2, "total": 5, "verifiedAt": "2026-12-09T10:20:00Z", "silent": 1, "remaining": [{"team": "billing-team", "services": [{"service": "billing-service", "oldCalls": 870, "newCalls": 0}]}, {"team": "loyalty-team", "services": [{"service": "loyalty-batch", "oldCalls": 95, "newCalls": 0}]}, {"team": "fraud-team", "services": [{"service": "fraud-service", "oldCalls": 12, "newCalls": 30}]}], "silentTeams": ["qa-team"]}
+                events:
+                  value: {"oldVersion": "1.2.0", "newVersion": "2.0.0", "migrated": 0, "total": 0, "verifiedAt": "2026-12-09T11:10:00Z", "silent": 1, "remaining": null, "silentTeams": null}
   /api/portal/apis/{name}/operations:
     get:
       operationId: apiPage
