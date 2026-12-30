@@ -708,6 +708,12 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: async () => Response.json({ scores }) }).contractScores()).toEqual(scores);
   });
 
+  it('reads what the contracts lack for an agent, page after page', async () => {
+    const findings = [{ apiName: 'Payments', apiVersion: '1.0', criterion: 'permitted-values', count: 1, places: ['Payment › status'] }];
+    expect(await asked(api => api.agentFindings())).toMatchObject({ url: 'http://foundry/api/agent-findings', method: undefined, body: undefined });
+    expect(await httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: async () => Response.json({ findings }) }).agentFindings()).toEqual(findings);
+  });
+
   it('reads no points from an answer without content', async () => {
     const score = { version: '1.0', scoredAt: '2026-12-27T09:00:00Z', agents: { earned: 26, possible: 55, criteria: null }, humans: { earned: 25, possible: 60, criteria: null } };
     const reading = (answer: Response) => httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: async () => answer }).contractScore('claims-api');

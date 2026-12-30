@@ -104,6 +104,7 @@ public static class ContractAuditsModule
         services.TryAddSingleton<ListContractAuditsUseCase>();
         services.TryAddSingleton<RetrieveContractAuditUseCase>();
         services.TryAddSingleton<ListAuditRulesUseCase>();
+        services.TryAddSingleton<IAuditedRules, AuditedRules>();
 
         services.TryAddSingleton<IContractCorrections, ContractCorrectionAnswers>();
         services.TryAddSingleton<IContractUpdates, ContractUpdateAnswers>();

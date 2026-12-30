@@ -99,6 +99,16 @@
     border-top: none;
     color: var(--muted);
   }
+  /* On a phone the path of an operation breaks anywhere, so that its three counts stay on the screen. */
+  .quality tbody code {
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 600px) {
+    .quality th,
+    .quality td {
+      padding-inline: 4px;
+    }
+  }
   .quality tbody th {
     font-weight: normal;
   }

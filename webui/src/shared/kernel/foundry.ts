@@ -771,6 +771,9 @@ export type Scoring = { version: string; state: 'to-do' | 'done' | 'verified' | 
 // The status is to confirm while it is only kept until a date, since the grid changed.
 export type AudienceStatus = Pick<AudienceScore, 'percent' | 'status'> & { keptUntil?: string | null };
 export type ApiScore = { api: string; agents: AudienceStatus; humans: AudienceStatus; contribution?: Pick<FamilyPoints, 'earned' | 'possible'> | null };
+// GET /api/agent-findings: each criterion the contract of an API of the team space does not meet in full for the agents, that its audit does
+// not tell; the first places where something lacks, none when it is the contract itself. Never its points.
+export type AgentFinding = { apiName: string; apiVersion: string; criterion: string; count: number; places: string[] };
 // GET /api/portal/apis/{name}/guides: the guides the owner team wrote for its API in its repository, in its order, never verified; what
 // was left out of them, and both limits, for that team only (null for anyone else, and when nothing was);
 // for it only too, whether a private API of the same folder keeps them from the other teams.
