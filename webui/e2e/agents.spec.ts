@@ -82,7 +82,6 @@ test.describe('the page for agents', () => {
       const text = await agents(page).innerText();
       expect(text).not.toMatch(/eyJ[A-Za-z0-9_-]+\./);
       expect(text.replace('No token nor secret is in it.', '')).not.toMatch(/secret/i);
-      await expect(page.getByRole('navigation', { name: 'Screens' })).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
       await page.screenshot({ path: `e2e-captures/agents-${name}.png`, fullPage: true });
     });

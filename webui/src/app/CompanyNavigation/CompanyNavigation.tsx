@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
-import type { PortalEntry } from '../../shared/application/navigation';
+import type { NavigationEntry } from '../../shared/application/navigation';
 import { Popover } from '../../shared/Popover/Popover';
 import type { Label } from '../../shared/kernel/labels';
 
 export type CompanyNavigationProps = {
   label: Label;
-  entries: PortalEntry[];
+  entries: NavigationEntry[];
   onEntry: (screen: string) => void;
   // What « Connecter un agent » opens under it, without leaving the screen.
   renderAgent: (close: () => void) => ReactNode;

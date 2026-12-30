@@ -1,8 +1,7 @@
-/* The pages of the catalogue, a row under the top bar: the one open is underlined, as a tab is. */
-@scope (.foundry > nav.portal-pages) {
+/* The screens an entry of the menu gathers, a row above them: the one open is underlined, as a tab is. */
+@scope (.foundry > main > nav.screen-tabs) {
   :scope {
-    grid-area: status;
-    padding: 0.5em 1.5em 0;
+    margin: 0 0 1.25em;
     border-bottom: 1px solid var(--line);
   }
   ul {
@@ -24,7 +23,7 @@
     border-bottom: 3px solid transparent;
     cursor: pointer;
   }
-  button:hover:not([aria-current='page']) {
+  button:hover:not(:disabled, [aria-current='page']) {
     background: var(--soft);
   }
   button[aria-current='page'] {
@@ -36,9 +35,15 @@
     outline: 2px solid var(--primary);
     outline-offset: -2px;
   }
-  @media (max-width: 760px) {
-    :scope {
-      padding-inline: 1em;
-    }
+  button:disabled {
+    color: var(--muted);
+    cursor: default;
+  }
+  .count {
+    margin-left: 0.4em;
+    font-size: 0.8em;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
   }
 }

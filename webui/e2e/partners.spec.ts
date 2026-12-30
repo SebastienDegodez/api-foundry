@@ -115,7 +115,7 @@ test.describe('the openings of an API to partner companies', () => {
         { api: 'acme-payments', by: 'Inès', at: '2026-12-12T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'closing' },
         { api: 'acme-payments', by: 'Inès', at: '2026-12-10T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'opening' }
       ], masks: [] } }));
-      await page.goto('/');
+      await page.goto('/#overview');
       const log = page.getByRole('region', { name: 'Decision log', exact: true });
       const lines = log.getByRole('listitem');
       await expect(lines).toHaveCount(4);

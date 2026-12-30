@@ -50,6 +50,10 @@
   }
   /* On a phone, « Connecter un agent » shows its mark alone, its name still read aloud, and its panel spans the bar. */
   @media (max-width: 760px) {
+    /* The menu, when there is one, holds the catalogue. */
+    .menu-opener ~ :scope li:has(> .page) {
+      display: none;
+    }
     .page,
     .popover.agent > .opener {
       padding: 0 0.5em;

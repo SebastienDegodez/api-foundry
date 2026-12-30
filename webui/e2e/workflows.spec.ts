@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { entryOf, openScreen } from './menu';
 
 // The Workflows screen, against the Microcks mock of e2e/foundry-api.yaml. What the mock can answer: every endpoint has one
 // example, served whatever the request. So the workflows built from the Gherkin scenarios are always « Pay an invoice »
@@ -9,7 +10,6 @@ import { expect, test } from './a11ylint';
 // by their address and method here, their forms by the adapter tests. The mock sends no Content-Disposition, so a download
 // is named from the last segment of its address (« file », « contract »).
 
-const nav = (page: Page) => page.getByRole('navigation', { name: 'Screens' });
 const rows = (page: Page) => page.locator('#workflow-documents tbody tr');
 const contractFile = { name: 'payments-api-1.0.0.yaml', mimeType: 'application/yaml', buffer: Buffer.from('openapi: 3.0.3') };
 const featureFile = { name: 'payments.feature', mimeType: 'text/plain', buffer: Buffer.from('Feature: Payments') };
@@ -41,9 +41,8 @@ test.describe('standalone Workflows', () => {
   });
 
   test('is an entry of the navigation under « Build » that opens the screen, empty until a way is chosen', async ({ page }) => {
-    await page.goto('/');
-    await expect(nav(page).getByRole('heading', { name: 'Build' })).toBeVisible();
-    const entry = nav(page).getByRole('button', { name: /^Workflows/ });
+    await page.goto('/#overview');
+    const entry = entryOf(page, 'Workflows');
     await entry.click();
     await expect(entry).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#workflows h2')).toHaveText('Workflows');
@@ -52,14 +51,14 @@ test.describe('standalone Workflows', () => {
     await expect(page.locator('#workflow-detail')).toHaveCount(0);
     await expect(page.locator('.ways button')).toHaveText(['Build from Gherkin', 'Complete an Arazzo', 'Build from traffic']);
     await expect(page.locator('.ways button[aria-expanded="true"]')).toHaveCount(0);
-    await nav(page).getByRole('button', { name: 'Overview' }).click();
+    await openScreen(page, 'Overview');
     await expect(page.locator('#workflows')).toHaveCount(0);
   });
 
   test('opens from its link standalone', async ({ page }) => {
     await page.goto('/#workflows');
     await expect(page.locator('#workflows')).toBeVisible();
-    await expect(nav(page).getByRole('button', { name: /^Workflows/ })).toHaveAttribute('aria-current', 'page');
+    await expect(entryOf(page, 'Workflows')).toHaveAttribute('aria-current', 'page');
   });
 
   test('proposes the correlation of the traffic as Foundry reads it, to decide', async ({ page }) => {
@@ -261,7 +260,7 @@ test.describe('standalone Workflows', () => {
     await page.locator('#arazzo-document').setInputFiles(arazzoFile);
     await page.locator('#complete-examples').click();
     await page.locator('#review-arazzo-examples').click();
-    await expect(nav(page).getByRole('button', { name: /^Review/ })).toHaveAttribute('aria-current', 'page');
+    await expect(entryOf(page, 'Review')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#workflows')).toHaveCount(0);
     await expect(page.getByText('Your review · Foundry proposes, you decide')).toBeVisible();
   });

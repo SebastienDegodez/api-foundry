@@ -1,12 +1,12 @@
 # The overview
 
-The first screen of Foundry's own page: what waits for a decision, the contracts, the coverage, the deliveries and the latest decisions of the team space. The page around it lets the person choose the language and the colours.
+The first screen of a team in Foundry's own page: what waits for a decision, the contracts, the coverage, the deliveries and the latest decisions of the team space. The page around it lets the person choose the language and the colours.
 
 Contexts: Proposal and decision (`SummarizeOpenProposals`, which reads every proposal of a team space through `IProposalRepository.AllIn`, P-I4) and the entry point. PRD: E5.6, §11 Langues, §19.
 
 ## The page
 
-Foundry's page (§19 « Foundry autonome ») opens on the overview, once the first launch is done. Its top bar names the team space and holds a search that opens a screen or an API of Microcks (in Generate, chosen), reached with ⌘K or Ctrl+K; the account of the person, which holds the language and the colours, sits at its right. Its screens are listed on its left, grouped as the mock-up groups them (Build, Check, Configure, Administration), each with the figure the page already read (examples to review, audit findings, divergences), above the Connections panel: Microcks connected, skipped (« Connect » reopens the first launch) or not answering; the repository the first launch recorded; whether traffic has come. A link `#<screen>` (`#generate`, `#sources`) opens that screen. The [top bar](../portal-navigation/README.md) is the same on every page.
+Foundry's page (§19 « Foundry autonome ») opens on the [catalogue](../api-catalogue/README.md), once the first launch is done; the overview is the first entry of the menu of the team. The top bar names the team space and holds a search that opens a screen or an API of Microcks (in Generate, chosen), reached with ⌘K or Ctrl+K; the account of the person, which holds the language and the colours, sits at its right. The [menu of the team](../portal-navigation/README.md#move-between-the-screens-of-a-team) is on its left, each entry with the figure the page already read (examples to review, audit findings, divergences), above the Connections panel: Microcks connected, skipped (« Connect » reopens the first launch) or not answering; the repository the first launch recorded; whether traffic has come. A link `#<screen>` (`#generate`, `#sources`) opens that screen. The [top bar](../portal-navigation/README.md) is the same on every page.
 
 ## The zones
 

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { openScreen } from './menu';
 
 // The « Trusted forges » zone of the Administration (EP-007), against the Microcks mock of e2e/foundry-api.yaml: Thomas declares contoso, whose issuer
 // answers, then withdraws it; an identifier no issuer answers for is refused. The mock is stateless, each answer is that of its request.
@@ -18,8 +19,8 @@ const declare = async (page: Page, identifier: string) => {
 };
 
 test('AC-01, AC-04: Thomas declares contoso, reads its issuer and the journal, then withdraws it', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Instance' }).click();
+  await page.goto('/#overview');
+  await openScreen(page, 'Administration');
   await expect(zone(page)).toContainText('Declaring an organisation opens no contract by itself');
   const sent = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/api/admin/trusted-forges'));
   await declare(page, CONTOSO);

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
 import { openTutorial } from './topBar';
+import { entryOf, openScreen } from './menu';
 
 // The tutorial, against the Microcks mock of e2e/foundry-api.yaml: the menu of the top bar (the tour of the page open,
 // then the main journeys), the page blurred around the zone of a step with its text in a large panel, the numbers of a
@@ -77,11 +78,12 @@ test.describe('standalone tutorial', () => {
   test('walks a journey across its screens, and closes on Escape', async ({ page }) => {
     await page.goto('/');
     await open(page, /Discover Foundry/);
+    await expect(card(page).getByRole('heading')).toHaveText('Catalogue');
+    await page.getByRole('button', { name: 'Next' }).click();
     await expect(card(page).getByRole('heading')).toHaveText('Overview');
-    await page.getByRole('button', { name: 'Next' }).click();
-    await page.getByRole('button', { name: 'Next' }).click();
+    for (let step = 0; step < 3; step++) await card(page).getByRole('button', { name: /^(Next|Skip)$/ }).click();
     await expect(card(page).getByRole('heading')).toHaveText('Generate');
-    await expect(page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Generate' })).toHaveAttribute('aria-current', 'page');
+    await expect(entryOf(page, 'Generate')).toHaveAttribute('aria-current', 'page');
     await page.keyboard.press('Escape');
     await expect(card(page)).toHaveCount(0);
   });
@@ -105,11 +107,11 @@ test.describe('standalone tutorial', () => {
       await page.keyboard.press('Escape');
       await page.goto('/');
       await open(page, /Discover Foundry/);
-      await expect(card(page).getByRole('heading')).toHaveText('Overview');
+      await expect(card(page).getByRole('heading')).toHaveText('Catalogue');
       await page.screenshot({ path: `e2e-captures/tutorial-journey-${theme}.png` });
       await page.keyboard.press('Escape');
       await page.setViewportSize({ width: 1650, height: 866 });
-      await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Settings' }).click();
+      await openScreen(page, 'Settings');
       await expect(page.locator('#microcks')).toBeVisible();
       await open(page, /Tour of the Settings/);
       await page.getByRole('button', { name: 'Next' }).click();
@@ -117,7 +119,7 @@ test.describe('standalone tutorial', () => {
       await page.waitForTimeout(600);
       await page.screenshot({ path: `e2e-captures/tutorial-settings-${theme}.png` });
       await page.keyboard.press('Escape');
-      await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: /^Quality/ }).click();
+      await openScreen(page, 'Quality');
       await expect(page.getByRole('region', { name: 'Payments API 1.0.0' })).toBeVisible();
       await open(page, /Tour of Quality/);
       await page.getByRole('button', { name: 'Next' }).click();
@@ -127,8 +129,8 @@ test.describe('standalone tutorial', () => {
       await page.waitForTimeout(600);
       await page.screenshot({ path: `e2e-captures/tutorial-findings-${theme}.png` });
       await page.keyboard.press('Escape');
+      await openScreen(page, 'Generate');
       await page.setViewportSize({ width: 1116, height: 660 });
-      await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Generate' }).click();
       await expect(page.locator('#microcks-api')).toBeVisible();
       await open(page, /Deliver examples/);
       await page.getByRole('button', { name: 'Next' }).click();

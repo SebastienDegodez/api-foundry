@@ -34,7 +34,6 @@ test.describe('the tutorial on the pages of the portal', () => {
   test('walks the catalogue from the launcher of the top bar of the portal', async ({ page }) => {
     await page.goto('/#catalogue');
     await expect(page.getByRole('heading', { level: 2, name: 'API catalogue' })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Screens' })).toHaveCount(0);
     await launch(page, 'This page', /Tour of the Catalogue/);
     await expect(heading(page)).toHaveText('Catalogue');
     await next(page).click();
@@ -46,17 +45,6 @@ test.describe('the tutorial on the pages of the portal', () => {
     await expect(heading(page)).toHaveText('API cards');
     await page.keyboard.press('Escape');
     await expect(card(page)).toHaveCount(0);
-  });
-
-  test('walks « Quality » from the launcher of the top bar of the portal', async ({ page }) => {
-    await page.goto('/#quality');
-    await expect(page.getByRole('heading', { level: 2, name: 'Quality of the APIs' })).toBeVisible();
-    await launch(page, 'This page', /Tour of Quality/);
-    await zones(page).getByRole('button', { name: /Catalogue reliability$/ }).click();
-    await expect(heading(page)).toHaveText('Catalogue reliability');
-    await next(page).click();
-    await expect(heading(page)).toHaveText('Compare the APIs');
-    await page.keyboard.press('Escape');
   });
 
   test('opens on the page of an API the tab that holds the zone of the step', async ({ page }) => {

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { entryOf } from './menu';
 
 // The Preview screen, against the Microcks mock of e2e/foundry-api.yaml. What the mock can answer: every endpoint has one
 // example served whatever the request, except GET /api/proposals/{id}, dispatched on its id: prop-0042 is the proposal with
@@ -20,14 +21,12 @@ test.describe('standalone Preview', () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
   });
 
-  const nav = (page: Page) => page.getByRole('navigation', { name: 'Screens' });
-
   test('opens from « Preview » of the Review, which stays the current entry, whatever was decided', async ({ page }) => {
     await page.goto(PENDING);
     await page.locator('#preview-open').click();
     await expect(page.locator('#preview-heading')).toHaveText('Preview before delivery');
     await expect(page.locator('#review-heading')).toHaveCount(0);
-    await expect(nav(page).getByRole('button', { name: /^Review/ })).toHaveAttribute('aria-current', 'page');
+    await expect(entryOf(page, 'Review')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('.crumbs')).toHaveText('Review / Proposed changes');
   });
 

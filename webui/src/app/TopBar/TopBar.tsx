@@ -6,6 +6,8 @@ import { SkipLink } from '../SkipLink/SkipLink';
 export type TopBarProps = {
   standalone: boolean;
   label: Label;
+  // The button of the menu, on a narrow screen.
+  menu?: ReactNode;
   onHome?: (() => void) | undefined;
   // Where the person is, beside the brand: their team, or the portal of their company for a partner.
   place?: ReactNode;
@@ -15,10 +17,11 @@ export type TopBarProps = {
 };
 
 // The top bar, the same on every page: the brand, the team, what the company shares, the search and the account of the person.
-export const TopBar = ({ standalone, label, onHome, place, children, account }: TopBarProps) => (
+export const TopBar = ({ standalone, label, menu, onHome, place, children, account }: TopBarProps) => (
   <>
     {standalone ? <SkipLink label={label} /> : null}
     <header className="top-bar">
+      {menu}
       {standalone ? (
         // The API Foundry lockup (DESIGN.md): the marine parts follow the ink colour, the orange stays.
         // A click on it returns to the home screen.

@@ -534,18 +534,11 @@ export type Catalogue = {
   recentChanges: RecentChange[];
   // What Foundry counts under the filters chosen (EP-001-S19): none from a Foundry that does not count yet.
   counts?: CatalogueCounts | null;
-  // The « Fiabilité du catalogue » panel over the whole catalogue (EP-001-S20); none before the first pass.
-  reliability?: CatalogueReliability | null;
   // The divergences no team accepted, the most recently seen first, ten at most (EP-001-S21).
   recentDivergences?: RecentDivergence[];
   // The team spaces of the person who asks, whose APIs « Mes API » lists (FR-501); none from a Foundry that does not say it yet.
   myTeams?: string[];
 };
-// A count among a total: « 21 / 24 ».
-export type CatalogueShare = { count: number; of: number };
-// The REST contracts confronted with the recette traffic of the window among those with a contract, the examples verified in
-// Microcks, the APIs with an owner among every API (EP-001-S20, FR-102, FR-104): Foundry's counts.
-export type CatalogueReliability = { trafficConfronted: CatalogueShare; replayedExamples: number; owned: CatalogueShare };
 // The APIs listed and the teams that own them, and how many APIs each scope keeps under the other filters chosen
 // (EP-001-S19, FR-101): Foundry's counts, the page counts nothing again.
 export type CatalogueCounts = { apis: number; teams: number; scopes: Record<CatalogueScope, number> };
@@ -741,11 +734,6 @@ export type ScoreMove = { at: string; version: string; cause: 'contract' | 'grid
 // GET /api/portal/apis/{name}/scoring: whether the score is the one of the last contract, whose version it tells. To do or failed, it is not;
 // failed, its owner team alone may have it tried again (POST .../scoring/restart).
 export type Scoring = { version: string; state: 'to-do' | 'done' | 'verified' | 'failed'; canRestart: boolean };
-// GET /api/portal/scores: the status of every API whose points the person may read, by name, for « Qualité » of the
-// catalogue; an API without points is not among them.
-// The status is to confirm while it is only kept until a date, since the grid changed.
-export type AudienceStatus = Pick<AudienceScore, 'percent' | 'status'> & { keptUntil?: string | null };
-export type ApiScore = { api: string; agents: AudienceStatus; humans: AudienceStatus; contribution?: Pick<FamilyPoints, 'earned' | 'possible'> | null };
 // GET /api/agent-findings: each criterion the contract of an API of the team space does not meet in full for the agents, that its audit does
 // not tell; the first places where something lacks, none when it is the contract itself. Never its points.
 export type AgentFinding = { apiName: string; apiVersion: string; criterion: string; count: number; places: string[] };

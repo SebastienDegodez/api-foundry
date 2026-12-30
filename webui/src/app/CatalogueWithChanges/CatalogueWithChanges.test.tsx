@@ -114,18 +114,6 @@ describe('CatalogueWithChanges', () => {
     expect(screen.getByRole('tab', { name: 'Changements' }).getAttribute('aria-selected')).toBe('true');
   });
 
-  it('opens on « Qualité », the tab of the API chosen there, and comes back to the APIs compared', async () => {
-    const api = fakeFoundryApi({
-      catalogue: async () => ({ apis: [{ name: 'acme-payments', version: '2.3.0', protocol: 'REST', owner: { kind: 'team', teams: ['payments-team'] } }],
-        verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'], recentChanges: [] })
-    });
-    const { container } = render(<CatalogueWithChanges api={api} labels={{ 'ui.quality.title': 'Qualité des API', 'ui.api.tab.quality': 'Qualité' }} onRefusal={() => {}} home="quality" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'acme-payments' }));
-    expect((await screen.findByRole('tab', { name: 'Qualité' })).getAttribute('aria-selected')).toBe('true');
-    fireEvent.click(container.querySelector('#operations nav.crumbs button')!);
-    expect(await screen.findByRole('region', { name: 'Qualité des API' })).toBeTruthy();
-  });
-
   it('opens on « Changements », the recent changes alone, and comes back to them from the « Changements » page of an API', async () => {
     const apiChanges = vi.fn(async () => ({ comparisons: [aVersionComparison()], firstVersion: false, importedAt: null, verifiedAt: null, stale: false }));
     const api = fakeFoundryApi({

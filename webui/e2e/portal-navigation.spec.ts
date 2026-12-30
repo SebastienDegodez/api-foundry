@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
 import { KARIM, signedInAs } from './signedInPage';
+import { menu } from './menu';
 import { accountButton } from './topBar';
 
 // The top bar of the standalone portal (EP-001-S17, #668, FR-106, FR-206), against the Microcks mock of
@@ -11,8 +12,8 @@ import { accountButton } from './topBar';
 //   Scenario: S1_Karim ouvre le catalogue sous la barre du haut du portail, avec son avatar
 //     Given Karim connecté au portail autonome
 //     When il ouvre le catalogue
-//     Then la barre du haut montre le logo API Foundry, « Portail », « Catalogue » surligné, « Changements », « Qualité », « Connecter un agent », la recherche et son avatar
-//     And le menu latéral des écrans d'outillage n'est pas affiché sur les pages du portail
+//     Then la barre du haut montre le logo API Foundry, « Catalogue » surligné, « Connecter un agent », la recherche et son avatar
+//     And les onglets du catalogue, « API » surligné puis « Changements », à côté du menu de son équipe
 //
 //   @AC-02 @happy-path
 //   Scenario: S2_Karim tape « / » sur une page du portail et le curseur va dans la recherche du catalogue
@@ -27,7 +28,7 @@ import { accountButton } from './topBar';
 //     Then « Catalogue » est surligné
 //
 // « Connecter un agent » leads to the page of EP-002-S03 (#548, agents.spec.ts). The mock serves English labels only:
-// « Catalogue », « Connect an agent », « Changes », « API quality ». Foundry says that Karim Alaoui is
+// « Catalogue », « Connect an agent », « APIs », « Changes ». Foundry says that Karim Alaoui is
 // signed in (signedInPage.ts): his avatar shows his initials, « KA ». The captures go to e2e-captures/, in Paper and Deep Ink.
 
 const THEMES = [
@@ -40,8 +41,7 @@ const chooseTheme = (page: Page, theme: string) =>
 
 const topBar = (page: Page) => page.locator('microcks-foundry header.top-bar');
 const companyEntries = (page: Page) => topBar(page).getByRole('navigation', { name: 'Company' }).getByRole('button');
-const portalEntries = (page: Page) => page.getByRole('navigation', { name: 'Portal' }).getByRole('button');
-const toolingMenu = (page: Page) => page.getByRole('navigation', { name: 'Screens' });
+const tabs = (page: Page) => page.getByRole('main').getByRole('navigation', { name: 'Catalogue' }).getByRole('button');
 const catalogue = (page: Page) => page.locator('#catalogue');
 const operations = (page: Page) => page.locator('#operations');
 const card = (page: Page, name: string) =>
@@ -63,15 +63,15 @@ test.describe('the top bar of the portal, signed in', () => {
       await expect(topBar(page).getByRole('img', { name: 'API Foundry' })).toBeVisible();
       await expect(companyEntries(page)).toHaveText(['Catalogue', 'Connect an agent']);
       await expect(companyEntries(page).first()).toHaveAttribute('aria-current', 'page');
-      await expect(portalEntries(page)).toHaveText(['Catalogue', 'Changes', 'API quality']);
-      await expect(portalEntries(page).filter({ hasText: 'Catalogue' })).toHaveAttribute('aria-current', 'page');
-      await expect(portalEntries(page).filter({ hasText: 'Changes' })).not.toHaveAttribute('aria-current', /.*/);
+      await expect(tabs(page)).toHaveText(['APIs', 'Changes']);
+      await expect(tabs(page).first()).toHaveAttribute('aria-current', 'page');
+      await expect(tabs(page).last()).not.toHaveAttribute('aria-current', /.*/);
       await expect(topBar(page).getByRole('combobox', { name: 'Search' })).toBeVisible();
       await expect(topBar(page).locator('.search kbd')).toHaveText('/');
       await expect(accountButton(page)).toHaveAccessibleName('My account: Karim Alaoui');
       await expect(accountButton(page)).toHaveText('KA');
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-      await expect(toolingMenu(page)).toHaveCount(0);
+      await expect(menu(page).locator('[aria-current]')).toHaveCount(0);
       await page.screenshot({ path: `e2e-captures/portal-catalogue-${name}.png`, fullPage: true });
     });
   }
@@ -106,9 +106,8 @@ test.describe('the top bar of the portal', () => {
       await operations(page).locator('.sidebar').getByRole('button', { name: 'POST /refunds' }).click();
       await expect(operations(page).locator('header.title .name')).toHaveText('refunds.create');
 
-      await expect(portalEntries(page).filter({ hasText: 'Catalogue' })).toHaveAttribute('aria-current', 'page');
-      await expect(portalEntries(page).filter({ hasText: 'Changes' })).not.toHaveAttribute('aria-current', /.*/);
-      await expect(toolingMenu(page)).toHaveCount(0);
+      await expect(companyEntries(page).first()).toHaveAttribute('aria-current', 'page');
+      await expect(tabs(page)).toHaveCount(0);
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await page.screenshot({ path: `e2e-captures/portal-operation-${name}.png`, fullPage: true });
     });
