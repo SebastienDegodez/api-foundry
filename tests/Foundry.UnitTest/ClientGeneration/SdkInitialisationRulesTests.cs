@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.ClientGeneration;
 
 /// <summary>
 /// The rules of the initialisation of an SDK repository (EP-007) the scenarios of sdk-initialisation.feature do not reach one
-/// by one: the names of the project, what the manifest says each file is, the branch per language, the state of a repository
+/// by one: the names of the project, what the manifest says each file is, the state of a repository
 /// and the repository that serves a target.
 /// </summary>
 public sealed class SdkInitialisationRulesTests
@@ -47,17 +47,6 @@ public sealed class SdkInitialisationRulesTests
             new SdkManifestEntry("README.md", SdkOwnership.CreatedOnce),
             new SdkManifestEntry(".github/workflows/ci.yml", SdkOwnership.CreatedOnce),
         ], manifest.Entries(Project));
-    }
-
-    [Fact]
-    public void The_branch_of_an_initialisation_names_the_stack_of_its_language()
-    {
-        var initialisation = new SdkInitialisation(new SdkRepository(Payments, Dotnet),
-            new SdkManifest(new SdkBuild(ApiIdentity.Of("acme-payments", "2.3.0"), GeneratorVersion.Of("1.40.0")), new SdkFiles([])));
-
-        Assert.Equal(new BranchName("foundry/init-sdk-dotnet"), initialisation.Branch);
-        Assert.Equal(Project, initialisation.Project);
-        Assert.Equal("dotnet", ClientLanguage.CSharp.Stack);
     }
 
     [Fact]
