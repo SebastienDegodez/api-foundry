@@ -3,47 +3,59 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Domain.Design;
 
 /// <summary>
-/// The APIs a team space may bind its flows to, each with the names that bind them (E2.4, §14), indexed by rule and by
-/// the key of each name, so that binding a flow costs one lookup per rule, whatever the number of APIs. Pure and
-/// deterministic.
+/// The APIs a team space may bind its flows to, each with what binds them (E2.4, §14), indexed by correspondence, so that
+/// binding a flow costs a few lookups, whatever the number of APIs. Pure and deterministic.
 /// </summary>
 public sealed class CorrespondenceTable
 {
+    private static readonly IReadOnlyList<BindingRule> InOrder = Enum.GetValues<BindingRule>();
+    private static readonly IReadOnlyList<BindingRule> Declared = [BindingRule.MicrocksLabel, BindingRule.TeamMapping];
+
     private readonly IReadOnlyList<ApiCorrespondences> apis;
-    private readonly Dictionary<BindingRule, Dictionary<string, List<ApiIdentity>>> named;
+    private readonly Dictionary<Correspondence, List<ApiIdentity>> named;
 
     public CorrespondenceTable(IEnumerable<ApiCorrespondences> apis)
     {
         this.apis = [.. apis];
-        named = [];
-        foreach (var (api, name) in this.apis.SelectMany(api => api.Correspondences.Stream().Select(name => (api.Api, name))))
-        {
-            Index(api, name);
-        }
+        var shared = SharedNames();
+        named = this.apis
+            .SelectMany(api => api.Correspondences.Stream().Select(correspondence => (api.Api, Correspondence: correspondence)))
+            .Where(pair => !shared.Contains(pair.Correspondence))
+            .GroupBy(pair => pair.Correspondence, pair => pair.Api)
+            .ToDictionary(found => found.Key, found => found.ToList());
     }
 
     public IEnumerable<ApiCorrespondences> Stream() => apis;
 
     /// <summary>
     /// The API that flow is bound to: the rules in their order, the first that names exactly one API binding it; a rule
-    /// that names two APIs or more binds nothing, and the next decides. None when no rule binds it.
+    /// that names two APIs or more binds nothing, and the next decides; a name counts for every API that has it, also one
+    /// its labels narrow and that the name alone never binds. When a label asks for the host or the version of
+    /// the flow, the names of the APIs no longer count: its labels name one API, or a line of the team decides. None when
+    /// no rule binds it.
     /// </summary>
-    public FlowBinding? Bind(FlowName flow) =>
-        Enum.GetValues<BindingRule>().Select(rule => Only(rule, flow.Key)).FirstOrDefault(binding => binding is not null);
-
-    private void Index(ApiIdentity api, Correspondence correspondence)
+    public FlowBinding? Bind(FlowIdentity flow)
     {
-        var byKey = named.TryGetValue(correspondence.Rule, out var found) ? found : named[correspondence.Rule] = [];
-        var apisNamed = byKey.TryGetValue(correspondence.Name.Key, out var listed) ? listed : byKey[correspondence.Name.Key] = [];
-        if (!apisNamed.Contains(api))
-        {
-            apisNamed.Add(api);
-        }
+        IReadOnlyList<FlowIdentity> declarable = [.. flow.Declarable()];
+        return RulesOf(declarable).Select(rule => Only(rule, declarable)).FirstOrDefault(binding => binding is not null);
     }
 
-    private FlowBinding? Only(BindingRule rule, string key)
+    /// <summary>The names several APIs have, two versions of one API: they bind nothing, whatever the labels of one ask for.</summary>
+    private HashSet<Correspondence> SharedNames() =>
+        apis.GroupBy(api => new Correspondence(BindingRule.ServiceName, new FlowName(api.Api.Name.Value)))
+            .Where(sameName => sameName.Count() > 1)
+            .Select(sameName => sameName.Key)
+            .ToHashSet();
+
+    private IReadOnlyList<BindingRule> RulesOf(IReadOnlyList<FlowIdentity> declarable) =>
+        declarable.Any(identity => identity.Narrows() && named.ContainsKey(new Correspondence(BindingRule.MicrocksLabel, identity)))
+            ? Declared
+            : InOrder;
+
+    private FlowBinding? Only(BindingRule rule, IReadOnlyList<FlowIdentity> declarable)
     {
-        var apisNamed = named.GetValueOrDefault(rule)?.GetValueOrDefault(key) ?? [];
-        return apisNamed.Count == 1 ? new FlowBinding(apisNamed[0], rule) : null;
+        IReadOnlyList<ApiIdentity> matching =
+            [.. declarable.SelectMany(identity => named.GetValueOrDefault(new Correspondence(rule, identity)) ?? []).Distinct()];
+        return matching.Count == 1 ? new FlowBinding(matching[0], rule) : null;
     }
 }

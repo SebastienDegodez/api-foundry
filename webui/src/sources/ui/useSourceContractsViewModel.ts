@@ -66,7 +66,7 @@ export const useSourceContractsViewModel = ({ api, labels, onRefusal }: SourceCo
         key: `${correspondence.rule} ${correspondence.name}`,
         text: correspondenceText(label, correspondence)
       })),
-      flows: row.flows.map(flow => ({ key: flow.service, text: boundFlowText(label, flow) })),
+      flows: row.flows.map(flow => ({ key: `${flow.rule} ${flow.service}`, text: boundFlowText(label, flow) })),
       unlisted: row.flows.length > 0 && row.unlisted > 0 ? label('ui.flows.unlisted', row.unlisted) : null
     })),
     noContract: read !== null && rows.length === 0

@@ -190,11 +190,12 @@ public sealed class RefusalsTest
     }
 
     [Fact]
-    public void A_flow_bound_to_a_contract_answers_409_with_the_flow_and_its_API()
+    public void A_flow_bound_to_contracts_answers_409_with_the_flow_and_its_APIs()
     {
+        ValueList<ApiIdentity> bound = [ApiIdentity.Of("Order API", "1.3"), ApiIdentity.Of("Billing API", "1.0")];
         Assert.Equal(
-            (409, "TrafficFlowBound", "orders-service is bound to Order API 1.3: Foundry compares it with that contract", "orders-service|Order API 1.3"),
-            Flat(Refusals.Of(new ProposedFlowBoundException("orders-service", ApiIdentity.Of("Order API", "1.3"), new TrafficFlowBoundException("orders-service", ApiIdentity.Of("Order API", "1.3"))), Language.English)));
+            (409, "TrafficFlowBound", "orders-service is bound to Order API 1.3, Billing API 1.0: Foundry compares each call with its contract", "orders-service|Order API 1.3, Billing API 1.0"),
+            Flat(Refusals.Of(new ProposedFlowBoundException("orders-service", bound, new TrafficFlowBoundException("orders-service", bound)), Language.English)));
     }
 
     [Fact]

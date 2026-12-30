@@ -11,6 +11,7 @@ const labels = {
   'ui.flows.comparison.not-compared': 'Not compared',
   'ui.flows.rule.service-name': 'service.name = {0}',
   'ui.flows.rule.microcks-label': 'label foundry-service-name = {0}',
+  'ui.flows.rule.microcks-host': 'label foundry-service-host = {0} (required)',
   'ui.flows.rule.team-mapping': 'mappings.yaml: {0}'
 };
 const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters);
@@ -44,8 +45,10 @@ describe('the binding of each flow and the sources of each contract', () => {
     expect([
       correspondenceText(label, { rule: 'service-name', name: 'order-api' }),
       correspondenceText(label, { rule: 'microcks-label', name: 'orders-svc' }),
+      correspondenceText(label, { rule: 'microcks-host', name: 'orders.local' }),
       correspondenceText(label, { rule: 'team-mapping', name: 'checkout-svc' })
-    ]).toEqual(['service.name = order-api', 'label foundry-service-name = orders-svc', 'mappings.yaml: checkout-svc']);
+    ]).toEqual(['service.name = order-api', 'label foundry-service-name = orders-svc',
+      'label foundry-service-host = orders.local (required)', 'mappings.yaml: checkout-svc']);
   });
 
   it('joins the sources and the bindings of one API by its name and version', () => {

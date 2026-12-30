@@ -247,7 +247,8 @@ export const useDivergencesViewModel = ({ api, labels, onRefusal }: DivergencesV
 
   const opened = mapping !== null && apis.length > 0 ? mapping : null;
   const candidate = apis[chosen] ?? apis[0];
-  const flows = bindings?.unmatched ?? [];
+  // One service may be listed once per host.
+  const flows = (bindings?.unmatched ?? []).map(flow => ({ ...flow, key: JSON.stringify([flow.service, flow.host ?? null]) }));
 
   return {
     label,
@@ -305,18 +306,18 @@ export const useDivergencesViewModel = ({ api, labels, onRefusal }: DivergencesV
     },
     unmatched: {
       flows: flows.map(flow => ({
-        key: flow.service,
+        key: flow.key,
         service: flow.service,
         unknownApi: flow.unknownApi ? label('ui.divergences.unknownApi', flow.unknownApi) : null,
         host: flow.host ?? '—',
         exchanges: flow.exchanges,
         mapping: {
-          expanded: opened === flow.service,
+          expanded: opened === flow.key,
           ariaLabel: label('ui.divergences.addMappingOf', flow.service),
           disabled: apis.length === 0,
           text: label('ui.divergences.addMapping'),
           toggle: () => {
-            const next = mapping === flow.service ? null : flow.service;
+            const next = mapping === flow.key ? null : flow.key;
             setMapping(next);
             setChosen(0);
             if (next) {
@@ -325,7 +326,7 @@ export const useDivergencesViewModel = ({ api, labels, onRefusal }: DivergencesV
           }
         },
         panel:
-          opened === flow.service && candidate
+          opened === flow.key && candidate
             ? {
                 label: label('ui.divergences.mappingFor', flow.service),
                 value: Math.max(apis.indexOf(candidate), 0),

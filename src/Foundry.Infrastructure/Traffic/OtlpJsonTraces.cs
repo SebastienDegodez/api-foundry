@@ -13,7 +13,7 @@ namespace Foundry.Infrastructure.Traffic;
 /// <c>parentSpanId</c> (E2.9, FR-303).
 /// Anti-Corruption Layer: gives the very spans <see cref="OtlpProtobufTraces"/> gives of the same export in protobuf, each
 /// as its kind and its attributes written as text, an array of scalars joined with <c>", "</c>, any other nested value
-/// left out, the <c>service.name</c> of a resource given to each of its spans that does not carry its own (E2.4), the
+/// left out, the <c>service.name</c> and the <c>service.version</c> of a resource given to each of its spans that does not carry its own (E2.4), the
 /// span's <c>traceId</c>, <c>spanId</c> and <c>parentSpanId</c> kept as the attributes <c>trace_id</c>, <c>span_id</c> and
 /// <c>parent_span_id</c>, a sender's own attribute of those names dropped (E2.9, FR-303); an identifier that is not text
 /// is left out. Walks the UTF-8 bytes (a byte order mark skipped) token by token with
@@ -104,7 +104,7 @@ internal static class OtlpJsonTraces
             }
         }
 
-        /// <summary>The spans of one resource, given its <c>service.name</c> whatever the order of its fields.</summary>
+        /// <summary>The spans of one resource, given its service whatever the order of its fields.</summary>
         private void ResourceSpans()
         {
             var first = spans.Count;
