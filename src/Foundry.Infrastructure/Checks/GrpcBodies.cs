@@ -12,7 +12,7 @@ internal static class GrpcBodies
 {
     internal static CheckResult Check(TranslatedGrpc contract, OpenApiDocument document, IReadOnlyList<ApiExamplesFile> files)
     {
-        var schemas = new ContractSchemas(document);
+        var schemas = new ContractSchemas(document, together: true);
         return new CheckResult(DeliveryCheck.BodiesConform, [.. files.SelectMany(file => BodyConformance.Examples(file.Tree)).SelectMany(example =>
         {
             var path = example.Operation + " " + example.Name;
