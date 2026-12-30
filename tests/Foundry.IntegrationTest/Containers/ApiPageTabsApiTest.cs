@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using DotNet.Testcontainers.Builders;
 using Foundry.Application.Catalogue.Published;
 using Foundry.Domain.SharedKernel;
 using Foundry.IntegrationTest.Api;
@@ -23,6 +24,9 @@ namespace Foundry.IntegrationTest.Containers;
 public sealed class ApiPageTabsApiTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
 {
     private const string Karim = "checkout-team";
+
+    /// <summary>grpcurl with a shell, as the person who pastes the command has them.</summary>
+    private const string GrpcurlImage = "fullstorydev/grpcurl:v1.9.3-alpine";
 
     /// <summary>The GitHub the host reads: the reserved host <c>github.invalid</c>, which never resolves, as Microcks never fetches it.</summary>
     private const string GitHub = "http://github.invalid";
@@ -157,6 +161,71 @@ public sealed class ApiPageTabsApiTest(SharedInfrastructure infrastructure) : IC
         Assert.All(
             ["Un film, par son identifiant", "(/api/portal/apis/films-graph/operations/QUERY%20film/context.md)", "(/api/portal/apis/films-graph/operations/MUTATION%20addReview/context.md)", "\nreviewAdded\n"],
             told => Assert.Contains(told, api, StringComparison.Ordinal));
+    }
+
+    // FR-101, FR-103, FR-105 against the real Microcks: a gRPC service is read from the contract it holds, and grpcurl runs the command to copy.
+    [Fact]
+    public async Task The_command_to_copy_of_a_gRPC_method_is_answered_by_the_mock_of_the_real_Microcks()
+    {
+        const string Service = "acme.payments.v1.RefundService";
+        var token = TestContext.Current.CancellationToken;
+        var proto = SharedInfrastructure.Simulation("reference/api-catalogue/refund-service-v1.proto");
+        infrastructure.Microcks.ImportAsMainArtifact(proto);
+        infrastructure.Microcks.ImportAsSecondaryArtifact(SharedInfrastructure.Simulation("reference/api-catalogue/refund-service-v1.examples.yaml"));
+        await new MicrocksImporters(infrastructure.Microcks.GetHttpEndpoint())
+            .DeclareAsync(GitHub + "/repos/acme/payments-contracts/contents/refund-service-v1.proto", Service, "v1", cancellation: token);
+        using var host = new ApiPageHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'));
+        using var client = host.CreateClient();
+
+        var (status, page) = await OnceListed(client, Service, token);
+
+        Assert.Equal((HttpStatusCode.OK, "GRPC", true, JsonValueKind.Null),
+            (status, page.GetProperty("protocol").GetString(), page.GetProperty("downloadable").GetBoolean(), page.GetProperty("mockUrl").ValueKind));
+        var (_, listed) = await Read(client, $"/api/portal/apis/{Service}/grpc", token);
+        Assert.Equal("Refunds the payments of a client", listed.GetProperty("description").GetString());
+        Assert.Equal(
+            ["CreateRefund False False", "SendReceipts True False", "WatchRefunds False True"],
+            listed.GetProperty("methods").EnumerateArray().Select(method => method.GetProperty("method").GetString() + " " + method.GetProperty("streams").GetProperty("sent").GetBoolean() + " " + method.GetProperty("streams").GetProperty("received").GetBoolean()).Order(StringComparer.Ordinal));
+
+        var create = await MethodOf(client, Service, "CreateRefund", token);
+        Assert.Equal("whole", create.GetProperty("mock").GetString());
+        var fields = create.GetProperty("sent").GetProperty("messages")[0].GetProperty("fields").EnumerateArray().Select(field => field.GetProperty("number").GetInt32() + " " + field.GetProperty("name").GetString() + " " + field.GetProperty("type").GetString() + " " + field.GetProperty("label").GetString());
+        Assert.Equal(["1 payment_id string singular", "2 amount Money singular", "3 reasons string repeated", "5 labels string map", "6 note string optional", "7 card Card oneOf", "8 iban string oneOf"], fields);
+        var refunded = await PrintedBy(create, token);
+        Assert.Equal(("REF-1", "STATUS_DONE"), (refunded.GetProperty("refundId").GetString(), refunded.GetProperty("status").GetString()));
+
+        // The mock gives a single message of a stream, whatever the examples it holds, and takes a single one: what the page says of each.
+        var watch = await MethodOf(client, Service, "WatchRefunds", token);
+        Assert.Equal("oneReceived", watch.GetProperty("mock").GetString());
+        Assert.StartsWith("REF-", (await PrintedBy(watch, token)).GetProperty("refundId").GetString(), StringComparison.Ordinal);
+        var send = await MethodOf(client, Service, "SendReceipts", token);
+        Assert.Equal("oneSent", send.GetProperty("mock").GetString());
+        Assert.Equal("REF-1", (await PrintedBy(send, token)).GetProperty("refundId").GetString());
+
+        using var download = await client.SendAsync(ContractApiTest.Request(HttpMethod.Get, $"/api/portal/apis/{Service}/contract", Karim), token);
+        Assert.Equal(("text/plain", "acme.payments.v1.RefundService-v1.proto"), (download.Content.Headers.ContentType?.MediaType, download.Content.Headers.ContentDisposition?.FileName?.Trim('"')));
+        Assert.Equal(await File.ReadAllTextAsync(proto, token), await download.Content.ReadAsStringAsync(token));
+        Assert.Contains($"(/api/portal/apis/{Service}/contract)", await Markdown(client, $"/api/portal/apis/{Service}/operations/CreateRefund/context.md", token), StringComparison.Ordinal);
+    }
+
+    private static async Task<JsonElement> MethodOf(HttpClient client, string service, string method, CancellationToken token)
+    {
+        var (status, page) = await Read(client, $"/api/portal/apis/{service}/grpc/method?method={method}", token);
+        Assert.Equal((HttpStatusCode.OK, "read"), (status, page.GetProperty("reading").GetString()));
+        return page.GetProperty("detail");
+    }
+
+    /// <summary>The one message the command of this method prints, run by a shell as a person pastes it, <c>MOCK_GRPC</c> holding the address of the mock.</summary>
+    private async Task<JsonElement> PrintedBy(JsonElement method, CancellationToken token)
+    {
+        await using var shell = new ContainerBuilder(GrpcurlImage)
+            .WithEnvironment("MOCK_GRPC", infrastructure.Microcks.IpAddress + ":9090")
+            .WithEntrypoint("/bin/sh", "-c", "sleep 300")
+            .Build();
+        await shell.StartAsync(token);
+        var ran = await shell.ExecAsync(["/bin/sh", "-c", method.GetProperty("call").GetProperty("command").GetString()!], token);
+        Assert.True(ran.ExitCode == 0, ran.Stderr);
+        return JsonDocument.Parse(ran.Stdout).RootElement;
     }
 
     /// <summary>What the mock answers to the query and the variables of this call.</summary>

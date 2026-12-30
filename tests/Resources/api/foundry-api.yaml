@@ -9484,7 +9484,7 @@ paths:
                     type: "array"
                     items:
                       type: "string"
-                      enum: ["REST", "EVENT", "GRAPHQL"]
+                      enum: ["REST", "EVENT", "GRAPHQL", "GRPC"]
                     description: "The protocols the catalogue can be filtered by, whatever the APIs listed"
                   apis:
                     type: "array"
@@ -9501,7 +9501,7 @@ paths:
                         protocol:
                           type: "string"
                           description: "The protocol of the API, as Microcks names it"
-                          enum: ["REST", "EVENT", "GRAPHQL"]
+                          enum: ["REST", "EVENT", "GRAPHQL", "GRPC"]
                         owner:
                           type: "object"
                           required: ["kind", "teams"]
@@ -10141,11 +10141,162 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/apis/{name}/grpc:
+    get:
+      operationId: "CatalogueResource_grpcMethods"
+      summary: "List the methods of a gRPC service"
+      description: "The methods Microcks serves for a gRPC service, as the last pass read them, each with the description its contract gives and the direction of its streams, and the files its .proto file imports, which the download does not hold. reading tells a contract Foundry could not read: the methods are listed all the same. The same rights as the page of the API: 404 ApiNotInCatalogue for one no team owns, one the caller does not see, or one that is no gRPC service."
+      parameters:
+        - name: "name"
+          description: "The name of the API"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GrpcMethods"
+              example:
+                api: "acme.payments.v1.RefundService"
+                version: "v1"
+                reading: "read"
+                description: "Refunds the payments of a client"
+                deprecated: false
+                methods:
+                  - {method: "CreateRefund", description: "Refunds a payment", deprecated: false, streams: {sent: false, received: false}}
+                  - {method: "WatchRefunds", description: null, deprecated: false, streams: {sent: false, received: true}}
+                imports: ["acme/common/v1/money.proto"]
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowed"
+        "404":
+          description: "ApiNotInCatalogue"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotInCatalogue"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/portal/apis/{name}/grpc/method:
+    get:
+      operationId: "CatalogueResource_grpcMethod"
+      summary: "Read a method of a gRPC service"
+      description: "A method of a gRPC service as the last pass read it in its contract: the message it takes and the one it gives, each followed by those its fields name, once, what the mock of Microcks serves of its streams, and the call to copy, an example of the message and the same call as a grpcurl command, which reads the address of the mock in the variable MOCK_GRPC: Foundry does not know it. A type of a file Microcks does not hold is said missing, never invented. Bounded: what is not given is counted. 404 OperationNotFound for a method the API does not hold."
+      parameters:
+        - name: "name"
+          description: "The name of the API"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "method"
+          description: "The method, as the page of the API names it (CreateRefund)"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GrpcMethodPage"
+              example:
+                api: "acme.payments.v1.RefundService"
+                version: "v1"
+                method: "CreateRefund"
+                reading: "read"
+                detail:
+                  description: "Refunds a payment"
+                  deprecated: false
+                  sent:
+                    type: "RefundRequest"
+                    kind: "message"
+                    streamed: false
+                    messages:
+                      - name: "RefundRequest"
+                        description: null
+                        deprecated: false
+                        fields:
+                          - {number: 1, name: "payment_id", type: "string", kind: "scalar", label: "singular", key: null, choice: null, description: "The payment to refund", deprecated: false}
+                          - {number: 8, name: "iban", type: "string", kind: "scalar", label: "oneOf", key: null, choice: "destination", description: null, deprecated: false}
+                        leftOut: 0
+                        reserved: ["4"]
+                    leftOut: 0
+                  received:
+                    type: "RefundReply"
+                    kind: "message"
+                    streamed: false
+                    messages:
+                      - name: "RefundReply"
+                        description: null
+                        deprecated: false
+                        fields:
+                          - {number: 2, name: "status", type: "Status", kind: "enumeration", label: "singular", key: null, choice: null, description: null, deprecated: false}
+                        leftOut: 0
+                        reserved: []
+                    leftOut: 0
+                  mock: "whole"
+                  call:
+                    message: "{\n  \"payment_id\": \"string\"\n}"
+                    command: "grpcurl -plaintext \\\n  -d '{\n  \"payment_id\": \"string\"\n}' \\\n  \"$MOCK_GRPC\" 'acme.payments.v1.RefundService/CreateRefund'"
+                  enumerations:
+                    - name: "Status"
+                      description: null
+                      deprecated: false
+                      values:
+                        - {number: 1, name: "STATUS_PENDING", description: "The bank has not answered yet", deprecated: false}
+                  missingFiles: []
+                microcksUrl: "https://microcks.acme.example/#/services/acme.payments.v1.RefundService:v1?operation=CreateRefund"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowed"
+        "404":
+          description: "ApiNotInCatalogue, OperationNotFound"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotInCatalogue", "OperationNotFound"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/portal/apis/{name}/contract:
     get:
       operationId: "CatalogueResource_contract"
       summary: "Download the contract of an API"
-      description: "The contract in force of an API the catalogue holds as a file (Content-Disposition), its text exactly as Microcks imported it, its servers included, in the format it is written in: JSON or YAML; its AsyncAPI document for an Events API, its schema for a GraphQL one. 404 ApiNotInCatalogue for an API the catalogue does not hold or that is private to another team, 409 ContractOnlyProposed for an API whose contract is only proposed, 403 ApiWithoutOwner for one no team owns, 503 CatalogueContractUnavailable when Microcks holds no readable text of it."
+      description: "The contract in force of an API the catalogue holds as a file (Content-Disposition), its text exactly as Microcks imported it, its servers included, in the format it is written in: JSON or YAML; its AsyncAPI document for an Events API, its schema for a GraphQL one, its .proto file for a gRPC one, without the files it imports. 404 ApiNotInCatalogue for an API the catalogue does not hold or that is private to another team, 409 ContractOnlyProposed for an API whose contract is only proposed, 403 ApiWithoutOwner for one no team owns, 503 CatalogueContractUnavailable when Microcks holds no readable text of it."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -10181,6 +10332,16 @@ paths:
                         - {name: paymentId, in: path, required: true, schema: {type: string}}
                       responses:
                         "200": {description: The payment}
+            text/plain:
+              schema:
+                type: "string"
+                description: "The .proto file of a gRPC service"
+              example: |
+                syntax = "proto3";
+                package acme.payments.v1;
+                service RefundService {
+                  rpc CreateRefund (RefundRequest) returns (RefundReply);
+                }
             application/graphql:
               schema:
                 type: "string"
@@ -11951,7 +12112,7 @@ paths:
                       properties:
                         protocol:
                           type: "string"
-                          description: "How Microcks serves the API: REST, EVENT or GRAPHQL"
+                          description: "How Microcks serves the API: REST, EVENT, GRAPHQL or GRPC"
                         importedAt:
                           type: ["string", "null"]
                           format: "date-time"
@@ -12090,7 +12251,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["comparisons", "firstVersion", "importedAt", "verifiedAt", "stale", "events", "graphQl", "page"]
+                required: ["comparisons", "firstVersion", "importedAt", "verifiedAt", "stale", "events", "graphQl", "grpc", "page"]
                 properties:
                   page:
                     $ref: "#/components/schemas/PageOfList"
@@ -12114,6 +12275,9 @@ paths:
                   graphQl:
                     type: "boolean"
                     description: "Whether it is a GraphQL API: its operations are those of its schema, and the types they use"
+                  grpc:
+                    type: "boolean"
+                    description: "Whether it is a gRPC service, whose versions Foundry does not compare yet: no comparison is not no change"
                   comparisons:
                     type: "array"
                     items:
@@ -12430,6 +12594,7 @@ paths:
                 stale: false
                 events: false
                 graphQl: false
+                grpc: false
                 page:
                   number: 1
                   size: 30
@@ -16497,7 +16662,7 @@ paths:
                   protocol:
                     type: "string"
                     description: "The protocol of the API, as Microcks names it"
-                    enum: ["REST", "EVENT", "GRAPHQL"]
+                    enum: ["REST", "EVENT", "GRAPHQL", "GRPC"]
                   audit:
                     description: "The last audit of its contract, never its detail; null for an API without owner"
                     anyOf:
@@ -17002,7 +17167,7 @@ paths:
                   protocol:
                     type: "string"
                     description: "The protocol of the API, as Microcks names it"
-                    enum: ["REST", "EVENT", "GRAPHQL"]
+                    enum: ["REST", "EVENT", "GRAPHQL", "GRPC"]
                   audit:
                     description: "The last audit of its contract, never its detail; null for an API without owner"
                     anyOf:
@@ -25036,6 +25201,273 @@ components:
             - $ref: "#/components/schemas/EventMock"
             - type: "null"
           description: "The mock Microcks holds of the operation, whatever Foundry could read of its contract; null until a pass reads it"
+    GrpcMethods:
+      type: "object"
+      description: "The methods of a gRPC service."
+      required: ["api", "version", "reading", "description", "deprecated", "methods", "imports"]
+      additionalProperties: false
+      properties:
+        api:
+          type: "string"
+          description: "The name of the API"
+        version:
+          type: "string"
+          description: "The version of the API"
+        reading:
+          type: "string"
+          enum: ["read", "awaited", "unreadable", "undescribed", "tooLarge"]
+          description: "What Foundry knows of the contract: read, or why not. awaited, the next pass reads it; unreadable, Microcks holds no contract Foundry can read"
+        description:
+          type: ["string", "null"]
+          description: "What the contract says of the service, null when it says nothing"
+        deprecated:
+          type: "boolean"
+          description: "Whether the contract says it deprecated"
+        methods:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/GrpcMethodLine"
+          description: "Each method Microcks serves"
+        imports:
+          type: "array"
+          items:
+            type: "string"
+          description: "The files its .proto file imports, which the download does not hold; those Google gives are not listed"
+    GrpcMethodLine:
+      type: "object"
+      description: "A method of a gRPC service."
+      required: ["method", "description", "deprecated", "streams"]
+      additionalProperties: false
+      properties:
+        method:
+          type: "string"
+          description: "Its name (CreateRefund)"
+        description:
+          type: ["string", "null"]
+          description: "What the contract says of it, null when it says nothing"
+        deprecated:
+          type: "boolean"
+          description: "Whether the contract says it deprecated"
+        streams:
+          anyOf:
+            - $ref: "#/components/schemas/GrpcStreams"
+            - type: "null"
+          description: "Its streams, null when the contract does not describe the method"
+    GrpcStreams:
+      type: "object"
+      description: "The direction of the streams of a method."
+      required: ["sent", "received"]
+      additionalProperties: false
+      properties:
+        sent:
+          type: "boolean"
+          description: "Whether the client sends several messages"
+        received:
+          type: "boolean"
+          description: "Whether the service gives several messages"
+    GrpcMethodPage:
+      type: "object"
+      description: "The page of a method of a gRPC service."
+      required: ["api", "version", "method", "reading", "detail", "microcksUrl"]
+      additionalProperties: false
+      properties:
+        api:
+          type: "string"
+          description: "The name of the API"
+        version:
+          type: "string"
+          description: "The version of the API"
+        method:
+          type: "string"
+          description: "Its name (CreateRefund)"
+        reading:
+          type: "string"
+          enum: ["read", "awaited", "unreadable", "undescribed", "tooLarge"]
+          description: "What Foundry knows of the method: read, or why not. awaited, the next pass reads it; unreadable, Microcks holds no contract Foundry can read; undescribed, the contract does not describe the method; tooLarge, the contract says more of it than a page holds"
+        detail:
+          anyOf:
+            - $ref: "#/components/schemas/GrpcMethod"
+            - type: "null"
+          description: "What the contract says of the method, null unless it was read"
+        microcksUrl:
+          type: ["string", "null"]
+          description: "The address of the method in the console of Microcks, null when Foundry knows none"
+    GrpcMethod:
+      type: "object"
+      description: "What a method takes and gives."
+      required: ["description", "deprecated", "sent", "received", "mock", "call", "enumerations", "missingFiles"]
+      additionalProperties: false
+      properties:
+        description:
+          type: ["string", "null"]
+          description: "What the contract says of it, null when it says nothing"
+        deprecated:
+          type: "boolean"
+          description: "Whether the contract says it deprecated"
+        sent:
+          allOf:
+            - $ref: "#/components/schemas/GrpcFlow"
+          description: "What it takes"
+        received:
+          allOf:
+            - $ref: "#/components/schemas/GrpcFlow"
+          description: "What it gives"
+        mock:
+          type: "string"
+          enum: ["whole", "oneReceived", "oneSent", "oneEachWay"]
+          description: "What the mock of Microcks serves of the method, once it holds an example: all of it, a single message of the stream received, of the one sent, or of both"
+        call:
+          anyOf:
+            - $ref: "#/components/schemas/GrpcCall"
+            - type: "null"
+          description: "The call to copy, null when an example of the message would hold too many values or a type the contract misses"
+        enumerations:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/GrpcEnumeration"
+          description: "The enumerations its messages name"
+        missingFiles:
+          type: "array"
+          items:
+            type: "string"
+          description: "The files the contract imports and Microcks does not hold"
+    GrpcFlow:
+      type: "object"
+      description: "A message a method takes or gives, or a stream of them."
+      required: ["type", "kind", "streamed", "messages", "leftOut"]
+      additionalProperties: false
+      properties:
+        type:
+          type: "string"
+          description: "Its type; a type of another package by its whole name"
+        kind:
+          type: "string"
+          enum: ["scalar", "message", "enumeration", "wellKnown", "missing"]
+          description: "What its type is: wellKnown, given by Google; missing, in a file Microcks does not hold"
+        streamed:
+          type: "boolean"
+          description: "Whether it is a stream"
+        messages:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/GrpcMessage"
+          description: "Its message, then each one its fields name, once; none for a type that is no message of the contract"
+        leftOut:
+          type: "integer"
+          description: "How many messages are not given"
+    GrpcMessage:
+      type: "object"
+      description: "A message of a gRPC contract."
+      required: ["name", "description", "deprecated", "fields", "leftOut", "reserved"]
+      additionalProperties: false
+      properties:
+        name:
+          type: "string"
+          description: "Its name"
+        description:
+          type: ["string", "null"]
+          description: "What the contract says of it, null when it says nothing"
+        deprecated:
+          type: "boolean"
+          description: "Whether the contract says it deprecated"
+        fields:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/GrpcField"
+          description: "Its fields"
+        leftOut:
+          type: "integer"
+          description: "How many fields are not given"
+        reserved:
+          type: "array"
+          items:
+            type: "string"
+          description: "The numbers, ranges and names it no longer uses"
+    GrpcField:
+      type: "object"
+      description: "A field of a message."
+      required: ["number", "name", "type", "kind", "label", "key", "choice", "description", "deprecated"]
+      additionalProperties: false
+      properties:
+        number:
+          type: "integer"
+          description: "Its number in the messages"
+        name:
+          type: "string"
+          description: "Its name"
+        type:
+          type: "string"
+          description: "Its type; that of the values, for a map"
+        kind:
+          type: "string"
+          enum: ["scalar", "message", "enumeration", "wellKnown", "missing"]
+          description: "What its type is: wellKnown, given by Google; missing, in a file Microcks does not hold"
+        label:
+          type: "string"
+          enum: ["singular", "optional", "required", "repeated", "map", "oneOf"]
+          description: "How many times it is given"
+        key:
+          type: ["string", "null"]
+          description: "The type of the keys of a map, null for another field"
+        choice:
+          type: ["string", "null"]
+          description: "The name of the choice it is one of, null for another field"
+        description:
+          type: ["string", "null"]
+          description: "What the contract says of it, null when it says nothing"
+        deprecated:
+          type: "boolean"
+          description: "Whether the contract says it deprecated"
+    GrpcEnumeration:
+      type: "object"
+      description: "An enumeration of a gRPC contract."
+      required: ["name", "description", "deprecated", "values"]
+      additionalProperties: false
+      properties:
+        name:
+          type: "string"
+          description: "Its name"
+        description:
+          type: ["string", "null"]
+          description: "What the contract says of it, null when it says nothing"
+        deprecated:
+          type: "boolean"
+          description: "Whether the contract says it deprecated"
+        values:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/GrpcValue"
+          description: "Its values"
+    GrpcValue:
+      type: "object"
+      description: "A value of an enumeration."
+      required: ["number", "name", "description", "deprecated"]
+      additionalProperties: false
+      properties:
+        number:
+          type: "integer"
+          description: "Its number in the messages"
+        name:
+          type: "string"
+          description: "Its name"
+        description:
+          type: ["string", "null"]
+          description: "What the contract says of it, null when it says nothing"
+        deprecated:
+          type: "boolean"
+          description: "Whether the contract says it deprecated"
+    GrpcCall:
+      type: "object"
+      description: "The call of a method, to copy."
+      required: ["message", "command"]
+      additionalProperties: false
+      properties:
+        message:
+          type: "string"
+          description: "An example of the message it takes, as JSON"
+        command:
+          type: "string"
+          description: "The same call as a grpcurl command; the variable MOCK_GRPC holds the address of the mock (host:port)"
     GraphQlOperations:
       type: "object"
       description: "The queries and the mutations of a GraphQL API, and its subscriptions."

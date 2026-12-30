@@ -40,7 +40,8 @@
   "protocols": [
     "REST",
     "EVENT",
-    "GRAPHQL"
+    "GRAPHQL",
+    "GRPC"
   ],
   "recentChanges": [],
   "counts": {

@@ -145,7 +145,7 @@
     <!-- EP-001-S15: the proposed contracts of three APIs without contract, as the store of the decisions keeps them. -->
     <None Include="../Resources/reference/catalogue-without-contract/**/*.json"
           Link="Simulations/reference/catalogue-without-contract/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../Resources/reference/api-catalogue/*.graphql"
+    <None Include="../Resources/reference/api-catalogue/*.graphql;../Resources/reference/api-catalogue/*.proto"
           Link="Simulations/reference/api-catalogue/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- What the mock of a GraphQL API answers to the call of each of its examples. -->
     <None Include="../Resources/reference/graphql-mocks/*"

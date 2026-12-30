@@ -219,6 +219,8 @@ public sealed class PersonalTokensApiTest : IDisposable
     [InlineData("GET", "/api/portal/apis/orders-events/channels?operation=SUBSCRIBE%20orders%2Fcreated", "proposal", "PersonalTokenNotAccepted", "Un jeton personnel n'ouvre pas ceci : faites-le sur la page web de Foundry")]
     [InlineData("GET", "/api/portal/apis/films-graph/graphql", "proposal", "PersonalTokenNotAccepted", "Un jeton personnel n'ouvre pas ceci : faites-le sur la page web de Foundry")]
     [InlineData("GET", "/api/portal/apis/films-graph/graphql/operation?operation=QUERY%20film", "proposal", "PersonalTokenNotAccepted", "Un jeton personnel n'ouvre pas ceci : faites-le sur la page web de Foundry")]
+    [InlineData("GET", "/api/portal/apis/acme.payments.v1.RefundService/grpc", "proposal", "PersonalTokenNotAccepted", "Un jeton personnel n'ouvre pas ceci : faites-le sur la page web de Foundry")]
+    [InlineData("GET", "/api/portal/apis/acme.payments.v1.RefundService/grpc/method?method=CreateRefund", "proposal", "PersonalTokenNotAccepted", "Un jeton personnel n'ouvre pas ceci : faites-le sur la page web de Foundry")]
     public async Task What_the_permission_does_not_give_is_refused_before_anything_else(string method, string route, string permission, string reason, string detail)
     {
         var host = await StartedAsync("file");

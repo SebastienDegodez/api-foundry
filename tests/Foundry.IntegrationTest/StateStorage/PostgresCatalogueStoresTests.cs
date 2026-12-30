@@ -97,6 +97,23 @@ public sealed class PostgresCatalogueStoresTests(PostgresServer postgres) : Cata
     }
 
     [Fact]
+    public async Task In_postgresql_mode_the_contract_of_a_gRPC_service_is_kept_beside_its_methods_and_none_when_it_was_not_read()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var operations = Start().Operations;
+        var contracts = Assert.IsAssignableFrom<IKeptGrpcGateway>(operations);
+        var refunds = ApiIdentity.Of("acme.payments.v1.RefundService", "v1");
+        var kept = new CatalogueGrpc(true, [new("CreateRefund", ".a.Request", ".a.Reply")], [new(".a.Request", [new("payment_id", 1, "string", "singular")])], []) { Imports = ["acme/common/v1/money.proto"] };
+
+        await operations.WriteAsync(refunds, new CatalogueOperationDescription([]) { GrpcProtoHeld = true, Grpc = kept }, NoCount, [], token);
+        Assert.Equivalent(kept, await contracts.GrpcOfAsync(refunds, token), strict: true);
+        Assert.Equal((true, null), ((await operations.ReadAsync(refunds, token))!.GrpcProtoHeld, (await operations.ReadAsync(refunds, token))!.Grpc));
+
+        await operations.WriteAsync(refunds, new CatalogueOperationDescription([]), NoCount, [], token);
+        Assert.Null(await contracts.GrpcOfAsync(refunds, token));
+    }
+
+    [Fact]
     public async Task Two_replicas_recording_conflicting_divergence_decisions_keep_only_one()
     {
         var token = TestContext.Current.CancellationToken;
