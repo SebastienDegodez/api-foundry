@@ -10,8 +10,8 @@ using Aggregate = Foundry.Domain.Proposal.Proposal;
 namespace Foundry.UnitTest.DeliveryPreview;
 
 /// <summary>
-/// The async twins of the delivery sources: the writer and the description read the language of the team space awaited,
-/// and say what the synchronous members say; the checks answer the report of the synchronous check.
+/// The async twins of the delivery sources: the writer reads the language of the team space awaited,
+/// and says what the synchronous member says; the checks answer the report of the synchronous check.
 /// </summary>
 public sealed class DeliverySourcesAsyncTests
 {

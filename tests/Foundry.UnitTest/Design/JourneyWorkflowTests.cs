@@ -28,6 +28,14 @@ public sealed class JourneyWorkflowTests
     }
 
     [Fact]
+    public void AJourneyOnlyTraceIdCorrelatesIsMarkedTraceId()
+    {
+        var journey = Journey(CorrelationSource.Trace, "POST /orders", "GET /orders/{id}");
+
+        Assert.Equal(new WorkflowMark("x-foundry-correlation", "trace_id"), WorkflowMark.Journey(journey, Rule));
+    }
+
+    [Fact]
     public void TwoJourneysOfOneIdAreTellApartAndAnOperationWithoutIdentifierNamesThemByItsKey()
     {
         var workflows = WorkflowComposer.Compose(

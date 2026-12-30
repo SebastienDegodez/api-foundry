@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.ClientGeneration;
 
 /// <summary>
 /// The rules of the initialisation of an SDK repository (EP-007) the scenarios of sdk-initialisation.feature do not reach one
-/// by one: the names of the project, what the manifest says each file is, the branch per language, the state of a repository
+/// by one: the names of the project, what the manifest says each file is, the state of a repository
 /// and the repository that serves a target.
 /// </summary>
 public sealed class SdkInitialisationRulesTests

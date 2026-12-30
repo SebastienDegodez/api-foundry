@@ -163,6 +163,16 @@ public sealed class ClientMigrationFixesTests
         Assert.Equal((missing, false), (fix.Answer.Missing, fix.IsProposed()));
     }
 
+    [Fact]
+    public void A_call_with_nothing_of_the_name_of_the_field_says_so_and_the_others_do_not()
+    {
+        var (call, other) = (Call(1), Call(2));
+
+        var fixes = CallFixes.Of([call, other], Published(call), new FoundEdits([], new MissingFixes([new EditedCall(call.Line, call.Changes[0])], MissingFix.GuideNotApplicable)), Files(Text));
+
+        Assert.Equal([MissingFix.NoValueOfItsName, MissingFix.GuideNotApplicable], fixes.Select(fix => fix.Answer.Missing));
+    }
+
     // An edit on several lines brings its own, and those another edit made in them brings in its turn, before or after.
     [Fact]
     public void The_lines_shown_hold_each_edit_that_reaches_them_whole()
