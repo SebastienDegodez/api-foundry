@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { labelOf } from '../../shared/kernel/labels';
-import { automaticAcceptance, automaticMerge, automaticMergeLine, clockTime, confidenceOf, corrected, fieldOf, latestDecisions, numbered, observedCallsText, ofEvents, originKinds, outsideContractFields, shown, techniqueFilters, techniqueSubtitle, valuesByOrigin, wrapPoints } from './review';
+import { automaticAcceptance, automaticMerge, automaticMergeLine, clockTime, confidenceOf, corrected, fieldOf, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, techniqueFilters, techniqueSubtitle, valuesByOrigin, wrapPoints } from './review';
 
 const item = (operation: string, itemName: string, technique: string, decision = 'pending', kinds: string[] = []) => ({
   operation, itemName, technique, decision, values: kinds.map((kind, index) => ({ path: `p${index}`, kind }))
@@ -13,15 +13,6 @@ const pastry = [
 ];
 
 describe('the Review screen', () => {
-  it('knows the messages of an Events API by what their operations do on a channel, in the gaps too', () => {
-    const on = (operation: string) => [{ operation }];
-    expect(['SUBSCRIBE orders/created', 'PUBLISH orders/cancel', 'SEND announceOrder', 'RECEIVE cancelOrder']
-      .map(operation => ofEvents({ items: on(operation), uncovered: [] }))).toEqual([true, true, true, true]);
-    expect(ofEvents({ items: [], uncovered: on('SEND announceOrder') })).toBe(true);
-    expect(ofEvents({ items: on('POST /send'), uncovered: on('GET /SEND x') })).toBe(false);
-    expect(ofEvents({ items: [], uncovered: [] })).toBe(false);
-  });
-
   it('numbers the items by their place in the proposal, as the CLI takes them, whatever the filter', () => {
     const boundary = shown(numbered(pastry), 'boundary-values');
     expect(boundary.map(entry => [entry.number, entry.itemName])).toEqual([[3, 'Price at minimum']]);

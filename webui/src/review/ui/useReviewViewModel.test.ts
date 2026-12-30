@@ -110,9 +110,15 @@ describe('useReviewViewModel', () => {
   });
 
   it('says in the badge that the examples are of an Events API', async () => {
-    const hook = setup({ proposal: async () => created('p1', { items: [anItem({ operation: 'SUBSCRIBE orders/created' })] }) });
+    const hook = setup({ proposal: async () => created('p1', { protocol: 'EVENT', items: [anItem({ operation: 'SUBSCRIBE orders/created' })] }) });
     await loaded(hook);
     expect(hook.result.current.header.events).toBe('ui.catalogue.protocol.EVENT');
+  });
+
+  it('takes the protocol from Foundry, never from an operation of REST named as one of a channel', async () => {
+    const hook = setup({ proposal: async () => created('p1', { items: [anItem({ operation: 'SEND /orders' })] }) });
+    await loaded(hook);
+    expect(hook.result.current.header.events).toBeNull();
   });
 
   it('shows the examples of the technique chosen, numbered by their place in the proposal', async () => {

@@ -32,7 +32,6 @@ import {
   latestDecisions,
   numbered,
   observedCallsText,
-  ofEvents,
   originKinds,
   outsideContractFields,
   shown,
@@ -558,7 +557,7 @@ export const useReviewViewModel = ({
     header: {
       apiName: proposal?.apiName ?? '',
       apiVersion: proposal?.apiVersion ?? '',
-      events: proposal && ofEvents(proposal) ? protocolText(label, 'EVENT') : null,
+      events: proposal?.protocol === 'EVENT' ? protocolText(label, proposal.protocol) : null,
       proposalId: proposal?.proposalId ?? proposalId,
       seed: settings?.seed ?? '—',
       autoAccept: {

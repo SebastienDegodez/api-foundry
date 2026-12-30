@@ -240,6 +240,8 @@ export type ReviewedProposal = {
   thresholdInvalid: boolean;
   weights: string;
   automaticAcceptance: boolean;
+  // As the catalogue names it: EVENT when the examples are of messages (AsyncAPI, E1.11).
+  protocol: 'REST' | 'EVENT';
 };
 
 // GET /api/proposals/{id}/automatic-merge (E4.3): whether the team allows it and where the merge of the pull request
