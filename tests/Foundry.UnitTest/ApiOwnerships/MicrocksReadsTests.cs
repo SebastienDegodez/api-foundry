@@ -5,6 +5,7 @@ using System.Text;
 using Foundry.Application.Design.Published;
 using Foundry.Application.Design;
 using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Microcks;
 using Foundry.UnitTest.Forges;
@@ -264,6 +265,25 @@ public sealed class MicrocksReadsTests
         using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/services", StringComparison.Ordinal) ? "[{\"id\":\"7\",\"name\":\"orders-events\",\"version\":\"1.0\",\"type\":\"EVENT\"}]" : "[]"));
 
         await Assert.ThrowsAsync<ContractNotSupportedException>(() => Reader(microcks).ExampleContractOfAsync(ApiIdentity.Of("orders-events", "1.0"), TestContext.Current.CancellationToken).AsTask());
+    }
+
+    // The examples Foundry delivered are found again in Microcks, of REST or of events (E1.11), by operation and name.
+    [Theory]
+    [InlineData("EVENT", """{"type":"unidirEvent","eventMessage":{"name":"OrderCreated nominal"}}""", true)]
+    [InlineData("REST", """{"type":"reqRespPair","request":{"name":"OrderCreated nominal"}}""", true)]
+    [InlineData("EVENT", """{"type":"unidirEvent","eventMessage":{}}""", false)]
+    [InlineData("GRAPHQL", """{"type":"reqRespPair","request":{"name":"OrderCreated nominal"}}""", false)]
+    public async Task The_examples_delivered_are_found_again(string type, string held, bool found)
+    {
+        var service = "{\"id\":\"7\",\"name\":\"orders-events\",\"version\":\"1.0\",\"type\":\"" + type + "\"}";
+        using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/tests", StringComparison.Ordinal) ? "[]"
+            : path.StartsWith("/api/services/", StringComparison.Ordinal) ? "{\"service\":" + service + ",\"messagesMap\":{\"SUBSCRIBE orders\":[" + held + "]}}" : "[" + service + "]"));
+        var reader = new MicrocksRestExamples(microcks.Uri, Timeout, MicrocksServiceAccount.Anonymous());
+
+        var examples = await reader.ExamplesOfAsync(ApiIdentity.Of("orders-events", "1.0"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(found, examples.Holds(new ReviewItemKey(new OperationKey("SUBSCRIBE orders"), new ItemName("OrderCreated nominal"))));
+        Assert.Equal(type == "GRAPHQL" ? 0 : 1, (await reader.VersionsOfAsync(new ApiName("orders-events"), TestContext.Current.CancellationToken)).Count);
     }
 
     [Fact]
