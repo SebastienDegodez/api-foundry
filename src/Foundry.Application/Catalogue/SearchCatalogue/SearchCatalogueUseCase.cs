@@ -84,7 +84,7 @@ public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, ISea
         }
 
         var channels = await sources.ChannelsOfAsync(api.Identity, cancellationToken);
-        return new([.. (operations ?? []).Select(operation => operation.Searchable(channels))], operations is not null && channels is not null);
+        return new([.. (operations ?? []).Searchable(channels)], operations is not null && channels is not null);
     }
 
     /// <summary>Whether one of these APIs is described by now, that is, a pass described it after the index was built.</summary>

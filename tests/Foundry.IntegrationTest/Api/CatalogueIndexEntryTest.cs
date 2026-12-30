@@ -13,7 +13,7 @@ namespace Foundry.IntegrationTest.Api;
 /// The index of the catalogue for an agent and the context of an API at the entry point (EP-002-S02, FR-201, FR-202,
 /// NFR-02): <c>GET /llms.txt</c> at the root of the portal and the address of the Markdown of acme-payments its entry
 /// gives, read by a member of checkout-team, in French. The host reads the documents a last pass kept in its shared
-/// directory: 42 APIs, acme-payments of payments-team among them with the summary of its audit and two operations, Microcks at
+/// directory: 42 APIs, two of them owned by no team, acme-payments of payments-team among them with the summary of its audit and two operations, Microcks at
 /// an address where nothing answers. Neither the index nor the Markdown names a private record of payments-team, the
 /// detail of its audit or a value of its traffic: the internal view holds none of them.
 /// </summary>
@@ -67,6 +67,24 @@ public sealed partial class CatalogueIndexEntryTest
             Assert.DoesNotContain(text, index, StringComparison.Ordinal);
             Assert.DoesNotContain(text, markdown, StringComparison.Ordinal);
         });
+    }
+
+    // A4.2: an API no team owns gives its name, its card line, its protocol and its import date, an Events API as a REST one: no channel
+    [Fact]
+    public async Task The_Markdown_of_an_Events_API_no_team_owns_gives_the_facts_of_a_REST_one_and_no_channel()
+    {
+        using var host = new IndexHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+
+        var events = await Read(client, "/api/portal/apis/orphan-events/context.md");
+        var rest = await Read(client, "/api/portal/apis/orphan-rest/context.md");
+
+        Assert.Equal((HttpStatusCode.OK, "text/markdown"), (events.Status, events.MediaType));
+        Assert.Contains("orphan-events", events.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("orders/created", events.Text, StringComparison.Ordinal);
+        Assert.NotEqual(rest.Text, events.Text);
+        Assert.Equal(rest.Text.Replace("orphan-rest", "orphan-events", StringComparison.Ordinal).Replace("REST", "Événements", StringComparison.Ordinal), events.Text);
     }
 
     // #810 AC-01: without signing in, the index reads the « public » view alone: before any decision, no API is in it
@@ -344,10 +362,11 @@ public sealed partial class CatalogueIndexEntryTest
         {
             var payments = new CatalogueEntry(new ServedApi(Payments, ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(LastPass.AddDays(-8))))
                 .AuditedAs(CatalogueAudit.Succeeded(new AuditedPrint("sha256:acme-payments"), new FindingCounts(0, 2), LastPass));
-            var others = Enumerable.Range(2, 41).Select(rank => new CatalogueEntry(
+            var others = Enumerable.Range(2, 39).Select(rank => new CatalogueEntry(
                 new ServedApi(ApiIdentity.Of($"acme-api-{rank:00}", "1.0.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId($"team-{rank % 5}")]), new ImportDate(LastPass))));
+            CatalogueEntry[] orphans = [Unowned("orphan-events", ApiProtocol.Events), Unowned("orphan-rest", ApiProtocol.Rest)];
             await new FileCatalogueStore(decisions.FullName).WriteAsync(
-                InternalCatalogue.Of(CatalogueEntries.Of([payments, .. others], []), new CataloguePass(LastPass, VersionComparisons.None)), cancellationToken);
+                InternalCatalogue.Of(CatalogueEntries.Of([payments, .. others, .. orphans], []), new CataloguePass(LastPass, VersionComparisons.None)), cancellationToken);
             var described = new CatalogueOperationDescription(
             [
                 new CatalogueOperation("POST /refunds", "refunds.create", "remboursements", [Field("amount")]) { Description = "Demandez à payments-team." },
@@ -355,6 +374,12 @@ public sealed partial class CatalogueIndexEntryTest
             ]);
             await new FileApiOperationsStore(decisions.FullName).WriteAsync(Payments, described,
                 new OperationsTraffic(LastPass, [new OperationTraffic("POST /refunds", 1284, [new FieldTraffic("amount", 1284)])]), [], cancellationToken);
+            await new FileApiOperationsStore(decisions.FullName).WriteAsync(orphans[0].Api.Identity,
+                new CatalogueOperationDescription([new CatalogueOperation("SUBSCRIBE orders/created", null, null, [])])
+                {
+                    Channels = new CatalogueChannels(true, [new CatalogueChannel("SUBSCRIBE orders/created", "sends", "orders/created", [], [])], []),
+                },
+                new OperationsTraffic(LastPass, []), [], cancellationToken);
         }
 
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
@@ -372,6 +397,9 @@ public sealed partial class CatalogueIndexEntryTest
                 decisions.Delete(recursive: true);
             }
         }
+
+        private static CatalogueEntry Unowned(string name, ApiProtocol protocol) =>
+            new(new ServedApi(ApiIdentity.Of(name, "1.0.0"), protocol), new ApiImport(ApiOwner.Common(), new ImportDate(LastPass)));
 
         private static CatalogueField Field(string name) =>
             new(name, "body", new CatalogueFieldType("string", null, null, null), true, new CatalogueFieldRules([], null, null, null, null, null, null, null));

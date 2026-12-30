@@ -107,8 +107,11 @@ internal static partial class OperationContextWords
     private static Phrase[] OnOneLine(CatalogueField field, Phrase[] place) =>
     [
         Phrase.Separated(Label("ui.operations.separator"), [field.Name, .. place, .. Deprecated(field), TypeText(field.Type), RuleText(field), .. ValuesText(field)]),
-        .. field.Meaning?.Description is { } description ? [Inset + SetBack(description)] : (Phrase[])[],
+        .. field.Meaning?.Description is { } description ? [Beneath(description)] : (Phrase[])[],
     ];
+
+    /// <summary>A text of the contract under the line of what it describes, each of its lines set back so that none is read as a line of Foundry.</summary>
+    internal static string Beneath(string text) => Inset + SetBack(text);
 
     /// <summary>A text of the contract, its next lines set back so that none is read as another field or another rule.</summary>
     private static string SetBack(string text) => text.ReplaceLineEndings("\n" + Inset);

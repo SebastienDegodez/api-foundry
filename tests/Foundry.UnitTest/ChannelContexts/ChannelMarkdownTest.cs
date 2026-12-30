@@ -127,8 +127,18 @@ public sealed class ChannelMarkdownTest
 
         Assert.Equal(
             "T\n\n```text\nnu\nui.channels.server.noAddress · ui.channels.server.noProtocol\noperation.context.line(ui.operations.access; ui.channels.access.unsaid)\n```\n\n"
-            + "T\n\n```text\nclair\nh:1 · kafka\ndit\noperation.context.line(ui.operations.access; ui.operations.access.none)\n```\n\n"
+            + "T\n\n```text\nclair\nh:1 · kafka\n  dit\noperation.context.line(ui.operations.access; ui.operations.access.none)\n```\n\n"
             + "T\n\n```text\nailleurs\n```\n\nui.channels.server.unresolved\n", written);
+    }
+
+    [Fact]
+    public void What_the_contract_says_of_a_server_is_set_back_so_that_none_of_its_lines_is_read_as_its_access()
+    {
+        var server = new CatalogueServer("a", "h", "p") { Description = "x\nui.operations.access : aucune", Access = new CatalogueAccess(["plain"], false) };
+
+        Assert.EndsWith(
+            "h · p\n  x\n  ui.operations.access : aucune\noperation.context.line(ui.operations.access; ui.operations.access.plain)\n```\n",
+            Written(new EventChannelViewModel(Orders, "SEND sendCreated", ChannelReading.Read, Silent, [server])), StringComparison.Ordinal);
     }
 
     [Fact]

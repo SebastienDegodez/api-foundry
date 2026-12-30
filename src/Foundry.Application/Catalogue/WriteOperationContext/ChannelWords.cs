@@ -34,12 +34,12 @@ internal static class ChannelWords
     /// <summary>What a message carries under its title (« Contenu », « En-têtes »): what it is, or why its fields are not written, then a line for each field.</summary>
     internal static IReadOnlyList<Phrase> Content(string title, CatalogueContent content) => [Label(title), Shape(content), .. content.Fields.SelectMany(OperationContextWords.ShortField)];
 
-    /// <summary>A server Foundry could read: its name, its address and its protocol, what the contract says of it, then how to open it.</summary>
+    /// <summary>A server Foundry could read: its name, its address and its protocol, what the contract says of it, set back as under a field, then how to open it.</summary>
     internal static IReadOnlyList<Phrase> Server(CatalogueServer server) =>
     [
         server.Name,
         Phrase.Separated(Label("ui.operations.separator"), [Or(server.Address, "ui.channels.server.noAddress"), Or(server.Protocol, "ui.channels.server.noProtocol")]),
-        .. Said(server.Description),
+        .. Said(server.Description is { } description ? OperationContextWords.Beneath(description) : null),
         Line("ui.operations.access", Access(server.Access)),
     ];
 

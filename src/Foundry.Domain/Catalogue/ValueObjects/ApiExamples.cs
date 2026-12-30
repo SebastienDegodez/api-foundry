@@ -63,13 +63,14 @@ public sealed record ApiExamples
     public bool HasReviewed(ExampleOfOperation example) => Reviewed().Any(reviewed => reviewed.Example == example);
 
     /// <summary>
-    /// Whether an agent may read the values of this example (NFR-02): those of an example delivered, by the origins of each delivery of it;
-    /// <paramref name="otherwise"/> for one Foundry never delivered, whose origins it does not know.
+    /// Whether an agent may read the values of this example (NFR-02): those of an example delivered, by the origins of its last merged
+    /// delivery, the only one the pass keeps; <paramref name="otherwise"/> for one Foundry never delivered, whose origins it does not know. None
+    /// unless every delivery was read (<see cref="ReadWhole"/>): the one that was not may be the last of this example.
     /// </summary>
     public bool AreReadableByAgents(ExampleOfOperation example, bool otherwise)
     {
         var delivered = examples.Where(one => one.Example == example).ToList();
-        return delivered.Count == 0 ? otherwise : delivered.TrueForAll(one => one.Trace.Making.IsReadableByAgents());
+        return ReadWhole && (delivered.Count == 0 ? otherwise : delivered.TrueForAll(one => one.Trace.Making.IsReadableByAgents()));
     }
 
     /// <summary>

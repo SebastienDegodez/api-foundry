@@ -20,10 +20,33 @@ public sealed class ChannelContextRulesTest
         Assert.Equal(otherwise, ApiExamples.Of([Delivered(new(new OperationKey("SEND a"), "vide"), "dictionary")]).AreReadableByAgents(Paid, otherwise));
 
     [Fact]
-    public void An_example_delivered_is_open_when_each_delivery_of_it_is()
+    public void An_example_delivered_is_open_when_all_kept_of_it_is()
     {
         Assert.True(ApiExamples.Of([Delivered(Paid, "contract"), Delivered(Paid, "technique")]).AreReadableByAgents(Paid, otherwise: false));
         Assert.False(ApiExamples.Of([Delivered(Paid, "contract"), Delivered(Paid, "traffic")]).AreReadableByAgents(Paid, otherwise: true));
+    }
+
+    [Fact]
+    public void No_example_is_open_while_a_delivery_could_not_be_read_since_it_may_be_a_later_one_of_it()
+    {
+        var inPart = ApiExamples.Of([Delivered(Paid, "contract")]) with { ReadWhole = false };
+
+        Assert.False(inPart.AreReadableByAgents(Paid, otherwise: true));
+        Assert.False(inPart.AreReadableByAgents(new(Paid.Operation, "jamais livrée"), otherwise: true));
+    }
+
+    [Theory]
+    [InlineData(true, "contract", true)]
+    [InlineData(true, "dictionary", false)]
+    [InlineData(false, "contract", false)]
+    public void A_reviewed_example_of_a_REST_API_follows_the_same_rule(bool readWhole, string origin, bool readable)
+    {
+        var delivered = Delivered(Paid, origin);
+        var reviewed = delivered with { Trace = delivered.Trace with { Proof = new(new ExampleEndorsement(new ExampleReviewer("Inès", DateTimeOffset.UnixEpoch), DateTimeOffset.UnixEpoch), null) } };
+
+        var examples = OperationExamplesViewModel.Of(ApiExamples.Of([reviewed]) with { ReadWhole = readWhole }, Paid.Operation, []);
+
+        Assert.Equal(readable, Assert.Single(examples.Reviewed).ReadableByAgents);
     }
 
     [Fact]
@@ -41,7 +64,7 @@ public sealed class ChannelContextRulesTest
         var message = new CatalogueMessage("Paid", new(true, null, [Field("[].id"), Field("region")])) { Title = "Payée", Headers = new(true, null, [Field("trace"), Field("id")]) };
         var channels = new CatalogueChannels(true, [new("SEND b", null, null, [], []), new("SEND a", null, null, [Field("region")], [message, new(null, new(true, null, []))])], []);
 
-        var searched = new CatalogueOperation("SEND a", null, "ventes", []).Searchable(channels);
+        var searched = Assert.Single(new[] { new CatalogueOperation("SEND a", null, "ventes", []) }.Searchable(channels));
 
         Assert.Equal(["region", "id", "trace"], searched.Carried.Fields);
         Assert.Equal(["Paid", "Payée"], searched.Carried.Messages);
@@ -51,9 +74,40 @@ public sealed class ChannelContextRulesTest
     [Fact]
     public void A_channel_the_contract_does_not_describe_or_not_yet_known_is_searched_by_its_name_alone()
     {
-        var operation = new CatalogueOperation("SEND a", null, null, []);
+        CatalogueOperation[] operations = [new("SEND a", null, null, [])];
 
-        Assert.All([operation.Searchable(null), operation.Searchable(CatalogueChannels.Unreadable)], searched => Assert.Equal((0, 0), (searched.Carried.Fields.Count, searched.Carried.Messages.Count)));
+        Assert.All([Assert.Single(operations.Searchable(null)), Assert.Single(operations.Searchable(CatalogueChannels.Unreadable))], searched => Assert.Equal((0, 0), (searched.Carried.Fields.Count, searched.Carried.Messages.Count)));
+    }
+
+    [Fact]
+    public void Of_two_channels_of_the_same_operation_the_first_is_searched_shown_and_written()
+    {
+        CatalogueChannel Of(string message) => new("SEND a", null, null, [], [new(message, new(true, null, []))]);
+        var channels = new CatalogueChannels(true, [Of("Premier"), Of("Second")], []);
+        var page = new ApiOperationViewModel(Orders, ApiOwner.Of([new TeamSpaceId("payments-team")]), null, null, false, [new("SEND a", "SEND a", null, [])], null) { Protocol = "EVENT" };
+
+        var written = Context(page, [.. channels.Channels.Select(channel => new EventChannelViewModel(Orders, "SEND a", ChannelReading.Read, channel, []))]);
+
+        Assert.Equal(["Premier"], Assert.Single(new[] { new CatalogueOperation("SEND a", null, null, []) }.Searchable(channels)).Carried.Messages);
+        Assert.Equal("Premier", Assert.Single(EventChannelViewModel.Of(Orders, "SEND a", channels).Channel!.Messages).Name);
+        Assert.Contains("ui.channels.message; Premier", written, StringComparison.Ordinal);
+        Assert.DoesNotContain("Second", written, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_channels_are_read_once_however_many_operations_ask_for_theirs()
+    {
+        string[] names = [.. Enumerable.Range(0, 50).Select(number => "SEND " + number)];
+        var kept = new ReadCounted<CatalogueChannel>([.. names.Select(name => new CatalogueChannel(name, null, null, [], []))]);
+        var channels = new CatalogueChannels(true, kept, []);
+        var pages = new ReadCounted<EventChannelViewModel>(EventChannelViewModel.OfEach(Orders, names, channels));
+        Assert.Equal(1, kept.Readings);
+
+        names.Select(name => new CatalogueOperation(name, null, null, [])).ToList().Searchable(channels);
+        Assert.Equal(2, kept.Readings);
+
+        Context(new ApiOperationViewModel(Orders, ApiOwner.Of([new TeamSpaceId("payments-team")]), null, null, false, [.. names.Select(name => new OperationOutlineViewModel(name, name, null, []))], null) { Protocol = "EVENT" }, pages);
+        Assert.Equal(1, pages.Readings);
     }
 
     [Fact]
@@ -120,6 +174,24 @@ public sealed class ChannelContextRulesTest
         {
             Directory.Delete(directory, recursive: true);
         }
+    }
+
+    /// <summary>A list that counts how many times it is read through.</summary>
+    private sealed class ReadCounted<T>(IReadOnlyList<T> items) : IReadOnlyList<T>
+    {
+        public int Readings { get; private set; }
+
+        public int Count => items.Count;
+
+        public T this[int index] => items[index];
+
+        public IEnumerator<T> GetEnumerator()
+        {
+            Readings++;
+            return items.GetEnumerator();
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     private sealed class Kept(ApiProtocol protocol) : IKeptCatalogueGateway
