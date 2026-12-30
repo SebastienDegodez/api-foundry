@@ -24,6 +24,7 @@ internal sealed class EventShapeWalk
     private readonly EventMessageNames names;
     private readonly HashSet<FactPlace> headers = [];
     private readonly ToldOnce<JsonNode, string?> digests;
+    private readonly Dictionary<string, YamlNode?> targets = new(StringComparer.Ordinal);
 
     internal EventShapeWalk(EventDocument document, ShapeBudget budget)
     {
@@ -32,11 +33,22 @@ internal sealed class EventShapeWalk
         nodes = new SchemaNodes(document.References);
         names = new EventMessageNames(document);
         digests = new ToldOnce<JsonNode, string?>(content => new ContentDigest(document.References, facts.Step).Of(content));
-        var targets = new Dictionary<string, YamlNode?>(StringComparer.Ordinal);
         schemas = new SchemaShape(new ShapeNodes(), facts, new SchemaReferences(
             schema => ShapeNodes.Text((schema as YamlMapping)?.Value("$ref")),
-            reference => targets.TryGetValue(reference, out var known) ? known : targets[reference] = nodes.Of(document.References.At(reference)),
+            TargetOf,
             reference => new Facet(FacetKind.Elsewhere, reference)));
+    }
+
+    /// <summary>The part of the contract a reference names, read once.</summary>
+    private YamlNode? TargetOf(string reference)
+    {
+        if (!targets.TryGetValue(reference, out var target))
+        {
+            target = nodes.Of(document.References.At(reference));
+            targets[reference] = target;
+        }
+
+        return target;
     }
 
     /// <summary>The place of the side of the channel an operation is on, the same in both versions of AsyncAPI.</summary>

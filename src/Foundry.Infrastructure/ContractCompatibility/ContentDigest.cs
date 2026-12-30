@@ -36,7 +36,13 @@ internal sealed class ContentDigest(EventReferences references, Action<int> step
             return "^" + (following.Count - place);
         }
 
-        return known.TryGetValue(node, out var digest) ? digest : known[node] = Followed(node);
+        if (!known.TryGetValue(node, out var digest))
+        {
+            digest = Followed(node);
+            known[node] = digest;
+        }
+
+        return digest;
     }
 
     private string? Followed(JsonNode node)
