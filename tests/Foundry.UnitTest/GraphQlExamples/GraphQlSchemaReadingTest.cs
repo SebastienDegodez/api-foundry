@@ -178,6 +178,72 @@ public sealed class GraphQlSchemaReadingTest
         Assert.Equal([("QUERY wide", GapReason.TooManyExamples)], design.Gaps().Select(gap => (gap.Operation().Value, gap.Reason())));
     }
 
+    // The examples of the other techniques share what the nominal ones leave.
+    [Fact]
+    public async Task Past_5_000_operations_each_still_has_its_nominal_example()
+    {
+        var design = GraphQlDesigns.Of(await ReadAsync($"type Query {{ {string.Join(' ', Enumerable.Range(0, 5_100).Select(rank => $"q{rank}(e: E!): Boolean"))} }} enum E {{ A B }}"));
+
+        Assert.Equal(5_100, design.Examples.Stream().Count(example => example.Technique() == Technique.Nominal));
+        Assert.Contains(design.Gaps(), gap => gap.Reason() == GapReason.TooManyExamples && gap.Label().Technique == Technique.EquivalencePartitions);
+    }
+
+    [Fact]
+    public async Task An_operation_too_wide_takes_nothing_from_those_after_it()
+    {
+        var fields = string.Join(' ', Enumerable.Range(0, 30_000).Select(rank => $"f{rank}: Boolean"));
+
+        var design = GraphQlDesigns.Of(await ReadAsync($"type Query {{ one: Wide two: Wide three: Wide ok: Boolean }} type Wide {{ {fields} }}"), Technique.Nominal);
+
+        Assert.Equal(["QUERY ok"], design.Examples.Stream().Select(example => example.Operation().Value));
+    }
+
+    // What the schema requires and the walk does not unroll is said to complete, never left out in silence.
+    [Theory]
+    [InlineData("input I { n: Boolean! next: I! } type Query { q(a: I!): Int }", "request.body.variables.a.next")]
+    [InlineData("input A { b: B! } input B { c: C! } input C { d: D! } input D { e: E! } input E { f: F! } input F { g: Boolean! } type Query { q(a: A!): Int }", "request.body.variables.a.b.c.d.e.f")]
+    [InlineData("input O @oneOf { self: O } type Query { q(a: O!): Int }", "request.body.variables.a")]
+    public async Task What_is_required_and_too_deep_is_noted_to_complete(string types, string path) =>
+        Assert.Contains((await OnlyAsync(types)).Values().Notes, note => note.Path.Text == path && note.Reason == "RequiredValueToComplete");
+
+    [Fact]
+    public async Task What_an_input_of_many_parts_requires_is_noted_to_complete()
+    {
+        var fields = string.Join(' ', Enumerable.Range(0, 150).Select(rank => $"f{rank}: Boolean!"));
+
+        var example = await OnlyAsync($"input Wide {{ {fields} more: More! }} input More {{ {fields} }} type Query {{ q(a: Wide!): Int }}");
+
+        Assert.Equal(150, Variables(example)!["a"]!.AsObject().Count(field => field.Key != "more"));
+        Assert.Contains(example.Values().Notes, note => note.Path.Text.StartsWith("request.body.variables.a.more", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_schema_the_checks_could_not_read_is_refused_with_its_limit_whoever_reads_it()
+    {
+        var schema = new ContractDocument("a.graphql", FilmsGraph.Heading + "\ntype Query { " + string.Join(' ', Enumerable.Range(0, 20_000).Select(rank => $"q{rank}(e: E!): Boolean")) + " } enum E { "
+            + string.Join(' ', Enumerable.Range(0, 3_000).Select(rank => "V" + rank)) + " }");
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        Assert.Equal(3_145_728, (await Assert.ThrowsAsync<GraphQlSchemaTooLargeException>(async () => await Reader.ExampleContractAsync(schema, Token))).Characters);
+
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 500_000_000);
+    }
+
+    [Fact]
+    public async Task A_schema_longer_than_what_is_read_is_refused_for_its_size() =>
+        await Assert.ThrowsAsync<GraphQlSchemaTooLargeException>(async () => await ReadAsync("type Query { a: Int }\n#" + new string('x', 3_200_000)));
+
+    // Teams join files: a field or a type said twice.
+    [Theory]
+    [InlineData("type Query { q: Boolean q: Boolean }")]
+    [InlineData("type Query { q: Boolean } extend type Query { q: Boolean }")]
+    public async Task A_field_said_twice_stops_nothing(string types)
+    {
+        var refused = await Record.ExceptionAsync(async () => await ReadAsync(types));
+
+        Assert.True(refused is null or ContractNotSupportedException, refused?.ToString());
+    }
+
     [Fact]
     public async Task Endless_names_weigh_as_much_as_they_are_long()
     {

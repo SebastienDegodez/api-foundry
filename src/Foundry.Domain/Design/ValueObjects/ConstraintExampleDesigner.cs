@@ -7,7 +7,7 @@ namespace Foundry.Domain.Design;
 /// declared validation error response. A field the algorithm finds nothing to vary is not covered; an invalid value
 /// without a declared validation error response gives no example, never an invented one, and the field is reported not
 /// covered when the operation declares a response for none of its values (E1.2). A value an earlier example already sends in the same request
-/// gives no second one.
+/// gives no second one. A value too long to be designed is left out, and the field reported for it.
 /// </summary>
 public sealed record ConstraintExampleDesigner(ExampleLabel Label, IDesignAlgorithm Algorithm) : IExampleTechnique
 {
@@ -15,6 +15,17 @@ public sealed record ConstraintExampleDesigner(ExampleLabel Label, IDesignAlgori
         ExampleDesign.Joined(operation.NamedFields(Algorithm).Select(field => Design(operation, field, resolution)));
 
     private ExampleDesign Design(ContractOperation operation, NamedField field, ValueResolution resolution)
+    {
+        if (!Algorithm.LeavesOut(field.Field.Schema))
+        {
+            return Varied(operation, field, resolution);
+        }
+
+        ExampleDesign tooLong = Gap(operation, field, GapReason.TextTooLong);
+        return Algorithm.Values(field.Field.Schema).Count == 0 ? tooLong : Varied(operation, field, resolution).Plus(tooLong);
+    }
+
+    private ExampleDesign Varied(ContractOperation operation, NamedField field, ValueResolution resolution)
     {
         IReadOnlyList<DesignedValue> values = Algorithm.Values(field.Field.Schema);
         if (values.Count == 0)

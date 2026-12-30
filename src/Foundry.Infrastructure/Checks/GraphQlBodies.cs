@@ -9,8 +9,8 @@ namespace Foundry.Infrastructure.Checks;
 
 /// <summary>
 /// The examples of a GraphQL API in the APIExamples files, as the mock answers them. One the mock of Microcks would not give as it is
-/// written fails, whoever wrote it: it evaluates each expression of an answer (<see cref="GraphQlAnswering"/>), refuses a query that names
-/// a variable without value, and gives the first of two examples with the same arguments. The variables and the answer are then held against
+/// written fails, whoever wrote it, for the reason it would: it evaluates each expression of an answer (<see cref="GraphQlAnswering"/>), refuses a query that names
+/// a variable without value, and gives the first of two examples with the same arguments, which is named. The variables and the answer are then held against
 /// the types of the schema, as <see cref="BodyConformance"/> does for a call of REST (<see cref="TranslatedGraphQl"/>).
 /// </summary>
 internal static partial class GraphQlBodies
@@ -20,14 +20,15 @@ internal static partial class GraphQlBodies
 
     internal static CheckResult Check(TranslatedGraphQl schema, OpenApiDocument? document, IReadOnlyList<ApiExamplesFile> files)
     {
-        var schemas = document is null ? null : new ContractSchemas(document);
-        var met = new HashSet<(string Operation, string Arguments)>();
+        var schemas = document is null ? null : new ContractSchemas(document, together: true);
+        var met = new Dictionary<(string Operation, string Arguments), string>();
         return new CheckResult(DeliveryCheck.BodiesConform, [.. files.SelectMany(file => BodyConformance.Examples(file.Tree)).SelectMany(example =>
         {
             var path = GraphQlFileKeys.Of(example.Operation, example.Exchange).Value + " " + example.Name;
             return new[]
             {
-                Finding(FindingReason.NotAnsweredAsWritten, path, AnsweredOtherwise(example.Operation, example.Exchange, met)),
+                Finding(FindingReason.NotAnsweredAsWritten, path, Evaluated(example.Exchange)),
+                Unanswered(path, example.Operation, example.Name, example.Exchange, met),
                 Finding(FindingReason.BodyOffContract, path, Refused(example.Operation, example.Exchange)),
             };
         }).OfType<CheckFinding>()]);
@@ -38,21 +39,24 @@ internal static partial class GraphQlBodies
                 : [];
     }
 
-    private static IEnumerable<string> AnsweredOtherwise(string operation, JsonObject exchange, HashSet<(string Operation, string Arguments)> met)
+    /// <summary>What Microcks would evaluate instead of giving it.</summary>
+    private static string[] Evaluated(JsonObject exchange) =>
+        (exchange[Response] as JsonObject)?["body"] is { } answer && GraphQlAnswering.IsEvaluated(answer.ToJsonString()) ? [Response] : [];
+
+    /// <summary>Why the call of an example does not get its answer: a variable without value, else an earlier example with the same arguments.</summary>
+    private static CheckFinding? Unanswered(string path, string operation, string name, JsonObject exchange, Dictionary<(string Operation, string Arguments), string> met)
     {
         var variables = GraphQlFileKeys.Sent(exchange)?["variables"] as JsonObject;
         var valued = (variables ?? []).Where(variable => variable.Value is not null).Select(variable => variable.Key).ToHashSet(StringComparer.Ordinal);
-        var named = Variable().Matches(GraphQlFileKeys.QueryOf(exchange) ?? string.Empty)
-            .Where(variable => !IsLeftToComplete(variable, variables)).Select(variable => variable.Groups[1].Value);
-        if (!named.All(valued.Contains) || (valued.Count > 0 && !met.Add((operation, GraphQlAnswering.Compared(variables!.ToJsonString())))))
+        var empty = Variable().Matches(GraphQlFileKeys.QueryOf(exchange) ?? string.Empty)
+            .Where(variable => !IsLeftToComplete(variable, variables)).Select(variable => variable.Groups[1].Value).Where(named => !valued.Contains(named)).ToList();
+        if (empty.Count > 0 || valued.Count == 0)
         {
-            yield return Variables;
+            return Finding(FindingReason.VariableWithoutValue, path, empty.Distinct().Select(named => Variables + "." + named));
         }
 
-        if ((exchange[Response] as JsonObject)?["body"] is { } answer && GraphQlAnswering.IsEvaluated(answer.ToJsonString()))
-        {
-            yield return Response;
-        }
+        var arguments = (operation, GraphQlAnswering.Compared(variables!.ToJsonString()));
+        return met.TryAdd(arguments, name) ? null : new CheckFinding(FindingReason.SameArgumentsAsBefore, path, met[arguments]);
     }
 
     /// <summary>Whether a variable the query requires is not given yet: the contract tells it is to complete.</summary>

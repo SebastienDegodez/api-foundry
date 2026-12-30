@@ -40,11 +40,13 @@ public sealed class GraphQlCalls
         var distinct = designed.Examples.Stream().GroupBy(Compared).Select(same => same.First()).ToHashSet<Example>(ReferenceEqualityComparer.Instance);
         var within = Within([.. designed.Examples.Stream().Where(distinct.Contains)]);
         IReadOnlyList<Example> kept = [.. designed.Examples.Stream().Where(within.Contains)];
+        var byName = kept.ToLookup(example => example.Operation().InExamplesFile());
+        var operations = Operations().ToHashSet();
         return new ExampleDesign(
-            new ExampleSet([.. kept.Select(Named)]),
+            new ExampleSet([.. kept.Select(example => Named(example, operations))]),
             [.. designed.Gaps(), .. designed.Examples.Stream().Where(example => !within.Contains(example))
                 .Select(example => Left(example, distinct.Contains(example) ? GapReason.TooManyExamples : GapReason.SameArguments)).Distinct()],
-            [.. calls.Where(call => HidesOne(call, kept)).Select(call => new DesignNotice(call.Key, DesignNoticeReason.MockAnswersFirstExample))]);
+            [.. calls.Where(call => HidesOne(call, byName[call.Key.InExamplesFile()])).Select(call => new DesignNotice(call.Key, DesignNoticeReason.MockAnswersFirstExample))]);
     }
 
     /// <summary>What tells an example apart for the mock: the name of the operation and its arguments.</summary>
@@ -62,16 +64,14 @@ public sealed class GraphQlCalls
 
     private static CoverageGap Left(Example example, GapReason reason) => new(example.Operation(), string.Empty, example.Label(), reason);
 
-    /// <summary>Whether the mock always gives the first example and another one of the operation is delivered.</summary>
-    private static bool HidesOne(IGraphQlCall call, IReadOnlyList<Example> kept) =>
-        !call.IsChosenByArguments && kept.Where(example => IsNamedAs(call, example)).Skip(1).Any(example => example.Operation() == call.Key);
-
-    private static bool IsNamedAs(IGraphQlCall call, Example example) => example.Operation().InExamplesFile() == call.Key.InExamplesFile();
+    /// <summary>Whether the mock always gives the first example of that name and another one of the operation is delivered.</summary>
+    private static bool HidesOne(IGraphQlCall call, IEnumerable<Example> sameName) =>
+        !call.IsChosenByArguments && sameName.Skip(1).Any(example => example.Operation() == call.Key);
 
     /// <summary>The example under a name the file holds once: a mutation named as a query shares its place there.</summary>
-    private Example Named(Example example) =>
+    private static Example Named(Example example, HashSet<OperationKey> operations) =>
         example.Operation() == OperationKey.OfGraphQl(example.Operation().InExamplesFile(), mutation: true)
-        && calls.Any(call => call.Key == OperationKey.OfGraphQl(example.Operation().InExamplesFile(), mutation: false))
+        && operations.Contains(OperationKey.OfGraphQl(example.Operation().InExamplesFile(), mutation: false))
             ? new Example(new ExampleKey(example.Operation(), new ExampleName(MutationPrefix + example.Name())), example.Label(), example.Exchange(), example.Values())
             : example;
 }

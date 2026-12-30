@@ -45,6 +45,9 @@ internal sealed class ContractSchema
     private readonly int levels;
     private readonly JsonSchema schema;
 
+    /// <summary>Where the root is in the tree, when the roots of a contract are built together: its group, then its place there; none for a root of its own.</summary>
+    private readonly (string Group, string Place)? part;
+
     private ContractSchema(JsonObject tree, Action<long>? charge = null)
     {
         this.tree = tree;
@@ -53,6 +56,25 @@ internal sealed class ContractSchema
         levels = DeepStack.Levels(tree);
         schema = DeepStack.For(levels, () => SchemaErrors.Schema(text));
     }
+
+    private ContractSchema(ContractSchema whole, (string Group, string Place) part)
+    {
+        (tree, levels, schema) = (whole.tree, whole.levels, whole.schema);
+        this.part = part;
+    }
+
+    /// <summary>The schemas of many roots of a contract, in their order, built once with what they refer to, which each of them alone would build again.</summary>
+    internal static IReadOnlyList<ContractSchema> Of(JsonObject document, IReadOnlyList<IOpenApiSchema> roots)
+    {
+        // In groups: the validator goes through every property an object declares, the ones the value lacks included.
+        var groups = roots.Chunk((int)Math.Ceiling(Math.Sqrt(roots.Count)) + 1).ToList();
+        var whole = new ContractSchema(new Bundle(document, null, false).Tree(Holding(groups.Select(group => (JsonNode?)Holding(group.Select(Json))))));
+        return [.. groups.SelectMany((group, rank) => group.Select((_, place) => new ContractSchema(whole, (Name(rank), Name(place)))))];
+    }
+
+    private static JsonObject Holding(IEnumerable<JsonNode?> parts) => new() { ["properties"] = new JsonObject(parts.Select((part, rank) => KeyValuePair.Create(Name(rank), part))) };
+
+    private static string Name(int rank) => rank.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>The root's schema, with the schemas of the contract (<paramref name="document"/>, as the library writes it) it may refer to.</summary>
     internal static ContractSchema Of(JsonObject document, IOpenApiSchema root) => Of(document, root, null);
@@ -76,7 +98,17 @@ internal sealed class ContractSchema
     }
 
     /// <summary>What the schema refuses in that value.</summary>
-    internal IReadOnlyList<SchemaError> Violations(JsonNode? value) => DeepStack.For(levels, () => SchemaErrors.Explained(schema, value, true));
+    internal IReadOnlyList<SchemaError> Violations(JsonNode? value)
+    {
+        if (part is not var (group, place))
+        {
+            return DeepStack.For(levels, () => SchemaErrors.Explained(schema, value, true));
+        }
+
+        var held = new JsonObject { [group] = new JsonObject { [place] = value?.DeepClone() } };
+        return [.. DeepStack.For(levels, () => SchemaErrors.Explained(schema, held, true))
+            .Select(error => error with { InstanceLocation = error.InstanceLocation[(group.Length + place.Length + 2)..] })];
+    }
 
     /// <summary>Whether the schema accepts that value, without what it refuses in it.</summary>
     internal bool Accepts(JsonNode? value) => SchemaErrors.Accepts(schema, value);
@@ -360,26 +392,52 @@ internal sealed class ContractSchema
 /// <summary>
 /// The schemas of one contract (E5.5), each root's built once and kept with the contract: a keystroke checks its value
 /// against a schema already built. The contract is written as the library writes it once, when a first schema is built.
+/// With <paramref name="together"/>, the roots of its bodies are built at once, for one who checks them all: a schema of hundreds
+/// of operations over the same types costs as much as one of them.
 /// </summary>
-internal sealed class ContractSchemas(OpenApiDocument api)
+internal sealed class ContractSchemas(OpenApiDocument api, bool together = false)
 {
     private readonly Dictionary<IOpenApiSchema, ContractSchema> built = new(ReferenceEqualityComparer.Instance);
     private readonly Lock gate = new();
     private JsonObject? document;
+    private bool awaited = together;
 
     /// <summary>The schema of that root, built on its first use.</summary>
     internal ContractSchema Of(IOpenApiSchema root)
     {
         lock (gate)
         {
+            document ??= ContractSchema.Document(api);
+            if (awaited)
+            {
+                awaited = false;
+                BuildTogether(document);
+            }
+
             if (!built.TryGetValue(root, out var schema))
             {
-                document ??= ContractSchema.Document(api);
                 schema = ContractSchema.Of(document, root);
                 built[root] = schema;
             }
 
             return schema;
+        }
+    }
+
+    /// <summary>A rule the validator cannot read (a <c>pattern</c>) would refuse them all: each root is then built on its own.</summary>
+    private void BuildTogether(JsonObject contract)
+    {
+        var roots = ValueSchema.Bodies(api);
+        try
+        {
+            foreach (var (root, schema) in roots.Zip(ContractSchema.Of(contract, roots)))
+            {
+                built[root] = schema;
+            }
+        }
+        catch (Exception unreadable) when (unreadable is RefResolutionException or JsonSchemaException or ArgumentException)
+        {
+            // Nothing is kept: the roots are built one by one.
         }
     }
 }

@@ -116,13 +116,14 @@ Feature: Générer les exemples d'une API GraphQL depuis son schéma
     When Inès génère les exemples du schéma
     And elle corrige « <chemin> » en « <valeur> » dans « <exemple> » de « <opération> »
     And elle accepte tous les exemples
-    Then la livraison est bloquée car Microcks ne rendrait pas « <lieu> » de « <exemple> » de « <opération> »
+    Then la livraison est bloquée pour « <exemple> » de « <opération> », avec la cause « <cause> » et la précision « <précision> »
+    And la revue l'explique par « <explication> »
 
     Examples:
-      | opération   | exemple                            | chemin                        | valeur      | lieu              |
-      | QUERY rated | nominal                            | response.body.data.rated.name | {{ now() }} | response          |
-      | QUERY films | nominal                            | request.body.variables.first  | null        | request.variables |
-      | QUERY films | equivalence.partitions genre SCIFI | request.body.variables.genre  | COMEDY      | request.variables |
+      | opération   | exemple                            | chemin                        | valeur      | cause                 | précision                           | explication                                                                          |
+      | QUERY rated | nominal                            | response.body.data.rated.name | {{ now() }} | NotAnsweredAsWritten  | response                            | il évalue une expression entre doubles accolades                                     |
+      | QUERY films | nominal                            | request.body.variables.first  | null        | VariableWithoutValue  | request.variables.first             | une variable que sa requête nomme n'a pas de valeur (request.variables.first)        |
+      | QUERY films | equivalence.partitions genre SCIFI | request.body.variables.genre  | COMEDY      | SameArgumentsAsBefore | equivalence.partitions genre COMEDY | Microcks donne toujours l'exemple « equivalence.partitions genre COMEDY », jamais celui-ci |
 
   @AC-01 @edge-case
   Scenario: S12_Les valeurs aux bornes ne viennent que d'une règle écrite dans le schéma
@@ -133,6 +134,20 @@ Feature: Générer les exemples d'une API GraphQL depuis son schéma
       | boundary.values stars 5 | boundary-values | 5     |
     And aucun exemple n'est produit pour « QUERY film »
     And le rapport donne la raison « no-constraint » pour « QUERY film »
+
+  @AC-01 @edge-case
+  Scenario Outline: S18_Une longueur qu'aucun exemple ne porte n'arrête pas la génération, et le rapport la donne
+    Given le schéma a aussi une requête « coded » dont l'argument « code » porte la règle « <règle> »
+    When Inès demande la technique « boundary-values » pour le schéma
+    Then aucun exemple n'est produit pour « QUERY coded »
+    And le rapport donne la raison « <raison> » pour « QUERY coded »
+    And « QUERY rated » garde ses exemples aux bornes
+
+    Examples:
+      | règle                 | raison        |
+      | minLength: 2000000000 | text-too-long |
+      | maxLength: 2147483647 | text-too-long |
+      | minLength: -1         | no-constraint |
 
   @AC-01 @edge-case
   Scenario Outline: S13_Une union ou une interface reçoit un objet d'un de ses types, avec son nom
@@ -181,3 +196,44 @@ Feature: Générer les exemples d'une API GraphQL depuis son schéma
       | QUERY film         | fermées  |
       | QUERY rated        | ouvertes |
       | MUTATION addReview | ouvertes |
+
+  @AC-02 @error-case
+  Scenario Outline: S19_La fusion n'écrit jamais deux fois un exemple que Karim a écrit, avec ou sans sa requête
+    Given le fichier d'exemples de l'API porte déjà « nominal » de « addReview », écrit par Karim <comment>
+    When le pipeline de Karim y fusionne les exemples du schéma
+    Then le texte de Karim est gardé au caractère près
+    And aucune opération du fichier ne nomme deux fois un exemple
+    And le rapport de fusion dit que « nominal » de « MUTATION addReview » est déjà dans ce fichier
+
+    Examples:
+      | comment                    |
+      | sans requête               |
+      | sans texte de requête      |
+      | avec le texte d'une query  |
+      | avec sa mutation           |
+
+  @AC-01 @AC-03 @edge-case
+  Scenario: S20_Un champ obligatoire imbriqué trop profond pour être déroulé est signalé à compléter
+    Given le schéma a aussi une requête « deep » dont l'argument imbrique 7 objets obligatoires
+    When Inès génère les exemples du schéma
+    Then la valeur « request.body.variables.in.next.next.next.next.next » de « QUERY deep » est signalée à compléter
+    And les contrôles signalent « request.variables.in.next.next.next.next.next » de « nominal » de « QUERY deep », sans bloquer la livraison
+
+  @AC-01 @edge-case
+  Scenario: S21_Un schéma de 800 opérations donne à chacune son exemple nominal avant d'en donner un second à une autre
+    Given le schéma a aussi 800 requêtes sur des types qui mènent les uns aux autres
+    When Inès génère les exemples du schéma
+    Then chaque opération du schéma a son exemple nominal
+
+  @AC-01 @error-case
+  Scenario Outline: S22_Un schéma que la livraison ne pourrait pas contrôler est refusé dès son chargement, avec la raison
+    Given le schéma a aussi <cas>
+    When Inès charge le schéma
+    Then le schéma est refusé car il est trop grand
+    When Inès demande la technique « nominal » pour le schéma
+    Then le schéma est refusé car il est trop grand
+
+    Examples:
+      | cas                                              |
+      | 20000 requêtes dont l'énumération a 3000 valeurs |
+      | 20000 types qui mènent les uns aux autres        |

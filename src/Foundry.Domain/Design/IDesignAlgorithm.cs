@@ -11,4 +11,7 @@ public interface IDesignAlgorithm
     AlgorithmReference Reference { get; }
 
     IReadOnlyList<DesignedValue> Values(SchemaSpecification field);
+
+    /// <summary>Whether the field asks for a value too long to be designed, which <see cref="Values"/> then leaves out.</summary>
+    bool LeavesOut(SchemaSpecification field) => false;
 }
