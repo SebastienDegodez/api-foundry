@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { teamButton } from './topBar';
 
 // The « Droits » screen of the Administration (A2.2), against the Microcks mock of e2e/foundry-api.yaml: payments-team, where
 // Thomas named the group GRP-SEC-AUDIT Reader and Inès Space administrator; a role given names Karim, a role withdrawn is
@@ -13,7 +14,7 @@ test('opens from its entry of the navigation, on the team space the person works
   await page.goto('/');
   await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Rights' }).click();
   await expect(page.getByRole('heading', { name: 'Rights in the space' })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Space', exact: true })).toHaveValue('payments-team');
+  await expect(teamButton(page)).toHaveText('payments-team');
   await expect(holders(page).getByRole('row', { name: /^payments-team/ })).toContainText('From the start');
   await expect(holders(page).getByRole('row', { name: /^ines@acme\.example/ })).toContainText('Thomas, 2026-12-22');
 });

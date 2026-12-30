@@ -1,0 +1,29 @@
+@scope (.foundry .popover.team) {
+  :scope {
+    flex: 0 1 auto;
+    max-width: 22em;
+  }
+  :scope > .opener {
+    padding: 0 0.75em;
+    font-weight: 600;
+    background: var(--surface);
+    border: 1px solid var(--muted);
+    border-radius: 8px;
+  }
+  :scope > .panel {
+    width: min(18em, calc(100vw - 2em));
+  }
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  svg {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+  }
+  :scope .entry[aria-current] {
+    font-weight: 600;
+  }
+}

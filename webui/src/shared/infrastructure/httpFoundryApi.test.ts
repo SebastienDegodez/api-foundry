@@ -662,7 +662,7 @@ describe('the Review resources of the HTTP adapter', () => {
       .toMatchObject({ url: 'http://foundry/api/partner/apis/acme%20payments/operations/refunds%20create', method: undefined });
   });
 
-  it('reads the page « Pour les agents » with a GET sending nothing but the session, and gives the index of the catalogue for agents', async () => {
+  it('reads the page « Connecter un agent » with a GET sending nothing but the session, and gives the index of the catalogue for agents', async () => {
     const sent = await asked(api => api.agentConnection());
     expect(sent).toMatchObject({ url: 'http://foundry/api/portal/agents', method: undefined, body: undefined });
     expect(httpFoundryApi({ base: 'http://foundry', language: () => 'en' }).catalogueIndexUrl()).toBe('http://foundry/llms.txt');

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { chooseTeam } from './topBar';
 
 // Asking to join a space (A2.10, A2.11), against the Microcks mock of e2e/foundry-api.yaml: Claire, whose request for Livraison was refused, asks for
 // Équipe Paiements; the administrator reads her request and that of Karim, for a space without administrator. The mock's person
@@ -105,7 +106,7 @@ test('Claire works in the space once she is accepted, and a member asks for anot
   await expect(page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Generate' })).toBeEnabled();
   await expect(page.getByRole('heading', { level: 2, name: 'You belong to no space' })).toHaveCount(0);
   await page.unroute('**/api/my-join-requests');
-  await page.locator('header').getByRole('button', { name: 'Join a space' }).click();
+  await chooseTeam(page, 'Join another team');
   await expect(page.getByRole('heading', { level: 2, name: 'Join a space' })).toBeVisible();
   await expect(line(page, 'Livraison').getByRole('button', { name: 'Ask again to join Livraison · livraison' })).toBeVisible();
 });

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { openTutorial } from './topBar';
 
 // The tutorial, against the Microcks mock of e2e/foundry-api.yaml: the menu of the top bar (the tour of the page open,
 // then the main journeys), the page blurred around the zone of a step with its text in a large panel, the numbers of a
@@ -7,7 +8,7 @@ import { expect, test } from './a11ylint';
 
 const card = (page: Page) => page.getByRole('dialog');
 const open = async (page: Page, choice: RegExp) => {
-  await page.getByRole('button', { name: 'Tutorial', exact: true }).click();
+  await openTutorial(page);
   await page.locator('#tutorial-menu').getByRole('button', { name: choice }).click();
 };
 
@@ -19,7 +20,7 @@ test.describe('standalone tutorial', () => {
 
   test('offers the tour of the page open, then the main journeys', async ({ page }) => {
     await page.goto('/#audit');
-    await page.getByRole('button', { name: 'Tutorial', exact: true }).click();
+    await openTutorial(page);
     const menu = page.locator('#tutorial-menu');
     await expect(menu.getByRole('region', { name: 'This page' })).toContainText('Tour of Quality');
     await expect(menu.getByRole('region', { name: 'Main journeys' }).getByRole('button')).toHaveCount(8);

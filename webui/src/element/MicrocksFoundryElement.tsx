@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { Session } from '../shared/infrastructure/session';
+import { HostAccountContext, type HostAccount } from '../app/AccountMenu/HostAccount';
 import { App } from '../app/App/App';
 import { adoptPageTheme, adoptStyles } from './theme';
 import { languageOf } from './language';
@@ -15,6 +16,7 @@ export class MicrocksFoundryElement extends HTMLElement {
 
   #root: Root | undefined;
   #session: Session | undefined;
+  #account: HostAccount | null = null;
   #watcher: MutationObserver | undefined;
 
   get session(): Session | undefined {
@@ -23,6 +25,12 @@ export class MicrocksFoundryElement extends HTMLElement {
 
   set session(session: Session | undefined) {
     this.#session = session;
+    this.#render();
+  }
+
+  // The person and their choices, kept by Foundry's own page; a host page such as Microcks gives none.
+  set account(account: HostAccount | null) {
+    this.#account = account;
     this.#render();
   }
 
@@ -56,11 +64,13 @@ export class MicrocksFoundryElement extends HTMLElement {
     if (!this.#root) {
       return;
     }
+    const host = this.getAttribute('host') ?? '';
     const language = languageOf(this.getAttribute('lang'), this.ownerDocument.documentElement.lang, navigator.language);
     this.#root.render(
       <StrictMode>
-        <App base={this.getAttribute('base') ?? ''} host={this.getAttribute('host') ?? ''} language={language}
-          session={this.#session} />
+        <HostAccountContext value={host === 'microcks' ? null : this.#account}>
+          <App base={this.getAttribute('base') ?? ''} host={host} language={language} session={this.#session} />
+        </HostAccountContext>
       </StrictMode>
     );
   }

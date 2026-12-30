@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AVAILABLE_SCREENS, GROUPS, HOME, MOST_RESULTS, PORTAL_PAGES, SCREENS, connections, current, linkedChanges, linkedScreen, moved, navigationEntries, openingScreen,
-  portalEntries, portalPage, searchResults }
+  companyEntries, keptScreen, portalEntries, portalPage, searchResults }
   from './navigation';
 
 const LABELS = {
@@ -192,8 +192,8 @@ describe('the navigation of the React front', () => {
 });
 
 // The top bar of the portal (EP-001-S17, #668): its pages show its own entries, never the sidebar of the tooling screens.
-describe('the pages of the portal and the entries of its top bar', () => {
-  const portalLabel = (key: string) => ({ 'ui.tab.catalogue': 'Catalogue', 'ui.tab.changes': 'Changements', 'ui.tab.quality': 'Qualité', 'ui.tab.agents': 'Pour les agents' } as Record<string, string>)[key] ?? key;
+describe('the pages of the portal and the entries of the top bar', () => {
+  const portalLabel = (key: string) => ({ 'ui.tab.catalogue': 'Catalogue', 'ui.tab.changes': 'Changements', 'ui.tab.quality': 'Qualité', 'ui.tab.agents': 'Connecter un agent' } as Record<string, string>)[key] ?? key;
 
   it('holds the catalogue, the recent changes, the quality of the APIs and the page for agents, and no tooling screen', () => {
     expect(PORTAL_PAGES).toEqual(['catalogue', 'changes', 'quality', 'agents']);
@@ -204,37 +204,49 @@ describe('the pages of the portal and the entries of its top bar', () => {
     expect(portalPage('generate')).toBe(false);
   });
 
-  it('offers « Catalogue », then « Changements », « Qualité », then « Pour les agents », the catalogue current on the catalogue', () => {
+  it('offers « Catalogue », then « Changements » and « Qualité », the catalogue current on the catalogue', () => {
     expect(portalEntries(portalLabel, 'catalogue')).toEqual([
       { screen: 'catalogue', text: 'Catalogue', current: true },
       { screen: 'changes', text: 'Changements', current: false },
-      { screen: 'quality', text: 'Qualité', current: false },
-      { screen: 'agents', text: 'Pour les agents', current: false }
+      { screen: 'quality', text: 'Qualité', current: false }
     ]);
   });
 
-  it('marks « Changements » current on the recent changes', () => {
-    expect(portalEntries(portalLabel, 'changes').map(entry => entry.current)).toEqual([false, true, false, false]);
+  it('offers the whole company the catalogue and the way to connect an agent, the one of the page open current', () => {
+    expect(companyEntries(portalLabel, 'catalogue')).toEqual([
+      { screen: 'catalogue', text: 'Catalogue', current: true },
+      { screen: 'agents', text: 'Connecter un agent', current: false }
+    ]);
+    const currentOn = (screen: string) => companyEntries(portalLabel, screen).map(entry => entry.current);
+    expect([currentOn('changes'), currentOn('agents'), currentOn('cli'), currentOn('audit')])
+      .toEqual([[true, false], [false, true], [false, true], [false, false]]);
   });
 
-  it('opens the page for agents from a link, standalone only, current in the bar and no entry of the tooling navigation (EP-002-S03)', () => {
+  it('keeps the screen open for another team, but for one that holds the work of the team left', () => {
+    expect(['audit', 'catalogue', 'settings', 'generate'].map(keptScreen)).toEqual(['audit', 'catalogue', 'settings', 'generate']);
+    expect(['review', 'preview', 'onboarding'].map(keptScreen)).toEqual(['overview', 'overview', 'overview']);
+  });
+
+  it('marks « Changements » current on the recent changes', () => {
+    expect(portalEntries(portalLabel, 'changes').map(entry => entry.current)).toEqual([false, true, false]);
+  });
+
+  it('opens the page for agents from a link, standalone only, and is no entry of the tooling navigation (EP-002-S03)', () => {
     expect(openingScreen('#agents', true)).toBe('agents');
     expect(openingScreen('#agents', false)).toBe('overview');
-    expect(portalEntries(portalLabel, 'agents').map(entry => entry.current)).toEqual([false, false, false, true]);
     const shown = navigationEntries(portalLabel, 'overview', true).groups.flatMap(group => group.entries.map(entry => entry.screen));
     expect(shown).not.toContain('agents');
   });
 
-  it('opens the page of the command line from a link, standalone only, under the entry of the page for agents (FR-501)', () => {
+  it('opens the page of the command line from a link, standalone only (FR-501)', () => {
     expect(openingScreen('#cli', true)).toBe('cli');
     expect(openingScreen('#cli', false)).toBe('overview');
     expect(portalPage('cli')).toBe(true);
-    expect(portalEntries(portalLabel, 'cli').map(entry => [entry.screen, entry.current])).toEqual([['catalogue', false], ['changes', false], ['quality', false], ['agents', true]]);
   });
 
   it('opens « Qualité » from a link, standalone only, current in the bar', () => {
     expect([openingScreen('#quality', true), openingScreen('#quality', false)]).toEqual(['quality', 'overview']);
-    expect(portalEntries(portalLabel, 'quality').map(entry => entry.current)).toEqual([false, false, true, false]);
+    expect(portalEntries(portalLabel, 'quality').map(entry => entry.current)).toEqual([false, false, true]);
   });
 
   it('opens the recent changes from a link, standalone only, and is no entry of the tooling navigation', () => {

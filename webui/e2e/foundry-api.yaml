@@ -26,6 +26,15 @@ paths:
                     "language": "en",
                     "messages": {
                       "ui.accept": "Accept",
+                      "ui.account": "My account",
+                      "ui.account.colours": "Colours",
+                      "ui.account.colours.dark": "Dark",
+                      "ui.account.colours.light": "Light",
+                      "ui.account.language": "Language",
+                      "ui.account.member": "Member of {0}",
+                      "ui.account.noTeam": "In no team yet",
+                      "ui.account.of": "My account: {0}",
+                      "ui.account.signOut": "Sign out",
                       "ui.admin.apis.assign": "Assign",
                       "ui.admin.apis.assigned": "APIs assigned",
                       "ui.admin.apis.confirm.assign": "Assign anyway",
@@ -965,7 +974,7 @@ paths:
                       "ui.cli.agentDoc.copy": "Copy the agent-doc command",
                       "ui.cli.agentDoc.text": "One short Markdown sheet per group of operations, in docs/agents of your repository: each command, its arguments with their allowed values and its errors, the mock as the default target. No token nor secret is in it. Run it again when the contract changes.",
                       "ui.cli.api": "API",
-                      "ui.cli.back": "Back to For agents",
+                      "ui.cli.back": "Back to Connect an agent",
                       "ui.cli.brings": "What the CLI brings",
                       "ui.cli.brings.discover": "Discover",
                       "ui.cli.brings.discover.value": "foundry apis lists the APIs you may see, with --mine only those of your teams; foundry call and the name of an API list its operations and their arguments.",
@@ -2068,7 +2077,6 @@ paths:
                       "ui.overview.proposedContracts.rejectedBy": "rejected by {0} on {1} at {2}",
                       "ui.overview.proposedContracts.required": "required",
                       "ui.overview.proposedContracts.unavailable": "The proposed contracts could not be read this time: open the Overview again later.",
-                      "ui.overview.space": "Space",
                       "ui.overview.tagline": "Foundry proposes, you decide. Algorithms build contracts, examples and workflows from your contracts, scenarios and traffic; nothing reaches Microcks without your review.",
                       "ui.overview.toJudge": "divergences to judge",
                       "ui.overview.toReview": "examples to review",
@@ -3444,7 +3452,7 @@ paths:
                       "ui.sources.token": "Team token",
                       "ui.sources.waiting": "Waiting for traffic",
                       "ui.tab.admin": "Instance",
-                      "ui.tab.agents": "For agents",
+                      "ui.tab.agents": "Connect an agent",
                       "ui.tab.audit": "Quality",
                       "ui.tab.audit.also": "Audit,Contract vs traffic,Divergences",
                       "ui.tab.catalogue": "Catalogue",
@@ -3556,6 +3564,11 @@ paths:
                       "ui.tokens.space": "Space",
                       "ui.tokens.submit": "Create the token",
                       "ui.tokens.title": "My tokens",
+                      "ui.top.company": "Company",
+                      "ui.top.join": "Join a team",
+                      "ui.top.joinAnother": "Join another team",
+                      "ui.top.skip": "Go to the content",
+                      "ui.top.team": "Team: {0}",
                       "ui.toValidate.asked": "{0} · asked on {1}",
                       "ui.toValidate.intro": "These teams claim an API without owner. Once a claim is validated, the API belongs to the team at once.",
                       "ui.toValidate.title": "To validate",
@@ -3628,7 +3641,7 @@ paths:
                       "ui.tutorial.needsProposal": "This step needs a proposal. Generate examples first: the tutorial goes on once the proposal opens.",
                       "ui.tutorial.next": "Next",
                       "ui.tutorial.page.admin": "Tour of the Administration",
-                      "ui.tutorial.page.agents": "Tour of For agents",
+                      "ui.tutorial.page.agents": "Tour of Connect an agent",
                       "ui.tutorial.page.api": "Tour of the page of an API",
                       "ui.tutorial.page.audit": "Tour of Quality",
                       "ui.tutorial.page.catalogue": "Tour of the Catalogue",
@@ -3674,7 +3687,7 @@ paths:
                       "ui.tutorial.step.admin.tokens.text": "You read here every personal token, whose it is, its space and its last use, never the token itself.\n\nRevoke one that leaked, or that nobody uses any more: every call it makes afterwards is refused, and its person reads your name beside it. For example, revoke the token of a laptop that was lost.\n\nYou also limit what tokens allow and how long new ones last, or disable them all, for example while a leak is being looked into.",
                       "ui.tutorial.step.admin.tokens.title": "Personal tokens",
                       "ui.tutorial.step.agents.about.text": "Your AI agent can read the portal too, with your rights and nothing more, through API Foundry MCP. An agent that writes a call from the real contract, its rules and its verified examples makes far fewer mistakes than one that guesses.\n\nThis page tells you how to connect it once, and what it may then do.",
-                      "ui.tutorial.step.agents.about.title": "For agents",
+                      "ui.tutorial.step.agents.about.title": "Connect an agent",
                       "ui.tutorial.step.agents.access.text": "These pills say what your agent may reach: your team space, and the reading of the catalogue. It never sees more than you do.\n\nIf an API is missing for your agent, check first that you can open it yourself in the catalogue.",
                       "ui.tutorial.step.agents.access.title": "Access",
                       "ui.tutorial.step.agents.also.text": "Without MCP, an agent can still read the portal: the index of the catalogue and the Markdown context of each API, on its page. Some tools only read files and links, and these are for them.\n\nPrefer MCP when your agent supports it: it searches instead of reading everything.",
@@ -11036,7 +11049,7 @@ paths:
   /api/portal/agents:
     get:
       operationId: agentConnection
-      summary: 'The page « Pour les agents » (EP-002-S03, FR-206, NFR-04): the address of API Foundry MCP the instance publishes, the accesses an agent the person connects receives, the tools the server exposes and what else an agent reads of the portal; never a token. One example: Karim of checkout-team.'
+      summary: 'The page « Connecter un agent » (EP-002-S03, FR-206, NFR-04): the address of API Foundry MCP the instance publishes, the accesses an agent the person connects receives, the tools the server exposes and what else an agent reads of the portal; never a token. One example: Karim of checkout-team.'
       responses:
         '200':
           description: The page

@@ -1,5 +1,4 @@
-// The person signed in on the standalone shell, as its avatar shows them (EP-001-S17): the initials of the name Foundry gives.
-
+// The initials of a person, as their avatar shows them (EP-001-S17).
 // The first letters of their first and last names, else the first two letters of their one name, in capitals.
 export function initialsOf(name: string): string {
   const words = name.trim().split(/\s+/).map(word => Array.from(word));

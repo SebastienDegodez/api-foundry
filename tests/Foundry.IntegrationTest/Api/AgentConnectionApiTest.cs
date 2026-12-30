@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// The page « Pour les agents » (EP-002-S03, FR-206, NFR-04), <c>GET /api/portal/agents</c>: the address of API Foundry MCP
+/// The page « Connecter un agent » (EP-002-S03, FR-206, NFR-04), <c>GET /api/portal/agents</c>: the address of API Foundry MCP
 /// the instance publishes, the accesses an agent the caller connects receives (the team context of the team space they
 /// work in, the reading of the catalogue), the tools the server exposes and what else an agent reads of the portal; never a token nor a secret.
 /// </summary>
@@ -36,7 +36,7 @@ public sealed class AgentConnectionApiTest(AgentConnectionApiTest.PublishedMcpHo
         Assert.DoesNotMatch(@"eyJ[A-Za-z0-9_-]+\.", text);
     }
 
-    // AC-03: S5_La page « Pour les agents » montre à Karim, de checkout-team et de loyalty, le seul contexte de checkout-team
+    // AC-03: S5_La page « Connecter un agent » montre à Karim, de checkout-team et de loyalty, le seul contexte de checkout-team
     [Fact]
     public async Task S5_the_page_shows_Karim_of_checkout_team_and_loyalty_the_team_context_of_checkout_team_alone()
     {

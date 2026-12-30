@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
 import { KARIM, signedInAs } from './signedInPage';
+import { accountButton } from './topBar';
 
 // The top bar of the standalone portal (EP-001-S17, #668, FR-106, FR-206), against the Microcks mock of
 // e2e/foundry-api.yaml: AC-01 to AC-03 in a real browser. The web UI has no Gherkin runner: these journeys are the
@@ -10,7 +11,7 @@ import { KARIM, signedInAs } from './signedInPage';
 //   Scenario: S1_Karim ouvre le catalogue sous la barre du haut du portail, avec son avatar
 //     Given Karim connecté au portail autonome
 //     When il ouvre le catalogue
-//     Then la barre du haut montre le logo API Foundry, « Portail », « Catalogue » surligné, « Changements », « Qualité », « Pour les agents », la recherche et son avatar
+//     Then la barre du haut montre le logo API Foundry, « Portail », « Catalogue » surligné, « Changements », « Qualité », « Connecter un agent », la recherche et son avatar
 //     And le menu latéral des écrans d'outillage n'est pas affiché sur les pages du portail
 //
 //   @AC-02 @happy-path
@@ -25,8 +26,8 @@ import { KARIM, signedInAs } from './signedInPage';
 //     When Karim regarde la barre du haut
 //     Then « Catalogue » est surligné
 //
-// « Pour les agents » leads to the page of EP-002-S03 (#548, agents.spec.ts). The mock serves English labels only:
-// « Portal », « Catalogue », « Changes », « API quality », « For agents ». Foundry says that Karim Alaoui is
+// « Connecter un agent » leads to the page of EP-002-S03 (#548, agents.spec.ts). The mock serves English labels only:
+// « Catalogue », « Connect an agent », « Changes », « API quality ». Foundry says that Karim Alaoui is
 // signed in (signedInPage.ts): his avatar shows his initials, « KA ». The captures go to e2e-captures/, in Paper and Deep Ink.
 
 const THEMES = [
@@ -38,7 +39,8 @@ const chooseTheme = (page: Page, theme: string) =>
   page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
 
 const topBar = (page: Page) => page.locator('microcks-foundry header.top-bar');
-const portalEntries = (page: Page) => topBar(page).getByRole('navigation', { name: 'Portal' }).getByRole('button');
+const companyEntries = (page: Page) => topBar(page).getByRole('navigation', { name: 'Company' }).getByRole('button');
+const portalEntries = (page: Page) => page.getByRole('navigation', { name: 'Portal' }).getByRole('button');
 const toolingMenu = (page: Page) => page.getByRole('navigation', { name: 'Screens' });
 const catalogue = (page: Page) => page.locator('#catalogue');
 const operations = (page: Page) => page.locator('#operations');
@@ -59,16 +61,15 @@ test.describe('the top bar of the portal, signed in', () => {
 
       await expect(catalogue(page)).toBeVisible();
       await expect(topBar(page).getByRole('img', { name: 'API Foundry' })).toBeVisible();
-      await expect(topBar(page).locator('.portal-name')).toHaveText('Portal');
-      await expect(portalEntries(page)).toHaveText(['Catalogue', 'Changes', 'API quality', 'For agents']);
+      await expect(companyEntries(page)).toHaveText(['Catalogue', 'Connect an agent']);
+      await expect(companyEntries(page).first()).toHaveAttribute('aria-current', 'page');
+      await expect(portalEntries(page)).toHaveText(['Catalogue', 'Changes', 'API quality']);
       await expect(portalEntries(page).filter({ hasText: 'Catalogue' })).toHaveAttribute('aria-current', 'page');
       await expect(portalEntries(page).filter({ hasText: 'Changes' })).not.toHaveAttribute('aria-current', /.*/);
       await expect(topBar(page).getByRole('combobox', { name: 'Search' })).toBeVisible();
       await expect(topBar(page).locator('.search kbd')).toHaveText('/');
-      await expect(page.locator('#avatar')).toHaveText('KA');
-      await expect(page.locator('#avatar')).toHaveAttribute('title', 'Karim Alaoui');
-      await expect(page.locator('#language')).toBeVisible();
-      await expect(page.locator('#theme')).toBeVisible();
+      await expect(accountButton(page)).toHaveAccessibleName('My account: Karim Alaoui');
+      await expect(accountButton(page)).toHaveText('KA');
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await expect(toolingMenu(page)).toHaveCount(0);
       await page.screenshot({ path: `e2e-captures/portal-catalogue-${name}.png`, fullPage: true });

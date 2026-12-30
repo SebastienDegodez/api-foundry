@@ -239,7 +239,7 @@ export interface FoundryApi {
   apiSubscriptions(name: string): Promise<ApiSubscriptions>;
   declareSubscription(name: string, operation: string | null): Promise<ApiSubscriptions>;
   withdrawSubscription(name: string, operation: string | null): Promise<ApiSubscriptions>;
-  // The page « Pour les agents » (EP-002-S03): the address of API Foundry MCP, the accesses of an agent the person connects,
+  // The page « Connecter un agent » (EP-002-S03): the address of API Foundry MCP, the accesses of an agent the person connects,
   // the tools it exposes; and where the index of the catalogue for agents is read (llms.txt).
   agentConnection(): Promise<AgentConnection>;
   catalogueIndexUrl(): string;

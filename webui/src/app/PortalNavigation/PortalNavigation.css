@@ -1,51 +1,44 @@
-/* The entries of the portal in its top bar (EP-001-S17): the name of the portal after a rule beside the logo, then one
-   entry per page, the current one filled with the selected colour of the theme. */
-@scope (.foundry > header.top-bar) to (.search) {
-  .portal-name {
-    padding-left: 0.85em;
-    border-left: 1px solid var(--line);
-    font-weight: 600;
-    color: var(--ink);
-    white-space: nowrap;
+/* The pages of the catalogue, a row under the top bar: the one open is underlined, as a tab is. */
+@scope (.foundry > nav.portal-pages) {
+  :scope {
+    grid-area: status;
+    padding: 0.5em 1.5em 0;
+    border-bottom: 1px solid var(--line);
   }
-  nav.portal {
-    margin-right: auto;
-  }
-  nav.portal ul {
+  ul {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.25em;
-    margin: 0 0 0 1em;
+    margin: 0;
     padding: 0;
     list-style: none;
   }
-  nav.portal button {
+  button {
+    min-height: 44px;
+    padding: 0 0.85em;
     font: inherit;
     color: var(--ink);
-    background: none;
-    border: none;
-    border-radius: 6px;
-    padding: 0.45em 0.85em;
-    cursor: pointer;
     white-space: nowrap;
+    background: none;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
   }
-  nav.portal button:hover:not([aria-current='page']) {
+  button:hover:not([aria-current='page']) {
     background: var(--soft);
   }
-  /* The primary colour on the selected one: AA with the brand tokens the standalone page always carries (shell/brand.css),
-     5.0:1 in Paper and 5.2:1 in Deep Ink. */
-  nav.portal button[aria-current='page'] {
+  button[aria-current='page'] {
     font-weight: 600;
     color: var(--primary);
-    background: var(--selected);
+    border-bottom-color: var(--primary);
   }
-  nav.portal button:focus-visible {
+  button:focus-visible {
     outline: 2px solid var(--primary);
-    outline-offset: 1px;
+    outline-offset: -2px;
   }
-  @media (max-width: 1000px) {
-    nav.portal ul {
-      flex-wrap: wrap;
-      margin-left: 0;
+  @media (max-width: 760px) {
+    :scope {
+      padding-inline: 1em;
     }
   }
 }

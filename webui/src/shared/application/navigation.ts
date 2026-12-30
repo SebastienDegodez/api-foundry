@@ -16,12 +16,15 @@ export const GROUPS: { key: string; screens: string[] }[] = [
   { key: 'account', screens: ['my-agents', 'tokens', 'join'] }
 ];
 
-// The pages of the portal (EP-001-S17): under its own top bar, without the sidebar of the tooling screens. The page of an
-// API or of one of its operations opens inside the catalogue, under its entry. « Pour les agents » (EP-002-S03) shows how
+// The pages of the portal (EP-001-S17): without the sidebar of the tooling screens. The page of an
+// API or of one of its operations opens inside the catalogue, under its entry. « Connecter un agent » (EP-002-S03) shows how
 // to connect an agent to API Foundry MCP.
 export const PORTAL_PAGES = ['catalogue', 'changes', 'quality', 'agents'];
 
-// The pages of the portal another one leads to, under its entry: « La CLI de vos API » (FR-501) opens from « Pour les agents ».
+// Those about the APIs, in a row under the top bar; the page of an API or of one of its operations opens under one of them.
+export const CATALOGUE_PAGES = ['catalogue', 'changes', 'quality'];
+
+// The pages of the portal another one leads to, under its entry: « La CLI de vos API » (FR-501) opens from « Connecter un agent ».
 const PORTAL_INNER_PAGES: Record<string, string> = { cli: 'agents' };
 
 // The recent changes, the quality of the APIs, the page for agents and the one of the command line are pages of the portal only: no entry of the
@@ -201,7 +204,20 @@ export function portalPage(screen: string) {
 
 export type PortalEntry = { screen: string; text: string; current: boolean };
 
-// The entries of the top bar of the portal, in the order of its mock-up, the one of the page open current.
+// The pages of the catalogue, the one open current.
 export function portalEntries(label: Label, screen: string): PortalEntry[] {
-  return PORTAL_PAGES.map(page => ({ screen: page, text: screenLabel(label, page), current: page === (PORTAL_INNER_PAGES[screen] ?? screen) }));
+  return CATALOGUE_PAGES.map(page => ({ screen: page, text: screenLabel(label, page), current: page === screen }));
+}
+
+// What the whole company shares, in the top bar of every page: the catalogue, and how to connect an agent.
+export function companyEntries(label: Label, screen: string): PortalEntry[] {
+  return [
+    { screen: 'catalogue', text: screenLabel(label, 'catalogue'), current: CATALOGUE_PAGES.includes(screen) },
+    { screen: 'agents', text: screenLabel(label, 'agents'), current: (PORTAL_INNER_PAGES[screen] ?? screen) === 'agents' }
+  ];
+}
+
+// The screen another team opens on when the person changes team from this one: the same, but for a screen that holds the work of the team left.
+export function keptScreen(screen: string): string {
+  return ['review', 'preview', 'onboarding'].includes(screen) ? HOME : screen;
 }

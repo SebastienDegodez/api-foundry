@@ -1,13 +1,13 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-// The page « Pour les agents » of the portal (EP-002-S03, #548, FR-206, NFR-04), against the Microcks mock of
+// The page « Connecter un agent » of the portal (EP-002-S03, #548, FR-206, NFR-04), against the Microcks mock of
 // e2e/foundry-api.yaml: AC-01 and the criteria of its mock-up in a real browser. The web UI has no Gherkin runner: this
 // journey is the acceptance test of the scenario below.
 //
 //   @AC-01 @AC-maquette-1 @AC-maquette-2 @visual @happy-path (#548), @AC-03 (#549)
 //   Scenario: S1_Karim lit l'adresse d'API Foundry MCP, la connexion par flux d'autorisation et les accès de son agent
 //     Given Karim, membre de l'équipe « checkout-team », sur le portail
-//     When il ouvre « Pour les agents » depuis la barre du haut
+//     When il ouvre « Connecter un agent » depuis la barre du haut
 //     Then la page affiche l'adresse d'API Foundry MCP, à copier, et la connexion par flux d'autorisation
 //     And elle liste les accès de l'agent : « Team context: checkout-team » et « catalogue reading »
 //     And elle liste les outils search_apis, get_operation, get_changes, get_guide, get_agent_card, get_contract_score, score_contract et get_team_context, en lecture, ceux qui administrent ce que Karim a donné, et ce qui est aussi disponible
@@ -25,7 +25,7 @@ const chooseTheme = (page: Page, theme: string) =>
   page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
 
 // Every element is found by its role and accessible name, then by its text (RGAA): no CSS selector.
-const portalEntries = (page: Page) => page.getByRole('navigation', { name: 'Portal' }).getByRole('button');
+const companyEntries = (page: Page) => page.getByRole('navigation', { name: 'Company' }).getByRole('button');
 const agents = (page: Page) => page.getByRole('region', { name: 'Connect an AI agent' });
 const list = (scope: Locator, name: string) => scope.getByRole('list', { name }).getByRole('listitem');
 
@@ -40,9 +40,9 @@ test.describe('the page for agents', () => {
       await page.goto('/#catalogue');
       await expect(page.getByRole('region', { name: 'API catalogue' })).toBeVisible();
 
-      await portalEntries(page).filter({ hasText: 'For agents' }).click();
+      await companyEntries(page).filter({ hasText: 'Connect an agent' }).click();
 
-      await expect(portalEntries(page).filter({ hasText: 'For agents' })).toHaveAttribute('aria-current', 'page');
+      await expect(companyEntries(page).filter({ hasText: 'Connect an agent' })).toHaveAttribute('aria-current', 'page');
       await expect(agents(page).getByRole('heading', { level: 2 })).toHaveText('Connect an AI agent');
       const server = agents(page).getByRole('article', { name: 'MCP server' });
       await expect(server.getByText(ADDRESS, { exact: true })).toBeVisible();

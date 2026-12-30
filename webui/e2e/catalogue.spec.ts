@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { inDarkColours, inLightColours } from './topBar';
 
 // The catalogue page of the standalone Foundry (EP-001-S01, NFR-01), against the Microcks mock of e2e/foundry-api.yaml:
 // AC-04 and AC-05 in a real browser. The web UI has no Gherkin runner: these are the acceptance tests of the scenarios
@@ -50,7 +51,6 @@ test.describe('standalone catalogue', () => {
     await expect(page.locator('#catalogue-title')).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
     await expect(page.locator('microcks-foundry')).toHaveAttribute('lang', 'fr');
-    await expect(page.locator('#language-label')).toHaveText('Langue');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await expect(page.locator('microcks-foundry')).toHaveAttribute('theme', 'deep-ink');
     await expect.poll(() => pageColour(page)).toBe(DEEP_INK_PAGE);
@@ -64,7 +64,7 @@ test.describe('standalone catalogue', () => {
     await expect(catalogue(page)).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
 
-    await page.locator('#theme').click();
+    await inLightColours(page);
 
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper');
     await expect(page.locator('microcks-foundry')).toHaveAttribute('theme', 'paper');
@@ -185,7 +185,7 @@ test.describe('the filters of the catalogue and its last verification', () => {
     await expect(listed(page)).toHaveText(EVERY_API);
     await expect(staleness(page)).toHaveText('stale · verified 7 d 1 h ago');
     await page.screenshot({ path: 'e2e-captures/catalogue-stale-light.png', fullPage: true });
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/catalogue-stale-dark.png', fullPage: true });
   });
@@ -241,7 +241,7 @@ test.describe('the counts of the catalogue and its order', () => {
     await protocol(page, 'REST').click();
 
     await expect(counts(page)).toHaveText('4 APIs · 2 teams');
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/catalogue-counts-dark.png', fullPage: true });
   });
@@ -284,7 +284,7 @@ test.describe('the status of the contracts under « Qualité »', () => {
     await expect(quality(page).getByRole('rowheader')).toHaveText(['acme-legacy', 'acme-orders', 'acme-payments', 'orders-events', 'stock-events']);
     await expect(compared(page, 'orders-events').nth(0)).toHaveText('–');
     await page.screenshot({ path: 'e2e-captures/quality-scores-light.png', fullPage: true });
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/quality-scores-dark.png', fullPage: true });
   });
@@ -321,7 +321,7 @@ test.describe('the reliability of the catalogue', () => {
     await expect(quality(page).getByRole('term')).toHaveText(['Contracts confronted with traffic', 'Examples replayed in Microcks', 'APIs with an owner']);
     await expect(quality(page).getByRole('definition')).toHaveText(['2 / 4', '15', '3 / 7']);
     await page.screenshot({ path: 'e2e-captures/catalogue-reliability-light.png', fullPage: true });
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/catalogue-reliability-dark.png', fullPage: true });
   });
@@ -353,7 +353,7 @@ test.describe('the breaking changes and the recent divergences of the catalogue'
       'divergenceacme-orders · GET /orders/{id} · status: a value outside its enum · 2026-12-10']);
     await page.screenshot({ path: 'e2e-captures/recent-changes-light.png', fullPage: true });
 
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await expect(recent(page).getByRole('listitem')).toHaveCount(2);
     await page.screenshot({ path: 'e2e-captures/recent-changes-dark.png', fullPage: true });
@@ -675,7 +675,7 @@ test.describe('the APIs without contract and their proposed contract', () => {
     await expect(proposedContract(page).locator('tbody th')).toHaveText(['customerId', 'points', 'balance']);
     await expect(proposedContract(page).locator('tbody td.types')).toHaveText(['string', 'integer', 'integer']);
     await page.screenshot({ path: 'e2e-captures/proposed-contract-light.png', fullPage: true });
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/proposed-contract-dark.png', fullPage: true });
 
@@ -787,7 +787,7 @@ test.describe('the Events and GraphQL APIs of the catalogue', () => {
     await expect.poll(() => cardText(page, 'stock-events')).toBe('stock-events · Events · Unknown owner · v0.9.0');
     await expect.poll(() => cardText(page, 'acme-payments')).toBe('acme-payments · REST · payments-team · v2.3.0');
     await page.screenshot({ path: 'e2e-captures/catalogue-protocols-light.png', fullPage: true });
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/catalogue-protocols-dark.png', fullPage: true });
   });
