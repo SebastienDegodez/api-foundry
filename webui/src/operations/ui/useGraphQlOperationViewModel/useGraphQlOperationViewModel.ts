@@ -48,7 +48,7 @@ export function useGraphQlOperationViewModel({ api, name, operation, labels, onR
   const [chosenInput, setChosenInput] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [chosenExample, setChosenExample] = useState<string | null>(null);
-  // The reading a copy belongs to: one that ends after the person left the operation says nothing.
+  // What a copy belongs to: one that ends after the person left the operation, or chose another example, says nothing.
   const reading = useRef(0);
 
   useEffect(() => {
@@ -76,6 +76,7 @@ export function useGraphQlOperationViewModel({ api, name, operation, labels, onR
     chooseInput: setChosenInput,
     example: examples.find(one => one.key === chosenExample) ?? examples[0] ?? null,
     chooseExample: key => {
+      reading.current++;
       setChosenExample(key);
       setCopied(null);
     },

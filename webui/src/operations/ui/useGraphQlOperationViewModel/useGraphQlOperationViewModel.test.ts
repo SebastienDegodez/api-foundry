@@ -56,6 +56,19 @@ describe('useGraphQlOperationViewModel', () => {
     expect(result.current.copied).toBeNull();
   });
 
+  it('says nothing of a copy that ends once another example is chosen', async () => {
+    let written: () => void = () => undefined;
+    const copyText = () => new Promise<void>(resolve => { written = resolve; });
+    const mock = { dispatch: 'first' as const, examples: [aGraphQlExample(), aGraphQlExample({ name: 'un autre' })], leftOut: 0 };
+    const api = fakeFoundryApi({ graphQlOperation: async () => ({ ...page, mock }) });
+    const { result } = renderHook(() => useGraphQlOperationViewModel({ ...input, api, copyText }));
+    await waitFor(() => expect(result.current.example?.name).toBe('un film'));
+    act(() => result.current.copy(result.current.example!.texts[0]!));
+    act(() => result.current.chooseExample('1'));
+    await act(async () => written());
+    expect([result.current.example?.name, result.current.copied]).toEqual(['un autre', null]);
+  });
+
   it('reports a refusal of Foundry, and one of the clipboard', async () => {
     const onRefusal = vi.fn();
     const refused = fakeFoundryApi({ graphQlOperation: async () => { throw new FoundryRefusal('404', 'OperationNotFound', ['films-graph']); } });
