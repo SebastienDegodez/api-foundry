@@ -1572,11 +1572,19 @@ paths:
                       "ui.gap": "{0} · {1}: not covered by {2} ({3})",
                       "ui.gap.operation": "operation",
                       "ui.generate": "Generate examples",
+                      "ui.generate.api.events": "events",
                       "ui.generate.contract.many": "{0} {1}: {2} operations",
                       "ui.generate.contract.one": "{0} {1}: {2} operation",
                       "ui.generate.contractExamples": "Examples from a contract",
-                      "ui.generate.contractExamples.from": "OpenAPI from Microcks or a file",
+                      "ui.generate.contractExamples.from": "OpenAPI or AsyncAPI, from Microcks or a file",
                       "ui.generate.contractExamples.gives": "APIExamples: nominal and error cases, tagged by technique",
+                      "ui.generate.events.leftOut": "What is not generated for messages",
+                      "ui.generate.events.noAi": "The AI does not write messages: the values come from the contract, the dictionary and the generators",
+                      "ui.generate.events.noInvalid": "No invalid message is generated: Microcks would send it to everyone listening to the mock, not only to you.",
+                      "ui.generate.events.noScenario": "No scenario for this contract: a Gherkin scenario describes calls and their responses, not messages.",
+                      "ui.generate.events.noStatus": "Declared errors and state transitions are not offered: a message has neither response nor HTTP status.",
+                      "ui.generate.events.origin": "These examples come from the contract, not from traffic: messages are not in the traces Foundry reads.",
+                      "ui.generate.events.valueSources": "contract → dictionary → memory → generators",
                       "ui.generate.from": "FROM",
                       "ui.generate.gives": "GIVES",
                       "ui.generate.heading": "Generate",
@@ -1620,7 +1628,9 @@ paths:
                       "ui.generate.protocols.apis.reading": "Reading the catalogue…",
                       "ui.generate.protocols.apis.unread": "Catalogue unreadable for now",
                       "ui.generate.protocols.contract": "Contract",
-                      "ui.generate.protocols.detail.openApiOnly": "Foundry reads OpenAPI 3.x contracts only",
+                      "ui.generate.protocols.detail.messages": "examples of messages, without scenario nor AI",
+                      "ui.generate.protocols.detail.notInTraces": "messages are not in the traces",
+                      "ui.generate.protocols.detail.notRead": "Foundry does not read this kind of contract",
                       "ui.generate.protocols.detail.restBodies": "bodies via http.*.body.content",
                       "ui.generate.protocols.fromContract": "From contract",
                       "ui.generate.protocols.fromTraffic": "From traffic",
@@ -1629,7 +1639,6 @@ paths:
                       "ui.generate.protocols.no": "No",
                       "ui.generate.protocols.protocol": "Protocol",
                       "ui.generate.protocols.rule": "Rule: a protocol enters only where Foundry can do as much as for REST. Traffic first: no message content, no traffic support.",
-                      "ui.generate.protocols.setAside": "Set aside: messages are not in the spans",
                       "ui.generate.protocols.workflow": "Workflow",
                       "ui.generate.protocols.yes": "Yes",
                       "ui.generate.regenerateAi": "Regenerate AI",
@@ -1666,6 +1675,7 @@ paths:
                       "ui.generate.step.output": "4 · Output",
                       "ui.generate.step.scenarios": "2 · Scenarios",
                       "ui.generate.step.techniques": "3 · Techniques and values",
+                      "ui.generate.techniques.off": "turned off by your team, see Context",
                       "ui.generate.trafficContract": "Contract from traffic",
                       "ui.generate.trafficContract.from": "OTLP traffic, no contract yet",
                       "ui.generate.trafficContract.gives": "A consolidated OpenAPI with named parameters",
@@ -3853,7 +3863,7 @@ paths:
                       "ui.tutorial.step.generate.about.title": "Generate",
                       "ui.tutorial.step.generate.api.text": "Here you pick the API and the version whose examples you generate. Examples are tied to one version of a contract, and another version may have other fields, so the team takes care to pick the right one.\n\nChoose it in the list: its protocols and what the generation needs appear below. For example, pick Order API 1.3 rather than 1.2, which has no refunds yet.",
                       "ui.tutorial.step.generate.api.title": "The API",
-                      "ui.tutorial.step.generate.contract.text": "Start here: this is the OpenAPI contract your examples are built from, either one read in Microcks or a file. Every example follows the contract, with its operations, its schemas and its constraints, so this choice shapes everything after it.\n\nNarrow the list with the filter, then choose the API and its version. A typical pick is Order API 1.3, read in Microcks, which brings its 12 operations along.",
+                      "ui.tutorial.step.generate.contract.text": "Start here: this is the contract your examples are built from, OpenAPI for a REST API or AsyncAPI for an events API, either one read in Microcks or a file. Every example follows the contract, with its operations, its schemas and its constraints, so this choice shapes everything after it.\n\nNarrow the list with the filter, then choose the API and its version. A typical pick is Order API 1.3, read in Microcks, which brings its 12 operations along.",
                       "ui.tutorial.step.generate.contract.title": "1 · The contract",
                       "ui.tutorial.step.generate.filter.text": "A team space holds many APIs, but you usually work on your own. This filter shows your team's APIs, those without owner, or all of them, so the list stays easy to read.\n\nChoose My APIs to see only the ones your team owns. For a payments-team member, that means 4 contracts instead of 37.",
                       "ui.tutorial.step.generate.filter.title": "Which APIs",
@@ -3863,7 +3873,7 @@ paths:
                       "ui.tutorial.step.generate.needs.title": "What the generation needs",
                       "ui.tutorial.step.generate.output.text": "This last choice decides where the accepted examples go: a ZIP of APIExamples to import in Microcks, or a pull request on GitHub or Azure DevOps. The repository is the source of truth, so examples delivered there are reviewed like any other change.\n\nChoose the output of your team; the repository comes from your team folder. If you pick the ZIP of APIExamples, you download it and then import it in Microcks by hand.",
                       "ui.tutorial.step.generate.output.title": "4 · Output",
-                      "ui.tutorial.step.generate.protocols.text": "This table lists the APIs of Microcks, one per row with its protocol, five per page. For each one it tells what Foundry builds: from the contract, from the traffic, and whether it chains the operations into a workflow.\n\nFoundry reads OpenAPI 3.x contracts only: a REST API says yes, a GraphQL or event API says no and why. Check that your API is there, as REST, before you generate.",
+                      "ui.tutorial.step.generate.protocols.text": "This table lists the APIs of Microcks, one per row with its protocol, five per page. For each one it tells what Foundry builds: from the contract, from the traffic, and whether it chains the operations into a workflow.\n\nA REST API says yes everywhere. An events API says yes from the contract, for the examples of its messages, and no from traffic: messages are not in the traces. A GraphQL API says no and why. Check that your API is there before you generate.",
                       "ui.tutorial.step.generate.protocols.title": "Protocols",
                       "ui.tutorial.step.generate.regenerate.text": "This button asks the AI again for each value it gave, instead of reusing what it already wrote. AI values are the last resort and are always marked, so when they are wrong the team prefers asking again to editing each one by hand.\n\nUse it only when the AI values were poor; deterministic values do not change. For example, if the AI gave street names in English for a French address, regenerate them.",
                       "ui.tutorial.step.generate.regenerate.title": "Regenerate with the AI",
@@ -3901,7 +3911,7 @@ paths:
                       "ui.tutorial.step.overview.proposedContracts.title": "Contracts proposed from traffic",
                       "ui.tutorial.step.preview.body.text": "This is the description of the pull request, with the reason why each change is there. Reviewers on your forge do not see Foundry, so the description carries the reasons for them.\n\nComplete it, then Save the description. By default each example cites its technique and its sources, which gives your reviewers a head start.",
                       "ui.tutorial.step.preview.body.title": "Description",
-                      "ui.tutorial.step.preview.checks.text": "These are the checks Foundry runs before delivery: valid OpenAPI, examples within their schemas, no secret, and AI files marked. A check that fails stops the delivery, and one to review asks for your eye.\n\nRead each line marked to review or failed before opening the pull request. For example, if a secret is suspected because apiKey looks like a credential, check that it really is an example.",
+                      "ui.tutorial.step.preview.checks.text": "These are the checks Foundry runs before delivery: valid contract, examples within their schemas, no secret, and AI files marked. A check that fails stops the delivery, and one to review asks for your eye.\n\nRead each line marked to review or failed before opening the pull request. For example, if a secret is suspected because apiKey looks like a credential, check that it really is an example.",
                       "ui.tutorial.step.preview.checks.title": "Checks before delivery",
                       "ui.tutorial.step.preview.diff.text": "This is the change itself, line by line: what the accepted examples add or change. Nothing leaves Foundry before your approval, so the diff is the last thing you read.\n\nRead it as you would a pull request, and go back to the Review to change an example. For instance, you might see 184 added lines under POST /orders and GET /orders/{id}.",
                       "ui.tutorial.step.preview.diff.title": "The change",
@@ -4513,7 +4523,17 @@ paths:
   /api/microcks/apis:
     get:
       operationId: microcksApis
-      summary: The APIs Microcks has imported.
+      x-microcks-operation:
+        dispatcher: FALLBACK
+        dispatcherRules: '{"dispatcher": "URI_PARAMS", "dispatcherRules": "events", "fallback": "apis"}'
+      summary: 'The APIs Microcks has imported, those of events too when events is true (E1.11). Two examples, dispatched on it.'
+      parameters:
+        - name: events
+          in: query
+          required: false
+          schema: {type: boolean}
+          examples:
+            withEvents: {value: true}
       responses:
         '200':
           description: The APIs
@@ -4554,6 +4574,44 @@ paths:
                       mine: false
                       changeable: false
                       labels: []
+                withEvents:
+                  value:
+                    - name: Acme Payments API
+                      version: 1.0.0
+                      owners: [payments-team]
+                      common: false
+                      mine: true
+                      changeable: true
+                      labels: [domain=payments]
+                    - name: Acme Refunds API
+                      version: 1.2.0
+                      owners: [payments-team]
+                      common: false
+                      mine: true
+                      changeable: true
+                      labels: [domain=payments]
+                    - name: Acme Ledger API
+                      version: 2.0.1
+                      owners: [ledger-team]
+                      common: false
+                      mine: false
+                      changeable: false
+                      labels: []
+                    - name: Acme Stock API
+                      version: 1.4.0
+                      owners: []
+                      common: true
+                      mine: false
+                      changeable: false
+                      labels: []
+                    - name: orders-events
+                      version: 1.2.0
+                      owners: [payments-team]
+                      common: false
+                      mine: true
+                      changeable: true
+                      labels: []
+                      events: true
   /api/microcks/apis/{name}/{version}:
     get:
       operationId: inspectImportedContract
@@ -4567,6 +4625,7 @@ paths:
             payments: {value: Acme Payments API}
             refunds: {value: Acme Refunds API}
             ledger: {value: Acme Ledger API}
+            orders: {value: orders-events}
         - name: version
           in: path
           required: true
@@ -4575,6 +4634,7 @@ paths:
             payments: {value: 1.0.0}
             refunds: {value: 1.2.0}
             ledger: {value: 2.0.1}
+            orders: {value: 1.2.0}
       responses:
         '200':
           description: The contract read
@@ -4598,6 +4658,12 @@ paths:
                     apiName: Acme Ledger API
                     apiVersion: 2.0.1
                     operations: ['GET /ledger/entries', 'POST /ledger/entries']
+                orders:
+                  value:
+                    apiName: orders-events
+                    apiVersion: 1.2.0
+                    operations: ['SUBSCRIBE orders/created', 'SUBSCRIBE orders/cancelled']
+                    events: true
   /api/team-space:
     get:
       operationId: teamSpace
@@ -13345,10 +13411,12 @@ components:
         labels:
           type: array
           items: {type: string}
+        events: {type: boolean}
     ContractView:
       type: object
       required: [apiName, apiVersion, operations]
       properties:
+        events: {type: boolean}
         apiName: {type: string}
         apiVersion: {type: string}
         operations:
