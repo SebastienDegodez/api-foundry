@@ -15,7 +15,7 @@ export const FindingItem = ({ label, finding }: FindingItemProps) => {
         <span className="message">
           {finding.message.map(part => <Fragment key={part.key}>{part.code ? <code>{part.text}</code> : part.text}</Fragment>)}
         </span>{' '}
-        <span className="where">{finding.where.code ? <code>{finding.where.text}</code> : finding.where.text}</span>{' '}
+        {finding.where.text ? <span className="where">{finding.where.code ? <code>{finding.where.text}</code> : finding.where.text}</span> : null}{' '}
         <strong className={finding.level.kind}>{finding.level.text}</strong>
       </button>
       <div id={explanation} className="explanation" hidden={!open}>
@@ -28,8 +28,8 @@ export const FindingItem = ({ label, finding }: FindingItemProps) => {
         ) : null}
         {finding.notes.map(note => <p key={note.key}>{note.text}</p>)}
         <p className="rule">{finding.rule}</p>
-        {finding.examine ? (
-          <button type="button" className="secondary" aria-label={finding.examine.ariaLabel} onClick={finding.examine.open}>{finding.examine.text}</button>
+        {finding.action ? (
+          <button type="button" className="secondary" aria-label={finding.action.ariaLabel} onClick={finding.action.open}>{finding.action.text}</button>
         ) : null}
       </div>
     </li>

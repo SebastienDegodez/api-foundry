@@ -61,6 +61,7 @@ GET /api/portal/apis/{name}/guides.md
 GET /api/portal/apis/{name}/contribution
 # The status of every API, on the cards of the catalogue.
 GET /api/portal/scores
+GET /api/agent-findings
 # A5.2: the visibility of an API, and its choice by the owner team.
 GET /api/portal/apis/{name}/visibility
 PUT /api/portal/apis/{name}/visibility

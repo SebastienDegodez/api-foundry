@@ -509,6 +509,7 @@ paths:
                       "ui.api.tab.sdk": "SDK",
                       "ui.api.tabs": "Tabs of {0}",
                       "ui.approve": "Approve",
+                      "ui.audit.actionOf": "{0}: {1}",
                       "ui.audit.back": "All contracts",
                       "ui.audit.citation": "Rule {0}",
                       "ui.audit.clean": "No finding: this contract follows every rule of {0}.",
@@ -519,7 +520,6 @@ paths:
                       "ui.audit.errors.many": "{0} errors",
                       "ui.audit.errors.one": "1 error",
                       "ui.audit.examine": "Examine",
-                      "ui.audit.examineOf": "Examine: {0}",
                       "ui.audit.findings": "Findings",
                       "ui.audit.fix.many": "Fix {0} findings",
                       "ui.audit.fix.one": "Fix 1 finding",
@@ -565,7 +565,7 @@ paths:
                       "ui.audit.run": "Run audit",
                       "ui.audit.running": "Auditing…",
                       "ui.audit.sarif": "Audit report (SARIF)",
-                      "ui.audit.sarif.auditOnly": "The report holds the findings of the audit only, not those of the traffic.",
+                      "ui.audit.sarif.auditOnly": "The report holds the findings of the audit only, not those for the agents nor those of the traffic.",
                       "ui.audit.settled": "Ignored, not counted",
                       "ui.audit.shown": "{0}, {1}",
                       "ui.audit.source.kind.file": "file",
@@ -588,12 +588,13 @@ paths:
                       "ui.audit.title.security.url-inputs": "URL accepted as input",
                       "ui.audit.today": "today {0}",
                       "ui.audit.type": "Type of finding",
+                      "ui.audit.type.agents": "Agents",
                       "ui.audit.type.all": "All",
                       "ui.audit.type.count": "{0} {1}",
                       "ui.audit.type.design": "Design",
                       "ui.audit.type.security": "Security",
                       "ui.audit.type.traffic": "Traffic",
-                      "ui.audit.unaudited": "Not audited yet",
+                      "ui.audit.unaudited": "Not audited",
                       "ui.audit.unreached.git": "The repository of your contracts did not answer: its contracts were not audited this time.",
                       "ui.audit.unreached.microcks": "Microcks unavailable: its contracts were not audited this time.",
                       "ui.audit.unreadable": "Left out of this audit, not readable as an OpenAPI 3.x contract: {0}",
@@ -2306,6 +2307,9 @@ paths:
                       "ui.proposedContract.unverified": "proposed · not verified",
                       "ui.proposedContract.version": "Version",
                       "ui.public.version": "version {0}",
+                      "ui.quality.agents.criterion": "Criterion: {0}",
+                      "ui.quality.agents.failed": "What the contracts lack for an agent could not be read: these findings may be missing or out of date.",
+                      "ui.quality.agents.score": "See the points",
                       "ui.quality.audit.failed": "audit failed",
                       "ui.quality.audit.lastFailed": "{0}, last audit failed",
                       "ui.quality.column.agents": "Agent points",
@@ -3759,7 +3763,7 @@ paths:
                       "ui.tutorial.step.api.tabs.title": "Tabs",
                       "ui.tutorial.step.api.visibility.text": "This says who may read the API: public, internal to the company, or private to its team. The ⓘ explains each level and marks the one in force.\n\nIn its owner team, an administrator of the space changes it here, and each decision is kept in a journal; making an API public also takes an administrator of the instance.",
                       "ui.tutorial.step.api.visibility.title": "Visibility",
-                      "ui.tutorial.step.audit.about.text": "Everything there is to do on the contracts of your team is here: what the audit finds in the contracts of Microcks and git, and where the traffic parts from them. A contract that is wrong misleads everyone who reads it, so the team keeps an eye on this screen.\n\nChoose the type you follow, pick a contract, read its findings, then fix or decide. For example, Traffic keeps only the APIs whose calls do not follow the contract.",
+                      "ui.tutorial.step.audit.about.text": "Everything there is to do on the contracts of your team is here: what the audit finds in the contracts of Microcks and git, what they lack for an agent, and where the traffic parts from them. A contract that is wrong misleads everyone who reads it, so the team keeps an eye on this screen.\n\nChoose the type you follow, pick a contract, read its findings, then fix or decide. For example, Traffic keeps only the APIs whose calls do not follow the contract.",
                       "ui.tutorial.step.audit.about.title": "Quality",
                       "ui.tutorial.step.audit.compatibility.text": "This is the verdict: compatible, or breaking for consumers. A breaking fix needs a new version, not a patch, so the team treats this verdict seriously.\n\nIf it breaks, discuss it with the consumers before delivering. A reassuring result reads Compatible: no field removed, no type changed.",
                       "ui.tutorial.step.audit.compatibility.title": "Compatibility",
@@ -3777,7 +3781,7 @@ paths:
                       "ui.tutorial.step.audit.declared.title": "What the contract declares",
                       "ui.tutorial.step.audit.differences.text": "This table shows, operation by operation and field by field, what changes between the contract as it is and the corrected one. A fix should not break those who already call the API, and this is where the team makes sure of it.\n\nCheck every line marked breaking. For example, GET /orders gets an example added, which is compatible.",
                       "ui.tutorial.step.audit.differences.title": "What changes for consumers",
-                      "ui.tutorial.step.audit.findings.text": "The findings are under their type: Security, Design or Traffic. Each line names what is wrong, where, and its level. Your team sets each rule of the audit as error, warning or disabled in .foundry/rules/audit.yaml, so the findings reflect your own standards.\n\nOpen a line to read why it matters and which rule found it. For a traffic finding, Examine opens the contract and the traffic side by side.",
+                      "ui.tutorial.step.audit.findings.text": "The findings are under their type: Security, Design, Agents or Traffic. Each line names what is wrong, where, and its level. Your team sets each rule of the audit as error, warning or disabled in .foundry/rules/audit.yaml, so the findings reflect your own standards.\n\nOpen a line to read why it matters and which rule found it. For an Agents finding, See the points opens the score of the API; for a traffic finding, Examine opens the contract and the traffic side by side.",
                       "ui.tutorial.step.audit.findings.title": "Findings",
                       "ui.tutorial.step.audit.fix.text": "Foundry can correct some findings by itself. This button says how many, and is absent when there is none. Each change is explained in the description of the pull request, finding by finding, so reviewers know what they are looking at.\n\nChoose it to read the change first: nothing is sent yet. For example, the fix adds an example to 3 responses and fixes one $ref.",
                       "ui.tutorial.step.audit.fix.title": "The fix",
@@ -10055,6 +10059,33 @@ paths:
         '204':
           description: Nothing to tell
           x-microcks-refs: [events]
+  /api/agent-findings:
+    get:
+      operationId: agentFindings
+      summary: 'What the contracts of the team space lack for an agent, that their audit does not tell. One example: two criteria of Payments API 1.0.0, and one of acme-payments 2.3.0, whose contract was never audited.'
+      responses:
+        '200':
+          description: The criteria not met, by API
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [findings]
+                properties:
+                  findings:
+                    type: array
+                    items:
+                      type: object
+                      required: [apiName, apiVersion, criterion, count, places]
+                      properties:
+                        apiName: {type: string}
+                        apiVersion: {type: string}
+                        criterion: {type: string}
+                        count: {type: integer}
+                        places: {type: array, items: {type: string}}
+              examples:
+                findings:
+                  value: {"findings": [{"apiName": "Payments API", "apiVersion": "1.0.0", "criterion": "described-fields", "count": 7, "places": ["Payment › status", "Payment › reason", "Refund › reason"]}, {"apiName": "Payments API", "apiVersion": "1.0.0", "criterion": "stable-errors", "count": 1, "places": ["POST /payments"]}, {"apiName": "acme-payments", "apiVersion": "2.3.0", "criterion": "standard-schemas", "count": 1, "places": []}]}
   /api/portal/scores:
     get:
       operationId: contractScores
