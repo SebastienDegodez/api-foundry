@@ -28,7 +28,7 @@ internal sealed class DiscoveryHost : FoundryHost
     {
         var host = new DiscoveryHost();
         await host.SeedAsync("2.3.0", contract => contract, TestContext.Current.CancellationToken);
-        host.UseKestrel(0);
+        host.UseKestrel();
         host.StartServer();
         return host;
     }

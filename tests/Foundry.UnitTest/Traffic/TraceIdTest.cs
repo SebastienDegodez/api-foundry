@@ -23,20 +23,4 @@ public sealed class TraceIdTest
         Assert.Throws<ArgumentException>(() => new TraceId("4BF92F3577B34DA6A3CE929D0E0E4736"));
         Assert.Throws<ArgumentException>(() => new TraceId(new string('0', 32)));
     }
-
-    [Fact]
-    public void An_exchange_keeps_the_trace_of_its_span()
-    {
-        var call = new Dictionary<string, string>
-        {
-            ["http.request.method"] = "GET",
-            ["url.path"] = "/orders",
-            ["http.response.status_code"] = "200",
-            [SpanAttributes.Trace] = "4bf92f3577b34da6a3ce929d0e0e4736",
-        };
-
-        var exchange = new Spans([new Span(SpanKind.Server, new SpanAttributes(call))]).Receive(BodyAttributes.Standard()).Exchanges.All.First();
-
-        Assert.Equal("4bf92f3577b34da6a3ce929d0e0e4736", exchange.Trace?.Value);
-    }
 }

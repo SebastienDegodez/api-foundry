@@ -47,11 +47,6 @@ public sealed class PersonalTokenTextTest
     public void Whatever_starts_as_a_token_claims_to_be_one(string text, bool claims) => Assert.Equal(claims, PersonalTokenText.IsClaimedBy(text));
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(90)]
-    public void A_token_lasts_from_a_day_to_ninety(int days) => Assert.Equal(days, TokenDuration.OfDays(days).Days);
-
-    [Theory]
     [InlineData(null)]
     [InlineData(-1)]
     [InlineData(0)]

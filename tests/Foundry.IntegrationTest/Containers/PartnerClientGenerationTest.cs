@@ -157,7 +157,7 @@ public sealed class PartnerClientGenerationTest(SharedInfrastructure infrastruct
     {
         await SeedAsync();
         var host = new PartnerHost(KeycloakSignIn.RealmOf(infrastructure, "foundry"), KeycloakSignIn.RealmOf(infrastructure, "lumen-bank"), decisions.FullName, Microcks, partnersReach);
-        host.UseKestrel(0);
+        host.UseKestrel();
         host.StartServer();
         await CatalogueModule.PartnerProjectionPassOf(host.Services)(PassId.New(), Token);
         await host.Services.GetRequiredService<ProjectPartnerMocksUseCase>().HandleAsync(new ProjectPartnerMocksCommand(PassId.New()), Token);
