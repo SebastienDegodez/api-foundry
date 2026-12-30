@@ -7,27 +7,42 @@ using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractCompatibility;
+using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.Security;
+using Foundry.Toolkit.JsonTrees;
 
 namespace Foundry.AotCheck;
 
-/// <summary>Google.Protobuf, read natively from the descriptor a real Microcks keeps up to the command a person copies, kept in files as a pass keeps it, then two descriptors refused.</summary>
+/// <summary>Google.Protobuf, read natively from the descriptor a real Microcks keeps up to the commands a person copies, those of its examples included, kept in files as a pass keeps it, then two descriptors refused.</summary>
 internal static class GrpcChecks
 {
     private const string Contract = "tests/Resources/reference/api-catalogue/refund-service-v1";
+
+    /// <summary>What Microcks holds of its examples: one a client sends and the mock answers with, one no client sends.</summary>
+    private const string Held = """
+        {"service":{"operations":[{"name":"CreateRefund"}]},"messagesMap":{"CreateRefund":[
+          {"name":"done","request":{"content":"{\"payment_id\":\"l'un\",\"amount\":{\"units\":\"5\"}}"},"response":{"content":"{\"refund_id\":\"REF-1\"}"}},
+          {"name":"lost","request":{"content":"{\"payment\":1}"},"response":{"content":"{}"}}]}}
+        """;
+
     private static readonly ApiIdentity Refunds = ApiIdentity.Of("acme.payments.v1.RefundService", "v1");
 
     public static async Task ReadAndCall(string root)
     {
         var reader = new GrpcDescriptions();
-        var source = new GrpcContractSource(Refunds.Name.Value, Repository.Read(root, Contract + ".descriptor.txt").Trim(), [Repository.Read(root, Contract + ".proto")]);
-        var detail = (await PageAsync(PublishedGrpc.Of(reader.Service(source)))).Detail ?? throw new InvalidOperationException("the method is not read");
+        var descriptor = Repository.Read(root, Contract + ".descriptor.txt").Trim();
+        var source = new GrpcContractSource(Refunds.Name.Value, descriptor, [Repository.Read(root, Contract + ".proto")]);
+        var page = await PageAsync(PublishedGrpc.Of(reader.Service(source)) with { Mocks = PublishedGrpcMocks.Of(MicrocksGrpcMocks.Of(JsonTree.Read(Held), Refunds.Name.Value, descriptor)) });
+        var detail = page.Detail ?? throw new InvalidOperationException("the method is not read");
         Assert.That(detail.Description == "Refunds a payment", "unexpected description: " + detail.Description);
         Assert.That(detail.Enumerations.Count == 1, "the enumeration of the answer is not described");
         var command = detail.Call?.Command ?? throw new InvalidOperationException("no command");
         Assert.That(
-            command.StartsWith("grpcurl -plaintext ", StringComparison.Ordinal) && command.EndsWith("\"$MOCK_GRPC\" 'acme.payments.v1.RefundService/CreateRefund'", StringComparison.Ordinal),
+            command.StartsWith("grpcurl -plaintext ", StringComparison.Ordinal) && command.EndsWith("'mocks.acme.test:9090' 'acme.payments.v1.RefundService/CreateRefund'", StringComparison.Ordinal),
             "unexpected command: " + command);
+        var examples = page.Mock?.Examples ?? throw new InvalidOperationException("no example");
+        Assert.That(examples is [{ Answered: GrpcAnswered.Itself }, { Answered: GrpcAnswered.Unsent, Command: null }], "unexpected answers of the mock");
+        Assert.That(examples[0].Command?.Contains("-d '{\"payment_id\":\"l'\\''un\",\"amount\":{\"units\":\"5\"}}'", StringComparison.Ordinal) == true, "unexpected command of an example: " + examples[0].Command);
         Assert.That(IsRefused(reader, source with { Descriptor = "bm90IGEgZGVzY3JpcHRvcg==" }), "a text that is no descriptor is read");
         Assert.That(IsRefused(reader, source with { Descriptor = NestedTooDeep(source.Descriptor) }), "messages nested too deep are read");
     }
@@ -45,7 +60,7 @@ internal static class GrpcChecks
             await operations.WriteAsync(
                 Refunds, new CatalogueOperationDescription([new CatalogueOperation("CreateRefund", null, null, [])]) { Grpc = contract }, new OperationsTraffic(pass, []), [], CheckToken.Token);
             var person = new ClaimsUserAuthorization(() => new ClaimsPrincipal(new ClaimsIdentity("aot-check")), "foundry-admins", () => PartnerCompanies.None, () => InstanceRights.Of(InstanceRoles.Of([]), []));
-            return await new ReadGrpcMethodUseCase(catalogue, operations, operations, null, person).HandleAsync(new ReadGrpcMethodQuery(Refunds.Name, "CreateRefund"), CheckToken.Token);
+            return await new ReadGrpcMethodUseCase(catalogue, operations, operations, new MicrocksAddresses(null, GrpcMockAddress.Given("http://mocks.acme.test:9090")), person).HandleAsync(new ReadGrpcMethodQuery(Refunds.Name, "CreateRefund"), CheckToken.Token);
         }
         finally
         {
