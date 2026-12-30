@@ -11,7 +11,8 @@ namespace Foundry.Infrastructure.Security;
 /// each one names <c>foundry.partner.&lt;slug&gt;.name</c>, the name its people and the owner teams read, and
 /// <c>foundry.partner.&lt;slug&gt;.issuer</c>, the OIDC issuer that federates its identities, distinct from the internal
 /// issuer (<c>FOUNDRY_OIDC_AUTH_SERVER_URL</c>) and from every other company's. A slug that is no slug, a company without name
-/// or issuer, an issuer that is no address or an issuer named twice stops the start, naming the setting.
+/// or issuer, an issuer that is no address, an <c>http</c> one outside a test network (<see cref="InstancePartnerIssuers.TestNetworkSetting"/>)
+/// or an issuer named twice stops the start, naming the setting.
 /// </summary>
 internal static class SeededPartners
 {
@@ -44,6 +45,11 @@ internal static class SeededPartners
         var setting = $"foundry.partner.{slug}.issuer";
         var issuer = PartnerIssuer.Read(Required(configuration, setting))
             ?? throw new ArgumentException($"{setting} is no address of an issuer", nameof(configuration));
+        if (!issuer.IsSecure && !InstancePartnerIssuers.AllowsTestNetwork(configuration))
+        {
+            throw new ArgumentException($"{setting} must be https, unless {InstancePartnerIssuers.TestNetworkSetting} is true", nameof(configuration));
+        }
+
         return new FederatedCompany(new PartnerCompany(new PartnerCompanyId(slug), name), new PartnerFederation(issuer, null));
     }
 

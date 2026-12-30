@@ -85,7 +85,7 @@ Rules:
 
 - **Only one's own agents.** The page shows the agents whose token names the person who opens it. The link of somebody else shows nothing to connect, and followed to the
   end it lends their agent nothing: its calls name another person than the token.
-- **Then the sign-in goes on.** `GET /api/my-agents/sign-in` gives the address of the provider with what the gateway asked, all of it or a refusal, and the browser leaves for it. An agent already
+- **Then the sign-in goes on.** `GET /api/my-agents/sign-in` gives the address of the provider with what the gateway asked, all of it or a refusal, and the browser leaves for it; a client other than the one `foundry.mcp.person-client` names is refused. An agent already
   connected shows no form: the person continues with one click, once told that a link somebody sent them is not for them.
 
 ## Serve the call of an agent
