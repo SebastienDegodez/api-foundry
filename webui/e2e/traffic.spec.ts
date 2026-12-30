@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
 
-// The Contract vs traffic screen, against the Microcks mock of e2e/foundry-api.yaml. Every endpoint has one example, served
+// The traffic in « Quality », against the Microcks mock of e2e/foundry-api.yaml. Every endpoint has one example, served
 // whatever the request: four divergences (three of POST /payments, one of GET /payments/{paymentId}), the follow-up of the
 // first, the coverage and the bindings the Sources screen reads too, and one decision, one test proposal and one contract
 // update whichever divergence is asked about. The requests are checked in the browser (page.waitForRequest): their
@@ -9,135 +9,97 @@ import { expect, test } from './a11ylint';
 
 const call = (page: Page, method: string, suffix: string) =>
   page.waitForRequest(request => request.method() === method && request.url().includes(suffix));
-const nav = (page: Page) => page.getByRole('navigation', { name: 'Screens' });
-const list = (page: Page) => page.locator('#divergence-list tbody tr');
+const contract = (page: Page) => page.getByRole('region', { name: 'Payments API 1.0.0' });
+const traffic = (page: Page) => contract(page).getByRole('region', { name: 'Traffic 4' });
+const review = (page: Page) => page.getByRole('region', { name: 'Payments API 1.0.0 POST /payments' });
+const crumb = (page: Page) => page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('button', { name: 'Quality' });
+// A piece of code has no role to ask for: what holds the focus is read instead.
+const focused = (page: Page) => page.getByRole('tabpanel').locator(':focus');
+const shipped = /^status returns SHIPPED, not in the enum/;
+const header = /^header x-request-id/;
+
+const examine = async (page: Page, finding: RegExp = shipped) => {
+  await page.goto('/#audit');
+  await traffic(page).getByRole('button', { name: finding }).click();
+  await traffic(page).getByRole('button', { name: /^Examine/ }).click();
+};
+const coverage = async (page: Page) => {
+  await page.goto('/#audit');
+  await page.getByRole('tab', { name: 'Traffic coverage' }).click();
+  return page.getByRole('tabpanel', { name: 'Traffic coverage' });
+};
 
 const statusReference = {
   apiName: 'Payments API', apiVersion: '1.0.0', operation: 'POST /payments', part: '201', location: 'body', field: 'status', rule: 'value-outside-enum'
 };
 
-test.describe('standalone Contract vs traffic', () => {
+test.describe('standalone Quality, the traffic', () => {
   test.use({ timezoneId: 'UTC', locale: 'en-US' });
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
   });
 
-  test('is an entry of the navigation under « Check » that counts the divergences, and opens from its link', async ({ page }) => {
-    await page.goto('/');
-    await expect(nav(page).getByRole('heading', { name: 'Check' })).toBeVisible();
-    const entry = nav(page).getByRole('button', { name: /^Contract vs traffic/ });
-    await expect(entry.locator('.count')).toHaveText('4');
-    await entry.click();
-    await expect(entry).toHaveAttribute('aria-current', 'page');
-    await expect(page.locator('#divergences h2')).toHaveText('Contract vs traffic');
-    await expect(page.locator('#waiting-title')).toHaveCount(0);
-    await expect(page).toHaveURL(/\/$/);
-    await page.goto('/#divergences');
-    await page.reload();
-    await expect(page.locator('#divergences')).toBeVisible();
-    await nav(page).getByRole('button', { name: 'Overview' }).click();
-    await expect(page.locator('#divergences')).toHaveCount(0);
+  test('AC-01 counts the divergences with the findings of the audit, under the type « Traffic »', async ({ page }) => {
+    await page.goto('/#audit');
+    const types = page.getByRole('group', { name: 'Type of finding' });
+    await expect(types.getByRole('button')).toHaveText(['All 8', 'Security 1', 'Design 3', 'Traffic 4']);
+    await types.getByRole('button', { name: 'Traffic 4' }).click();
+    await expect(contract(page).getByRole('heading', { level: 4 })).toHaveText(['Traffic 4']);
+    const findings = traffic(page).getByRole('button');
+    await expect(findings).toHaveCount(4);
+    await expect(findings.nth(0)).toHaveAccessibleName('status returns SHIPPED, not in the enum POST /payments Error');
+    await expect(findings.nth(1)).toHaveAccessibleName('customer.email absent in 37 of 40 calls POST /payments Error');
+    await expect(findings.nth(3)).toHaveAccessibleName('status 404 answered in 3 of 16 calls, not declared GET /payments/{paymentId} Info');
+    await findings.nth(0).click();
+    for (const said of ['201 · status: also SHIPPED in 12 calls. ✕ Breaking for clients', 'Follow-up: Alert · PR with the alert', 'Rule value-outside-enum of diff.classifier v1']) {
+      await expect(traffic(page).getByText(said)).toBeVisible();
+    }
+    await expect(page.getByText('Not reached: git. Its contracts are not compared.')).toBeVisible();
   });
 
-  test('lists each divergence with its finding, impact, level and follow-up, and counts the filters', async ({ page }) => {
-    await page.goto('/#divergences');
-    await expect(list(page)).toHaveCount(4);
-    await expect(page.locator('#field-divergences .intro')).toContainText('diff.classifier v1');
-    await expect(page.locator('#divergence-filters .filter')).toHaveText(['All 4', 'Breaking 2', 'Non-breaking 2']);
-    const status = list(page).nth(0);
-    await expect(status.locator('.api')).toHaveText('Payments API 1.0.0');
-    await expect(status.locator('.operation')).toHaveText('POST /payments');
-    await expect(status.locator('.unread')).toHaveText('2 calls not read');
-    await expect(status.locator('.finding')).toHaveText('status returns SHIPPED, not in the enum');
-    await expect(status.locator('.impact')).toHaveText('✕ Breaking for clients');
-    await expect(status.locator('.level')).toHaveText('Error');
-    await expect(status.locator('.follow-up')).toHaveText('Alert · PR with the alert');
-    await expect(list(page).nth(1).locator('.finding')).toHaveText('customer.email absent in 37 of 40 calls');
-    await expect(list(page).nth(1).locator('.impact')).toHaveText('✕ Breaking');
-    await expect(list(page).nth(3).locator('.finding')).toHaveText('status 404 answered in 3 of 16 calls, not declared');
-    await expect(page.locator('#field-divergences .unreached')).toHaveText('Not reached: git. Its contracts are not compared.');
+  test('AC-02 compares the contract and the traffic of an operation, then gives the focus back to the finding', async ({ page }) => {
+    await examine(page);
+    await expect(review(page).getByRole('heading', { level: 2 })).toBeFocused();
+    await expect(review(page).getByText('40 calls observed')).toBeVisible();
+    const rows = review(page).getByRole('table').getByRole('row');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(1)).toContainText('201 · status');
+    await expect(rows.nth(1)).toContainText('enum PENDING, PAID');
+    await expect(rows.nth(1)).toContainText('also SHIPPED in 12 calls');
+    await expect(rows.nth(2)).toContainText('required, string (email)');
+    await expect(rows.nth(3)).toContainText('not declared');
+    await expect(review(page).getByTitle('4bf92f3577b34da6a3ce929d0e0e4736')).toHaveText('4bf92f35…0e4736');
+    await expect(review(page).getByText('and 11 more')).toBeVisible();
+    await crumb(page).click();
+    await expect(traffic(page).getByRole('button', { name: shipped })).toBeFocused();
   });
 
-  test('keeps the divergences of the filter pressed, breaking or not', async ({ page }) => {
-    await page.goto('/#divergences');
-    await expect(list(page)).toHaveCount(4);
-    await page.getByRole('button', { name: /^Non-breaking/ }).click();
-    await expect(page.getByRole('button', { name: /^Non-breaking/ })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('button', { name: /^All/ })).toHaveAttribute('aria-pressed', 'false');
-    await expect(list(page)).toHaveCount(2);
-    await expect(list(page).locator('.impact.non-breaking')).toHaveCount(2);
-    await page.getByRole('button', { name: /^Breaking/ }).click();
-    await expect(list(page)).toHaveCount(2);
-    await expect(list(page).locator('.impact.breaking')).toHaveCount(2);
-  });
-
-  test('reviews an operation: the field-level differences, what the contract declares, what the traffic shows and its traces', async ({ page }) => {
-    await page.goto('/#divergences');
-    await page.getByRole('button', { name: 'Review POST /payments of Payments API 1.0.0' }).first().click();
-    const detail = page.locator('#divergence-detail');
-    await expect(detail).toBeVisible();
-    await expect(page.locator('#divergence-list')).toHaveCount(0);
-    await expect(detail.locator('#divergence-detail-title')).toBeFocused();
-    await expect(detail.locator('#divergence-detail-title')).toContainText('Payments API 1.0.0');
-    await expect(detail.locator('#divergence-detail-title .operation')).toHaveText('POST /payments');
-    await expect(page.locator('#divergences > header')).toHaveCount(0);
-    await expect(detail.locator('nav.crumbs')).toHaveText('Contract vs traffic / Payments API 1.0.0');
-    await expect(detail.locator('#divergence-detail-title .api-chip .api')).toHaveText('Payments API 1.0.0');
-    await expect(detail.locator('.chips .chip')).toHaveText(['microcks', '40 calls observed', '2 calls not read']);
-    const rows = detail.locator('#field-differences tbody tr');
-    await expect(rows).toHaveCount(3);
-    await expect(rows.nth(0).locator('.field')).toHaveText('201 · status');
-    await expect(rows.nth(0).locator('.declared')).toHaveText('enum PENDING, PAID');
-    await expect(rows.nth(0).locator('.observed')).toHaveText('also SHIPPED in 12 calls');
-    await expect(rows.nth(0).locator('.follow-up')).toHaveText('Alert · PR with the alert');
-    await expect(rows.nth(1).locator('.declared')).toHaveText('required, string (email)');
-    await expect(rows.nth(2).locator('.declared')).toHaveText('not declared');
-    await expect(detail.locator('#declared-contract pre.code .line')).toHaveCount(3);
-    await expect(detail.locator('#observed-traffic pre.code .line')).toHaveCount(3);
-    const status = detail.locator('#observed-traffic li[data-field="status"]');
-    await expect(status.locator('.trace')).toHaveText('4bf92f35…0e4736');
-    await expect(status.locator('.trace')).toHaveAttribute('title', '4bf92f3577b34da6a3ce929d0e0e4736');
-    await expect(status.locator('.traces .muted')).toHaveText('and 11 more');
-    await expect(detail.locator('#observed-traffic li[data-field="customer.email"] .muted')).toHaveText('no trace');
-    await detail.locator('nav.crumbs').getByRole('button', { name: 'Contract vs traffic' }).click();
-    await expect(page.locator('#divergence-detail')).toHaveCount(0);
-    await expect(list(page)).toHaveCount(4);
-  });
-
-  test('journals « the contract is outdated », previews the update of the contract and opens its pull request', async ({ page }) => {
-    await page.goto('/#divergences');
-    await page.getByRole('button', { name: 'Review POST /payments of Payments API 1.0.0' }).first().click();
-    await expect(page.locator('#who-is-right h3')).toHaveText('Who is right?');
-    await expect(page.locator('#follow-up-divergence option')).toHaveText(['201 · status', 'request · customer.email', '201 · header x-request-id']);
+  test('AC-02 journals « the contract is outdated », previews the update of the contract and opens its pull request', async ({ page }) => {
+    await examine(page);
+    const divergence = review(page).getByRole('combobox');
+    await expect(divergence.getByRole('option')).toHaveText(['201 · status', 'request · customer.email', '201 · header x-request-id']);
     const decision = call(page, 'POST', '/api/traffic/divergences/decisions');
     const update = call(page, 'GET', '/api/traffic/divergences/contract-update');
-    await page.getByRole('button', { name: 'Create PR on git' }).click();
-    const sent = await decision;
-    expect(sent.postDataJSON()).toEqual({ ...statusReference, choice: 'contract-outdated' });
+    await review(page).getByRole('button', { name: 'Create PR on git' }).click();
+    expect((await decision).postDataJSON()).toEqual({ ...statusReference, choice: 'contract-outdated' });
     const asked = new URL((await update).url());
     expect([asked.searchParams.get('api'), asked.searchParams.get('version')]).toEqual(['Payments API', '1.0.0']);
-    const correction = page.locator('#correction');
-    await expect(correction).toBeVisible();
-    await expect(page.locator('#divergences > header h2')).toHaveText('Contract vs traffic');
-    await expect(page.locator('#divergence-detail')).toHaveCount(0);
-    await expect(correction.locator('.crumbs .link')).toHaveText('Contract vs traffic');
-    await expect(page.locator('#correction-diff .added')).toHaveText('+             - SHIPPED');
-    await expect(correction.locator('.chip code').filter({ hasText: 'foundry/update-payments-api-1-0-0' })).toBeVisible();
+    const correction = page.getByRole('region', { name: 'Review the changes before the pull request' });
+    await expect(correction.getByText('+             - SHIPPED')).toBeVisible();
+    await expect(correction.getByText('foundry/update-payments-api-1-0-0').first()).toBeVisible();
     const opening = call(page, 'POST', '/api/traffic/divergences/contract-update/pull-request');
     await correction.getByRole('button', { name: /^Open PR on/ }).click();
     const opened = new URL((await opening).url());
     expect([opened.searchParams.get('api'), opened.searchParams.get('version'), opened.searchParams.get('digest')]).toEqual(['Payments API', '1.0.0', 'a1b2c3d4']);
-    await expect(correction.locator('.opened a')).toHaveAttribute('href', 'https://github.com/acme-payments/payments-api/pull/23');
-    await correction.locator('.zone-header').getByRole('button', { name: 'Back' }).click();
-    await expect(page.locator('#correction')).toHaveCount(0);
-    await expect(page.locator('#divergence-detail h2 .operation')).toHaveText('POST /payments');
-    await expect(page.locator('#who-is-right .decided')).toHaveText('Contract outdated · karim · 2026-04-02 10:02');
+    await expect(correction.getByRole('link', { name: 'https://github.com/acme-payments/payments-api/pull/23' })).toBeVisible();
+    await crumb(page).click();
+    await expect(review(page).getByRole('heading', { level: 2 })).toBeFocused();
+    await expect(review(page).getByText('Contract outdated · karim · 2026-04-02 10:02')).toBeVisible();
   });
 
-  test('journals « the implementation looks wrong » for the divergence chosen and proposes the Microcks test, previewing nothing', async ({ page }) => {
-    await page.goto('/#divergences');
-    await page.getByRole('button', { name: 'Review POST /payments of Payments API 1.0.0' }).first().click();
-    await page.locator('#follow-up-divergence').selectOption({ index: 2 });
+  test('AC-02 asks about the divergence examined, and proposes the Microcks test when the implementation looks wrong', async ({ page }) => {
+    await examine(page, header);
+    await expect(review(page).getByRole('combobox')).toHaveValue('2');
     await page.getByLabel('The implementation looks wrong').check();
     const decision = call(page, 'POST', '/api/traffic/divergences/decisions');
     const proposal = call(page, 'GET', '/api/traffic/divergences/test-proposal');
@@ -148,90 +110,107 @@ test.describe('standalone Contract vs traffic', () => {
     });
     const asked = new URL((await proposal).url());
     expect([asked.searchParams.get('api'), asked.searchParams.get('version'), asked.searchParams.get('operation')]).toEqual(['Payments API', '1.0.0', 'POST /payments']);
-    const test = page.locator('#microcks-test');
-    await expect(test.locator('h4')).toHaveText('Microcks test of POST /payments');
-    await expect(test.locator('.chip')).toHaveText('Microcks service Payments API:1.0.0');
-    await expect(test.getByRole('link')).toHaveAttribute('href', 'https://microcks.acme.test/#/tests/new?service=payments-api-1-0-0');
-    await expect(test.getByRole('link')).toHaveAttribute('target', '_blank');
-    await expect(test.locator('.hint')).toContainText('Foundry runs nothing');
-    await expect(page.locator('#correction')).toHaveCount(0);
+    const proposed = page.getByRole('heading', { name: 'Microcks test of POST /payments' });
+    await expect(proposed).toBeVisible();
+    await expect(page.getByText('Foundry runs nothing')).toBeVisible();
     // Another divergence: the proposal was made for the first.
-    await page.locator('#follow-up-divergence').selectOption({ index: 0 });
-    await expect(page.locator('#microcks-test')).toHaveCount(0);
+    await review(page).getByRole('combobox').selectOption({ index: 0 });
+    await expect(proposed).toHaveCount(0);
   });
 
-  test('ignores the rule of a divergence for this API: one decision, nothing previewed or proposed', async ({ page }) => {
-    await page.goto('/#divergences');
-    await page.getByRole('button', { name: 'Review POST /payments of Payments API 1.0.0' }).first().click();
+  test('AC-02 ignores the rule of a divergence for this API: one decision, nothing previewed or proposed', async ({ page }) => {
+    await examine(page);
     const decision = call(page, 'POST', '/api/traffic/divergences/decisions');
-    await page.getByRole('button', { name: 'Ignore this rule' }).click();
+    const ignore = page.getByRole('button', { name: 'Ignore this rule' });
+    await ignore.click();
     expect((await decision).postDataJSON()).toEqual({ ...statusReference, choice: 'rule-ignored' });
-    await expect(page.locator('#who-is-right .decided')).toBeVisible();
-    await expect(page.locator('#correction')).toHaveCount(0);
-    await expect(page.locator('#microcks-test')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Ignore this rule' })).toBeEnabled();
+    await expect(ignore).toBeEnabled();
+    await expect(review(page)).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Microcks test/ })).toHaveCount(0);
   });
 
-  test('shows the coverage of each contract by its traffic and the addition proposed for an operation nobody documented', async ({ page }) => {
-    await page.goto('/#divergences');
-    const coverage = page.locator('#contract-coverage');
-    await expect(coverage.locator('.intro')).toContainText('(7 days)');
-    const rows = coverage.locator('tbody tr[data-kind]');
-    await expect(rows).toHaveCount(4);
-    await expect(rows.nth(0)).toHaveAttribute('data-kind', 'undocumented');
-    await expect(rows.nth(0).locator('.operation')).toHaveText('GET /payments/{paymentId}/history');
-    await expect(rows.nth(0).locator('.status')).toHaveText('Pattern to confirm in Sources');
-    await expect(rows.nth(3).locator('.status')).toHaveText('No traffic');
-    const propose = coverage.getByRole('button', { name: 'Propose the addition of GET /payments/{paymentId}/history' });
-    await expect(propose).toHaveAttribute('aria-expanded', 'false');
+  test('AC-03 reads the coverage of each contract in its tab, reached with the arrows, and the addition proposed for an operation nobody documented', async ({ page }) => {
+    await page.goto('/#audit');
+    await page.getByRole('tab', { name: 'Findings' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('tab', { name: 'Traffic coverage' })).toBeFocused();
+    await expect(page.getByRole('tab', { name: 'Traffic coverage' })).toHaveAttribute('aria-selected', 'true');
+    const zone = page.getByRole('tabpanel', { name: 'Traffic coverage' }).getByRole('region', { name: 'Contract coverage' });
+    await expect(zone).toContainText('(7 days)');
+    const rows = zone.getByRole('row');
+    await expect(rows).toHaveCount(5);
+    await expect(rows.nth(1)).toContainText('GET /payments/{paymentId}/history');
+    await expect(rows.nth(1)).toContainText('Pattern to confirm in Sources');
+    await expect(rows.nth(4)).toContainText('No traffic');
+    const propose = zone.getByRole('button', { name: 'Propose the addition of GET /payments/{paymentId}/history' });
     await propose.click();
     await expect(propose).toHaveAttribute('aria-expanded', 'true');
-    await expect(coverage.locator('#addition-snippet')).toBeFocused();
-    await expect(coverage.locator('#addition-snippet')).toContainText('"/payments/{paymentId}/history":');
-    await expect(coverage.locator('#addition-snippet')).toContainText('"200":');
-    await expect(coverage.locator('tr.addition .hint')).toContainText('Acme Payments API 1.0.0');
+    await expect(focused(page)).toContainText('"/payments/{paymentId}/history":');
     await propose.click();
-    await expect(coverage.locator('#addition-snippet')).toHaveCount(0);
+    await expect(zone.getByText('"/payments/{paymentId}/history":')).toHaveCount(0);
   });
 
-  test('compares each secondary source with its primary and shows the unmatched traffic with the mapping it would need', async ({ page }) => {
-    await page.goto('/#divergences');
-    await expect(page.locator('#secondary-sources thead th')).toHaveText(['API', 'Secondary', 'Differs from primary on']);
-    const secondary = page.locator('#secondary-sources tbody tr[data-api="Acme Payments API 1.0.0"]');
-    await expect(secondary.locator('.source')).toHaveText('git · openapi/payments.yaml');
-    await expect(secondary.locator('.against')).toHaveText('against Microcks · Acme Payments API-1.0.0.yaml');
-    await expect(secondary.locator('.comparison.differs')).toHaveText('2 operations');
-    await expect(page.locator('#secondary-sources tbody tr')).toHaveCount(1);
-    const flow = page.locator('#unmatched-traffic tr.flow[data-service="acme-ledger-svc"]');
-    await expect(flow.locator('.host')).toHaveText('ledger.acme.test');
-    await expect(flow.locator('.number')).toHaveText('57');
-    const add = flow.getByRole('button', { name: 'Add a mapping for acme-ledger-svc' });
+  test('AC-03 compares each secondary source with its primary and shows the unmatched traffic with the mapping it would need', async ({ page }) => {
+    const panel = await coverage(page);
+    const secondary = panel.getByRole('region', { name: 'Secondary sources' });
+    await expect(secondary.getByRole('columnheader')).toHaveText(['API', 'Secondary', 'Differs from primary on']);
+    const row = secondary.getByRole('row').nth(1);
+    await expect(row).toContainText('git · openapi/payments.yaml');
+    await expect(row).toContainText('against Microcks · Acme Payments API-1.0.0.yaml');
+    await expect(row).toContainText('2 operations');
+    const unmatched = panel.getByRole('region', { name: 'Unmatched traffic' });
+    await expect(unmatched.getByRole('row', { name: /acme-ledger-svc/ })).toContainText('ledger.acme.test');
+    const add = unmatched.getByRole('button', { name: 'Add a mapping for acme-ledger-svc' });
     await add.click();
     await expect(add).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('#mapping-api option')).toHaveText(['Acme Payments API 1.0.0']);
-    await expect(page.locator('#mapping-snippet')).toBeFocused();
-    await expect(page.locator('#mapping-snippet')).toHaveText('traffic:\n  - service: "acme-ledger-svc"\n    api: "Acme Payments API"\n    version: "1.0.0"');
+    await expect(unmatched.getByRole('option')).toHaveText(['Acme Payments API 1.0.0']);
+    const snippet = unmatched.getByText('- service: "acme-ledger-svc"');
+    await expect(focused(page)).toContainText('- service: "acme-ledger-svc"');
+    await expect(snippet).toHaveText('traffic:\n  - service: "acme-ledger-svc"\n    api: "Acme Payments API"\n    version: "1.0.0"');
     await add.click();
-    await expect(page.locator('#mapping-snippet')).toHaveCount(0);
+    await expect(snippet).toHaveCount(0);
   });
 
-  test('captures the screen in both themes', async ({ browser }) => {
-    for (const [theme, picker] of [['light', 'paper'], ['dark', 'deep-ink']] as const) {
-      const context = await browser.newContext({
-        viewport: { width: 1440, height: 1000 },
-        deviceScaleFactor: 2,
-        timezoneId: 'UTC',
-        locale: 'en-US',
-        colorScheme: theme
-      });
-      const page = await context.newPage();
-      await page.goto('/#divergences');
-      await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
-      await expect(list(page)).toHaveCount(4);
-      await expect(page.locator('#contract-coverage tbody tr[data-kind]')).toHaveCount(4);
-      await expect(page.locator('#unmatched-traffic tr.flow')).toHaveCount(1);
-      await page.screenshot({ path: `e2e-captures/traffic-${theme}.png`, fullPage: true });
-      await context.close();
+  test('AC-04 leads to « Quality » from the old link, and from the old names in the search', async ({ page }) => {
+    await page.goto('/#divergences');
+    await expect(page.getByRole('heading', { level: 2, name: 'Quality' })).toBeVisible();
+    for (const typed of ['audit', 'contract vs traffic']) {
+      await page.getByRole('combobox', { name: 'Search' }).fill(typed);
+      await expect(page.getByRole('listbox').getByRole('option').first()).toHaveText(/^Quality/);
     }
   });
+
+  test('AC-05 shows the audit when the traffic does not answer, and says so', async ({ page }) => {
+    await page.route('**/api/traffic/divergences', route => route.fulfill({ status: 503, json: { title: 'Unavailable', status: 503 } }));
+    await page.goto('/#audit');
+    await expect(contract(page).getByRole('region', { name: 'Security 1' })).toBeVisible();
+    await expect(page.getByText('The traffic did not answer: its findings may be missing or out of date.')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Type of finding' }).getByRole('button')).toHaveText(['All 4', 'Security 1', 'Design 3']);
+  });
+
+  for (const [theme, picker] of [['light', 'paper'], ['dark', 'deep-ink']] as const) {
+    for (const [device, width] of [['desktop', 1440], ['phone', 390]] as const) {
+      test(`the tab of the traffic passes the RGAA check in ${theme}, on a ${device}`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: theme });
+        await page.setViewportSize({ width, height: 900 });
+        const panel = await coverage(page);
+        await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
+        await expect(panel.getByRole('region', { name: 'Unmatched traffic' }).getByRole('row', { name: /acme-ledger-svc/ })).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        await page.screenshot({ path: `e2e-captures/traffic-${device}-${theme}.png`, fullPage: true });
+      });
+
+      test(`the examination of a divergence passes the RGAA check in ${theme}, on a ${device}`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: theme });
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('/#audit');
+        await page.getByRole('region', { name: 'Contracts', exact: true }).getByRole('button').first().click();
+        await traffic(page).getByRole('button', { name: shipped }).click();
+        await page.screenshot({ path: `e2e-captures/traffic-finding-${device}-${theme}.png`, fullPage: true });
+        await traffic(page).getByRole('button', { name: /^Examine/ }).click();
+        await expect(review(page).getByRole('heading', { level: 2 })).toBeFocused();
+        await page.screenshot({ path: `e2e-captures/traffic-examination-${device}-${theme}.png`, fullPage: true });
+      });
+    }
+  }
 });

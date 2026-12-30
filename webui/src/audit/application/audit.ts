@@ -1,7 +1,8 @@
-// What the Audit screen shows (PRD §19, Audit des contrats; E1.9), read from the HTTP resources: the page writes the
+// What the Quality screen shows (PRD §19, Audit des contrats; E1.9), read from the HTTP resources: the page writes the
 // findings Foundry returns, it never judges a contract itself. The paths of the resources are the HTTP adapter's.
-import type { AuditFinding, AuditPlace, AuditOverview, AuditSummary, CorrectionPreview, TypeTally } from '../../shared/kernel/foundry';
+import type { AuditFinding, AuditPlace, AuditOverview, AuditSummary, CorrectionPreview } from '../../shared/kernel/foundry';
 import type { Label, Labels } from '../../shared/kernel/labels';
+import type { FoundContract, Tally, TallyOfType } from './otherFindings';
 
 // The figure of the Audit tab: every finding of the last audits.
 export function auditCount(overview: { contracts: Pick<AuditSummary, 'errors' | 'warnings'>[] } | null | undefined): number {
@@ -26,13 +27,15 @@ function counted(label: Label, key: string, count: number): string {
   return count === 1 ? label(`${key}.one`) : label(`${key}.many`, count);
 }
 
-export type LevelCount = { kind: 'error' | 'warning'; text: string };
+export type LevelCount = { kind: 'error' | 'warning' | 'info'; text: string };
 
-// How many errors, then how many warnings, each in words; a level that has none is not written.
-export function levels(label: Label, tally: Pick<TypeTally, 'errors' | 'warnings'>): LevelCount[] {
+// How many findings of each level, the errors first, each in words; a level that has none is not written.
+export function levels(label: Label, tally: Tally): LevelCount[] {
+  const infos = tally.infos ?? 0;
   return [
     ...(tally.errors > 0 ? [{ kind: 'error', text: counted(label, 'ui.audit.errors', tally.errors) } as const] : []),
-    ...(tally.warnings > 0 ? [{ kind: 'warning', text: counted(label, 'ui.audit.warnings', tally.warnings) } as const] : [])
+    ...(tally.warnings > 0 ? [{ kind: 'warning', text: counted(label, 'ui.audit.warnings', tally.warnings) } as const] : []),
+    ...(infos > 0 ? [{ kind: 'info', text: counted(label, 'ui.audit.infos', infos) } as const] : [])
   ];
 }
 
@@ -41,12 +44,12 @@ export type TypeFilter = string | null;
 
 export const typeName = (label: Label, type: string): string => label(`ui.audit.type.${type}`);
 
-const sizeOf = (tally: Pick<TypeTally, 'errors' | 'warnings'>): number => tally.errors + tally.warnings;
+const sizeOf = (tally: Tally): number => tally.errors + tally.warnings + (tally.infos ?? 0);
 
 export type TypeChoice = { type: TypeFilter; text: string };
 
 // The filter: every type at once, then each type that has findings, its number in its name.
-export function typeChoices(label: Label, types: TypeTally[]): TypeChoice[] {
+export function typeChoices(label: Label, types: TallyOfType[]): TypeChoice[] {
   const all = types.reduce((sum, tally) => sum + sizeOf(tally), 0);
   return [
     { type: null, text: label('ui.audit.type.count', label('ui.audit.type.all'), all) },
@@ -55,28 +58,28 @@ export function typeChoices(label: Label, types: TypeTally[]): TypeChoice[] {
 }
 
 // The filter still chosen: a type whose last finding is gone leaves every type shown.
-export function filterKept(types: TypeTally[], type: TypeFilter): TypeFilter {
+export function filterKept(types: TallyOfType[], type: TypeFilter): TypeFilter {
   return types.some(tally => tally.type === type) ? type : null;
 }
 
 // The findings of a contract the filter counts.
-export function tallyOf(contract: Pick<AuditSummary, 'errors' | 'warnings' | 'types'>, type: TypeFilter): Pick<TypeTally, 'errors' | 'warnings'> {
+export function tallyOf(contract: Tally & Pick<FoundContract, 'types'>, type: TypeFilter): Tally {
   return type === null ? contract : contract.types.find(tally => tally.type === type) ?? { errors: 0, warnings: 0 };
 }
 
 // The contracts the filter keeps: every one of them, or those with a finding of the type.
-export function contractsOf<Contract extends Pick<AuditSummary, 'types'>>(contracts: Contract[], type: TypeFilter): Contract[] {
+export function contractsOf<Contract extends Pick<FoundContract, 'types'>>(contracts: Contract[], type: TypeFilter): Contract[] {
   return type === null ? contracts : contracts.filter(contract => contract.types.some(tally => tally.type === type));
 }
 
 // « 2 APIs, 4 findings »: what the filter leaves, said again each time it changes.
-export function shownText(label: Label, contracts: Pick<AuditSummary, 'errors' | 'warnings' | 'types'>[], type: TypeFilter): string {
+export function shownText(label: Label, contracts: (Tally & Pick<FoundContract, 'types'>)[], type: TypeFilter): string {
   const findings = contracts.reduce((sum, contract) => sum + sizeOf(tallyOf(contract, type)), 0);
   return label('ui.audit.shown', counted(label, 'ui.audit.contracts', contracts.length), counted(label, 'ui.audit.found', findings));
 }
 
 // « Security 2 · Design 1 »: the types of a contract the filter leaves.
-export function typesText(label: Label, contract: Pick<AuditSummary, 'types'>, type: TypeFilter): string {
+export function typesText(label: Label, contract: Pick<FoundContract, 'types'>, type: TypeFilter): string {
   return contract.types
     .filter(tally => type === null || tally.type === type)
     .map(tally => label('ui.audit.type.count', typeName(label, tally.type), sizeOf(tally)))
@@ -88,18 +91,22 @@ export function isAuditedTwice(contracts: Pick<AuditSummary, 'apiName' | 'apiVer
   return contracts.filter(other => other.apiName === contract.apiName && other.apiVersion === contract.apiVersion).length > 1;
 }
 
+type Levelled = { type: string; level: string };
+
 export type FindingGroup<Finding> = { type: string; findings: Finding[] };
 
 // The findings of a contract under their type, in the order Foundry gives the types, the errors of each first.
-export function groupsOf<Finding extends Pick<AuditFinding, 'type' | 'level'>>(findings: Finding[], types: TypeTally[], type: TypeFilter): FindingGroup<Finding>[] {
+export function groupsOf<Finding extends Levelled>(findings: Finding[], types: TallyOfType[], type: TypeFilter): FindingGroup<Finding>[] {
   return types
     .filter(tally => type === null || tally.type === type)
     .map(tally => ({ type: tally.type, findings: errorsFirst(findings.filter(finding => finding.type === tally.type)) }))
     .filter(group => group.findings.length > 0);
 }
 
-function errorsFirst<Finding extends Pick<AuditFinding, 'level'>>(findings: Finding[]): Finding[] {
-  return [...findings.filter(finding => finding.level === 'error'), ...findings.filter(finding => finding.level !== 'error')];
+const LEVELS = ['error', 'warning', 'info'];
+
+function errorsFirst<Finding extends Levelled>(findings: Finding[]): Finding[] {
+  return LEVELS.flatMap(level => findings.filter(finding => finding.level === level));
 }
 
 function sameDay(one: Date, other: Date): boolean {

@@ -26,7 +26,7 @@ import { KARIM, signedInAs } from './signedInPage';
 //     Then « Catalogue » est surligné
 //
 // « Pour les agents » leads to the page of EP-002-S03 (#548, agents.spec.ts). The mock serves English labels only:
-// « Portal », « Catalogue », « Changes », « Quality », « For agents ». Foundry says that Karim Alaoui is
+// « Portal », « Catalogue », « Changes », « API quality », « For agents ». Foundry says that Karim Alaoui is
 // signed in (signedInPage.ts): his avatar shows his initials, « KA ». The captures go to e2e-captures/, in Paper and Deep Ink.
 
 const THEMES = [
@@ -60,7 +60,7 @@ test.describe('the top bar of the portal, signed in', () => {
       await expect(catalogue(page)).toBeVisible();
       await expect(topBar(page).getByRole('img', { name: 'API Foundry' })).toBeVisible();
       await expect(topBar(page).locator('.portal-name')).toHaveText('Portal');
-      await expect(portalEntries(page)).toHaveText(['Catalogue', 'Changes', 'Quality', 'For agents']);
+      await expect(portalEntries(page)).toHaveText(['Catalogue', 'Changes', 'API quality', 'For agents']);
       await expect(portalEntries(page).filter({ hasText: 'Catalogue' })).toHaveAttribute('aria-current', 'page');
       await expect(portalEntries(page).filter({ hasText: 'Changes' })).not.toHaveAttribute('aria-current', /.*/);
       await expect(topBar(page).getByRole('combobox', { name: 'Search' })).toBeVisible();

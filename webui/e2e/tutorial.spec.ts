@@ -21,7 +21,7 @@ test.describe('standalone tutorial', () => {
     await page.goto('/#audit');
     await page.getByRole('button', { name: 'Tutorial', exact: true }).click();
     const menu = page.locator('#tutorial-menu');
-    await expect(menu.getByRole('region', { name: 'This page' })).toContainText('Tour of the Audit');
+    await expect(menu.getByRole('region', { name: 'This page' })).toContainText('Tour of Quality');
     await expect(menu.getByRole('region', { name: 'Main journeys' }).getByRole('button')).toHaveCount(8);
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
@@ -29,14 +29,15 @@ test.describe('standalone tutorial', () => {
 
   test('blurs the page around the zone of the step and tells a newcomer what it is for', async ({ page }) => {
     await page.goto('/#audit');
-    await expect(page.getByRole('region', { name: 'Audited contracts' }).getByRole('button')).toHaveCount(3);
-    await open(page, /Tour of the Audit/);
-    await expect(card(page).getByRole('heading')).toHaveText('Audit');
+    await expect(page.getByRole('region', { name: 'Contracts', exact: true }).getByRole('button')).toHaveCount(3);
+    await open(page, /Tour of Quality/);
+    await expect(card(page).getByRole('heading')).toHaveText('Quality');
     await expect(page.locator('.tutorial-blur.whole')).toHaveCount(1);
     await expect(card(page).locator('.text')).not.toBeEmpty();
     await expect(card(page).getByRole('term')).toHaveCount(0);
     await page.getByRole('button', { name: 'Next' }).click();
-    await expect(card(page).getByRole('heading')).toHaveText('Audited contracts');
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(card(page).getByRole('heading')).toHaveText('Contracts');
     await expect(page.locator('.tutorial-blur:not(.whole)')).toHaveCount(4);
     await expect(page.locator('.tutorial-halo')).toBeVisible();
     await expect(card(page)).toContainText('Your turn: click the highlighted element');
@@ -45,28 +46,30 @@ test.describe('standalone tutorial', () => {
   test('numbers every zone of the page tour and goes straight to the one picked', async ({ page }) => {
     await page.goto('/#audit');
     await expect(page.getByRole('region', { name: 'Payments API 1.0.0' })).toBeVisible();
-    await open(page, /Tour of the Audit/);
+    await open(page, /Tour of Quality/);
+    await page.getByRole('button', { name: 'Next' }).click();
     await page.getByRole('button', { name: 'Next' }).click();
     const marks = page.locator('.tutorial-mark');
     await expect(marks.first()).toBeVisible();
     expect(await marks.count()).toBeGreaterThanOrEqual(3);
     const zones = card(page).getByRole('navigation', { name: 'Zones of this screen' });
-    await expect(zones.getByRole('button', { name: '2 Audited contracts' })).toHaveAttribute('aria-current', 'step');
-    await zones.getByRole('button', { name: '3 Findings' }).click();
+    await expect(zones.getByRole('button', { name: '3 Contracts' })).toHaveAttribute('aria-current', 'step');
+    await zones.getByRole('button', { name: '4 Findings' }).click();
     await expect(card(page).getByRole('heading')).toHaveText('Findings');
-    await expect(card(page)).toContainText('Step 3 of 7');
+    await expect(card(page)).toContainText('Step 4 of 16');
     await page.locator('.tutorial-mark[title="The fix"]').click();
     await expect(card(page).getByRole('heading')).toHaveText('The fix');
   });
 
   test('goes on by itself once the person does what an interactive step asks', async ({ page }) => {
     await page.goto('/#audit');
-    await expect(page.getByRole('region', { name: 'Audited contracts' }).getByRole('button')).toHaveCount(3);
-    await open(page, /Tour of the Audit/);
+    await expect(page.getByRole('region', { name: 'Contracts', exact: true }).getByRole('button')).toHaveCount(3);
+    await open(page, /Tour of Quality/);
     await page.getByRole('button', { name: 'Next' }).click();
-    await expect(card(page)).toContainText('Step 2 of 7');
-    await page.getByRole('region', { name: 'Audited contracts' }).getByRole('button').nth(1).click();
-    await expect(card(page)).toContainText('Step 3 of 7');
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(card(page)).toContainText('Step 3 of 16');
+    await page.getByRole('region', { name: 'Contracts', exact: true }).getByRole('button').nth(1).click();
+    await expect(card(page)).toContainText('Step 4 of 16');
     await expect(card(page).getByRole('heading')).toHaveText('Findings');
   });
 
@@ -91,7 +94,8 @@ test.describe('standalone tutorial', () => {
       await page.goto('/#audit');
       await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
       await expect(page.getByRole('region', { name: 'Payments API 1.0.0' })).toBeVisible();
-      await open(page, /Tour of the Audit/);
+      await open(page, /Tour of Quality/);
+      await page.getByRole('button', { name: 'Next' }).click();
       await page.getByRole('button', { name: 'Next' }).click();
       await page.getByRole('button', { name: 'Skip' }).click();
       await expect(page.locator('.tutorial-halo')).toBeVisible();
@@ -112,9 +116,10 @@ test.describe('standalone tutorial', () => {
       await page.waitForTimeout(600);
       await page.screenshot({ path: `e2e-captures/tutorial-settings-${theme}.png` });
       await page.keyboard.press('Escape');
-      await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Audit' }).click();
+      await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: /^Quality/ }).click();
       await expect(page.getByRole('region', { name: 'Payments API 1.0.0' })).toBeVisible();
-      await open(page, /Tour of the Audit/);
+      await open(page, /Tour of Quality/);
+      await page.getByRole('button', { name: 'Next' }).click();
       await page.getByRole('button', { name: 'Next' }).click();
       await page.getByRole('button', { name: 'Skip' }).click();
       await expect(card(page).getByRole('heading')).toHaveText('Findings');

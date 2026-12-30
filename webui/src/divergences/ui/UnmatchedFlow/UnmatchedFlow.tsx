@@ -1,6 +1,6 @@
-import type { DivergencesViewModel } from '../useDivergencesViewModel';
+import type { TrafficCoverageViewModel } from '../useTrafficCoverageViewModel';
 
-export type UnmatchedFlowProps = { flow: DivergencesViewModel['unmatched']['flows'][number] };
+export type UnmatchedFlowProps = { flow: TrafficCoverageViewModel['unmatched']['flows'][number] };
 
 // One flow no contract claims, and, once opened, the mapping line that would bind it to the API chosen.
 export const UnmatchedFlow = ({ flow }: UnmatchedFlowProps) => (

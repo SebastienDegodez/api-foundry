@@ -44,7 +44,7 @@ const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ..
 
 const operation = (site: string, line: number) => ({ site, kind: 'operation', line });
 
-describe('the Audit screen', () => {
+describe('the Quality screen', () => {
   it('counts every finding of the last audits for its tab', () => {
     expect(auditCount({ contracts: [{ errors: 2, warnings: 2 }, { errors: 0, warnings: 1 }] })).toBe(5);
     expect(auditCount(null)).toBe(0);
