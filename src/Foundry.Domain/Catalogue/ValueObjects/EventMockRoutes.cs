@@ -9,7 +9,7 @@ public sealed record EventMockRoutes(ValueList<string> Protocols, ValueList<stri
     public ValueList<EventMockTarget> Of(ApiIdentity api) =>
         Protocols.Select(protocol => new EventMockTarget(protocol, DestinationsOver(protocol, api))).Where(target => target.Destinations.Count > 0).ToValueList();
 
-    /// <summary>Whether a message of this API goes anywhere, else why not.</summary>
+    /// <summary>Whether Microcks sends a message of this API anywhere, else why not.</summary>
     internal EventMockStanding StandingOf(ApiIdentity api)
     {
         if (Channels.Count == 0)
@@ -17,7 +17,12 @@ public sealed record EventMockRoutes(ValueList<string> Protocols, ValueList<stri
             return EventMockStanding.NoExample;
         }
 
-        return Of(api).Count == 0 ? EventMockStanding.NoProtocol : EventMockStanding.Sent;
+        return Of(api) switch
+        {
+            { Count: 0 } => EventMockStanding.NoProtocol,
+            var targets when targets.Any(target => target.Confirmed) => EventMockStanding.Sent,
+            _ => EventMockStanding.Unconfirmed,
+        };
     }
 
     private ValueList<MockDestination> DestinationsOver(string protocol, ApiIdentity api) =>

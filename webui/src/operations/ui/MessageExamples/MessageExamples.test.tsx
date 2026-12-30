@@ -11,7 +11,7 @@ const example = (change: Partial<ExampleView> = {}): ExampleView => ({
   key: '0', name: 'commande payée', message: '0', reviewed: false, standing: 'pas relu', origin: 'du contrat', headers: [], content: '{}', microcksUrl: null, ...change
 });
 const show = (examples: ExampleView[], messages: number, leftOut: string | null = null, chooseExample = vi.fn()) => {
-  const mock: MockView = { examples, leftOut, standing: '', targets: [], microcksUrl: null, known: true };
+  const mock: MockView = { examples, leftOut, standing: '', targets: [], destinationsLeftOut: null, microcksUrl: null, known: true };
   const message = { key: '0' } as MessageView;
   const channel = { messages: Array.from({ length: messages }, () => message), mock } as ChannelView;
   render(<MessageExamples vm={{ label, channel, message, examples, example: examples[0] ?? null, chooseExample }} />);
@@ -51,5 +51,9 @@ describe('MessageExamples', () => {
     cleanup();
     show([example()], 1, '10 autres');
     expect(screen.getByText('10 autres')).toBeTruthy();
+    cleanup();
+    show([], 1, '1 autre');
+    expect(screen.getByText('1 autre')).toBeTruthy();
+    expect(screen.queryByText('examples.none')).toBeNull();
   });
 });

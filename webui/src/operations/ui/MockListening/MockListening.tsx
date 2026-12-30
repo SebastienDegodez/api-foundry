@@ -5,7 +5,7 @@ import './MockListening.css';
 type MockListeningProps = { vm: Pick<ChannelViewModel, 'label' | 'channel' | 'microcksUrl' | 'copy' | 'copied'> };
 
 // Where to listen to the messages Microcks sends, a block a protocol, each value with its own button and one button for all of
-// them; why it sends none otherwise. Then the way to Microcks.
+// them, and what Microcks does not tell; why it sends none otherwise. Then the way to Microcks.
 export const MockListening = ({ vm }: MockListeningProps) => {
   const { label, channel, microcksUrl } = vm;
   if (!channel?.mock) {
@@ -18,7 +18,7 @@ export const MockListening = ({ vm }: MockListeningProps) => {
       {channel.mock.targets.map(target => (
         <section key={target.key} className="target" aria-labelledby={`mock-${target.key}`}>
           <h5 id={`mock-${target.key}`}>{target.protocol}</h5>
-          {target.note ? <p className="unknown-broker">{target.note}</p> : null}
+          {target.notes.map(note => <p key={note} className="untold">{note}</p>)}
           {target.lines.map((line, index) => (
             <CopyCommand key={line.key} command={line.value} copyLabel={label('ui.operations.copy')} onCopy={vm.copy} namedBy={`mock-${target.key}-${index}`}>
               <span id={`mock-${target.key}-${index}`} className="term">{line.term}</span>
@@ -27,7 +27,8 @@ export const MockListening = ({ vm }: MockListeningProps) => {
           <button type="button" className="secondary small copy-all" aria-describedby={`mock-${target.key}`} onClick={() => vm.copy(target.all)}>{label('ui.channels.mock.copyAll')}</button>
         </section>
       ))}
-      {vm.copied ? <p className="copied" role="status">{label('ui.channels.mock.copied')}</p> : null}
+      {channel.mock.destinationsLeftOut ? <p className="left-out">{channel.mock.destinationsLeftOut}</p> : null}
+      {channel.mock.targets.length > 0 ? <p className="copied" role="status">{vm.copied ? label('ui.channels.mock.copied') : ''}</p> : null}
       {microcksUrl ? <a className="secondary small microcks" href={microcksUrl} target="_blank" rel="noopener noreferrer">{label('ui.operations.openInMicrocks')}</a> : null}
     </section>
   );

@@ -84,12 +84,23 @@ public sealed class EventMockSteps : IDisposable, IKeptCatalogueGateway, IDesign
     public void ManyExamples(string operation, int count) =>
         Hold(operation, Enumerable.Range(1, count).Select(number => new EventMockExample("exemple " + number, [], "{}") { Channel = operation.Split(' ')[1] }));
 
+    [Given("^Microcks tient pour « (.+) » un seul exemple, de (\\d+) caractères$")]
+    public void AHugeExample(string operation, int characters) =>
+        Hold(operation, [new EventMockExample("commande géante", [], new string('x', characters)) { Channel = operation.Split(' ')[1] }]);
+
+    [Given("^Microcks tient pour « (.+) » (\\d+) exemples, chacun sur son canal$")]
+    public void EachOnItsChannel(string operation, int count) =>
+        Hold(operation, Enumerable.Range(1, count).Select(number => new EventMockExample("exemple " + number, [], "{}") { Channel = "orders/" + number }));
+
     [Given("^Microcks envoie les messages d'orders-events toutes les (\\d+) secondes sur (\\S+), au broker « (.+) »$")]
     public void Sends(int seconds, string protocol, string broker)
     {
         component = component with { Brokers = [new EventMockBroker(protocol, broker)] };
         Change(mock => mock with { EverySeconds = seconds, Protocols = [protocol] });
     }
+
+    [Given("^« (.+) » est aussi sur (\\S+)$")]
+    public void AlsoOver(string operation, string protocol) => mocks[operation] = mocks[operation] with { Protocols = [.. mocks[operation].Protocols, protocol] };
 
     [Given("^Microcks envoie les exemples de « (.+) » sur « (.+) »$")]
     public void SendsOn(string operation, string channels)
@@ -178,7 +189,22 @@ public sealed class EventMockSteps : IDisposable, IKeptCatalogueGateway, IDesign
     {
         Assert.Equal((EventMockStanding.Sent, seconds), (Mock.Standing, Mock.EverySeconds));
         var target = Assert.Single(Mock.Targets);
-        Assert.Equal((protocol, broker, destinations), (target.Protocol, target.Broker, string.Join(", ", target.Destinations)));
+        Assert.Equal((protocol, true, broker, destinations), (target.Protocol, target.Confirmed, target.Broker, string.Join(", ", target.Destinations)));
+    }
+
+    [Then("^il lit que Microcks ne dit pas s'il envoie en (\\S+), sur « (.+) » de « (.+) », et aucun intervalle$")]
+    public void NotToldWhetherSent(string protocol, string destination, string broker)
+    {
+        Assert.Equal((EventMockStanding.Unconfirmed, null), (Mock.Standing, Mock.EverySeconds));
+        var target = Assert.Single(Mock.Targets);
+        Assert.Equal((protocol, false, broker, destination), (target.Protocol, target.Confirmed, target.Broker, Assert.Single(target.Destinations)));
+    }
+
+    [Then("^Microcks envoie toutes les (\\d+) secondes sur (\\S+), et ne dit pas s'il envoie sur (\\S+)$")]
+    public void SentOverOneOnly(int seconds, string sent, string untold)
+    {
+        Assert.Equal((EventMockStanding.Sent, seconds), (Mock.Standing, Mock.EverySeconds));
+        Assert.Equal([(sent, true), (untold, false)], Mock.Targets.Select(target => (target.Protocol, target.Confirmed)));
     }
 
     [Then("^il lit le topic « (.+) », et que l'adresse du broker n'est pas connue$")]
@@ -205,6 +231,7 @@ public sealed class EventMockSteps : IDisposable, IKeptCatalogueGateway, IDesign
     {
         Assert.Empty(Mock.Targets);
         Assert.Null(Mock.EverySeconds);
+        Assert.Equal(0, Mock.DestinationsLeftOut);
     }
 
     [Then("^les exemples restent lisibles$")]
@@ -235,6 +262,14 @@ public sealed class EventMockSteps : IDisposable, IKeptCatalogueGateway, IDesign
 
     [Then("^il lit (\\d+) exemples, et que (\\d+) autres ne sont pas montrés$")]
     public void SomeLeftOut(int shown, int leftOut) => Assert.Equal((shown, leftOut), (Mock.Examples.Count, Mock.LeftOut));
+
+    [Then("^il lit (\\d+) topics, et que (\\d+) autres ne sont pas montrés$")]
+    public void DestinationsLeftOut(int shown, int leftOut)
+    {
+        var destinations = Assert.Single(Mock.Targets).Destinations;
+        Assert.Equal((shown, "ordersevents-1.0.0-orders-1", "ordersevents-1.0.0-orders-" + shown), (destinations.Count, destinations[0], destinations[^1]));
+        Assert.Equal(leftOut, Mock.DestinationsLeftOut);
+    }
 
     [Then("^elle est refusée$")]
     public void Refused() => Assert.IsType<NotAnInternalUserException>(refusal);

@@ -35,7 +35,7 @@ describe('useChannelViewModel', () => {
   const example = (name: string, message: number | null) => ({ name, message, headers: [], content: '{}', ofContract: true, reviewed: false, microcksUrl: `https://microcks.test/${name}` });
   const mocked: EventChannelPage = {
     ...paid, microcksUrl: 'https://microcks.test/operation',
-    mock: { standing: 'noComponent', everySeconds: null, targets: [], leftOut: 0, examples: [example('par carte', 0), example('article rendu', 1), example('géante', null)] }
+    mock: { standing: 'noComponent', everySeconds: null, targets: [], destinationsLeftOut: 0, leftOut: 0, examples: [example('par carte', 0), example('article rendu', 1), example('géante', null)] }
   };
 
   it('shows the examples of the message chosen, then the one chosen, and leads to it in Microcks', async () => {

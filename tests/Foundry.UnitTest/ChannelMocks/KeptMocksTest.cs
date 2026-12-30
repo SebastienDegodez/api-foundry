@@ -19,8 +19,8 @@ public sealed class KeptMocksTest : IDisposable
     {
         Mocks = new CatalogueEventMocks(true, [3], [new CatalogueEventBroker("KAFKA", "kafka.acme.test")],
         [
-            new CatalogueEventMock("SUBSCRIBE orders", 3, ["KAFKA"], [new CatalogueEventExample("a", [new CatalogueEventHeader("trace", "t")], "{}") { Channel = "orders", OfContract = true }]) { LeftOut = 2 },
-            new CatalogueEventMock("RECEIVE ask", 0, [], [new CatalogueEventExample("b", [], "")]) { OnRequest = true },
+            new CatalogueEventMock("SUBSCRIBE orders", 3, ["KAFKA"], ["orders"], [new CatalogueEventExample("a", [new CatalogueEventHeader("trace", "t")], "{}") { OfContract = true }]) { LeftOut = 2, ChannelsLeftOut = 1 },
+            new CatalogueEventMock("RECEIVE ask", 0, [], [], [new CatalogueEventExample("b", [], "")]) { OnRequest = true },
         ]),
     };
 
@@ -74,10 +74,21 @@ public sealed class KeptMocksTest : IDisposable
     }
 
     [Theory]
-    [InlineData(499_989, 0)]
-    [InlineData(499_990, 1)]
-    public void The_name_the_headers_and_the_channel_count_as_the_content_does(int content, int leftOut) =>
-        Assert.Equal(leftOut, Assert.Single(Kept([new EventMockExample("ab", [KeyValuePair.Create("cd", "ef")], new string('x', content)) { Channel = "ghijk" }]).Operations).LeftOut);
+    [InlineData(499_994, 0)]
+    [InlineData(499_995, 1)]
+    public void The_name_and_the_headers_count_as_the_content_does(int content, int leftOut) =>
+        Assert.Equal(leftOut, Assert.Single(Kept([new EventMockExample("ab", [KeyValuePair.Create("cd", "ef")], new string('x', content))]).Operations).LeftOut);
+
+    [Fact]
+    public void The_channels_are_those_of_every_example_each_once_whatever_examples_are_kept()
+    {
+        EventMockExample[] examples = [Example("trop", new string('x', 500_001)) with { Channel = "orders/eu" }, Example("b", "{}") with { Channel = "orders/us" }, Example("c", "{}") with { Channel = "orders/eu" }, Example("d", "{}")];
+
+        var operation = Assert.Single(Kept(examples).Operations);
+
+        Assert.Equal(["orders/eu", "orders/us"], operation.Channels);
+        Assert.Equal((0, 1), (operation.ChannelsLeftOut, operation.LeftOut));
+    }
 
     [Fact]
     public async Task Microcks_not_answering_for_the_mock_leaves_what_was_kept_before() =>

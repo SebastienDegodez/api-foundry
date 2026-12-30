@@ -8,8 +8,8 @@ afterEach(cleanup);
 
 const label = (key: string) => key.replace('ui.channels.', '');
 const mock: MockView = {
-  examples: [], leftOut: null, standing: 'toutes les 3 secondes', microcksUrl: null, known: true,
-  targets: [{ key: 'KAFKA', protocol: 'Kafka', note: null, all: 'tout', lines: [{ key: 'b', term: 'Broker', value: 'kafka.test:9092' }, { key: 't', term: 'Topic', value: 'orders' }] }]
+  examples: [], leftOut: null, standing: 'toutes les 3 secondes', destinationsLeftOut: null, microcksUrl: null, known: true,
+  targets: [{ key: 'KAFKA', protocol: 'Kafka', notes: [], all: 'tout', lines: [{ key: 'b', term: 'Broker', value: 'kafka.test:9092' }, { key: 't', term: 'Topic', value: 'orders' }] }]
 };
 const show = (view: MockView | null, change: { microcksUrl?: string; copied?: boolean } = {}, copy = vi.fn()) =>
   render(<MockListening vm={{ label, channel: { mock: view } as ChannelView, microcksUrl: null, copied: false, copy, ...change }} />);
@@ -23,7 +23,6 @@ describe('MockListening', () => {
     fireEvent.click(within(within(target).getByRole('group', { name: 'Topic' })).getByRole('button', { name: 'ui.operations.copy' }));
     fireEvent.click(within(target).getByRole('button', { name: 'mock.copyAll' }));
     expect(copy.mock.calls).toEqual([['kafka.test:9092'], ['orders'], ['tout']]);
-    expect(screen.queryByRole('status')).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
   });
 
@@ -31,15 +30,32 @@ describe('MockListening', () => {
     show({ ...mock, standing: 'pas envoyés', targets: [] }, { microcksUrl: 'https://microcks.test/#/services/a' });
     expect(screen.getByRole('region', { name: 'mock' }).textContent).toContain('pas envoyés');
     expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
     const link = screen.getByRole('link', { name: 'ui.operations.openInMicrocks' });
     expect(link.getAttribute('href')).toBe('https://microcks.test/#/services/a');
     expect(link.getAttribute('rel')).toBe('noopener noreferrer');
   });
 
+  it('announces a copy in a status that is there, empty, before it', () => {
+    const vm = { label, channel: { mock } as ChannelView, microcksUrl: null, copied: false, copy: vi.fn() };
+    const { rerender } = render(<MockListening vm={vm} />);
+    const status = screen.getByRole('status');
+    expect(status.textContent).toBe('');
+    rerender(<MockListening vm={{ ...vm, copied: true }} />);
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status.textContent).toBe('mock.copied');
+  });
+
   it('says the address of the broker is not known, and that a value is copied', () => {
-    show({ ...mock, targets: mock.targets.map(target => ({ ...target, note: 'broker inconnu' })) }, { copied: true });
+    show({ ...mock, targets: mock.targets.map(target => ({ ...target, notes: ['envoi non dit', 'broker inconnu'] })) }, { copied: true });
+    expect(screen.getByText('envoi non dit')).toBeTruthy();
     expect(screen.getByText('broker inconnu')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('mock.copied');
+  });
+
+  it('says how many destinations are not shown', () => {
+    show({ ...mock, destinationsLeftOut: '20 autres' });
+    expect(screen.getByText('20 autres')).toBeTruthy();
   });
 
   it('shows nothing without mock', () => {

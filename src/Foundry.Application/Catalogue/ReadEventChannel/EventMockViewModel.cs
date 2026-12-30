@@ -4,12 +4,15 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
-/// The mock of a channel as the last pass kept it (FR-104, FR-105): whether Microcks sends its messages, else why not, every how many
-/// seconds and where to listen, neither of them unless it does, the examples it holds, and how many Foundry left out.
+/// The mock of a channel as the last pass kept it (FR-104, FR-105): whether Microcks sends its messages, else why not; every how many
+/// seconds, none unless it does; where to listen, nothing when it does not; the examples it holds, and how many Foundry left out.
 /// </summary>
 public sealed record EventMockViewModel(
     EventMockStanding Standing, int? EverySeconds, IReadOnlyList<EventMockTargetViewModel> Targets, IReadOnlyList<EventExampleViewModel> Examples, int LeftOut)
 {
+    /// <summary>How many destinations over each protocol Foundry left out, beyond what a page can show.</summary>
+    public int DestinationsLeftOut { get; init; }
+
     /// <summary>None when the last pass kept no mock of this operation.</summary>
     internal static EventMockViewModel? Of(CatalogueEntry entry, string operation, CatalogueChannels? kept, MicrocksPage? console)
     {
@@ -28,8 +31,12 @@ public sealed record EventMockViewModel(
         var api = entry.Api.Identity;
         var sent = mock.Sent();
         var standing = sent.StandingWith(mocks.Sender(), api);
-        return standing == EventMockStanding.Sent
-            ? new EventMockViewModel(standing, mock.EverySeconds, [.. sent.Routes.Of(api).Select(target => EventMockTargetViewModel.Of(target, mocks))], [.. examples], mock.LeftOut)
+        return standing is EventMockStanding.Sent or EventMockStanding.Unconfirmed
+            ? new EventMockViewModel(
+                standing, standing == EventMockStanding.Sent ? mock.EverySeconds : null, [.. sent.Routes.Of(api).Select(target => EventMockTargetViewModel.Of(target, mocks))], [.. examples], mock.LeftOut)
+            {
+                DestinationsLeftOut = mock.ChannelsLeftOut,
+            }
             : new EventMockViewModel(standing, null, [], [.. examples], mock.LeftOut);
     }
 
@@ -46,11 +53,14 @@ public sealed record EventMockViewModel(
     }
 }
 
-/// <summary>Where to listen over one protocol, named as Microcks writes it (<c>KAFKA</c>): the address of the broker, none when Microcks does not tell it, and the destinations on it.</summary>
-public sealed record EventMockTargetViewModel(string Protocol, string? Broker, IReadOnlyList<string> Destinations)
+/// <summary>
+/// Where to listen over one protocol, named as Microcks writes it (<c>KAFKA</c>): whether Microcks sends over it as shipped, else it does not
+/// tell, the address of the broker, none when Microcks does not tell it, and the destinations on it.
+/// </summary>
+public sealed record EventMockTargetViewModel(string Protocol, bool Confirmed, string? Broker, IReadOnlyList<string> Destinations)
 {
     internal static EventMockTargetViewModel Of(EventMockTarget target, CatalogueEventMocks mocks) =>
-        new(target.Protocol, mocks.BrokerOf(target.Protocol), [.. target.Destinations.Select(destination => destination.Value)]);
+        new(target.Protocol, target.Confirmed, mocks.BrokerOf(target.Protocol), [.. target.Destinations.Select(destination => destination.Value)]);
 }
 
 /// <summary>

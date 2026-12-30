@@ -43,7 +43,8 @@ export const MessageExamples = ({ vm }: MessageExamplesProps) => {
             <pre><code>{example.content}</code></pre>
           </figure>
         </>
-      ) : <p className="empty">{label('ui.channels.examples.none')}</p>}
+      ) : null}
+      {example || channel?.mock?.leftOut ? null : <p className="empty">{label('ui.channels.examples.none')}</p>}
       {channel?.mock?.leftOut ? <p className="left-out">{channel.mock.leftOut}</p> : null}
     </section>
   );

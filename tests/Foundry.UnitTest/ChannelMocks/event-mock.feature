@@ -76,7 +76,6 @@ Feature: Karim lit les exemples d'un message et sait où écouter le mock
     Examples:
       | protocole | broker               | destination                                 | intervalle |
       | KAFKA     | kafka.acme.test:9092 | ordersevents-1.0.0-orders-created           | 3          |
-      | MQTT      | mqtt.acme.test:1883  | ordersevents-1.0.0-orders/created           | 10         |
       | WS        | mocks.acme.test      | /api/ws/orders-events/1.0.0/orders/created  | 30         |
 
   @AC-02
@@ -144,6 +143,42 @@ Feature: Karim lit les exemples d'un message et sait où écouter le mock
     Given Microcks tient pour « SUBSCRIBE orders/created » 60 exemples
     When Karim ouvre le canal « SUBSCRIBE orders/created »
     Then il lit 50 exemples, et que 10 autres ne sont pas montrés
+
+  @AC-02 @edge
+  Scenario: S16_Un exemple trop gros pour la page laisse dire où Microcks l'envoie
+    Given Microcks tient pour « SUBSCRIBE orders/created » un seul exemple, de 600000 caractères
+    When Karim ouvre le canal « SUBSCRIBE orders/created »
+    Then il écoute « ordersevents-1.0.0-orders-created » sur « kafka.acme.test:9092 », en KAFKA, toutes les 3 secondes
+    And il lit 0 exemples, et que 1 autres ne sont pas montrés
+
+  @AC-02 @edge
+  Scenario Outline: S17_Chaque destination est donnée, même celle d'un exemple qui n'est pas montré, et la page dit combien manquent
+    Given Microcks tient pour « SUBSCRIBE orders/created » <exemples> exemples, chacun sur son canal
+    When Karim ouvre le canal « SUBSCRIBE orders/created »
+    Then il lit <topics> topics, et que <autres> autres ne sont pas montrés
+
+    Examples:
+      | exemples | topics | autres |
+      | 60       | 60     | 0      |
+      | 100      | 100    | 0      |
+      | 120      | 100    | 20     |
+
+  @AC-03 @edge
+  Scenario Outline: S18_Un protocole que Microcks ne dit pas servir est dit tel, sans affirmer d'envoi
+    Given Microcks envoie les messages d'orders-events toutes les 10 secondes sur <protocole>, au broker « <broker> »
+    When Karim ouvre le canal « SUBSCRIBE orders/created »
+    Then il lit que Microcks ne dit pas s'il envoie en <protocole>, sur « <destination> » de « <broker> », et aucun intervalle
+
+    Examples:
+      | protocole | broker              | destination                       |
+      | MQTT      | mqtt.acme.test:1883 | ordersevents-1.0.0-orders/created |
+      | SQS       | eu-west-1           | ordersevents-100-orders-created   |
+
+  @AC-03 @edge
+  Scenario: S19_À côté de Kafka, un protocole que Microcks ne dit pas servir garde son doute
+    Given « SUBSCRIBE orders/created » est aussi sur AMQP
+    When Karim ouvre le canal « SUBSCRIBE orders/created »
+    Then Microcks envoie toutes les 3 secondes sur KAFKA, et ne dit pas s'il envoie sur AMQP
 
   @security
   Scenario: S14_Un partenaire et le public ne lisent ni exemple ni adresse

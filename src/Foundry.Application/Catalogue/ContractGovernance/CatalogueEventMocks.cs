@@ -20,8 +20,12 @@ public sealed record CatalogueEventMocks(
 /// <summary>The address of the broker of a protocol, named as Microcks writes it (<c>KAFKA</c>).</summary>
 public sealed record CatalogueEventBroker(string Protocol, string Address);
 
-/// <summary>The mock of an operation, named as Microcks names it: every how many seconds it is sent, zero for never, over which protocols, and its examples.</summary>
-public sealed record CatalogueEventMock(string Operation, int EverySeconds, IReadOnlyList<string> Protocols, IReadOnlyList<CatalogueEventExample> Examples)
+/// <summary>
+/// The mock of an operation, named as Microcks names it: every how many seconds it is sent, zero for never, over which protocols,
+/// the channels of all its examples, each once (<c>orders/eu/created</c>), and the examples a page can show.
+/// </summary>
+public sealed record CatalogueEventMock(
+    string Operation, int EverySeconds, IReadOnlyList<string> Protocols, IReadOnlyList<string> Channels, IReadOnlyList<CatalogueEventExample> Examples)
 {
     /// <summary>Whether Microcks answers a message it receives, rather than send at an interval.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -31,17 +35,16 @@ public sealed record CatalogueEventMock(string Operation, int EverySeconds, IRea
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int LeftOut { get; init; }
 
-    internal EventMock Sent() =>
-        new(new EventMockPace(EverySeconds, OnRequest), new EventMockRoutes(Protocols.ToValueList(), Examples.Select(example => example.Channel).OfType<string>().ToValueList()));
+    /// <summary>How many channels Foundry left out, beyond what a page can show.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int ChannelsLeftOut { get; init; }
+
+    internal EventMock Sent() => new(new EventMockPace(EverySeconds, OnRequest), new EventMockRoutes(Protocols.ToValueList(), Channels.ToValueList()));
 }
 
 /// <summary>An example of a message: its name, its headers and its content as Microcks holds them.</summary>
 public sealed record CatalogueEventExample(string Name, IReadOnlyList<CatalogueEventHeader> Headers, string Content)
 {
-    /// <summary>The channel Microcks sends it on; none for one it does not send by itself.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Channel { get; init; }
-
     /// <summary>Whether the contract itself gives it, rather than another file imported beside it.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool OfContract { get; init; }

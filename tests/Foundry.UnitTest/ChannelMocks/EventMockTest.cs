@@ -36,8 +36,28 @@ public sealed class EventMockTest
         Assert.Equal(EventMockStanding.NoExample, Mock(3, protocols: [], channels: []).StandingWith(Sender, Orders));
         Assert.Equal(EventMockStanding.NoProtocol, Mock(3, protocols: []).StandingWith(Sender, Orders));
         Assert.Equal(EventMockStanding.NoProtocol, Mock(3, protocols: ["PULSAR"]).StandingWith(Sender, Orders));
-        Assert.Equal(EventMockStanding.Sent, Mock(3, protocols: ["PULSAR", "MQTT"]).StandingWith(Sender, Orders));
     }
+
+    [Theory]
+    [InlineData("KAFKA", true)]
+    [InlineData("WS", true)]
+    [InlineData("MQTT", false)]
+    [InlineData("AMQP", false)]
+    [InlineData("NATS", false)]
+    [InlineData("GOOGLEPUBSUB", false)]
+    [InlineData("SQS", false)]
+    [InlineData("SNS", false)]
+    [InlineData("IBMMQ", false)]
+    public void Only_a_protocol_Microcks_serves_as_shipped_is_confirmed(string protocol, bool confirmed)
+    {
+        var mock = Mock(3, protocols: ["PULSAR", protocol]);
+
+        Assert.Equal(confirmed, Assert.Single(mock.Routes.Of(Orders)).Confirmed);
+        Assert.Equal(confirmed ? EventMockStanding.Sent : EventMockStanding.Unconfirmed, mock.StandingWith(Sender, Orders));
+    }
+
+    [Fact]
+    public void One_confirmed_protocol_is_enough_to_send() => Assert.Equal(EventMockStanding.Sent, Mock(3, protocols: ["MQTT", "KAFKA"]).StandingWith(Sender, Orders));
 
     [Fact]
     public void Each_known_protocol_has_its_destinations_each_once()

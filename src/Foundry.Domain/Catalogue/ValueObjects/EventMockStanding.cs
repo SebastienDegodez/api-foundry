@@ -6,6 +6,9 @@ public enum EventMockStanding
     /// <summary>It sends them, at the interval of the operation.</summary>
     Sent,
 
+    /// <summary>Microcks does not tell whether it sends over any protocol of the operation: none is one it serves as shipped.</summary>
+    Unconfirmed,
+
     /// <summary>The component of Microcks that sends messages is not switched on.</summary>
     NoComponent,
 

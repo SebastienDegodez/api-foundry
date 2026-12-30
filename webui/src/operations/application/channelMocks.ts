@@ -1,6 +1,6 @@
 // The mock of the channel of an Events API as the person reads it (FR-104, FR-105): the examples Microcks holds, each with where it
-// comes from and whether a person reviewed it, then where to listen. An address, a protocol and an interval are given only when
-// Microcks sends the messages; otherwise the sentence says why it does not.
+// comes from and whether a person reviewed it, then where to listen. An interval is given only over a protocol Microcks is known to
+// send over; nothing is given when it does not send the messages, and the sentence says why.
 import type { EventChannelPage, EventExample, EventMock, EventMockTarget } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import { indentedJson } from './jsonScalars';
@@ -24,9 +24,9 @@ export type ListenView = {
   key: string;
   protocol: string;
   lines: ListenLine[];
-  // Why the address is missing; none when Microcks tells it.
-  note: string | null;
-  // The protocol, the interval and every line, to paste as they are.
+  // What Microcks does not tell: whether it sends over this protocol, beside another it does send over, and the address.
+  notes: string[];
+  // The protocol, every line and the interval when it is known, to paste as they are.
   all: string;
 };
 export type MockView = {
@@ -35,6 +35,7 @@ export type MockView = {
   // Whether Microcks sends the messages, and every how many seconds, else why not.
   standing: string;
   targets: ListenView[];
+  destinationsLeftOut: string | null;
   microcksUrl: string | null;
   // False until a pass reads the mock: whether there are examples is not known.
   known: boolean;
@@ -75,39 +76,43 @@ function linesOf(label: Label, { protocol, broker, destinations }: EventMockTarg
   return [...(broker ? [line(words.broker, broker)] : []), ...destinations.map(destination => line(words.destination, destination))];
 }
 
-function listenView(label: Label, target: EventMockTarget, everySeconds: number | null): ListenView {
+function listenView(label: Label, target: EventMockTarget, { standing, everySeconds }: EventMock): ListenView {
   const protocol = PROTOCOLS[target.protocol]?.name ?? target.protocol;
   const lines = linesOf(label, target);
   const told = [
     { term: label('ui.channels.mock.protocol'), value: protocol },
     ...lines,
-    ...(everySeconds === null ? [] : [{ term: label('ui.channels.mock.interval'), value: label('ui.channels.mock.interval.seconds', everySeconds) }])
+    ...(everySeconds === null || !target.confirmed ? [] : [{ term: label('ui.channels.mock.interval'), value: label('ui.channels.mock.interval.seconds', everySeconds) }])
   ];
   return {
     key: target.protocol,
     protocol,
     lines,
-    note: target.broker ? null : label('ui.channels.mock.brokerUnknown'),
+    notes: [
+      ...(target.confirmed || standing === 'unconfirmed' ? [] : [label('ui.channels.mock.protocolUnconfirmed', protocol)]),
+      ...(target.broker ? [] : [label('ui.channels.mock.brokerUnknown')])
+    ],
     all: told.map(({ term, value }) => `${term}: ${value}`).join('\n')
   };
 }
 
-function leftOutText(label: Label, { leftOut }: EventMock): string | null {
+function leftOutText(label: Label, what: 'examples' | 'mock', leftOut: number): string | null {
   if (leftOut === 0) {
     return null;
   }
-  return leftOut === 1 ? label('ui.channels.examples.leftOut.one') : label('ui.channels.examples.leftOut.many', leftOut);
+  return leftOut === 1 ? label(`ui.channels.${what}.leftOut.one`) : label(`ui.channels.${what}.leftOut.many`, leftOut);
 }
 
 export function mockView(label: Label, { mock, microcksUrl }: Pick<EventChannelPage, 'mock' | 'microcksUrl'>): MockView {
   if (!mock) {
-    return { examples: [], leftOut: null, standing: label('ui.channels.mock.awaited'), targets: [], microcksUrl, known: false };
+    return { examples: [], leftOut: null, standing: label('ui.channels.mock.awaited'), targets: [], destinationsLeftOut: null, microcksUrl, known: false };
   }
   return {
     examples: mock.examples.map((example, index) => exampleView(label, example, index)),
-    leftOut: leftOutText(label, mock),
+    leftOut: leftOutText(label, 'examples', mock.leftOut),
     standing: label(`ui.channels.mock.${mock.standing}`, ...(mock.everySeconds === null ? [] : [mock.everySeconds])),
-    targets: mock.targets.map(target => listenView(label, target, mock.everySeconds)),
+    targets: mock.targets.map(target => listenView(label, target, mock)),
+    destinationsLeftOut: leftOutText(label, 'mock', mock.destinationsLeftOut),
     microcksUrl,
     known: true
   };

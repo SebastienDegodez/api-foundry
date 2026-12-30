@@ -26,7 +26,7 @@ describe('ChannelPanel', () => {
   });
 
   it('keeps the examples and the mock beside a contract Foundry could not read, and says nothing of examples no pass read', () => {
-    const mock: MockView = { examples: [], leftOut: null, standing: 'not sent', targets: [], microcksUrl: null, known: true };
+    const mock: MockView = { examples: [], leftOut: null, standing: 'not sent', targets: [], destinationsLeftOut: null, microcksUrl: null, known: true };
     show(channel({ note: 'Contrat illisible', messages: [], mock }));
     expect(screen.getByRole('status').textContent).toBe('Contrat illisible');
     expect(screen.getByRole('region', { name: 'examples' })).toBeTruthy();

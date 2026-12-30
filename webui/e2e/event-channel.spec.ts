@@ -20,6 +20,8 @@ import { expect, test } from './a11ylint';
 //   @AC-02 @AC-04
 //   Scenario: S4_Karim lit où Microcks envoie les messages, et tous les combien
 //   @AC-03
+//   Scenario: S19_À côté de Kafka, un protocole que Microcks ne dit pas servir garde son doute
+//   @AC-03
 //   Scenario: S7_Quand Microcks n'envoie pas ces messages, la page dit pourquoi et ne donne aucune adresse
 
 const open = async (page: Page, operation: string) => {
@@ -110,7 +112,7 @@ test.describe('the channel of an Events API', () => {
     await expect(mock.getByRole('region', { name: 'WebSocket' }).getByRole('group', { name: 'Address' })).toContainText('microcks.acme.example:8081/api/ws/orders-events/1.2.0/orders/created');
   });
 
-  test('S3_Chaque exemple est rangé sous son message, et un broker inconnu est dit (AC-01, AC-02)', async ({ page }) => {
+  test('S3_S19_Chaque exemple est rangé sous son message, un broker inconnu est dit, et un protocole dont Microcks ne dit rien (AC-01, AC-02, AC-03)', async ({ page }) => {
     await open(page, 'SUB orders/payments');
 
     const examples = page.getByRole('region', { name: 'Examples of the message' });
@@ -118,7 +120,11 @@ test.describe('the channel of an Events API', () => {
     await page.getByRole('radio', { name: 'OrderRefunded' }).check();
     await expect(examples).toContainText('article-rendu');
     await expect(examples).not.toContainText('payée-par-carte');
-    await expect(page.getByText('Microcks does not give the address to connect to. Ask the team that runs it.')).toBeVisible();
+    const mock = page.getByRole('region', { name: 'Listen to the mock' });
+    await expect(mock.getByRole('region', { name: 'Kafka' })).toContainText('Microcks does not give the address to connect to. Ask the team that runs it.');
+    await expect(mock.getByRole('region', { name: 'Kafka' })).not.toContainText('does not tell');
+    await expect(mock.getByRole('region', { name: 'MQTT' })).toContainText('Microcks does not tell whether it sends over MQTT. Ask the team that runs it.');
+    await capture(page, 'event-channel-not-told');
   });
 
   test('S7_Quand Microcks n\'envoie pas ces messages, la page le dit et ne donne aucune adresse (AC-03)', async ({ page }) => {

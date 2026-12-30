@@ -9836,7 +9836,7 @@ paths:
     get:
       operationId: "CatalogueResource_channel"
       summary: "Read a channel of an Events API"
-      description: "The channel of an operation of an Events API as the last pass read it in its AsyncAPI contract: what the API does on it (sends or receives, whatever the version of the contract), its parameters, its messages with their headers apart and the fields of their content, and the servers it is on; the examples Microcks holds of its messages and, only when Microcks sends them, where to listen, over which protocol and every how many seconds. What Foundry could not read is said, never made up: reading, then readable and format on each content, and mock.standing for messages Microcks does not send. 404 OperationNotFound for an operation the version in force does not serve as an event, none or a blank one included, 403 ApiWithoutOwner for an API no team owns."
+      description: "The channel of an operation of an Events API as the last pass read it in its AsyncAPI contract: what the API does on it (sends or receives, whatever the version of the contract), its parameters, its messages with their headers apart and the fields of their content, and the servers it is on; the examples Microcks holds of its messages and, unless Microcks does not send them, where to listen and over which protocol, with every how many seconds only when it is known to send. What Foundry could not read is said, never made up: reading, then readable and format on each content, and mock.standing for messages Microcks does not send. 404 OperationNotFound for an operation the version in force does not serve as an event, none or a blank one included, 403 ApiWithoutOwner for an API no team owns."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -9897,8 +9897,10 @@ paths:
                   everySeconds: 3
                   targets:
                     - protocol: "KAFKA"
+                      confirmed: true
                       broker: "kafka.acme.example:9092"
                       destinations: ["ordersevents-1.0.0-orders-created"]
+                  destinationsLeftOut: 0
                   examples:
                     - name: "commande payée"
                       message: 0
@@ -24692,22 +24694,26 @@ components:
     EventMock:
       type: "object"
       description: "The mock of an operation of an Events API: its examples, and where to listen when Microcks sends them."
-      required: ["standing", "everySeconds", "targets", "examples", "leftOut"]
+      required: ["standing", "everySeconds", "targets", "destinationsLeftOut", "examples", "leftOut"]
       additionalProperties: false
       properties:
         standing:
           type: "string"
-          enum: ["sent", "noComponent", "stopped", "intervalNotServed", "onRequest", "noExample", "noProtocol"]
-          description: "Whether Microcks sends the messages by itself, or why not. noComponent, its component that sends messages is switched off; stopped, the interval of the operation is zero; intervalNotServed, Microcks does not serve this interval; onRequest, it only answers a message it receives; noExample, it holds no example it sends by itself; noProtocol, the operation names no protocol Foundry knows"
+          enum: ["sent", "unconfirmed", "noComponent", "stopped", "intervalNotServed", "onRequest", "noExample", "noProtocol"]
+          description: "Whether Microcks sends the messages by itself, or why not. unconfirmed, it does not tell whether it sends over the protocols of the operation, none of which is Kafka or WebSocket; noComponent, its component that sends messages is switched off; stopped, the interval of the operation is zero; intervalNotServed, Microcks does not serve this interval; onRequest, it only answers a message it receives; noExample, it holds no example it sends by itself; noProtocol, the operation names no protocol Foundry knows"
         everySeconds:
           type: ["integer", "null"]
           format: "int32"
-          description: "Every how many seconds Microcks sends the messages, null unless it sends them"
+          description: "Every how many seconds Microcks sends the messages, null unless standing is sent"
         targets:
           type: "array"
           items:
             $ref: "#/components/schemas/EventMockTarget"
-          description: "Where to listen, one per protocol, empty unless Microcks sends the messages"
+          description: "Where to listen, one per protocol, empty unless standing is sent or unconfirmed"
+        destinationsLeftOut:
+          type: "integer"
+          format: "int32"
+          description: "How many destinations over each protocol are not given, beyond what a page can show"
         examples:
           type: "array"
           items:
@@ -24720,15 +24726,18 @@ components:
     EventMockTarget:
       type: "object"
       description: "Where to listen to the messages Microcks sends over a protocol."
-      required: ["protocol", "broker", "destinations"]
+      required: ["protocol", "confirmed", "broker", "destinations"]
       additionalProperties: false
       properties:
         protocol:
           type: "string"
           description: "The protocol, as Microcks names it: KAFKA, MQTT, AMQP, NATS, WS, GOOGLEPUBSUB, SQS, SNS or IBMMQ"
+        confirmed:
+          type: "boolean"
+          description: "Whether Microcks sends over this protocol as it is shipped: KAFKA and WS; false for another, as Microcks does not tell whether this instance sends over it"
         broker:
           type: ["string", "null"]
-          description: "The address of the broker, the project for GOOGLEPUBSUB, the region for SQS and SNS; null when Microcks does not tell it"
+          description: "The address of the broker, the project for GOOGLEPUBSUB, the region for SQS and SNS; null when Microcks does not tell it, when it is one Microcks ships as an example, or when it carries credentials"
         destinations:
           type: "array"
           items:

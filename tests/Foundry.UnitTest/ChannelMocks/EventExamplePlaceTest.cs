@@ -59,7 +59,7 @@ public sealed class EventExamplePlaceTest
         EventMockViewModel.Of(Orders, Operation, Kept(messages, examples), null)!.Examples.Select(example => example.Message);
 
     private static CatalogueChannels Kept(CatalogueMessage[] messages, params CatalogueEventExample[] examples) =>
-        new(true, [new CatalogueChannel(Operation, null, null, [], messages)], []) { Mocks = new CatalogueEventMocks(false, [], [], [new CatalogueEventMock(Operation, 3, [], examples)]) };
+        new(true, [new CatalogueChannel(Operation, null, null, [], messages)], []) { Mocks = new CatalogueEventMocks(false, [], [], [new CatalogueEventMock(Operation, 3, [], [], examples)]) };
 
     private static CatalogueMessage Message(params string[] examples) => new(null, Nothing) { ExampleNames = examples.Length == 0 ? null : examples };
 
