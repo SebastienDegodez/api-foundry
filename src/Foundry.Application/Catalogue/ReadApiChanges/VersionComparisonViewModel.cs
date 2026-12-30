@@ -22,6 +22,9 @@ public sealed record VersionComparisonViewModel(
     /// <summary>The name of the API in the version proposed when it is another one: the next version of a gRPC service; none otherwise.</summary>
     public string? ProposedApi { get; init; }
 
+    /// <summary>The other service the same pull request touches, whose comparison is not shown; none when it touches no other.</summary>
+    public string? LeftAside { get; init; }
+
     /// <summary>What was not compared, in an Events contract, a GraphQL schema or the files of a gRPC service.</summary>
     public UncomparedPlacesViewModel NotCompared { get; init; } = UncomparedPlacesViewModel.None;
 
@@ -95,6 +98,7 @@ public sealed record VersionComparisonViewModel(
             [.. outcome.Findings.Operations.Select(operation => OperationChangesViewModel.Of(operation, guideOf))])
         {
             ProposedApi = outcome.Basis.Versions.ProposedAs?.Value,
+            LeftAside = outcome.Basis.Versions.LeftAside?.Value,
             NotCompared = UncomparedPlacesViewModel.Of(outcome.Findings.Operations.NotCompared),
         };
     }

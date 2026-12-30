@@ -12306,11 +12306,14 @@ paths:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["currentVersion", "proposedVersion", "state", "mergedAt", "pullRequest", "comparedAt", "unavailable", "operations", "replay", "notCompared", "proposedApi"]
+                      required: ["currentVersion", "proposedVersion", "state", "mergedAt", "pullRequest", "comparedAt", "unavailable", "operations", "replay", "notCompared", "proposedApi", "leftAside"]
                       properties:
                         proposedApi:
                           type: ["string", "null"]
                           description: "The name of the next version of a gRPC service, whose package bears the version, so that it is another service; null for any other comparison"
+                        leftAside:
+                          type: ["string", "null"]
+                          description: "The other gRPC service the same pull request touches, whose comparison is not shown: the next version it adds, or the version in force it changes too; null when it touches no other, and for any other API"
                         notCompared:
                           type: "object"
                           description: "What Foundry did not compare in the contract of an Events API in the schema of a GraphQL API or in the files of a gRPC service, and cannot tell unchanged; empty when it compared everything, and for a REST API"
@@ -12528,7 +12531,7 @@ paths:
                                       $ref: "#/components/schemas/ChangeEffects"
                                     part:
                                       type: "string"
-                                      description: "Where the change is: in the request, or in the response of this status; sends or receives in a message of an Events API; input or output for what the client of a GraphQL API sends or reads; sent or received for what the client of a gRPC service only sends, or receives; empty for the operation or the channel itself"
+                                      description: "Where the change is: in the request, or in the response of this status; sends or receives in a message of an Events API; input or output for what the client of a GraphQL API sends or reads; sent, received or both for what the client of a gRPC service sends, receives, or both; empty for the operation or the channel itself"
                                     location:
                                       type: "array"
                                       items:
@@ -12603,6 +12606,7 @@ paths:
                       places: []
                       others: 0
                     proposedApi: null
+                    leftAside: null
                     replay:
                       url: "https://github.com/acme/payments-contracts/pull/43"
                       openedAt: "2026-12-10T09:15:00Z"

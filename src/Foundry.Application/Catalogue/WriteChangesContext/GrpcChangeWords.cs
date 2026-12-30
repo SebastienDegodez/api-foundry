@@ -35,6 +35,9 @@ internal static class GrpcChangeWords
     public static Phrase ProposedApi(VersionComparisonViewModel comparison, string service) =>
         Label("proposedApi", ChangesContextWords.Version(comparison.ProposedVersion), MarkdownInline.Of(service));
 
+    /// <summary>« La même pull request touche aussi acme.payments.v2.RefundService … »: another comparison that is not shown.</summary>
+    public static Phrase LeftAside(string service) => Label("leftAside", MarkdownInline.Of(service));
+
     /// <summary>The value of an enumeration is under an equal sign, a field alone.</summary>
     private static string Subject(ApiChangeViewModel change) => change.Location.Count switch
     {

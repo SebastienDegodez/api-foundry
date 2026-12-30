@@ -112,7 +112,8 @@
         "places": [],
         "others": 0
       },
-      "proposedApi": null
+      "proposedApi": null,
+      "leftAside": null
     }
   ],
   "firstVersion": false,

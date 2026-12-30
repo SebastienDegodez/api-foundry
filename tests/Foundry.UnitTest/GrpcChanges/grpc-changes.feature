@@ -154,3 +154,40 @@ Feature: Karim voit, avant la fusion, ce qu'un service gRPC change et ce qui cas
       | refund.proto est mal écrit              |
       | refund.proto est écrit en édition 2024  |
       | refund.proto est trop grand             |
+
+  @AC-01 @edge-case
+  Scenario Outline: S16_Un message que le client envoie et reçoit est jugé dans les deux sens, le pire l'emporte
+    Given ConfirmRefund envoie et renvoie le même message RefundReply, en proto2
+    And une PR où <change>
+    When Karim ouvre la page « Changements » de RefundService
+    Then la page classe « <changement> » comme cassant
+    And sous « <changement> », la page dit « les échanges cassent · le code du client doit changer »
+
+    Examples:
+      | change                                               | changement                                          |
+      | le champ obligatoire motive est ajouté à RefundReply | champ motive ajouté, obligatoire                    |
+      | refund_id devient obligatoire                        | champ refund_id : il devient obligatoire (required) |
+
+  @AC-02 @edge-case
+  Scenario: S17_Une équipe qui ne voit pas la v2 privée ne reçoit pas d'avis qui en parle
+    Given une PR qui ajoute acme.payments.v2.RefundService, où le numéro de amount change
+    And la v2 est importée, privée à treasury-team
+    When checkout-team et treasury-team s'abonnent à toute l'API et le catalogue est vérifié à nouveau
+    Then checkout-team ne reçoit aucun avis
+    And l'espace de treasury-team montre l'avis de RefundService v1 → v2 sur RefundRequest
+
+  @AC-02 @edge-case
+  Scenario: S18_L'agent de Karim, qui utilise la v1, demande à la v2 ce qui a changé depuis
+    Given une PR qui ajoute acme.payments.v2.RefundService, où reason est retiré
+    And la PR est fusionnée et Microcks importe la v2 à côté de la v1
+    When l'agent demande les changements de la v2 depuis v1
+    Then la page compare la version v1 à la version v2
+    And la page classe « champ reason retiré » comme risqué
+
+  @AC-02 @edge-case
+  Scenario: S19_Karim lit qu'une pull request qui casse la v1 ajoute aussi une v2, que la page ne montre pas
+    Given une PR où le numéro de amount passe de 2 à 6
+    And la même PR ajoute acme.payments.v2.RefundService
+    When Karim ouvre la page « Changements » de RefundService
+    Then la page compare la version v1 à la version v1
+    And la page dit que la même PR touche aussi acme.payments.v2.RefundService, sans montrer cette comparaison

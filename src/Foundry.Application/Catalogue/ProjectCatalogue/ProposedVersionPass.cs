@@ -230,7 +230,7 @@ internal static class ProposedVersionPass
         /// <summary>
         /// The comparison of a gRPC service with what the pull request makes of it: with the next version it adds, a service of another package
         /// (<see cref="GrpcServiceVersions.NextOf"/>), unless it also breaks the version in force, which its clients call today. One comparison
-        /// at most, as for any API; none when it changes nothing of it.
+        /// at most, as for any API, which names the other service the pull request touches; none when it changes nothing of it.
         /// </summary>
         private async Task<IEnumerable<VersionComparison>> ComparisonsOfServiceAsync(
             BoundApi api, ProposingPullRequest pullRequest, GrpcProposals grpc, VersionComparisons previousOfPullRequest, DateTimeOffset now, CancellationToken cancellationToken)
@@ -238,10 +238,16 @@ internal static class ProposedVersionPass
             var service = new GrpcServiceName(api.InForce.Name.Value);
             var own = await ComparisonOfServiceAsync(api, pullRequest, new(service, grpc.Files), previousOfPullRequest, now, cancellationToken);
             var proposedBefore = previousOfPullRequest.Of(api.InForce.Name).Select(comparison => comparison.Versions().ProposedAs).OfType<ApiName>().Select(name => new GrpcServiceName(name.Value)).FirstOrDefault();
-            var next = own?.Breaks() is true || grpc.Versions.NextOf(service, proposedBefore) is not { } later
-                ? null
-                : await ComparisonOfServiceAsync(api, pullRequest, new(later, grpc.Files), previousOfPullRequest, now, cancellationToken);
-            return (next ?? own) is { } comparison ? [comparison] : [];
+            var later = grpc.Versions.NextOf(service, proposedBefore);
+            if (own?.Breaks() is true)
+            {
+                return [own.LeavingAside(later is null ? null : new ApiName(later.Value))];
+            }
+
+            var next = later is null ? null : await ComparisonOfServiceAsync(api, pullRequest, new(later, grpc.Files), previousOfPullRequest, now, cancellationToken);
+            return next is null
+                ? new[] { own?.LeavingAside(null) }.OfType<VersionComparison>()
+                : [next.LeavingAside(own?.Api())];
         }
 
         private async Task<VersionComparison?> ComparisonOfServiceAsync(

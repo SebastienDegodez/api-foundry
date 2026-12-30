@@ -469,7 +469,7 @@ internal sealed record StoredRepository(string Forge, string Name)
 /// repository with its forge, number, address and head commit), the two versions and the prints of their shapes, the date
 /// of the comparison and of the merge (absent while proposed), whether the classification was unavailable, and the changes
 /// by operation as <c>diff.classifier v1</c> gave them; what it did not compare, and how many such places are not named, absent when it
-/// compared everything; the name of the API in the version proposed, absent when it is that of the API.
+/// compared everything; the name of the API in the version proposed, absent when it is that of the API; the other service the pull request touches, absent when none.
 /// </summary>
 internal sealed record StoredComparison(
     string Api,
@@ -488,7 +488,8 @@ internal sealed record StoredComparison(
     string? MergedAt = null,
     List<StoredUncomparedPlace>? NotCompared = null,
     int? OthersNotCompared = null,
-    string? ProposedApi = null)
+    string? ProposedApi = null,
+    string? LeftAside = null)
 {
     internal static StoredComparison Of(VersionComparison comparison)
     {
@@ -503,7 +504,8 @@ internal sealed record StoredComparison(
             state.MergedAt is { } mergedAt ? StoreFiles.InstantText(mergedAt) : null,
             outcome.Findings.Operations.NotCompared.AreNone() ? null : [.. outcome.Findings.Operations.NotCompared.Named.Select(StoredUncomparedPlace.Of)],
             outcome.Findings.Operations.NotCompared.Others is > 0 and var others ? others : null,
-            outcome.Basis.Versions.ProposedAs?.Value);
+            outcome.Basis.Versions.ProposedAs?.Value,
+            outcome.Basis.Versions.LeftAside?.Value);
     }
 
     internal VersionComparison Comparison() => new(
@@ -511,11 +513,13 @@ internal sealed record StoredComparison(
             new PullRequestKey(new RepositoryName(Foundry.Domain.SharedKernel.Forge.Named(Forge), Repository), new PullRequestNumber(Number)),
             new PullRequestHead(new Uri(Address), new CommitId(Head)))),
         new ComparisonOutcome(
-            new ComparisonBasis(new ComparedVersions(new ApiVersion(CurrentVersion), new ApiVersion(ProposedVersion)) { ProposedAs = ProposedApi is null ? null : new ApiName(ProposedApi) }, new ComparisonPrint(new OperationsPrint(CurrentPrint), new OperationsPrint(ProposedPrint))),
+            new ComparisonBasis(new ComparedVersions(new ApiVersion(CurrentVersion), new ApiVersion(ProposedVersion)) { ProposedAs = Named(ProposedApi), LeftAside = Named(LeftAside) }, new ComparisonPrint(new OperationsPrint(CurrentPrint), new OperationsPrint(ProposedPrint))),
             new ComparisonFindings(
                 new ComparisonState(StoreFiles.Instant(ComparedAt), MergedAt is { } mergedAt ? StoreFiles.Instant(mergedAt) : null),
                 Unavailable ? ChangedOperations.Unclassified : ChangedOperations.Of(Operations.Select(operation => operation.Operation()))
                     .Beside(new UncomparedPlaces([.. (NotCompared ?? []).Select(place => place.Place())], OthersNotCompared ?? 0)))));
+
+    private static ApiName? Named(string? name) => name is null ? null : new ApiName(name);
 }
 
 /// <summary>A place a comparison did not compare: its operation, its part, its location, why, and the language or the reference that explains it.</summary>

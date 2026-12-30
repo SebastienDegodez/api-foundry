@@ -71,6 +71,8 @@ export type ComparisonBlock = {
   compared: string;
   // « La v2 est un autre service, acme.payments.v2.RefundService … », when the version proposed bears another name.
   proposedApi?: string | null;
+  // « La même pull request touche aussi acme.payments.v2.RefundService … », when another comparison of it is not shown.
+  leftAside?: string | null;
   // Why no change is listed: the classification was unavailable, or nothing changes, the version apart when it does.
   note: string | null;
   // What was not compared, one line a place; never told as unchanged.
@@ -273,6 +275,7 @@ export function comparisonBlocks(labels: Labels, api: string, comparisons: Versi
     address: comparison.pullRequest.url,
     compared: labelOf(labels, 'ui.changes.compared', ...(dayAndTime(comparison.comparedAt) ?? ['', ''])),
     proposedApi: comparison.proposedApi ? labelOf(labels, 'ui.changes.grpc.proposedApi', versionText(comparison.proposedVersion), comparison.proposedApi) : null,
+    leftAside: comparison.leftAside ? labelOf(labels, 'ui.changes.grpc.leftAside', comparison.leftAside) : null,
     note: noteOf(labels, comparison, inPart),
     notCompared: comparison.notCompared ? [...new Set(notComparedLines(labels, comparison.notCompared))] : [],
     operations: comparison.operations.map(operation => operationBlock(labels, operation, comparison, subscriptions)),

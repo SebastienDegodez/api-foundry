@@ -18,7 +18,7 @@ namespace Foundry.Application.Catalogue;
 /// For an Events API, it says what Foundry compares of its contract, then the channels in place of the operations, and names what a
 /// comparison did not compare; for a GraphQL API alike, the types its operations use beside them, each with those that lead to it.
 /// For a gRPC service, its methods and the messages they use, and under each change what it does to the exchanges and to the code of a client;
-/// the name of the next version, which is another service, is said.
+/// the name of the next version, which is another service, is said, and that of another one its pull request touches and whose comparison is not shown.
 /// It writes what the page holds and nothing else. Each text of a contract or of a team is in a
 /// fenced block (<see cref="ContractTextBlock"/>) or escaped inline (<see cref="MarkdownInline"/>); the hours are in UTC.
 /// </summary>
@@ -92,6 +92,11 @@ public sealed class WriteChangesContextUseCase(IOperationContextWording wording)
         if (comparison.ProposedApi is { } service)
         {
             context.Paragraph(say(GrpcChangeWords.ProposedApi(comparison, service)));
+        }
+
+        if (comparison.LeftAside is { } other)
+        {
+            context.Paragraph(say(GrpcChangeWords.LeftAside(other)));
         }
 
         if (comparison.Unavailable)

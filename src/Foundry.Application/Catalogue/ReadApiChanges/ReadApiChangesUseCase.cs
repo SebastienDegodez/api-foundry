@@ -68,7 +68,7 @@ public sealed class ReadApiChangesUseCase(IKeptCatalogueGateway store, IKeptApiO
 
     private static ChangesSince SinceOf(InternalCatalogue? catalogue, ApiName api, string asked)
     {
-        var history = catalogue?.HistoryOf(api) ?? throw new ApiNotInCatalogueException(api);
+        var history = catalogue?.HistoryFromFormerOf(api) ?? throw new ApiNotInCatalogueException(api);
         return history.Versions.Written(asked) is { } version
             ? history.Since(version)
             : throw new VersionNotKnownException(api, asked.Trim(), [.. history.Versions.Select(known => known.Value)]);

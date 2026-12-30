@@ -75,14 +75,21 @@ public sealed class InternalCatalogue
     /// What Foundry knows of the past of this API (FR-301): each version that was in force, seen by a pass or compared; none for an API it
     /// does not hold, whose contract is only proposed, or no version of which was in force.
     /// </summary>
-    public VersionHistory? HistoryOf(ApiName api)
+    public VersionHistory? HistoryOf(ApiName api) => HistoryOf(api, Comparisons.WithReplacedOf(api));
+
+    /// <summary>
+    /// The same past, with the version of another name a merged pull request brought it after: that of a gRPC service, whose version is in
+    /// its package, which a client of the former version asks what changed since.
+    /// </summary>
+    public VersionHistory? HistoryFromFormerOf(ApiName api) => HistoryOf(api, Comparisons.WithReplacedOf(api).After(Comparisons.Bringing(api)));
+
+    private VersionHistory? HistoryOf(ApiName api, VersionComparisons comparisons)
     {
         if (Entries.Named(api) is not { Proposal: null } entry)
         {
             return null;
         }
 
-        var comparisons = Comparisons.WithReplacedOf(api);
         return InForceOf(entry, comparisons) is { } inForce ? new VersionHistory(KnownVersions.Of(PastOf(api, comparisons, inForce), inForce), comparisons) : null;
     }
 
@@ -199,6 +206,9 @@ public sealed class InternalCatalogue
     /// nor their comparisons and replays; the same catalogue when none is hidden from them.
     /// </summary>
     public InternalCatalogue SeenBy(IReadOnlyCollection<TeamSpaceId> teams, PrivateApis privates) => Without(HiddenFrom(teams, privates));
+
+    /// <summary>Whether a person of this team reads this comparison: none of the APIs it tells of is hidden from them (A5.2, NFR-A02).</summary>
+    public bool Shows(VersionComparison comparison, TeamSpaceId team, PrivateApis privates) => !comparison.TellsOfOne(HiddenFrom([team], privates));
 
     /// <summary>The same catalogue without the APIs of these names, nor their comparisons and replays.</summary>
     public InternalCatalogue Without(IReadOnlySet<ApiName> names) => new(Entries.Except(names), pass with { Proposed = pass.Proposed.Except(names) });
