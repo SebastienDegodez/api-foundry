@@ -37,17 +37,20 @@ internal static class ChannelWords
     /// <summary>A server Foundry could read: its name, its address and its protocol, what the contract says of it, set back as under a field, then how to open it.</summary>
     internal static IReadOnlyList<Phrase> Server(CatalogueServer server) =>
     [
-        server.Name,
-        Phrase.Separated(Label("ui.operations.separator"), [Or(server.Address, "ui.channels.server.noAddress"), Or(server.Protocol, "ui.channels.server.noProtocol")]),
+        ServerName(server),
+        Phrase.Separated(Label("ui.operations.separator"), [Or(OnOneLine(server.Address), "ui.channels.server.noAddress"), Or(OnOneLine(server.Protocol), "ui.channels.server.noProtocol")]),
         .. Said(server.Description is { } description ? OperationContextWords.Beneath(description) : null),
         Line("ui.operations.access", Access(server.Access)),
     ];
+
+    /// <summary>The name of a server.</summary>
+    internal static string ServerName(CatalogueServer server) => OnOneLine(server.Name)!;
 
     /// <summary>The servers the channel names and the contract does not declare; none when it declares them all, or when the channel is elsewhere.</summary>
     internal static Phrase? Undeclared(CatalogueChannel channel, IReadOnlyList<CatalogueServer> servers)
     {
         List<string> undeclared = channel.Unresolved ? [] : [.. (channel.Servers ?? []).Except(servers.Select(server => server.Name))];
-        return undeclared.Count > 0 ? Label("ui.channels.servers.undeclared", string.Join(", ", undeclared)) : null;
+        return undeclared.Count > 0 ? Label("ui.channels.servers.undeclared", OnOneLine(string.Join(", ", undeclared))!) : null;
     }
 
     /// <summary>Why no server is written: the channel is elsewhere, or the contract gives none; none when one is.</summary>
@@ -79,6 +82,9 @@ internal static class ChannelWords
     private static IEnumerable<Phrase> Named(CatalogueMessage message) => ((string?[])[message.Name, message.Title]).OfType<string>().Distinct().Select(Phrase.Text);
 
     private static IEnumerable<Phrase> Said(string? text) => text is null ? [] : [text];
+
+    /// <summary>A text of the contract that holds in one line of Foundry: its line breaks made spaces, so that none starts a line of its own.</summary>
+    private static string? OnOneLine(string? text) => text?.ReplaceLineEndings(" ");
 
     private static Phrase Or(string? text, string otherwise) => text is null ? Label(otherwise) : text;
 

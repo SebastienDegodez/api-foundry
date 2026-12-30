@@ -89,7 +89,7 @@ internal static class ChannelMarkdown
         context.Heading(2, say(Phrase.Label("ui.channels.servers")));
         foreach (var server in servers)
         {
-            context.Contract(server.Unresolved ? [server.Name] : Lines(say, ChannelWords.Server(server)));
+            context.Contract(server.Unresolved ? [ChannelWords.ServerName(server)] : Lines(say, ChannelWords.Server(server)));
             if (server.Unresolved)
             {
                 context.Paragraph(say(Phrase.Label("ui.channels.server.unresolved")));
