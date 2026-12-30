@@ -71,15 +71,17 @@ An AsyncAPI 2.x or 3.x contract is compared by the same algorithm: its shape is 
 
 | Fact | Removed | Added |
 | --- | --- | --- |
-| Side of a channel | breaking | compatible |
+| Side of a channel, or a channel no operation uses | breaking | compatible |
 | Message, on a channel the API receives on | breaking | compatible |
 | Message, on a channel the API sends on | breaking | risky for clients |
 | Content of a message, its fields, its headers | as the body and the properties of a request or a response | as them |
 
 - **Place.** A change is placed by the side of the channel, `sends` or `receives`, then the message, `payload` or `header`, and the fields.
-- **Names of messages.** A message is known by its `name`, else by the shared message it is, its `messageId`, its place in its channel, or its rank (`#1`). Two names that differ only by their case or their separators (`orderCreated`, `OrderCreated`) are the same message, and so is a message only one of the contracts names; two other names are one message removed and one added.
-- **What is not compared is told, never « unchanged »** (`NotCompared`): a content in another language than JSON Schema (`format`, with its name: Avro, Protobuf), a part another file holds (`elsewhere`, with its reference), a channel whose direction the contract does not say (`unsaid`). Nothing either contract says under such a place is classified. A content both contracts write whole, word for word, is no such place.
-- **Outside the shape, said on the page:** the servers, the parameters of an address, the security, the protocol bindings, the expected replies, the content types, and the rules of a value (length, pattern, bounds), which the shape of an OpenAPI contract does not hold either.
+- **Names of messages.** A message is known by its `name`, else by the shared message it is, its `messageId`, its place in its channel, or its rank (`#1`). A message only one of the contracts names is the same message. Two names are one message removed and one added, though they differ only by their case or their separators (`OrderCreated`, `order.created`): a consumer may tell the message by that very name. One exception: between AsyncAPI 2 and 3, which place the messages otherwise, such names are the same message, unless both messages give themselves their `name`.
+- **Direction of a channel.** A channel only one contract says the direction of is not removed nor added itself: its side is, and the channel is told `unsaid`. A channel of AsyncAPI 2 written in another file is one channel without direction, told `elsewhere`, never one of each direction; moved to or from the contract, it is told not compared, never removed.
+- **What is not compared is told, never « unchanged »** (`NotCompared`): a content in another language than JSON Schema (`format`, with its name: Avro, Protobuf), a part another file holds (`elsewhere`, with its reference), a channel whose direction the contract does not say (`unsaid`). Nothing either contract says under such a place is classified. A content both contracts write whole and alike, the parts it refers to inside the contract included, is no such place: its digest is that of what the references lead to.
+- **Outside the shape, said on the page:** the servers, the parameters of an address, the security, the protocol bindings, the expected replies, the content types, the correlation identifier, the other rules of a value, which the shape of an OpenAPI contract does not hold either: `const`, `format`, length, `pattern`, bounds, number of items, items by their position (`items` as a list, `prefixItems`), `additionalProperties`, `patternProperties`, `if`/`then`/`else`, `not`, the dependencies; and the descriptions, the examples and the default values. The page, `changes.md` and the tool `get_changes` say this list; the JSON of the page (`notCompared`) names only the places above.
+- **Required fields.** A field is required when its schema or any member of its `allOf`, however deep, requires it, for an OpenAPI contract too.
 - **Bounds.** Beside those of any shape, the places and values of the facts of an Events contract hold at most 20 million characters, read in at most 5 million steps: a short contract that repeats its parts without end is too large, and its comparison `unavailable`.
 
 ## Identify a contract version
@@ -125,6 +127,6 @@ Observed: `ContractCorrectionPreview.Compatibility`; the line of the pull reques
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Classify a proposed contract | #27 AC-01, AC-02, AC-03 (E1.14, E1.12) |
-| Compare two versions of an Events API | #1135 AC-01 (what breaks, by the direction of the message; what is not compared), AC-04 (the contract written again in AsyncAPI 3 changes nothing) |
+| Compare two versions of an Events API | #1135 AC-01 (what breaks, by the direction of the message; what is not compared), AC-04 (the contract written again in AsyncAPI 3 changes nothing, a message renamed is told) |
 | Show the compatibility in the preview | #27 AC-01, AC-02, AC-03 (zones 2 and 3 of the pull request preview) |
 | Identify a contract version | #554 AC-04 (a new head with an unchanged print is not compared again), AC-01 (the API named by `info.title`, its operations named by their `operationId`) |
