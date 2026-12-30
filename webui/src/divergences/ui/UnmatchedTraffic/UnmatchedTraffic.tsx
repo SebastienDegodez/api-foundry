@@ -1,9 +1,9 @@
 import { UnmatchedFlow } from '../UnmatchedFlow/UnmatchedFlow';
-import type { DivergencesViewModel } from '../useDivergencesViewModel';
+import type { TrafficCoverageViewModel } from '../useTrafficCoverageViewModel';
 
 export type UnmatchedTrafficProps = {
-  label: DivergencesViewModel['label'];
-  unmatched: DivergencesViewModel['unmatched'];
+  label: TrafficCoverageViewModel['label'];
+  unmatched: TrafficCoverageViewModel['unmatched'];
 };
 
 // The traffic no contract claims, each flow with its host and the line that would bind it.

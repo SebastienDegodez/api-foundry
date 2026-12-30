@@ -13,7 +13,7 @@ timeline
   section Event
     none : nothing is written, nothing is recorded, no alert is raised
   section Read Model
-    ContractCoverage : Contract vs traffic zone 3, Overview zone 6
+    ContractCoverage : Quality, tab Traffic coverage, Overview zone 6
 ```
 
 ## Tell the window the traffic covers
@@ -31,7 +31,7 @@ Rules (§11 Données, H3, E2.10): `ListObservedExchanges` lists only what the re
 
 ## Measure the coverage of each contract
 
-Context: Test design. Trigger: the person opens the Contract vs traffic screen (zone 3) or the Overview (zone 6).
+Context: Test design. Trigger: the person opens the tab « Traffic coverage » of Quality or the Overview (zone 6).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -66,11 +66,11 @@ Refusals: none. Nothing is written.
 
 Observed: `ContractCoverage` (`GET /api/traffic/coverage`), Order API 1.3: `Unobserved` `DELETE /orders/{orderId}`; `Undocumented` `GET /orders/{orderId}/history`, 2 calls, `propose-addition`; `Parameters` `GET /orders` `size`, 3 of 4 calls; `Omitted` `withheld-parameter` for `access_token` and `sk_live_…`.
 
-Contract vs traffic zone 3 (§19): below the divergences, the coverage of each contract, one row per finding: the API, the operation, the finding (« Undocumented query parameter size, in 52 of 52 calls », « Called 8 times, not in the contract », « Not observed for 7 days »), the impact (« Non-breaking » for what the contract does not document, « Not reported » for what nobody called) and, on an undocumented operation, « Propose the addition ». Overview zone 6: the same rows, without the action.
+Tab « Traffic coverage » of Quality: the coverage of each contract, one row per finding: the API, the operation, the finding (« Undocumented query parameter size, in 52 of 52 calls », « Called 8 times, not in the contract », « Not observed for 7 days »), the impact (« Non-breaking » for what the contract does not document, « Not reported » for what nobody called) and, on an undocumented operation, « Propose the addition ». Overview zone 6: the same rows, without the action.
 
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Tell the window the traffic covers | #44 AC-03 (« non appelée depuis 7 jours ») |
-| Measure the coverage of each contract | #44 AC-01 (an undocumented query parameter listed with its calls), AC-02 (an undocumented operation listed with the action « proposer l'ajout »), AC-03 (a documented operation not called for 7 days shown « non observée », without alert); zone 3 of the Contract vs traffic mock-up, zone 6 of the Overview mock-up |
+| Measure the coverage of each contract | #44 AC-01 (an undocumented query parameter listed with its calls), AC-02 (an undocumented operation listed with the action « proposer l'ajout »), AC-03 (a documented operation not called for 7 days shown « non observée », without alert); zone 3 of the Contract vs traffic mock-up, zone 6 of the Overview mock-up; in its tab of Quality, #1160 AC-03 |

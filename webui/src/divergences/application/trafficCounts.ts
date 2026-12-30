@@ -1,7 +1,7 @@
 import type { DivergenceCount, FieldCount, OperationCounts, TrafficCounts } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import { impactText, placeText } from './divergences';
-// What the Contract vs traffic screen shows of the counts of the traffic every replica kept, summed (FR-102, FR-103,
+// What the Quality screen shows of the counts of the traffic every replica kept, summed (FR-102, FR-103,
 // NFR-02): for each operation of each contract, its calls, the calls each declared field appears in and the calls of each
 // divergence, breaking or not; « no traffic observed » for an operation nobody called, never 0 divergence nor an alert
 // (E2.10). Names and numbers only: Foundry keeps no value of the traffic.

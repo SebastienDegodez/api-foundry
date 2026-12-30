@@ -6,7 +6,7 @@ import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { useSearchViewModel } from './useSearchViewModel';
 
 const labels = { 'ui.tab.overview': 'Overview', 'ui.tab.generate': 'Generate', 'ui.tab.review': 'Review', 'ui.tab.workflows': 'Workflows',
-  'ui.tab.divergences': 'Contract vs traffic', 'ui.tab.audit': 'Audit', 'ui.tab.sources': 'Sources', 'ui.tab.context': 'Context',
+  'ui.tab.audit': 'Audit', 'ui.tab.sources': 'Sources', 'ui.tab.context': 'Context',
   'ui.tab.settings': 'Settings', 'ui.tab.admin': 'AI providers' };
 const order = { name: 'Order API', version: '1.3', owners: [], common: true, mine: false, changeable: true, labels: [] };
 const key = (name: string) => ({ key: name, preventDefault: vi.fn() }) as unknown as KeyboardEvent<HTMLInputElement>;
