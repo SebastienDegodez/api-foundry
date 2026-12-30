@@ -14,7 +14,7 @@ export type GrpcMethodsView = {
   description: string | null;
   deprecated: string | null;
   lines: MethodLine[];
-  // The files its .proto file imports, which the download does not hold.
+  // The files its .proto file imports, directly or through another, which the download does not hold.
   imports: string[];
 };
 export type GrpcMessageView = { key: string; name: string; description: string | null; deprecated: string | null; rows: FieldRow[]; leftOut: string | null; reserved: string | null };

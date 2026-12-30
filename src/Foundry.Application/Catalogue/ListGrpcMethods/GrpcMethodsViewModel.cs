@@ -4,7 +4,7 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// The methods of a gRPC service as the last pass kept them: what Foundry could read of its contract, what the contract says of the service,
-/// each method Microcks serves, and the files its <c>.proto</c> file imports, which its download does not hold.
+/// each method Microcks serves, and the files its <c>.proto</c> file imports, directly or through another, which its download does not hold.
 /// </summary>
 public sealed record GrpcMethodsViewModel(ApiIdentity Api, GrpcReading Reading, string? Description, bool Deprecated, IReadOnlyList<GrpcMethodLineViewModel> Methods)
 {

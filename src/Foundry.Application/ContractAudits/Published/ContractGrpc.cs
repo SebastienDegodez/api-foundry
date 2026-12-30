@@ -8,7 +8,7 @@ public sealed record ContractGrpc(IReadOnlyList<DescribedGrpcMethod> Methods, IR
 {
     public DescribedGrpcWords Words { get; init; } = DescribedGrpcWords.None;
 
-    /// <summary>The files its file imports, those of Google left out, which every client has.</summary>
+    /// <summary>The files its file imports and those they import in turn, those of Google left out, which every client has.</summary>
     public IReadOnlyList<string> Imports { get; init; } = [];
 
     /// <summary>The files imported that the contract does not hold: a type of theirs cannot be described.</summary>

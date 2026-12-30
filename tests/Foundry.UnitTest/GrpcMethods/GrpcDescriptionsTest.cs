@@ -95,6 +95,36 @@ public sealed class GrpcDescriptionsTest
     }
 
     [Fact]
+    public void The_files_imported_by_those_imported_are_named_too_each_once_even_when_they_import_one_another()
+    {
+        var file = File(Message("Asked"), Message("Given"));
+        file.Dependency.Add(["a.proto", "b.proto"]);
+
+        var read = Read(
+            file,
+            Importing("a.proto", "c.proto", "google/protobuf/any.proto"),
+            Importing("b.proto", "c.proto", "a.proto"),
+            Importing("c.proto", "a.proto", "things.proto", "lost.proto"),
+            Importing("google/protobuf/any.proto", "beyond.proto"),
+            Importing("other.proto", "elsewhere.proto"));
+
+        Assert.Equal(["a.proto", "b.proto", "c.proto", "lost.proto"], read.Imports);
+    }
+
+    [Fact]
+    public void A_contract_that_imports_more_files_than_a_page_could_list_is_refused()
+    {
+        var file = File(Message("Asked"), Message("Given"));
+        file.Dependency.Add("a.proto");
+        var imported = Importing("a.proto", [.. Enumerable.Range(0, 999).Select(rank => $"{rank}.proto")]);
+        Assert.Equal(1_000, Read(file, imported).Imports.Count);
+
+        imported.Dependency.Add("more.proto");
+
+        Assert.Equal(ContractNotReadableReason.TooLarge, Refused(Source(file, imported)));
+    }
+
+    [Fact]
     public void The_numbers_reserved_are_written_as_the_file_does_and_what_is_deprecated_is_said()
     {
         var asked = Message("Asked", new FieldDescriptorProto { Name = "x", Number = 1, Type = Kind.Enum, TypeName = ".acme.v1.E", Options = new FieldOptions { Deprecated = true } });
@@ -211,6 +241,8 @@ public sealed class GrpcDescriptionsTest
         MessageType = { messages },
         Service = { new ServiceDescriptorProto { Name = "Things", Method = { new MethodDescriptorProto { Name = "Get", InputType = ".acme.v1.Asked", OutputType = ".acme.v1.Given", ServerStreaming = true } } } },
     };
+
+    private static FileDescriptorProto Importing(string name, params string[] imported) => new() { Name = name, Syntax = "proto3", Dependency = { imported } };
 
     private static DescriptorProto Message(string name, params FieldDescriptorProto[] fields) => new() { Name = name, Field = { fields } };
 
