@@ -139,6 +139,39 @@ public sealed class GenerateCommandTests : IDisposable
     }
 
     [Fact]
+    public async Task A_GraphQL_schema_too_large_for_its_examples_to_be_checked_is_refused_with_the_limit()
+    {
+        var queries = string.Join(' ', Enumerable.Range(0, 11_000).Select(rank => "q" + rank + ": Int"));
+
+        var run = await CliRun.Of("generate", "--contract", FilmsGraph("# microcksId: films-graph : 1.0.0\ntype Query { " + queries + " }"), "--team-space", TeamSpace, "--output-directory", Output);
+
+        Assert.True(run.ExitCode == 1, run.Described);
+        Assert.Contains("3145728", run.Errors, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(Output), "nothing is written");
+    }
+
+    // For the calls as for GraphQL: a length no text has stopped the generation on an error.
+    [Fact]
+    public async Task A_length_no_example_holds_is_told_by_the_report()
+    {
+        var contract = Path.Combine(workspace, "codes.yaml");
+        await File.WriteAllTextAsync(contract, """
+            openapi: 3.0.3
+            info: {title: codes, version: 1.0.0}
+            paths:
+              /codes:
+                post:
+                  requestBody: {content: {application/json: {schema: {type: object, properties: {code: {type: string, minLength: 2000000000}, short: {type: string, minLength: -1}}}}}}
+                  responses: {'204': {description: Kept}}
+            """, TestContext.Current.CancellationToken);
+
+        var run = await CliRun.Of("generate", "--contract", contract, "--team-space", TeamSpace, "--output-directory", Output, "--technique", "boundary-values", "--language", "fr");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.Contains("POST /codes code : valeur limite non générée : le contrat demande un texte de plus de 100 000 caractères", run.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_zip_holds_the_examples_at_their_repository_path()
     {
         var run = await CliRun.Of("generate", "--contract", TeamSpaces.Contract("order-api-1.0"), "--team-space", TeamSpace, "--out", "ZIP", "--output-directory", Output);

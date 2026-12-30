@@ -50,32 +50,71 @@ public sealed class GraphQlChecksTest
 
     // The mock refuses a call with a variable it has no value for beside others, but one the query requires is said to complete.
     [Theory]
-    [InlineData(FilmsQuery, "genre: DRAMA, first: null", "request.variables")]
-    [InlineData(FilmsQuery, "genre: DRAMA", "request.variables")]
+    [InlineData(FilmsQuery, "genre: DRAMA, first: null", "request.variables.first")]
+    [InlineData(FilmsQuery, "genre: DRAMA", "request.variables.first")]
     [InlineData(FilmsQuery, "first: 10", "")]
-    [InlineData(FilmsQuery, "genre: null, first: 10", "request.variables")]
+    [InlineData(FilmsQuery, "genre: null, first: 10", "request.variables.genre")]
+    [InlineData(FilmsQuery, "genre: null, first: null", "request.variables.genre, request.variables.first")]
     [InlineData("query films { films { id } }", "", "")]
     [InlineData("query films($genre : Genre) { films(genre: $genre) { id } }", "genre: DRAMA", "")]
     public void A_variable_without_value_blocks_the_delivery(string query, string variables, string places)
     {
-        Assert.Equal(places, string.Join(", ", Details(FindingReason.NotAnsweredAsWritten, One("films", query, variables, FilmsAnswer))));
-        Assert.True(FindingReason.NotAnsweredAsWritten.Fails());
+        Assert.Equal(places, string.Join(", ", Details(FindingReason.VariableWithoutValue, One("films", query, variables, FilmsAnswer))));
+        Assert.Empty(Details(FindingReason.NotAnsweredAsWritten, One("films", query, variables, FilmsAnswer)));
+        Assert.True(FindingReason.VariableWithoutValue.Fails());
     }
 
     [Theory]
-    [InlineData("genre: DRAMA, first: 10", "first: 10.0, genre: DRAMA", "request.variables")]
+    [InlineData("genre: DRAMA, first: 10", "first: 10.0, genre: DRAMA", "a")]
     [InlineData("genre: DRAMA, first: 10", "genre: DRAMA, first: 11", "")]
-    public void Of_two_examples_with_the_same_arguments_the_second_is_never_given(string first, string second, string places) =>
-        Assert.Equal(places, string.Join(", ", Details(FindingReason.NotAnsweredAsWritten, "  films:\n" + Example("a", FilmsQuery, first, FilmsAnswer) + Example("b", FilmsQuery, second, FilmsAnswer))));
+    public void Of_two_examples_with_the_same_arguments_the_second_is_never_given(string first, string second, string given)
+    {
+        var both = "  films:\n" + Example("a", FilmsQuery, first, FilmsAnswer) + Example("b", FilmsQuery, second, FilmsAnswer);
+
+        Assert.Equal(given, string.Join(", ", Details(FindingReason.SameArgumentsAsBefore, both)));
+        Assert.Empty(Details(FindingReason.VariableWithoutValue, both));
+        Assert.True(FindingReason.SameArgumentsAsBefore.Fails());
+    }
 
     [Fact]
     public void Two_operations_may_take_the_same_arguments() =>
-        Assert.Empty(Details(FindingReason.NotAnsweredAsWritten, One("film", "query film($id: ID!) { film(id: $id) { id } }", "id: a", "film: {id: a, title: T}")
+        Assert.Empty(Details(FindingReason.SameArgumentsAsBefore, One("film", "query film($id: ID!) { film(id: $id) { id } }", "id: a", "film: {id: a, title: T}")
             + One("node", "query node($id: ID!) { node(id: $id) { __typename id } }", "id: a", "node: {__typename: Director, id: a}")));
 
     [Fact]
     public void An_answer_in_double_braces_is_named_even_for_an_operation_the_schema_does_not_declare() =>
         Assert.Equal(["response"], Details(FindingReason.NotAnsweredAsWritten, One("lost", "query lost { lost }", "", "lost: '{{ now() }}'")));
+
+    // Three examples of the same arguments: each of the last two names the first, the one the mock gives.
+    [Fact]
+    public void The_first_of_the_examples_with_the_same_arguments_is_the_one_named() =>
+        Assert.Equal(["a", "a"], Details(FindingReason.SameArgumentsAsBefore,
+            "  films:\n" + Example("a", FilmsQuery, Films, FilmsAnswer) + Example("b", FilmsQuery, Films, FilmsAnswer) + Example("c", FilmsQuery, Films, FilmsAnswer)));
+
+    // The schemas of the operations are built together: a rule the validator cannot read leaves the others judged.
+    [Fact]
+    public void A_rule_that_is_no_regular_expression_leaves_the_other_operations_checked()
+    {
+        var schema = FilmsGraph.Schema("bad(code: String @constraint(pattern: \"[\")): Int");
+
+        Assert.Equal(["data.films[0].title"], Check(One("films", FilmsQuery, Films, "films: [{id: a, title: 12}]"), schema).Results()
+            .Single(result => result.Check == DeliveryCheck.BodiesConform).Findings.Select(finding => finding.Detail()));
+    }
+
+    // Built apart, the schemas of 800 operations over 40 types take three times the memory: bytes, which another test running beside does not change, tell it.
+    [Fact]
+    public void The_checks_of_hundreds_of_operations_over_the_same_types_build_them_once()
+    {
+        var types = string.Join('\n', Enumerable.Range(0, 40).Select(rank => $"type T{rank} {{ id: ID! a: T{(rank + 1) % 40} b: T{(rank + 3) % 40} c: [T{(rank + 7) % 40}!]! d: Int e: Float }}"));
+        var schema = FilmsGraph.Schema(string.Join('\n', Enumerable.Range(0, 800).Select(rank => $"q{rank}(id: ID!): T{rank % 40}")), types: types);
+        var examples = string.Concat(Enumerable.Range(0, 800).Select(rank => One("q" + rank, $"query q{rank}($id: ID!) {{ q{rank}(id: $id) {{ id }} }}", "id: a", $"q{rank}: {{id: a, d: x}}")));
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        var findings = Check(examples, schema).Results().Single(result => result.Check == DeliveryCheck.BodiesConform).Findings;
+
+        Assert.Equal(Enumerable.Range(0, 800).Select(rank => $"data.q{rank}.d"), findings.Select(finding => finding.Detail()));
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 900_000_000);
+    }
 
     [Fact]
     public void An_operation_the_schema_does_not_declare_or_the_mock_does_not_serve_is_named() =>
@@ -108,9 +147,10 @@ public sealed class GraphQlChecksTest
     private static IEnumerable<string> Details(FindingReason reason, string operations) =>
         Check(operations).Results().Single(result => result.Check == DeliveryCheck.BodiesConform).Findings.Where(finding => finding.Reason == reason).Select(finding => finding.Detail());
 
-    private static CheckReport Check(string operations)
+    private static CheckReport Check(string operations) => Check(operations, FilmsGraph.Schema());
+
+    private static CheckReport Check(string operations, ContractDocument schema)
     {
-        var schema = FilmsGraph.Schema();
         return new ParsedDeliveryChecks().Check(new DeliveryCandidate(new DeliveryContent(new ProposedContent(
                 new ProposalSubject(ApiIdentity.Of("films-graph", "1.0.0"), new FileStem("films-graph-1.0.0")), new ProposedFiles([File(operations)]), new CoverageReport([])),
             new PullRequestText("foundry: examples", string.Empty)), new SourceContract(schema.Name, schema.Content)));

@@ -169,7 +169,7 @@ public sealed class ChannelMarkdownTest
     internal static string Written(EventChannelViewModel channel)
     {
         var page = new ApiOperationViewModel(Orders, ApiOwner.Common(), null, null, false, [], new OperationPageViewModel("SEND sendCreated", "SEND sendCreated", null, [])) { Protocol = "EVENT" };
-        var text = new WriteOperationContextUseCase(new WordingKeys()).Handle(new WriteOperationContextQuery(page, Language.French) { Channel = channel });
+        var text = new WriteOperationContextUseCase(new LabelKeys()).Handle(new WriteOperationContextQuery(page, Language.French) { Channel = channel });
         return text[text.IndexOf("## operation.context.operation", StringComparison.Ordinal)..];
     }
 }

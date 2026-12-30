@@ -56,6 +56,7 @@ public sealed class GraphQlContractTest
     [InlineData(GapReason.SubscriptionNotServed, "subscription-not-served")]
     [InlineData(GapReason.RootRenamed, "root-renamed")]
     [InlineData(GapReason.AnswerNotDescribed, "answer-not-described")]
+    [InlineData(GapReason.TextTooLong, "text-too-long")]
     public void Every_reason_has_its_code(GapReason reason, string code) => Assert.Equal(code, reason.Text());
 
     [Theory]

@@ -110,6 +110,20 @@ public sealed class ContractApiTest(FoundryHost host) : IClassFixture<FoundryHos
         Assert.Contains("# microcksId: name : version", refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
     }
 
+    // Refused at the load, with its limit, rather than at the delivery.
+    [Fact]
+    public async Task A_GraphQL_schema_too_large_for_its_examples_to_be_checked_is_refused_with_the_limit()
+    {
+        var queries = string.Join(' ', Enumerable.Range(0, 11_000).Select(rank => "q" + rank + ": Int"));
+
+        using var response = await Upload(Encoding.UTF8.GetBytes("# microcksId: films-graph : 1.0.0\ntype Query { " + queries + " }"), "films-graph.graphql");
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        var refusal = await Body(response);
+        Assert.Equal("GraphQlSchemaTooLarge", refusal.GetProperty("reason").GetString());
+        Assert.Contains("3145728", refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
+    }
+
     // E1.11: the messages of an events API get examples too, so its contract is shown, and said to describe messages.
     [Fact]
     public async Task An_AsyncAPI_contract_shows_the_operations_of_its_channels_and_that_it_describes_messages()

@@ -27,6 +27,13 @@ public sealed class ChannelContextRulesTest
     }
 
     [Fact]
+    public void An_example_the_team_rule_accepted_is_never_open_even_beside_one_a_person_reviewed()
+    {
+        Assert.False(ApiExamples.Of([Delivered(Paid, "contract", null)]).AreReadableByAgents(Paid, otherwise: true));
+        Assert.False(ApiExamples.Of([Delivered(Paid, "contract"), Delivered(Paid, "contract", null)]).AreReadableByAgents(Paid, otherwise: true));
+    }
+
+    [Fact]
     public void No_example_is_open_while_a_delivery_could_not_be_read_since_it_may_be_a_later_one_of_it()
     {
         var inPart = ApiExamples.Of([Delivered(Paid, "contract")]) with { ReadWhole = false };
@@ -148,12 +155,14 @@ public sealed class ChannelContextRulesTest
     }
 
     private static string Context(ApiOperationViewModel page, IReadOnlyList<EventChannelViewModel> channels) =>
-        new WriteApiContextUseCase(new WordingKeys()).Handle(new WriteApiContextQuery(new CatalogueViewModel([]) { Protocols = ApiProtocols.Known }, page, Language.French) { Channels = channels });
+        new WriteApiContextUseCase(new LabelKeys()).Handle(new WriteApiContextQuery(new CatalogueViewModel([]) { Protocols = ApiProtocols.Known }, page, Language.French) { Channels = channels });
 
     private static CatalogueField Field(string name) => new(name, "payload", new CatalogueFieldType("string", null, null, null), false, NoRule);
 
-    private static DeliveredApiExample Delivered(ExampleOfOperation example, string origin) => new(
-        example, new ExampleTrace(new ExampleMaking(new ExampleAnswer("nominal", null), new ValueList<string>([origin])), new ExampleProof(new ExampleEndorsement(null, DateTimeOffset.UnixEpoch), null)));
+    private static DeliveredApiExample Delivered(ExampleOfOperation example, string origin) => Delivered(example, origin, new ExampleReviewer("Inès", DateTimeOffset.UnixEpoch));
+
+    private static DeliveredApiExample Delivered(ExampleOfOperation example, string origin, ExampleReviewer? reviewer) => new(
+        example, new ExampleTrace(new ExampleMaking(new ExampleAnswer("nominal", null), new ValueList<string>([origin])), new ExampleProof(new ExampleEndorsement(reviewer, DateTimeOffset.UnixEpoch), null)));
 
     private static async Task<IReadOnlyList<EventChannelViewModel>> ChannelsAsync(ApiProtocol protocol, ApiName asked, bool kept = true)
     {

@@ -1,23 +1,26 @@
+using Foundry.Domain.Catalogue;
+
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// A query or a mutation of a GraphQL API in the Markdown an agent reads, in the order of its page: what its schema says of it, its arguments, the
-/// type it gives and its fields, the examples of its mock, then the call to copy. The fields of each type to read, then the call and the
-/// response of each example an agent may read, are its parts (<see cref="PartsOf"/>): from the first one that would make the answer too long, each is
-/// named alone. What Foundry could not read is said, and the examples stay beside it.
+/// type it gives and its fields, the examples of its mock, then the call to copy. The whole stays within the length an agent reads: around the frame
+/// (<see cref="GraphQlFrame"/>), the main type is given without its descriptions, then without its last fields, rather than not at all; from the first other
+/// type or example that would make the answer too long, each is named alone. What Foundry could not read is said, and the examples stay beside it.
 /// </summary>
 internal static class GraphQlMarkdown
 {
-    /// <summary>What an answer too long leaves out, in the order of the page: the fields of the types, those to send first, then the examples an agent may read.</summary>
-    internal static IReadOnlyList<OperationContextMarkdown> PartsOf(Func<Phrase, string> say, GraphQlOperationViewModel page) =>
-    [
-        .. (page.Detail?.Inputs.Choices ?? []).Concat(page.Detail?.Types.Choices ?? []).Select(type => Fields(say, type)),
-        .. (page.Mock?.Examples ?? []).Where(example => example.ReadableByAgents).Select(example => Exchange(say, example)),
-    ];
+    /// <summary>The characters kept for the words that change with what is written: how many are named alone, and what stands above the call.</summary>
+    private const int Margin = 500;
 
-    internal static void Write(OperationContextMarkdown context, Func<Phrase, string> say, ApiOperationViewModel api, GraphQlOperationViewModel page, ReadableExchanges parts)
+    /// <summary>The characters given of the name of a type named alone.</summary>
+    private const int LongestName = 100;
+
+    /// <summary>What is written in full, none in the place of what is named alone: each input type, each type to read, each example.</summary>
+    private sealed record Parts(IReadOnlyList<OperationContextMarkdown?> Inputs, IReadOnlyList<OperationContextMarkdown?> Types, IReadOnlyList<OperationContextMarkdown?> Exchanges);
+
+    internal static void Write(OperationContextMarkdown context, Func<Phrase, string> say, ApiOperationViewModel api, GraphQlOperationViewModel page)
     {
-        var inFull = new Queue<OperationContextMarkdown>(parts.Readable.Take(parts.InFull));
         context.Heading(2, say(Phrase.Label("operation.context.operation")));
         context.Contract([page.Operation]);
         if (api.Downloadable)
@@ -25,86 +28,110 @@ internal static class GraphQlMarkdown
             context.Paragraph("[" + say(Phrase.Label("ui.api.contract.download")) + "](" + ContextAddress.OfContract(api.Api.Name) + ")");
         }
 
-        if (page.Detail is { } detail)
+        var room = new GraphQlRoom(say, AgentAnswerCap.Most);
+        var frame = GraphQlFrame.Of(say, room, page.Detail, shared: false);
+        if (Written(say, page, frame, NoneOf(page)).Length() > AgentAnswerCap.Most / 2)
         {
-            WriteWhatItIs(context, say, detail.Result);
-            WriteSent(context, say, detail, inFull);
-            WriteReceived(context, say, detail, inFull);
+            page = page with { Mock = GraphQlFrame.Named(say, page.Mock) };
+            room = new GraphQlRoom(say, AgentAnswerCap.Most);
+            frame = GraphQlFrame.Of(say, room, page.Detail, shared: true);
+        }
+
+        var left = AgentAnswerCap.Most - Margin - context.Length() - Written(say, page, frame, NoneOf(page)).Length();
+        context.Add(Written(say, page, frame, PartsOf(say, page, room.After(left))));
+    }
+
+    private static Parts NoneOf(GraphQlOperationViewModel page) =>
+        new(new OperationContextMarkdown?[TypesOf(page.Detail?.Inputs).Count], new OperationContextMarkdown?[TypesOf(page.Detail?.Types).Count], new OperationContextMarkdown?[ExamplesOf(page).Count]);
+
+    /// <summary>The input types, which leave the main type half of the room when it needs it, then the main type, then the others and the examples.</summary>
+    private static Parts PartsOf(Func<Phrase, string> say, GraphQlOperationViewModel page, GraphQlRoom room)
+    {
+        var types = TypesOf(page.Detail?.Types).Select(GraphQlLines.Of).ToList();
+        var forInputs = room.After(Math.Max(room.Left / 2, room.Left - types.Take(1).Sum(room.LengthOf)));
+        var inputs = TypesOf(page.Detail?.Inputs).Select(type => forInputs.Whole(GraphQlLines.Of(type))).ToList();
+        var rest = forInputs.After(room.Left - inputs.Sum(input => input?.Length() ?? 0));
+        var main = types.Take(1).Select(type => rest.Shortened(type, rest.Left)).ToList();
+        if (inputs.Contains(null))
+        {
+            rest.Close();
+        }
+
+        return new(
+            inputs,
+            [.. main, .. types.Skip(1).Select(rest.Whole)],
+            [.. ExamplesOf(page).Select(example => example.ReadableByAgents ? rest.Whole(Exchange(say, example)) : null)]);
+    }
+
+    private static IReadOnlyList<GraphQlTypeViewModel> TypesOf(GraphQlTypesViewModel? types) => types?.Choices ?? [];
+
+    private static IReadOnlyList<GraphQlExampleViewModel> ExamplesOf(GraphQlOperationViewModel page) => page.Mock?.Examples ?? [];
+
+    private static OperationContextMarkdown Written(Func<Phrase, string> say, GraphQlOperationViewModel page, GraphQlFrame? frame, Parts parts)
+    {
+        var context = GraphQlFrame.Part(say);
+        if (frame is not null)
+        {
+            WriteDetail(context, say, page.Detail!, frame, parts);
         }
         else
         {
             context.Paragraph(say(GraphQlOperationWords.Unread(page.Reading)));
         }
 
-        var written = page is { Detail: null, Mock: null } ? 0 : WriteExamples(context, say, page.Mock, inFull);
-        if (page.Detail is { Call: var call })
+        if (page is not { Detail: null, Mock: null })
         {
-            WriteCall(context, say, call, GraphQlOperationWords.CallNote(page.Mock, written > 0));
+            WriteExamples(context, say, page.Mock, parts.Exchanges);
         }
+
+        if (frame is not null)
+        {
+            WriteCall(context, say, page.Detail!.Call, frame, GraphQlOperationWords.CallNote(page.Mock, parts.Exchanges.Any(exchange => exchange is not null)));
+        }
+
+        return context;
     }
 
-    private static void WriteWhatItIs(OperationContextMarkdown context, Func<Phrase, string> say, GraphQlFieldViewModel result)
+    private static void WriteDetail(OperationContextMarkdown context, Func<Phrase, string> say, GraphQlOperationDetailViewModel detail, GraphQlFrame frame, Parts parts)
     {
-        if (result.Description is { } description)
-        {
-            context.Paragraph(say(Phrase.Label("operation.context.description")));
-            context.Contract([description]);
-        }
-
-        if (result.Deprecation is { } reason)
-        {
-            context.Paragraph(say(GraphQlOperationWords.Abandoned));
-            context.Contracts(reason.Length > 0 ? [[reason]] : [], say(Phrase.Label("graphql.context.deprecation.unsaid")));
-        }
-    }
-
-    private static void WriteSent(OperationContextMarkdown context, Func<Phrase, string> say, GraphQlOperationDetailViewModel detail, Queue<OperationContextMarkdown> inFull)
-    {
+        context.Add(frame.Said);
         context.Heading(2, say(Phrase.Label("ui.graphql.sent")));
-        IReadOnlyList<string> arguments = ChannelMarkdown.Lines(say, [.. detail.Arguments.Shown.SelectMany(GraphQlOperationWords.Field)]);
-        context.Contracts(arguments.Count > 0 ? [arguments] : [], say(Phrase.Label("ui.graphql.sent.none")));
-        WriteLeftOut(context, say, detail.Arguments.LeftOut);
+        context.Add(frame.Sent);
         if (detail.Inputs.Choices.Count > 0)
         {
             context.Heading(3, say(Phrase.Label("ui.graphql.inputs")));
-            WriteTypes(context, say, detail.Inputs, inFull);
+            WriteTypes(context, say, detail.Inputs, parts.Inputs);
         }
-    }
 
-    private static void WriteReceived(OperationContextMarkdown context, Func<Phrase, string> say, GraphQlOperationDetailViewModel detail, Queue<OperationContextMarkdown> inFull)
-    {
         context.Heading(2, say(Phrase.Label("ui.graphql.received")));
-        context.Contract(ChannelMarkdown.Lines(say, GraphQlOperationWords.Result(detail.Result)));
-        WriteTypes(context, say, detail.Types, inFull);
+        context.Add(frame.Received);
+        WriteTypes(context, say, detail.Types, parts.Types);
     }
 
-    /// <summary>The types whose fields are given in full, then the names of the others, and how many Foundry left out.</summary>
-    private static void WriteTypes(OperationContextMarkdown context, Func<Phrase, string> say, GraphQlTypesViewModel types, Queue<OperationContextMarkdown> inFull)
+    /// <summary>The types whose fields are given, then the names of the others, and how many Foundry left out.</summary>
+    private static void WriteTypes(OperationContextMarkdown context, Func<Phrase, string> say, GraphQlTypesViewModel types, IReadOnlyList<OperationContextMarkdown?> parts)
     {
-        List<string> named = [];
-        foreach (var type in types.Choices)
+        foreach (var fields in parts.OfType<OperationContextMarkdown>())
         {
-            if (inFull.TryDequeue(out var fields))
-            {
-                context.Add(fields);
-            }
-            else
-            {
-                named.Add(say(GraphQlOperationWords.TypeName(type)));
-            }
+            context.Add(fields);
         }
 
+        var named = types.Choices.Zip(parts).Where(type => type.Second is null)
+            .Select(type => say(GraphQlOperationWords.TypeName(type.First with { Name = GraphQlLines.StartOf(type.First.Name, LongestName) }))).ToList();
         if (named.Count > 0)
         {
             context.Contract(named);
             context.Paragraph(say(OperationContextWords.Cut("graphql.context.types.cut", named.Count)));
         }
 
-        WriteLeftOut(context, say, types.LeftOut);
+        if (types.LeftOut > 0)
+        {
+            context.Paragraph(say(Phrase.Label("ui.graphql.leftOut", OperationContextWords.Count(types.LeftOut))));
+        }
     }
 
-    /// <summary>The examples as the page shows them; answers how many are written with their call and their response.</summary>
-    private static int WriteExamples(OperationContextMarkdown context, Func<Phrase, string> say, GraphQlMockViewModel? mock, Queue<OperationContextMarkdown> inFull)
+    /// <summary>The examples as the page shows them, each with its call and its response when they are given.</summary>
+    private static void WriteExamples(OperationContextMarkdown context, Func<Phrase, string> say, GraphQlMockViewModel? mock, IReadOnlyList<OperationContextMarkdown?> exchanges)
     {
         context.Heading(2, say(Phrase.Label("ui.graphql.examples")));
         foreach (var note in GraphQlOperationWords.Mock(mock))
@@ -112,23 +139,16 @@ internal static class GraphQlMarkdown
             context.Paragraph(say(note));
         }
 
-        var (written, cut) = (0, 0);
-        foreach (var example in mock?.Examples ?? [])
+        var cut = 0;
+        foreach (var (example, exchange) in (mock?.Examples ?? []).Zip(exchanges))
         {
-            context.Contract(ChannelMarkdown.Lines(say, GraphQlOperationWords.Example(example)));
-            if (!example.ReadableByAgents)
-            {
-                context.Paragraph(say(Phrase.Label("operation.context.example.withheld")));
-            }
-            else if (inFull.TryDequeue(out var exchange))
+            context.Add(GraphQlFrame.NameOf(say, example));
+            if (exchange is not null)
             {
                 context.Add(exchange);
-                written++;
             }
-            else
-            {
-                cut++;
-            }
+
+            cut += example.ReadableByAgents && exchange is null ? 1 : 0;
         }
 
         if (cut > 0)
@@ -140,58 +160,23 @@ internal static class GraphQlMarkdown
         {
             context.Paragraph(say(leftOut));
         }
-
-        return written;
     }
 
-    private static void WriteCall(OperationContextMarkdown context, Func<Phrase, string> say, GraphQlCallViewModel? call, Phrase note)
+    private static void WriteCall(OperationContextMarkdown context, Func<Phrase, string> say, GraphQlCallViewModel? call, GraphQlFrame frame, Phrase note)
     {
         context.Heading(2, say(Phrase.Label("ui.graphql.call")));
-        if (call is null)
-        {
-            context.Paragraph(say(Phrase.Label("ui.graphql.call.none")));
-            return;
-        }
-
-        context.Paragraph(say(note));
-        WriteText(context, say, "ui.graphql.call.query", call.Query);
-        WriteText(context, say, "ui.graphql.call.variables", call.Variables);
-        WriteText(context, say, "ui.graphql.call.curl", call.Curl);
-    }
-
-    private static OperationContextMarkdown Fields(Func<Phrase, string> say, GraphQlTypeViewModel type)
-    {
-        var context = new OperationContextMarkdown(say(Phrase.Label("operation.context.contract")));
-        context.Contract(ChannelMarkdown.Lines(say, GraphQlOperationWords.Type(type)));
-        WriteLeftOut(context, say, type.Fields.LeftOut);
-        return context;
+        context.Paragraph(say(call is null ? Phrase.Label("ui.graphql.call.none") : note));
+        context.Add(frame.Call);
     }
 
     /// <summary>The call of an example, its response, and the same call as a command when the mock answers it with this example.</summary>
     private static OperationContextMarkdown Exchange(Func<Phrase, string> say, GraphQlExampleViewModel example)
     {
-        var context = new OperationContextMarkdown(say(Phrase.Label("operation.context.contract")));
-        WriteText(context, say, "ui.graphql.examples.query", example.Query);
-        WriteText(context, say, "ui.graphql.examples.variables", example.Variables);
-        WriteText(context, say, "ui.graphql.examples.response", example.Response);
-        WriteText(context, say, "ui.graphql.examples.curl", example.Curl);
+        var context = GraphQlFrame.Part(say);
+        GraphQlFrame.WriteText(context, say, "ui.graphql.examples.query", example.Query);
+        GraphQlFrame.WriteText(context, say, "ui.graphql.examples.variables", example.Variables);
+        GraphQlFrame.WriteText(context, say, "ui.graphql.examples.response", example.Response);
+        GraphQlFrame.WriteText(context, say, "ui.graphql.examples.curl", example.Curl);
         return context;
-    }
-
-    private static void WriteText(OperationContextMarkdown context, Func<Phrase, string> say, string title, string? text)
-    {
-        if (text is not null)
-        {
-            context.Paragraph(say(Phrase.Label(title)));
-            context.Contract([text]);
-        }
-    }
-
-    private static void WriteLeftOut(OperationContextMarkdown context, Func<Phrase, string> say, int count)
-    {
-        if (count > 0)
-        {
-            context.Paragraph(say(Phrase.Label("ui.graphql.leftOut", OperationContextWords.Count(count))));
-        }
     }
 }

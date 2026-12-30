@@ -1,9 +1,10 @@
 // Bindings of graphql-examples.feature: the generation enters through ProposeContractExamplesUseCase, the review and the
 // delivery through the use cases of the review, with the reader, the writer, the checks and the corrector of production;
 // the pipeline through GeneratePipelineExamplesUseCase. That Microcks imports the delivered file and answers its examples is
-// proven by the integration tests, on a real Microcks. Scenario names start with their number (S1_…S17_).
+// proven by the integration tests, on a real Microcks. Scenario names start with their number (S1_…S22_).
 using System.Text;
 using Foundry.Application.Design;
+using Foundry.Application.PipelineGeneration;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
@@ -18,11 +19,13 @@ using Foundry.Infrastructure.Archive;
 using Foundry.Infrastructure.Checks;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.ExampleCorrection;
+using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Plugin;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Rejections;
+using Foundry.Toolkit.Messages;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.DeliveredExamples;
@@ -45,6 +48,8 @@ public sealed class GraphQlExamplesSteps
 {
     private const string Film = "QUERY film";
     private const string Nominal = "nominal";
+    private static readonly MessageBundle French = MessageBundle.For(Language.French);
+    private const string KarimsFile = "apis/films-graph/films-graph.examples.yaml";
     private const string AnsweredByTheFirst = "MockAnswersFirstExample";
     private static readonly TeamSpaceId Payments = new("payments-team");
     private static readonly ProposalId Proposal = new("proposal-graphql");
@@ -67,6 +72,8 @@ public sealed class GraphQlExamplesSteps
     private ConformanceFindings? findings;
     private ContractOverviewViewModel? overview;
     private Exception? refusal;
+    private string karims = string.Empty;
+    private ExamplesMergeViewModel? merge;
 
     [Given("le schéma « films-graph » dont la requête « film » prend « id »")]
     public void TheSchema() => team.Configure(Payments, "4211");
@@ -99,6 +106,42 @@ public sealed class GraphQlExamplesSteps
         string.Join('\n', Enumerable.Range(1, queries).Select(number => $"q{number}(many: Many!): Rated")),
         types: "enum Many { " + string.Join(' ', Enumerable.Range(1, values).Select(number => "V" + number)) + " }");
 
+    [Given(@"^le schéma a aussi une requête « coded » dont l'argument « code » porte la règle « ([^»]+) »$")]
+    public void LongText(string rule) => schema = FilmsGraph.Schema($"coded(code: String! @constraint({rule})): Rated");
+
+    [Given(@"^le schéma a aussi une requête « deep » dont l'argument imbrique (\d+) objets obligatoires$")]
+    public void Nested(int levels) => schema = FilmsGraph.Schema("deep(in: L1!): Rated",
+        types: string.Join('\n', Enumerable.Range(1, levels).Select(level => $"input L{level} {{ on: Boolean! {(level < levels ? $"next: L{level + 1}!" : string.Empty)} }}")));
+
+    [Given(@"^le schéma a aussi (\d+) requêtes sur des types qui mènent les uns aux autres$")]
+    public void ManyOfLinkedTypes(int queries) => schema = FilmsGraph.Schema(
+        string.Join('\n', Enumerable.Range(1, queries).Select(number => $"q{number}(many: Genre!): T{number % 20}")),
+        types: LinkedTypes(20));
+
+    [Given(@"^le schéma a aussi (\d+) types qui mènent les uns aux autres$")]
+    public void ManyLinkedTypes(int count) => schema = FilmsGraph.Schema("all: T0", types: LinkedTypes(count));
+
+    private static string LinkedTypes(int count) => string.Join('\n', Enumerable.Range(0, count).Select(rank =>
+        $"type T{rank} {{ id: ID! name: String title: String! count: Int at: Float ok: Boolean label: String a: T{(rank + 1) % count} b: T{(rank + 3) % count} c: [T{(rank + 7) % count}!]! }}"));
+
+    [Given(@"^le fichier d'exemples de l'API porte déjà « nominal » de « addReview », écrit par Karim (.+)$")]
+    public void KarimsExample(string how) => karims = """
+        # Kept by Karim
+        apiVersion: mocks.microcks.io/v1alpha1
+        kind: APIExamples
+        metadata: {name: films-graph, version: 1.0.0}
+        operations:
+          addReview:
+            nominal: # the review of the demonstration
+
+        """ + how switch
+    {
+        "sans requête" => string.Empty,
+        "sans texte de requête" => "      request: {body: {variables: {filmId: f-1}}}\n",
+        "avec le texte d'une query" => "      request: {body: {query: 'query addReview { addReview { stars } }'}}\n",
+        _ => "      request: {body: {query: 'mutation addReview { addReview { stars } }'}}\n",
+    } + "      response: {body: {data: {addReview: {stars: 5}}}}\n";
+
     [Given("le schéma ne porte pas la ligne « microcksId »")]
     public void Unnamed() => schema = FilmsGraph.Schema(heading: "# films");
 
@@ -122,6 +165,15 @@ public sealed class GraphQlExamplesSteps
                 new ExampleGenerationReads(Settings(), reader, new YamlApiExamplesWriter(), new SeededDrawSource(), Catalog()),
                 new YamlApiMetadataWriter(), new EmptyMetadataFolder(), Contributor.OfTheTeam)
             .GenerateAsync(new GenerateExamplesQuery("proposal-pipeline", Payments, schema), Token);
+
+    [When("le pipeline de Karim y fusionne les exemples du schéma")]
+    public async Task KarimsPipelineMerges()
+    {
+        generated = await ProposedAsync([]);
+        var file = generated.Files.Single();
+        merge = await new PlanExamplesMergeUseCase(new KarimsFolder(new FolderFile(KarimsFile, karims)), new YamlApiExamplesText()).HandleAsync(
+            new PlanExamplesMergeQuery(await reader.ExampleContractAsync(schema, Token), new ProposedFile(file.Path, file.Content), KarimsFile), Token);
+    }
 
     [When("Inès charge le schéma")]
     public async Task InesLoads() =>
@@ -326,13 +378,60 @@ public sealed class GraphQlExamplesSteps
     [Then("la revue annonce les exemples d'une API GraphQL")]
     public async Task TheReviewIsOfGraphQl() => Assert.Equal(ContractProtocol.GraphQl, (await ReviewAsync()).Protocol);
 
-    [Then(@"^la livraison est bloquée car Microcks ne rendrait pas « ([^»]+) » de « ([^»]+) » de « ([^»]+) »$")]
-    public async Task TheDeliveryIsBlocked(string place, string example, string operation)
+    [Then(@"^la livraison est bloquée pour « ([^»]+) » de « ([^»]+) », avec la cause « ([^»]+) » et la précision « ([^»]+) »$")]
+    public async Task TheDeliveryIsBlocked(string example, string operation, string cause, string detail)
     {
         var verdict = await VerdictAsync();
         Assert.False(verdict.Deliverable);
-        Assert.Contains("NotAnsweredAsWritten " + operation + " " + example + ": " + place,
-            verdict.Checks.SelectMany(check => check.Findings).Select(finding => finding.Reason + " " + finding.Path + ": " + finding.Detail));
+        Assert.Equal((cause, operation + " " + example, detail),
+            verdict.Checks.SelectMany(check => check.Findings).Where(finding => finding.Reason != "BodyOffContract").Select(finding => (finding.Reason, finding.Path, finding.Detail)).Single());
+    }
+
+    [Then(@"^la revue l'explique par « (.+) »$")]
+    public async Task TheReviewExplains(string explanation)
+    {
+        var finding = (await VerdictAsync()).Checks.SelectMany(check => check.Findings).Single(finding => finding.Reason != "BodyOffContract");
+        Assert.Contains(explanation, French.Text("ui.preview.finding." + finding.Reason, finding.Path, finding.Detail), StringComparison.Ordinal);
+        Assert.Contains(explanation, French.Text("finding." + finding.Reason, finding.Path, finding.Detail), StringComparison.Ordinal);
+    }
+
+    [Then(@"^« QUERY rated » garde ses exemples aux bornes$")]
+    public void TheBoundsAreKept() => Assert.Equal(["boundary.values stars 1", "boundary.values stars 5"], Of("QUERY rated").Select(item => item.ItemName));
+
+    [Then("le texte de Karim est gardé au caractère près")]
+    public void KarimsTextIsKept() => Assert.StartsWith(karims, merge!.Merged, StringComparison.Ordinal);
+
+    [Then("aucune opération du fichier ne nomme deux fois un exemple")]
+    public void NoNameTwice()
+    {
+        // The parser refuses a key written twice.
+        var operations = Operations([new SubmittedFile(KarimsFile, merge!.Merged!)]);
+        Assert.Equal(["film", "films", "rated", "search", "node", "addReview"], Members(operations).Order(Comparer<string?>.Create((one, other) => Rank(one).CompareTo(Rank(other)))));
+        Assert.Equal([Nominal], Members(operations["addReview"]));
+
+        static int Rank(string? field) => Array.IndexOf(["film", "films", "rated", "search", "node", "addReview"], field);
+    }
+
+    [Then(@"^le rapport de fusion dit que « ([^»]+) » de « ([^»]+) » est déjà dans ce fichier$")]
+    public void TheMergeReportSays(string example, string operation)
+    {
+        var line = merge!.Operations.Single(found => found.Operation == operation);
+        Assert.Equal([example], line.Existing);
+        Assert.Equal([new SkippedExampleViewModel(example, KarimsFile)], line.Skipped);
+        Assert.Empty(line.New);
+    }
+
+    [Then("chaque opération du schéma a son exemple nominal")]
+    public async Task EachHasItsNominal() => Assert.Equal(
+        (await reader.ExampleContractAsync(schema, Token)).OperationKeys().Select(key => key.Value),
+        Generated().Items.Where(item => item.Technique == Nominal).Select(item => item.Operation.Value));
+
+    [Then("le schéma est refusé car il est trop grand")]
+    public void TooLarge()
+    {
+        var refused = Assert.IsType<GraphQlSchemaTooLargeException>(refusal);
+        Assert.Contains("dépassent 3145728 caractères", French.Text(GraphQlSchemaTooLargeException.Reason, refused.Characters), StringComparison.Ordinal);
+        refusal = null;
     }
 
     [Then(@"^la réponse de « ([^»]+) » donne « __typename » « ([^»]+) », demandé par un fragment nommé$")]
@@ -421,6 +520,12 @@ public sealed class GraphQlExamplesSteps
     private static IEnumerable<string?> Members(YamlNode node) => ((YamlMappingNode)node).Children.Keys.Select(Text);
 
     private static string? Text(YamlNode node) => ((YamlScalarNode)node).Value;
+
+    /// <summary>The folder of the API, which holds the file Karim wrote alone.</summary>
+    private sealed class KarimsFolder(FolderFile file) : IApiExamplesFolderGateway
+    {
+        public Task<IReadOnlyList<FolderFile>> ReadAsync(string path, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<FolderFile>>([file]);
+    }
 
     private sealed class NoBindings : IInstanceBindings
     {

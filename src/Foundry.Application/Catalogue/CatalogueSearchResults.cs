@@ -26,9 +26,11 @@ internal static class CatalogueSearchResults
     internal static IReadOnlyList<SearchableOperation> SearchableBy(this IReadOnlyList<CatalogueOperation> operations, CatalogueGraphQl? kept)
     {
         var schema = (kept ?? CatalogueGraphQl.Unreadable).ToSchema();
-        var (described, search) = (schema.Operations().ToLookup(operation => operation.Key()), new GraphQlSearch(schema.Types));
-        return [.. operations.Select(operation => described[operation.Key].FirstOrDefault() is { } found
-            ? new SearchableOperation(new OperationLabel(operation.Name, operation.Group), search.NamesOf(found))
+        var described = schema.Operations().ToLookup(operation => operation.Key());
+        var served = operations.Select(operation => described[operation.Key].FirstOrDefault()).OfType<GraphQlOperation>().DistinctBy(operation => operation.Key()).ToList();
+        var names = served.Zip(new GraphQlSearch(schema.Types).NamesOf(served)).ToDictionary(found => found.First.Key(), found => found.Second);
+        return [.. operations.Select(operation => names.TryGetValue(operation.Key, out var found)
+            ? new SearchableOperation(new OperationLabel(operation.Name, operation.Group), found)
             : operation.Searchable())];
     }
 

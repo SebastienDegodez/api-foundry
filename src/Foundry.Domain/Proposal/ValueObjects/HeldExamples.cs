@@ -15,9 +15,9 @@ public sealed record HeldExamples(ValueList<HeldExample> Examples)
     public static HeldExamples Of(ApiIdentity api, IEnumerable<NamedExamplesFile> files) =>
         new(files.Where(file => file.Api == api).SelectMany(file => file.Examples).ToValueList());
 
-    /// <summary>The names of the examples held for this operation, once each.</summary>
+    /// <summary>The names of the examples held for this operation, once each: under its name in the files, which a query and a mutation of GraphQL share.</summary>
     public ValueList<string> NamesOf(OperationKey operation) =>
-        Examples.Where(held => held.Example.Operation == operation).Select(held => held.Example.Name).Distinct().ToValueList();
+        Examples.Where(held => held.Example.Operation.InExamplesFile() == operation.InExamplesFile()).Select(held => held.Example.Name).Distinct().ToValueList();
 
     /// <summary>
     /// What adding these proposed examples to the files decides: each one no file names yet is added, each other one is
@@ -28,8 +28,8 @@ public sealed record HeldExamples(ValueList<HeldExample> Examples)
         var examples = proposed.Examples.Select(held => held.Example).ToList();
         return new ExamplesMerge(
             examples.Where(example => Holder(example) is null).ToValueList(),
-            examples.Select(Holder).OfType<HeldExample>().ToValueList());
+            examples.Select(example => Holder(example) is { } holder ? holder with { Example = example } : null).OfType<HeldExample>().ToValueList());
     }
 
-    private HeldExample? Holder(NamedExample example) => Examples.FirstOrDefault(held => held.Example == example);
+    private HeldExample? Holder(NamedExample example) => Examples.FirstOrDefault(held => held.Example.TakesThePlaceOf(example));
 }

@@ -29978,7 +29978,7 @@ components:
         reason:
           type: "string"
           description: "Why it could not: the contract gives no constraint to vary, or declares no validation error; for the message of an events API, why the Microcks mock does not send it, or not as it is written; for the operation of a GraphQL API, why the mock does not answer it, or never with this example; for any contract, that the generation reached its bound"
-          enum: ["no-constraint", "no-error-response", "invalid-not-sent", "channel-parameters", "expects-reply", "content-elsewhere", "content-not-json", "content-not-described", "read-by-microcks", "header-split", "too-many-examples", "invalid-not-answered", "answer-read-by-microcks", "same-arguments", "subscription-not-served", "root-renamed", "answer-not-described"]
+          enum: ["no-constraint", "no-error-response", "invalid-not-sent", "channel-parameters", "expects-reply", "content-elsewhere", "content-not-json", "content-not-described", "read-by-microcks", "header-split", "too-many-examples", "invalid-not-answered", "answer-read-by-microcks", "same-arguments", "subscription-not-served", "root-renamed", "answer-not-described", "text-too-long"]
         message:
           type: "string"
           description: "The same reason in the language asked by the request"
@@ -30897,7 +30897,7 @@ components:
         reason:
           type: "string"
           description: "The code of what was found"
-          enum: ["OpenApiInvalid", "ContractMissing", "UnknownProperty", "SchemaViolation", "UnknownOperation", "SecretFound", "AiMentionMissing", "UnrecognisedFile", "AiFile", "SecretSuspected", "BodyOffContract", "NotSentAsWritten", "NotAnsweredAsWritten"]
+          enum: ["OpenApiInvalid", "ContractMissing", "UnknownProperty", "SchemaViolation", "UnknownOperation", "SecretFound", "AiMentionMissing", "UnrecognisedFile", "AiFile", "SecretSuspected", "BodyOffContract", "NotSentAsWritten", "NotAnsweredAsWritten", "VariableWithoutValue", "SameArgumentsAsBefore"]
         path:
           type: "string"
           description: "The path of the file, empty when it is about none"
@@ -31186,7 +31186,7 @@ components:
         reason:
           type: "string"
           description: "The code of what was found"
-          enum: ["OpenApiInvalid", "ContractMissing", "UnknownProperty", "SchemaViolation", "UnknownOperation", "SecretFound", "AiMentionMissing", "UnrecognisedFile", "AiFile", "SecretSuspected", "BodyOffContract", "NotSentAsWritten", "NotAnsweredAsWritten"]
+          enum: ["OpenApiInvalid", "ContractMissing", "UnknownProperty", "SchemaViolation", "UnknownOperation", "SecretFound", "AiMentionMissing", "UnrecognisedFile", "AiFile", "SecretSuspected", "BodyOffContract", "NotSentAsWritten", "NotAnsweredAsWritten", "VariableWithoutValue", "SameArgumentsAsBefore"]
         path:
           type: "string"
           description: "The path of the file, empty when it is about none"

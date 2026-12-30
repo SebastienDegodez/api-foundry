@@ -87,6 +87,18 @@ public sealed class ConstraintExampleDesignerTests
     }
 
     [Fact]
+    public void ReportsALengthNoExampleHoldsAloneOrBesideTheValuesOfTheOther()
+    {
+        var request = new RequestSpecification(new ParameterSpecifications(new OrderedDictionary<string, SchemaSpecification>()),
+            Schemas.Object("long", Schemas.Lengths(2_000_000_000, null), "code", Schemas.Lengths(1, 2_000_000_000)));
+
+        var design = Run(designer, Contract(new ContractOperation(Order, Specification(request, "201", "400"))), Resolution);
+
+        Assert.Equal(["boundary.values code length 1", "boundary.values code length 0"], design.Examples.Stream().Select(example => example.Name()));
+        Assert.Equal(["POST /orders long boundary-values text-too-long", "POST /orders code boundary-values text-too-long"], Gaps(design));
+    }
+
+    [Fact]
     public void SetsANestedPropertyInsideTheNominalBody()
     {
         var body = Schemas.Object(

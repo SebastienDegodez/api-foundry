@@ -165,6 +165,28 @@ public sealed class ExamplesMergeCommandTests : IDisposable
         Assert.Equal(merged, await File.ReadAllTextAsync(target, TestContext.Current.CancellationToken));
     }
 
+    // Written by hand, an example does not always tell it is of a mutation: its place in the file is still taken
+    [Theory]
+    [InlineData("")]
+    [InlineData("      request: {body: {variables: {stars: 5}}}\n")]
+    public async Task An_example_of_a_mutation_without_its_query_is_never_written_twice(string request)
+    {
+        var api = Directory.CreateDirectory(Path.Combine(workspace, "apis", "films-graph")).FullName;
+        var target = Path.Combine(api, "films-graph.examples.yaml");
+        var contract = Path.Combine(api, "films-graph.graphql");
+        await File.WriteAllTextAsync(contract, "# microcksId: films-graph : 1.0.0\ntype Query { rated: Boolean! }\ntype Mutation { rate(stars: Int! = 4): Boolean! }\n", TestContext.Current.CancellationToken);
+        var person = "apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\nmetadata: {name: films-graph, version: 1.0.0}\noperations:\n  rate:\n    nominal: # by Karim\n"
+            + request + "      response: {body: {data: {rate: true}}}\n";
+        await File.WriteAllTextAsync(target, person, TestContext.Current.CancellationToken);
+
+        var run = await CliRun.Of("generate", "--contract", contract, "--team-space", TeamSpace, "--merge-into", target);
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        var merged = await File.ReadAllTextAsync(target, TestContext.Current.CancellationToken);
+        Assert.StartsWith(person + "  rated:\n    nominal:\n", merged, StringComparison.Ordinal);
+        Assert.Equal(2, merged.Split("    nominal:").Length - 1);
+    }
+
     // S4 (AC-04) and S6 (AC-06) through the entry point: the file created, or merged into, is byte for byte the one merge-examples.py gives, header line of a new file included
     [Theory]
     [InlineData("claims-and-contracts-new-file", "claims-and-contracts")]
