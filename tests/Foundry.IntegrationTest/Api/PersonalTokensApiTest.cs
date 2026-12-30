@@ -464,7 +464,7 @@ public sealed class PersonalTokensApiTest : IDisposable
         var host = new PersonalTokenHost(PersonalTokenHost.StorageIn(folder.FullName, mode), clock);
         if (served)
         {
-            host.UseKestrel(0);
+            host.UseKestrel();
             host.StartServer();
         }
 
