@@ -1,6 +1,6 @@
 import './OverloadPanel.css';
 import type { OverloadLine } from '../../application/overloads';
-import { Chevron } from '../Chevron/Chevron';
+import { Chevron } from '../../../shared/Chevron/Chevron';
 
 // What is too heavy for an agent, apart from the points: a line for each correction, with how many operations need it; opened,
 // why it helps, then the heaviest operations, each with what it weighs and what to write.

@@ -64,7 +64,7 @@ internal sealed class LocalAnswers : IDisposable
             {
                 exchange = await listener.GetContextAsync();
             }
-            catch (Exception closed) when (closed is HttpListenerException or ObjectDisposedException)
+            catch (Exception closed) when (closed is HttpListenerException or InvalidOperationException)
             {
                 return;
             }

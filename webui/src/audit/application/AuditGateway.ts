@@ -1,6 +1,6 @@
 import type { AuditOverview, AuditRules, ContractAudit, CorrectionPreview } from '../../shared/kernel/foundry';
 
-// What the Audit screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
+// What the Quality screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface AuditGateway {
   auditRules(): Promise<AuditRules>;
   // The audits of the team space: read, or run again on every contract Foundry finds (E1.9).

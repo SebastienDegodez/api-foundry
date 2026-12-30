@@ -48,31 +48,6 @@
   .identity .version {
     font-family: var(--mono);
   }
-  .tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4em;
-    margin: 1.3em 0 1.5em;
-    border-bottom: 1px solid var(--line);
-  }
-  .tabs [role='tab'] {
-    padding: 0.6em 1em;
-    font: inherit;
-    color: var(--muted);
-    background: none;
-    border: none;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-    cursor: pointer;
-  }
-  .tabs [role='tab']:hover {
-    color: var(--ink);
-  }
-  .tabs [role='tab'][aria-selected='true'] {
-    font-weight: 600;
-    color: var(--ink);
-    border-bottom-color: var(--primary);
-  }
   /* « Exemples »: one card per operation, titled by its verb and its path; « Qualité »: the audit, then the divergences. */
   .examples-by-operation h3,
   .quality h3 {
