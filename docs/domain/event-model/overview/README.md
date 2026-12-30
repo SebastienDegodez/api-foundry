@@ -6,7 +6,7 @@ Contexts: Proposal and decision (`SummarizeOpenProposals`, which reads every pro
 
 ## The page
 
-Foundry's page (§19 « Foundry autonome ») opens on the overview, once the first launch is done. Its top bar names the team space and holds a search that opens a screen or an API of Microcks (in Generate, chosen), reached with ⌘K or Ctrl+K; the Foundry shell's language picker and colours button sit at its right. Its screens are listed on its left, grouped as the mock-up groups them (Build, Check, Configure, Administration), each with the figure the page already read (examples to review, audit findings, divergences), above the Connections panel: Microcks connected, skipped (« Connect » reopens the first launch) or not answering; the repository the first launch recorded; whether traffic has come. A link `#<screen>` (`#generate`, `#sources`) opens that screen. The pages of the portal have [their own top bar](../portal-navigation/README.md).
+Foundry's page (§19 « Foundry autonome ») opens on the overview, once the first launch is done. Its top bar names the team space and holds a search that opens a screen or an API of Microcks (in Generate, chosen), reached with ⌘K or Ctrl+K; the account of the person, which holds the language and the colours, sits at its right. Its screens are listed on its left, grouped as the mock-up groups them (Build, Check, Configure, Administration), each with the figure the page already read (examples to review, audit findings, divergences), above the Connections panel: Microcks connected, skipped (« Connect » reopens the first launch) or not answering; the repository the first launch recorded; whether traffic has come. A link `#<screen>` (`#generate`, `#sources`) opens that screen. The [top bar](../portal-navigation/README.md) is the same on every page.
 
 ## The zones
 
@@ -42,7 +42,7 @@ Observed: `OpenProposalsSummary.PendingItems` (zone 1), `OpenProposalsSummary.Va
 
 ## Choose the language and the colours
 
-Trigger: Foundry's own page (`index.html`) opens, or the person picks a language or colours in the Foundry shell, the bar above the element.
+Trigger: Foundry's own page (`index.html`) opens, or the person picks a language or colours in their account, in the top bar.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -52,9 +52,9 @@ Trigger: Foundry's own page (`index.html`) opens, or the person picks a language
 | Then | Query | `GET /api/messages` | `Accept-Language`: the element's `lang` |
 | Outcome | Display | `UiMessages`; Paper or Deep Ink | `Language`, `Messages` |
 
-Rules: the shell runs before the element's module, so the element starts with its language and asks for its labels once; a change of language is one more request. The colours are the person's choice, else the system's (`prefers-color-scheme: dark` gives Deep Ink), followed while nothing is chosen. The shell names its pickers in English or French, in the language chosen, styled with the `--foundry-*` tokens. Storage refused or missing (private window, blocked site data): the choice lasts until the page is closed. The element offers no choice of its own.
+Rules: the shell runs before the element's module, so the element starts with its language and asks for its labels once; a change of language is one more request. The colours are the person's choice, else the system's (`prefers-color-scheme: dark` gives Deep Ink), followed while nothing is chosen. Storage refused or missing (private window, blocked site data): the choice lasts until the page is closed. The element shows the choices the shell gives it (`element.account`) and tells it the one made; given none, as inside Microcks, it offers none.
 
-Observed: Paper on a light system; Deep Ink chosen, then French: the element's `theme` and `lang` follow, after a reload both are kept (`#theme` = `deep-ink`, `#language` = `fr`, page background `#263140`) with one request for the labels; no `#language` nor `#theme` inside the element; on a dark system and no choice, Deep Ink.
+Observed: Paper on a light system; Deep Ink chosen, then French: the element's `theme` and `lang` follow, after a reload both are kept with one request for the labels; on a dark system and no choice, Deep Ink.
 
 ## Traceability
 
@@ -62,3 +62,4 @@ Observed: Paper on a light system; Deep Ink chosen, then French: the element's `
 | --- | --- | --- |
 | #63 | AC-01 (FR-506), the overview | The zones, Summarize the open proposals |
 | #63 | AC-03 Langue (NFR-008), revised by the PO on 2026-12-04 | Choose the language and the colours |
+| #1162 | AC-03, AC-04 | Choose the language and the colours |

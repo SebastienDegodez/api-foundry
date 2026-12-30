@@ -3,12 +3,13 @@ import { Profiler } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AgentFinding } from '../../shared/kernel/foundry';
 import { aContractAudit, aCorrection, aDivergenceFollowUps, aDivergenceList, aPreview, aProposal, anApiPage, anAuditOverview, anItem } from '../../testing/fakeFoundryApi';
+import { HostAccountContext } from '../AccountMenu/HostAccount';
 import { App } from './App';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const labels = {
-  'ui.tab.join': 'Join a space', 'ui.join.none': 'You belong to no space', 'ui.join.title': 'Join a space', 'ui.join.elsewhere': 'Open the page of Foundry', 'ui.join.check': 'Was I answered', 'ui.join.waiting': 'Request pending', 'ui.rights.space': 'Space', 'ui.rights.back': 'Back to the spaces', 'ui.admin.spaces.members': 'Members', 'ui.overview.space': 'Space', 'ui.reader.title': 'Reader of {0}', 'ui.reader.missing': 'Missing right: API: Modify',
+  'ui.tab.join': 'Join a space', 'ui.join.none': 'You belong to no space', 'ui.join.title': 'Join a space', 'ui.join.elsewhere': 'Open the page of Foundry', 'ui.join.check': 'Was I answered', 'ui.join.waiting': 'Request pending', 'ui.rights.space': 'Space', 'ui.rights.back': 'Back to the spaces', 'ui.admin.spaces.members': 'Members', 'ui.reader.title': 'Reader of {0}', 'ui.reader.missing': 'Missing right: API: Modify',
   'ui.reader.titleExcept': 'Reader of {0}, except {1}', 'ui.reader.missingElsewhere': 'Missing on the rest: API: Modify',
   'ui.screens': 'Screens', 'ui.tab.overview': 'Overview', 'ui.tab.generate': 'Generate', 'ui.nav.build': 'Build',
   'ui.generate.heading': 'Generate examples', 'ui.generate': 'Generate', 'ui.microcks.choose': 'Choose an API',
@@ -36,7 +37,8 @@ const labels = {
   'ui.tutorial.page.catalogue': 'Tour of the Catalogue', 'ui.tutorial.page.api': 'Tour of the page of an API', 'ui.tutorial.journey.portal.title': 'Discover an API',
   'ui.tutorial.inside.api': 'Open an API of the catalogue', 'ui.tutorial.step.catalogue.about.title': 'The catalogue',
   'ui.search.result.operation': '{0} · {1}', 'ui.search.kind.operation': 'Operation', 'ui.search.result.skill': '{0} · {1}', 'ui.search.kind.skill': 'Skill',
-  'ui.nav.portal': 'Portal', 'ui.tab.catalogue': 'Catalogue', 'ui.tab.changes': 'Changes', 'ui.tab.quality': 'Quality', 'ui.quality.title': 'Quality of the APIs', 'ui.tab.agents': 'For agents', 'ui.agents.title': 'Connect an AI agent', 'ui.catalogue.title': 'API catalogue',
+  'ui.nav.portal': 'Portal', 'ui.top.team': 'Team: {0}', 'ui.top.join': 'Join a team', 'ui.top.joinAnother': 'Join another team', 'ui.top.company': 'Company',
+  'ui.account.of': 'My account: {0}', 'ui.account.member': 'Member of {0}', 'ui.account.noTeam': 'In no team yet', 'ui.account.signOut': 'Sign out', 'ui.top.skip': 'Go to the content', 'ui.tab.catalogue': 'Catalogue', 'ui.tab.changes': 'Changes', 'ui.tab.quality': 'Quality', 'ui.quality.title': 'Quality of the APIs', 'ui.tab.agents': 'Connect an agent', 'ui.agents.title': 'Connect an AI agent', 'ui.catalogue.title': 'API catalogue',
   'ui.catalogue.recent.title': 'Recent changes', 'ui.catalogue.recent.line': '{0} {1} → {2} · {3} breaking · {4}'
 };
 const order = { name: 'Order API', version: '1.3', owners: ['payments-team'], common: false, mine: true, changeable: true, labels: [] };
@@ -217,8 +219,20 @@ afterEach(() => {
 
 const tab = (name: string) => within(screen.getByRole('navigation', { name: 'Screens' })).getByRole('button', { name: new RegExp(`^${name}\\d*$`) });
 
+const account = { person: { name: 'Nadia Platform', signOut: vi.fn() }, languages: [{ code: 'en', name: 'English' }], dark: false, onLanguage: vi.fn(), onDark: vi.fn() };
+// jsdom also calls « banner » the heading of a section; the bar comes first.
+const topBar = () => screen.getAllByRole('banner')[0]!;
+const bar = () => within(topBar());
+const openAccount = () => fireEvent.click(bar().getByRole('button', { name: 'My account: Nadia Platform' }));
+const openTutorial = () => {
+  openAccount();
+  fireEvent.click(screen.getByRole('button', { name: 'Tutorial' }));
+};
+
 const mount = async (host = '', session?: () => string) => {
-  const view = render(<App base="http://foundry" host={host} language="en" session={session} />);
+  const view = render(
+    <HostAccountContext value={host === 'microcks' ? null : account}><App base="http://foundry" host={host} language="en" session={session} /></HostAccountContext>
+  );
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
   return view;
 };
@@ -233,7 +247,12 @@ describe('App', () => {
   });
 
   describe('the team space the person works in (A2.2)', () => {
-    const picker = () => screen.queryByRole('combobox', { name: 'Space' }) as HTMLSelectElement | null;
+    const picker = () => bar().getByRole('button', { name: /^Team: / });
+    const teams = () => {
+      fireEvent.click(picker());
+      return within(screen.getByRole('group', { name: /^Team: / })).getAllByRole('button');
+    };
+    const choose = (name: string) => fireEvent.click(teams().find(team => team.textContent === name)!);
     const namedSpaces = () => new Set(asked.filter(call => call.url.endsWith('/api/team-space')).map(call => call.headers?.['Foundry-Team-Space']));
     const actions = async () => {
       window.history.replaceState(null, '', '/?proposal=prop-9');
@@ -243,24 +262,24 @@ describe('App', () => {
       return all;
     };
 
-    it('is no choice for a person of one space, whose requests name it all the same', async () => {
+    it('is alone beside the way to join another for a person of one space, whose requests name it all the same', async () => {
       await mount();
-      expect(picker()).toBeNull();
+      expect(teams().map(team => team.textContent)).toEqual(['acme-payments', 'Join another team']);
       expect([...namedSpaces()]).toEqual(['acme-payments']);
     });
 
     it('is the first of several, named in each request, then the one chosen, kept for the next visit', async () => {
       mySpaces = [{ name: 'acme-payments', changeable: true, changeableApis: [] }, { name: 'checkout-team', changeable: true, changeableApis: [] }];
       await mount();
-      expect(picker()?.value).toBe('acme-payments');
+      expect(picker().textContent).toBe('acme-payments');
       expect([...namedSpaces()]).toEqual(['acme-payments']);
       asked = [];
-      fireEvent.change(picker()!, { target: { value: 'checkout-team' } });
+      choose('checkout-team');
       await waitFor(() => expect([...namedSpaces()]).toEqual(['checkout-team']));
       cleanup();
       asked = [];
       await mount();
-      expect(picker()?.value).toBe('checkout-team');
+      expect(picker().textContent).toBe('checkout-team');
       expect([...namedSpaces()]).toEqual(['checkout-team']);
     });
 
@@ -269,6 +288,7 @@ describe('App', () => {
       teamSpace = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Not yours', reason: 'NotYours', parameters: ['-'] } });
       const { container } = await mount();
       expect(screen.getByRole('heading', { name: 'You belong to no space' })).not.toBeNull();
+      expect(bar().getByRole('button', { name: 'Join a team' }).getAttribute('aria-current')).toBe('page');
       expect(screen.getByText('Request pending')).not.toBeNull();
       expect(container.querySelector('#refusal')?.textContent).toBe('');
       expect(tab('Generate')).toHaveProperty('disabled', true);
@@ -284,12 +304,21 @@ describe('App', () => {
       expect(tab('Generate')).toHaveProperty('disabled', false);
     });
 
+    it('AC-02: keeps the screen open when the person chooses another team, read again for it', async () => {
+      mySpaces = [{ name: 'acme-payments', changeable: true, changeableApis: [] }, { name: 'checkout-team', changeable: true, changeableApis: [] }];
+      await mount();
+      fireEvent.click(tab('Quality'));
+      asked = [];
+      choose('checkout-team');
+      await waitFor(() => expect(asked.some(call => call.url.endsWith('/api/audits') && call.headers?.['Foundry-Team-Space'] === 'checkout-team')).toBe(true));
+      expect(tab('Quality').getAttribute('aria-current')).toBe('page');
+      expect(picker().textContent).toBe('checkout-team');
+    });
+
     it('#916: a member joins another space from the top bar', async () => {
       await mount();
-      const inTheTopBar = () => screen.getAllByRole('button', { name: 'Join a space' }).find(button => !button.closest('nav'))!;
-      fireEvent.click(inTheTopBar());
+      choose('Join another team');
       expect(await screen.findByRole('region', { name: 'Join a space' })).not.toBeNull();
-      expect(inTheTopBar().getAttribute('aria-current')).toBe('page');
     });
 
     it('#916: an administrator of the instance of no space arrives on the Administration, and may still join one', async () => {
@@ -319,7 +348,7 @@ describe('App', () => {
     it('#916: a person of no space is offered no tour nor API that leads to the screens of a team', async () => {
       mySpaces = [];
       await mount();
-      fireEvent.click(screen.getByRole('button', { name: 'Tutorial' }));
+      openTutorial();
       expect(screen.getByText('Discover an API')).not.toBeNull();
       expect(screen.queryByText('Deliver examples')).toBeNull();
       const search = within(screen.getByRole('search')).getByRole('combobox');
@@ -333,13 +362,13 @@ describe('App', () => {
     it('#914: is read by its name with its identifier, and named by its identifier in each request', async () => {
       mySpaces = [{ name: 'acme-payments', displayName: 'Paiements Europe', changeable: false, changeableApis: [] }];
       await mount();
-      expect(await screen.findByText('Paiements Europe · acme-payments')).not.toBeNull();
+      expect(picker().textContent).toBe('Paiements Europe · acme-payments');
       expect(screen.getByText('Reader of Paiements Europe · acme-payments')).not.toBeNull();
       expect([...namedSpaces()]).toEqual(['acme-payments']);
       cleanup();
       mySpaces = [...mySpaces, { name: 'checkout-team', displayName: null, changeable: true, changeableApis: [] }];
       await mount();
-      expect([...picker()!.options].map(option => `${option.value}: ${option.text}`)).toEqual(['acme-payments: Paiements Europe · acme-payments', 'checkout-team: checkout-team']);
+      expect(teams().map(team => team.textContent)).toEqual(['Paiements Europe · acme-payments', 'checkout-team', 'Join another team']);
     });
 
     it('#914: is the one whose members are named, from the Administration and back', async () => {
@@ -364,7 +393,7 @@ describe('App', () => {
       container.querySelector('.foundry')!.append(link);
       fireEvent.click(link);
       await waitFor(() => expect(asked.find(call => call.url.endsWith('/archive'))?.headers?.['Foundry-Team-Space']).toBe('acme-payments'));
-      fireEvent.change(picker()!, { target: { value: 'checkout-team' } });
+      choose('checkout-team');
       await waitFor(() => expect(namedSpaces().has('checkout-team')).toBe(true));
       expect(window.location.search).toBe('');
       expect(asked.some(call => call.url.endsWith('/prop-9') && call.headers?.['Foundry-Team-Space'] === 'checkout-team')).toBe(false);
@@ -392,6 +421,42 @@ describe('App', () => {
     it('AC-02: a contributor keeps them, without any notice', async () => {
       (await actions()).forEach(button => expect(button).toHaveProperty('disabled', false));
       expect(screen.queryByText('Missing right: API: Modify')).toBeNull();
+    });
+  });
+
+  describe('the account of the person', () => {
+    it('AC-03: tells who they are, holds their screens and signs them out', async () => {
+      await mount();
+      openAccount();
+      const menu = () => within(screen.getByRole('group', { name: 'My account: Nadia Platform' }));
+      expect(menu().getByText('Member of acme-payments')).toBeTruthy();
+      fireEvent.click(menu().getByRole('button', { name: 'Sign out' }));
+      expect(account.person.signOut).toHaveBeenCalledTimes(1);
+      fireEvent.click(menu().getByRole('button', { name: 'ui.tab.tokens' }));
+      expect(screen.queryByRole('group', { name: 'My account: Nadia Platform' })).toBeNull();
+      expect(within(screen.getByRole('navigation', { name: 'Screens' })).getByRole('button', { name: 'ui.tab.tokens' }).getAttribute('aria-current')).toBe('page');
+    });
+
+    it('AC-01: stays in the bar with the search on a screen opened alone, which another screen gives its menu', async () => {
+      window.history.replaceState(null, '', '/#admin');
+      await mount();
+      expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
+      expect(bar().getByRole('search')).toBeTruthy();
+      fireEvent.click(bar().getByRole('button', { name: 'Catalogue' }));
+      expect(screen.getByRole('navigation', { name: 'Portal' })).toBeTruthy();
+    });
+
+    it('AC-04: is the one of the host inside Microcks', async () => {
+      await mount('microcks');
+      expect(screen.queryByRole('button', { name: /^My account/ })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Tutorial' })).toBeTruthy();
+    });
+
+    it('comes after a link that leads past the bar and the menu', async () => {
+      await mount();
+      fireEvent.click(screen.getByRole('link', { name: 'Go to the content' }));
+      expect(document.activeElement).toBe(screen.getByRole('main'));
+      expect(window.location.hash).not.toBe('#content');
     });
   });
 
@@ -489,18 +554,17 @@ describe('App', () => {
     const portal = () => within(screen.getByRole('navigation', { name: 'Portal' })).getAllByRole('button');
     const currentEntries = () => portal().map(entry => entry.getAttribute('aria-current'));
 
-    it('open the catalogue under the top bar of the portal: the logo, « Portal », its entries, the search with « / », and no sidebar nor team space', async () => {
+    it('open the catalogue under the top bar of every page: the logo, the team, the entries of the company, the search with « / », and no sidebar', async () => {
       window.history.replaceState(null, '', '/#catalogue');
       const { container } = await mount();
-      const bar = container.querySelector('header.top-bar') as HTMLElement;
-      expect(bar.querySelector('h1.brand.logo svg[aria-label="API Foundry"]')).not.toBeNull();
-      expect(bar.querySelector('.portal-name')?.textContent).toBe('Portal');
-      expect(portal().map(entry => entry.textContent)).toEqual(['Catalogue', 'Changes', 'Quality', 'For agents']);
-      expect(currentEntries()).toEqual(['page', null, null, null]);
-      expect(within(bar).getByRole('search')).not.toBeNull();
-      expect(bar.querySelector('.search kbd')?.textContent).toBe('/');
+      expect(topBar().querySelector('h1.brand.logo svg[aria-label="API Foundry"]')).not.toBeNull();
+      expect(bar().getByRole('button', { name: 'Team: acme-payments' })).toBeTruthy();
+      expect(within(bar().getByRole('navigation', { name: 'Company' })).getAllByRole('button').map(entry => entry.getAttribute('aria-current'))).toEqual(['page', null]);
+      expect(portal().map(entry => entry.textContent)).toEqual(['Catalogue', 'Changes', 'Quality']);
+      expect(currentEntries()).toEqual(['page', null, null]);
+      expect(bar().getByRole('search')).not.toBeNull();
+      expect(topBar().querySelector('.search kbd')?.textContent).toBe('/');
       expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
-      expect(container.querySelector('#space')).toBeNull();
       expect(container.querySelector('#team-space')).toBeNull();
       expect(container.querySelector('.foundry')?.classList.contains('portal')).toBe(true);
       await waitFor(() => expect(container.querySelector('#catalogue')).not.toBeNull());
@@ -510,12 +574,12 @@ describe('App', () => {
       window.history.replaceState(null, '', '/#catalogue');
       const { container } = await mount();
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Portal' })).getByRole('button', { name: 'Changes' }));
-      expect(currentEntries()).toEqual([null, 'page', null, null]);
+      expect(currentEntries()).toEqual([null, 'page', null]);
       expect(container.querySelector('#catalogue')).toBeNull();
       await waitFor(() => expect(container.querySelector('#recent-changes-page #recent-changes li button')?.textContent)
         .toBe('acme-payments v2.4.1 → v3.0.0 · 1 breaking · 2026-12-09'));
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Portal' })).getByRole('button', { name: 'Catalogue' }));
-      expect(currentEntries()).toEqual(['page', null, null, null]);
+      expect(currentEntries()).toEqual(['page', null, null]);
       await waitFor(() => expect(container.querySelector('#catalogue')).not.toBeNull());
     });
 
@@ -526,7 +590,7 @@ describe('App', () => {
       fireEvent.change(field, { target: { value: 'refund' } });
       fireEvent.click(await screen.findByRole('option', { name: /refunds\.get/ }));
       await waitFor(() => expect(container.querySelector('#operations')).not.toBeNull());
-      expect(currentEntries()).toEqual(['page', null, null, null]);
+      expect(currentEntries()).toEqual(['page', null, null]);
       expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Portal' })).getByRole('button', { name: 'Catalogue' }));
       await waitFor(() => expect(container.querySelector('#catalogue')).not.toBeNull());
@@ -540,22 +604,21 @@ describe('App', () => {
       fireEvent.change(field, { target: { value: 'refund' } });
       fireEvent.click(await screen.findByRole('option', { name: /refunds\.get/ }));
       await waitFor(() => expect(container.querySelector('#operations')).not.toBeNull());
-      const bar = container.querySelector('header.top-bar') as HTMLElement;
-      fireEvent.click(within(bar).getByRole('button', { name: 'Tutorial' }));
+      openTutorial();
       fireEvent.click(screen.getByRole('button', { name: /Tour of the page of an API/ }));
       expect(screen.getByRole('dialog')).toBeTruthy();
       expect(container.querySelector('#operations')).not.toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Close' }));
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Portal' })).getByRole('button', { name: 'Catalogue' }));
       await waitFor(() => expect(container.querySelector('#catalogue')).not.toBeNull());
-      fireEvent.click(within(bar).getByRole('button', { name: 'Tutorial' }));
+      openTutorial();
       expect(screen.getByRole('button', { name: /Tour of the Catalogue/ })).toBeTruthy();
     });
 
     it('ask, on the journey of the portal, to open an API of the catalogue for a step of its page', async () => {
       window.history.replaceState(null, '', '/#catalogue');
       const { container } = await mount();
-      fireEvent.click(screen.getByRole('button', { name: 'Tutorial' }));
+      openTutorial();
       fireEvent.click(screen.getByRole('button', { name: /Discover an API/ }));
       expect(screen.getByRole('dialog', { name: 'The catalogue' })).toBeTruthy();
       for (let step = 0; step < 4; step += 1) fireEvent.click(screen.getByRole('button', { name: /^(Next|Skip)$/ }));
@@ -570,7 +633,7 @@ describe('App', () => {
       fireEvent.change(field, { target: { value: 'refund' } });
       fireEvent.click(await screen.findByRole('option', { name: /refunds\.get/ }));
       await waitFor(() => expect(container.querySelector('#operations')).not.toBeNull());
-      fireEvent.click(screen.getByRole('button', { name: 'Tutorial' }));
+      openTutorial();
       fireEvent.click(screen.getByRole('button', { name: /Discover an API/ }));
       expect(screen.getByRole('dialog', { name: 'The catalogue' })).toBeTruthy();
       await waitFor(() => expect(container.querySelector('#catalogue')).not.toBeNull());
@@ -581,18 +644,19 @@ describe('App', () => {
       const { container } = await mount();
       fireEvent.click(tab('Catalogue'));
       expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
-      expect(currentEntries()).toEqual(['page', null, null, null]);
+      expect(currentEntries()).toEqual(['page', null, null]);
       fireEvent.click(container.querySelector('.brand .home') as HTMLElement);
       expect(tab('Overview').getAttribute('aria-current')).toBe('page');
       expect(container.querySelector('#space')?.textContent).toBe('acme-payments');
       expect(container.querySelector('.foundry')?.classList.contains('portal')).toBe(false);
     });
 
-    it('open « For agents » from the bar (EP-002-S03): the page of the address of API Foundry MCP, under the top bar of the portal', async () => {
+    it('open « Connect an agent » from the bar (EP-002-S03): the page of the address of API Foundry MCP, under the top bar of the portal', async () => {
       window.history.replaceState(null, '', '/#catalogue');
       await mount();
-      fireEvent.click(within(screen.getByRole('navigation', { name: 'Portal' })).getByRole('button', { name: 'For agents' }));
-      expect(currentEntries()).toEqual([null, null, null, 'page']);
+      fireEvent.click(bar().getByRole('button', { name: 'Connect an agent' }));
+      expect(bar().getByRole('button', { name: 'Connect an agent' }).getAttribute('aria-current')).toBe('page');
+      expect(screen.queryByRole('navigation', { name: 'Portal' })).toBeNull();
       expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
       const agents = screen.getByRole('region', { name: 'Connect an AI agent' });
       expect(within(agents).getByRole('heading', { level: 2, name: 'Connect an AI agent' })).toBeTruthy();
@@ -602,7 +666,7 @@ describe('App', () => {
     it('open « Changes » from its link', async () => {
       window.history.replaceState(null, '', '/#changes');
       const { container } = await mount();
-      expect(currentEntries()).toEqual([null, 'page', null, null]);
+      expect(currentEntries()).toEqual([null, 'page', null]);
       await waitFor(() => expect(container.querySelector('#recent-changes-page')).not.toBeNull());
     });
 
@@ -610,7 +674,7 @@ describe('App', () => {
       window.history.replaceState(null, '', '/#catalogue');
       await mount();
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Portal' })).getByRole('button', { name: 'Quality' }));
-      expect(currentEntries()).toEqual([null, null, 'page', null]);
+      expect(currentEntries()).toEqual([null, null, 'page']);
       expect(screen.getByRole('region', { name: 'Quality of the APIs' })).toBeTruthy();
       expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
     });
@@ -618,7 +682,7 @@ describe('App', () => {
     it('open the « Changes » tab of the API a changelog links to', async () => {
       window.history.replaceState(null, '', '/#changes/acme%20payments');
       await mount();
-      expect(currentEntries()).toEqual(['page', null, null, null]);
+      expect(currentEntries()).toEqual(['page', null, null]);
       const changes = await screen.findByRole('tab', { name: /changes/i });
       expect(changes.getAttribute('aria-selected')).toBe('true');
       expect(screen.getAllByRole('heading', { level: 2, name: /acme payments/ }).length).toBeGreaterThan(0);
@@ -674,7 +738,7 @@ describe('App', () => {
   it('offers the tour of the page or a main journey, and walks the journey across its screens', async () => {
     await mount();
     expect(screen.queryByRole('dialog')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Tutorial' }));
+    openTutorial();
     expect(screen.getByRole('button', { name: /Tour of the Overview/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Discover Foundry/ }));
     expect(screen.getByRole('dialog', { name: 'The Overview' })).toBeTruthy();
@@ -691,7 +755,7 @@ describe('App', () => {
 
   it('waits on the Generate screen for a proposal before a step of the Review', async () => {
     await mount();
-    fireEvent.click(screen.getByRole('button', { name: 'Tutorial' }));
+    openTutorial();
     fireEvent.click(screen.getByRole('button', { name: /Deliver examples/ }));
     for (let step = 0; step < 7; step += 1) fireEvent.click(screen.getByRole('button', { name: /^(Next|Skip)$/ }));
     expect(screen.getByText('Generate first')).toBeTruthy();

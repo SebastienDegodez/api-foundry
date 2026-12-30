@@ -28,17 +28,19 @@ import { openCount } from '../../divergences/application/followUp';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import type { Regeneration } from '../../shared/application/aiRegeneration';
 import { labelOf, refusalText, type Refusal } from '../../shared/kernel/labels';
-import { HOME, linkedChanges, linkedScreen, openingScreen, portalEntries, portalPage, SCREENS } from '../../shared/application/navigation';
+import { CATALOGUE_PAGES, companyEntries, HOME, keptScreen, linkedChanges, linkedScreen, openingScreen, portalEntries, portalPage, SCREENS } from '../../shared/application/navigation';
 import { spaceText } from '../../shared/kernel/spaces';
 import { clamped, holderOf, reachable, tourOf } from '../../tutorial/application/tutorial';
 import { showsWithoutMicrocks } from '../../onboarding/application/setup';
+import { AccountMenu } from '../AccountMenu/AccountMenu';
 import { CatalogueWithChanges } from '../CatalogueWithChanges/CatalogueWithChanges';
-import { JoinSpaceButton } from '../JoinSpaceButton/JoinSpaceButton';
+import { CompanyNavigation } from '../CompanyNavigation/CompanyNavigation';
 import { NoSpaceNotice } from '../NoSpaceNotice/NoSpaceNotice';
 import { PortalNavigation } from '../PortalNavigation/PortalNavigation';
 import { QualityScreen } from '../QualityScreen/QualityScreen';
 import { ReaderNotice } from '../ReaderNotice/ReaderNotice';
-import { SpacePicker } from '../SpacePicker/SpacePicker';
+import { CONTENT } from '../SkipLink/SkipLink';
+import { TeamPicker } from '../TeamPicker/TeamPicker';
 import { TeamSpaceLine } from '../TeamSpaceLine/TeamSpaceLine';
 import { TopBar } from '../TopBar/TopBar';
 import { useAuditCount } from '../useAuditCount';
@@ -56,9 +58,6 @@ const BEYOND_THE_SPACE = new Set(['admin', 'rights', 'my-agents', 'tokens', 'joi
 // Every other screen, but the pages of the portal and the Overview, which leads to « Rejoindre un espace », waits for a team space.
 const NEEDS_A_SPACE = Object.fromEntries(SCREENS.filter(screen => screen !== HOME && !BEYOND_THE_SPACE.has(screen) && !portalPage(screen)).map(screen => [screen, true]));
 
-// The pages of the portal the page of an API opens in place of.
-const CATALOGUE_PAGES = new Set(['catalogue', 'changes', 'quality']);
-
 export type WorkspaceProps = {
   api: FoundryApi;
   host: string;
@@ -68,12 +67,15 @@ export type WorkspaceProps = {
   administration: boolean;
   // The team spaces of the person and the one they work in (A2.2): another one opens a new workspace.
   space: WorkingSpace;
+  // The screen that was open when the person came from another team space; none at first.
+  kept?: string | undefined;
+  onLeave: (screen: string) => void;
 };
 
 // The workspace of a person of the company: loads the labels and the team space, holds the screen shown (the catalogue,
 // the page for agents, the one of the command line, the Overview, Generate, the Review or its Preview, the Workflows, « Quality »,
 // the Sources, the Context, the Settings, the Administration) and the proposal under review, which Generate creates.
-export const Workspace = ({ api, host, language, session, administration, space }: WorkspaceProps) => {
+export const Workspace = ({ api, host, language, session, administration, space, kept, onLeave }: WorkspaceProps) => {
   const speech = useMessages(api, language);
   const label = (key: string, ...parameters: unknown[]) => labelOf(speech.labels, key, ...parameters);
   const standalone = host !== 'microcks';
@@ -81,10 +83,13 @@ export const Workspace = ({ api, host, language, session, administration, space 
   // opens that proposal on the Review, with that item selected.
   const [linked] = useState(() => new URLSearchParams(window.location.search).get('proposal') ?? undefined);
   // « #changes/<API> », the link of a migration guide in the changelog of an SDK (EP-007), opens the « Changements » page of that API.
-  const [linkedApi] = useState(() => (administration || linked ? null : linkedChanges(window.location.hash, standalone)));
+  const [linkedApi] = useState(() => (administration || linked || kept ? null : linkedChanges(window.location.hash, standalone)));
   // « #admin » and « #rights » open their Administration screen alone: an administrator may belong to no team
   // space, so no navigation is shown and nothing it counts is read.
   const [asked, setScreen] = useState(() => {
+    if (kept && !linked) {
+      return kept;
+    }
     if (administration) {
       return linkedScreen(window.location.hash);
     }
@@ -93,9 +98,16 @@ export const Workspace = ({ api, host, language, session, administration, space 
     }
     return linked ? 'review' : openingScreen(window.location.hash, standalone);
   });
+  // That screen is alone until the person opens another one, which brings the menu and what it counts.
+  const [alone, setAlone] = useState(administration);
+  useOnChange([asked], () => {
+    if (!['admin', 'rights'].includes(asked)) {
+      setAlone(false);
+    }
+  });
   // A person of no team space reads « Rejoindre un espace » (A2.10) in place of the screens of a team; one who administers the instance
   // arrives on the Administration (A3.4). Both are pages of standalone Foundry: inside Microcks, a notice leads there.
-  const outside = space.none && !administration;
+  const outside = space.none && !alone;
   const landing = space.administers && standalone ? 'admin' : 'join';
   const screen = outside && !BEYOND_THE_SPACE.has(asked) && !portalPage(asked) ? landing : asked;
   const [focusItem, setFocusItem] = useState<string | null>(() => {
@@ -118,7 +130,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
   // Where a pull request may be opened, from the Review and from its Preview.
   const team = useRepositories(api, Boolean(proposalId));
   // Standalone: the first launch of the team space and the Connections panel (§19 « Foundry autonome », zone 2).
-  const connections = useConnections(api, standalone && !administration && !outside);
+  const connections = useConnections(api, standalone && !alone && !outside);
   // A team space without configuration opens on its first launch (E5.6), unless a link opened a proposal or the
   // « Changements » page of an API: the link wins.
   const firstLaunch = connections.setup?.firstLaunch === true;
@@ -155,13 +167,13 @@ export const Workspace = ({ api, host, language, session, administration, space 
   };
   // The figure beside « Quality », the findings of the audit, the divergences still to follow and what the contracts lack for an
   // agent, then what waits for a decision in the team space, beside the Review.
-  const audits = useAuditCount(api, administration || outside);
-  const divergences = useDivergences(api, !administration && !outside, connections.round);
+  const audits = useAuditCount(api, alone || outside);
+  const divergences = useDivergences(api, !alone && !outside, connections.round);
   const openDivergences = openCount(divergences.list, divergences.followUps);
-  const agentFindings = useAgentFindings(api, !administration && !outside);
+  const agentFindings = useAgentFindings(api, !alone && !outside);
   const beyondTheAudit = openDivergences + agentFindings.list.length;
   const quality = audits.count === undefined && beyondTheAudit === 0 ? undefined : (audits.count ?? 0) + beyondTheAudit;
-  const { open, refreshOpen } = useOpenProposals(api, administration || outside);
+  const { open, refreshOpen } = useOpenProposals(api, alone || outside);
   const summarize = useCallback((own: number) => {
     setPending(own);
     refreshOpen();
@@ -172,7 +184,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
   // opened.
   const [unreadable, setUnreadable] = useState<Refusal | null>(null);
   useOnChange([api], () => setUnreadable(null));
-  const { settings, reread } = useTeamSpace(api, administration || outside, setRefusal);
+  const { settings, reread } = useTeamSpace(api, alone || outside, setRefusal);
   const frame = useDownloadLinks<HTMLDivElement>(host, session, space.spaces.length > 1 ? space.chosen : undefined, setRefusal);
 
   // A team space as it is written: its name with its identifier (A2.2).
@@ -192,6 +204,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
     if (proposalId) {
       window.history.replaceState(null, '', window.location.pathname);
     }
+    onLeave(keptScreen(screen));
     space.choose(chosen);
   };
 
@@ -202,7 +215,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
   // The page of an API, open in place of the catalogue, of its recent changes or of its quality, has its own tour: the screen the
   // tutorial sees is then « api ».
   const [apiPage, setApiPage] = useState(false);
-  const shown = apiPage && CATALOGUE_PAGES.has(screen) ? 'api' : screen;
+  const shown = apiPage && CATALOGUE_PAGES.includes(screen) ? 'api' : screen;
   const goToStep = (id: string, index: number) => {
     const chosen = tourOf(id, standalone);
     if (!chosen) {
@@ -227,22 +240,43 @@ export const Workspace = ({ api, host, language, session, administration, space 
   };
 
   // The Administration and the first launch show no navigation: their screen spans the page.
-  const navigation = !administration && screen !== 'onboarding';
+  const navigation = !alone && screen !== 'onboarding';
   // Standalone, a page of the portal shows the top bar of the portal and no sidebar (EP-001-S17); inside Microcks the
   // portal is no entry, and the element keeps the host's frame.
   const portal = standalone && navigation && portalPage(screen);
   const sidebar = navigation && !portal;
 
+  // What the person is here, under their name in their account.
+  const member = space.chosen ? written(space.chosen) : teamSpace;
+  const membership = member ? label('ui.account.member', member) : label('ui.account.noTeam');
+  const tutorial = (close?: () => void) => (navigation && (standalone || !outside) ? (
+    <TutorialLauncherScreen labels={speech.labels} screen={shown} standalone={standalone} closed={outside ? NEEDS_A_SPACE : undefined} onStart={id => {
+      close?.();
+      goToStep(id, 0);
+    }} />
+  ) : null);
+
   return (
     <div ref={frame} className={`foundry${standalone ? ' standalone' : ''}${sidebar ? '' : ' without-navigation'}${portal ? ' portal' : ''}`} lang={speech.language}>
-      <TopBar standalone={standalone} label={label} teamSpace={teamSpace}
-        picker={space.spaces.length > 1 ? <SpacePicker label={label} spaces={space.spaces.map(id => ({ id, text: written(id) }))} chosen={space.chosen} onSpace={chooseSpace} /> : null}
-        join={navigation && standalone ? <JoinSpaceButton label={label} current={screen === 'join'} onJoin={() => setScreen('join')} /> : null} onHome={() => setScreen(HOME)}
-        portal={portal ? <PortalNavigation label={label} entries={portalEntries(label, screen)} onEntry={openPortalPage} /> : null}>
-        {navigation && (standalone || !outside) ? (
-          <TutorialLauncherScreen labels={speech.labels} screen={shown} standalone={standalone} closed={outside ? NEEDS_A_SPACE : undefined} onStart={id => goToStep(id, 0)} />
-        ) : null}
-        {standalone && screen !== 'onboarding' && !administration ? (
+      <TopBar standalone={standalone} label={label} onHome={() => setScreen(HOME)}
+        place={outside && standalone ? (
+          <button type="button" className="secondary" aria-current={screen === 'join' ? 'page' : undefined} onClick={() => setScreen('join')}>{label('ui.top.join')}</button>
+        ) : (
+          <TeamPicker label={label} spaces={space.spaces.map(id => ({ id, text: written(id) }))} chosen={space.chosen ?? teamSpace} onSpace={chooseSpace}
+            onJoin={standalone ? () => setScreen('join') : undefined} />
+        )}
+        account={(
+          <AccountMenu label={label} language={language} membership={membership}
+            renderTutorial={tutorial}
+            renderScreens={close => ['my-agents', 'tokens'].map(page => (
+              <button key={page} type="button" className="entry" aria-current={screen === page ? 'page' : undefined} onClick={() => {
+                close();
+                setScreen(page);
+              }}>{label(`ui.tab.${page}`)}</button>
+            ))} />
+        )}>
+        {standalone ? <CompanyNavigation label={label} entries={companyEntries(label, screen)} onEntry={openPortalPage} /> : tutorial()}
+        {standalone ? (
           <SearchScreen api={api} labels={speech.labels} page={document} disabled={waiting} slash={portal} onScreen={setScreen}
             onApi={chosen => {
               setPicked({ ...chosen });
@@ -255,6 +289,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
         ) : null}
       </TopBar>
       {portal ? null : <TeamSpaceLine settings={settings} teamSpace={teamSpace} label={label} />}
+      {portal && CATALOGUE_PAGES.includes(screen) ? <PortalNavigation label={label} entries={portalEntries(label, screen)} onEntry={openPortalPage} /> : null}
       {sidebar ? (
         <div className="sidebar">
           <NavigationScreen
@@ -272,7 +307,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
           />
         </div>
       ) : null}
-      <main>
+      <main id={CONTENT} tabIndex={-1}>
         {space.readOnly && space.chosen && !BEYOND_THE_SPACE.has(screen) ? <ReaderNotice label={label} teamSpace={written(space.chosen)} givenApis={space.givenApis} /> : null}
         {showsWithoutMicrocks(connections.setup, screen) ? (
           <WithoutMicrocksBanner label={label} onConnect={() => setScreen('onboarding')} />

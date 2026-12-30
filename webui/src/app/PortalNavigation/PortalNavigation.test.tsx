@@ -11,9 +11,8 @@ const entries = [
 afterEach(cleanup);
 
 describe('PortalNavigation', () => {
-  it('names the portal, then offers its entries, the one of the page open current', () => {
-    const { container } = render(<PortalNavigation label={label} entries={entries} onEntry={() => {}} />);
-    expect(container.querySelector('.portal-name')?.textContent).toBe('Portail');
+  it('offers the pages of the portal, the one open current', () => {
+    render(<PortalNavigation label={label} entries={entries} onEntry={() => {}} />);
     const nav = screen.getByRole('navigation', { name: 'Portail' });
     const buttons = within(nav).getAllByRole('button');
     expect(buttons.map(button => button.textContent)).toEqual(['Catalogue', 'Changements']);

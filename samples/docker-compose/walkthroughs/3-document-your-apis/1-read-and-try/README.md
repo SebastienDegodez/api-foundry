@@ -14,7 +14,7 @@ The script starts Foundry, Keycloak and Microcks if they are not up.
 ## 2. Find the API
 
 Sign in as `karim` (password `karim-password`) and open **Catalogue**. Each card tells the type of the API, its team and its
-version. Open the card `Underwriting cases`. **Quality**, in the top bar, puts the APIs side by side.
+version. Open the card `Underwriting cases`. **API quality**, under the top bar, puts the APIs side by side.
 
 ## 3. Read an operation
 
@@ -29,7 +29,7 @@ panel: the mock answers 202 with the case UW-1002. No real system is called.
 ## 5. Give it to an agent
 
 Click **Copy the context for an agent**: the operation, its rules, its examples and the address of the mock, in
-Markdown. Under **For agents**, the link to `llms.txt` lists every API for an agent.
+Markdown. Under **Connect an agent**, the link to `llms.txt` lists every API for an agent.
 
 ## Good to know
 

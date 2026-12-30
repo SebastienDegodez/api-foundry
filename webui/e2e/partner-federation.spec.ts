@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { accountButton } from './topBar';
 
 // A partner company welcomed by its federated identity (FR-603, #604), against the mock of e2e/foundry-api.yaml: Nadia declares
 // Lumen Bank in the Administration, Marc chooses « Sign in with Lumen Bank » at the address of its portal and arrives there as its
@@ -143,7 +144,7 @@ test.describe('a partner company welcomed by its federated identity', () => {
       await expect(bar.getByText('Partner · Lumen Bank')).toBeVisible();
       await expect(bar.getByText('role: administrator')).toBeVisible();
       await expect(page.getByText('No API is open to Lumen Bank yet.')).toBeVisible();
-      await expect(page.getByRole('img', { name: 'Signed in as Marc Roy' })).toBeVisible();
+      await expect(accountButton(page)).toBeVisible();
       await page.screenshot({ path: `e2e-captures/partner-federation-portal-${name}.png`, fullPage: true });
     });
 

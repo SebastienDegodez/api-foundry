@@ -22,7 +22,7 @@ internal sealed class CallerTeamSpace(IUserAuthorization authorization)
     /// <summary>
     /// The team space the caller works in: the one the header names, when they belong to it; without header, their only
     /// team space; none otherwise, where <see cref="Of"/> refuses. A page shows it without depending on it (the team
-    /// context of « Pour les agents »).
+    /// context of « Connecter un agent »).
     /// </summary>
     public TeamSpaceId? WorkingIn(HttpContext context)
     {

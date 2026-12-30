@@ -1,5 +1,6 @@
 import { expect, test } from './a11ylint';
 import { NADIA, signedInAs } from './signedInPage';
+import { accountButton } from './topBar';
 
 // The page runs no script but Foundry's own (PRD-access A1.5): even a script that reached the page, written in it or
 // called from another site, is refused by the browser. The journeys run under the policy Foundry serves (vite.config.ts).
@@ -12,7 +13,7 @@ test('the browser refuses a script written in the page and one of another site, 
     return route.fulfill({ contentType: 'text/javascript', body: 'document.title = "taken over";' });
   });
   await page.goto('/');
-  await expect(page.getByRole('img', { name: 'Signed in as Nadia Platform' })).toBeVisible();
+  await expect(accountButton(page)).toBeVisible();
 
   const refused = await page.evaluate(async () => {
     const violations: string[] = [];

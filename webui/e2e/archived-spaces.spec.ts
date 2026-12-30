@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { teamsOffered } from './topBar';
 
 // Archiving a team space, then restoring it (A2.2), against the Microcks mock of e2e/foundry-api.yaml: Nadia archives livraison, reads which APIs
 // paiements must transfer first, and restores livraison. The mock is stateless: which spaces there are is given by the test. The captures go
@@ -39,7 +40,7 @@ for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const)
     await expect(asked).toContainText('Nothing is erased');
     await zone(page).screenshot({ path: `e2e-captures/archived-spaces-${name}.png` });
     const sent = page.waitForRequest(request => request.method() === 'POST');
-    await expect(page.getByRole('option', { name: 'livraison', exact: true })).toBeAttached();
+    expect(await teamsOffered(page)).toContain('livraison');
     await asked.getByRole('button', { name: `Archive ${LIVRAISON}` }).click();
     expect((await sent).postDataJSON()).toEqual({ space: 'livraison' });
     await expect(zone(page).getByText(`${LIVRAISON} is archived.`)).toBeVisible();
@@ -47,7 +48,7 @@ for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const)
     await expect(archived(page)).toHaveText([/^Livraison · livraison · archived by Nadia on 2027-02-03/]);
     await expect(spaces(page)).toHaveText([/^paiements/]);
     await expect(zone(page).getByRole('list', { name: 'Journal of the archivings' }).getByRole('listitem')).toHaveText([/^livraison archived .*Nadia, 2027-02-03/]);
-    await expect(page.getByRole('option', { name: 'livraison' })).toHaveCount(0);
+    expect(await teamsOffered(page)).not.toContain('livraison');
   });
 }
 

@@ -1,4 +1,5 @@
 import { expect, test } from './a11ylint';
+import { inDarkColours, inLanguage, openAccount } from './topBar';
 
 test.describe('standalone Overview', () => {
   test.beforeEach(async ({ page }) => {
@@ -182,19 +183,18 @@ test.describe('standalone Overview', () => {
   test('switches the language to French', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeVisible();
-    await page.locator('#language').selectOption('fr');
+    await inLanguage(page, 'Français');
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
     await expect(page.locator('microcks-foundry')).toHaveAttribute('lang', 'fr');
-    await expect(page.locator('#language-label')).toHaveText('Langue');
   });
 
   test('switches the theme to dark', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Dark colours' }).click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await expect(page.locator('microcks-foundry')).toHaveAttribute('theme', 'deep-ink');
-    await expect(page.locator('#theme')).toHaveAttribute('aria-pressed', 'true');
+    await expect((await openAccount(page)).getByRole('button', { name: 'Dark', exact: true })).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('captures the page in both themes', async ({ browser }) => {

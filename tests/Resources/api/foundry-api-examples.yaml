@@ -3027,7 +3027,7 @@ operations:
             size: 30
             total: 0
   # EP-001-S05: the search of the catalogue; the parity host's catalogue holds the HTTP API contract itself.
-  # EP-002-S03: the page « Pour les agents »; the parity host publishes no address of API Foundry MCP.
+  # EP-002-S03: the page « Connecter un agent »; the parity host publishes no address of API Foundry MCP.
   GET /api/portal/agents:
     page:
       request:
