@@ -6,7 +6,7 @@ name: Mutation
 # - pull request (except Dependabot): only the mutants of its own change (--since main) and those its tests may decide,
 #   run by the only tests that cover it according to that report (scripts/mutation/useful_tests.py), gate 90 % on them; merged with the report
 #   (scripts/mutation/merge.py), the complete score must stay at 80 % or more: Domain + Application cannot go under
-#   80 % without this run failing.
+#   80 % without this run failing. A push that leaves that code and its tests as they were keeps the result of the last green run.
 # - main: no Stryker run. The report takes the results of the pull requests merged since (scripts/mutation/adopt.py), so
 #   the next pull request knows which tests cover the code as it is now.
 # - every Sunday when the code changed since the last one, or by hand: the complete run, which rebuilds the report from
@@ -235,9 +235,25 @@ jobs:
           fi
           echo "Base $base, report of main ${tested:-none}; C# or Gherkin of Domain, Application or UnitTest changed: $mutate"
           { echo "base=$base"; echo "merge=$merge"; echo "mutate=$mutate"; } >> "$GITHUB_OUTPUT"
+      - name: The run that already passed on the same code
+        id: tested
+        # A push that changes nothing Stryker mutates or runs takes the reports of the previous green run, for adopt.py.
+        if: steps.changed.outputs.mutate == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ steps.changed.outputs.base }}
+        run: |
+          mark="mutation-ok-$(bash .github/scripts/mutation-key.sh "$BASE_SHA")"
+          run="$(bash .github/scripts/tested-run.sh "$mark" mutation.yml)"
+          if [ -n "$run" ] && gh run download "$run" --name mutation-incremental --dir StrykerOutput; then
+            echo "Same code and same tests as in run $run: its mutation result stands." | tee StrykerOutput/since-summary.txt
+          else
+            run=""
+          fi
+          { echo "mark=$mark"; echo "run=$run"; } >> "$GITHUB_OUTPUT"
       - name: Changed mutants (--since), gate 90 %
         id: since
-        if: steps.changed.outputs.mutate == 'true'
+        if: steps.changed.outputs.mutate == 'true' && steps.tested.outputs.run == ''
         env:
           BASE_SHA: ${{ steps.changed.outputs.base }}
           # The report of main tells which tests cover the change: Stryker runs only those (scripts/mutation/useful_tests.py).
@@ -281,6 +297,13 @@ jobs:
             StrykerOutput/since/**/reports/
             StrykerOutput/merged-report.json
           if-no-files-found: ignore
+      - name: Leave the mark of this code
+        if: steps.merged.outcome == 'success' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.tested.outputs.mark }}
+          path: StrykerOutput/changed.txt
+          retention-days: 30
 
   adopt:
     name: Report of main, from the merged pull requests

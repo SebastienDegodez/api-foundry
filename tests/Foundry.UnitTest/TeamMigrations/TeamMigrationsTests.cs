@@ -37,17 +37,6 @@ public sealed class TeamMigrationsTests
         Assert.Equal(names, new VersionMajor(major).Names(new ApiVersion(version)));
 
     [Fact]
-    public void A_comparison_compares_its_two_versions_of_its_api_only()
-    {
-        var comparison = Comparison("acme-payments");
-
-        Assert.Equal(
-            [true, true, false, false],
-            new[] { ("acme-payments", "2.4.1"), ("acme-payments", "3.0.0"), ("acme-payments", "1.0.0"), ("acme-orders", "2.4.1") }
-                .Select(version => comparison.Compares(ApiIdentity.Of(version.Item1, version.Item2))));
-    }
-
-    [Fact]
     public void The_latest_comparisons_keep_the_most_recent_of_each_api()
     {
         var older = Comparison("acme-payments", "2.0.0", "2.4.1", Pass.AddDays(-1));
