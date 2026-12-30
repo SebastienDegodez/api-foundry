@@ -89,7 +89,7 @@ public sealed class WriteChangesContextUseCase(IOperationContextWording wording)
 
         if (!comparison.Unavailable && comparison.Operations.Count == 0)
         {
-            context.Paragraph(say(Phrase.Label(inPart ? "ui.changes.event.noChange" : "ui.changes.noChange")));
+            context.Paragraph(say(ChangesContextWords.NoChange(comparison, inPart)));
         }
 
         WriteNotCompared(context, say, comparison.NotCompared);

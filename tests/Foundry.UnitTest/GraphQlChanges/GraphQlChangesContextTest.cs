@@ -114,8 +114,24 @@ public sealed class GraphQlChangesContextTest
     {
         var written = Written(new ApiChangesViewModel([Comparison([]) with { NotCompared = new UncomparedPlacesViewModel([new UncomparedPlaceOfChangesViewModel(null, ["Place"], "undeclared", string.Empty)], 0) }]) { GraphQl = true });
 
-        Assert.Contains("\nAucun changement dans ce que Foundry compare, hors la version.\n", written, StringComparison.Ordinal);
+        Assert.Contains("\n## v1.0.0, même version\n", written, StringComparison.Ordinal);
+        Assert.Contains("\nAucun changement dans ce que Foundry compare.\n", written, StringComparison.Ordinal);
+        Assert.DoesNotContain("hors la version", written, StringComparison.Ordinal);
         Assert.Contains("\nPlace : le contrat ne dit pas ce qu'est ce type\n", written, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("1.0.0", false, "fr", "v1.0.0, même version", "Rien ne change pour les consommateurs.")]
+    [InlineData("1.0.0", false, "en", "v1.0.0, same version", "Nothing changes for the consumers.")]
+    [InlineData("1.0.0", true, "en", "v1.0.0, same version", "No change in what Foundry compares.")]
+    [InlineData("2.0.0", true, "fr", "v1.0.0 → v2.0.0", "Aucun changement dans ce que Foundry compare, hors la version.")]
+    [InlineData("2.0.0", false, "fr", "v1.0.0 → v2.0.0", "Rien ne change pour les consommateurs, hors la version.")]
+    public void A_comparison_names_its_version_once_when_it_keeps_it(string proposed, bool graphQl, string language, string title, string note)
+    {
+        var written = Written(new ApiChangesViewModel([Comparison([]) with { ProposedVersion = proposed }]) { GraphQl = graphQl }, language == "fr" ? Language.French : Language.English);
+
+        Assert.Contains($"\n## {title}\n", written, StringComparison.Ordinal);
+        Assert.Contains($"\n{note}\n", written, StringComparison.Ordinal);
     }
 
     private static ApiChangeViewModel Change(string part, string location, string kind, string sign, string verdict, string value = "") =>

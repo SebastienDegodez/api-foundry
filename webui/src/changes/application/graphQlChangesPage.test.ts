@@ -32,6 +32,15 @@ describe('the « Changements » page of a GraphQL API', () => {
     expect(block?.migration).toBeNull();
   });
 
+  it.each([
+    ['1.0.0', false, 'v1.0.0, même version', 'Rien ne change pour les consommateurs.'],
+    ['1.0.0', true, 'v1.0.0, même version', 'Aucun changement dans ce que Foundry compare.'],
+    ['2.0.0', true, 'v1.0.0 → v2.0.0', 'Aucun changement dans ce que Foundry compare, hors la version.']
+  ])('names once a version that stays the same, and says of no version that it changes (%s, in part: %s)', (proposedVersion, inPart, versions, note) => {
+    const [block] = comparisonBlocks(labels, 'films-graph', [{ ...comparison, currentVersion: '1.0.0', proposedVersion, operations: [] }], null, inPart);
+    expect([block?.versions, block?.note]).toEqual([versions, note]);
+  });
+
   it('offers to subscribe to the operations that lead to a type, never to the type', () => {
     expect(subscriptionBlock(labels, { operations: [], mine: [{ operation: 'QUERY film', declaredAt: '2026-12-10T09:00:00Z' }] }, [comparison]).choices.map(choice => choice.operation))
       .toEqual([null, 'QUERY search', 'QUERY shop']);

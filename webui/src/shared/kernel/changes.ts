@@ -4,6 +4,14 @@ import { eventChangeText, isOfAChannel } from './eventChanges';
 import type { ApiChange } from './foundry';
 import { isOfASchema, schemaChangeText } from './graphQlChanges';
 import { labelOf, type Labels } from './labels';
+import { versionText } from './written';
+
+// The two versions of a comparison, « v2.4.1 → v3.0.0 », or « v1.0.0, même version » when the version proposed keeps its number.
+export function versionsText(labels: Labels, { currentVersion, proposedVersion }: { currentVersion: string; proposedVersion: string }): string {
+  return currentVersion === proposedVersion
+    ? labelOf(labels, 'ui.changes.versions.same', versionText(currentVersion))
+    : labelOf(labels, 'ui.changes.versions', versionText(currentVersion), versionText(proposedVersion));
+}
 
 // A property added to a request is optional when diff.classifier v1 finds it compatible, and required when it finds it
 // breaking: the verdict is the algorithm's, the page only chooses its words from it.

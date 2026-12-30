@@ -1,7 +1,7 @@
 // The « Changements » page of an API (FR-301, NFR-03) as pure functions: each version proposed before its merge, compared
 // with the version in force, its changes by operation. Every rule (which pull requests, which versions, which verdict) is
 // Foundry's and diff.classifier v1's: the page only writes their answers, it classifies and reclassifies nothing.
-import { changeText } from '../../shared/kernel/changes';
+import { changeText, versionsText } from '../../shared/kernel/changes';
 import { directionText, notComparedLines } from '../../shared/kernel/eventChanges';
 import { elementText } from '../../shared/kernel/graphQlChanges';
 import type { ApiChange, ApiChanges, ApiSubscriptions, OperationChanges, OperationSubscribers, ReplayedImpact, TrafficSamples, VersionComparison, VersionReplay } from '../../shared/kernel/foundry';
@@ -60,13 +60,14 @@ export type MigrationBlock =
 export type MigrationCopy = 'list' | 'apply';
 export type ComparisonBlock = {
   key: string;
+  // « v2.4.1 → v3.0.0 », or « v1.0.0, même version ».
   versions: string;
   merged: boolean;
   // The sentence of its state, the text of the link: the pull request that proposes it, or « fusionnée le … ».
   stateText: string;
   address: string;
   compared: string;
-  // Why no change is listed: the classification was unavailable, or nothing changes but the version.
+  // Why no change is listed: the classification was unavailable, or nothing changes, the version apart when it does.
   note: string | null;
   // What was not compared, one line a place; never told as unchanged.
   notCompared: string[];
@@ -193,7 +194,8 @@ function noteOf(labels: Labels, comparison: VersionComparison, inPart: boolean):
   if (comparison.unavailable) {
     return labelOf(labels, 'ui.changes.unavailable');
   }
-  return comparison.operations.length === 0 ? labelOf(labels, inPart ? 'ui.changes.event.noChange' : 'ui.changes.noChange') : null;
+  const kept = comparison.currentVersion === comparison.proposedVersion ? '.same' : '';
+  return comparison.operations.length === 0 ? labelOf(labels, (inPart ? 'ui.changes.event.noChange' : 'ui.changes.noChange') + kept) : null;
 }
 
 function counted(labels: Labels, key: string, count: number, ...parameters: unknown[]): string {
@@ -259,7 +261,7 @@ export function migrationBlock(labels: Labels, api: string, comparison: VersionC
 export function comparisonBlocks(labels: Labels, api: string, comparisons: VersionComparison[], subscriptions: ApiSubscriptions | null = null, inPart = false): ComparisonBlock[] {
   return comparisons.map(comparison => ({
     key: `${comparison.pullRequest.repository} ${comparison.pullRequest.number}`,
-    versions: labelOf(labels, 'ui.changes.versions', versionText(comparison.currentVersion), versionText(comparison.proposedVersion)),
+    versions: versionsText(labels, comparison),
     merged: comparison.state === 'merged',
     stateText: stateText(labels, comparison),
     address: comparison.pullRequest.url,

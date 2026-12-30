@@ -21,7 +21,7 @@ async function openChangesOfFilms(page: Page) {
   await page.getByRole('group', { name: 'Protocol', exact: true }).getByRole('button', { name: 'GraphQL' }).click();
   await page.getByRole('button', { name: 'films-graph', exact: true }).click();
   await page.getByRole('tab', { name: 'Changes', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'v1.0.0 → v1.0.0' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'v1.0.0, same version' })).toBeVisible();
 }
 
 test.describe('the Changes page of a GraphQL API', () => {

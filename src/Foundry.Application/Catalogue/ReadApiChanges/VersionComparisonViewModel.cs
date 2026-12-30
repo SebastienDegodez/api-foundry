@@ -25,6 +25,9 @@ public sealed record VersionComparisonViewModel(
     /// <summary>The replay of the version proposed (FR-302); none while no replay pull request was opened for it.</summary>
     public VersionReplayViewModel? Replay { get; init; }
 
+    /// <summary>Whether it changes the contract without changing its version.</summary>
+    internal bool KeepsItsVersion => CurrentVersion == ProposedVersion;
+
     /// <summary>The state of a comparison whose pull request is still open.</summary>
     public const string Proposed = "proposed";
 

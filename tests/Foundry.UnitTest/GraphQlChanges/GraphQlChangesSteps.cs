@@ -128,6 +128,9 @@ public sealed class GraphQlChangesSteps : IDisposable
     public void ThePageComparesTheVersions(string current, string proposing) =>
         Assert.Equal((current, proposing), (Comparison().CurrentVersion, Comparison().ProposedVersion));
 
+    [Then(@"^la page titre cette comparaison « (.+) »$")]
+    public void ThePageNamesTheComparison(string title) => Assert.Equal(title, Said(ChangesContextWords.Versions(Comparison())));
+
     [Then(@"^la page montre ces changements :$")]
     public void ThePageShowsTheseChanges(DataTable expected)
     {

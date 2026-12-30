@@ -37,9 +37,14 @@ internal static class ChangesContextWords
     public static Phrase Cut(int guides, bool since) =>
         Label($"changes.context.guides.cut{(since ? ".since" : string.Empty)}.{(guides == 1 ? "one" : "many")}", guides.ToString(CultureInfo.InvariantCulture));
 
-    /// <summary>« v2.4.1 → v3.0.0 ».</summary>
-    public static Phrase Versions(VersionComparisonViewModel comparison) =>
-        Label("ui.changes.versions", Version(comparison.CurrentVersion), Version(comparison.ProposedVersion));
+    /// <summary>« v2.4.1 → v3.0.0 », or « v1.0.0, même version » when the version proposed keeps its number.</summary>
+    public static Phrase Versions(VersionComparisonViewModel comparison) => comparison.KeepsItsVersion
+        ? Label("ui.changes.versions.same", Version(comparison.CurrentVersion))
+        : Label("ui.changes.versions", Version(comparison.CurrentVersion), Version(comparison.ProposedVersion));
+
+    /// <summary>What a comparison without change says, of a whole contract or of the part of it Foundry compares: that the version alone changes, when it does.</summary>
+    public static Phrase NoChange(VersionComparisonViewModel comparison, bool inPart) =>
+        Label((inPart ? "ui.changes.event.noChange" : "ui.changes.noChange") + (comparison.KeepsItsVersion ? ".same" : string.Empty));
 
     /// <summary>« fusionnée le 2026-12-10 à 14:05 UTC » once merged, « proposée par la pull request n°7 de acme/orders-contracts » before.</summary>
     public static Phrase State(VersionComparisonViewModel comparison) => comparison is { State: VersionComparisonViewModel.Merged, MergedAt: { } merged }

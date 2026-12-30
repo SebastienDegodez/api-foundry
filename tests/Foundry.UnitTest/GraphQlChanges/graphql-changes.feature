@@ -15,6 +15,7 @@ Feature: Karim voit, avant la fusion, ce qu'un schéma GraphQL change et ce qui 
     Given une PR qui garde films-graph v1.0.0, où Film.rating est retiré
     When Karim ouvre la page « Changements » de films-graph
     Then la page compare la version 1.0.0 à la version 1.0.0
+    And la page titre cette comparaison « v1.0.0, même version »
     And la page montre ces changements :
       | élément   | utilisé par              | changement          | classement |
       | type Film | QUERY film, QUERY search | champ rating retiré | cassant    |

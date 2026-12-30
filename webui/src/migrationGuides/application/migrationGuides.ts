@@ -1,7 +1,7 @@
 // The migration guides of an API (FR-304, FR-410, NFR-02) as use cases and pure functions. Foundry proposes each guide,
 // deterministic, from the diff and the verified examples only; the owner team accepts it with its explanation corrected,
 // or rejects it. The page only writes what Foundry answers: it never writes a call nor decides what is published.
-import { changeText } from '../../shared/kernel/changes';
+import { changeText, versionsText } from '../../shared/kernel/changes';
 import { isOfAChannel } from '../../shared/kernel/eventChanges';
 import { isOfGraphQl } from '../../shared/kernel/graphQlChanges';
 import type { MigrationGuide, MigrationGuidesReview } from '../../shared/kernel/foundry';
@@ -100,7 +100,7 @@ export function guideCards(labels: Labels, guides: MigrationGuide[]): GuideCard[
       id: guide.id,
       operation: guide.operation,
       path: words !== '' || guide.operation === guide.key ? null : guide.key,
-      versions: labelOf(labels, 'ui.changes.versions', current, proposed),
+      versions: versionsText(labels, guide),
       change,
       verdict: labelOf(labels, `ui.changes.verdict.${guide.change.verdict}`),
       origin: labelOf(labels, 'ui.migrationGuides.deterministic'),
