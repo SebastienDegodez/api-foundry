@@ -3,10 +3,9 @@
 // answer without example. A call the mock does not answer with its example is read, never given as a command.
 import type { GraphQlExample, GraphQlMock } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
+import type { CopiedText } from './copiedText';
 import { indentedJson } from './jsonScalars';
 
-// A text with its own button; its key names it on the page.
-export type CopiedText = { key: string; title: string; copy: string; text: string };
 export type GraphQlExampleView = {
   key: string;
   name: string;

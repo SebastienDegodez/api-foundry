@@ -6,6 +6,8 @@ import type { Label } from './labels';
 import { meaningView, type MeaningView } from './meanings';
 
 export type AnswerRow = { name: string; type: string; rule: string; meaning: MeaningView };
+// A field of a message of gRPC has a number too, which none other has.
+export type FieldRow = AnswerRow & { number?: number };
 export type AnswerLine = {
   status: string;
   description: string | null;

@@ -644,6 +644,8 @@ export type ApiChanges = {
   events?: boolean;
   // Whether it is a GraphQL API, whose operations are those of its schema and the types they use.
   graphQl?: boolean;
+  // Whether it is a gRPC service, whose versions Foundry does not compare yet.
+  grpc?: boolean;
 };
 // GET /api/consumer-notices (FR-303, NFR-02): the notices kept in the team space, the most recent first: a version a pull
 // request still open proposes that breaks an operation a service of the team calls, dated by its comparison, with each
@@ -927,6 +929,71 @@ export type GraphQlOperationPage = {
   mock: GraphQlMock | null;
   microcksUrl: string | null;
 };
+// The methods of a gRPC service Microcks serves (FR-101), each named as the contract names it (« CreateRefund »), what the contract says of the
+// service, and the files the .proto file to download imports without holding them.
+export type GrpcReading = 'read' | 'awaited' | 'unreadable' | 'undescribed' | 'tooLarge';
+export type GrpcStreams = { sent: boolean; received: boolean };
+export type GrpcMethods = {
+  api: string;
+  version: string;
+  reading: GrpcReading;
+  description: string | null;
+  deprecated: boolean;
+  // Its streams are null when the contract does not describe the method.
+  methods: { method: string; description: string | null; deprecated: boolean; streams: GrpcStreams | null }[];
+  imports: string[];
+};
+// A type by its name, one of another package by its whole name; « wellKnown » is given by Google, « missing » is in a file Microcks does not hold.
+export type GrpcTypeKind = 'scalar' | 'message' | 'enumeration' | 'wellKnown' | 'missing';
+export type GrpcField = {
+  number: number;
+  name: string;
+  type: string;
+  kind: GrpcTypeKind;
+  label: 'singular' | 'optional' | 'required' | 'repeated' | 'map' | 'oneOf';
+  // The type of the keys of a map, and the name of the exclusive choice; null for another field.
+  key: string | null;
+  choice: string | null;
+  description: string | null;
+  deprecated: boolean;
+};
+export type GrpcMessage = {
+  name: string;
+  description: string | null;
+  deprecated: boolean;
+  fields: GrpcField[];
+  leftOut: number;
+  // The numbers, the ranges and the names the message no longer uses, as the contract writes them.
+  reserved: string[];
+};
+// What a method takes or gives: its message first, then those its fields name, each once; those left out are counted.
+export type GrpcFlow = { type: string; kind: GrpcTypeKind; streamed: boolean; messages: GrpcMessage[]; leftOut: number };
+export type GrpcEnumeration = {
+  name: string;
+  description: string | null;
+  deprecated: boolean;
+  values: { number: number; name: string; description: string | null; deprecated: boolean }[];
+};
+export type GrpcMethodPage = {
+  api: string;
+  version: string;
+  method: string;
+  reading: GrpcReading;
+  // Null unless Foundry read the method.
+  detail: {
+    description: string | null;
+    deprecated: boolean;
+    sent: GrpcFlow;
+    received: GrpcFlow;
+    // What the mock of Microcks serves of its streams: all, a single message of the one received, of the one sent, or of both.
+    mock: 'whole' | 'oneReceived' | 'oneSent' | 'oneEachWay';
+    // Null when an example would be too large or too deep, or holds a type the contract misses.
+    call: { message: string; command: string } | null;
+    enumerations: GrpcEnumeration[];
+    missingFiles: string[];
+  } | null;
+  microcksUrl: string | null;
+};
 // The mock of the operation (FR-104, FR-105): whether Microcks sends its messages by itself, else why not; the interval and where to
 // listen, not given when it does not; its examples as Microcks holds them, and how many of them are not given. « unconfirmed »: Microcks
 // does not tell whether it sends over the protocols of the operation, so that no interval is given.
@@ -1079,7 +1146,7 @@ export type ApiPage = {
   operations: OperationEntry[];
   operation: OperationPage | null;
   traffic?: ApiTraffic | null;
-  // How Microcks serves the API (« REST », « EVENT », « GRAPHQL »), the dated summary of its last audit, never its
+  // How Microcks serves the API (« REST », « EVENT », « GRAPHQL », « GRPC »), the dated summary of its last audit, never its
   // detail, its divergences by operation, and the examples of each operation (EP-001-S24).
   protocol?: string;
   audit?: CatalogueAudit | null;

@@ -5,7 +5,8 @@
 import type { AnswerRow } from '../../shared/kernel/answers';
 import type { GraphQlField, GraphQlFields, GraphQlOperationPage, GraphQlOperations, GraphQlTypes } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
-import { callNoteKey, graphQlMockView, type CopiedText, type GraphQlMockView } from './graphQlMock';
+import type { CopiedText } from './copiedText';
+import { callNoteKey, graphQlMockView, type GraphQlMockView } from './graphQlMock';
 import { verbAndPath } from './operations';
 
 export type OperationLine = { operation: string; name: string; description: string | null; deprecated: boolean };

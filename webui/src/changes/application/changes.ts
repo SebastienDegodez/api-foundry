@@ -308,10 +308,14 @@ export function verificationText(labels: Labels, changes: Pick<ApiChanges, 'veri
 }
 
 // What the page says without a comparison: « première version, rien à comparer · importée le 2026-12-01 à 08:00 » for the
-// only version of its name, else that no proposed version is being compared; nothing when it lists one.
-export function withoutComparison(labels: Labels, changes: Pick<ApiChanges, 'comparisons' | 'firstVersion' | 'importedAt'>): string | null {
+// only version of its name, else that no proposed version is being compared, or that Foundry does not
+// compare those of a gRPC service yet; nothing when it lists one.
+export function withoutComparison(labels: Labels, changes: Pick<ApiChanges, 'comparisons' | 'firstVersion' | 'importedAt' | 'grpc'>): string | null {
   if (changes.comparisons.length > 0) {
     return null;
+  }
+  if (changes.grpc) {
+    return labelOf(labels, 'ui.changes.grpc.notCompared');
   }
   if (!changes.firstVersion) {
     return labelOf(labels, 'ui.changes.none');

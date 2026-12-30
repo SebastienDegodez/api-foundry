@@ -50,7 +50,7 @@ describe('catalogue', () => {
 
   // The page of its operations (FR-103, EP-001-S24), else its « Changements »; an API no team owns has a page to claim it (A4.2).
   it.each([
-    ['REST', 'team', 'operations'], ['EVENT', 'team', 'operations'], ['GRAPHQL', 'team', 'operations'], ['GRPC', 'team', 'changes'], ['GRPC', 'unknown', 'changes'], ['GRPC', 'common', 'operations']
+    ['REST', 'team', 'operations'], ['EVENT', 'team', 'operations'], ['GRAPHQL', 'team', 'operations'], ['GRPC', 'team', 'operations'], ['SOAP_HTTP', 'team', 'changes'], ['SOAP_HTTP', 'unknown', 'changes'], ['SOAP_HTTP', 'common', 'operations']
   ] as const)('opens, from the card of a %s API of owner %s, its page « %s »', (protocol, kind, opens) => {
     expect(catalogueRows(label, [{ name: 'a', version: '1', protocol, owner: { kind, teams: [] } }])[0]?.opens).toBe(opens);
   });

@@ -11,11 +11,13 @@ import { VerbChip } from '../VerbChip/VerbChip';
 
 // « Opérations »: the operations of the API on the left, the operation chosen in the middle, the card of the API, its mock,
 // its recette address, which app/ builds, and its context for an agent on the right. The operation of an Events API shows its
-// channel, and that of a GraphQL API what its schema says, both of which the screen builds, in place of the fields of a request, without
-// context for an agent; an Events API has no mock to call, and the page of a GraphQL API lists its operations until one is chosen.
+// channel, and that of a GraphQL API or of a gRPC service what its contract says, which the screen builds, in place of the fields of a request, without
+// context for an agent; an Events API has no mock to call, and the page of a GraphQL API or of a gRPC service lists its
+// operations until one is chosen. The mock of a gRPC service answers at an address Foundry does not know, which the card says.
 export const ApiOperationsTab = ({ vm, trialPanel, protocolPanel = null, recettePanel = null }: { vm: OperationPageViewModel; trialPanel: ReactNode; protocolPanel?: ReactNode; recettePanel?: ReactNode }) => {
   const { label } = vm;
-  const byProtocol = vm.events || vm.graphQl;
+  const byProtocol = vm.events || vm.graphQl || vm.grpc;
+  const listed = vm.graphQl || vm.grpc;
   return (
     <div className="columns">
       <nav id="api-operations-menu" className="sidebar" aria-label={label('ui.operations.of', vm.name)}>
@@ -51,8 +53,8 @@ export const ApiOperationsTab = ({ vm, trialPanel, protocolPanel = null, recette
             <button type="button" className="link" onClick={vm.backToApi}>{label('ui.operations.backToApi', vm.name)}</button>
           </p>
         ) : null}
-        {vm.card && vm.groups.length === 0 && !vm.graphQl ? <p className="empty">{label('ui.operations.none')}</p> : null}
-        {vm.card && vm.groups.length > 0 && vm.chosen === null && !vm.graphQl ? <p className="empty">{label('ui.operations.choose')}</p> : null}
+        {vm.card && vm.groups.length === 0 && !listed ? <p className="empty">{label('ui.operations.none')}</p> : null}
+        {vm.card && vm.groups.length > 0 && vm.chosen === null && !listed ? <p className="empty">{label('ui.operations.choose')}</p> : null}
         {byProtocol ? protocolPanel : null}
         {vm.operation && !byProtocol ? (
           <article className="operation">
@@ -156,9 +158,9 @@ export const ApiOperationsTab = ({ vm, trialPanel, protocolPanel = null, recette
                 {vm.trial ? (
                   <button type="button" className="primary small try" aria-expanded={vm.trialOpen} onClick={vm.openTrial}>{label('ui.operations.try.open')}</button>
                 ) : null}
-                {vm.microcksUrl ? <a className="secondary small microcks" href={vm.microcksUrl} target="_blank" rel="noopener noreferrer">{label('ui.operations.openInMicrocks')}</a> : null}
               </>
-            ) : <p className="none">{label('ui.operations.noMock')}</p>}
+            ) : <p className="none">{label(vm.grpc ? 'ui.grpc.mock.address' : 'ui.operations.noMock')}</p>}
+            {vm.microcksUrl ? <a className="secondary small microcks" href={vm.microcksUrl} target="_blank" rel="noopener noreferrer">{label('ui.operations.openInMicrocks')}</a> : null}
           </section>
         ) : null}
         {vm.card ? recettePanel : null}

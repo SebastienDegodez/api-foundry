@@ -4,7 +4,8 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { GraphQlOperationPage } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
-import type { CopiedText, GraphQlExampleView } from '../../application/graphQlMock';
+import type { CopiedText } from '../../application/copiedText';
+import type { GraphQlExampleView } from '../../application/graphQlMock';
 import { graphQlOperationView, type OperationView, type TypesView, type TypeView } from '../../application/graphQl';
 import type { OperationsGateway } from '../../application/OperationsGateway';
 

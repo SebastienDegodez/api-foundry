@@ -15,4 +15,12 @@ describe('FieldTable', () => {
     const rows = within(screen.getByRole('table', { name: 'Contenu' })).getAllByRole('row').map(row => row.textContent);
     expect(rows).toEqual(['ui.operations.fieldui.operations.typeui.operations.rule', 'idchaînerequis', 'old Abandonnéentierfacultatif', 'Ancien numéro']);
   });
+
+  it('starts with the number of each field when the table is numbered', () => {
+    const meaning = { deprecated: null, description: 'Le paiement', values: [] };
+    render(<FieldTable label={label} name="Contenu" numbered rows={[{ number: 7, name: 'id', type: 'string', rule: 'une valeur', meaning }]} />);
+    const table = within(screen.getByRole('table', { name: 'Contenu' }));
+    expect(table.getAllByRole('row').map(row => row.textContent)).toEqual(['ui.grpc.numberui.operations.fieldui.operations.typeui.operations.rule', '7idstringune valeur', 'Le paiement']);
+    expect((table.getByRole('cell', { name: 'Le paiement' }) as HTMLTableCellElement).colSpan).toBe(4);
+  });
 });

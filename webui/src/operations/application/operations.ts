@@ -132,8 +132,8 @@ function apart({ verb, path, event }: VerbAndPath): string {
 
 // The operations of the API by their group (the first tag of the contract), in the order Foundry listed them; those of
 // no group come last, under « Sans groupe », the operations Événements under « Événements » (EP-001-S24), and those of a GraphQL
-// API under « Requêtes » and « Modifications ».
-export function operationGroups(label: Label, operations: OperationEntry[]): OperationGroup[] {
+// API under « Requêtes » and « Modifications »; those of a gRPC service, which has no group, under the name its page gives them.
+export function operationGroups(label: Label, operations: OperationEntry[], ungrouped = 'ui.operations.noGroup'): OperationGroup[] {
   const entries = operations.map(entry => ({ ...entry, ...verbAndPath(entry.key) }));
   const named = new Map<string, MenuEntry[]>();
   for (const operation of entries.filter(one => one.group !== null)) {
@@ -141,7 +141,7 @@ export function operationGroups(label: Label, operations: OperationEntry[]): Ope
   }
   return [
     ...[...named].map(([name, grouped]) => ({ name, operations: grouped })),
-    ...APART.map(key => ({ name: label(key), operations: entries.filter(one => one.group === null && apart(one) === key) })).filter(group => group.operations.length > 0)
+    ...APART.map(key => ({ name: label(key === APART[0] ? ungrouped : key), operations: entries.filter(one => one.group === null && apart(one) === key) })).filter(group => group.operations.length > 0)
   ];
 }
 

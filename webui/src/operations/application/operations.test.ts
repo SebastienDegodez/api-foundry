@@ -441,6 +441,11 @@ describe('operations', () => {
     ]);
   });
 
+  it('names the methods of a gRPC service in place of « Sans groupe »', () => {
+    const groups = operationGroups(label, [{ operation: 'CreateRefund', key: 'CreateRefund', group: null }], 'ui.grpc.methods');
+    expect(groups.map(group => [group.name, group.operations.map(one => [one.verb, one.path])])).toEqual([['ui.grpc.methods', [[null, 'CreateRefund']]]]);
+  });
+
   // EP-001-S24 (AC-02, Q2): the tab « Exemples » groups the examples of every operation, with the lines of its page.
   it('groups the examples of the API by operation, each titled by its verb and its path, in Foundry\'s order', () => {
     const reviewed: OperationExample = {

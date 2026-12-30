@@ -83,7 +83,7 @@ test.describe('standalone catalogue', () => {
 const MINUTES_A_DAY = 24 * 60;
 const EVERY_API = ['acme-geo', 'acme-legacy', 'acme-orders', 'acme-payments', 'catalog-graph', 'orders-events', 'stock-events'];
 const EVERY_REST_API = ['acme-geo', 'acme-legacy', 'acme-orders', 'acme-payments'];
-const EVERY_PROTOCOL = ['REST', 'Events', 'GraphQL'];
+const EVERY_PROTOCOL = ['REST', 'Events', 'GraphQL', 'gRPC'];
 
 const listed = (page: Page) => catalogue(page).locator('.api-card h3');
 // The card of an API, by its name.
@@ -141,7 +141,7 @@ test.describe('the filters of the catalogue and its last verification', () => {
     await expect(listed(page)).toHaveText(EVERY_API);
   });
 
-  test('S2_Karim cumule « Sans propriétaire » et le filtre protocole, qui propose REST, Événements et GraphQL (AC-02)', async ({ page }) => {
+  test('S2_Karim cumule « Sans propriétaire » et le filtre protocole, qui propose REST, Événements, GraphQL et gRPC (AC-02)', async ({ page }) => {
     await page.goto('/#catalogue');
     await expect(listed(page)).toHaveText(EVERY_API);
     await expect(protocols(page).first()).toBeHidden();
@@ -792,7 +792,7 @@ test.describe('the Events and GraphQL APIs of the catalogue', () => {
     await page.screenshot({ path: 'e2e-captures/catalogue-protocols-dark.png', fullPage: true });
   });
 
-  test('S3_Karim filtre le catalogue sur GraphQL, le filtre protocole proposant Événements et GraphQL à côté de REST (AC-03)', async ({ page }) => {
+  test('S3_Karim filtre le catalogue sur GraphQL, le filtre protocole proposant Événements, GraphQL et gRPC à côté de REST (AC-03)', async ({ page }) => {
     await page.goto('/#catalogue');
     await refine(page).click();
     await expect(protocols(page)).toHaveText(EVERY_PROTOCOL);

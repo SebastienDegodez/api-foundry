@@ -12,6 +12,8 @@ import {
   type EventChannelPage,
   type GraphQlOperationPage,
   type GraphQlOperations,
+  type GrpcMethodPage,
+  type GrpcMethods,
   type ApiRecette,
   type ApiVisibility,
   type ApiScore,
@@ -400,6 +402,8 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     graphQlOperations: name => ask<GraphQlOperations>(`/api/portal/apis/${encodeURIComponent(name)}/graphql`),
     graphQlOperation: (name, operation) =>
       ask<GraphQlOperationPage>(`/api/portal/apis/${encodeURIComponent(name)}/graphql/operation?operation=${encodeURIComponent(operation)}`),
+    grpcMethods: name => ask<GrpcMethods>(`/api/portal/apis/${encodeURIComponent(name)}/grpc`),
+    grpcMethod: (name, method) => ask<GrpcMethodPage>(`/api/portal/apis/${encodeURIComponent(name)}/grpc/method?method=${encodeURIComponent(method)}`),
     operationContext: (name, operation) =>
       askText(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}/context.md`),
     tryExample: (name, operation, example, changes) =>

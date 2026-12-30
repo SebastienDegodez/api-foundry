@@ -1,4 +1,4 @@
-import type { EventChannelPage, GraphQlExample, GraphQlField, GraphQlOperationPage, GraphQlOperations, ClientCommands, GeneratorProof, ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations, TokenPolicy } from '../shared/kernel/foundry';
+import type { EventChannelPage, GraphQlExample, GraphQlField, GraphQlOperationPage, GraphQlOperations, GrpcField, GrpcMethodPage, GrpcMethods, ClientCommands, GeneratorProof, ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations, TokenPolicy } from '../shared/kernel/foundry';
 import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
 import { FoundryRefusal } from '../shared/kernel/foundry';
 
@@ -78,6 +78,39 @@ export function aGraphQlOperation(overrides: Partial<GraphQlOperationPage> = {})
     microcksUrl: null,
     ...overrides
   };
+}
+
+// A field of a message of gRPC, of which the contract says nothing but its number and its type.
+export function aGrpcField(number: number, name: string, type: string, overrides: Partial<GrpcField> = {}): GrpcField {
+  return { number, name, type, kind: 'scalar', label: 'singular', key: null, choice: null, description: null, deprecated: false, ...overrides };
+}
+
+export function someGrpcMethods(overrides: Partial<GrpcMethods> = {}): GrpcMethods {
+  return {
+    api: 'acme.payments.v1.RefundService', version: 'v1', reading: 'read', description: 'Rembourse les paiements', deprecated: false,
+    methods: [
+      { method: 'CreateRefund', description: 'Rembourse un paiement', deprecated: false, streams: { sent: false, received: false } },
+      { method: 'WatchRefunds', description: null, deprecated: true, streams: { sent: false, received: true } }
+    ],
+    imports: [],
+    ...overrides
+  };
+}
+
+type GrpcDetail = NonNullable<GrpcMethodPage['detail']>;
+
+export function aGrpcDetail(overrides: Partial<GrpcDetail> = {}): GrpcDetail {
+  const flow = (type: string, field: GrpcField): GrpcDetail['sent'] => ({
+    type, kind: 'message', streamed: false, leftOut: 0, messages: [{ name: type, description: null, deprecated: false, fields: [field], leftOut: 0, reserved: [] }]
+  });
+  return {
+    description: 'Rembourse un paiement', deprecated: false, sent: flow('RefundRequest', aGrpcField(1, 'payment_id', 'string')), received: flow('RefundReply', aGrpcField(1, 'refund_id', 'string')),
+    mock: 'whole', call: { message: '{"payment_id":"string"}', command: "grpcurl -plaintext -d '{}' \"$MOCK_GRPC\" 'acme.payments.v1.RefundService/CreateRefund'" }, enumerations: [], missingFiles: [], ...overrides
+  };
+}
+
+export function aGrpcMethod(overrides: Partial<GrpcMethodPage> = {}): GrpcMethodPage {
+  return { api: 'acme.payments.v1.RefundService', version: 'v1', method: 'CreateRefund', reading: 'read', detail: aGrpcDetail(), microcksUrl: null, ...overrides };
 }
 
 // The trial of refunds.create on the mock of acme-payments (EP-001-S08): its target and « remboursement-nominal », reviewed,
@@ -438,6 +471,8 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     eventChannel: async (api, operation) => anEventChannel({ api, operation }),
     graphQlOperations: async api => someGraphQlOperations({ api }),
     graphQlOperation: async (api, operation) => aGraphQlOperation({ api, operation }),
+    grpcMethods: async api => someGrpcMethods({ api }),
+    grpcMethod: async (api, method) => aGrpcMethod({ api, method }),
     operationContext: async (name, operation) => `# ${name} ${operation}\n`,
     tryExample: async () => aMockAnswer(),
     proposedApiContract: async () => ({ name: null, version: null, operations: [] }),
