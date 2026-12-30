@@ -21,6 +21,8 @@ namespace Foundry.UnitTest.DisabledTechniques;
 public sealed class DisabledTechniquesSteps
 {
     private static readonly ProposalId Proposal = new("proposal-1170");
+    private const string SuccessStatus = "200";
+    private const string ValidationErrorStatus = "400";
 
     private static readonly Dictionary<string, Technique> Techniques = new()
     {
@@ -43,11 +45,11 @@ public sealed class DisabledTechniquesSteps
     [Given(@"^l'espace « ([^»]+) » qui n'a rien désactivé$")]
     public void ASpaceThatSwitchedNothingOff(string space) => Seeded(space);
 
-    [Given(@"^un contrat dont une opération déclare les réponses (\d+) et (\d+) et un champ « ([^»]+) » entre ([\d.]+) et ([\d.]+)$")]
-    public void AContract(string success, string error, string field, string minimum, string maximum) =>
+    [Given(@"^un contrat dont une opération déclare une réponse de succès, une réponse d'erreur de validation et un champ « ([^»]+) » entre ([\d.]+) et ([\d.]+)$")]
+    public void AContract(string field, string minimum, string maximum) =>
         contractReader.Prepare(
             ShopContractMother.Document.Name,
-            ShopContractMother.WithField(field, ShopContractMother.NumberBetween(minimum, maximum), success, error));
+            ShopContractMother.WithField(field, ShopContractMother.NumberBetween(minimum, maximum), SuccessStatus, ValidationErrorStatus));
 
     [When(@"^Inès demande des exemples « ([^»]+) » et « ([^»]+) »$")]
     public async Task InesAsksForExamples(string first, string second)

@@ -3,13 +3,18 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using Foundry.IntegrationTest.Containers;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Foundry.IntegrationTest.Api;
 
 // Walking skeleton of S1_Inès lit dans la proposition que « valeurs limites » n'a pas tourné
 /// <summary>
 /// <c>POST /api/proposals</c> for a team space that switched <c>boundary.values</c> off, through the production wiring: its
-/// own team folder on disk and a Microcks in a container. The answered proposal names the technique it did not run.
+/// own team folder on disk, a fake clock and a Microcks in a container. The answered proposal names the technique it did not run.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class DisabledTechniqueWalkingSkeletonTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
@@ -96,5 +101,11 @@ public sealed class DisabledTechniqueWalkingSkeletonTest(SharedInfrastructure in
             ["foundry.microcks.url"] = microcks,
             ["foundry.team-spaces.directory"] = teamSpaces,
         };
+
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(new FakeTimeProvider())));
+        }
     }
 }
