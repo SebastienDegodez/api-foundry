@@ -11,6 +11,7 @@ const labels = {
   'ui.agents.tool.search_apis': 'Cherche une API du catalogue par besoin, champ ou équipe.',
   'ui.agents.use.read': 'lecture',
   'ui.agents.use.review': 'revue humaine',
+  'ui.agents.use.administer': 'modifie, sur droit donné',
   'ui.agents.also.llms.txt': 'Index du catalogue pour les agents (llms.txt)',
   'ui.agents.also.context.md': 'Contexte Markdown de chaque API, sur sa page'
 };
@@ -35,16 +36,17 @@ describe('the page « Pour les agents »', () => {
 
   it('AC-maquette-2: lists only the tools the server exposes, the name in code, what it does and its use', () => {
     expect(toolRows(labels, karim)).toEqual([
-      { name: 'search_apis', does: 'Cherche une API du catalogue par besoin, champ ou équipe.', use: 'lecture', review: false }
+      { name: 'search_apis', does: 'Cherche une API du catalogue par besoin, champ ou équipe.', use: 'lecture', writes: false }
     ]);
     expect(toolsCount(labels, karim)).toBe('1 outil · lecture seule sauf mention');
   });
 
-  it('marks a tool that writes « revue humaine » and counts the tools in the plural', () => {
-    const tools = [{ name: 'search_apis', use: 'read' as const }, { name: 'propose_contract_change', use: 'review' as const }];
-    expect(toolRows(labels, { ...karim, tools }).map(row => [row.name, row.use, row.review]))
-      .toEqual([['search_apis', 'lecture', false], ['propose_contract_change', 'revue humaine', true]]);
-    expect(toolsCount(labels, { ...karim, tools })).toBe('2 outils · lecture seule sauf mention');
+  it('marks a tool that writes « revue humaine » or « modifie, sur droit donné », and counts the tools in the plural', () => {
+    const tools = [{ name: 'search_apis', use: 'read' as const }, { name: 'propose_contract_change', use: 'review' as const },
+      { name: 'give_space_role', use: 'administer' as const }];
+    expect(toolRows(labels, { ...karim, tools }).map(row => [row.name, row.use, row.writes]))
+      .toEqual([['search_apis', 'lecture', false], ['propose_contract_change', 'revue humaine', true], ['give_space_role', 'modifie, sur droit donné', true]]);
+    expect(toolsCount(labels, { ...karim, tools })).toBe('3 outils · lecture seule sauf mention');
   });
 
   it('AC-maquette-1: shows « Aussi disponible » only for what the portal serves, the index of the catalogue with its address', () => {

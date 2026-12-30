@@ -171,7 +171,17 @@ Rules:
 - **With the token the gateway obtained only.** The name of an agent is no secret: another program of the person that writes `X-Foundry-Agent` by itself administers nothing.
 - **Within its person at each call**: somebody who no longer manages the API or the roles stops their agent from doing it at its next call.
 
-Not yet: no tool of API Foundry MCP administers nor proposes, so an agent uses these rights through the HTTP API only; the journals of the roles and of the APIs name the
+An agent administers by seven tools of API Foundry MCP, each a route of the HTTP API without any rule of its own:
+
+| What it was given | Reads | Changes |
+| --- | --- | --- |
+| One API | `get_api_visibility`, `get_api_calendar` | `change_api_visibility` (never public), `announce_service_end` |
+| The roles of the space | `get_space_roles` | `give_space_role`, `withdraw_space_role` |
+
+Every agent lists them all; one that was given nothing, or something else, is refused with the reason, and told that its person gives the right on « Mes agents » (`AgentMayNotAdminister`); another team space than its own answers `NotATeamSpaceMember`. The
+gateway cannot mark a tool that writes, so its description says « Changes data. », and to call it only when the person asked for this very change.
+
+Not yet: no tool of API Foundry MCP proposes; the journals of the roles and of the APIs name the
 person, not the agent, whose calls are in its own history.
 
 ## Keep and read what an agent did
@@ -207,5 +217,5 @@ Not yet: the calls refused before Foundry knows the agent is connected (`AgentNo
 | Serve the call of an agent | #1110 AC-01, AC-02, AC-03 |
 | Show the agents connected | #1111 AC-01 |
 | Change or disconnect an agent | #1111 AC-02, AC-03, AC-04 |
-| Give something to administer | #1112 AC-01 to AC-05 |
+| Give something to administer | #1112 AC-01 to AC-05; #1138 AC-01 to AC-05 (by API Foundry MCP) |
 | Keep and read what an agent did | #1113 AC-01, AC-02, AC-03 |

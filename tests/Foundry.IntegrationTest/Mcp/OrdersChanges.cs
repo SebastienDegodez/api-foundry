@@ -14,6 +14,9 @@ internal static class OrdersChanges
 {
     public const string Api = "acme-orders";
 
+    /// <summary>An API of checkout-team whose 2.0.0 is proposed to replace 1.0.0.</summary>
+    public const string CartApi = "acme-cart";
+
     public const string Guide = "Envoyez customerId, l'identifiant du client.\nIl est dans la réponse de createCustomer.";
 
     /// <summary>A value of a dictionary of orders-team a published guide holds: a person reads it, no agent does (NFR-02).</summary>
@@ -42,7 +45,8 @@ internal static class OrdersChanges
     public static VersionsInForce InForce { get; } = VersionsInForce.Of([ApiIdentity.Of(Api, "2.3.0"), ApiIdentity.Of(Api, "3.0.0")], []);
 
     public static VersionComparisons Comparisons { get; } = VersionComparisons
-        .Of([Comparison(15, "3.0.0", "4.0.0", ComparisonState.ProposedAt(Pass), [new ChangedOperation(CreateOrder, new OperationChanges([Change("request", ["body", "total"], "property", "removed", "breaking")]))])])
+        .Of([Comparison(15, "3.0.0", "4.0.0", ComparisonState.ProposedAt(Pass), [new ChangedOperation(CreateOrder, new OperationChanges([Change("request", ["body", "total"], "property", "removed", "breaking")]))]),
+            Comparison(4, "1.0.0", "2.0.0", ComparisonState.ProposedAt(Pass), [new ChangedOperation(CreateOrder, new OperationChanges([CustomerId]))], CartApi)])
         .Replacing([Merged]);
 
     public static async Task PublishGuidesAsync(IMigrationGuideJournalGateway journal)
@@ -57,8 +61,8 @@ internal static class OrdersChanges
         MigrationGuideId.Of(Merged, new NamedChange(operation, change)),
         new GuideVerdict(new GuideReviewer(OrdersTeam, Pass.AddDays(-5)), new PublishedGuide(new GuideExplanation(explanation), calls)));
 
-    private static VersionComparison Comparison(int number, string current, string proposed, ComparisonState state, ChangedOperation[] changes) => new(
-        new ComparisonSubject(new ApiName(Api), new ProposingPullRequest(
+    private static VersionComparison Comparison(int number, string current, string proposed, ComparisonState state, ChangedOperation[] changes, string api = Api) => new(
+        new ComparisonSubject(new ApiName(api), new ProposingPullRequest(
             new PullRequestKey(new RepositoryName(Forge.GitHub, "acme/orders-contracts"), new PullRequestNumber(number)),
             new PullRequestHead(new Uri("https://github.com/acme/orders-contracts/pull/" + number), new CommitId("c0ffee1")))),
         new ComparisonOutcome(

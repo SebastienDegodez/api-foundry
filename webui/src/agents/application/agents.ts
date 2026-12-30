@@ -6,9 +6,9 @@ import { agentDocCommand, callableApis, firstApi } from '../../shared/kernel/cli
 import { labelOf, type Labels } from '../../shared/kernel/labels';
 import type { AgentsGateway } from './AgentsGateway';
 
-// A tool of the server: its name in code, what it does, its use (« lecture », or « revue humaine » when a person reviews
-// what it proposes).
-export type ToolRow = { name: string; does: string; use: string; review: boolean };
+// A tool of the server: its name in code, what it does, its use (« lecture », « revue humaine » when a person reviews what it proposes, or
+// « modifie, sur droit donné » when it administers), and whether it writes something.
+export type ToolRow = { name: string; does: string; use: string; writes: boolean };
 // An item of « Aussi disponible », with its address when it has one of its own (the index of the catalogue).
 export type AlsoItem = { key: string; text: string; address: string | null };
 
@@ -28,7 +28,7 @@ export function toolRows(labels: Labels, connection: AgentConnection): ToolRow[]
     name: tool.name,
     does: labelOf(labels, `ui.agents.tool.${tool.name}`),
     use: labelOf(labels, `ui.agents.use.${tool.use}`),
-    review: tool.use === 'review'
+    writes: tool.use !== 'read'
   }));
 }
 
