@@ -14,6 +14,11 @@ internal sealed class HeldGraphQl
 
     public HeldGraphQl(params string[] served)
     {
+        Serve(served);
+    }
+
+    public void Serve(params string[] served)
+    {
         foreach (var operation in served)
         {
             Dispatch(operation, null, null);

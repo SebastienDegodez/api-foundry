@@ -257,3 +257,50 @@ Feature: L'agent de Karim trouve une opération GraphQL et la lit, comme sa page
     When l'agent de Léa lit les opérations de films-graph
     Then il est refusé
     And ni la recherche de Léa, ni ses pages, ni le contexte public ne disent un argument, un champ ou un exemple
+
+  @AC-01 @edge
+  Scenario: S17_Chaque opération d'une API qui en a beaucoup est trouvée par ses arguments et les champs de son type
+    Given le schéma de films-graph donne 401 requêtes d'un même type, qui ouvre 180 champs
+    When l'agent de Karim cherche « arg400 »
+    Then il trouve le champ arg400 de l'opération « QUERY q400 »
+    When l'agent de Karim cherche « titre »
+    Then il trouve 401 résultats
+
+  @AC-02 @edge
+  Scenario: S18_Une énumération que plusieurs arguments et types prennent est donnée une seule fois
+    Given le schéma de films-graph donne à « QUERY film » 4 types d'entrée à lire à part et 4 arguments, tous d'une énumération de 245 valeurs
+    When l'agent de Karim lit « QUERY film » de films-graph
+    Then il reçoit « PAYS_244 » une seule fois, dans au plus 40000 caractères
+    And il reçoit « Pays : décrit une seule fois, ailleurs dans cette réponse »
+    And il reçoit « Champs de Film »
+    And il ne reçoit ni « non donnés » ni « coupé »
+
+  @AC-02 @edge
+  Scenario: S19_Des arguments trop longs restent dans une taille bornée, et l'agent lit ce qui manque
+    Given le schéma de films-graph donne à « QUERY film » 300 arguments, chacun décrit en 200 caractères
+    When l'agent de Karim lit « QUERY film » de films-graph
+    Then il reçoit « arg0 · Int · peut être vide » une seule fois, dans au plus 40000 caractères
+    And il reçoit « Descriptions ci-dessus non données »
+    And il reçoit « Non montrés : »
+    And il reçoit « Champs de Film »
+    And il ne reçoit ni « dddd » ni « arg299 · Int »
+
+  @AC-02 @edge
+  Scenario Outline: S20_Un type principal trop long perd ses descriptions et garde ses champs, et l'agent le lit
+    Given le schéma de films-graph donne pour « QUERY film » 1 types de <champs> champs, chacun décrit en 200 caractères
+    When l'agent de Karim lit « QUERY film » de films-graph
+    Then il reçoit « f1 · Int · peut être vide » une seule fois, dans au plus 40000 caractères
+    And il reçoit « <dernier> · Int · peut être vide »
+    And il reçoit « Descriptions ci-dessus non données »
+    And il ne reçoit ni « dddd » ni « <absent> »
+
+    Examples:
+      | champs | dernier | absent      |
+      | 180    | f180    | Non montrés |
+      | 1000   | f1000   | Non montrés |
+
+  @AC-02 @AC-03 @security
+  Scenario: S21_Un exemple accepté par la règle de l'équipe est nommé sans ses valeurs, comme pour une opération REST
+    Given la règle de l'équipe a accepté « L'Empire » de « QUERY film », dont les valeurs viennent de « technique »
+    When l'agent de Karim lit « QUERY film » de films-graph
+    Then « L'Empire » est nommé, sans « contre-attaque » ni « "def" », et l'agent lit pourquoi

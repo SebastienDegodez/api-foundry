@@ -102,9 +102,14 @@ public sealed class ChannelContextSteps : IDisposable, IKeptCatalogueGateway, ID
     public void NoComponent() => component = component with { Enabled = false };
 
     [Given("^Inès a relu « (.+) » de « (.+) », dont les valeurs viennent de « (.+) »$")]
-    public void Reviewed(string example, string operation, string origin) => reviewed.Add(new DeliveredApiExample(
+    public void Reviewed(string example, string operation, string origin) => Delivered(example, operation, origin, new ExampleReviewer("Inès", clock.Now));
+
+    [Given("^la règle de l'équipe a accepté « (.+) » de « (.+) », dont les valeurs viennent de « (.+) »$")]
+    public void AcceptedByTheRule(string example, string operation, string origin) => Delivered(example, operation, origin, null);
+
+    private void Delivered(string example, string operation, string origin, ExampleReviewer? reviewer) => reviewed.Add(new DeliveredApiExample(
         new ExampleOfOperation(new OperationKey(operation), example),
-        new ExampleTrace(new ExampleMaking(new ExampleAnswer("boundary-values", null), new ValueList<string>([origin])), new ExampleProof(new ExampleEndorsement(new ExampleReviewer("Inès", clock.Now), clock.Now), null))));
+        new ExampleTrace(new ExampleMaking(new ExampleAnswer("boundary-values", null), new ValueList<string>([origin])), new ExampleProof(new ExampleEndorsement(reviewer, clock.Now), null))));
 
     [Given("^une passe faite avant que Foundry garde les canaux$")]
     public void APassBefore() => beforeTheChannels = true;
