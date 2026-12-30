@@ -79,9 +79,9 @@ internal static class GrpcChecks
         var contract = await new GeneratedContractReader(new OpenApiContractReader()).ExampleContractAsync(service, CheckToken.Token);
         var resolution = ValueResolution.Of(new Seed("4211"), ExamplesMode.Complete, ValueLanguage.French, new DigestDrawSource());
         var written = await new YamlApiExamplesWriter().WriteAsync(contract.Api, ExampleDesigner.Standard().Design(contract, resolution).Examples, CheckToken.Token);
-        Assert.That(written.Contains("\n  Create:\n    nominal:", StringComparison.Ordinal) && written.Contains("reason: LOST", StringComparison.Ordinal), "the examples of the service are not written: " + written);
+        Assert.That(written.Contains("\n  Create:\n    nominal:", StringComparison.Ordinal) && written.Contains("reason: UNKNOWN", StringComparison.Ordinal), "the examples of the service are not written: " + written);
         Assert.That(Flagged(written) == 0, "the examples of the service failed the checks");
-        Assert.That(Flagged(written.Replace("reason: LOST", "reason: STOLEN", StringComparison.Ordinal)) > 0, "a value the enumeration does not hold passed the checks");
+        Assert.That(Flagged(written.Replace("reason: UNKNOWN", "reason: STOLEN", StringComparison.Ordinal)) > 0, "a value the enumeration does not hold passed the checks");
 
         int Flagged(string examples) => new ParsedDeliveryChecks().Check(new DeliveryCandidate(
             new DeliveryContent(
