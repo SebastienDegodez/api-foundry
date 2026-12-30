@@ -153,24 +153,7 @@ public sealed class ChannelMarkdownTest
     internal static string Written(EventChannelViewModel channel)
     {
         var page = new ApiOperationViewModel(Orders, ApiOwner.Common(), null, null, false, [], new OperationPageViewModel("SEND sendCreated", "SEND sendCreated", null, [])) { Protocol = "EVENT" };
-        var text = new WriteOperationContextUseCase(new Keys()).Handle(new WriteOperationContextQuery(page, Language.French) { Channel = channel });
+        var text = new WriteOperationContextUseCase(new LabelKeys()).Handle(new WriteOperationContextQuery(page, Language.French) { Channel = channel });
         return text[text.IndexOf("## operation.context.operation", StringComparison.Ordinal)..];
-    }
-
-    /// <summary>Each label as its key, its parameters between parentheses; the announcement of a block is « T ».</summary>
-    private sealed class Keys : IOperationContextWording
-    {
-        public string Label(Language language, string key, params string[] parameters) => key switch
-        {
-            "operation.context.contract" => "T",
-            "ui.operations.number.group" => ",",
-            "ui.operations.separator" => " · ",
-            _ when parameters.Length == 0 => key,
-            _ => key + "(" + string.Join("; ", parameters) + ")",
-        };
-
-        public string LabelOr(Language language, string key, string fallback) => key;
-
-        public bool Has(Language language, string key) => true;
     }
 }
