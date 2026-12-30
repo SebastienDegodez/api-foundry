@@ -42,7 +42,7 @@ test.describe('standalone Quality, the traffic', () => {
   test('AC-01 counts the divergences with the findings of the audit, under the type « Traffic »', async ({ page }) => {
     await page.goto('/#audit');
     const types = page.getByRole('group', { name: 'Type of finding' });
-    await expect(types.getByRole('button')).toHaveText(['All 8', 'Security 1', 'Design 3', 'Traffic 4']);
+    await expect(types.getByRole('button')).toHaveText(['All 11', 'Security 1', 'Design 3', 'Agents 3', 'Traffic 4']);
     await types.getByRole('button', { name: 'Traffic 4' }).click();
     await expect(contract(page).getByRole('heading', { level: 4 })).toHaveText(['Traffic 4']);
     const findings = traffic(page).getByRole('button');
@@ -185,7 +185,7 @@ test.describe('standalone Quality, the traffic', () => {
     await page.goto('/#audit');
     await expect(contract(page).getByRole('region', { name: 'Security 1' })).toBeVisible();
     await expect(page.getByText('The traffic did not answer: its findings may be missing or out of date.')).toBeVisible();
-    await expect(page.getByRole('group', { name: 'Type of finding' }).getByRole('button')).toHaveText(['All 4', 'Security 1', 'Design 3']);
+    await expect(page.getByRole('group', { name: 'Type of finding' }).getByRole('button')).toHaveText(['All 7', 'Security 1', 'Design 3', 'Agents 3']);
   });
 
   for (const [theme, picker] of [['light', 'paper'], ['dark', 'deep-ink']] as const) {

@@ -29,7 +29,7 @@ test.describe('standalone tutorial', () => {
 
   test('blurs the page around the zone of the step and tells a newcomer what it is for', async ({ page }) => {
     await page.goto('/#audit');
-    await expect(page.getByRole('region', { name: 'Contracts', exact: true }).getByRole('button')).toHaveCount(3);
+    await expect(page.getByRole('region', { name: 'Contracts', exact: true }).getByRole('button')).toHaveCount(4);
     await open(page, /Tour of Quality/);
     await expect(card(page).getByRole('heading')).toHaveText('Quality');
     await expect(page.locator('.tutorial-blur.whole')).toHaveCount(1);
@@ -63,7 +63,7 @@ test.describe('standalone tutorial', () => {
 
   test('goes on by itself once the person does what an interactive step asks', async ({ page }) => {
     await page.goto('/#audit');
-    await expect(page.getByRole('region', { name: 'Contracts', exact: true }).getByRole('button')).toHaveCount(3);
+    await expect(page.getByRole('region', { name: 'Contracts', exact: true }).getByRole('button')).toHaveCount(4);
     await open(page, /Tour of Quality/);
     await page.getByRole('button', { name: 'Next' }).click();
     await page.getByRole('button', { name: 'Next' }).click();
