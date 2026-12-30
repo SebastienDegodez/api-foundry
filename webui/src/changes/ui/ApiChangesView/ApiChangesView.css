@@ -112,7 +112,33 @@
     font-size: 0.85em;
     color: var(--muted);
   }
+  /* An Events API: what Foundry compares, above the comparisons; the direction of a channel under its address; and what was not
+     compared, on the soft ground, its title in the warning colour: nobody knows whether it changes. */
+  .scope {
+    max-width: 75ch;
+    margin: 0 0 1.5em;
+    color: var(--muted);
+  }
+  .not-compared {
+    padding: 0.9em 1.2em;
+    background: var(--soft);
+    border-bottom: 1px solid var(--line);
+  }
+  .not-compared:last-child {
+    border-bottom: none;
+  }
+  .not-compared h4 {
+    margin: 0 0 0.4em;
+    font-size: 1em;
+    color: var(--warning);
+  }
+  .not-compared ul {
+    margin: 0;
+    padding-left: 1.2em;
+    overflow-wrap: anywhere;
+  }
   /* The traffic samples the replay writes for the operation (FR-302): counts only, in the muted body font. */
+  th .direction,
   th .samples {
     margin: 0.25rem 0 0;
     font-weight: 400;

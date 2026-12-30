@@ -2,6 +2,7 @@
 // deterministic, from the diff and the verified examples only; the owner team accepts it with its explanation corrected,
 // or rejects it. The page only writes what Foundry answers: it never writes a call nor decides what is published.
 import { changeText } from '../../shared/kernel/changes';
+import { isOfAChannel } from '../../shared/kernel/eventChanges';
 import type { MigrationGuide, MigrationGuidesReview } from '../../shared/kernel/foundry';
 import { labelOf, type Labels } from '../../shared/kernel/labels';
 import { dayAndTime, versionText } from '../../shared/kernel/written';
@@ -58,6 +59,9 @@ export function acceptable(explanation: string): boolean {
   return length > 0 && length <= 4000;
 }
 
+// Whether these are the guides of an Events API: Foundry writes no call for them.
+export const areOfChannels = (guides: MigrationGuide[]) => guides.some(guide => isOfAChannel(guide.change));
+
 function reviewedText(labels: Labels, guide: MigrationGuide): string | null {
   const day = dayAndTime(guide.reviewedAt)?.[0] ?? '';
   if (guide.state === 'proposed' || guide.reviewedBy === null) {
@@ -81,20 +85,23 @@ export function guideCards(labels: Labels, guides: MigrationGuide[]): GuideCard[
     const current = versionText(guide.currentVersion);
     const proposed = versionText(guide.proposedVersion);
     const calls = guide.calls;
+    const ofAChannel = isOfAChannel(guide.change);
     return {
       id: guide.id,
       operation: guide.operation,
-      path: guide.operation === guide.key ? null : guide.key,
+      path: ofAChannel || guide.operation === guide.key ? null : guide.key,
       versions: labelOf(labels, 'ui.changes.versions', current, proposed),
       change,
       verdict: labelOf(labels, `ui.changes.verdict.${guide.change.verdict}`),
       origin: labelOf(labels, 'ui.migrationGuides.deterministic'),
-      example: calls ? labelOf(labels, 'ui.migrationGuides.example', calls.example) : labelOf(labels, 'ui.migrationGuides.noExample'),
+      example: calls ? labelOf(labels, 'ui.migrationGuides.example', calls.example) : labelOf(labels, ofAChannel ? 'ui.migrationGuides.event.example' : 'ui.migrationGuides.noExample'),
       before: calls && { title: labelOf(labels, 'ui.migrationGuides.before', current), code: calls.before },
       after: calls?.after ? { title: labelOf(labels, 'ui.migrationGuides.after', proposed), code: calls.after } : null,
       removed: calls && calls.after === null ? labelOf(labels, 'ui.migrationGuides.removed', proposed) : null,
       state: guide.state,
-      proposedExplanation: labelOf(labels, 'ui.migrationGuides.proposedExplanation', change, guide.operation),
+      proposedExplanation: ofAChannel
+        ? labelOf(labels, 'ui.migrationGuides.event.proposedExplanation', change, guide.operation, proposed)
+        : labelOf(labels, 'ui.migrationGuides.proposedExplanation', change, guide.operation),
       explanation: guide.explanation,
       reviewed: reviewedText(labels, guide),
       publication: publicationText(labels, guide)

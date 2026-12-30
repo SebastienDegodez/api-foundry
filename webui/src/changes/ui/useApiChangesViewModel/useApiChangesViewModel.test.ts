@@ -280,4 +280,16 @@ describe('useApiChangesViewModel', () => {
       hook.unmount();
     });
   });
+
+  it('heads the table by its channels for an Events API, says what Foundry compares, and shows no replayed impact', async () => {
+    const hook = setup({ apiChanges: async () => ({ ...page, events: true }) });
+    await waitFor(() => expect(hook.result.current.comparisons).toHaveLength(1));
+    expect([hook.result.current.operationHead, hook.result.current.impactHead, hook.result.current.scope]).toEqual(['ui.changes.event.channel', null, 'ui.changes.event.scope']);
+  });
+
+  it('keeps the operations and the replayed impact of a REST API, and says nothing of channels', async () => {
+    const hook = setup();
+    await waitFor(() => expect(hook.result.current.comparisons).toHaveLength(1));
+    expect([hook.result.current.operationHead, hook.result.current.impactHead, hook.result.current.scope]).toEqual(['ui.changes.operation', 'ui.changes.impact.column', null]);
+  });
 });

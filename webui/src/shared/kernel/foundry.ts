@@ -592,6 +592,12 @@ export type TrafficSamples = { samples: number; calls: number; sampledAt: string
 // failing, the traffic samples replayed and refused, and the calls the refused ones represent; counts only (NFR-02). Null
 // while no test replayed anything of it.
 export type ReplayedImpact = { examples: number; failedExamples: number; samples: number; refusedSamples: number; refusedCalls: number };
+// One side of a channel of an Events API: its address, and whether the API sends or receives there, as far as the contract says.
+export type ChannelSide = { address: string; direction: string };
+// What was not compared of an Events contract, and why: a content in a language Foundry does not read (« format », « Avro »), a
+// part the contract does not hold (« elsewhere », its reference), a channel without direction (« unsaid »).
+export type UncomparedPlace = { channel: ChannelSide | null; location: string[]; kind: string; value: string };
+export type UncomparedPlaces = { places: UncomparedPlace[]; others: number };
 export type OperationChanges = {
   operation: string;
   key: string;
@@ -599,6 +605,8 @@ export type OperationChanges = {
   consumers: string[];
   samples?: TrafficSamples | null;
   replayed?: ReplayedImpact | null;
+  // The side of the channel the operation is, of an Events API.
+  channel?: ChannelSide | null;
 };
 export type ProposingPullRequest = { repository: string; number: number; url: string; head: string };
 export type VersionComparison = {
@@ -613,6 +621,8 @@ export type VersionComparison = {
   // The replay of the version proposed (FR-302): its pull request, when it was opened, how many verified examples it writes,
   // how many it leaves out because their operation is removed, and since when they are on the mock; null while none.
   replay: VersionReplay | null;
+  // The first places that were not compared, and how many others.
+  notCompared?: UncomparedPlaces;
 };
 // testedAt: when the last replay test the team's CI launched in Microcks was launched; null while none was read.
 export type VersionReplay = { url: string; openedAt: string; examples: number; withdrawn: number; importedAt: string | null; testedAt?: string | null };
@@ -623,6 +633,8 @@ export type ApiChanges = {
   importedAt: string | null;
   verifiedAt: string | null;
   stale: boolean;
+  // Whether it is an Events API, whose operations are the sides of its channels.
+  events?: boolean;
 };
 // GET /api/consumer-notices (FR-303, NFR-02): the notices kept in the team space, the most recent first: a version a pull
 // request still open proposes that breaks an operation a service of the team calls, dated by its comparison, with each

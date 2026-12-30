@@ -65,7 +65,9 @@ internal static class ChangesContextWords
     /// ajouté à la requête »; worded from its verdict when the words have a wording of that verdict (a property added to a
     /// request, compatible or breaking); a change of another kind as the compatibility of a correction writes it.
     /// </summary>
-    public static Phrase Change(ApiChangeViewModel change)
+    public static Phrase Change(ApiChangeViewModel change) => EventChangeWords.IsOfAChannel(change) ? EventChangeWords.Change(change) : ChangeOfACall(change);
+
+    private static Phrase ChangeOfACall(ApiChangeViewModel change)
     {
         var location = change.Location;
         Phrase field = string.Concat(location.TakeLast(1));
@@ -99,7 +101,7 @@ internal static class ChangesContextWords
             Label("ui.changes.samples.at", Day(samples.SampledAt)),
         ]);
 
-    private static Phrase Counted(string key, int count) => Label(key + "." + count switch
+    internal static Phrase Counted(string key, int count) => Label(key + "." + count switch
     {
         0 => "zero",
         1 => "one",

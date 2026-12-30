@@ -19,6 +19,9 @@ public sealed record VersionComparisonViewModel(
     bool Unavailable,
     IReadOnlyList<OperationChangesViewModel> Operations)
 {
+    /// <summary>What was not compared, in an Events contract.</summary>
+    public UncomparedPlacesViewModel NotCompared { get; init; } = UncomparedPlacesViewModel.None;
+
     /// <summary>The replay of the version proposed (FR-302); none while no replay pull request was opened for it.</summary>
     public VersionReplayViewModel? Replay { get; init; }
 
@@ -83,8 +86,35 @@ public sealed record VersionComparisonViewModel(
             new ProposingPullRequestViewModel(key.Repository.Value, key.Number.Value, subject.PullRequest.Head.Address, subject.PullRequest.Head.Commit.Text),
             state.ComparedAt,
             outcome.Findings.Operations.Unavailable,
-            [.. outcome.Findings.Operations.Select(operation => OperationChangesViewModel.Of(operation, guideOf))]);
+            [.. outcome.Findings.Operations.Select(operation => OperationChangesViewModel.Of(operation, guideOf))])
+        {
+            NotCompared = UncomparedPlacesViewModel.Of(outcome.Findings.Operations.NotCompared),
+        };
     }
+}
+
+/// <summary>
+/// What a comparison of an Events contract did not compare: each place as a change is placed, with its channel and why (<c>format</c> with
+/// <c>Avro</c>, <c>elsewhere</c> with the reference the contract does not hold, <c>unsaid</c> for a channel without direction), and how many
+/// others are not named.
+/// </summary>
+public sealed record UncomparedPlacesViewModel(IReadOnlyList<UncomparedPlaceOfChangesViewModel> Places, int Others)
+{
+    public static UncomparedPlacesViewModel None { get; } = new([], 0);
+
+    public static UncomparedPlacesViewModel Of(UncomparedPlaces places) => new(
+        [.. places.Named.Select(place => new UncomparedPlaceOfChangesViewModel(
+            ChannelSideViewModel.Of(place.Operation), place.Site.Place.Location, place.Site.Facet.Kind.Text, place.Site.Facet.Value.Text))], places.Others);
+}
+
+/// <summary>One place that was not compared: its channel, its message and what of it, why, and the language or the reference that explains it.</summary>
+public sealed record UncomparedPlaceOfChangesViewModel(ChannelSideViewModel? Channel, IReadOnlyList<string> Location, string Kind, string Value);
+
+/// <summary>One side of a channel of an Events API: its address, and whether the API <c>sends</c> or <c>receives</c> there, or <c>unsaid</c>.</summary>
+public sealed record ChannelSideViewModel(string Address, string Direction)
+{
+    /// <summary>The side of a channel this operation is; none for the operation of a REST API.</summary>
+    public static ChannelSideViewModel? Of(OperationKey operation) => ChannelSide.Of(operation) is { } side ? new(side.Address, side.Direction) : null;
 }
 
 /// <summary>The pull request that proposes a version: its repository, its number, its address and its head commit.</summary>
@@ -96,6 +126,9 @@ public sealed record ProposingPullRequestViewModel(string Repository, int Number
 /// </summary>
 public sealed record OperationChangesViewModel(string Operation, string Key, IReadOnlyList<ApiChangeViewModel> Changes)
 {
+    /// <summary>The side of the channel it is, of an Events API; none for the operation of a REST API.</summary>
+    public ChannelSideViewModel? Channel { get; init; }
+
     /// <summary>
     /// The services seen calling the operation in the traffic the last pass kept for the version in force, by name, names
     /// only, their order telling nothing of their calls (FR-303, NFR-02); none for an operation nobody called: « aucun
@@ -120,7 +153,10 @@ public sealed record OperationChangesViewModel(string Operation, string Key, IRe
         new(operation.Name.Shown(), operation.Name.Key.Value, [.. operation.Changes.Select(change => ApiChangeViewModel.Of(change) with
         {
             Guide = change.IsBreaking() ? guideOf(new NamedChange(operation.Name, change)) : null,
-        })]);
+        })])
+        {
+            Channel = ChannelSideViewModel.Of(operation.Key()),
+        };
 }
 
 /// <summary>

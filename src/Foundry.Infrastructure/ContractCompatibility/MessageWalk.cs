@@ -123,7 +123,8 @@ internal sealed class MessageWalk
         return type;
     }
 
-    private static string LanguageOf(MessageSchema schema) => schema switch
+    /// <summary>The language of a content Foundry does not read, as a person names it.</summary>
+    internal static string LanguageOf(MessageSchema schema) => schema switch
     {
         { Language: SchemaLanguage.Avro } => "Avro",
         { Format: { } written } when written.Contains("protobuf", StringComparison.OrdinalIgnoreCase) => "Protobuf",

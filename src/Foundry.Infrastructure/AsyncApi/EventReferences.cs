@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.AsyncApi;
 internal sealed class EventReferences
 {
     /// <summary>The links of a chain of references followed: the guard refuses a longer one.</summary>
-    private const int LongestChain = 10;
+    internal const int LongestChain = 10;
 
     /// <summary>The members whose keys are names the author chose, which may be those of a keyword (<c>default</c>, <c>$ref</c>).</summary>
     private static readonly HashSet<string> MapsOfNames = new(StringComparer.Ordinal)

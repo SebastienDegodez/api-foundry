@@ -1,0 +1,72 @@
+asyncapi: 2.6.0
+info:
+  title: orders-events
+  version: 2.0.0
+channels:
+  orders/created:
+    subscribe:
+      message:
+        $ref: '#/components/messages/OrderCreated'
+  orders/cancelled:
+    subscribe:
+      message:
+        $ref: '#/components/messages/OrderCancelled'
+  orders/legacy:
+    subscribe:
+      message:
+        $ref: '#/components/messages/LegacyOrder'
+  orders/cancel:
+    publish:
+      message:
+        $ref: '#/components/messages/CancelOrder'
+components:
+  messages:
+    OrderCreated:
+      schemaFormat: application/vnd.apache.avro;version=1.9.0
+      payload:
+        type: record
+        name: Created
+        fields:
+        - name: order
+          type:
+            $ref: '#/components/schemas/Order'
+    OrderCancelled:
+      payload:
+        type: object
+        required:
+        - orderId
+        properties:
+          orderId:
+            type: string
+          reason:
+            type: string
+    LegacyOrder:
+      payload:
+        type: object
+        properties:
+          orderId:
+            type: string
+    CancelOrder:
+      headers:
+        type: object
+        properties:
+          correlationId:
+            type: string
+      payload:
+        type: object
+        required:
+        - orderId
+        properties:
+          orderId:
+            type: string
+          reason:
+            type: string
+  schemas:
+    Order:
+      type: record
+      name: Order
+      fields:
+      - name: orderId
+        type: string
+      - name: amount
+        type: double

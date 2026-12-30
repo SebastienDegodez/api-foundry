@@ -11,7 +11,14 @@ public sealed record CatalogueCompatibility(
     string Compatibility,
     string CurrentVersion,
     string SuggestedVersion,
-    IReadOnlyList<CatalogueCompatibilityChange> Changes);
+    IReadOnlyList<CatalogueCompatibilityChange> Changes)
+{
+    /// <summary>What was not compared, in an Events contract: the compatibility says nothing of it.</summary>
+    public IReadOnlyList<CatalogueUncomparedPlace> NotCompared { get; init; } = [];
+}
+
+/// <summary>A place that was not compared: its operation, its part, its location under that part, why, and the language or the reference that explains it.</summary>
+public sealed record CatalogueUncomparedPlace(string Operation, string Part, IReadOnlyList<string> Location, string Kind, string Value);
 
 /// <summary>One change of a proposed contract (E1.14): its operation, its part, its location under that part, its kind, its value, its sign and its verdict.</summary>
 public sealed record CatalogueCompatibilityChange(

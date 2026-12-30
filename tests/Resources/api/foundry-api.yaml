@@ -11932,7 +11932,7 @@ paths:
     get:
       operationId: "CatalogueResource_changes"
       summary: "List the changes of an API"
-      description: "The « Changements » page of an API, as the last pass of the projection kept it: each version a pull request proposes before its merge, compared with the version in force by diff.classifier v1, its changes by operation with the verdict of the algorithm, unchanged. The replay pull request of each version (null while none was opened), the date of the last pass and whether it is stale. The services seen calling each changed operation. The traffic samples the replay writes for each operation, counts only. Under each breaking change its migration guide, published or not."
+      description: "The « Changements » page of an API, as the last pass of the projection kept it: each version a pull request proposes before its merge, compared with the version in force by diff.classifier v1, its changes by operation with the verdict of the algorithm, unchanged. The replay pull request of each version (null while none was opened), the date of the last pass and whether it is stale. The services seen calling each changed operation. The traffic samples the replay writes for each operation, counts only. Under each breaking change its migration guide, published or not. For an Events API, each operation is one side of a channel, a change breaks by the direction of its message, and each comparison names what was not compared."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -11953,7 +11953,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["comparisons", "firstVersion", "importedAt", "verifiedAt", "stale", "page"]
+                required: ["comparisons", "firstVersion", "importedAt", "verifiedAt", "stale", "events", "page"]
                 properties:
                   page:
                     $ref: "#/components/schemas/PageOfList"
@@ -11971,12 +11971,46 @@ paths:
                   stale:
                     type: "boolean"
                     description: "Whether the last reading of the catalogue, or a replay test shown, is older than what the instance holds for recent"
+                  events:
+                    type: "boolean"
+                    description: "Whether it is an Events API: its operations are the sides of its channels"
                   comparisons:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["currentVersion", "proposedVersion", "state", "mergedAt", "pullRequest", "comparedAt", "unavailable", "operations", "replay"]
+                      required: ["currentVersion", "proposedVersion", "state", "mergedAt", "pullRequest", "comparedAt", "unavailable", "operations", "replay", "notCompared"]
                       properties:
+                        notCompared:
+                          type: "object"
+                          description: "What Foundry did not compare in the contract of an Events API, and cannot tell unchanged; empty when it compared everything, and for a REST API"
+                          required: ["places", "others"]
+                          properties:
+                            places:
+                              type: "array"
+                              maxItems: 100
+                              description: "The first of these places, in the order of the contracts"
+                              items:
+                                type: "object"
+                                required: ["channel", "location", "kind", "value"]
+                                properties:
+                                  channel:
+                                    $ref: "#/components/schemas/ChannelSide"
+                                  location:
+                                    type: "array"
+                                    items:
+                                      type: "string"
+                                    description: "The message, then payload or header, then the field, name by name; empty for the channel itself"
+                                  kind:
+                                    type: "string"
+                                    enum: ["format", "elsewhere", "unsaid"]
+                                    description: "Why it was not compared: written in a language Foundry does not compare, in a part the contract does not hold, or on a channel whose direction it does not say"
+                                  value:
+                                    type: "string"
+                                    description: "The language, or the reference; empty when there is none to name"
+                            others:
+                              type: "integer"
+                              format: "int32"
+                              description: "How many other places are not named"
                         replay:
                           type: ["object", "null"]
                           required: ["url", "openedAt", "examples", "withdrawn", "importedAt", "testedAt"]
@@ -12051,8 +12085,10 @@ paths:
                           type: "array"
                           items:
                             type: "object"
-                            required: ["operation", "key", "changes", "consumers", "samples", "replayed"]
+                            required: ["operation", "key", "changes", "consumers", "samples", "replayed", "channel"]
                             properties:
+                              channel:
+                                $ref: "#/components/schemas/ChannelSide"
                               replayed:
                                 type: ["object", "null"]
                                 description: "What the last replay test found for the operation, counts only: the examples replayed and failing, the traffic samples replayed and refused, and the calls the refused ones represent. Null while it replayed nothing of the operation: « pas encore rejoué »."
@@ -12080,10 +12116,10 @@ paths:
                                     description: "How many calls the refused samples stand for"
                               operation:
                                 type: "string"
-                                description: "The operation, by its operationId, else by its verb and its path"
+                                description: "The operation, by its operationId, else by its verb and its path; for a channel, the name Microcks gives its operation in the version in force"
                               key:
                                 type: "string"
-                                description: "The verb and the path of the operation"
+                                description: "The verb and the path of the operation; for a channel, SEND, RECEIVE or CHANNEL and its address"
                                 pattern: "^[A-Z]+ .+$"
                               consumers:
                                 type: "array"
@@ -12115,12 +12151,12 @@ paths:
                                   properties:
                                     part:
                                       type: "string"
-                                      description: "Where the change is: in the request, or in the response of this status"
+                                      description: "Where the change is: in the request, or in the response of this status; sends or receives in a message of an Events API; empty for the operation or the channel itself"
                                     location:
                                       type: "array"
                                       items:
                                         type: "string"
-                                      description: "The place of the change in that part, name by name"
+                                      description: "The place of the change in that part, name by name; for an Events API, the message, then payload or header, then the field"
                                     kind:
                                       type: "string"
                                       description: "What changed, as the classifier of Foundry names it"
@@ -12186,6 +12222,9 @@ paths:
                       head: "a1b2c3d"
                     comparedAt: "2026-12-09T11:05:00Z"
                     unavailable: false
+                    notCompared:
+                      places: []
+                      others: 0
                     replay:
                       url: "https://github.com/acme/payments-contracts/pull/43"
                       openedAt: "2026-12-10T09:15:00Z"
@@ -12207,6 +12246,7 @@ paths:
                           samples: 12
                           refusedSamples: 4
                           refusedCalls: 1530
+                        channel: null
                         changes:
                           - part: "request"
                             location: ["body", "reason"]
@@ -12225,6 +12265,7 @@ paths:
                 importedAt: "2026-12-01T08:00:00Z"
                 verifiedAt: "2026-12-11T11:00:00Z"
                 stale: false
+                events: false
                 page:
                   number: 1
                   size: 30
@@ -23399,6 +23440,18 @@ components:
         total:
           type: "integer"
           description: "The rows of the whole list"
+    ChannelSide:
+      type: ["object", "null"]
+      description: "One side of a channel of an Events API, from the side of the API; null for the operation of a REST API"
+      required: ["address", "direction"]
+      properties:
+        address:
+          type: "string"
+          description: "The address of the channel, as the contract writes it"
+        direction:
+          type: "string"
+          enum: ["sends", "receives", "unsaid"]
+          description: "Whether the API sends or receives the messages of this channel, or the contract does not say"
     ApiRecette:
       type: "object"
       description: "The recette address of an API (null when none is declared), the owner team the caller manages the API for (null for anyone else), the former owner team whose address is no longer in force (null without one), and the decisions, the most recent first."

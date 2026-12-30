@@ -75,16 +75,22 @@
           ],
           "consumers": [],
           "samples": null,
-          "replayed": null
+          "replayed": null,
+          "channel": null
         }
       ],
-      "replay": null
+      "replay": null,
+      "notCompared": {
+        "places": [],
+        "others": 0
+      }
     }
   ],
   "firstVersion": false,
   "importedAt": "2026-12-11T08:00:00+00:00",
   "verifiedAt": "2026-12-12T08:00:00+00:00",
   "stale": false,
+  "events": false,
   "page": {
     "number": 1,
     "size": 30,

@@ -14,5 +14,8 @@ public sealed record ShapePrint(string Digest)
     /// <summary>The print of this shape: the hash of its canonical text (<see cref="ContractShape.CanonicalText"/>).</summary>
     public static ShapePrint Of(ContractShape shape) => new(Sha256(shape.CanonicalText()));
 
+    /// <summary>The print of a text whose shape is too large to be read: any change of the text changes it.</summary>
+    public static ShapePrint OfText(string text) => new(Sha256(text));
+
     private static string Sha256(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 }

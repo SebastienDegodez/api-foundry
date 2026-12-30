@@ -61,9 +61,28 @@ Rules of `diff.classifier v1` (PRD §8), for a fact of the current contract that
 
 A shape is never expanded without bound: a contract whose shape would hold more than four facts per character of its text (plus 10,000), or more than 250,000 facts whatever its length (`foundry.compatibility.max-facts`), or places deeper than 64 levels or reference chains longer than 64, is too large; so is a text over 3 MiB of code points, though the audit reads up to 8 MiB.
 
-Unavailable: when one of the texts is not an OpenAPI 3.x document or is too large, or the classification fails for any other reason, the compatibility is `unavailable`, with no change and no version: the preview and the pull request still show, and say that the consumers must be checked by hand. It is never guessed.
+Unavailable: when one of the texts is neither an OpenAPI 3.x nor an AsyncAPI document or is too large, or the classification fails for any other reason, the compatibility is `unavailable`, with no change and no version: the preview and the pull request still show, and say that the consumers must be checked by hand. It is never guessed.
 
 Observed: `ContractCompatibility.Compatibility`, `.SuggestedVersion`, `.Changes[].Verdict`.
+
+### Compare two versions of an Events API
+
+An AsyncAPI 2.x or 3.x contract is compared by the same algorithm: its shape is written with the same facts, and read by the table above, a message the API receives as a request, a message it sends as a response. An operation is one side of a channel, by the address of the channel and the direction from the side of the API: `SEND orders/created`, `RECEIVE orders/cancel`. Both versions of AsyncAPI give the same shape: a contract written again in the other version changes nothing.
+
+| Fact | Removed | Added |
+| --- | --- | --- |
+| Side of a channel, or a channel no operation uses | breaking | compatible |
+| Message, on a channel the API receives on | breaking | compatible |
+| Message, on a channel the API sends on | breaking | risky for clients |
+| Content of a message, its fields, its headers | as the body and the properties of a request or a response | as them |
+
+- **Place.** A change is placed by the side of the channel, `sends` or `receives`, then the message, `payload` or `header`, and the fields.
+- **Names of messages.** A message is known by its `name`, else by the shared message it is, its `messageId`, its place in its channel, or its rank (`#1`). A message only one of the contracts names is the same message. Two names are one message removed and one added, though they differ only by their case or their separators (`OrderCreated`, `order.created`): a consumer may tell the message by that very name. One exception: between AsyncAPI 2 and 3, which place the messages otherwise, such names are the same message, unless both messages give themselves their `name`.
+- **Direction of a channel.** A channel only one contract says the direction of is not removed nor added itself: its side is, and the channel is told `unsaid`. A channel of AsyncAPI 2 written in another file is one channel without direction, told `elsewhere`, never one of each direction; moved to or from the contract, it is told not compared, never removed.
+- **What is not compared is told, never « unchanged »** (`NotCompared`): a content in another language than JSON Schema (`format`, with its name: Avro, Protobuf), a part another file holds (`elsewhere`, with its reference), a channel whose direction the contract does not say (`unsaid`). Nothing either contract says under such a place is classified. A content both contracts write whole and alike, the parts it refers to inside the contract included, is no such place: its digest is that of what the references lead to.
+- **Outside the shape, said on the page:** the servers, the parameters of an address, the security, the protocol bindings, the expected replies, the content types, the correlation identifier, the other rules of a value, which the shape of an OpenAPI contract does not hold either: `const`, `format`, length, `pattern`, bounds, number of items, items by their position (`items` as a list, `prefixItems`), `additionalProperties`, `patternProperties`, `if`/`then`/`else`, `not`, the dependencies; and the descriptions, the examples and the default values. The page, `changes.md` and the tool `get_changes` say this list; the JSON of the page (`notCompared`) names only the places above.
+- **Required fields.** A field is required when its schema or any member of its `allOf`, however deep, requires it, for an OpenAPI contract too.
+- **Bounds.** Beside those of any shape, the places and values of the facts of an Events contract hold at most 20 million characters, read in at most 5 million steps: a short contract that repeats its parts without end is too large, and its comparison `unavailable`.
 
 ## Identify a contract version
 
@@ -73,12 +92,13 @@ Context: Contract governance (published in `Foundry.Application.ContractAudits.P
 | --- | --- | --- | --- |
 | Trigger | Query | `IdentifyContractVersion` (new) | `Content: text` (a contract text) |
 | Reads | Gateway | `IContractShapes` | the text read into a `ContractShape`, as for `ClassifyCompatibility` |
-| Outcome | Read Model | `IdentifiedContract` (new) | `Name: text` (`info.title`), `Version: text` (`info.version`), `Print: text` (`ShapePrint`), `Operations: list of IdentifiedOperation` (`Key: text`, `VERB /path`; `Id: text?`, its `operationId`, none when the contract gives none); none when the text is not an OpenAPI 3.x document or is beyond the bounds of the shape |
+| Outcome | Read Model | `IdentifiedContract` (new) | `Name: text` (`info.title`), `Version: text` (`info.version`), `Print: text` (`ShapePrint`), `Operations: list of IdentifiedOperation` (`Key: text`, `VERB /path`; `Id: text?`, its `operationId`, none when the contract gives none); `OfEvents: bool` (an AsyncAPI contract); none when the text is neither an OpenAPI 3.x nor an AsyncAPI document, or is an OpenAPI one beyond the bounds of the shape |
 
 Rules:
 
 - **Print.** `ShapePrint` (Domain Contract, new): the SHA-256 of the facts of the `ContractShape` read by `diff.classifier v1` and of its `info.version`, in a canonical order. Two texts that differ only by a description, an example or a comment have the same print; a change of a fact a consumer relies on, or of the version, changes it. `CompatibilityClassifier` is unchanged.
-- **Bounds.** The bounds of the shape above hold: a text beyond them gives no answer, never a partial print.
+- **Bounds.** The bounds of the shape above hold: a text beyond them gives no answer, never a partial print. An AsyncAPI one is still known by its name, its version and the SHA-256 of its text, so that its comparison is told `unavailable` rather than passed over.
+- **Operations of an Events API.** `Key` is the side of the channel, `Id` the name Microcks gives the operation (`SUBSCRIBE orders/created`, `SEND onOrderCreated`).
 - The same text gives the same answer: nothing random, nothing recorded.
 
 Observed: `IContractShapes.Names` (new) reads the title and the operations (`VERB /path` and `operationId`) of the text under the same bounds as its shape; `ShapePrint` is the lower-case hexadecimal SHA-256 of the version text and the facts of the shape, sorted by ordinal. A Swagger 2.0 text or a text beyond the bounds gives no answer.
@@ -107,5 +127,6 @@ Observed: `ContractCorrectionPreview.Compatibility`; the line of the pull reques
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Classify a proposed contract | #27 AC-01, AC-02, AC-03 (E1.14, E1.12) |
+| Compare two versions of an Events API | #1135 AC-01 (what breaks, by the direction of the message; what is not compared), AC-04 (the contract written again in AsyncAPI 3 changes nothing, a message renamed is told) |
 | Show the compatibility in the preview | #27 AC-01, AC-02, AC-03 (zones 2 and 3 of the pull request preview) |
 | Identify a contract version | #554 AC-04 (a new head with an unchanged print is not compared again), AC-01 (the API named by `info.title`, its operations named by their `operationId`) |
