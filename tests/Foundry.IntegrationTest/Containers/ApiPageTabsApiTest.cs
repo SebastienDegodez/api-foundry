@@ -174,7 +174,9 @@ public sealed class ApiPageTabsApiTest(SharedInfrastructure infrastructure) : IC
         infrastructure.Microcks.ImportAsSecondaryArtifact(SharedInfrastructure.Simulation("reference/api-catalogue/refund-service-v1.examples.yaml"));
         await new MicrocksImporters(infrastructure.Microcks.GetHttpEndpoint())
             .DeclareAsync(GitHub + "/repos/acme/payments-contracts/contents/refund-service-v1.proto", Service, "v1", cancellation: token);
-        using var host = new ApiPageHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'));
+        // The address of the mock as the container of grpcurl reaches it: the administrator gives it, for Microcks does not tell it.
+        var address = infrastructure.Microcks.IpAddress + ":9090";
+        using var host = new ApiPageHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'), "http://" + address);
         using var client = host.CreateClient();
 
         var (status, page) = await OnceListed(client, Service, token);
@@ -202,6 +204,17 @@ public sealed class ApiPageTabsApiTest(SharedInfrastructure infrastructure) : IC
         Assert.Equal("oneSent", send.GetProperty("mock").GetString());
         Assert.Equal("REF-1", (await PrintedBy(send, token)).GetProperty("refundId").GetString());
 
+        // Its examples: the command of the one the mock answers with prints it, and the other is told without a command.
+        var (_, watched) = await Read(client, $"/api/portal/apis/{Service}/grpc/method?method=WatchRefunds", token);
+        Assert.Equal((address, false), (watched.GetProperty("mockAddress").GetProperty("address").GetString(), watched.GetProperty("mockAddress").GetProperty("tls").GetBoolean()));
+        var mock = watched.GetProperty("mock");
+        Assert.Equal(("same", 0, 0), (mock.GetProperty("dispatch").GetString(), mock.GetProperty("compared").GetArrayLength(), mock.GetProperty("leftOut").GetInt32()));
+        var examples = mock.GetProperty("examples").EnumerateArray().ToList();
+        Assert.Equal([("a refund done", "itself", null), ("a refund pending", "another", "a refund done")],
+            examples.Select(example => (example.GetProperty("name").GetString(), example.GetProperty("answered").GetString(), example.GetProperty("given").GetString())));
+        Assert.Equal((JsonValueKind.Null, false), (examples[1].GetProperty("command").ValueKind, examples[1].GetProperty("reviewed").GetBoolean()));
+        Assert.Equal("REF-1", (await PrintedByCommand(examples[0], token)).GetProperty("refundId").GetString());
+
         using var download = await client.SendAsync(ContractApiTest.Request(HttpMethod.Get, $"/api/portal/apis/{Service}/contract", Karim), token);
         Assert.Equal(("text/plain", "acme.payments.v1.RefundService-v1.proto"), (download.Content.Headers.ContentType?.MediaType, download.Content.Headers.ContentDisposition?.FileName?.Trim('"')));
         Assert.Equal(await File.ReadAllTextAsync(proto, token), await download.Content.ReadAsStringAsync(token));
@@ -215,15 +228,17 @@ public sealed class ApiPageTabsApiTest(SharedInfrastructure infrastructure) : IC
         return page.GetProperty("detail");
     }
 
-    /// <summary>The one message the command of this method prints, run by a shell as a person pastes it, <c>MOCK_GRPC</c> holding the address of the mock.</summary>
-    private async Task<JsonElement> PrintedBy(JsonElement method, CancellationToken token)
+    /// <summary>The one message the command of the call of this method prints.</summary>
+    private static Task<JsonElement> PrintedBy(JsonElement method, CancellationToken token) => PrintedByCommand(method.GetProperty("call"), token);
+
+    /// <summary>The one message the command of a call prints, run by a shell as a person pastes it.</summary>
+    private static async Task<JsonElement> PrintedByCommand(JsonElement call, CancellationToken token)
     {
         await using var shell = new ContainerBuilder(GrpcurlImage)
-            .WithEnvironment("MOCK_GRPC", infrastructure.Microcks.IpAddress + ":9090")
             .WithEntrypoint("/bin/sh", "-c", "sleep 300")
             .Build();
         await shell.StartAsync(token);
-        var ran = await shell.ExecAsync(["/bin/sh", "-c", method.GetProperty("call").GetProperty("command").GetString()!], token);
+        var ran = await shell.ExecAsync(["/bin/sh", "-c", call.GetProperty("command").GetString()!], token);
         Assert.True(ran.ExitCode == 0, ran.Stderr);
         return JsonDocument.Parse(ran.Stdout).RootElement;
     }
@@ -295,7 +310,7 @@ public sealed class ApiPageTabsApiTest(SharedInfrastructure infrastructure) : IC
     /// The host reading the shared Microcks anonymously, the repository of acme-payments bound to payments-team and the one
     /// of orders-events to logistics-team, its clock fixed at the pass of 2026-12-09 at 10:40.
     /// </summary>
-    private sealed class ApiPageHost(string url) : FoundryHost
+    private sealed class ApiPageHost(string url, string grpc = "") : FoundryHost
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -306,6 +321,7 @@ public sealed class ApiPageTabsApiTest(SharedInfrastructure infrastructure) : IC
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
         {
             ["foundry.microcks.url"] = url,
+            ["foundry.microcks.grpc-url"] = grpc,
             ["foundry.microcks.timeout"] = "5s",
             ["foundry.github.url"] = GitHub,
             ["foundry.github.team-bindings"] = "payments-team=acme/payments-contracts,logistics-team=acme/logistics-contracts",
