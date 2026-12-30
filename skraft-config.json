@@ -6,8 +6,10 @@
     }
   },
   "publish": {
+    "visuals": true,
     "pullRequest": true,
     "questionVersions": {
+      "visuals": 2,
       "pullRequest": 2
     }
   },
@@ -19,12 +21,10 @@
       "paths": {
         "src": [
           "src",
-          "webui/src",
           ".github/workflows"
         ],
         "tests": [
-          "tests",
-          "webui/e2e"
+          "tests"
         ]
       },
       "commands": {
@@ -33,6 +33,25 @@
         "test": "dotnet test --solution Foundry.slnx -c Release",
         "architecture": "dotnet test --project tests/Foundry.IntegrationTest -c Release --filter-namespace \"Foundry.IntegrationTest.Architecture\"",
         "mutation": "bash scripts/mutation/mutation.sh since origin/main"
+      }
+    },
+    {
+      "name": "webui",
+      "root": "webui",
+      "stack": "react",
+      "paths": {
+        "src": [
+          "src"
+        ],
+        "tests": [
+          "src",
+          "e2e"
+        ]
+      },
+      "commands": {
+        "build": "npm run typecheck",
+        "lint": "npm run lint",
+        "test": "npm test"
       }
     }
   ]

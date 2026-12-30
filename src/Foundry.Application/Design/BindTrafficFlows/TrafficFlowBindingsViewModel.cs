@@ -3,7 +3,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// Read Model of the Sources screen (zone 2, traffic mapping) and of the Contract vs traffic screen (zone 5, unmatched
+/// Read Model of the Sources screen (zone 2, traffic mapping) and of the tab « Traffic coverage » of Quality (zone 5, unmatched
 /// traffic), E2.4: each API the team space owns or shares, with the names that bind flows to it and the flows bound to it;
 /// the flows no rule binds, in the order they first appeared, the first host of each service before the further ones, at
 /// most <see cref="Listed"/>, the others counted in <c>Unlisted</c>; the exchanges a Collector exported without a service, which no label binds by its host; the

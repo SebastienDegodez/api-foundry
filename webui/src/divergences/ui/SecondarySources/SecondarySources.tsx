@@ -1,9 +1,9 @@
 import { ApiChip } from '../../../shared/ApiChip/ApiChip';
-import type { DivergencesViewModel } from '../useDivergencesViewModel';
+import type { TrafficCoverageViewModel } from '../useTrafficCoverageViewModel';
 
 export type SecondarySourcesProps = {
-  label: DivergencesViewModel['label'];
-  secondaries: DivergencesViewModel['secondaries'];
+  label: TrafficCoverageViewModel['label'];
+  secondaries: TrafficCoverageViewModel['secondaries'];
 };
 
 // The secondary source of each contract, compared with its primary, never changed.

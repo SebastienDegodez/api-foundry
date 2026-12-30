@@ -283,7 +283,7 @@ describe('useOverviewViewModel', () => {
       });
     });
 
-    it('links each finding some call reached to the Contract vs traffic screen', async () => {
+    it('links each finding some call reached to the Quality screen', async () => {
       const opened: string[] = [];
       const reached = { ...traffic, apis: [{ ...traffic.apis[0]!, unobserved: [{ operation: 'DELETE /orders/{id}', impact: 'none' }] }] };
       const api = fakeFoundryApi({ trafficCoverage: async () => reached });

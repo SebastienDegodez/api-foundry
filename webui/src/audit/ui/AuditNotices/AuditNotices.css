@@ -1,0 +1,11 @@
+@scope (#audit > .notices) {
+  p {
+    margin: 0 0 0.75em;
+    padding: 0.5em 0.75em;
+    background: var(--banner);
+    border: 1px solid var(--banner-line);
+    border-radius: 6px;
+    font-size: 0.95em;
+    overflow-wrap: anywhere;
+  }
+}
