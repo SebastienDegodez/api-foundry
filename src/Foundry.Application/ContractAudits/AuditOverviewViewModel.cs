@@ -5,12 +5,13 @@ namespace Foundry.Application.ContractAudits;
 
 /// <summary>
 /// What a member sees of the audits of a team space: the ruleset that produced them, the rules disabled in it, each
-/// audited contract with its counts, the sources that did not answer and the contracts left out (E1.9, E1.18).
+/// audited contract with its counts, their findings by type, the sources that did not answer and the contracts left out (E1.9, E1.18).
 /// </summary>
 public sealed record AuditOverviewViewModel(
     string Ruleset,
     IReadOnlyList<string> DisabledRules,
     IReadOnlyList<AuditSummaryViewModel> Contracts,
+    IReadOnlyList<TypeTallyViewModel> Types,
     IReadOnlyList<string> Unreached,
     IReadOnlyList<string> Unreadable)
 {
@@ -26,6 +27,7 @@ public sealed record AuditOverviewViewModel(
             latest?.Text() ?? string.Empty,
             [.. latest?.Disabled.Values.Select(rule => rule.Text()) ?? []],
             Summaries(audits, primary),
+            TypeTallyViewModel.Of(Findings.OfAll(audits.Select(audited => audited.Audit.Report.Findings))),
             unreached,
             unreadable);
     }
@@ -37,7 +39,7 @@ public sealed record AuditOverviewViewModel(
     }
 }
 
-/// <summary>One audited contract of a team space: its key, API, source, ruleset, counts and the moment it was audited.</summary>
+/// <summary>One audited contract of a team space: its key, API, source, ruleset, counts, in all and by type, and the moment it was audited.</summary>
 public sealed record AuditSummaryViewModel(
     string Key,
     string ApiName,
@@ -47,6 +49,7 @@ public sealed record AuditSummaryViewModel(
     string Ruleset,
     long Errors,
     long Warnings,
+    IReadOnlyList<TypeTallyViewModel> Types,
     DateTimeOffset AuditedAt,
     string Role)
 {
@@ -63,7 +66,15 @@ public sealed record AuditSummaryViewModel(
             audited.Audit.Report.Ruleset.Text(),
             findings.Errors(),
             findings.Warnings(),
+            TypeTallyViewModel.Of(findings),
             audited.AuditedAt,
             role);
     }
+}
+
+/// <summary>The errors and warnings of one type, in one audited contract or in all of them.</summary>
+public sealed record TypeTallyViewModel(string Type, long Errors, long Warnings)
+{
+    internal static IReadOnlyList<TypeTallyViewModel> Of(Findings findings) =>
+        [.. findings.ByType().Select(tally => new TypeTallyViewModel(tally.Type.Identifier, tally.Findings.Errors(), tally.Findings.Warnings()))];
 }

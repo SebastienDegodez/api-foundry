@@ -480,18 +480,24 @@ Maquettes indicatives (libellés en anglais). Chaque zone numérotée est réfé
 4. Pull request : titre et description
 5. Contrôles avant ouverture
 
-### Audit des contrats
+### Qualité
 
-![Audit des contrats](ui/Audit.png)
+![Qualité](ui/Qualite.png)
 
-1. En-tête
-2. Contrats audités
-3. Constats du contrat
-4. Corriger
+Un seul écran pour tout ce que l'équipe a à traiter sur ses API : les constats d'audit, les critères agents non remplis et les écarts contrat / trafic.
+
+1. En-tête : dernier audit et « Relancer l'audit »
+2. Onglets : constats, couverture du trafic
+3. Filtre par type : sécurité, conception, agents, trafic ; un nouveau type s'y ajoute
+4. API de l'équipe et leurs comptes
+5. Constats de l'API, groupés par type
+6. Corriger, montré seulement quand Foundry sait corriger un constat ; rapport SARIF de l'audit
 
 ### Écarts contrat / trafic
 
 ![Écarts contrat / trafic](ui/Divergences.png)
+
+La liste des écarts se lit dans « Qualité », sous le type « Trafic ». La couverture, les sources secondaires et le trafic non rattaché forment son onglet « Couverture du trafic ».
 
 1. En-tête
 2. Filtres
@@ -576,7 +582,7 @@ Maquettes indicatives (libellés en anglais). Chaque zone numérotée est réfé
 
 ![Foundry autonome](ui/Standalone.png)
 
-1. Barre supérieure : espace, recherche, langue, thème
-2. Navigation
+1. Barre supérieure, la même sur chaque page : espace, Catalogue, Connecter un agent, recherche, compte (tutoriel, langue, couleurs, agents, jetons, déconnexion)
+2. Navigation de l'espace : Vue d'ensemble, Qualité, Exemples, Workflows, Réglages ; l'administration pour un administrateur. Sur téléphone, un bouton l'ouvre
 3. Bandeau « sans Microcks »
 

@@ -10,7 +10,7 @@ export const HOME = 'overview';
 export const GROUPS: { key: string; screens: string[] }[] = [
   { key: 'portal', screens: ['catalogue'] },
   { key: 'build', screens: ['generate', 'review', 'workflows'] },
-  { key: 'check', screens: ['divergences', 'audit'] },
+  { key: 'check', screens: ['audit'] },
   { key: 'configure', screens: ['sources', 'context', 'settings'] },
   { key: 'administration', screens: ['admin', 'rights'] },
   { key: 'account', screens: ['my-agents', 'tokens', 'join'] }
@@ -28,10 +28,14 @@ const PORTAL_INNER_PAGES: Record<string, string> = { cli: 'agents' };
 // tooling navigation.
 export const SCREENS = [HOME, ...GROUPS.flatMap(group => group.screens), 'changes', 'quality', 'agents', 'cli'];
 
+// The screens another one took over: their links still lead there.
+const MOVED: Record<string, string> = { divergences: 'audit' };
+
 // The screen a link opens standalone: « #generate » opens Generate; any
 // other link, or one to the Review, which needs a proposal, opens the Overview.
 export function linkedScreen(hash: string | null | undefined) {
-  const named = String(hash ?? '').replace(/^#/, '');
+  const written = String(hash ?? '').replace(/^#/, '');
+  const named = MOVED[written] ?? written;
   return SCREENS.includes(named) && named !== 'review' ? named : HOME;
 }
 
@@ -68,7 +72,8 @@ function folded(text: unknown) {
 }
 
 // Zone 1: the screens, then the APIs of Microcks, whose name holds every word
-// typed, in any order; none for an empty search. A screen that cannot open
+// typed, in any order; none for an empty search. A screen is also found by the names it had
+// (ui.tab.<screen>.also). A screen that cannot open
 // yet (Review without a proposal) is not offered, nor an API while Generate,
 // where it opens, cannot.
 export function searchResults<A extends { name: string; version: string }>(label: Label, query: string, apis: A[] = [],
@@ -82,10 +87,17 @@ export function searchResults<A extends { name: string; version: string }>(label
     return words.every(word => name.includes(word));
   };
   const screens = SCREENS.filter(screen => !disabled[screen]).map(screen => ({ kind: 'screen' as const, key: `screen ${screen}`, screen,
-    text: screenLabel(label, screen) })).filter(result => matches(result.text));
+    text: screenLabel(label, screen) })).filter(result => matches(result.text) || formerNames(label, result.screen).some(matches));
   const found = (disabled.generate ? [] : apis).map(api => ({ kind: 'api' as const, key: `api ${api.name} ${api.version}`, api,
     text: `${api.name} ${api.version}` })).filter(result => matches(result.text));
   return [...screens, ...found].slice(0, MOST_RESULTS);
+}
+
+// The names a screen had, separated by commas; none for most of them.
+function formerNames(label: Label, screen: string): string[] {
+  const key = `ui.tab.${screen}.also`;
+  const names = label(key);
+  return names === key ? [] : names.split(',');
 }
 
 // The result that follows (or precedes) the one chosen with the arrow keys,
@@ -146,7 +158,7 @@ function trafficState(traffic: { apis?: { calls: number }[] } | null | undefined
 }
 
 // The screens the React front shows so far; the others come with their own issues.
-export const AVAILABLE_SCREENS = [HOME, 'catalogue', 'changes', 'quality', 'agents', 'cli', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin', 'rights', 'my-agents', 'tokens', 'join'];
+export const AVAILABLE_SCREENS = [HOME, 'catalogue', 'changes', 'quality', 'agents', 'cli', 'generate', 'review', 'workflows', 'audit', 'sources', 'context', 'settings', 'admin', 'rights', 'my-agents', 'tokens', 'join'];
 
 // The screen the page opens on: standalone, the one its link names (« #generate ») when it is built; inside Microcks,
 // the Overview. The Review has no link of its own: it needs a proposal (« ?proposal=<id> », or one Generate created).

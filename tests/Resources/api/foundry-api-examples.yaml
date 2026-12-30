@@ -4044,8 +4044,10 @@ operations:
               ruleset: payments-team v3
               errors: 0
               warnings: 0
+              types: []
               auditedAt: "2026-12-06T09:30:00Z"
               role: primary
+          types: []
           unreached: []
           unreadable: []
   POST /api/audits:
@@ -4061,6 +4063,7 @@ operations:
           disabledRules:
             - audit.naming v1
           contracts: []
+          types: []
           unreached: []
           unreadable: []
   GET /api/audits/rules:
