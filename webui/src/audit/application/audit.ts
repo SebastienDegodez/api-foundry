@@ -4,11 +4,6 @@ import type { AuditFinding, AuditPlace, AuditOverview, AuditSummary, CorrectionP
 import type { Label, Labels } from '../../shared/kernel/labels';
 import type { FoundContract, Tally, TallyOfType } from './otherFindings';
 
-// The figure of the Audit tab: every finding of the last audits.
-export function auditCount(overview: { contracts: Pick<AuditSummary, 'errors' | 'warnings'>[] } | null | undefined): number {
-  return (overview?.contracts ?? []).reduce((sum, contract) => sum + contract.errors + contract.warnings, 0);
-}
-
 // Zone 2: where a contract was read and the part Foundry gives its source among the sources of its API (E2.4):
 // « Microcks · primary », « git · primary », « Microcks · secondary », « git · no Microcks copy »; a file the CLI was
 // given plays no part and is named by its path.
@@ -44,7 +39,7 @@ export type TypeFilter = string | null;
 
 export const typeName = (label: Label, type: string): string => label(`ui.audit.type.${type}`);
 
-const sizeOf = (tally: Tally): number => tally.errors + tally.warnings + (tally.infos ?? 0);
+export const sizeOf = (tally: Tally): number => tally.errors + tally.warnings + (tally.infos ?? 0);
 
 export type TypeChoice = { type: TypeFilter; text: string };
 

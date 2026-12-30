@@ -119,7 +119,7 @@ test.describe('Foundry inside Microcks v2', () => {
       await expect(page.locator('nav.sidenav')).toBeVisible();
       await mountFoundry(page, baseURL!);
       const element = page.locator('main#main > microcks-foundry');
-      await expect(element.getByText('Waiting for your decision')).toBeVisible();
+      await expect(element.getByRole('heading', { name: /findings to handle$/ })).toBeVisible();
       await expect(page.locator('nav.sidenav')).toContainText('Foundry');
       await page.waitForTimeout(500);
       fs.mkdirSync('e2e-captures', { recursive: true });

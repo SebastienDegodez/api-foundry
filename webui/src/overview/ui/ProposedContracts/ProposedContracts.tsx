@@ -35,8 +35,7 @@ export const ProposedContracts = ({ zone, label }: ProposedContractsProps) => (
                 {row.decisions.map(decision => (
                   <ChangeButton
                     key={decision.id}
-                   
-                    className={decision.primary ? 'primary small' : 'secondary small'}
+                    className="secondary small"
                     disabled={decision.disabled}
                     onClick={decision.run}
                   >
@@ -69,6 +68,6 @@ export const ProposedContracts = ({ zone, label }: ProposedContractsProps) => (
         ))}
       </ul>
     )}
-    {zone.empty === null ? null : <p className="empty">{zone.empty}</p>}
+    {zone.unavailable === null ? null : <p className="empty">{zone.unavailable}</p>}
   </section>
 );

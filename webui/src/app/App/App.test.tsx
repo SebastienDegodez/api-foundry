@@ -19,7 +19,7 @@ const labels = {
   'ui.reader.titleExcept': 'Reader of {0}, except {1}', 'ui.reader.missingElsewhere': 'Missing on the rest: API: Modify',
   'ui.screens': 'Screens', 'ui.tab.overview': 'Overview', 'ui.tab.generate': 'Generate',
   'ui.generate.heading': 'Generate examples', 'ui.generate': 'Generate', 'ui.microcks.choose': 'Choose an API',
-  'ui.overview.waiting': 'Waiting for your decision', 'ui.refusal.NotYours': 'Not yours: {0}',
+  'ui.overview.findings.many': '{0} findings to handle', 'ui.overview.findings.see': 'See the findings', 'ui.audit.type': 'Type of finding', 'ui.audit.type.traffic': 'Traffic', 'ui.audit.type.count': '{0} {1}', 'ui.refusal.NotYours': 'Not yours: {0}',
   'ui.tab.review': 'Review', 'ui.review.heading': 'Review of the examples',
   'ui.preview': 'Preview before delivery', 'ui.review.pullRequest.open': 'Open PR on {0}', 'ui.review.pullRequest.noAccepted': 'Accept an example first',
   'ui.preview.open': 'Open preview',
@@ -326,7 +326,7 @@ describe('App', () => {
       await waitFor(() => expect([...namedSpaces()]).toContain('paiements'));
       await waitFor(() => expect(tab('Overview')).not.toBeNull());
       open('Overview');
-      expect(await screen.findByText('Waiting for your decision')).not.toBeNull();
+      expect(await screen.findByText('6 findings to handle')).not.toBeNull();
     });
 
     it('AC-02: keeps the screen open when the person chooses another team, read again for it', async () => {
@@ -743,7 +743,7 @@ describe('App', () => {
     const { container } = await mount();
     expect(container.querySelector('.foundry')?.classList.contains('standalone')).toBe(true);
     expect(tab('Overview').getAttribute('aria-current')).toBe('page');
-    expect(container.querySelector('#waiting-title')?.textContent).toBe('Waiting for your decision');
+    await waitFor(() => expect(container.querySelector('#waiting-title')?.textContent).toBe('6 findings to handle'));
     expect((container.querySelector('#generate-heading')?.closest('div[hidden]'))).not.toBeNull();
   });
 
@@ -762,16 +762,17 @@ describe('App', () => {
     expect(container.querySelector('.seed')?.textContent).toBe('seed-1');
   });
 
-  it('opens « Quality » and Generate from the actions of the Overview heading, standalone and inside Microcks', async () => {
+  it('opens « Quality » from the main action of the Overview, or filtered on the type chosen, standalone and inside Microcks (#1165 AC-02)', async () => {
+    const pressed = async () => (await within(await screen.findByRole('group', { name: 'Type of finding' })).findByRole('button', { pressed: true })).textContent;
     for (const host of ['', 'microcks']) {
       const { container, unmount } = await mount(host);
-      fireEvent.click(container.querySelector('#overview-audit') as HTMLElement);
+      fireEvent.click(await screen.findByRole('button', { name: 'Traffic 3' }));
       expect(screen.getByRole('heading', { level: 2, name: 'Quality' })).toBeTruthy();
       expect(container.querySelector('#waiting-title')).toBeNull();
+      expect(await pressed()).toBe('Traffic 3');
       open('Overview');
-      fireEvent.click(container.querySelector('#overview-generate') as HTMLElement);
-      expect(container.querySelector('#generate-heading')?.closest('div[hidden]')).toBeNull();
-      expect(container.querySelector('#waiting-title')).toBeNull();
+      fireEvent.click(await screen.findByRole('button', { name: 'See the findings' }));
+      expect(await pressed()).toBe('ui.audit.type.all 6');
       unmount();
     }
   });
@@ -1057,7 +1058,7 @@ describe('App', () => {
     let reads = 0;
     audits = () => {
       reads += 1;
-      return { status: 200, body: anAuditOverview({ contracts: [{ ...anAuditOverview().contracts[0]!, errors: reads === 1 ? 9 : 1, warnings: 0 }] }) };
+      return { status: 200, body: anAuditOverview({ contracts: [{ ...anAuditOverview().contracts[0]!, errors: reads === 1 ? 9 : 1, warnings: 0, types: [{ type: 'design', errors: reads === 1 ? 9 : 1, warnings: 0 }] }] }) };
     };
     const { container } = await mount();
     open('Quality');

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { OVERVIEW_ROWS, additionSnippet, coverageRows, findingText, impactText, omittedLines, shownRows,
+import { additionSnippet, coverageRows, findingText, impactText, omittedLines,
   windowText, type CoverageRow } from './contractCoverage';
-import { labelOf } from '../kernel/labels';
+import { labelOf } from '../../shared/kernel/labels';
 
 const labels = {
   'ui.coverage.traffic.operation.one': 'Called once, not in the contract',
@@ -54,16 +54,6 @@ describe('contract coverage', () => {
     expect(coverageRows({})).toEqual([]);
   });
 
-  it('shows on the Overview only the contracts some call counted for, at most a few rows, the others counted', () => {
-    expect(coverageRows(coverage, true).map((row) => row.kind)).toEqual(['undocumented', 'parameter', 'unobserved']);
-    const many = { ...coverage, apis: [{ ...order, unobserved: Array.from({ length: 12 },
-      (_, index) => ({ operation: `GET /items${index}`, impact: 'not-reported' })) }] };
-    expect(shownRows(many, true).rows.length).toBe(OVERVIEW_ROWS);
-    expect(shownRows(many, true).more).toBe(14 - OVERVIEW_ROWS);
-    expect(shownRows(many).rows.length).toBe(14);
-    expect(shownRows(many).more).toBe(0);
-  });
-
   it('says the window as observed, never longer', () => {
     expect([windowText(label, coverage), windowText(label, { windowDays: 1, windowHours: 30 }),
       windowText(label, { windowDays: 0, windowHours: 5 }), windowText(label, { windowDays: 0, windowHours: 1 }),
@@ -90,9 +80,6 @@ describe('contract coverage', () => {
     expect(omittedLines(label, coverage).map((line) => line.text)).toEqual([
       'Order API 1.3: 1 parameter name withheld', 'Order API 1.3: 3 parameter names withheld',
       'Shop API 1.0: 2 parameter names withheld', 'Payment API 2.1 could not be measured']);
-    expect(omittedLines(label, coverage, true).map((line) => line.text)).toEqual([
-      'Order API 1.3: 1 parameter name withheld', 'Order API 1.3: 3 parameter names withheld',
-      'Payment API 2.1 could not be measured']);
     expect(omittedLines(label, null)).toEqual([]);
   });
 
@@ -103,7 +90,7 @@ describe('contract coverage', () => {
     const read = { windowDays: 7, windowHours: 168, apis: [unread], unreached: [] };
 
     expect(coverageRows(read)).toEqual([]);
-    expect(omittedLines(label, read, true).map((line) => line.text)).toEqual(['Stock API 3.0: 4 calls that could not be read']);
+    expect(omittedLines(label, read).map((line) => line.text)).toEqual(['Stock API 3.0: 4 calls that could not be read']);
   });
 
   it('counts the contracts past those one view measures', () => {

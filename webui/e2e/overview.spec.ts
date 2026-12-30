@@ -1,21 +1,90 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
 import { inDarkColours, inLanguage, openAccount } from './topBar';
-import { openScreen } from './menu';
+import { entryOf, openScreen } from './menu';
+
+const waitingOf = (page: Page) => page.getByRole('region', { name: /findings to handle$/ });
+const chosenType = (page: Page) => page.getByRole('group', { name: 'Type of finding' }).getByRole('button', { pressed: true });
+
+// A team whose contracts were audited, with nothing left to handle, to review or to decide.
+async function nothingWaits(page: Page) {
+  const answer = (address: string, change: (body: Record<string, unknown>) => unknown) => page.route(address, async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: change(await response.json() as Record<string, unknown>) });
+  });
+  await answer('**/api/audits*', body => ({ ...body, types: [] }));
+  await answer('**/api/agent-findings*', body => ({ ...body, findings: [] }));
+  await answer('**/api/traffic/divergences', body => ({ ...body, apis: [] }));
+  await answer('**/api/proposals/open', body => ({ ...body, pendingItems: 0 }));
+  await answer('**/api/proposed-contracts', () => ({ contracts: [] }));
+}
 
 test.describe('standalone Overview', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
   });
 
-  test('shows the counts and the decision log served by the contract', async ({ page }) => {
+  // #1165: Inès, owner of contracts, begins with what waits for her team.
+  test('AC-01 says how many findings wait, by type, with one main action', async ({ page }) => {
+    await page.goto('/#overview');
+    const waiting = waitingOf(page);
+    await expect(page.getByRole('heading', { level: 2, name: 'Overview' })).toBeVisible();
+    await expect(waiting.getByRole('heading', { name: '11 findings to handle' })).toBeVisible();
+    await expect(waiting.getByRole('list', { name: 'Findings by type' }).getByRole('button')).toHaveText(['Security 1', 'Design 3', 'Agents 3', 'Traffic 4']);
+    await expect(waiting.getByText(/examples to review/)).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Overview', exact: true }).locator('button.primary')).toHaveText(['See the findings']);
+    await waiting.getByRole('button', { name: 'See the findings' }).click();
+    await expect(entryOf(page, 'Quality')).toHaveAttribute('aria-current', 'page');
+    await expect(chosenType(page)).toHaveText('All 11');
+  });
+
+  test('AC-02 opens « Quality » filtered on the type chosen, from the keyboard', async ({ page }) => {
+    await page.goto('/#overview');
+    await waitingOf(page).getByRole('button', { name: 'Agents 3' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { level: 2, name: 'Quality' })).toBeVisible();
+    await expect(chosenType(page)).toHaveText('Agents 3');
+    // The type leads there once: the entry of the menu opens every finding.
+    await openScreen(page, 'Overview');
+    await openScreen(page, 'Quality');
+    await expect(chosenType(page)).toHaveText('All 11');
+  });
+
+  test('AC-03 says in one sentence that nothing waits', async ({ page }) => {
+    await nothingWaits(page);
+    await page.goto('/#overview');
+    const waiting = page.getByRole('region', { name: 'Nothing is waiting: no finding to handle, no example to review.' });
+    await expect(waiting).toBeVisible();
+    await expect(waiting.getByRole('button')).toHaveCount(0);
+  });
+
+  for (const [theme, picker] of [['light', 'paper'], ['dark', 'deep-ink']] as const) {
+    for (const [device, width] of [['desktop', 1440], ['phone', 390]] as const) {
+      test(`is legible and passes the RGAA check in ${theme}, on a ${device}, and never scrolls sideways`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: theme });
+        await page.setViewportSize({ width, height: 900 });
+        // The widest page: with the coverage of a proposal.
+        await page.goto('/?proposal=prop-0042#overview');
+        await page.evaluate(() => { window.location.hash = ''; });
+        if (device === 'phone') {
+          await page.getByRole('button', { name: 'Menu', exact: true }).click();
+          await page.getByRole('dialog').getByRole('button', { name: 'Overview' }).click();
+        } else {
+          await openScreen(page, 'Overview');
+        }
+        await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
+        await expect(waitingOf(page)).toBeVisible();
+        await expect(page.locator('#coverage-summary')).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        await page.screenshot({ path: `e2e-captures/overview-${device}-${theme}.png`, fullPage: true });
+      });
+    }
+  }
+
+  test('shows the deliveries and the decision log served by the contract', async ({ page }) => {
     await page.goto('/#overview');
     const overview = page.getByRole('region', { name: 'Overview', exact: true });
     await expect(overview).toBeVisible();
-    await expect(page.getByText('Waiting for your decision')).toBeVisible();
-    await expect(page.getByText('examples to review')).toBeVisible();
-    await expect(page.locator('#built-by-figure')).toHaveText('85%');
-    await expect(page.getByText('4 from Microcks')).toBeVisible();
-
     const pullRequests = page.locator('#delivered-pull-requests li');
     await expect(pullRequests).toHaveCount(3);
     await expect(pullRequests.first()).toContainText('Merged automatically');
@@ -72,40 +141,13 @@ test.describe('standalone Overview', () => {
     await expect(journal.locator('.stale')).toHaveText('stale');
   });
 
-  test('shows the contract against its traffic (zone 6)', async ({ page }) => {
+  test('shows no coverage while no proposal is open in the page', async ({ page }) => {
     await page.goto('/#overview');
-    const traffic = page.locator('.contract-traffic');
-    await expect(traffic.locator('tbody tr')).toHaveCount(3);
-    await expect(traffic.getByText('Acme Payments API 1.0.0').first()).toBeVisible();
-    await expect(traffic.getByText('Called 38 times, not in the contract')).toBeVisible();
-    await expect(traffic.getByText('Undocumented query parameter currency, in 120 of 214 calls')).toBeVisible();
-    await expect(traffic.getByText('Not observed for 7 days')).toBeVisible();
-    await expect(traffic.locator('.impact.non-breaking')).toHaveCount(2);
-    await expect(traffic.getByText('Acme Payments API 1.0.0: 2 parameter names that read as values or carry credentials, never shown')).toBeVisible();
-    // The contract no call counted for stays out of the compact view.
-    await expect(traffic.getByText('Acme Refunds API 1.2.0')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Decision log' })).toBeVisible();
+    await expect(page.getByRole('region', { name: /^Coverage by/ })).toHaveCount(0);
   });
 
-  test('counts the divergences to judge, names the mode and leads to « Quality »', async ({ page }) => {
-    await page.goto('/#overview');
-    await expect(page.locator('#to-judge-count')).toHaveText('0');
-    await expect(page.getByText('divergences to judge')).toBeVisible();
-    await expect(page.locator('#divergence-mode')).toHaveText('Mode: Alert and PR');
-    const traffic = page.locator('.contract-traffic');
-    await expect(traffic.getByRole('button', { name: /^Review / })).toHaveCount(2);
-    await traffic.getByRole('button', { name: /^Review / }).first().click();
-    await expect(page.getByRole('heading', { level: 2, name: 'Quality' })).toBeVisible();
-  });
-
-  test('says in zone 7 that the open proposals are elsewhere when none is open in the page', async ({ page }) => {
-    await page.goto('/#overview');
-    await expect(page.locator('.coverage .hint')).toHaveText(
-      'Coverage shows for the proposal open on this page; 2 proposals of the team space are waiting for a decision.'
-    );
-    await expect(page.locator('#coverage-summary')).toHaveCount(0);
-  });
-
-  test('shows the coverage of the proposal open in the page (zone 7)', async ({ page }) => {
+  test('shows the coverage of the proposal open in the page', async ({ page }) => {
     // A review link opens the Review; the coverage of that proposal is on the Overview.
     await page.goto('/?proposal=prop-0042');
     await openScreen(page, 'Overview');
@@ -214,7 +256,6 @@ test.describe('standalone Overview', () => {
       await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeVisible();
       await expect(page.locator('#decision-log ul.log li')).toHaveCount(4);
       await expect(page.locator('#coverage-summary')).toBeVisible();
-      await expect(page.locator('.contract-traffic tbody tr')).toHaveCount(3);
       await expect(page.locator('#delivered-examples li')).toHaveCount(4);
       await page.screenshot({ path: `e2e-captures/standalone-${theme}.png`, fullPage: true });
       await context.close();
