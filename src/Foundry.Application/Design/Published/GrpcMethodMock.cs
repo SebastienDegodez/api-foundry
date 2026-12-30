@@ -42,7 +42,7 @@ public enum GrpcMockAnswer
     /// <summary>Another example.</summary>
     Another,
 
-    /// <summary>An error of its own: the response it chooses does not follow the contract.</summary>
+    /// <summary>An error of its own: the response it chooses does not follow the contract, or it received several messages, of which it takes one.</summary>
     Failed,
 
     /// <summary>Nothing: the message does not follow the contract, and no client sends it.</summary>

@@ -9,7 +9,7 @@ public enum GrpcAnswered
     /// <summary>Another example, which it finds first, or for want of one it recognises.</summary>
     Another,
 
-    /// <summary>An error of its own: the response it chooses is no message of the contract.</summary>
+    /// <summary>An error of its own: the response it chooses is no message of the contract, or it received several messages, of which it takes one.</summary>
     Failed,
 
     /// <summary>Nothing, for no client can send it: it is no message of the contract.</summary>

@@ -1816,7 +1816,7 @@ paths:
                       "ui.grpc.address.unknown": "Foundry does not know the address of the mock: Microcks serves gRPC on a port of its own, and does not tell it. The administrator of Foundry gives it in the setting FOUNDRY_MICROCKS_GRPC_URL.",
                       "ui.grpc.address.variable": "Until then, give the variable MOCK_GRPC the address, as host:port, before you run a command. If the mock answers in TLS, remove -plaintext.",
                       "ui.grpc.answered.another": "The mock answers this request with another example: “{0}”.",
-                      "ui.grpc.answered.failed": "The mock answers this request with an error: the response it chooses does not follow the contract.",
+                      "ui.grpc.answered.failed": "The mock answers this request with an error: the response it chooses does not follow the contract, or the request holds several messages and it takes only one.",
                       "ui.grpc.answered.itself": "The mock answers this request with this example.",
                       "ui.grpc.answered.unsent": "This request does not follow the contract: grpcurl refuses to send it.",
                       "ui.grpc.answered.untold": "Foundry does not know whether the mock answers this request with this example.",
