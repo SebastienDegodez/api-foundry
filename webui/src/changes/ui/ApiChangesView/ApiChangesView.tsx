@@ -6,7 +6,8 @@
 // under the table, « Migrer depuis votre poste » when something breaks (FR-505);
 // under the link, the subscription of the caller's team (FR-303): each one with « Retirer l'abonnement », and « Déclarer un
 // abonnement » to the whole API or one operation. For an Events API, what Foundry compares is said first, each channel stands for an
-// operation with its direction, what was not compared is listed, and nothing is replayed; for a GraphQL API alike, with the types its operations use. Every expression is a row of the ViewModel: the view classifies and
+// operation with its direction, what was not compared is listed, and nothing is replayed; for a GraphQL API alike, with the types its operations use; for a gRPC service alike, with the
+// messages its methods use, what each change does to the exchanges and to the code of a client, and the name of the service its next version is. Every expression is a row of the ViewModel: the view classifies and
 // reclassifies nothing.
 import { ChangeButton } from '../../../shared/ChangeButton/ChangeButton';
 import { MigrationPanel } from '../MigrationPanel/MigrationPanel';
@@ -74,6 +75,7 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
               {comparison.replay.withdrawn ? <>{' · '}<span className="withdrawn">{comparison.replay.withdrawn}</span></> : null}
             </p>
           ) : null}
+          {comparison.proposedApi ? <p className="note proposed-api">{comparison.proposedApi}</p> : null}
           {comparison.note ? <p className="note">{comparison.note}</p> : null}
           {comparison.notCompared.length > 0 ? (
             <section className="not-compared" aria-labelledby={`changes-not-compared-${index}`}>
@@ -108,6 +110,7 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
                       ) : null}
                       <td className="change">
                         <p className="text">{row.text}</p>
+                        {row.effects ? <p className="effects">{row.effects}</p> : null}
                         {row.guide ? (
                           <section className="guide" aria-label={row.guide.title}>
                             <p className="guide-title">{row.guide.title}</p>

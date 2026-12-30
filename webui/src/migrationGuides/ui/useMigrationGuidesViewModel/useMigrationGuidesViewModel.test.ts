@@ -22,6 +22,9 @@ const labels = {
   'ui.migrationGuides.graphql.intro': 'Aucun code pour GraphQL, rien sans {0}.',
   'ui.migrationGuides.graphql.example': 'sans exemple GraphQL',
   'ui.migrationGuides.graphql.proposedExplanation': '{0} ({1}) : adaptez votre code avant ce changement.',
+  'ui.migrationGuides.grpc.intro': 'Aucun code pour gRPC, rien sans {0}.',
+  'ui.migrationGuides.grpc.example': 'sans exemple gRPC',
+  'ui.migrationGuides.grpc.proposedExplanation': '{0} ({1}) : adaptez vos appels avant ce changement.',
   'ui.migrationGuides.reviewed': 'relu par {0} le {1}',
   'ui.migrationGuides.published': 'publié'
 };
@@ -76,6 +79,17 @@ describe('useMigrationGuidesViewModel', () => {
     const [guide] = hook.result.current.guides;
     expect([hook.result.current.intro, guide?.example, guide?.path, guide?.draft]).toEqual([
       'Aucun code pour GraphQL, rien sans films-team.', 'sans exemple GraphQL', null, 'champ rating retiré (Film) : adaptez votre code avant ce changement.']);
+  });
+
+  it('asks no call of the guide of a message or of a method of a gRPC service either', async () => {
+    const method = aMigrationGuide({
+      operation: 'WatchRefunds', key: 'METHOD WatchRefunds', calls: null, change: { part: '', location: [], kind: 'operation', value: '', sign: 'removed', verdict: 'breaking' }
+    });
+    const hook = setup({ migrationGuideReview: async () => ({ team: 'payments-team', guides: [method] }) });
+    await waitFor(() => expect(hook.result.current.shown).toBe(true));
+    const [guide] = hook.result.current.guides;
+    expect([hook.result.current.intro, guide?.example, guide?.path, guide?.draft]).toEqual([
+      'Aucun code pour gRPC, rien sans payments-team.', 'sans exemple gRPC', null, `${guide?.change} (WatchRefunds) : adaptez vos appels avant ce changement.`]);
   });
 
   it('accepts a guide with the explanation as corrected, and shows the review Foundry answers', async () => {

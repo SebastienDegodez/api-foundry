@@ -3,6 +3,7 @@
 import { eventChangeText, isOfAChannel } from './eventChanges';
 import type { ApiChange } from './foundry';
 import { isOfASchema, schemaChangeText } from './graphQlChanges';
+import { isOfAService, serviceChangeText } from './grpcChanges';
 import { labelOf, type Labels } from './labels';
 import { versionText } from './written';
 
@@ -26,6 +27,9 @@ export function changeText(labels: Labels, change: ApiChange): string {
   }
   if (isOfASchema(change)) {
     return schemaChangeText(labels, change);
+  }
+  if (isOfAService(change)) {
+    return serviceChangeText(labels, change);
   }
   const field = change.location[change.location.length - 1] ?? '';
   const side = change.part === 'request' ? 'request' : 'response';

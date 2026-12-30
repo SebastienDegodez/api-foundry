@@ -4,6 +4,7 @@
 import { changeText, versionsText } from '../../shared/kernel/changes';
 import { isOfAChannel } from '../../shared/kernel/eventChanges';
 import { isOfGraphQl } from '../../shared/kernel/graphQlChanges';
+import { isOfGrpc } from '../../shared/kernel/grpcChanges';
 import type { MigrationGuide, MigrationGuidesReview } from '../../shared/kernel/foundry';
 import { labelOf, type Labels } from '../../shared/kernel/labels';
 import { dayAndTime, versionText } from '../../shared/kernel/written';
@@ -60,10 +61,13 @@ export function acceptable(explanation: string): boolean {
   return length > 0 && length <= 4000;
 }
 
-// Where the words of a guide without a call are: Foundry writes none for an Events API nor for a GraphQL one; a REST API has its own.
-function wordsOf(guide: MigrationGuide): 'event.' | 'graphql.' | '' {
+// Where the words of a guide without a call are: Foundry writes none for an Events API nor for a GraphQL one nor for a gRPC service; a REST API has its own.
+function wordsOf(guide: MigrationGuide): 'event.' | 'graphql.' | 'grpc.' | '' {
   if (isOfGraphQl(guide.key)) {
     return 'graphql.';
+  }
+  if (isOfGrpc(guide.key)) {
+    return 'grpc.';
   }
   return isOfAChannel(guide.change) ? 'event.' : '';
 }
