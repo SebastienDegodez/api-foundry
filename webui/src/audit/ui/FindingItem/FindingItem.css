@@ -39,7 +39,9 @@
     font-family: var(--mono);
     font-size: 0.93em;
   }
+  /* The last column, even for a finding without a place. */
   strong {
+    grid-column: -2;
     font-weight: 600;
     text-align: right;
   }
