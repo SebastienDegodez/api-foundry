@@ -109,11 +109,12 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
     public async Task The_pull_request_of_a_graphql_api_carries_its_examples_file_as_reviewed()
     {
         const string Operation = "QUERY rated";
+        const string Films = "# microcksId: films-graph : 1.0.0\ntype Query { rated(stars: Int! = 3): Boolean! }";
         using var client = host.CreateClient();
-        var (refused, refusal) = await Generated(client, "state-transitions");
+        var (refused, refusal) = await Generated(client, "films-graph.graphql", Films, "state-transitions");
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "TechniqueNotForGraphQl"), (refused, refusal.GetProperty("reason").GetString()));
 
-        var (_, proposal) = await Generated(client, "nominal");
+        var (_, proposal) = await Generated(client, "films-graph.graphql", Films, "nominal");
         Assert.Equal("GRAPHQL", proposal.GetProperty("protocol").GetString());
         var route = "/api/proposals/" + proposal.GetProperty("proposalId").GetString();
         await Send(HttpMethod.Post, route + "/items/correct", new { operation = Operation, itemName = "nominal", path = "request.body.variables.stars", value = "5" });
@@ -129,11 +130,35 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
         Assert.Contains("          variables:\n            stars: 5\n", file.Content, StringComparison.Ordinal);
     }
 
-    private static async Task<(HttpStatusCode Status, JsonElement Body)> Generated(HttpClient client, string technique)
+    // E1.11 — the pull request of a gRPC service carries its examples as reviewed; a technique a .proto file writes nothing for is refused before.
+    [Fact]
+    public async Task The_pull_request_of_a_gRPC_service_carries_its_examples_file_as_reviewed()
+    {
+        const string Operation = "Create";
+        const string Refunds = "syntax = \"proto3\"; package acme.v1; message Held { int32 rank = 1; } service Refunds { rpc Create (Held) returns (Held); }";
+        using var client = host.CreateClient();
+        var (refused, refusal) = await Generated(client, "refunds.proto", Refunds, "boundary-values");
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "TechniqueNotForGrpc"), (refused, refusal.GetProperty("reason").GetString()));
+
+        var (_, proposal) = await Generated(client, "refunds.proto", Refunds, "nominal");
+        Assert.Equal("GRPC", proposal.GetProperty("protocol").GetString());
+        var route = "/api/proposals/" + proposal.GetProperty("proposalId").GetString();
+        await Send(HttpMethod.Post, route + "/items/correct", new { operation = Operation, itemName = "nominal", path = "request.body.rank", value = "5" });
+        await Send(HttpMethod.Post, route + "/items/accept", new { operation = Operation, itemName = "nominal" });
+
+        var (status, opened) = await Send(HttpMethod.Post, route + "/pull-request", new { repository = "payments/order-api", @base = "main" });
+
+        Assert.Equal(HttpStatusCode.Created, status);
+        var forge = Assert.IsType<OpeningForge>(host.Services.GetRequiredService<IPullRequestForgeGateway>());
+        var file = Assert.Single(Assert.Single(forge.Deliveries, delivery => delivery.Branch().Value == opened.GetProperty("branch").GetString()).Files());
+        Assert.Contains("operations:\n  Create:\n    nominal:\n      request:\n        body:\n          rank: 5\n", file.Content, StringComparison.Ordinal);
+    }
+
+    private static async Task<(HttpStatusCode Status, JsonElement Body)> Generated(HttpClient client, string file, string contract, string technique)
     {
         using var form = new MultipartFormDataContent
         {
-            { new StringContent("# microcksId: films-graph : 1.0.0\ntype Query { rated(stars: Int! = 3): Boolean! }"), "contract", "films-graph.graphql" },
+            { new StringContent(contract), "contract", file },
             { new StringContent(technique), "technique" },
         };
         using var generation = Proposals.Request(HttpMethod.Post, "/api/proposals");

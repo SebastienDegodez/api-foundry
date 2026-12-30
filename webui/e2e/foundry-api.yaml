@@ -1679,10 +1679,11 @@ paths:
                       "ui.generate": "Generate examples",
                       "ui.generate.api.events": "events",
                       "ui.generate.api.graphql": "GraphQL",
+                      "ui.generate.api.grpc": "gRPC",
                       "ui.generate.contract.many": "{0} {1}: {2} operations",
                       "ui.generate.contract.one": "{0} {1}: {2} operation",
                       "ui.generate.contractExamples": "Examples from a contract",
-                      "ui.generate.contractExamples.from": "OpenAPI, AsyncAPI or GraphQL, from Microcks or a file",
+                      "ui.generate.contractExamples.from": "OpenAPI, AsyncAPI, GraphQL or gRPC, from Microcks or a file",
                       "ui.generate.contractExamples.gives": "APIExamples: nominal and error cases, tagged by technique",
                       "ui.generate.events.leftOut": "What is not generated for messages",
                       "ui.generate.events.noAi": "The AI does not write messages: the values come from the contract, the dictionary, the memory and the generators",
@@ -1703,6 +1704,15 @@ paths:
                       "ui.generate.graphql.noStatus": "Declared errors and state transitions are not offered: a GraphQL operation has no HTTP status for each case.",
                       "ui.generate.graphql.origin": "These examples come from the schema, not from traffic: each holds the query, its variables and a complete answer.",
                       "ui.generate.graphql.valueSources": "schema → dictionary → memory (values the team confirmed) → generators",
+                      "ui.generate.grpc.dispatcher": "The mock tells the examples of a method apart by itself when its message holds simple values only. Else it needs a dispatcher, which “foundry generate” writes. The review says so for each method.",
+                      "ui.generate.grpc.enumerations": "One example for each value of an enumeration of the message sent. In the message received, an enumeration takes the value of the field of the same name in the request, else its first one.",
+                      "ui.generate.grpc.leftOut": "What to know of the examples of a gRPC service",
+                      "ui.generate.grpc.noAi": "The AI does not write these examples: the values come from the contract, the dictionary, the memory and the generators",
+                      "ui.generate.grpc.noRule": "Boundary values, declared errors and state transitions are not offered: a .proto file writes no bound, no error response and no state.",
+                      "ui.generate.grpc.noScenario": "No scenario for this contract: a Gherkin scenario describes REST calls and their responses, not gRPC messages.",
+                      "ui.generate.grpc.origin": "These examples come from the contract, not from traffic: messages are not in the traces Foundry reads.",
+                      "ui.generate.grpc.streams": "A method that sends or gives a stream has no example: an example holds a single message each way. The review says so for each one.",
+                      "ui.generate.grpc.valueSources": "contract → dictionary → memory (values the team confirmed) → generators",
                       "ui.generate.heading": "Generate",
                       "ui.generate.intro": "Pick what to build. Algorithms prepare a proposal; you read the diff and decide what is delivered.",
                       "ui.generate.kinds": "1 · What to build",
@@ -1746,8 +1756,7 @@ paths:
                       "ui.generate.protocols.contract": "Contract",
                       "ui.generate.protocols.detail.graphql": "examples of queries and mutations, without scenario nor AI",
                       "ui.generate.protocols.detail.graphqlTraffic": "Foundry does not read GraphQL traffic",
-                      "ui.generate.protocols.detail.grpc": "Foundry does not write examples of gRPC methods yet",
-                      "ui.generate.protocols.detail.grpcTraffic": "Foundry does not read gRPC traffic",
+                      "ui.generate.protocols.detail.grpc": "examples of the methods without stream, without scenario nor AI",
                       "ui.generate.protocols.detail.messages": "examples of messages, without scenario nor AI",
                       "ui.generate.protocols.detail.notInTraces": "messages are not in the traces",
                       "ui.generate.protocols.detail.restBodies": "bodies via http.*.body.content",
@@ -4143,7 +4152,7 @@ paths:
                       "ui.tutorial.step.generate.needs.title": "What the generation needs",
                       "ui.tutorial.step.generate.output.text": "This last choice decides where the accepted examples go: a ZIP of APIExamples to import in Microcks, or a pull request on GitHub or Azure DevOps. The repository is the source of truth, so examples delivered there are reviewed like any other change.\n\nChoose the output of your team; the repository comes from your team folder. If you pick the ZIP of APIExamples, you download it and then import it in Microcks by hand.",
                       "ui.tutorial.step.generate.output.title": "4 · Output",
-                      "ui.tutorial.step.generate.protocols.text": "This table lists the APIs of Microcks, one per row with its protocol, five per page. For each one it tells what Foundry builds: from the contract, from the traffic, and whether it chains the operations into a workflow.\n\nA REST API says yes everywhere. An events API says yes from the contract, for the examples of its messages, and no from traffic: messages are not in the traces. A GraphQL API says yes from the contract, for the examples of its queries and mutations, and no from traffic. A gRPC service says no for now. Check that your API is there before you generate.",
+                      "ui.tutorial.step.generate.protocols.text": "This table lists the APIs of Microcks, one per row with its protocol, five per page. For each one it tells what Foundry builds: from the contract, from the traffic, and whether it chains the operations into a workflow.\n\nA REST API says yes everywhere. An events API says yes from the contract, for the examples of its messages, and no from traffic: messages are not in the traces. A GraphQL API says yes from the contract, for the examples of its queries and mutations, and no from traffic. A gRPC service says yes from the contract, for the examples of its methods without stream, and no from traffic: messages are not in the traces. Check that your API is there before you generate.",
                       "ui.tutorial.step.generate.protocols.title": "Protocols",
                       "ui.tutorial.step.generate.regenerate.text": "This button asks the AI again for each value it gave, instead of reusing what it already wrote. AI values are the last resort and are always marked, so when they are wrong the team prefers asking again to editing each one by hand.\n\nUse it only when the AI values were poor; deterministic values do not change. For example, if the AI gave street names in English for a French address, regenerate them.",
                       "ui.tutorial.step.generate.regenerate.title": "Regenerate with the AI",
@@ -4796,7 +4805,7 @@ paths:
       x-microcks-operation:
         dispatcher: FALLBACK
         dispatcherRules: '{"dispatcher": "URI_PARAMS", "dispatcherRules": "events", "fallback": "apis"}'
-      summary: 'The APIs Microcks has imported, those of events too when events is true, those of GraphQL when graphql is (E1.11). Two examples, dispatched on events.'
+      summary: 'The APIs Microcks has imported, those of events too when events is true, those of GraphQL when graphql is, those of gRPC when grpc is (E1.11). Two examples, dispatched on events.'
       parameters:
         - name: events
           in: query
@@ -4805,6 +4814,7 @@ paths:
           examples:
             withEvents: {value: true}
         - {name: graphql, in: query, required: false, schema: {type: boolean}}
+        - {name: grpc, in: query, required: false, schema: {type: boolean}}
       responses:
         '200':
           description: The APIs
@@ -4891,6 +4901,14 @@ paths:
                       changeable: true
                       labels: []
                       graphQl: true
+                    - name: acme.payments.v1.RefundService
+                      version: v1
+                      owners: [payments-team]
+                      common: false
+                      mine: true
+                      changeable: true
+                      labels: []
+                      grpc: true
   /api/microcks/apis/{name}/{version}:
     get:
       operationId: inspectImportedContract
@@ -4906,6 +4924,7 @@ paths:
             ledger: {value: Acme Ledger API}
             orders: {value: orders-events}
             films: {value: films-graph}
+            methods: {value: acme.payments.v1.RefundService}
         - name: version
           in: path
           required: true
@@ -4916,6 +4935,7 @@ paths:
             ledger: {value: 2.0.1}
             orders: {value: 1.2.0}
             films: {value: 1.0.0}
+            methods: {value: v1}
       responses:
         '200':
           description: The contract read
@@ -4951,6 +4971,12 @@ paths:
                     apiVersion: 1.0.0
                     operations: ['QUERY film', 'QUERY films', 'MUTATION addReview']
                     graphQl: true
+                methods:
+                  value:
+                    apiName: acme.payments.v1.RefundService
+                    apiVersion: v1
+                    operations: ['CreateRefund', 'WatchRefunds']
+                    grpc: true
   /api/team-space:
     get:
       operationId: teamSpace
