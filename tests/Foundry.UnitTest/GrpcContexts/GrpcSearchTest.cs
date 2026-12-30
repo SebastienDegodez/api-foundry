@@ -64,6 +64,42 @@ public sealed class GrpcSearchTest
         Assert.InRange(names.Sum(one => one.Fields.Sum(field => field.Length)), SearchAllowance.MostCharacters - 1_000, SearchAllowance.MostCharacters);
     }
 
+    [Theory]
+    [InlineData(200, 1, SearchAllowance.MostNames)]
+    [InlineData(4, 1_000, SearchAllowance.MostCharacters / 1_000)]
+    public void Nothing_more_is_read_once_the_names_or_their_characters_are_spent(int methods, int characters, int most)
+    {
+        var read = 0;
+        IEnumerable<SearchedLine> Counted()
+        {
+            while (true)
+            {
+                read++;
+                yield return new(new string('n', characters), string.Empty);
+            }
+        }
+
+        var kept = new SearchAllowance().Shared([.. Enumerable.Range(0, methods).Select(_ => new SearchedLines(Counted(), Counted()))]);
+
+        Assert.Equal((most, most), (read, kept.Sum(lines => lines.Count)));
+    }
+
+    [Fact]
+    public void A_type_many_fields_name_is_looked_for_once()
+    {
+        var messages = new[] { Message("A", [.. Many("f", 1_000), ("b", ".acme.v1.B"), ("again", ".acme.v1.B")]), Message("B", [.. Many("g", 1_000), ("back", ".acme.v1.A")]) };
+        var types = new GrpcTypes(messages.Select(message => message.ToMessage()), []);
+        var sought = new List<string>();
+        GrpcMessage? Sought(string type)
+        {
+            sought.Add(type);
+            return types.Message(type);
+        }
+
+        Assert.Equal([".acme.v1.A", ".acme.v1.B"], GrpcMessages.AllReached(Sought, ".acme.v1.A").Select(message => message.Name()));
+        Assert.Equal([".acme.v1.A", "string", ".acme.v1.B"], sought);
+    }
+
     [Fact]
     public void Only_what_Microcks_serves_is_searched_and_by_its_name_alone_without_contract()
     {

@@ -14,26 +14,26 @@ public sealed record GrpcMessages(ValueList<GrpcMessage> Shown, int LeftOut)
     public static GrpcMessages Of(GrpcTypes types, string type)
     {
         ArgumentNullException.ThrowIfNull(types);
-        var found = AllReached(types, type).ToList();
+        var found = AllReached(types.Message, type).ToList();
         return new(found.Take(Most).ToValueList(), Math.Max(0, found.Count - Most));
     }
 
     /// <summary>The messages a page shows, read one after another, so that who asks for a few never waits for all.</summary>
-    internal static IEnumerable<GrpcMessage> Reached(GrpcTypes types, string type) => AllReached(types, type).Take(Most);
+    internal static IEnumerable<GrpcMessage> Reached(GrpcTypes types, string type) => AllReached(types.Message, type).Take(Most);
 
     /// <summary>The message of that name, then those its fields name, then those these name in turn, each once.</summary>
-    private static IEnumerable<GrpcMessage> AllReached(GrpcTypes types, string type)
+    internal static IEnumerable<GrpcMessage> AllReached(Func<string, GrpcMessage?> find, string type)
     {
         var (seen, waiting) = (new HashSet<string>(StringComparer.Ordinal), new Queue<string>([type]));
-        while (Next(types, waiting, seen) is { } message)
+        while (Next(find, waiting, seen) is { } message)
         {
             yield return message;
             message.Members.Fields.Select(field => field.Type()).Where(next => !seen.Contains(next)).ToList().ForEach(waiting.Enqueue);
         }
     }
 
-    private static GrpcMessage? Next(GrpcTypes types, Queue<string> waiting, HashSet<string> seen) =>
-        Taken(waiting).Select(types.Message).OfType<GrpcMessage>().FirstOrDefault(message => seen.Add(message.Name()));
+    private static GrpcMessage? Next(Func<string, GrpcMessage?> find, Queue<string> waiting, HashSet<string> seen) =>
+        Taken(waiting).Select(find).OfType<GrpcMessage>().FirstOrDefault(message => seen.Add(message.Name()));
 
     private static IEnumerable<string> Taken(Queue<string> waiting)
     {

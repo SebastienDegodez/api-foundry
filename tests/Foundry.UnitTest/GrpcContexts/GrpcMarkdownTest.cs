@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Messages;
 using Foundry.UnitTest.ChannelContexts;
 
 namespace Foundry.UnitTest.GrpcContexts;
@@ -202,6 +203,51 @@ public sealed class GrpcMarkdownTest
         Assert.InRange(written.Length, 1, AgentAnswerCap.Most);
     }
 
+    [Fact]
+    public void An_answer_its_last_example_fills_stays_within_what_an_agent_reads_with_the_messages_named_as_given_elsewhere()
+    {
+        var both = Enumerable.Range('A', 20).Select(letter => Message(((char)letter).ToString())).ToArray();
+        var page = new GrpcMethodViewModel(Things, "Get", GrpcReading.Read, Bare with { Sent = Flow(both), Received = Flow(both) });
+        var beyond = Example("deux") with { Response = Text('r', AgentAnswerCap.Most) };
+
+        var longest = Enumerable.Range(300, 100).Max(hundreds => InFrench(page with { Mock = Silent with { Examples = [Example("un") with { Response = Text('r', hundreds * 100) }, beyond] } }).Length);
+
+        Assert.InRange(longest, AgentAnswerCap.Most - 3_000, AgentAnswerCap.Most);
+    }
+
+    [Fact]
+    public void What_stands_around_the_messages_never_takes_the_room_of_the_fields_of_the_main_ones()
+    {
+        var written = Written(Bare with { Description = Text('p', 38_500) }, Silent);
+
+        Assert.Contains("ui.grpc.fieldsOf(A)\nf · ", written, StringComparison.Ordinal);
+        Assert.Contains("ui.grpc.fieldsOf(B)\nf · ", written, StringComparison.Ordinal);
+        Assert.Contains("grpc.context.text.cut", written, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_long_names_of_the_messages_not_given_never_take_the_room_of_the_fields_of_the_main_ones()
+    {
+        GrpcMessageViewModel[] Others(char way) => [.. Enumerable.Range(0, 19).Select(rank => Message(way + Text('n', 1_100) + rank))];
+
+        var written = Written(Bare with { Sent = Flow([Message("A"), .. Others('s')]), Received = Flow([Message("B"), .. Others('r')]) }, Silent);
+
+        Assert.Contains("ui.grpc.fieldsOf(A)\nf · ", written, StringComparison.Ordinal);
+        Assert.Contains("ui.grpc.fieldsOf(B)\nf · ", written, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(500, true, false)]
+    [InlineData(501, true, true)]
+    [InlineData(501, false, false)]
+    public void The_fields_the_mock_compares_say_when_they_are_cut(int characters, bool answers, bool cut)
+    {
+        var written = Written(Bare, new(GrpcDispatch.Fields, [Text('c', characters)], answers ? [Example("un")] : [], 0));
+
+        var choice = answers ? $"ui.grpc.dispatch.fields({Text('c', 500)}{(cut ? "…" : "")})" : "ui.grpc.examples.none";
+        Assert.Contains($"```text\n{choice}\n```\n\n{(cut ? "grpc.context.text.cut\n\n" : "")}{(answers ? "T\n" : "## ui.grpc.call\n")}", written, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -361,10 +407,15 @@ public sealed class GrpcMarkdownTest
 
     private static string Address(GrpcMethodViewModel method) => Whole(method, false).Split("## ui.operations.mock\n\n")[1].Split("## ")[0];
 
-    private static string Whole(GrpcMethodViewModel method, bool downloadable)
+    private static string Whole(GrpcMethodViewModel method, bool downloadable) => Said(new LabelKeys(), method, downloadable);
+
+    /// <summary>With the sentences of the page, longer than their keys.</summary>
+    private static string InFrench(GrpcMethodViewModel method) => Said(new MessagesOperationContextWording(), method, false);
+
+    private static string Said(IOperationContextWording wording, GrpcMethodViewModel method, bool downloadable)
     {
         var page = new ApiOperationViewModel(Things, ApiOwner.Common(), null, null, false, [], new OperationPageViewModel("Get", "Get", null, [])) { Protocol = "GRPC", Downloadable = downloadable };
-        return new WriteOperationContextUseCase(new LabelKeys()).Handle(new WriteOperationContextQuery(page, Language.French) { Grpc = method });
+        return new WriteOperationContextUseCase(wording).Handle(new WriteOperationContextQuery(page, Language.French) { Grpc = method });
     }
 
     /// <summary>What follows the title of the operations of the API.</summary>
