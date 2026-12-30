@@ -88,6 +88,9 @@ public sealed record FactPlace
     /// <summary>The argument of this name, of the operation or of the field at this place.</summary>
     public FactPlace Argument(string name) => Then(ArgumentsSegment).Then(name);
 
+    /// <summary>Whether this other place, under this one, is that of an argument of what is here, or in it.</summary>
+    internal bool HasAsArgument(FactPlace other) => other.Segments.Skip(Segments.Count).Contains(ArgumentsSegment);
+
     /// <summary>The request of this operation's place.</summary>
     public FactPlace Request() => Then(RequestSegment);
 

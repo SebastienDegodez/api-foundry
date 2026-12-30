@@ -1,6 +1,7 @@
 using System.Text.Encodings.Web;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
+using Foundry.Domain.Contract;
 using Foundry.Infrastructure.OpenApi;
 using GraphQLParser;
 using GraphQLParser.AST;
@@ -76,8 +77,8 @@ internal sealed class GraphQlSchemaDescriptions : IGraphQlDescriptions
     {
         GraphQLObjectTypeDefinition type => new(Name(type.Name), DescribedGraphQlKind.Output, Words(type.Description)) { Fields = Fields(type.Fields), Interfaces = Names(type.Interfaces?.Items) },
         GraphQLObjectTypeExtension type => new(Name(type.Name), DescribedGraphQlKind.Output, null) { Fields = Fields(type.Fields), Interfaces = Names(type.Interfaces?.Items) },
-        GraphQLInterfaceTypeDefinition type => new(Name(type.Name), DescribedGraphQlKind.Interface, Words(type.Description)) { Fields = Fields(type.Fields) },
-        GraphQLInterfaceTypeExtension type => new(Name(type.Name), DescribedGraphQlKind.Interface, null) { Fields = Fields(type.Fields) },
+        GraphQLInterfaceTypeDefinition type => new(Name(type.Name), DescribedGraphQlKind.Interface, Words(type.Description)) { Fields = Fields(type.Fields), Interfaces = Names(type.Interfaces?.Items) },
+        GraphQLInterfaceTypeExtension type => new(Name(type.Name), DescribedGraphQlKind.Interface, null) { Fields = Fields(type.Fields), Interfaces = Names(type.Interfaces?.Items) },
         GraphQLUnionTypeDefinition type => new(Name(type.Name), DescribedGraphQlKind.Union, Words(type.Description)) { Names = Members(type.Types) },
         GraphQLUnionTypeExtension type => new(Name(type.Name), DescribedGraphQlKind.Union, null) { Names = Members(type.Types) },
         GraphQLEnumTypeDefinition type => new(Name(type.Name), DescribedGraphQlKind.Enumeration, Words(type.Description)) { Names = Values(type.Values) },
@@ -98,6 +99,7 @@ internal sealed class GraphQlSchemaDescriptions : IGraphQlDescriptions
         {
             Description = parts.Select(part => part.Description).FirstOrDefault(description => description is not null),
             Fields = [.. parts.SelectMany(part => part.Fields).DistinctBy(field => field.Name)],
+            Interfaces = [.. parts.SelectMany(part => part.Interfaces).Distinct(StringComparer.Ordinal)],
             Names = kind == DescribedGraphQlKind.Interface
                 ? [.. holders.Distinct().Select(holder => new DescribedGraphQlName(holder, null))]
                 : [.. parts.SelectMany(part => part.Names).DistinctBy(name => name.Name)],
@@ -116,7 +118,7 @@ internal sealed class GraphQlSchemaDescriptions : IGraphQlDescriptions
         Description = Words(input.Description),
         Deprecation = Deprecation(input.Directives),
         Default = input.DefaultValue is { } value ? Written(value) : null,
-    })];
+    }).Select(input => input with { ShownDefault = input.Default is { } value ? new Facet(FacetKind.Default, value).Shown() : null })];
 
     private static List<DescribedGraphQlName> Members(GraphQLUnionMemberTypes? members) => [.. Names(members?.Items).Select(member => new DescribedGraphQlName(member, null))];
 

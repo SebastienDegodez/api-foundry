@@ -170,6 +170,9 @@ public sealed record FacetKind
     /// <summary>Whether a fact of this kind holds what is under its place too: a required flag says nothing of the items of its list.</summary>
     public bool HoldsUnderItsPlace => this != Required;
 
+    /// <summary>Whether a fact of this kind holds the arguments under its place too: the type a field gives says nothing of what it asks.</summary>
+    public bool HoldsArguments => this != Type;
+
     /// <summary>
     /// Whether a fact of this kind holds a fact of the other kind at its very place: an unresolved reference holds the
     /// shape it gives, never the property, the parameter, the body, the alternative or the other reference at its place,

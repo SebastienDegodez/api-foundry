@@ -22,7 +22,7 @@ internal static class PublishedGraphQl
     {
         Description = field.Description,
         Deprecation = field.Deprecation,
-        Default = field.Default,
+        Default = field.ShownDefault,
         Arguments = Fields(field.Arguments),
     };
 

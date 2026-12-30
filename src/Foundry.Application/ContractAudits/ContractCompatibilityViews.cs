@@ -54,7 +54,7 @@ internal static class ContractCompatibilityViews
             classified.Change.Fact.Place.Part,
             classified.Change.Fact.Place.Location,
             classified.Change.Fact.Facet.Kind.Identifier,
-            classified.Change.Fact.Facet.Value,
+            classified.Change.Fact.Facet.Shown(),
             classified.Change.Sign.Identifier(),
             classified.Verdict.Identifier());
 }

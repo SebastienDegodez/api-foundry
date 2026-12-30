@@ -19,5 +19,12 @@ public sealed record ContractChange(ShapeFact Fact, ChangeSign Sign)
 
     private bool HoldsAtItsPlace(ContractChange other) => Fact.Place.Equals(other.Fact.Place)
         ? Fact.Facet.Kind.HoldsAtItsPlace(other.Fact.Facet.Kind)
-        : Fact.Facet.Kind.HoldsUnderItsPlace;
+        : Fact.Facet.Kind.HoldsUnderItsPlace && (Fact.Facet.Kind.HoldsArguments || !Fact.Place.HasAsArgument(other.Fact.Place));
+
+    /// <summary>
+    /// Whether this other change is the type a client sends widened to one that takes the values it sends (<see cref="Contract.Facet.IsCoercedTo"/>):
+    /// its calls pass, but those that send the value by a variable declared of the former type.
+    /// </summary>
+    internal bool IsCoercedBy(ContractChange other) =>
+        Sign == ChangeSign.Removed && other.Sign == ChangeSign.Added && Fact.Place.Flow == MessageFlow.Request && Fact.Facet.IsCoercedTo(other.Fact.Facet);
 }

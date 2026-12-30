@@ -40,6 +40,12 @@ public sealed class GraphQlSchemaComparisonTest
     [InlineData("a(x: Int = 1): Int", "a(x: Int = 2): Int", "QUERY a · input () x · default 1 removed · risky|QUERY a · input () x · default 2 added · compatible")]
     [InlineData("a(x: [Int]): Int", "a(x: [Int!]): Int", "QUERY a · input () x [] · non-null added · breaking")]
     [InlineData("a(x: [Int]): Int", "a(x: [Int!]!): Int", "QUERY a · input () x · required added · breaking|QUERY a · input () x [] · non-null added · breaking")]
+    // An Int is taken where a Float is expected, but as a variable declared Int; never the reverse, nor what the client reads.
+    [InlineData("a(x: Int): Int", "a(x: Float): Int", "QUERY a · input () x · type Int removed · risky|QUERY a · input () x · type Float added · compatible")]
+    [InlineData("a(x: [Int!]): Int", "a(x: [Float!]): Int", "QUERY a · input () x · type [Int] removed · risky|QUERY a · input () x · type [Float] added · compatible")]
+    [InlineData("a(x: Int): Int", "a(x: [Float]): Int", "QUERY a · input () x · type Int removed · breaking|QUERY a · input () x · type [Float] added · compatible")]
+    [InlineData("a(x: Float): Int", "a(x: Int): Int", "QUERY a · input () x · type Float removed · breaking|QUERY a · input () x · type Int added · compatible")]
+    [InlineData("a: Int", "a: Float", "QUERY a · output · type Int removed · breaking|QUERY a · output · type Float added · risky")]
     [InlineData("a(x: Int): Int", "a(x: Int @deprecated): Int", "QUERY a · input () x · deprecated added · compatible")]
     [InlineData("a(x: Int): Int", "a(x: String): Int", "QUERY a · input () x · type Int removed · breaking|QUERY a · input () x · type String added · compatible")]
     public void An_operation_is_compared_by_what_it_asks_and_what_it_gives(string before, string after, string expected) =>
@@ -51,6 +57,9 @@ public sealed class GraphQlSchemaComparisonTest
     [InlineData("type T { a: Int }", "type T { a(x: Int!): Int }", "TYPE T · output a () x · parameter added · breaking")]
     [InlineData("type T { a(x: Int): Int }", "type T { a(x: Int!): Int }", "TYPE T · output a () x · required added · breaking")]
     [InlineData("type T { a(x: Int! = 1): Int }", "type T { a(x: Int = 1): Int }", "TYPE T · output a () x · non-null removed · compatible")]
+    [InlineData("type T { a(x: [Int]): Int }", "type T { a(x: [Int!]): String }", "TYPE T · output a · type Int removed · breaking|TYPE T · output a · type String added · risky|TYPE T · output a () x [] · non-null added · breaking")]
+    [InlineData("type T { a(x: Int = 1): Int }", "type T { a(x: Int! = 1): String! }", "TYPE T · output a · type Int removed · breaking|TYPE T · output a · type String added · risky|TYPE T · output a () x · non-null added · breaking")]
+    [InlineData("type T { a: Int }", "type T { a: [String!]! }", "TYPE T · output a · type Int removed · breaking|TYPE T · output a · type [String] added · risky")]
     [InlineData("type T { a: Int }", "type T { a: Int @deprecated(reason: \"b\") }", "TYPE T · output a · deprecated added · compatible")]
     [InlineData("enum T { A B }", "enum T { A }", "TYPE T · output B · enum-value B removed · breaking")]
     [InlineData("enum T { A }", "enum T { A B @deprecated }", "TYPE T · output B · enum-value B added · risky")]
@@ -58,6 +67,9 @@ public sealed class GraphQlSchemaComparisonTest
     [InlineData("scalar T", "enum T { A }", "TYPE T · output · nature enum added · risky|TYPE T · output · nature scalar removed · breaking|TYPE T · output A · enum-value A added · risky")]
     [InlineData("type T { a: Int } interface I { a: Int }", "type T implements I { a: Int } interface I { a: Int }", "TYPE T · output · implements I added · compatible")]
     [InlineData("type T implements I { a: Int } interface I { a: Int }", "type T { a: Int } interface I { a: Int }", "TYPE T · output · implements I removed · breaking")]
+    [InlineData("interface T implements I { a: Int } interface I { a: Int }", "interface T { a: Int } interface I { a: Int }", "TYPE T · output · implements I removed · breaking")]
+    [InlineData("interface T { a: Int } interface I { a: Int }", "interface T { a: Int } interface I { a: Int } extend interface T implements I", "TYPE T · output · implements I added · compatible")]
+    [InlineData("type T { a: Int b: Int } type I { a: Int }", "type T implements I & Nowhere { a: Int } type I { a: Int }", "TYPE T · output b · property removed · breaking")]
     public void What_the_client_reads_is_compared_as_an_answer(string before, string after, string expected) =>
         Assert.Equal(expected.Split('|').Order(StringComparer.Ordinal), Changes(Query("t: T") + before, Query("t: T") + after));
 
@@ -99,6 +111,45 @@ public sealed class GraphQlSchemaComparisonTest
         Assert.Equal(
             ["TYPE T · input B · enum-value B added · compatible", "TYPE T · output B · enum-value B added · risky"],
             Changes(Query("t(x: T): T") + "enum T { A }", Query("t(x: T): T") + "enum T { A B }"));
+
+    [Fact]
+    public void A_long_default_value_is_shown_cut_and_still_compared_whole()
+    {
+        static string Defaulting(string value) => Query($"a(x: String = \"{value}\"): Int");
+        var alike = new string('x', 5000);
+
+        Assert.Empty(Changes(Defaulting(alike), Defaulting(alike)));
+        var changes = Compared(Defaulting(alike + "a"), Defaulting(alike + "b")).Changes;
+        Assert.Equal(["added", "removed"], changes.Select(change => change.Sign).Order(StringComparer.Ordinal));
+        Assert.All(changes, change => Assert.Equal("\"" + new string('x', 199) + "…", change.Value));
+    }
+
+    [Fact]
+    public void A_default_value_is_cut_beyond_200_characters_and_never_inside_one()
+    {
+        static string Shown(string value) => new Facet(FacetKind.Default, value).Shown();
+        var longest = new string('x', 200);
+
+        Assert.Equal(longest, Shown(longest));
+        Assert.Equal(longest + "…", Shown(longest + "x"));
+        Assert.Equal(new string('x', 199) + "…", Shown(new string('x', 199) + "\U0001F600"));
+        var arguments = new GraphQlSchemaDescriptions().Schema(Query($"a(x: String = \"{longest}\" y: Int = 1 z: Int): Int")).Types[0].Fields[0].Arguments;
+        Assert.Equal(["\"" + new string('x', 199) + "…", "1", null], arguments.Select(argument => argument.ShownDefault));
+        Assert.Equal(longest + "x", new Facet(FacetKind.Type, longest + "x").Shown());
+    }
+
+    [Theory]
+    [InlineData("Int", "Float", true)]
+    [InlineData("[[Int]]", "[[Float]]", true)]
+    [InlineData("Int", "[Float]", false)]
+    [InlineData("Float", "Int", false)]
+    [InlineData("Interval", "Floaterval", false)]
+    public void Only_an_Int_is_coerced_and_only_to_a_Float_in_the_same_lists(string from, string to, bool coerced)
+    {
+        Assert.Equal(coerced, new Facet(FacetKind.Type, from).IsCoercedTo(new Facet(FacetKind.Type, to)));
+        Assert.False(new Facet(FacetKind.Type, from).IsCoercedTo(new Facet(FacetKind.Default, to)));
+        Assert.False(new Facet(FacetKind.Default, from).IsCoercedTo(new Facet(FacetKind.Type, to)));
+    }
 
     [Fact]
     public void A_type_only_one_version_uses_is_told_by_what_names_it() =>

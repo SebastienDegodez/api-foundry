@@ -95,7 +95,7 @@ A GraphQL schema is compared by the same algorithm, and often without a new vers
 | Argument, field | breaking / compatible, breaking when required | breaking / compatible |
 | Required: `!` without default value | compatible / breaking | — |
 | Never null, `!` | compatible / breaking | breaking / compatible |
-| Type of a value | breaking / compatible | breaking / risky for clients |
+| Type of a value | breaking / compatible; `Int` widened to `Float`, risky for clients / compatible | breaking / risky for clients |
 | Value of an enumeration | breaking / compatible | breaking / risky for clients |
 | Type a union or an interface may be | — | breaking / risky for clients |
 | Interface a type implements | — | breaking / compatible |
@@ -106,6 +106,8 @@ A GraphQL schema is compared by the same algorithm, and often without a new vers
 
 - **Name and version.** A schema has none: they are those of the comment Microcks asks for, `# microcksId: films-graph : 1.0.0`. A schema without it proposes nothing.
 - **Same thing, no change.** The order, `extend type`, the descriptions, the comments and the order of the fields of a default value change neither the shape nor its print.
+- **`Int` to `Float`.** The server takes an `Int` where it expects a `Float`, so a call that writes the value passes; one that sends it by a variable declared `Int` is refused until it declares `Float`.
+- **Default values.** Compared whole, kept and shown up to 200 characters.
 - **One change, told once.** A type only one version sends, or reads, is told by the argument, the field or the operation that names it. The arguments of a field read are sent.
 - **What is not compared.** A type the schema names without declaring it is told `undeclared`. The page says the rest: the descriptions, the reason of a deprecation, the other directives, the rules of a scalar (`@specifiedBy`), the types no operation uses, the limits of the server.
 - **Bounds.** A schema beyond 3 MiB, the bounds of the other shapes, or too woven to tell which operations lead to its types is `unavailable`, never half compared.

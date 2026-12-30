@@ -16,7 +16,6 @@ internal sealed class GraphQlShapeWalk
     private readonly ContractGraphQl schema;
     private readonly ShapeSheet facts;
     private readonly Dictionary<string, DescribedGraphQlType> types;
-    private readonly ILookup<string, string> interfaces;
     private readonly HashSet<TypeInUse> met = [];
     private readonly Queue<TypeInUse> next = new();
 
@@ -27,9 +26,6 @@ internal sealed class GraphQlShapeWalk
         // The fields of a root type are the operations: read as them, never once more as those of a type.
         met.UnionWith(schema.Roots.Select(root => new TypeInUse(root.Type, false)));
         types = schema.Types.ToDictionary(type => type.Name, StringComparer.Ordinal);
-        interfaces = schema.Types.Where(type => type.Kind == DescribedGraphQlKind.Interface)
-            .SelectMany(shared => shared.Names.Select(holder => (Holder: holder.Name, Shared: shared.Name)))
-            .ToLookup(held => held.Holder, held => held.Shared, StringComparer.Ordinal);
     }
 
     internal IReadOnlyList<ShapeFact> Facts()
@@ -74,7 +70,7 @@ internal sealed class GraphQlShapeWalk
             facts.Add(place, FacetKind.OnlyOne);
         }
 
-        foreach (var shared in interfaces[type.Name])
+        foreach (var shared in type.Interfaces.Where(name => types.GetValueOrDefault(name)?.Kind is DescribedGraphQlKind.Interface))
         {
             facts.Add(new ShapeFact(place, new Facet(FacetKind.Implements, shared)));
         }
