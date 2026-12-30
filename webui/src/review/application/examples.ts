@@ -1,7 +1,7 @@
-import { isMap, isScalar, isSeq, parseDocument, Scalar } from 'yaml';
+import { isMap, isScalar, isSeq, parseDocument, Scalar, type YAMLMap } from 'yaml';
 
 // The example of one item, as zone 4 of the Review screen previews it: its
-// request and response in the APIExamples file that holds it
+// request and response, or the message of an events API, in the APIExamples file that holds it
 // (operations.<VERB /path>.<item name>), written as JSON. A number keeps the
 // digits the file holds (0.10 stays 0.10, as a person corrected it). Null when
 // no file holds it.
@@ -97,8 +97,26 @@ function parsed(text: string): unknown {
   }
 }
 
+// A message has neither call nor answer: its headers, one a line, then its content.
+function message(sent: YAMLMap, operation: string): ExampleSummary {
+  const headers = sent.get('headers', true);
+  const payload = sent.get('payload', true);
+  return {
+    call: operation,
+    requestBody: isMap(headers) && headers.items.length > 0 ? headers.items.map(({ key, value }) => `${scalar(key)}: ${scalar(value)}`).join('\n') : null,
+    answer: null,
+    status: '',
+    responseBody: payload === undefined ? null : json(payload, ''),
+    full: ''
+  };
+}
+
 function summary(example: unknown, operation: string): ExampleSummary {
   const at = (...path: string[]) => (isMap(example) ? example.getIn(path, true) : undefined);
+  const sent = at('eventMessage');
+  if (isMap(sent)) {
+    return { ...message(sent, operation), full: json(example, '') };
+  }
   const parameters = at('request', 'parameters');
   const call = operation.replace(/\{([^{}]+)}/g, (whole: string, name: string) => {
     const value = isMap(parameters) ? parameters.get(name) : undefined;

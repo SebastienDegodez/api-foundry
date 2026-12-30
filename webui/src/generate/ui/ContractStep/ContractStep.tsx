@@ -28,5 +28,6 @@ export const ContractStep = ({ label, contract }: ContractStepProps) => (
     ) : null}
     <p id="microcks-status" className="status" role="status">{contract.microcksStatus}</p>
     <p id="overview" className="overview" role="status">{contract.overview}</p>
+    {contract.origin ? <p id="events-origin" className="events-origin" role="note">{contract.origin}</p> : null}
   </section>
 );

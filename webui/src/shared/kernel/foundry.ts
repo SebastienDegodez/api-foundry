@@ -167,7 +167,7 @@ export type SetupChoices = {
 };
 
 // GET /api/microcks/apis (E1.1): an API Microcks imported, its owner teams, whether it has no owner (<common>), the caller's team's
-// own, whether that team may change it (API ownership rule), and its Microcks labels.
+// own, whether that team may change it (API ownership rule), its Microcks labels, and whether it is an API of events (AsyncAPI, E1.11).
 export type ImportedApi = {
   name: string;
   version: string;
@@ -176,10 +176,12 @@ export type ImportedApi = {
   mine: boolean;
   changeable: boolean;
   labels: string[];
+  events?: boolean;
 };
 
-// POST /api/contracts, GET /api/microcks/apis/{name}/{version}: a contract read, with its operation keys.
-export type ContractOverview = { apiName: string; apiVersion: string; operations: string[] };
+// POST /api/contracts, GET /api/microcks/apis/{name}/{version}: a contract read, with its operation keys, and whether
+// it describes messages (AsyncAPI, E1.11) instead of calls.
+export type ContractOverview = { apiName: string; apiVersion: string; operations: string[]; events?: boolean };
 
 // The contract a generation reads: an API Microcks imported, else a file.
 export type ContractSource = { kind: 'imported'; name: string; version: string } | { kind: 'file'; file: File };

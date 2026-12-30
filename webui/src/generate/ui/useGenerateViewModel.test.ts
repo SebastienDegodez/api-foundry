@@ -61,6 +61,97 @@ async function choose(hook: ReturnType<typeof setup>, index = '0') {
 }
 
 describe('useGenerateViewModel', () => {
+  describe('with the contract of an events API (AsyncAPI, E1.11)', () => {
+    const orders: ImportedApi = { ...own, name: 'orders-events', version: '1.0.0', labels: [], events: true };
+    const described = { apiName: 'orders-events', apiVersion: '1.0.0', operations: ['SUBSCRIBE orders/created'], events: true };
+    const events = (overrides: Parameters<typeof fakeFoundryApi>[0] = {}) => setup({
+      microcksApis: async (asked?: boolean) => (asked ? [own, orders] : [own]),
+      inspectImportedContract: async name => (name === orders.name ? described : { apiName: name, apiVersion: '1.3', operations: ['GET /orders'] }),
+      inspectContractFile: async () => described,
+      ...overrides
+    });
+
+    it('offers it among the APIs of Microcks, told apart from the REST ones', async () => {
+      const hook = events();
+      await apisListed(hook);
+      expect(hook.result.current.contract.apis.map(option => option.text)).toEqual(['Order API 1.3', 'orders-events 1.0.0 · ui.generate.api.events']);
+    });
+
+    it('sends the techniques that have a meaning for a message, says why the others have none, and never asks the AI', async () => {
+      const generate = vi.fn(async () => proposal('p1'));
+      const hook = events({ generate });
+      await choose(hook, '1');
+      const { techniques, contract, actions, scenarios } = hook.result.current;
+      expect(contract.origin).toBe('ui.generate.events.origin');
+      expect(techniques.items.map(item => [item.code, item.checked])).toEqual([['nominal', true], ['boundary-values', true], ['equivalence-partitions', false]]);
+      expect(techniques.leftOut).toEqual(['ui.generate.events.noStatus', 'ui.generate.events.noInvalid']);
+      expect(techniques.valueSources).toBe('ui.generate.events.valueSources');
+      expect([actions.regenerateDisabled, actions.regenerateTitle, actions.generateDisabled]).toEqual([true, 'ui.generate.events.noAi', false]);
+      expect([scenarios.ready, scenarios.unavailable, scenarios.hint]).toEqual([false, 'ui.generate.events.noScenario', null]);
+      expect(hook.result.current.pipelineCommand).toContain('--contract microcks:"orders-events:1.0.0" \\\n  --technique nominal \\\n  --technique boundary-values');
+
+      act(() => actions.generate());
+      await waitFor(() => expect(hook.onGenerated).toHaveBeenCalledWith(proposal('p1'), null));
+      expect(generate).toHaveBeenCalledWith({ kind: 'imported', name: 'orders-events', version: '1.0.0' }, ['nominal', 'boundary-values'], false);
+    });
+
+    it('generates nothing without a technique, the ones of a REST contract kept apart', async () => {
+      const hook = events();
+      await choose(hook, '1');
+      act(() => hook.result.current.techniques.toggle('nominal'));
+      act(() => hook.result.current.techniques.toggle('boundary-values'));
+      expect(hook.result.current.actions.generateDisabled).toBe(true);
+      await choose(hook, '0');
+      const { techniques, contract, scenarios, actions } = hook.result.current;
+      expect(techniques.items.filter(item => item.checked).map(item => item.code)).toEqual(['nominal', 'declared-error']);
+      expect([techniques.leftOut, contract.origin, scenarios.unavailable, techniques.valueSources]).toEqual([[], null, null, 'ui.generate.valueSources.order']);
+      await waitFor(() => expect(hook.result.current.actions.generateDisabled).toBe(false));
+      expect(actions.regenerateTitle).toBe('Ask the AI again about every gap');
+    });
+
+    it('says a technique the team turned off is off, and sends it no more', async () => {
+      const algorithms = vi.fn(async () => ({ algorithms: [{ algorithm: 'boundary.values', version: 1, state: 'OFF' as const }], ignored: [] }));
+      const generate = vi.fn(async () => proposal('p1'));
+      const hook = events({ algorithms, generate });
+      await choose(hook, '0');
+      expect(algorithms).not.toHaveBeenCalled();
+      await choose(hook, '1');
+      await waitFor(() => expect(hook.result.current.techniques.items[1]).toMatchObject({ checked: false, off: 'ui.generate.techniques.off' }));
+      expect(hook.result.current.pipelineCommand).not.toContain('boundary-values');
+      act(() => hook.result.current.actions.generate());
+      await waitFor(() => expect(generate).toHaveBeenCalledWith(expect.anything(), ['nominal'], false));
+    });
+
+    it('keeps its techniques when the state the team gives them cannot be read', async () => {
+      const hook = events({ algorithms: async () => { throw new Error('down'); } });
+      await choose(hook, '1');
+      expect(hook.result.current.techniques.items.map(item => item.off)).toEqual([null, null, null]);
+      expect(hook.onRefusal).not.toHaveBeenCalledWith(expect.anything());
+    });
+
+    it('recognises a contract file, whose scenario files wait for a REST contract', async () => {
+      const checkScenarioFile = vi.fn(async (_: unknown, sent: { path: string }) => ({ path: sent.path, scenarios: 1, linkedOperations: 1 }));
+      const generate = vi.fn(async () => proposal('p1'));
+      const generateFromScenarios = vi.fn();
+      const hook = events({ checkScenarioFile, generate, generateFromScenarios });
+      await choose(hook, '0');
+      act(() => hook.result.current.scenarios.attach([feature('orders.feature')]));
+      await waitFor(() => expect(hook.result.current.scenarios.rows[0]?.state).toBe('accepted'));
+
+      act(() => hook.result.current.contract.loadFile(new File(['asyncapi: 2.6.0'], 'orders-events.yaml')));
+      await waitFor(() => expect(hook.result.current.contract.origin).toBe('ui.generate.events.origin'));
+      expect(hook.result.current.scenarios.rows).toEqual([]);
+      expect(checkScenarioFile).toHaveBeenCalledTimes(1);
+      act(() => hook.result.current.actions.generate());
+      await waitFor(() => expect(generate).toHaveBeenCalled());
+      expect(generateFromScenarios).not.toHaveBeenCalled();
+
+      await choose(hook, '0');
+      await waitFor(() => expect(hook.result.current.scenarios.rows[0]?.state).toBe('accepted'));
+      expect(checkScenarioFile).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it('lists the APIs of Microcks once the labels are known, the team’s own first', async () => {
     const hook = setup();
     await apisListed(hook);

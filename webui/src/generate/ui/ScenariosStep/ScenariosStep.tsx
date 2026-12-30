@@ -33,6 +33,7 @@ export const ScenariosStep = ({ label, scenarios }: ScenariosStepProps) => (
         aria-label={label('ui.generate.scenarios.files')}
         onChange={event => scenarios.attach([...(event.target.files ?? [])])} />
     </label>
+    {scenarios.unavailable ? <p id="scenarios-unavailable" className="zone-hint">{scenarios.unavailable}</p> : null}
     {scenarios.hint === 'chooseContract' ? (
       <p className="zone-hint">{label('ui.generate.scenarios.chooseContract')}</p>
     ) : null}
