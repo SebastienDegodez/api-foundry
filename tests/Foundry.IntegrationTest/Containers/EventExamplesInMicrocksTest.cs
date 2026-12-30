@@ -1,9 +1,11 @@
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Json;
+using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using DotNet.Testcontainers.Networks;
@@ -18,7 +20,7 @@ namespace Foundry.IntegrationTest.Containers;
 
 /// <summary>
 /// The examples of the messages of an AsyncAPI contract (E1.11, EP-001-S24), from their generation to the mock, against a real Microcks 1.16.0 and
-/// the component that sends its messages, over WebSocket: Inès uploads the contract, corrects an example, rejects one, accepts the others, and
+/// the component that sends its messages, over WebSocket and over NATS (Microcks sends no header over WebSocket): Inès uploads the contract, corrects an example, rejects one, accepts the others, and
 /// downloads the APIExamples file; Microcks imports it beside the contract, attaches each example to its operation and sends the messages, and
 /// them alone, on the channel. The command line gives, from the file or from Microcks, the file of the screen byte for byte. Each contract is
 /// played in the second and in the third version of AsyncAPI, whose operations Microcks names apart.
@@ -27,12 +29,17 @@ public sealed class EventExamplesInMicrocksTest(FoundryHost host) : IClassFixtur
 {
     private const string MinionImage = "microcks/microcks-uber-async-minion:1.16.0";
     private const int MinionPort = 8081;
+    private const string NatsImage = "nats:2.11-alpine";
+    private const int NatsPort = 4222;
     private const string Nominal = "OrderCreated nominal";
     private const string Largest = "OrderCreated boundary.values amount 1000";
 
     private const string Message = """
               OrderCreated:
-                headers: {type: object, required: [correlationId], properties: {correlationId: {type: string, format: uuid}}}
+                headers:
+                  type: object
+                  required: [correlationId, Content-Type]
+                  properties: {correlationId: {type: string, format: uuid}, Content-Type: {type: string, enum: [application/json]}}
                 payload:
                   type: object
                   required: [orderId, amount, channel]
@@ -49,7 +56,7 @@ public sealed class EventExamplesInMicrocksTest(FoundryHost host) : IClassFixtur
         channels:
           orders/created:
             bindings: {ws: {method: GET}}
-            subscribe: {message: {$ref: '#/components/messages/OrderCreated'}}
+            subscribe: {bindings: {nats: {queue: orders}}, message: {$ref: '#/components/messages/OrderCreated'}}
         components:
           messages:
 
@@ -65,7 +72,7 @@ public sealed class EventExamplesInMicrocksTest(FoundryHost host) : IClassFixtur
             messages: {OrderCreated: {$ref: '#/components/messages/OrderCreated'}}
             bindings: {ws: {method: GET}}
         operations:
-          sendOrderCreated: {action: send, channel: {$ref: '#/channels/created'}}
+          sendOrderCreated: {action: send, channel: {$ref: '#/channels/created'}, bindings: {nats: {queue: orders}}}
         components:
           messages:
 
@@ -74,11 +81,14 @@ public sealed class EventExamplesInMicrocksTest(FoundryHost host) : IClassFixtur
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-event-examples-").FullName;
     private readonly INetwork network = new NetworkBuilder().Build();
     private MicrocksContainer? microcks;
+    private IContainer? nats;
     private IContainer? minion;
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private MicrocksContainer Microcks => microcks ?? throw new InvalidOperationException("Microcks is not started.");
+
+    private IContainer Nats => nats ?? throw new InvalidOperationException("NATS is not started.");
 
     private IContainer Minion => minion ?? throw new InvalidOperationException("The component that sends the messages is not started.");
 
@@ -91,10 +101,19 @@ public sealed class EventExamplesInMicrocksTest(FoundryHost host) : IClassFixtur
             .WithEnvironment("ASYNC_MINION_URL", "http://minion:8081")
             .Build();
         await microcks.StartAsync(Token);
+        nats = new ContainerBuilder(NatsImage)
+            .WithNetwork(network)
+            .WithNetworkAliases("nats")
+            .WithPortBinding(NatsPort, assignRandomHostPort: true)
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Server is ready"))
+            .Build();
+        await nats.StartAsync(Token);
         minion = new ContainerBuilder(MinionImage)
             .WithNetwork(network)
             .WithNetworkAliases("minion")
             .WithEnvironment("MICROCKS_HOST_PORT", "microcks:8080")
+            .WithEnvironment("ASYNC_PROTOCOLS", ",NATS")
+            .WithEnvironment("NATS_SERVER", $"nats:{NatsPort}")
             .WithPortBinding(MinionPort, assignRandomHostPort: true)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("started in"))
             .Build();
@@ -104,6 +123,7 @@ public sealed class EventExamplesInMicrocksTest(FoundryHost host) : IClassFixtur
     public async ValueTask DisposeAsync()
     {
         await (minion?.DisposeAsync() ?? ValueTask.CompletedTask);
+        await (nats?.DisposeAsync() ?? ValueTask.CompletedTask);
         await (microcks?.DisposeAsync() ?? ValueTask.CompletedTask);
         await network.DisposeAsync();
         Directory.Delete(directory, recursive: true);
@@ -135,6 +155,13 @@ public sealed class EventExamplesInMicrocksTest(FoundryHost host) : IClassFixtur
         Assert.Equal([1, 250], heard.Select(message => message.GetProperty("amount").GetInt32()).Distinct().Order());
         Assert.All(heard, message => Assert.Matches("^ORD-[0-9]{6}$", message.GetProperty("orderId").GetString()));
         Assert.All(heard, message => Assert.Equal("web", message.GetProperty("channel").GetString()));
+
+        // The headers are heard as the file delivers them, the one HTTP would keep for itself included.
+        var headers = await HeadersHeardAsync();
+        var correlation = Regex.Match(await File.ReadAllTextAsync(delivered, Token), "correlationId: \"?([^\"\\s]+)").Groups[1].Value;
+        Assert.True(Guid.TryParse(correlation, out _), correlation);
+        Assert.Contains("correlationId: " + correlation, headers);
+        Assert.Contains("Content-Type: application/json", headers);
     }
 
     /// <summary>The proposal of the examples of an uploaded contract, as the screen asks it.</summary>
@@ -205,5 +232,38 @@ public sealed class EventExamplesInMicrocksTest(FoundryHost host) : IClassFixtur
         }
 
         return heard;
+    }
+
+    /// <summary>The headers of the first message heard on NATS, whatever its subject, one <c>name: value</c> each: its protocol is text lines, and Microcks writes each value in Base64.</summary>
+    private async Task<string[]> HeadersHeardAsync()
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        limit.CancelAfter(TimeSpan.FromSeconds(60));
+        using var client = new TcpClient();
+        await client.ConnectAsync(Nats.Hostname, Nats.GetMappedPublicPort(NatsPort), limit.Token);
+        await using var stream = client.GetStream();
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+        await stream.WriteAsync("CONNECT {\"verbose\":false,\"headers\":true,\"no_responders\":false}\r\nSUB > 1\r\n"u8.ToArray(), limit.Token);
+        while (await reader.ReadLineAsync(limit.Token) is { } line)
+        {
+            if (line.StartsWith("NATS/1.0", StringComparison.Ordinal))
+            {
+                return await HeaderLinesAsync(reader, limit.Token);
+            }
+        }
+
+        throw new InvalidOperationException("NATS closed the connection before any message.");
+    }
+
+    private static async Task<string[]> HeaderLinesAsync(StreamReader reader, CancellationToken cancellation)
+    {
+        var lines = new List<string>();
+        while (await reader.ReadLineAsync(cancellation) is { Length: > 0 } line)
+        {
+            var separator = line.IndexOf(':', StringComparison.Ordinal);
+            lines.Add(line[..separator] + ": " + Encoding.UTF8.GetString(Convert.FromBase64String(line[(separator + 1)..].Trim())));
+        }
+
+        return [.. lines];
     }
 }

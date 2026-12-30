@@ -60,6 +60,55 @@ public sealed class ExamplesMergeCommandTests : IDisposable
         Assert.Contains("Nothing new: " + target + " is left as it is.", run.Output, StringComparison.Ordinal);
     }
 
+    // E1.11 — the messages of an events API merge as the calls do: a message a person corrected is kept to the character, the
+    // others are added to its operation, and a second run finds nothing new
+    [Fact]
+    public async Task The_new_messages_of_an_events_api_join_its_examples_file_without_changing_the_persons_one()
+    {
+        var api = Directory.CreateDirectory(Path.Combine(workspace, "apis", "orders-events")).FullName;
+        var target = Path.Combine(api, "orders-events.examples.yaml");
+        await File.WriteAllTextAsync(Path.Combine(api, "asyncapi.yaml"), """
+            asyncapi: 2.6.0
+            info: {title: orders-events, version: 1.0.0}
+            channels:
+              orders/created:
+                subscribe: {message: {name: OrderCreated, payload: {type: object, required: [amount], properties: {amount: {type: integer, minimum: 1, maximum: 1000}}}}}
+            """, TestContext.Current.CancellationToken);
+        const string Person = """
+            # Kept by Karim
+            apiVersion: mocks.microcks.io/v1alpha1
+            kind: APIExamples
+            metadata:
+              name: orders-events
+              version: 1.0.0
+            operations:
+              SUBSCRIBE orders/created:
+                OrderCreated nominal:
+                  eventMessage:
+                    payload: # the amount of the demonstration
+                      amount: 250
+
+            """;
+        await File.WriteAllTextAsync(target, Person, TestContext.Current.CancellationToken);
+        string[] merging = ["generate", "--contract", Path.Combine(api, "asyncapi.yaml"), "--team-space", TeamSpace, "--merge-into", target];
+
+        var run = await CliRun.Of(merging);
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        var merged = await File.ReadAllTextAsync(target, TestContext.Current.CancellationToken);
+        Assert.StartsWith(Person, merged, StringComparison.Ordinal);
+        var added = merged[Person.Length..];
+        Assert.StartsWith("    OrderCreated boundary.values amount 1:\n      eventMessage:\n", added, StringComparison.Ordinal);
+        Assert.Contains("\n    OrderCreated boundary.values amount 1000:\n      eventMessage:\n", added, StringComparison.Ordinal);
+        Assert.DoesNotContain("OrderCreated nominal", added, StringComparison.Ordinal);
+        Assert.DoesNotContain("SUBSCRIBE", added, StringComparison.Ordinal);
+
+        var again = await CliRun.Of(merging);
+
+        Assert.True(again.ExitCode == 3, again.Described);
+        Assert.Equal(merged, await File.ReadAllTextAsync(target, TestContext.Current.CancellationToken));
+    }
+
     // S4 (AC-04) and S6 (AC-06) through the entry point: the file created, or merged into, is byte for byte the one merge-examples.py gives, header line of a new file included
     [Theory]
     [InlineData("claims-and-contracts-new-file", "claims-and-contracts")]
