@@ -10145,7 +10145,7 @@ paths:
     get:
       operationId: "CatalogueResource_grpcMethods"
       summary: "List the methods of a gRPC service"
-      description: "The methods Microcks serves for a gRPC service, as the last pass read them, each with the description its contract gives and the direction of its streams, and the files its .proto file imports, which the download does not hold. reading tells a contract Foundry could not read: the methods are listed all the same. The same rights as the page of the API: 404 ApiNotInCatalogue for one no team owns, one the caller does not see, or one that is no gRPC service."
+      description: "The methods Microcks serves for a gRPC service, as the last pass read them, each with the description its contract gives and the direction of its streams, and the files its .proto file imports, directly or through another, which the download does not hold. reading tells a contract Foundry could not read: the methods are listed all the same. The same rights as the page of the API: 404 ApiNotInCatalogue for one no team owns, one the caller does not see, or one that is no gRPC service."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -16624,7 +16624,7 @@ paths:
                     type: "boolean"
                     description: "Whether this is older than what the instance holds for recent"
                   traffic:
-                    description: "How many operations of the version in force the recette traffic counted in the window (foundry.catalogue.stale-after) that ends at the last pass reached, out of how many, when that pass counted them, how long ago in whole minutes and whether that is strictly beyond the threshold; null before a pass kept counts. A dated fact, never an alert nor a value of the traffic."
+                    description: "How many operations of the version in force the recette traffic counted in the window (foundry.catalogue.stale-after) that ends at the last pass reached, out of how many, when that pass counted them, how long ago in whole minutes and whether that is strictly beyond the threshold; null before a pass kept counts and for an API that is not REST, whose traffic Foundry does not read. A dated fact, never an alert nor a value of the traffic."
                     type: ["object", "null"]
                     required: ["observed", "operations", "countedAt", "ageMinutes", "stale"]
                     properties:
@@ -16885,7 +16885,7 @@ paths:
                     type: "boolean"
                     description: "Whether this is older than what the instance holds for recent"
                   traffic:
-                    description: "How many operations of the version in force the recette traffic counted in the window (foundry.catalogue.stale-after) that ends at the last pass reached, out of how many, when that pass counted them, how long ago in whole minutes and whether that is strictly beyond the threshold; null before a pass kept counts. A dated fact, never an alert nor a value of the traffic."
+                    description: "How many operations of the version in force the recette traffic counted in the window (foundry.catalogue.stale-after) that ends at the last pass reached, out of how many, when that pass counted them, how long ago in whole minutes and whether that is strictly beyond the threshold; null before a pass kept counts and for an API that is not REST, whose traffic Foundry does not read. A dated fact, never an alert nor a value of the traffic."
                     type: ["object", "null"]
                     required: ["observed", "operations", "countedAt", "ageMinutes", "stale"]
                     properties:
@@ -25256,7 +25256,7 @@ components:
           type: "array"
           items:
             type: "string"
-          description: "The files its .proto file imports, which the download does not hold; those Google gives are not listed"
+          description: "The files its .proto file imports, directly or through another, which the download does not hold; those Google gives are not listed"
     GrpcMethodLine:
       type: "object"
       description: "A method of a gRPC service."

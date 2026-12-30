@@ -2,7 +2,7 @@ import type { GrpcMethodsViewModel } from '../useGrpcMethodsViewModel/useGrpcMet
 import './GrpcMethodsPanel.css';
 
 // The page of a gRPC service before a method is chosen: what the contract says of it, its methods, each with its streams and what the
-// contract says of it, and the files its .proto file imports, which the download does not hold.
+// contract says of it, and the files its .proto file imports, directly or through another, which the download does not hold.
 export const GrpcMethodsPanel = ({ vm }: { vm: GrpcMethodsViewModel }) => {
   const { label, methods } = vm;
   if (!methods) {

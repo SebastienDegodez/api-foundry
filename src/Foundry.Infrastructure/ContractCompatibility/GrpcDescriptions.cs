@@ -18,6 +18,9 @@ internal sealed class GrpcDescriptions : IGrpcDescriptions
     /// <summary>The characters of a descriptor in base 64, 1 MiB once read: a message without any field takes there two bytes, and 400 in memory.</summary>
     private const int LongestDescriptor = 1_398_104;
 
+    /// <summary>The files a contract imports at most, those of its imports included: what a page could list.</summary>
+    private const int MostImports = 1_000;
+
     private const string Google = "google/protobuf/";
 
     public ContractGrpc Service(GrpcContractSource source)
@@ -70,9 +73,31 @@ internal sealed class GrpcDescriptions : IGrpcDescriptions
         return new ContractGrpc(methods, walk.Messages, walk.Enumerations)
         {
             Words = new(comments.Of(file.Package, service.Name), service.Options?.Deprecated is true),
-            Imports = [.. Declared(file.Dependency)],
+            Imports = ImportedBy(file, files),
             MissingFiles = [.. Declared(files.SelectMany(known => known.Dependency)).Where(name => !held.Contains(name)).Distinct(StringComparer.Ordinal)],
         };
+    }
+
+    /// <summary>The files this one imports, then those they import in turn, each once: files may import one another.</summary>
+    private static List<string> ImportedBy(FileDescriptorProto file, IEnumerable<FileDescriptorProto> files)
+    {
+        var held = files.ToLookup(known => known.Name, StringComparer.Ordinal);
+        var named = new HashSet<string>(StringComparer.Ordinal) { file.Name };
+        var imported = new List<string>();
+        var reading = new Queue<FileDescriptorProto>([file]);
+        while (reading.TryDequeue(out var read))
+        {
+            foreach (var name in Declared(read.Dependency).Where(named.Add))
+            {
+                imported.Add(imported.Count < MostImports ? name : throw new ContractNotReadableException(ContractNotReadableReason.TooLarge));
+                foreach (var known in held[name])
+                {
+                    reading.Enqueue(known);
+                }
+            }
+        }
+
+        return imported;
     }
 
     /// <summary>The files imported that are not those of Google, which every client has.</summary>

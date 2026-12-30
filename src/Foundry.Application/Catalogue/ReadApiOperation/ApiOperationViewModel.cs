@@ -21,7 +21,7 @@ public sealed record ApiOperationViewModel(
 {
     /// <summary>
     /// The operations observed in the traffic counted, out of those of the version in force, dated (EP-001-S11); none while
-    /// the last pass kept no count of them.
+    /// the last pass kept no count of them, nor for an API that is not REST, whose traffic Foundry does not read.
     /// </summary>
     public ApiTrafficViewModel? Traffic { get; init; }
 

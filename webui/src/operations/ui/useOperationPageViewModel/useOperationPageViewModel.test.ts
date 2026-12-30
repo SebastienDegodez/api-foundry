@@ -86,7 +86,7 @@ function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}, input: Part
 }
 
 // The fact of the card of the API of that key (EP-001-S23): its detail and whether it is stale.
-const fact = (vm: { cardFacts: { key: string; detail: string; stale: boolean }[] }, key: string) =>
+const fact = (vm: { cardFacts: { key: string; detail: string | null; stale: boolean }[] }, key: string) =>
   vm.cardFacts.filter(one => one.key === key).map(one => [one.detail, one.stale])[0];
 
 describe('useOperationPageViewModel', () => {

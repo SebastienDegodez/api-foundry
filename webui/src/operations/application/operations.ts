@@ -5,7 +5,7 @@
 import type { AddedFields, ApiOperationExamples, ApiPage, ApiTraffic, OperationEntry, OperationExample, OperationExamples, OperationField, OperationPage, OperationTraffic } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import { ageText, dayAndTime, versionText } from '../../shared/kernel/written';
-import { auditText, divergencesText, importText, ownerText } from '../../shared/kernel/apiFacts';
+import { auditText, divergencesText, hasOpenApiContract, importText, ownerText } from '../../shared/kernel/apiFacts';
 import { fieldTypeText, numberText, ruleText } from '../../shared/kernel/fields';
 import { meaningView, type MeaningView } from '../../shared/kernel/meanings';
 
@@ -159,17 +159,19 @@ export function cardLine(label: Label, api: Pick<ApiPage, 'owner' | 'version'>):
 // The card of the API on the page of an operation (EP-001-S23, FR-102, NFR-03), as the mock-up lists it: its owner, its
 // contract (the bound repository that carries it and its version in force, « acme/payments-contracts · v2.3.0 », the
 // version alone when Foundry knows no repository), its operations observed in the traffic, dated, the dated summary of
-// its last audit, and the date of the last pass, « ancienne » once stale. Facts only, never a verdict.
-export type CardFact = { key: string; term: string; detail: string; stale: boolean };
+// its last audit, and the date of the last pass, « ancienne » once stale. Facts only, never a verdict. No detail for the
+// traffic and the audit of an API that is not REST, which Foundry never reads.
+export type CardFact = { key: string; term: string; detail: string | null; stale: boolean };
 
-export function cardFacts(label: Label, page: Pick<ApiPage, 'owner' | 'version' | 'repository' | 'traffic' | 'audit' | 'verifiedAt' | 'stale'>): CardFact[] {
+export function cardFacts(label: Label, page: Pick<ApiPage, 'owner' | 'version' | 'repository' | 'protocol' | 'traffic' | 'audit' | 'verifiedAt' | 'stale'>): CardFact[] {
+  const openApi = hasOpenApiContract(page.protocol);
   const version = versionText(page.version);
-  const fact = (key: string, detail: string, stale = false): CardFact => ({ key, term: label(`ui.operations.card.${key}`), detail, stale });
+  const fact = (key: string, detail: string | null, stale = false): CardFact => ({ key, term: label(`ui.operations.card.${key}`), detail, stale });
   return [
     fact('owner', ownerText(label, page.owner)),
     fact('contract', page.repository ? label('ui.operations.card.contractLine', page.repository, version) : version),
-    fact('traffic', apiTrafficText(label, page.traffic) ?? label('ui.operations.card.notCounted'), page.traffic?.stale ?? false),
-    fact('audit', auditText(label, page.audit)),
+    openApi ? fact('traffic', apiTrafficText(label, page.traffic) ?? label('ui.operations.card.notCounted'), page.traffic?.stale ?? false) : fact('traffic', null),
+    fact('audit', openApi ? auditText(label, page.audit) : null),
     fact('updated', verifiedText(label, page) ?? label('ui.operations.card.notPassed'), page.stale)
   ];
 }
@@ -342,11 +344,15 @@ export function examplesByOperation(label: Label, technique: (code: string) => s
 
 // The quality of the API, for its tab « Qualité » (EP-001-S24, FR-102, Q1): the dated summary of its last audit, never
 // its detail, and its contract / traffic divergences, dated, then those of each operation that has one, counted by
-// Foundry. Dated facts only: no score, no verdict.
+// Foundry. Dated facts only: no score, no verdict; none for an API that is not REST, which Foundry neither audits nor
+// confronts with its traffic.
 export type DivergenceRow = { key: string; operation: string; breaking: string; nonBreaking: string; accepted: string } & VerbAndPath;
-export type QualityFacts = { audit: string; divergences: string; observed: boolean; operations: DivergenceRow[] };
+export type QualityFacts = { audit: string | null; divergences: string | null; observed: boolean; operations: DivergenceRow[] };
 
-export function qualityFacts(label: Label, page: Pick<ApiPage, 'audit' | 'divergences'>): QualityFacts {
+export function qualityFacts(label: Label, page: Pick<ApiPage, 'protocol' | 'audit' | 'divergences'>): QualityFacts {
+  if (!hasOpenApiContract(page.protocol)) {
+    return { audit: null, divergences: null, observed: false, operations: [] };
+  }
   const divergences = page.divergences?.api;
   return {
     audit: auditText(label, page.audit),

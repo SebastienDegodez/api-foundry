@@ -21,7 +21,7 @@ public sealed record CatalogueGrpc(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Deprecated { get; init; }
 
-    /// <summary>The files its file imports, those of Google left out; none when it imports none.</summary>
+    /// <summary>The files its file imports and those they import in turn, those of Google left out; none when it imports none.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<string>? Imports { get; init; }
 

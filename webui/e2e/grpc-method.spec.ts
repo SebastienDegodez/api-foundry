@@ -42,9 +42,22 @@ test.describe('the methods of a gRPC service', () => {
     await expect(page.getByRole('region', { name: 'Files to find elsewhere' }).getByRole('listitem')).toHaveText('acme/common/v1/money.proto');
     await expect(page.getByText('the page of each method, in Foundry, gives its address, or says that it is missing')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Download the contract' })).toHaveAttribute('href', new RegExp(`/api/portal/apis/${SERVICE}/contract$`));
+    const card = page.getByRole('region', { name: 'API card' });
+    await expect(card.getByRole('term')).toHaveText(['Owner', 'Contract', 'Traffic', 'Audit', 'Updated']);
+    await expect(card.getByRole('definition').nth(2)).toHaveText('–');
+    await expect(card.getByRole('definition').nth(3)).toHaveText('–');
     await capture(page, 'grpc-methods');
     await methods.getByRole('button', { name: 'CreateRefund' }).click();
     await expect(page.getByRole('heading', { name: 'CreateRefund' })).toBeVisible();
+  });
+
+  test('L\'onglet Qualité d\'un service gRPC montre un tiret pour l\'audit et les écarts, que Foundry ne lit pas', async ({ page }) => {
+    await openApi(page);
+    await page.getByRole('tab', { name: 'Quality' }).click();
+
+    await expect(page.getByRole('region', { name: 'Audit' }).getByRole('paragraph')).toHaveText('–');
+    await expect(page.getByRole('region', { name: 'Contract / traffic divergences' }).getByRole('paragraph')).toHaveText('–');
+    await capture(page, 'grpc-quality');
   });
 
   test('Karim lit le message envoyé et le message reçu, champ par champ', async ({ page }) => {

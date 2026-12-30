@@ -5,7 +5,7 @@ namespace Foundry.Api.Catalogue;
 /// <summary>
 /// The methods of a gRPC service as JSON (FR-101): the API and its version, what Foundry could read of its contract (<c>reading</c>), what the
 /// contract says of the service, each method Microcks serves with its description, <c>null</c> when the contract gives none, and the direction
-/// of its streams, <c>null</c> when the contract does not describe it, and the files the <c>.proto</c> file imports, which its download does not hold.
+/// of its streams, <c>null</c> when the contract does not describe it, and the files the <c>.proto</c> file imports, directly or through another, which its download does not hold.
 /// </summary>
 internal sealed record GrpcMethodsView(
     string Api, string Version, GrpcReading Reading, string? Description, bool Deprecated, IReadOnlyList<GrpcMethodLineViewModel> Methods, IReadOnlyList<string> Imports)

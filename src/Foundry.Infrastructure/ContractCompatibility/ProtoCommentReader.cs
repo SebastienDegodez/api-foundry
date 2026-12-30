@@ -83,7 +83,7 @@ internal sealed class ProtoCommentReader(string text, ProtoComments found)
             return;
         }
 
-        if (starts == lastSign)
+        if (starts == lastSign && !IsBeforeAPart())
         {
             Follows(comment);
             return;
@@ -98,7 +98,22 @@ internal sealed class ProtoCommentReader(string text, ProtoComments found)
         (aboveEnds, aboveIsOfLines) = (line, ofLines);
     }
 
-    /// <summary>A comment on the line that ends a part is of this part, never of the next one.</summary>
+    /// <summary>
+    /// Whether a part starts right after the comment just read, on the line where it ends: the comment is of that part, which it is written
+    /// against. <c>protoc</c> takes it for neither part.
+    /// </summary>
+    private bool IsBeforeAPart()
+    {
+        var next = position;
+        while (next < text.Length && text[next] != '\n' && char.IsWhiteSpace(text[next]))
+        {
+            next++;
+        }
+
+        return next < text.Length && text[next] is not ('\n' or '}' or '/');
+    }
+
+    /// <summary>A comment that ends the line of a part is of this part, never of the next one.</summary>
     private void Follows(string comment)
     {
         if (ended is { } part)

@@ -104,8 +104,16 @@ internal sealed class SchemaShape(ShapeNodes nodes, ShapeSheet facts, SchemaRefe
         }
     }
 
-    private HashSet<string> RequiredHere(YamlNode schema, IReadOnlySet<string> required) =>
-        [.. required, .. requiredOf.TryGetValue(schema, out var known) ? known : requiredOf[schema] = RequiredOf(schema)];
+    private HashSet<string> RequiredHere(YamlNode schema, IReadOnlySet<string> required)
+    {
+        if (!requiredOf.TryGetValue(schema, out var own))
+        {
+            own = RequiredOf(schema);
+            requiredOf[schema] = own;
+        }
+
+        return [.. required, .. own];
+    }
 
     /// <summary>The properties a schema requires, itself or by the members of its <c>allOf</c>, theirs included and through their references too; one several combine, or that holds itself, is read once.</summary>
     private HashSet<string> RequiredOf(YamlNode schema)

@@ -3,7 +3,8 @@ namespace Foundry.Infrastructure.ContractCompatibility;
 /// <summary>
 /// The comments of the <c>.proto</c> files of a gRPC contract, by the full name of what holds a part and the name of this part: <c>protoc</c>
 /// leaves them out of the descriptor Microcks keeps, which gives everything else. As <c>protoc</c> attaches them, the comment of a part is the
-/// one right above it, without an empty line between, else the one that follows it on its line.
+/// one right above it, without an empty line between, else the one that follows it on its line. Between two parts of a line, where
+/// <c>protoc</c> gives it to neither, it is of the second.
 /// </summary>
 internal sealed class ProtoComments
 {
