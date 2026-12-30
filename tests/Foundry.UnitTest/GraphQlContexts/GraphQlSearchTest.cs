@@ -20,7 +20,7 @@ public sealed class GraphQlSearchTest
             """);
 
         Assert.Equal(["id", "by", "by.lang", "by.name"], names.Fields);
-        Assert.Equal(["Film", "By", "Lang", "Person", "Un film"], names.Words);
+        Assert.Equal(["Film", "By", "Person", "Lang", "Un film"], names.Words);
     }
 
     [Fact]
@@ -56,17 +56,60 @@ public sealed class GraphQlSearchTest
         Assert.Equal(GraphQlSearch.MostOfAnOperation, NamesOf($"type Query {{ film: Film }} type Film {{ {Sdl.Many(GraphQlSearch.MostOfAnOperation + 1, field => $"f{field}: Int")} }}").Fields.Count);
 
     [Fact]
-    public void The_operations_of_an_API_carry_a_bounded_number_of_names_and_those_beyond_keep_their_words()
+    public void The_operations_of_an_API_share_a_bounded_number_of_names_and_all_keep_their_words()
     {
-        const int Full = GraphQlSearch.MostOfAnApi / GraphQlSearch.MostOfAnOperation;
-        var schema = Sdl.Of($"type Query {{ {Sdl.Many(Full + 2, query => $"\"dit {query}\" q{query}: Film")} }} type Film {{ {Sdl.Many(GraphQlSearch.MostOfAnOperation, field => $"f{field}: Int")} }}");
-        var search = new GraphQlSearch(schema.Types);
+        const int Count = (GraphQlSearchAllowance.MostNames / GraphQlSearch.MostOfAnOperation) + 25;
+        var names = AllNamesOf($"type Query {{ {Sdl.Many(Count, query => $"\"dit {query}\" q{query}: Film")} }} type Film {{ {Sdl.Many(GraphQlSearch.MostOfAnOperation, field => $"f{field}: Int")} }}");
 
-        var names = schema.Operations().Select(search.NamesOf).ToList();
+        Assert.All(names, one => Assert.Equal(GraphQlSearchAllowance.MostNames / Count, one.Fields.Count));
+        Assert.Equal(["Film", "dit 124"], names[^1].Words);
+    }
 
-        Assert.All(names.Take(Full), one => Assert.Equal(GraphQlSearch.MostOfAnOperation, one.Fields.Count));
-        Assert.All(names.Skip(Full), one => Assert.Empty(one.Fields));
-        Assert.Equal(["Film", "dit 101"], names[^1].Words);
+    [Fact]
+    public void Every_operation_keeps_its_arguments_and_the_fields_of_its_type_before_any_field_these_open()
+    {
+        var names = AllNamesOf($"type Query {{ {Sdl.Many(400, query => $"q{query}(by: By): Film")} }} input By {{ lang: Int }} type Film {{ suite: Suite titre: Int }} type Suite {{ {Sdl.Many(150, field => $"f{field}: Int")} }}");
+
+        Assert.All(names, one => Assert.Equal(["by", "suite", "titre", "by.lang", "suite.f0"], one.Fields.Take(5)));
+        Assert.Equal(GraphQlSearchAllowance.MostNames, names.Sum(one => one.Fields.Count));
+    }
+
+    [Fact]
+    public void An_operation_shares_its_bounded_number_of_names_between_its_own_and_those_they_open()
+    {
+        var names = NamesOf($"type Query {{ film({Sdl.Many(400, argument => $"a{argument}: Int")}): Film }} type Film {{ s: Suite }} type Suite {{ {Sdl.Many(150, field => $"f{field}: Int")} }}");
+
+        Assert.Equal(GraphQlSearch.MostOfAnOperation, names.Fields.Count);
+        Assert.Equal((401, "s.f98"), (names.Fields.Count(name => !name.Contains('.')), names.Fields[^1]));
+    }
+
+    [Fact]
+    public void The_names_of_an_API_are_bounded_by_their_characters()
+    {
+        var name = new string('n', 490);
+        var names = AllNamesOf($"type Query {{ {Sdl.Many(100, query => $"q{query}: Film")} }} type Film {{ {Sdl.Many(150, field => $"{name}{field}: Int")} }}");
+
+        Assert.All(names, one => Assert.NotEmpty(one.Fields));
+        Assert.InRange(names.Sum(one => one.Fields.Sum(field => field.Length + "Int".Length)), GraphQlSearchAllowance.MostCharacters - 1000, GraphQlSearchAllowance.MostCharacters);
+    }
+
+    [Fact]
+    public void A_name_is_taken_down_to_the_last_character_left_and_one_refused_takes_nothing()
+    {
+        var allowance = new GraphQlSearchAllowance();
+
+        Assert.True(allowance.Takes(Row(GraphQlSearchAllowance.MostCharacters - 10)));
+        Assert.False(allowance.Takes(Row(5)));
+        Assert.True(allowance.Takes(Row(4)));
+        Assert.False(allowance.Takes(Row(0)));
+    }
+
+    [Fact]
+    public void An_operation_served_twice_is_read_once_and_found_twice()
+    {
+        CatalogueOperation[] served = [new("QUERY film", null, "a", []), new("QUERY film", null, "b", [])];
+
+        Assert.All(served.SearchableBy(Sdl.Kept("type Query { film: Film } type Film { title: String }")), operation => Assert.Equal(["title"], operation.Carried.Fields));
     }
 
     [Fact]
@@ -97,9 +140,14 @@ public sealed class GraphQlSearchTest
         Assert.All(first.Zip(second), pair => Assert.Same(pair.First, pair.Second));
     }
 
-    private static SearchedNames NamesOf(string schema)
+    /// <summary>A line of this name, whose type takes three characters.</summary>
+    private static GraphQlRow Row(int length) => new(GraphQlTrail.From(null), GraphQlField.Of(new string('n', length), "Int"));
+
+    private static SearchedNames NamesOf(string schema) => AllNamesOf(schema)[0];
+
+    private static IReadOnlyList<SearchedNames> AllNamesOf(string schema)
     {
         var read = Sdl.Of(schema);
-        return new GraphQlSearch(read.Types).NamesOf(read.Operations().First());
+        return new GraphQlSearch(read.Types).NamesOf([.. read.Operations()]);
     }
 }
