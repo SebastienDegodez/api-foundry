@@ -35,7 +35,8 @@ internal sealed record VersionComparisonView(
     IReadOnlyList<OperationChangesView> Operations,
     VersionReplayView? Replay,
     UncomparedPlacesViewModel NotCompared,
-    string? ProposedApi)
+    string? ProposedApi,
+    string? LeftAside)
 {
     public static VersionComparisonView Of(VersionComparisonViewModel comparison) =>
         new(comparison.CurrentVersion, comparison.ProposedVersion, comparison.State, comparison.MergedAt,
@@ -53,7 +54,8 @@ internal sealed record VersionComparisonView(
                 ? new VersionReplayView(replay.Address.ToString(), replay.OpenedAt, replay.Examples, replay.Withdrawn, replay.ImportedAt, replay.TestedAt)
                 : null,
             comparison.NotCompared,
-            comparison.ProposedApi);
+            comparison.ProposedApi,
+            comparison.LeftAside);
 }
 
 /// <summary>The replay of a version proposed (FR-302), as JSON: its pull request, its examples, and since when they are on the mock.</summary>

@@ -73,13 +73,14 @@ internal sealed class MicrocksGrpcAnswers
         (this.method, this.contract, this.all, this.shown) = (method, contract, all, [.. shown]);
         found = all.Where(example => example.Criteria is not null).DistinctBy(example => example.Criteria).ToDictionary(example => example.Criteria!, StringComparer.Ordinal);
         named = all.DistinctBy(example => example.Name).ToDictionary(example => example.Name, StringComparer.Ordinal);
-        Compared = method.Fields is { Count: > 0 } fields && contract is not null ? contract.Compared(fields) : [];
-        Choice = method switch
+        var compared = method.Fields is { Count: > 0 } fields ? contract?.Compared(fields) : [];
+        Compared = compared ?? [];
+        Choice = compared switch
         {
-            { Fields: null } => GrpcMockChoice.Untold,
-            { Fields.Count: 0 } => GrpcMockChoice.Same,
-            _ when contract is null => GrpcMockChoice.Untold,
-            _ => Compared.Count == 0 ? GrpcMockChoice.Same : GrpcMockChoice.Fields,
+            _ when method.Fields is null => GrpcMockChoice.Untold,
+            null => GrpcMockChoice.Untold,
+            { Count: 0 } => GrpcMockChoice.Same,
+            _ => GrpcMockChoice.Fields,
         };
     }
 
@@ -97,6 +98,11 @@ internal sealed class MicrocksGrpcAnswers
     private (GrpcMockAnswer Answer, string? Given) Answer(MicrocksGrpcExample example)
     {
         using var request = GrpcJsonText.Sent(example.Request);
+        if (request.Several.Count > 0)
+        {
+            return (ToSeveral(request), null);
+        }
+
         var fit = contract is null ? request.AsObject() : contract.FitOfSent(request);
         if (fit != GrpcFit.Follows || contract is null || Choice == GrpcMockChoice.Untold)
         {
@@ -114,6 +120,25 @@ internal sealed class MicrocksGrpcAnswers
             GrpcFit.Breaks => (GrpcMockAnswer.Failed, null),
             GrpcFit.Unsure => (GrpcMockAnswer.Untold, null),
             _ => ReferenceEquals(chosen, example) ? (GrpcMockAnswer.Itself, null) : (GrpcMockAnswer.Another, chosen.Name),
+        };
+    }
+
+    /// <summary>
+    /// What several messages receive: a method that takes one is sent none, and the mock of one that takes a stream answers the error
+    /// <c>Internal: Too many requests</c>, whatever its examples.
+    /// </summary>
+    private GrpcMockAnswer ToSeveral(GrpcJsonText request)
+    {
+        if (contract is { TakesAStream: false })
+        {
+            return GrpcMockAnswer.Unsent;
+        }
+
+        return request.FitOfEach(contract is null ? GrpcJsonText.Object : contract.FitOfSent) switch
+        {
+            GrpcFit.Breaks => GrpcMockAnswer.Unsent,
+            GrpcFit.Follows when contract is not null => GrpcMockAnswer.Failed,
+            _ => GrpcMockAnswer.Untold,
         };
     }
 

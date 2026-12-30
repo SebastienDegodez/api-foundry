@@ -53,6 +53,8 @@ public sealed class GrpcChangesSteps : IDisposable
         ["WatchRefunds devient FollowRefunds"] = ("WatchRefunds", "FollowRefunds"),
         ["RefundService devient PaybackService"] = ("RefundService", "PaybackService"),
         ["card est d'un type que les fichiers ne déclarent pas"] = ("    Card card = 7;", "    acme.vault.v1.Card card = 7;"),
+        ["le champ obligatoire motive est ajouté à RefundReply"] = ("Status status = 2;", "Status status = 2;\n  required string motive = 4;"),
+        ["refund_id devient obligatoire"] = ("  string refund_id", "  required string refund_id"),
         ["refund.proto est mal écrit"] = ("message RefundReply {", "message RefundReply"),
         ["refund.proto est écrit en édition 2024"] = ("syntax = \"proto3\"", "edition = \"2024\""),
     };
@@ -64,7 +66,7 @@ public sealed class GrpcChangesSteps : IDisposable
     private readonly PassTime clock = new();
     private readonly KeptReviews reviews = new();
     private readonly NoKeptOperations operations = new();
-    private readonly string refund = ProposedGrpcPass.Reference("refund");
+    private string refund = ProposedGrpcPass.Reference("refund");
     private readonly string money = ProposedGrpcPass.Reference("money");
     private PrivateApis privates = PrivateApis.None;
     private string proposed = string.Empty;
@@ -81,6 +83,13 @@ public sealed class GrpcChangesSteps : IDisposable
     {
         sources.Bind(new TeamBinding(new TeamSpaceId(Owner), new RepositoryScope(Forge.GitHub, Repository.Value)));
         Import(V1, "v1", refund, Repository);
+    }
+
+    [Given(@"^ConfirmRefund envoie et renvoie le même message RefundReply, en proto2$")]
+    public void AMessageBothSentAndReceived()
+    {
+        refund = refund.Replace("proto3", "proto2", StringComparison.Ordinal).Replace("  rpc WatchRefunds", "  rpc ConfirmRefund (RefundReply) returns (RefundReply);\n  rpc WatchRefunds", StringComparison.Ordinal);
+        services.Hold(V1, refund, money);
     }
 
     [Given(@"^checkout-team abonnée à toute l'API$")]
@@ -109,6 +118,29 @@ public sealed class GrpcChangesSteps : IDisposable
         ProposeAsync($"protos/{package.Replace('.', '/')}/{version}/refund.proto", Changed(("  string reason = 3; // Pourquoi\n", "  reserved 3;\n"))
             .Replace("acme.payments.v1", package + "." + version, StringComparison.Ordinal).Replace("RefundService", service, StringComparison.Ordinal));
 
+    [Given(@"^une PR qui ajoute acme\.payments\.v2\.RefundService, où le numéro de amount change$")]
+    public Task APullRequestAddsAServiceThatBreaks() =>
+        ProposeAsync("protos/acme/payments/v2/refund.proto", Changed(("Money amount = 2;", "Money amount = 6;")).Replace("acme.payments.v1", "acme.payments.v2", StringComparison.Ordinal));
+
+    [Given(@"^la même PR ajoute acme\.payments\.v2\.RefundService$")]
+    public Task TheSamePullRequestAddsAService()
+    {
+        sources.Push(7, "e4f5a6b", proposed);
+        sources.AlsoChange(7, "protos/acme/payments/v2/refund.proto", refund.Replace("acme.payments.v1", "acme.payments.v2", StringComparison.Ordinal));
+        return PassAsync();
+    }
+
+    [When(@"^checkout-team et treasury-team s'abonnent à toute l'API et le catalogue est vérifié à nouveau$")]
+    public async Task BothSubscribeAndTheCatalogueIsReadAgain()
+    {
+        await SubscribeAsync("checkout-team", null);
+        await SubscribeAsync("treasury-team", null);
+        await PassAsync();
+    }
+
+    [When(@"^l'agent demande les changements de la v2 depuis v1$")]
+    public async Task TheAgentAsksWhatChanged() => opened = await PageAsync(V2, "v1");
+
     [Given(@"^la v2 est importée, privée à treasury-team$")]
     public Task TheNextVersionIsImportedPrivate()
     {
@@ -119,6 +151,7 @@ public sealed class GrpcChangesSteps : IDisposable
         return PassAsync();
     }
 
+    [Given(@"^la PR est fusionnée et Microcks importe la v2 à côté de la v1$")]
     [When(@"^la PR est fusionnée et Microcks importe la v2 à côté de la v1$")]
     public Task ThePullRequestIsMerged()
     {
@@ -149,6 +182,9 @@ public sealed class GrpcChangesSteps : IDisposable
 
     [Then(@"^la page dit que la version v2 s'appelle (\S+)$")]
     public void ThePageNamesTheNextService(string service) => Assert.Equal(service, Comparison().ProposedApi);
+
+    [Then(@"^la page dit que la même PR touche aussi (\S+), sans montrer cette comparaison$")]
+    public void ThePageNamesTheOtherService(string service) => Assert.Equal(service, Comparison().LeftAside);
 
     [Then(@"^la page montre ces changements :$")]
     public void ThePageShowsTheseChanges(DataTable expected)
@@ -205,11 +241,11 @@ public sealed class GrpcChangesSteps : IDisposable
         Assert.Equal((true, explanation, team), (guide.Published, guide.Explanation, guide.ReviewedBy));
     }
 
-    [Then(@"^l'espace de (\S+) montre l'avis de RefundService v1 → v1 sur (.+)$")]
-    public async Task TheTeamSpaceShowsTheNotice(string team, string element)
+    [Then(@"^l'espace de (\S+) montre l'avis de RefundService v1 → (v\d) sur (.+)$")]
+    public async Task TheTeamSpaceShowsTheNotice(string team, string proposing, string element)
     {
         var notice = Assert.Single((await NoticesAsync(team)).Notices);
-        Assert.Equal((V1, "v1", "v1"), (notice.Api, notice.CurrentVersion, notice.ProposedVersion));
+        Assert.Equal((V1, "v1", proposing), (notice.Api, notice.CurrentVersion, notice.ProposedVersion));
         var noticed = Assert.Single(notice.Operations);
         Assert.Equal((element, team), (noticed.Operation, noticed.SubscribedTeam));
     }
@@ -254,14 +290,14 @@ public sealed class GrpcChangesSteps : IDisposable
     private async Task PassAsync()
     {
         await ProposedGrpcPass.Over(sources, services, clock).HandleAsync(new ProjectCatalogueCommand(PassId.New()), Token);
-        await new NotifyConsumerTeamsUseCase(sources, operations, new TeamContextConsumerTeams(
+        await new NotifyConsumerTeamsUseCase(new HidingCatalogue(sources, privates), operations, new TeamContextConsumerTeams(
                 new TeamSpaceServices(new FileSystemTeamServices(teamSpaces.FullName)), new TeamSpaceSubscriptions(Subscriptions())), Notices())
             .HandleAsync(new NotifyConsumerTeamsCommand(PassId.New()), Token);
     }
 
-    private Task<ApiChangesViewModel> PageAsync(string service) =>
+    private Task<ApiChangesViewModel> PageAsync(string service, string? since = null) =>
         new ReadApiChangesUseCase(new HidingCatalogue(sources, privates), operations, reviews, new CatalogueFreshness(Threshold, clock), SignedInUser.MemberOf("checkout-team"))
-            .HandleAsync(new ReadApiChangesQuery(new ApiName(service)), Token);
+            .HandleAsync(new ReadApiChangesQuery(new ApiName(service)) { Since = since }, Token);
 
     private Task SubscribeAsync(string team, string? operation) =>
         new DeclareSubscriptionUseCase(Subscriptions(), clock, SignedInUser.MemberOf(team))

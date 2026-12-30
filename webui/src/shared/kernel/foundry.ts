@@ -638,6 +638,8 @@ export type VersionComparison = {
   notCompared?: UncomparedPlaces;
   // The name of the version proposed, of a gRPC service: its package bears the version, so that it is another service.
   proposedApi?: string | null;
+  // The other gRPC service the same pull request touches, whose comparison is not shown.
+  leftAside?: string | null;
 };
 // testedAt: when the last replay test the team's CI launched in Microcks was launched; null while none was read.
 export type VersionReplay = { url: string; openedAt: string; examples: number; withdrawn: number; importedAt: string | null; testedAt?: string | null };
@@ -991,7 +993,7 @@ export type GrpcExample = {
   response: string;
   // The gRPC status of the error (« NOT_FOUND »); null for a success.
   error: string | null;
-  // « failed »: the response the mock chooses does not follow the contract; « unsent »: the message does not, and grpcurl refuses to send it.
+  // « failed »: the response the mock chooses does not follow the contract, or the request holds several messages and it takes one; « unsent »: the message does not, and grpcurl refuses to send it.
   answered: 'itself' | 'another' | 'failed' | 'unsent' | 'untold';
   // The example the mock gives instead; null unless it is another.
   given: string | null;

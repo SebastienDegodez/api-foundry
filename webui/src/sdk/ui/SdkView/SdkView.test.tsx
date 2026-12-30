@@ -114,6 +114,12 @@ describe('SdkView', () => {
     expect(screen.getByRole('status').textContent).toBe('[ui.sdk.copied]');
   });
 
+  it('writes a dash for what Foundry never says of the API', () => {
+    render(<SdkView viewModel={viewModel({ origin: [{ name: 'Audit', value: null }] })} />);
+    const origin = screen.getByRole('region', { name: '[ui.sdk.origin.title]' });
+    expect(within(origin).getByRole('definition').textContent).toBe('–');
+  });
+
   it('says where the client comes from and what is checked before release, even before the generator is read', () => {
     render(<SdkView viewModel={viewModel({ lines: null })} />);
     expect(screen.queryByRole('list', { name: '[ui.sdk.languages]' })).toBeNull();

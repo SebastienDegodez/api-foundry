@@ -113,7 +113,7 @@ A GraphQL schema is compared by the same algorithm, and often without a new vers
 
 ### Compare two versions of a gRPC service
 
-The `.proto` files are compared by the same algorithm, by the rules of Protocol Buffers on updating a message (protobuf.dev, « Updating A Message Type »). An operation is a method (`METHOD CreateRefund`), or a message or an enumeration it uses (`MESSAGE RefundRequest`, `ENUM Status`), read once: `sent` when clients only send it, `received` otherwise. On the wire a field is its number: one that keeps it under a new name is the same field, renamed; a type standing where another one stood, each version alone knowing its name, is the same type, renamed.
+The `.proto` files are compared by the same algorithm, by the rules of Protocol Buffers on updating a message (protobuf.dev, « Updating A Message Type »). An operation is a method (`METHOD CreateRefund`), or a message or an enumeration it uses (`MESSAGE RefundRequest`, `ENUM Status`), read once: `sent` when clients only send it, `received` when they only receive it, `both` when they do both. What clients both send and receive is judged each way and keeps the worst verdict: a `required` field added to it is breaking, as in a request. On the wire a field is its number: one that keeps it under a new name is the same field, renamed; a type standing where another one stood, each version alone knowing its name, is the same type, renamed.
 
 | Fact | Verdict | Exchanges, binary | Code of a client |
 | --- | --- | --- | --- |
@@ -129,14 +129,14 @@ The `.proto` files are compared by the same algorithm, by the rules of Protocol 
 | Field moved into or out of a `oneof` that holds other fields of the former version | breaking | break | changes |
 | Field moved into or out of a `oneof` where it is alone among them; `optional` added or removed | risky for clients | go on in binary | changes |
 | Value of an enumeration removed | breaking | break | changes |
-| Value of an enumeration added | risky for clients when received, compatible when only sent | may be misread | does not change |
+| Value of an enumeration added | risky for clients when received, even if sent too; compatible when only sent | may be misread | does not change |
 | `deprecated` | compatible | go on | does not change |
 
 - **Two answers.** The verdict stays one; beside it, `effects` says what becomes of the exchanges (`kept`, `binary`, `uncertain`, `broken`) and of the code (`kept`, `changed`).
 - **Same thing, no change.** The order, the comments, the layout, the options, a type written with or without its package and the package version itself change neither the shape nor its print.
 - **A `map` and a `repeated` field.** They are told as breaking, one for the other, although a map is written as a repeated message.
 - **What is not compared.** A type no file declares is told `undeclared`. The page says the rest: the comments, the other options (`json_name`, validation, HTTP), the default values of proto2, the extensions, the reserved names, the messages no method uses, the errors, the metadata, the deadlines.
-- **Not classified.** Files written badly, in an edition or with a `group`, over 3 MiB, 100 levels or 20,000 types: `unavailable`, never half compared.
+- **Not classified.** Files written badly, in an edition or with a `group`, over 3 MiB, 100 levels or 20,000 types, or files changed among which an import or the service may be several: `unavailable`, never half compared.
 - **Bounds.** A schema beyond 3 MiB, the bounds of the other shapes, or too woven to tell which operations lead to its types is `unavailable`, never half compared.
 
 ## Identify a contract version

@@ -15,7 +15,7 @@ internal sealed class GrpcElements
         members = facts.Values.Where(fact => fact.Facet.Kind == FacetKind.Field || fact.Facet.Kind == FacetKind.EnumValue).ToLookup(fact => fact.Place.Holding(), fact => fact.Place);
     }
 
-    /// <summary>The messages and the enumerations described, one place each: among what the client receives, or what it only sends.</summary>
+    /// <summary>The messages and the enumerations described, one place each: what the client sends, receives, or both.</summary>
     internal IEnumerable<FactPlace> Types() => PlacesOf(FacetKind.Described);
 
     /// <summary>The places where a method takes or gives a message.</summary>

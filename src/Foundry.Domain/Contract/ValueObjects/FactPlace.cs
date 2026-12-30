@@ -10,7 +10,7 @@ namespace Foundry.Domain.Contract;
 /// <c>payload</c> or <c>header</c> with the names of the fields. For a GraphQL API: an operation (<c>QUERY film</c>) or a type
 /// (<c>TYPE Film</c>), then <c>input</c> for what the client sends or <c>output</c> for what it reads, then the names of the fields,
 /// <c>()</c> before that of an argument. For a gRPC service: a method (<c>METHOD CreateRefund</c>), or a message or an enumeration it uses
-/// (<c>MESSAGE RefundRequest</c>, <c>ENUM Status</c>), then <c>sent</c> for what the client sends or <c>received</c> for what it receives, then the name of the field or of the value.
+/// (<c>MESSAGE RefundRequest</c>, <c>ENUM Status</c>), then <c>sent</c> for what the client sends, <c>received</c> for what it receives or <c>both</c> for a type it sends and receives, then the name of the field or of the value.
 /// </summary>
 public sealed record FactPlace
 {
@@ -26,6 +26,7 @@ public sealed record FactPlace
     private const string TypeKey = "TYPE ";
     private const string AskedSegment = "sent";
     private const string AnsweredSegment = "received";
+    private const string BothSegment = "both";
     private const string NumberedSegment = "=";
     private const string MethodKey = "METHOD ";
     private const string MessageKey = "MESSAGE ";
@@ -38,11 +39,15 @@ public sealed record FactPlace
 
     /// <summary>
     /// A response from its status on, and a message the API sends; a request otherwise, a message the API receives and the
-    /// operation itself included. In a GraphQL schema, what the client sends is a request, the argument of a field it reads included.
+    /// operation itself included. In a GraphQL schema, what the client sends is a request, the argument of a field it reads included. A type the client of a gRPC
+    /// service sends and receives is in both.
     /// </summary>
-    public MessageFlow Flow => Segments is [_] or [_, RequestSegment or ReceivesSegment or SentSegment or AskedSegment, ..] or [_, ReadSegment, _, ArgumentsSegment, ..]
-        ? MessageFlow.Request
-        : MessageFlow.Response;
+    public MessageFlow Flow => Segments switch
+    {
+    [_] or [_, RequestSegment or ReceivesSegment or SentSegment or AskedSegment, ..] or [_, ReadSegment, _, ArgumentsSegment, ..] => MessageFlow.Request,
+        [_, BothSegment, ..] => MessageFlow.Both,
+        _ => MessageFlow.Response,
+    };
 
     /// <summary>The operation, written <c>VERB /path</c>.</summary>
     public string Operation => Segments[0];
@@ -124,6 +129,9 @@ public sealed record FactPlace
 
     /// <summary>What the client of a gRPC service receives from this method, or as this type.</summary>
     public FactPlace Answered() => Then(AnsweredSegment);
+
+    /// <summary>What the client of a gRPC service both sends and receives as this type.</summary>
+    public FactPlace AskedAndAnswered() => Then(BothSegment);
 
     /// <summary>The argument of this name, of the operation or of the field at this place.</summary>
     public FactPlace Argument(string name) => Then(ArgumentsSegment).Then(name);

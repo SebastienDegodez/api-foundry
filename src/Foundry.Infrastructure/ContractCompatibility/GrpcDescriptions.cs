@@ -127,7 +127,10 @@ internal sealed class GrpcDeclaredTypes
         return declared;
     }
 
-    internal static string Checked(string name) => name.Length <= LongestName ? name : throw new ContractNotReadableException(ContractNotReadableReason.TooLarge);
+    /// <summary>Whether a page could show this full name.</summary>
+    internal static bool IsNameable(string name) => name.Length <= LongestName;
+
+    internal static string Checked(string name) => IsNameable(name) ? name : throw new ContractNotReadableException(ContractNotReadableReason.TooLarge);
 
     /// <summary>The full name of a type within this package or this message.</summary>
     internal static string Under(string holder, string name) => Checked(holder.Length <= 1 ? "." + name : holder + "." + name);

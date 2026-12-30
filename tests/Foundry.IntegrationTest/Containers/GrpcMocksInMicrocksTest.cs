@@ -53,7 +53,8 @@ public sealed class GrpcMocksInMicrocksTest(SharedInfrastructure infrastructure)
 
     private static bool IsGiven(GrpcMockAnswer answer, GrpcMockExample expected, ExecResult ran) => answer switch
     {
-        GrpcMockAnswer.Unsent => ran.ExitCode != 0 && ran.Stderr.Contains("getting request data", StringComparison.Ordinal),
+        GrpcMockAnswer.Unsent => ran.ExitCode != 0 && (ran.Stderr.Contains("getting request data", StringComparison.Ordinal) || ran.Stderr.Contains("contained more than 1 message", StringComparison.Ordinal)),
+        GrpcMockAnswer.Failed when expected.Name.EndsWith("several", StringComparison.Ordinal) => ran.Stderr.Contains("Code: Internal", StringComparison.Ordinal) && ran.Stderr.Contains("Too many requests", StringComparison.Ordinal),
         GrpcMockAnswer.Failed => ran.Stderr.Contains("Code: Unknown", StringComparison.Ordinal) && ran.Stderr.Contains("Unexpected throwable", StringComparison.Ordinal),
         GrpcMockAnswer.Untold => true,
         _ when expected.Error is { } error => ran.Stderr.Contains("Code: " + error.Replace("_", string.Empty, StringComparison.Ordinal) + "\n", StringComparison.OrdinalIgnoreCase),

@@ -198,7 +198,7 @@ Rules:
   Microcks gave it in either version, is told.
 - **GraphQL API.** Foundry does not tell who calls it: a team subscribed to the API, to an operation that changes, or to one
   that leads to a type that changes, is told; the notice names the type.
-- **gRPC service.** Alike, by its methods; a team subscribed to the former version is told of the next one, never subscribed to it.
+- **gRPC service.** Alike, by its methods; a team subscribed to the former version is told of the next one, never subscribed to it, unless one of the two is hidden from that team, as on the page.
 - **Dated by the comparison.** The notice carries the date of the comparison that found the change: the pass that read
   the pull request.
 - **Names only (NFR-02).** A notice holds the API, both versions, the pull request, the names of operations and of
