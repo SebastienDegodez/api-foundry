@@ -1,4 +1,4 @@
-@scope (#audit .contract) to (.finding > *, .level-counts > *) {
+@scope (#audit .contract) to (.finding) {
   .card {
     background: var(--surface);
     border: 1px solid var(--line);

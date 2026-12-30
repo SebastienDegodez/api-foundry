@@ -1,4 +1,4 @@
-@scope (#audit) to (.columns > * > *, header.heading > *, .notices > *, .type-filter > *) {
+@scope (#audit) {
   .columns {
     display: grid;
     grid-template-columns: 20em minmax(0, 1fr);

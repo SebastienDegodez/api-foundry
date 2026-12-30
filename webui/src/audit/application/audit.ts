@@ -159,7 +159,7 @@ export function ruleText(label: Label, finding: Pick<AuditFinding, 'citation'>):
 
 // When the latest of these audits ran, « today 14:02 »; none before any audit.
 export function latestAudit(label: Label, contracts: Pick<AuditSummary, 'auditedAt'>[], now: Date = new Date()): string | null {
-  const latest = contracts.map(contract => contract.auditedAt).sort().at(-1);
+  const latest = contracts.map(contract => contract.auditedAt).sort((one, other) => one.localeCompare(other)).at(-1);
   return latest ? label('ui.audit.lastAudit', lastAudit(label, latest, now)) : null;
 }
 
