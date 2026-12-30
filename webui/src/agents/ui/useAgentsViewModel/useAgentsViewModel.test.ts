@@ -49,7 +49,7 @@ describe('useAgentsViewModel', () => {
       address: 'https://foundry.acme.local/mcp/api-foundry/catalogue',
       command: 'claude mcp add --transport http api-foundry https://foundry.acme.local/mcp/api-foundry/catalogue',
       pills: ["Contexte d'équipe : checkout-team", 'lecture du catalogue'],
-      tools: [{ name: 'search_apis', does: 'Cherche une API du catalogue.', use: 'lecture', review: false }],
+      tools: [{ name: 'search_apis', does: 'Cherche une API du catalogue.', use: 'lecture', writes: false }],
       count: '1 outil · lecture seule sauf mention',
       also: [{ key: 'llms.txt', text: 'Index du catalogue pour les agents (llms.txt)', address: 'http://foundry/llms.txt' }]
     });

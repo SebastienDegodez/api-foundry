@@ -11178,8 +11178,8 @@ paths:
                           description: "The name of the tool"
                         use:
                           type: "string"
-                          enum: ["read", "review"]
-                          description: "Whether the tool only reads, or proposes what a person then reviews"
+                          enum: ["read", "review", "administer"]
+                          description: "Whether the tool only reads, proposes what a person then reviews, or changes what the person of the agent gave it to administer"
                     description: "The tools of the MCP server"
                   alsoAvailable:
                     type: "array"
@@ -11195,6 +11195,8 @@ paths:
                     use: "read"
                   - name: "get_operation"
                     use: "read"
+                  - name: "change_api_visibility"
+                    use: "administer"
                 alsoAvailable: ["llms.txt", "context.md"]
         "401":
           $ref: "#/components/responses/NotSignedIn"

@@ -66,7 +66,7 @@ name="$(json "d['result']['serverInfo']['name']" < "$work/b" 2>/dev/null || true
 session="$(grep -i '^mcp-session-id:' "$work/h" | cut -d' ' -f2 | tr -d '\r')"
 status="$(rpc 2 tools/list '{}' "$session")"
 tools="$(json "' '.join(sorted(t['name'] for t in d['result']['tools']))" < "$work/b" 2>/dev/null || true)"
-[[ "$status" == 200 && "$tools" == "get_agent_card get_changes get_contract_score get_guide get_operation get_team_context score_contract search_apis" ]] && ok "tools/list: $tools" || ko "tools/list: $status $tools"
+[[ "$status" == 200 && "$tools" == "announce_service_end change_api_visibility get_agent_card get_api_calendar get_api_visibility get_changes get_contract_score get_guide get_operation get_space_roles get_team_context give_space_role score_contract search_apis withdraw_space_role" ]] && ok "tools/list: $tools" || ko "tools/list: $status $tools"
 search_tool=search_apis
 
 # First call: the server asks the person to connect to the Foundry API, by a page outside the client.
@@ -162,6 +162,10 @@ score="$(json "d['result']['content'][0]['text']" < "$work/b" 2>/dev/null || tru
 [[ "$status" == 200 ]] && jq -e '.score.agents.possible > 0' <<< "$score" > /dev/null 2>&1 \
   && ok "score_contract: $(jq -r '"\(.score.agents.earned) / \(.score.agents.possible)"' <<< "$score") for the agents" \
   || ko "score_contract: $status $(head -c 300 "$work/b")"
+
+# The person gave this agent nothing to administer: a tool that changes data changes nothing, and says why.
+status="$(rpc 11 tools/call '{"name":"give_space_role","arguments":{"space":"claims-team","kind":"person","name":"someone@acme.example","role":"reader"}}' "$session")"
+grep -q AgentMayNotAdminister "$work/b" && ok "give_space_role: refused, nothing was given to administer" || ko "give_space_role: $status $(head -c 300 "$work/b")"
 
 # What the agent and the person received.
 if grep -qi 'reshapr' "$seen"; then ko "an answer names reShapr: $(grep -io '.\{0,40\}reshapr.\{0,40\}' "$seen" | head -1)"

@@ -81,7 +81,7 @@ public interface IUserAuthorization
     void RequireTokenPermission(TokenAbility? needed);
 
     /// <summary>
-    /// Refuses, with <see cref="AgentMayNotAdministerException"/>, an agent that reads the administration of what its person did not give it (A6.8): this API, or the
+    /// Refuses, with <see cref="AgentMayNotAdministerException"/>, an agent that reads or changes the administration of what its person did not give it (A6.8): this API, or the
     /// roles of its space when <paramref name="api"/> is none. Never refuses anyone else.
     /// </summary>
     void RequireGivenToAdminister(ApiName? api);
