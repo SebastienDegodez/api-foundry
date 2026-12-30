@@ -1,11 +1,12 @@
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
+using Foundry.Domain.Design;
 using Foundry.Toolkit.Messages;
 
 namespace Foundry.Cli;
 
 /// <summary>
-/// Prints what a pipeline run answered, in the person's language: the coverage of each operation and its summary, each
+/// Prints what a pipeline run answered, in the person's language: the coverage of each operation and its summary, why a message of an API of events has no example (E1.11), each
 /// error response expected and not declared, the verdict of each check with its findings, the notes on the values when
 /// there are any (what remains to complete), the dispatchers deduced, to review, with the examples no request reaches, the
 /// declared error responses given no example because no request of the contract reaches them, and the dispatchers kept
@@ -20,7 +21,11 @@ internal sealed class PipelineReport(MessageBundle messages, TextWriter output, 
         Out(messages.Text("report.api", overview.ApiName, overview.ApiVersion));
         var coverage = result.Coverage;
         coverage.Operations.ToList().ForEach(operation => Out(Line(operation)));
-        Out(messages.Text("coverage.summary", coverage.WithNominal(), coverage.OperationCount(), coverage.WithError()));
+        Out(overview.Kind == ContractKind.Events
+            ? messages.Text("coverage.messages", coverage.WithNominal(), coverage.OperationCount())
+            : messages.Text("coverage.summary", coverage.WithNominal(), coverage.OperationCount(), coverage.WithError()));
+        result.UnsentMessages.ToList().ForEach(gap => Out(messages.Text(
+            "report.unsent-message", gap.Field.Length == 0 ? gap.Operation.Value : gap.Operation.Value + " " + gap.Field, messages.Required("gap." + gap.Reason))));
         result.UndeclaredErrors.ToList().ForEach(error => Out(messages.Text("report.undeclared-error", error.Operation, error.Status)));
         Out(messages.Text("checks.heading"));
         result.Verdict.Checks.ToList().ForEach(Print);
