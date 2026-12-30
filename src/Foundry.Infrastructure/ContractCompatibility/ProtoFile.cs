@@ -38,6 +38,14 @@ internal sealed record ProtoField(string Name, long Number, string Type, ProtoLa
     internal string? Choice { get; init; }
 
     internal bool Deprecated { get; init; }
+
+    /// <summary>Its name in JSON: the one the file gives, else its name without the underscores, a capital after each.</summary>
+    internal string JsonName => GivenJsonName ?? InJson(Name);
+
+    internal string? GivenJsonName { get; init; }
+
+    internal static string InJson(string name) =>
+        string.Concat(name.Select((letter, at) => at > 0 && name[at - 1] == '_' ? char.ToUpperInvariant(letter) : letter).Where(letter => letter != '_'));
 }
 
 /// <summary>An enumeration.</summary>

@@ -7,6 +7,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.AsyncApi;
 using Foundry.Infrastructure.GraphQl;
+using Foundry.Infrastructure.Grpc;
 using Foundry.Infrastructure.ExampleCorrection;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Yaml;
@@ -265,9 +266,13 @@ internal sealed class ContractValueConformance : IValueConformance
         /// <summary>The queries and the mutations of a GraphQL schema, each told as a request of the document.</summary>
         private TranslatedGraphQl? GraphQl { get; init; }
 
-        /// <summary>The operation of the document an item is an example of: for a message or a query, the request that stands for it.</summary>
+        /// <summary>The methods of a gRPC service, each told as a request of the document.</summary>
+        private TranslatedGrpc? Grpc { get; init; }
+
+        /// <summary>The operation of the document an item is an example of: for a message, a query or a method, the request that stands for it.</summary>
         internal string OperationOf(ReviewItemKey key) =>
             GraphQl is not null ? GraphQl.RequestOf(key.Operation) ?? string.Empty
+            : Grpc is not null ? TranslatedGrpc.RequestOf(key.Operation.Value)
             : Events is null ? key.Operation.Value : Events.MessageOf(key.Operation.Value, key.ItemName.Value)?.Request ?? string.Empty;
 
         /// <summary>The schemas built from the document, kept with it.</summary>
@@ -292,10 +297,11 @@ internal sealed class ContractValueConformance : IValueConformance
         {
             var events = TranslatedEvents.Of(source.Content.Value);
             var graphQl = events is null ? GraphQlOf(source) : null;
-            var document = new ContractDocument(source.Path.Value, events?.OpenApi ?? graphQl?.Checks ?? source.Content.Value);
+            var grpc = events is null && graphQl is null ? TranslatedGrpc.Of(source.Content.Value) : null;
+            var document = new ContractDocument(source.Path.Value, events?.OpenApi ?? graphQl?.Checks ?? grpc?.Checks() ?? source.Content.Value);
             try
             {
-                return new ReadContract(OpenApiContractReader.Parsed(document, ContractGuard.Guarded(document)), null) { Events = events, GraphQl = graphQl };
+                return new ReadContract(OpenApiContractReader.Parsed(document, ContractGuard.Guarded(document)), null) { Events = events, GraphQl = graphQl, Grpc = grpc };
             }
             catch (ContractNotSupportedException)
             {

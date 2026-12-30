@@ -46,6 +46,11 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
             errors.Write(messages.Text(TechniqueNotForGraphQlException.Reason, graphQl.Technique) + "\n");
             return ExitCode.Usage;
         }
+        if (refusal is TechniqueNotForGrpcException grpc)
+        {
+            errors.Write(messages.Text(TechniqueNotForGrpcException.Reason, grpc.Technique) + "\n");
+            return ExitCode.Usage;
+        }
         if (refusal is ClientLanguageNotAvailableException language)
         {
             errors.Write(messages.Text("ClientLanguageNotAvailable", language.Language, string.Join(", ", language.Delivered.Select(delivered => delivered.Value))) + "\n");

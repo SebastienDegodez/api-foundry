@@ -6,7 +6,7 @@ using Foundry.Toolkit.Messages;
 namespace Foundry.Cli;
 
 /// <summary>
-/// Prints what a pipeline run answered, in the person's language: the coverage of each operation and its summary, why a message of an API of events or an operation of a GraphQL one has no example, and where the mock of the latter always gives the first (E1.11), each
+/// Prints what a pipeline run answered, in the person's language: the coverage of each operation and its summary, why a message of an API of events, an operation of a GraphQL one or a method of a gRPC service has no example, and where the mock of a GraphQL one always gives the first (E1.11), each
 /// error response expected and not declared, the verdict of each check with its findings, the notes on the values when
 /// there are any (what remains to complete), the dispatchers deduced, to review, with the examples no request reaches, the
 /// declared error responses given no example because no request of the contract reaches them, and the dispatchers kept
@@ -25,6 +25,7 @@ internal sealed class PipelineReport(MessageBundle messages, TextWriter output, 
         {
             ContractKind.Events => messages.Text("coverage.messages", coverage.WithNominal(), coverage.OperationCount()),
             ContractKind.GraphQl => messages.Text("coverage.graphql", coverage.WithNominal(), coverage.OperationCount()),
+            ContractKind.Grpc => messages.Text("coverage.grpc", coverage.WithNominal(), coverage.OperationCount()),
             _ => messages.Text("coverage.summary", coverage.WithNominal(), coverage.OperationCount(), coverage.WithError()),
         });
         result.LeftOut.ToList().ForEach(gap => Out(messages.Text(

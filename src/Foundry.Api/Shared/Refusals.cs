@@ -425,6 +425,7 @@ internal static class Refusals
         GraphQlSchemaTooLargeException refusal => (422, GraphQlSchemaTooLargeException.Reason, [refusal.Characters]),
         GraphQlSchemaUnnamedException => (422, GraphQlSchemaUnnamedException.Reason, []),
         TechniqueNotForGraphQlException refusal => (422, TechniqueNotForGraphQlException.Reason, [refusal.Technique]),
+        TechniqueNotForGrpcException refusal => (422, TechniqueNotForGrpcException.Reason, [refusal.Technique]),
         TechniqueNotForEventsException refusal => (422, TechniqueNotForEventsException.Reason, [refusal.Technique]),
         TechniqueNotSupportedException refusal => (422, TechniqueNotSupportedException.Reason, [refusal.Technique]),
         ContractFilePatternInvalidException refusal => (400, ContractFilePatternInvalidException.Reason, [refusal.Text]),

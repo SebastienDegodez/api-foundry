@@ -40,7 +40,7 @@ internal static partial class GraphQlBodies
     }
 
     /// <summary>What Microcks would evaluate instead of giving it.</summary>
-    private static string[] Evaluated(JsonObject exchange) =>
+    internal static string[] Evaluated(JsonObject exchange) =>
         (exchange[Response] as JsonObject)?["body"] is { } answer && GraphQlAnswering.IsEvaluated(answer.ToJsonString()) ? [Response] : [];
 
     /// <summary>Why the call of an example does not get its answer: a variable without value, else an earlier example with the same arguments.</summary>
@@ -63,7 +63,7 @@ internal static partial class GraphQlBodies
     private static bool IsLeftToComplete(Match variable, JsonObject? variables) =>
         variable.Groups[2].Value.EndsWith('!') && variables?.ContainsKey(variable.Groups[1].Value) is not true;
 
-    private static CheckFinding? Finding(FindingReason reason, string path, IEnumerable<string> places) =>
+    internal static CheckFinding? Finding(FindingReason reason, string path, IEnumerable<string> places) =>
         string.Join(", ", places) is { Length: > 0 } told ? new CheckFinding(reason, path, told) : null;
 
     /// <summary>A variable a query declares, and its type: <c>$id: ID!</c>.</summary>

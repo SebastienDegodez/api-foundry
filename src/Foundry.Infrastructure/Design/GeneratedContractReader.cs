@@ -4,6 +4,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.AsyncApi;
 using Foundry.Infrastructure.GraphQl;
+using Foundry.Infrastructure.Grpc;
 using Foundry.Infrastructure.OpenApi;
 
 namespace Foundry.Infrastructure.Design;
@@ -11,7 +12,8 @@ namespace Foundry.Infrastructure.Design;
 /// <summary>
 /// The reader of the contracts examples are designed from (E1.11): an OpenAPI 3.x one as <paramref name="rest"/> reads it, and an
 /// AsyncAPI 2.x or 3.x one by its messages, told as requests (<see cref="TranslatedEvents"/>) that the same reader reads (<see cref="OpenApiContractReader.Messages"/>), and
-/// a GraphQL schema by its queries and its mutations, told so too (<see cref="TranslatedGraphQl"/>).
+/// a GraphQL schema by its queries and its mutations, told so too (<see cref="TranslatedGraphQl"/>), and
+/// the <c>.proto</c> file of a gRPC service by its methods (<see cref="TranslatedGrpc"/>).
 /// Whoever needs calls (scenarios, traffic, workflows) reads a REST contract only, and is refused any other.
 /// </summary>
 internal sealed class GeneratedContractReader(IContractReaderGateway rest) : IContractReaderGateway
@@ -25,7 +27,12 @@ internal sealed class GeneratedContractReader(IContractReaderGateway rest) : ICo
             return OfEvents(document, events);
         }
 
-        return TranslatedGraphQl.Of(document.Content) is { } graphQl ? OfGraphQl(document, graphQl) : await rest.ReadAsync(document, cancellationToken);
+        if (TranslatedGraphQl.Of(document.Content) is { } graphQl)
+        {
+            return OfGraphQl(document, graphQl);
+        }
+
+        return TranslatedGrpc.Of(document.Content) is { } grpc ? OfGrpc(document, grpc) : await rest.ReadAsync(document, cancellationToken);
     }
 
     private static EventContract OfEvents(ContractDocument document, TranslatedEvents events)
@@ -44,9 +51,20 @@ internal sealed class GeneratedContractReader(IContractReaderGateway rest) : ICo
     private static GraphQlContract OfGraphQl(ContractDocument document, TranslatedGraphQl schema)
     {
         var heading = schema.Heading ?? throw new GraphQlSchemaUnnamedException();
-        var requests = schema.Designs().Select(design => OpenApiContractReader.GraphQlCalls(new ContractDocument(document.Name, design))).ToList();
+        var requests = schema.Designs().Select(design => OpenApiContractReader.CallsByValue(new ContractDocument(document.Name, design))).ToList();
         return new GraphQlContract(ApiIdentity.Of(heading.Name, heading.Version), new GraphQlCalls([.. schema.Calls.Select(call => Told(call, requests))]));
     }
+
+    private static GrpcContract OfGrpc(ContractDocument document, TranslatedGrpc service)
+    {
+        var requests = service.Design() is { } design ? OpenApiContractReader.CallsByValue(new ContractDocument(document.Name, design)) : null;
+        return new GrpcContract(ApiIdentity.Of(service.Service, service.Version), [.. service.Methods.Select(method => Told(method, requests))]);
+    }
+
+    private static IGrpcMethod Told(TranslatedMethod method, RestContract? requests) =>
+        method.Unserved is { } reason
+            ? new UnservedGrpcMethod(new OperationKey(method.Name), reason)
+            : new GrpcMethod(new ContractOperation(new OperationKey(method.Name), requests!.ExchangedBy(new OperationKey(TranslatedGrpc.RequestOf(method.Name)))!), method.IsToldApart);
 
     private static IGraphQlCall Told(TranslatedCall call, IReadOnlyList<RestContract> requests) =>
         call.Request is { } request && requests.Select(some => some.ExchangedBy(new OperationKey(request))).FirstOrDefault(found => found is not null) is { } exchanged

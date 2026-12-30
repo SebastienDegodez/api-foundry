@@ -10,10 +10,17 @@ namespace Foundry.Domain.Design;
 public sealed class DispatchPlan(IReadOnlyList<DeducedDispatch> deduced, ApiMetadataFolder folder)
 {
     public static DispatchPlan Of(RestContract contract, ExampleSet examples, ApiMetadataFolder folder) =>
-        new([.. contract.OperationKeys()
-            .Select(key => folder.InTheMock(contract.Operation(key)!, [.. examples.Stream().Where(example => example.Operation() == key)]))
+        new(Deduced(contract.OperationKeys().Select(key => contract.Operation(key)!), examples, folder), folder);
+
+    /// <summary>The same for the methods of a gRPC service, whose scripts are whole functions.</summary>
+    internal static DispatchPlan OfMethods(IEnumerable<ContractOperation> methods, ExampleSet examples, ApiMetadataFolder folder) =>
+        new([.. Deduced(methods, examples, folder).Select(dispatch => dispatch.AsFunction())], folder);
+
+    private static IReadOnlyList<DeducedDispatch> Deduced(IEnumerable<ContractOperation> operations, ExampleSet examples, ApiMetadataFolder folder) =>
+        [.. operations
+            .Select(operation => folder.InTheMock(operation, [.. examples.Stream().Where(example => example.Operation() == operation.Operation)]))
             .Select(DispatchDeduction.Of)
-            .OfType<DeducedDispatch>()], folder);
+            .OfType<DeducedDispatch>()];
 
     /// <summary>The rules to write, in contract order.</summary>
     public IReadOnlyList<DeducedDispatch> Written() =>

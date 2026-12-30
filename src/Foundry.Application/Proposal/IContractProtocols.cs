@@ -3,7 +3,7 @@ using Foundry.Domain.Proposal;
 namespace Foundry.Application.Proposal;
 
 /// <summary>
-/// Port: « Does the contract this proposal is designed from describe calls (OpenAPI), messages (AsyncAPI) or a GraphQL API? » (E1.11).
+/// Port: « Does the contract this proposal is designed from describe calls (OpenAPI), messages (AsyncAPI), a GraphQL API or a gRPC service? » (E1.11).
 /// Infrastructure answers it from the text of the contract.
 /// </summary>
 public interface IContractProtocols
@@ -14,7 +14,7 @@ public interface IContractProtocols
     ContractProtocol Of(SourceContract contract);
 }
 
-/// <summary>What the examples of a proposal are of: calls, messages, or the queries and mutations of a GraphQL API.</summary>
+/// <summary>What the examples of a proposal are of: calls, messages, the queries and mutations of a GraphQL API, or the methods of a gRPC service.</summary>
 public enum ContractProtocol
 {
     Rest,

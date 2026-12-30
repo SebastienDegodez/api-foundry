@@ -26,8 +26,8 @@ internal sealed class OpenApiContractReader : IContractReaderGateway
     /// <summary>The same for a document whose requests stand for messages: each header a message declares is its own.</summary>
     internal static RestContract Messages(ContractDocument document) => Translated(document, _ => new HashSet<string>());
 
-    /// <summary>The same for a document whose requests stand for the calls of a GraphQL API: each value of an enumeration is a case of its own.</summary>
-    internal static RestContract GraphQlCalls(ContractDocument document) => Translated(document, _ => new HashSet<string>(), eachValueApart: true);
+    /// <summary>The same for a document whose requests stand for the calls of a GraphQL API or of a gRPC service: each value of an enumeration is a case of its own.</summary>
+    internal static RestContract CallsByValue(ContractDocument document) => Translated(document, _ => new HashSet<string>(), eachValueApart: true);
 
     private static RestContract Translated(ContractDocument document, Func<OpenApiDocument, IReadOnlySet<string>> otherHeaders, bool eachValueApart = false)
     {

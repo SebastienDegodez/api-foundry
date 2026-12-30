@@ -16,7 +16,7 @@ public static class DispatchDeduction
 
     /// <summary>The deduced dispatch; none for an operation with fewer than two examples or no nominal one.</summary>
     public static DeducedDispatch? Of(OperationExamples examples) =>
-        examples.Nominal() is { } nominal && examples.Examples.Count + examples.LeftOut.Count > 1 ? new DeducedDispatch(examples, Rule(examples, nominal)) : null;
+        examples.Nominal() is { } nominal && examples.Examples.Count + examples.LeftOut.Count > 1 ? new DeducedDispatch(examples, new WrittenRule(Rule(examples, nominal), false)) : null;
 
     private static DispatchRule Rule(OperationExamples examples, Example nominal)
     {

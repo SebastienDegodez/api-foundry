@@ -10,7 +10,7 @@ namespace Foundry.Api.Proposals;
 /// A proposal as the review page shows it (E1.5, E4.3, E5.1): its files, its items with their values and confidence, what
 /// the generation could not cover, its pending count, whether it is approved, its notices and notes, the team's threshold
 /// (and whether it is invalid), the version of the confidence weights, whether the team accepts automatically, and the protocol of
-/// its API as the catalogue names it: <c>REST</c>, <c>EVENT</c> when its examples are of messages, <c>GRAPHQL</c> when they are of queries and mutations (E1.11).
+/// its API as the catalogue names it: <c>REST</c>, <c>EVENT</c> when its examples are of messages, <c>GRAPHQL</c> when they are of queries and mutations, <c>GRPC</c> when they are of the methods of a service (E1.11).
 /// </summary>
 internal sealed record ProposalView(
     string ProposalId,
@@ -98,6 +98,7 @@ internal sealed record ProposalView(
     {
         ContractProtocol.Events => "EVENT",
         ContractProtocol.GraphQl => "GRAPHQL",
+        ContractProtocol.Grpc => "GRPC",
         _ => "REST",
     };
 

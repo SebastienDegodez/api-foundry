@@ -13,8 +13,8 @@ namespace Foundry.Api.Design;
 /// The input contracts of a generation (E1.1, E1.11): an uploaded contract file, multipart field <c>contract</c>
 /// (<c>POST /api/contracts</c>), an API Microcks has imported (<c>GET /api/microcks/apis/{name}/{version}</c>) and a
 /// contract file on a branch of a repository the caller's team space reaches (<c>GET /api/repositories/contract</c>, forge
-/// <c>github</c> unless named), each shown as its API, version and operations, and whether it describes calls (OpenAPI), messages (AsyncAPI) or a GraphQL API (E1.11); any other contract is refused. The
-/// list of the APIs Microcks has imported, every one whatever its owner but those private to another team, which every route answers as absent (A5.3), the contract of one no team owns refused (A4.2) (<c>GET /api/microcks/apis</c>, API ownership rule; those of events too with <c>?events=true</c>, those of GraphQL with <c>?graphql=true</c>),
+/// <c>github</c> unless named), each shown as its API, version and operations, and whether it describes calls (OpenAPI), messages (AsyncAPI), a GraphQL API or a gRPC service (E1.11); any other contract is refused. The
+/// list of the APIs Microcks has imported, every one whatever its owner but those private to another team, which every route answers as absent (A5.3), the contract of one no team owns refused (A4.2) (<c>GET /api/microcks/apis</c>, API ownership rule; those of events too with <c>?events=true</c>, those of GraphQL with <c>?graphql=true</c>, the gRPC services with <c>?grpc=true</c>),
 /// and the primary and secondary source of each contract of the caller's team space (<c>GET /api/contracts/sources</c>,
 /// E2.4). Translates the request into the use cases' inputs; the rules live in Test design.
 /// </summary>
@@ -33,10 +33,11 @@ internal static class ContractEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(LargestUpload), new RequestFormLimitsAttribute { MultipartBodyLengthLimit = LargestUpload });
         api.MapGet("/contracts/sources", async (Paging paging, HttpContext context, CallerTeamSpace caller, ListContractSourcesUseCase sources) =>
             paging.Of(await sources.ListAsync(caller.Of(context), context.RequestAborted), answer => answer.Apis, (answer, rows) => answer with { Apis = [.. rows] }));
-        api.MapGet("/microcks/apis", async (bool? events, bool? graphql, PagingIfAsked paging, HttpContext context, CallerTeamSpace caller, ListImportedApisUseCase list) =>
+        api.MapGet("/microcks/apis", async (bool? events, bool? graphql, bool? grpc, PagingIfAsked paging, HttpContext context, CallerTeamSpace caller, ListImportedApisUseCase list) =>
         {
             var teamSpace = caller.Of(context);
-            var kinds = ImportedApiKinds.Rest | (events == true ? ImportedApiKinds.Events : ImportedApiKinds.None) | (graphql == true ? ImportedApiKinds.GraphQl : ImportedApiKinds.None);
+            var kinds = ImportedApiKinds.Rest | (events == true ? ImportedApiKinds.Events : ImportedApiKinds.None) | (graphql == true ? ImportedApiKinds.GraphQl : ImportedApiKinds.None)
+                | (grpc == true ? ImportedApiKinds.Grpc : ImportedApiKinds.None);
             return paging.Cut([.. (await list.ListAsync(kinds, context.RequestAborted)).Apis.Select(owned => ImportedApiView.Of(owned, teamSpace))]);
         });
         // The domain refuses an absent repository, branch or path with the text "null".

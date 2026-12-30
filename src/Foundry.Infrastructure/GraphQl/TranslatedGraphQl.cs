@@ -165,7 +165,7 @@ internal sealed class TranslatedGraphQl
             Path = path,
             Parts = before - left,
             Answer = new GraphQlAnswer(new GraphQlSelection(asked, fragments), named),
-            Designed = Operation(
+            Designed = ToldOperations.Operation(
                 field.Arguments.Count == 0 ? null : new JsonObject
                 {
                     ["type"] = "object",
@@ -213,7 +213,7 @@ internal sealed class TranslatedGraphQl
             ["required"] = GraphQlWalk.Names(field.Arguments.Any(GraphQlWalk.IsRequired) ? ["query", "variables"] : ["query"]),
             ["properties"] = new JsonObject { ["query"] = new JsonObject { ["type"] = "string" }, ["variables"] = components.Sent(field.Arguments) },
         };
-        return Operation(call, One("data", One(field.Name, components.Of(GraphQlTypeName.Of(field.Type)))), "application/json");
+        return ToldOperations.Operation(call, One("data", One(field.Name, components.Of(GraphQlTypeName.Of(field.Type)))), ToldOperations.Json);
     }
 
     /// <summary>An object of this field alone.</summary>
@@ -225,28 +225,8 @@ internal sealed class TranslatedGraphQl
         ["additionalProperties"] = false,
     };
 
-    private static JsonObject Operation(JsonObject? sent, JsonObject answer, string media)
-    {
-        var operation = new JsonObject
-        {
-            ["responses"] = new JsonObject { ["200"] = new JsonObject { ["description"] = "Answer", ["content"] = new JsonObject { [media] = new JsonObject { ["schema"] = answer } } } },
-        };
-        if (sent is not null)
-        {
-            operation["requestBody"] = new JsonObject { ["required"] = true, ["content"] = new JsonObject { ["application/json"] = new JsonObject { ["schema"] = sent } } };
-        }
-
-        return operation;
-    }
-
     private string Written(IReadOnlyList<TranslatedCall> served, Func<TranslatedCall, JsonObject> operation, JsonObject components) =>
-        new JsonObject
-        {
-            ["openapi"] = "3.1.0",
-            ["info"] = new JsonObject { ["title"] = Heading?.Name ?? "graphql", ["version"] = Heading?.Version ?? "1" },
-            ["paths"] = new JsonObject(served.Select(call => KeyValuePair.Create(call.Path!, (JsonNode?)new JsonObject { ["post"] = operation(call) }))),
-            ["components"] = new JsonObject { ["schemas"] = components },
-        }.ToJsonString();
+        ToldOperations.Written(Heading?.Name ?? "graphql", Heading?.Version ?? "1", served.Select(call => (call.Path!, operation(call))), components);
 }
 
 /// <summary>An operation of the schema: an operation of the documents, or the reason it is none.</summary>
