@@ -4,13 +4,13 @@ import type { AuditViewModel, FindingRow } from '../useAuditViewModel';
 
 export type FindingItemProps = { label: AuditViewModel['label']; finding: FindingRow };
 
-// One finding, a line that opens on why it matters, its places when it has several, and the rule with its version.
+// One finding, a line that opens on why it matters, its places when it has several, and the rule with its version; and, for one the person decides about, the way there.
 export const FindingItem = ({ label, finding }: FindingItemProps) => {
   const [open, setOpen] = useState(false);
   const explanation = useId();
   return (
     <li className="finding">
-      <button type="button" aria-expanded={open} aria-controls={explanation} onClick={() => setOpen(!open)}>
+      <button ref={finding.node} type="button" className="line" aria-expanded={open} aria-controls={explanation} onClick={() => setOpen(!open)}>
         <Chevron />
         <span className="message">
           {finding.message.map(part => <Fragment key={part.key}>{part.code ? <code>{part.text}</code> : part.text}</Fragment>)}
@@ -26,7 +26,11 @@ export const FindingItem = ({ label, finding }: FindingItemProps) => {
             <ul>{finding.places.map(place => <li key={place.key}><code>{place.site}</code></li>)}</ul>
           </>
         ) : null}
+        {finding.notes.map(note => <p key={note.key}>{note.text}</p>)}
         <p className="rule">{finding.rule}</p>
+        {finding.examine ? (
+          <button type="button" className="secondary" aria-label={finding.examine.ariaLabel} onClick={finding.examine.open}>{finding.examine.text}</button>
+        ) : null}
       </div>
     </li>
   );

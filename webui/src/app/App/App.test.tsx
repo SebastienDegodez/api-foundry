@@ -23,8 +23,8 @@ const labels = {
   'ui.tab.workflows': 'Workflows', 'ui.workflows.title': 'Arazzo workflows', 'ui.workflows.fromArazzo': 'Complete an Arazzo',
   'ui.workflows.contract': 'Contract', 'ui.workflows.arazzo.file': 'Arazzo document', 'ui.workflows.arazzo.complete': 'Complete the examples',
   'ui.workflows.arazzo.review': 'Review the new examples', 'ui.workflows.builtFromArazzo': 'Arazzo · {0}', 'ui.workflows.arazzo.status.complete': '{0} new · {1} reused',
-  'ui.tab.audit': 'Audit', 'ui.nav.check': 'Check', 'ui.audit.title': 'Audit contracts', 'ui.audit.column.api': 'API',
-  'ui.tab.divergences': 'Contract vs traffic', 'ui.divergences.title': 'Contract vs traffic divergences',
+  'ui.tab.audit': 'Quality', 'ui.nav.check': 'Check', 'ui.audit.column.api': 'API',
+  'ui.quality.tab.findings': 'Findings',
   'ui.tab.admin': 'AI providers', 'ui.nav.administration': 'Administration', 'ui.admin.title': 'Administration of the AI providers', 'ui.admin.crumbs': 'Administration',
   'ui.admin.back': 'Back to {0}', 'ui.admin.usage.calls': 'Calls over {0} days', 'ui.context.ai.administration': 'Administration',
   'ui.connections.repository': '{0} · {1}', 'ui.teamSpace.settings': 'Team space: {0} · seed {1} · {2} examples', 'ui.ownership.mine': 'My APIs', 'ui.ownership.common': 'APIs without owner', 'ui.ownership.all': 'All APIs',
@@ -645,11 +645,11 @@ describe('App', () => {
     expect(container.querySelector('.seed')?.textContent).toBe('seed-1');
   });
 
-  it('opens the Audit and Generate from the actions of the Overview heading, standalone and inside Microcks', async () => {
+  it('opens « Quality » and Generate from the actions of the Overview heading, standalone and inside Microcks', async () => {
     for (const host of ['', 'microcks']) {
       const { container, unmount } = await mount(host);
       fireEvent.click(container.querySelector('#overview-audit') as HTMLElement);
-      expect(container.querySelector('#audit h2')?.textContent).toBe('Audit contracts');
+      expect(screen.getByRole('heading', { level: 2, name: 'Quality' })).toBeTruthy();
       expect(container.querySelector('#waiting-title')).toBeNull();
       fireEvent.click(tab('Overview'));
       fireEvent.click(container.querySelector('#overview-generate') as HTMLElement);
@@ -879,13 +879,13 @@ describe('App', () => {
     expect(container.querySelector('#settings-title')).not.toBeNull();
   });
 
-  it('opens the Audit from the navigation, with the findings of the audit beside its entry, and leaves them when another screen opens', async () => {
+  it('opens « Quality » from the navigation, with the findings of the audit and the divergences counted beside its entry, and leaves them when another screen opens', async () => {
     const { container } = await mount();
-    await waitFor(() => expect(tab('Audit').querySelector('.count')?.textContent).toBe('3'));
-    expect(tab('Audit').getAttribute('aria-current')).toBeNull();
-    fireEvent.click(tab('Audit'));
-    expect(tab('Audit').getAttribute('aria-current')).toBe('page');
-    expect(container.querySelector('#audit h2')?.textContent).toBe('Audit contracts');
+    await waitFor(() => expect(tab('Quality').querySelector('.count')?.textContent).toBe('6'));
+    expect(tab('Quality').getAttribute('aria-current')).toBeNull();
+    fireEvent.click(tab('Quality'));
+    expect(tab('Quality').getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('heading', { level: 2, name: 'Quality' })).toBeTruthy();
     await waitFor(() => expect(container.querySelectorAll('#audited-contracts li')).toHaveLength(2));
     await waitFor(() => expect(screen.getByRole('region', { name: 'Payments API 1.0.0' })).toBeTruthy());
     expect(container.querySelector('#waiting-title')).toBeNull();
@@ -893,75 +893,46 @@ describe('App', () => {
     expect(container.querySelector('#audit')).toBeNull();
   });
 
-  it('opens the Contract vs traffic from the navigation, with its divergences counted beside its entry, and leaves them when another screen opens', async () => {
-    const { container } = await mount();
-    await waitFor(() => expect(tab('Contract vs traffic').querySelector('.count')?.textContent).toBe('3'));
-    fireEvent.click(tab('Contract vs traffic'));
-    expect(tab('Contract vs traffic').getAttribute('aria-current')).toBe('page');
-    expect(container.querySelector('#divergences h2')?.textContent).toBe('Contract vs traffic divergences');
-    await waitFor(() => expect(container.querySelectorAll('#divergence-list tbody tr')).toHaveLength(3));
-    expect(container.querySelector('#waiting-title')).toBeNull();
-    fireEvent.click(tab('Overview'));
-    expect(container.querySelector('#divergences')).toBeNull();
-  });
-
-  it('shows no figure beside the Contract vs traffic entry without divergence, nor when they cannot be read, and reads none inside a host page', async () => {
-    divergences = () => ({ status: 200, body: aDivergenceList({ apis: [] }) });
-    await mount();
-    expect(tab('Contract vs traffic').querySelector('.count')).toBeNull();
-    cleanup();
-    divergences = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Not yours', reason: 'NotYours', parameters: [] } });
-    await mount();
-    expect(tab('Contract vs traffic').querySelector('.count')).toBeNull();
-    cleanup();
-    asked = [];
-    await mount('microcks');
-    expect(asked.some(call => call.url.endsWith('/api/traffic/divergences'))).toBe(false);
-  });
-
-  it('opens on the Contract vs traffic when the link names it standalone, and inside Microcks keeps it one tab of the row', async () => {
+  it('leads to « Quality » from the link of the screen it took over', async () => {
     window.history.replaceState(null, '', '/#divergences');
-    const standalone = await mount();
-    expect(standalone.container.querySelector('#divergences')).not.toBeNull();
-    cleanup();
-    const hosted = await mount('microcks');
-    expect(hosted.container.querySelector('#divergences')).toBeNull();
-    expect(tab('Contract vs traffic')).not.toBeNull();
+    await mount();
+    expect(tab('Quality').getAttribute('aria-current')).toBe('page');
   });
 
-  it('shows no figure beside the Audit entry before any audit, nor when the audits cannot be read', async () => {
+  it('shows no figure beside « Quality » without audit nor divergence, nor when neither can be read', async () => {
+    divergences = () => ({ status: 200, body: aDivergenceList({ apis: [] }) });
     audits = () => ({ status: 200, body: anAuditOverview({ ruleset: '', contracts: [] }) });
     await mount();
-    expect(tab('Audit').querySelector('.count')).toBeNull();
+    expect(tab('Quality').querySelector('.count')).toBeNull();
     cleanup();
     audits = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Not yours', reason: 'NotYours', parameters: [] } });
+    divergences = audits;
     await mount();
-    expect(tab('Audit').querySelector('.count')).toBeNull();
+    expect(tab('Quality').querySelector('.count')).toBeNull();
   });
 
-  it('opens on the Audit when the link names it standalone, and inside Microcks keeps it one tab of the row', async () => {
+  it('opens on « Quality » when the link names it standalone, and inside Microcks keeps it one tab of the row', async () => {
     window.history.replaceState(null, '', '/#audit');
     const standalone = await mount();
     expect(standalone.container.querySelector('#audit')).not.toBeNull();
-    expect(tab('Audit').getAttribute('aria-current')).toBe('page');
+    expect(tab('Quality').getAttribute('aria-current')).toBe('page');
     cleanup();
     const hosted = await mount('microcks');
     expect(hosted.container.querySelector('#audit')).toBeNull();
-    expect(tab('Audit')).not.toBeNull();
+    expect(tab('Quality')).not.toBeNull();
   });
 
-  it('updates the figure beside the Audit entry when the audit is run again', async () => {
+  it('updates the figure beside « Quality » when the audit is run again', async () => {
     const { container } = await mount();
-    await waitFor(() => expect(tab('Audit').querySelector('.count')?.textContent).toBe('3'));
-    fireEvent.click(tab('Audit'));
+    await waitFor(() => expect(tab('Quality').querySelector('.count')?.textContent).toBe('6'));
+    fireEvent.click(tab('Quality'));
     await waitFor(() => expect(container.querySelectorAll('#audited-contracts li')).toHaveLength(2));
     fireEvent.click(screen.getByRole('button', { name: 'ui.audit.run' }));
-    await waitFor(() => expect(container.querySelectorAll('#audited-contracts li')).toHaveLength(1));
-    await waitFor(() => expect(tab('Audit').querySelector('.count')?.textContent).toBe('0'));
+    await waitFor(() => expect(tab('Quality').querySelector('.count')?.textContent).toBe('3'));
     expect(asked.some(call => call.method === 'POST' && call.url.endsWith('/api/audits'))).toBe(true);
   });
 
-  it('drops the first reading of the audits when the Audit screen read them since', async () => {
+  it('drops the first reading of the audits when « Quality » read them since', async () => {
     let release!: () => void;
     auditsGate = new Promise<void>(resolve => { release = resolve; });
     let reads = 0;
@@ -970,20 +941,20 @@ describe('App', () => {
       return { status: 200, body: anAuditOverview({ contracts: [{ ...anAuditOverview().contracts[0]!, errors: reads === 1 ? 9 : 1, warnings: 0 }] }) };
     };
     const { container } = await mount();
-    fireEvent.click(tab('Audit'));
-    await waitFor(() => expect(tab('Audit').querySelector('.count')?.textContent).toBe('1'));
+    fireEvent.click(tab('Quality'));
+    await waitFor(() => expect(tab('Quality').querySelector('.count')?.textContent).toBe('4'));
     await act(async () => { release(); await new Promise(resolve => setTimeout(resolve, 20)); });
     expect(reads).toBe(2);
     expect(container.querySelectorAll('#audited-contracts li')).toHaveLength(1);
-    expect(tab('Audit').querySelector('.count')?.textContent).toBe('1');
+    expect(tab('Quality').querySelector('.count')?.textContent).toBe('4');
   });
 
-  it('shows a refusal of the Audit in the shell, in the language of the labels', async () => {
+  it('shows a refusal of « Quality » in the shell, in the language of the labels', async () => {
     audits = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Not yours', reason: 'NotYours', parameters: ['acme'] } });
     const { container } = await mount();
-    fireEvent.click(tab('Audit'));
+    fireEvent.click(tab('Quality'));
     await waitFor(() => expect(container.querySelector('#refusal')?.textContent).toBe('Not yours: acme'));
-    expect(container.querySelector('#audit h2')).not.toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'Quality' })).toBeTruthy();
     expect(container.querySelector('#audit')?.getAttribute('aria-busy')).toBeNull();
   });
 

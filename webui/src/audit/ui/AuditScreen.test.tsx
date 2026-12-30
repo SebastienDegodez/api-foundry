@@ -2,16 +2,19 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FoundryRefusal, type AuditFinding } from '../../shared/kernel/foundry';
 import { aContractAudit, aCorrection, anAuditOverview, fakeFoundryApi } from '../../testing/fakeFoundryApi';
+import type { OtherFinding } from '../application/otherFindings';
 import { AuditScreen, type AuditScreenProps } from './AuditScreen';
 
 const labels = {
-  'ui.tab.audit': 'Audit', 'ui.audit.title': 'Audit contracts', 'ui.audit.run': 'Run audit', 'ui.audit.running': 'Auditing…',
+  'ui.audit.findings': 'Findings', 'ui.audit.type.traffic': 'Traffic', 'ui.audit.infos.one': '1 info', 'ui.audit.level.info': 'Info',
+  'ui.audit.examine': 'Examine', 'ui.audit.examineOf': 'Examine: {0}', 'ui.audit.settled': 'Ignored', 'ui.audit.unaudited': 'Not audited yet',
+  'ui.audit.sarif.auditOnly': 'The audit only', 'ui.audit.run': 'Run audit', 'ui.audit.running': 'Auditing…',
   'ui.audit.ruleset': 'Ruleset: {0}', 'ui.audit.disabledList': 'Disabled: {0}', 'ui.audit.contracts': 'Audited contracts',
   'ui.audit.none': 'No contract audited yet', 'ui.audit.unreached.git': 'The repository did not answer', 'ui.audit.unreadable': 'Not readable: {0}',
   'ui.audit.type': 'Type of finding', 'ui.audit.type.all': 'All', 'ui.audit.type.security': 'Security', 'ui.audit.type.design': 'Design',
   'ui.audit.type.count': '{0} {1}', 'ui.audit.shown': '{0}, {1}', 'ui.audit.contracts.one': '1 contract', 'ui.audit.contracts.many': '{0} contracts',
   'ui.audit.found.none': 'No finding', 'ui.audit.found.one': '1 finding', 'ui.audit.found.many': '{0} findings',
-  'ui.audit.errors.one': '1 error', 'ui.audit.warnings.one': '1 warning', 'ui.audit.warnings.many': '{0} warnings',
+  'ui.audit.errors.one': '1 error', 'ui.audit.errors.many': '{0} errors', 'ui.audit.warnings.one': '1 warning', 'ui.audit.warnings.many': '{0} warnings',
   'ui.audit.level.error': 'Error', 'ui.audit.level.warning': 'Warning', 'ui.audit.back': 'All audited contracts', 'ui.audit.places': 'Where:',
   'ui.audit.citation': 'Rule {0}', 'ui.audit.fix.one': 'Fix 1 finding', 'ui.audit.sarif': 'Download SARIF', 'ui.audit.where.operations': '{0} operations',
   'ui.audit.clean': 'This contract follows every rule', 'ui.audit.rule.audit.references': 'Unresolved reference {0}',
@@ -28,7 +31,8 @@ const both = async (key: string) => aContractAudit(key.startsWith('git') ? { key
 
 function open(overrides: Parameters<typeof fakeFoundryApi>[0] = {}, input: Partial<AuditScreenProps> = {}) {
   render(<AuditScreen api={fakeFoundryApi({ contractAudit: both, ...overrides })} labels={labels} onAudited={() => {}} onRefusal={() => {}}
-    renderCorrection={(_preview, onBack) => <button type="button" onClick={onBack}>Back from the correction</button>} {...input} />);
+    renderCorrection={(_preview, onBack) => <button type="button" onClick={onBack}>Back from the correction</button>}
+    renderExamination={(key, onBack) => <button type="button" onClick={onBack}>{`Back from ${key}`}</button>} renderFrame={findings => findings} {...input} />);
 }
 
 const contracts = () => screen.getByRole('region', { name: 'Audited contracts' });
@@ -116,6 +120,64 @@ describe('AuditScreen', () => {
     expect(document.activeElement).toBe(line);
   });
 
+  describe('with the findings of the traffic', () => {
+    const email: OtherFinding = {
+      key: 'd-email', apiName: 'Payments API', apiVersion: '1.0.0', level: 'error', message: 'email absent in 37 calls', where: 'POST /payments',
+      why: 'The contract requires it.', notes: ['Follow-up: alert'], rule: 'Rule required-field-absent', settled: false
+    };
+    const header: OtherFinding = { ...email, key: 'd-header', level: 'info', message: 'header not declared' };
+    const traffic = (...findings: OtherFinding[]) => ({ others: [{ type: 'traffic', findings }] });
+
+    it('reads them as one more type of the contract, counted with the others, and says the report leaves them out', async () => {
+      open({}, traffic(email, header));
+      const shown = within(await contract());
+      expect(screen.getByRole('group', { name: 'Type of finding' }).textContent).toBe('All 5Security 1Design 2Traffic 2');
+      expect(within(contracts()).getByRole('button', { name: /Payments/ }).textContent).toBe('Payments API 1.0.02 errors · 2 warnings · 1 infoSecurity 1 · Design 2 · Traffic 2');
+      expect(within(shown.getByRole('region', { name: 'Traffic 2' })).getAllByRole('button', { expanded: false })).toHaveLength(2);
+      expect(shown.getByText('The audit only')).toBeTruthy();
+      const line = finding(/^email absent.*POST \/payments.*Error$/);
+      fireEvent.click(line);
+      const explanation = within(document.getElementById(line.getAttribute('aria-controls')!)!);
+      for (const text of ['The contract requires it.', 'Follow-up: alert', 'Rule required-field-absent']) {
+        expect(explanation.getByText(text)).toBeTruthy();
+      }
+    });
+
+    it('opens the screen that decides about one, and gives the focus back to its line', async () => {
+      open({}, traffic(email, header));
+      await contract();
+      fireEvent.click(finding(/^header not declared/));
+      fireEvent.click(screen.getByRole('button', { name: 'Examine: header not declared' }));
+      expect(screen.queryByRole('region', { name: 'Findings' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Back from d-header' }));
+      expect(document.activeElement).toBe(finding(/^header not declared/));
+    });
+
+    it('keeps the ones the team ignores apart, uncounted, still to be examined', async () => {
+      open({}, traffic(email, { ...header, settled: true }));
+      const shown = within(await contract());
+      expect(screen.getByRole('group', { name: 'Type of finding' }).textContent).toBe('All 4Security 1Design 2Traffic 1');
+      expect(within(shown.getByRole('region', { name: 'Ignored 1' })).getByRole('button', { name: /^header not declared/ })).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Security 1' }));
+      expect(shown.queryByRole('region', { name: 'Ignored 1' })).toBeNull();
+    });
+
+    it('shows them without any audit, with no report to download, and the audit that failed leaves them', async () => {
+      const failing = { auditOverview: async () => { throw new FoundryRefusal('No answer', undefined); } };
+      open(failing, traffic(email));
+      const shown = within(await contract());
+      expect(shown.getByText('Not audited yet')).toBeTruthy();
+      expect(shown.getByRole('region', { name: 'Traffic 1' })).toBeTruthy();
+      expect(shown.queryByRole('link')).toBeNull();
+    });
+
+    it('says what could not be read of them, the audit still shown', async () => {
+      open({}, { others: [], notices: ['The traffic did not answer'] });
+      expect(within(await contract()).getByRole('region', { name: 'Security 1' })).toBeTruthy();
+      expect(screen.getByText('The traffic did not answer')).toBeTruthy();
+    });
+  });
+
   it('runs the audit, and says what it could not reach or read', async () => {
     const runAudit = vi.fn(async () => anAuditOverview({ unreached: ['git'], unreadable: ['bad.yaml'], disabledRules: ['audit.naming v1'] }));
     open({ runAudit });
@@ -129,10 +191,10 @@ describe('AuditScreen', () => {
 
   it('is busy while it reads, then says no contract was audited, without a filter', async () => {
     open({ auditOverview: async () => anAuditOverview({ ruleset: '', contracts: [], types: [] }) });
-    expect(screen.getByRole('region', { name: 'Audit' }).getAttribute('aria-busy')).toBe('true');
+    expect(screen.getByRole('region', { name: 'Findings' }).getAttribute('aria-busy')).toBe('true');
     expect(screen.queryByText('No contract audited yet')).toBeNull();
     expect(await screen.findByText('No contract audited yet')).toBeTruthy();
-    expect(screen.getByRole('region', { name: 'Audit' }).getAttribute('aria-busy')).toBeNull();
+    expect(screen.getByRole('region', { name: 'Findings' }).getAttribute('aria-busy')).toBeNull();
     expect(screen.queryByRole('group', { name: 'Type of finding' })).toBeNull();
   });
 });

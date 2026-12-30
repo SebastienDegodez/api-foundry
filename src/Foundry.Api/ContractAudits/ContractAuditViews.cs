@@ -9,7 +9,7 @@ using Foundry.Domain.Proposal;
 namespace Foundry.Api.ContractAudits;
 
 /// <summary>
-/// The audits of a team space (zones 1 and 2 of the Audit screen, E1.9, E1.18): the ruleset of the latest audit and the
+/// The audits of a team space (zones 1 and 2 of the Quality screen, E1.9, E1.18): the ruleset of the latest audit and the
 /// rules disabled in it, each audited contract, their findings by type, the sources that did not answer and the contracts left out. Its times in
 /// ISO-8601, UTC.
 /// </summary>
@@ -62,7 +62,7 @@ internal sealed record AuditOverviewPageView(
     }
 }
 
-/// <summary>The audit of one contract (zone 3 of the Audit screen, E1.9): the contract, and each finding with its rule, version, family, level, arguments and places.</summary>
+/// <summary>The audit of one contract (zone 3 of the Quality screen, E1.9): the contract, and each finding with its rule, version, family, level, arguments and places.</summary>
 internal sealed record ContractAuditView(
     string Key,
     string ApiName,

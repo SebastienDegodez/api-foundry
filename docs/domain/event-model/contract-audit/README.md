@@ -58,7 +58,7 @@ Rules:
 
 ## List the audited contracts
 
-Trigger: the person opens the Audit screen (zone 2).
+Trigger: the person opens the Quality screen (zone 2).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -67,7 +67,7 @@ Trigger: the person opens the Audit screen (zone 2).
 
 `AuditSummary` carries the part of each contract's source among the sources of its API (E2.4), `Role: primary | secondary | no-microcks-copy | (empty)`, computed by the application from the audits listed, by the API's name and version: when the same version of the API is both in Microcks and in git (a version only one source holds is its own primary source, whatever other version the other source holds), the team's repository is its primary source (the one Foundry changes, through a pull request) and the Microcks copy its secondary (« git · primary », « Microcks · secondary »); a copy alone is its own primary source (« Microcks · primary »), a file of git without a copy in Microcks says so (« git · no Microcks copy »), and a file the CLI was given plays no part (empty). PO default: until `.foundry/config.yaml` names the primary source, it is the team's repository. The fix is offered only for a contract with a finding Foundry can correct.
 
-The person filters by type: the list keeps the contracts that have a finding of it, and the findings of the contract shown are those of that type. The filter is the screen's; it changes neither the audit nor its SARIF report.
+The person filters by type: the list keeps the contracts that have a finding of it, and the findings of the contract shown are those of that type. The filter is the screen's; it changes neither the audit nor its SARIF report. The list also holds the [divergences of the traffic](../field-divergences/README.md), a type of their own, which the report leaves out: the screen says so beside it.
 
 Observed: `Errors` and `Warnings` per contract, in all and by type; `AuditedAt`.
 

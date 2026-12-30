@@ -25,6 +25,9 @@ const OUT = path.join(WEBUI, '.visual');
 // The clock of both pages: a relative time (« 3 minutes ago ») then reads the same in both captures.
 const NOW = new Date('2026-06-01T12:00:00Z');
 
+// Opens the first divergence of the traffic from « Quality ».
+const EXAMINE = ['section[aria-labelledby="findings-traffic"] button.line', 'section[aria-labelledby="findings-traffic"] button.secondary'];
+
 // What a page shows before its capture: a path, then the clicks that open the state shown, then a text typed in a field.
 const VIEWS = [
   { name: 'overview', path: '/' },
@@ -33,7 +36,7 @@ const VIEWS = [
   { name: 'review', path: '/?proposal=prop-0042' },
   { name: 'preview', path: '/?proposal=prop-0042', clicks: ['#preview-open'] },
   { name: 'workflows', path: '/#workflows' },
-  { name: 'divergences', path: '/#divergences' },
+  { name: 'traffic-coverage', path: '/#audit', clicks: ['#quality-tab-coverage'] },
   { name: 'audit', path: '/#audit' },
   { name: 'correction', path: '/#audit', clicks: ['#audit-fix'] },
   { name: 'differences', path: '/#audit', clicks: ['#audit-fix', '#differences-link'] },
@@ -46,12 +49,12 @@ const VIEWS = [
   { name: 'rights', path: '/#rights' },
   { name: 'review-editor', path: '/?proposal=prop-0042', clicks: ['#items .decision button:text-is("Edit")'] },
   { name: 'review-reject', path: '/?proposal=prop-0042', clicks: ['#items .decision button:text-is("Reject")'] },
-  { name: 'divergence-detail', path: '/#divergences', clicks: ['#divergence-list button.link'] },
-  { name: 'divergence-test', path: '/#divergences',
-    clicks: ['#divergence-list button.link', 'input[value="implementation-suspect"]', '#who-is-right button.primary'] },
-  { name: 'divergence-correction', path: '/#divergences', clicks: ['#divergence-list button.link', '#who-is-right button.primary'] },
-  { name: 'divergence-mapping', path: '/#divergences', clicks: ['#unmatched-traffic tr.flow button.link'] },
-  { name: 'coverage-addition', path: '/#divergences', clicks: ['#contract-coverage button.link'] },
+  { name: 'divergence-detail', path: '/#audit', clicks: [...EXAMINE] },
+  { name: 'divergence-test', path: '/#audit',
+    clicks: [...EXAMINE, 'input[value="implementation-suspect"]', '#who-is-right button.primary'] },
+  { name: 'divergence-correction', path: '/#audit', clicks: [...EXAMINE, '#who-is-right button.primary'] },
+  { name: 'divergence-mapping', path: '/#audit', clicks: ['#quality-tab-coverage', '#unmatched-traffic tr.flow button.link'] },
+  { name: 'coverage-addition', path: '/#audit', clicks: ['#quality-tab-coverage', '#contract-coverage button.link'] },
   { name: 'sources-correction', path: '/#sources', clicks: ['#path-patterns tr.pattern button.link'] },
   { name: 'search', path: '/', type: { into: '#search', text: 'a' } }
 ];

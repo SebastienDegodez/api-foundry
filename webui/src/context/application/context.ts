@@ -134,7 +134,7 @@ export function algorithmKey(row: Pick<AlgorithmRow, 'algorithm' | 'version'>): 
   return `${row.algorithm} ${row.version}`;
 }
 
-// Context, zone 2: a rule's level as the Audit screen marks it (✕ Error, ! Warning, – Disabled).
+// Context, zone 2: a rule's level as the Quality screen marks it (✕ Error, ! Warning, – Disabled).
 export function settingMark(setting: string): string {
   return ({ error: '✕', warning: '!', disabled: '–' } as Record<string, string>)[setting] ?? '';
 }
