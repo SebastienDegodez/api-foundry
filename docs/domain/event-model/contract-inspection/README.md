@@ -26,8 +26,8 @@ Trigger: a person loads a contract file. A pure read: nothing is stored, no even
 
 Refusals (none changes state or raises an event):
 
-- `ContractNotSupported`: the contract is not OpenAPI 3.x (AsyncAPI, Swagger 2.0, anything else). The message names the supported contracts: REST, OpenAPI 3.x (E1.11).
-- `ContractWithoutOperation`: an OpenAPI 3.x contract that declares no operation. HTTP 422 and a message.
+- `ContractNotSupported`: the contract is neither OpenAPI 3.x nor AsyncAPI 2.x or 3.x (Swagger 2.0, AsyncAPI 1.x, anything else). The message names the supported contracts (E1.11). An AsyncAPI contract is read by the generation of examples alone ([Examples of messages](../event-examples/README.md)); the scenarios, the workflows and the traffic read OpenAPI only, and refuse it.
+- `ContractWithoutOperation`: a contract that declares no operation. HTTP 422 and a message.
 - `DuplicateOperation`: an OpenAPI 3.x contract that declares the same `OperationKey` twice. HTTP 422 and a message naming that operation.
 
 Every generation that reads a contract ([nominal examples](../nominal-examples/README.md) and the features built on it) refuses the same way, and submits no proposal.

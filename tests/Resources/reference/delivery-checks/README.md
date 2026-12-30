@@ -5,7 +5,7 @@ One invalid file per check of the gateway `DeliveryChecks`, each next to the val
 
 | Folder | Check | What is wrong |
 | --- | --- | --- |
-| `openapi-valid/` | OpenAPI valid | the contract has no `info` and a response without `description` |
+| `openapi-valid/` | Contract valid | the contract has no `info` and a response without `description` |
 | `api-examples-v1alpha1/` | APIExamples valid against `v1alpha1` | an unknown root property `comment` |
 | `operation-keys/` | Operation keys conform to the contract | the operation `DELETE /pastry/{name}`, which the contract does not declare |
 | `no-secret/` | No secret | an AWS access key id (the documentation's `AKIAIOSFODNN7EXAMPLE`) in a request header |
