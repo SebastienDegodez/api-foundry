@@ -7,7 +7,7 @@ import { AuditScreen, type AuditScreenProps } from './AuditScreen';
 
 const labels = {
   'ui.audit.findings': 'Findings', 'ui.audit.type.traffic': 'Traffic', 'ui.audit.infos.one': '1 info', 'ui.audit.level.info': 'Info',
-  'ui.audit.examine': 'Examine', 'ui.audit.examineOf': 'Examine: {0}', 'ui.audit.settled': 'Ignored', 'ui.audit.unaudited': 'Not audited yet',
+  'ui.audit.examine': 'Examine', 'ui.audit.actionOf': '{0}: {1}', 'ui.audit.settled': 'Ignored', 'ui.audit.unaudited': 'Not audited',
   'ui.audit.sarif.auditOnly': 'The audit only', 'ui.audit.run': 'Run audit', 'ui.audit.running': 'Auditing…',
   'ui.audit.ruleset': 'Ruleset: {0}', 'ui.audit.disabledList': 'Disabled: {0}', 'ui.audit.contracts': 'Audited contracts',
   'ui.audit.none': 'No contract audited yet', 'ui.audit.unreached.git': 'The repository did not answer', 'ui.audit.unreadable': 'Not readable: {0}',
@@ -166,7 +166,7 @@ describe('AuditScreen', () => {
       const failing = { auditOverview: async () => { throw new FoundryRefusal('No answer', undefined); } };
       open(failing, traffic(email));
       const shown = within(await contract());
-      expect(shown.getByText('Not audited yet')).toBeTruthy();
+      expect(shown.getByText('Not audited')).toBeTruthy();
       expect(shown.getByRole('region', { name: 'Traffic 1' })).toBeTruthy();
       expect(shown.queryByRole('link')).toBeNull();
     });
