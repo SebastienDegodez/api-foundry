@@ -19,6 +19,12 @@ export function itemKey(item: ItemKey): string {
   return `${item.operation} ${item.itemName}`;
 }
 
+// Whether the proposal is about the messages of an Events API: its operations name what is done on a channel (SUBSCRIBE
+// orders/created, SEND announceOrder), never an HTTP method. One that could cover nothing still names them in its gaps.
+export function ofEvents(proposal: { items: { operation: string }[]; uncovered: { operation: string }[] }): boolean {
+  return [...proposal.items, ...proposal.uncovered].some(({ operation }) => /^(SUBSCRIBE|PUBLISH|SEND|RECEIVE) /.test(operation));
+}
+
 // Where a long operation or scenario reference may wrap in a narrow column: before each slash, after each dot and
 // colon, never inside a word.
 export function wrapPoints(text: string): string[] {
