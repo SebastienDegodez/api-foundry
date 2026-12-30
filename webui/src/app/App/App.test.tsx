@@ -87,7 +87,7 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (url.endsWith('/api/team-space')) return teamSpace();
   if (method === 'GET' && url.endsWith('/api/team-space/setup')) return setup();
   if (method === 'PUT' && url.endsWith('/api/team-space/setup')) return { status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false, manageable: true, forge: 'github', repository: 'acme/contracts' } };
-  if (/\/api\/microcks\/apis(\?events=true)?$/.test(url)) return { status: 200, body: [order] };
+  if (/\/api\/microcks\/apis(\?events=true&graphql=true)?$/.test(url)) return { status: 200, body: [order] };
   if (url.includes('/api/portal/search?q=instalment')) {
     return { status: 200, body: { results: [{ kind: 'skill', api: 'acme-payments', version: '2.1.0', owner: { kind: 'team', teams: ['payments-team'] },
       operation: null, field: null, skill: 'Split a payment' }], total: 1 } };

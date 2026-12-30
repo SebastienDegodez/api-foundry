@@ -2,8 +2,8 @@ import type { Algorithms, Catalogue, CatalogueFilter, ContractOverview, Contract
 
 // What the Generate screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface GenerateGateway {
-  // The REST APIs, and those of events too when asked (E1.11).
-  microcksApis(events: boolean): Promise<ImportedApi[]>;
+  // The REST APIs, and those of events and of GraphQL too when asked (E1.11).
+  microcksApis(everyProtocol: boolean): Promise<ImportedApi[]>;
   // The state the team gives each algorithm (E1.12).
   algorithms(): Promise<Algorithms>;
   // The catalogue of the portal (FR-101): the APIs Microcks serves, by protocol, read from every page of Microcks.

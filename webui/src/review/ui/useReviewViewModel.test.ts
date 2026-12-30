@@ -97,7 +97,7 @@ describe('useReviewViewModel', () => {
     await loaded(hook);
     const vm = hook.result.current;
     expect(vm.header).toMatchObject({
-      apiName: 'Acme Payments API', apiVersion: '1.0.0', events: null, proposalId: 'p1', seed: 'acme-seed',
+      apiName: 'Acme Payments API', apiVersion: '1.0.0', protocol: null, proposalId: 'p1', seed: 'acme-seed',
       autoAccept: { tone: 'on', text: 'automatic from 0.80' }, autoMerge: { tone: 'on', text: 'automatic merge on' }, regenerate: null
     });
     expect(vm.mergeLine).toEqual({ tone: 'merged', text: 'merged https://forge/pr/42 9f8e7d6', address: 'https://forge/pr/42' });
@@ -109,16 +109,21 @@ describe('useReviewViewModel', () => {
     expect(hook.onChanged).toHaveBeenCalledWith(2);
   });
 
+  it('says in the badge that the examples are of a GraphQL API', async () => {
+    const hook = setup({ proposal: async () => created('p1', { protocol: 'GRAPHQL', items: [anItem({ operation: 'QUERY film' })] }) });
+    await waitFor(() => expect(hook.result.current.header.protocol).toEqual({ tone: 'graphql', text: 'ui.catalogue.protocol.GRAPHQL' }));
+  });
+
   it('says in the badge that the examples are of an Events API', async () => {
     const hook = setup({ proposal: async () => created('p1', { protocol: 'EVENT', items: [anItem({ operation: 'SUBSCRIBE orders/created' })] }) });
     await loaded(hook);
-    expect(hook.result.current.header.events).toBe('ui.catalogue.protocol.EVENT');
+    expect(hook.result.current.header.protocol).toEqual({ tone: 'event', text: 'ui.catalogue.protocol.EVENT' });
   });
 
   it('takes the protocol from Foundry, never from an operation of REST named as one of a channel', async () => {
     const hook = setup({ proposal: async () => created('p1', { items: [anItem({ operation: 'SEND /orders' })] }) });
     await loaded(hook);
-    expect(hook.result.current.header.events).toBeNull();
+    expect(hook.result.current.header.protocol).toBeNull();
   });
 
   it('shows the examples of the technique chosen, numbered by their place in the proposal', async () => {

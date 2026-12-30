@@ -8,7 +8,7 @@ export const ContractStep = ({ label, contract }: ContractStepProps) => (
   <section className="card">
     <h4 id="step-contract">{label('ui.generate.step.contract')}</h4>
     <label htmlFor="contract">{label('ui.contract')}</label>
-    {' '}<FilePicker id="contract" key={contract.fileInputKey} accept=".yaml,.yml,.json"
+    {' '}<FilePicker id="contract" key={contract.fileInputKey} accept=".yaml,.yml,.json,.graphql,.graphqls,.gql"
       chooseText={label('ui.sources.har.choose')} noneText={label('ui.sources.har.none')}
       onChoose={files => contract.loadFile(files[0] ?? null)} />
     <label htmlFor="microcks-filter">{label('ui.ownership.filter')}</label>

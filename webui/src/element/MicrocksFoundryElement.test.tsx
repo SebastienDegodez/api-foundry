@@ -12,7 +12,7 @@ beforeAll(() => {
     const body = url.endsWith('/api/messages')
       ? { messages: { 'ui.overview.waiting': init.headers['Accept-Language'] === 'fr' ? 'En attente de votre décision' : 'Waiting for your decision' },
           language: init.headers['Accept-Language'] }
-      : /\/apis(\?events=true)?$/.test(url) ? [] : url.endsWith('/api/audits') ? { ruleset: '', disabledRules: [], contracts: [], unreached: [], unreadable: [] } : { entries: [], changes: [] };
+      : /\/apis(\?events=true&graphql=true)?$/.test(url) ? [] : url.endsWith('/api/audits') ? { ruleset: '', disabledRules: [], contracts: [], unreached: [], unreadable: [] } : { entries: [], changes: [] };
     return { ok: true, status: 200, json: async () => body };
   });
   defineFoundryElement();

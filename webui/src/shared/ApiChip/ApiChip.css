@@ -17,6 +17,9 @@
   .protocol.event {
     background: var(--event);
   }
+  .protocol.graphql {
+    background: var(--graphql);
+  }
   .api {
     background: var(--soft);
     color: var(--ink);

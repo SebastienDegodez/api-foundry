@@ -84,7 +84,8 @@ describe('useGenerateViewModel', () => {
       const { techniques, contract, actions, scenarios } = hook.result.current;
       expect(contract.origin).toBe('ui.generate.events.origin');
       expect(techniques.items.map(item => [item.code, item.checked])).toEqual([['nominal', true], ['boundary-values', true], ['equivalence-partitions', false]]);
-      expect(techniques.leftOut).toEqual(['ui.generate.events.noStatus', 'ui.generate.events.noInvalid']);
+      expect(techniques.toKnowLabel).toBe('ui.generate.events.leftOut');
+      expect(techniques.toKnow).toEqual(['ui.generate.events.noStatus', 'ui.generate.events.noInvalid']);
       expect(techniques.valueSources).toBe('ui.generate.events.valueSources');
       expect([actions.regenerateDisabled, actions.regenerateTitle, actions.generateDisabled]).toEqual([true, 'ui.generate.events.noAi', false]);
       expect([scenarios.ready, scenarios.unavailable, scenarios.hint]).toEqual([false, 'ui.generate.events.noScenario', null]);
@@ -104,7 +105,7 @@ describe('useGenerateViewModel', () => {
       await choose(hook, '0');
       const { techniques, contract, scenarios, actions } = hook.result.current;
       expect(techniques.items.filter(item => item.checked).map(item => item.code)).toEqual(['nominal', 'declared-error']);
-      expect([techniques.leftOut, contract.origin, scenarios.unavailable, techniques.valueSources]).toEqual([[], null, null, 'ui.generate.valueSources.order']);
+      expect([techniques.toKnow, contract.origin, scenarios.unavailable, techniques.valueSources]).toEqual([[], null, null, 'ui.generate.valueSources.order']);
       await waitFor(() => expect(hook.result.current.actions.generateDisabled).toBe(false));
       expect(actions.regenerateTitle).toBe('Ask the AI again about every gap');
     });
@@ -149,6 +150,42 @@ describe('useGenerateViewModel', () => {
       await choose(hook, '0');
       await waitFor(() => expect(hook.result.current.scenarios.rows[0]?.state).toBe('accepted'));
       expect(checkScenarioFile).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('with a GraphQL schema (E1.11)', () => {
+    const films: ImportedApi = { ...own, name: 'films-graph', version: '1.0.0', labels: [], graphQl: true };
+    const described = { apiName: 'films-graph', apiVersion: '1.0.0', operations: ['QUERY film', 'QUERY films'], graphQl: true };
+    const graphQl = (overrides: Parameters<typeof fakeFoundryApi>[0] = {}) => setup({
+      microcksApis: async () => [own, films],
+      inspectImportedContract: async name => (name === films.name ? described : { apiName: name, apiVersion: '1.3', operations: ['GET /orders'] }),
+      inspectContractFile: async () => described,
+      ...overrides
+    });
+
+    it('asks for one example per value of an enumeration, says the schema has few rules, and never asks the AI', async () => {
+      const generate = vi.fn(async () => proposal('p1'));
+      const hook = graphQl({ generate });
+      await choose(hook, '1');
+      const { techniques, contract, actions, scenarios } = hook.result.current;
+      expect(contract.apis.map(option => option.text)).toEqual(['Order API 1.3', 'films-graph 1.0.0 · ui.generate.api.graphql']);
+      expect(contract.origin).toBe('ui.generate.graphql.origin');
+      expect(techniques.items.map(item => [item.code, item.checked])).toEqual([['nominal', true], ['boundary-values', false], ['equivalence-partitions', true]]);
+      expect([techniques.toKnowLabel, ...techniques.toKnow]).toEqual(['leftOut', 'fewRules', 'enumerations', 'firstExample', 'noStatus', 'noInvalid'].map(key => `ui.generate.graphql.${key}`));
+      expect(techniques.valueSources).toBe('ui.generate.graphql.valueSources');
+      expect([actions.regenerateDisabled, actions.regenerateTitle, actions.generateDisabled]).toEqual([true, 'ui.generate.graphql.noAi', false]);
+      expect([scenarios.ready, scenarios.unavailable, scenarios.hint]).toEqual([false, 'ui.generate.graphql.noScenario', null]);
+
+      act(() => actions.generate());
+      await waitFor(() => expect(hook.onGenerated).toHaveBeenCalledWith(proposal('p1'), null));
+      expect(generate).toHaveBeenCalledWith({ kind: 'imported', name: 'films-graph', version: '1.0.0' }, ['nominal', 'equivalence-partitions'], false);
+    });
+
+    it('recognises a schema file', async () => {
+      const hook = graphQl();
+      act(() => hook.result.current.contract.loadFile(new File(['type Query { film: Int }'], 'films.graphql')));
+      await waitFor(() => expect(hook.result.current.contract.origin).toBe('ui.generate.graphql.origin'));
+      expect(hook.result.current.pipelineCommand).toContain('--contract films.graphql \\\n  --technique nominal \\\n  --technique equivalence-partitions');
     });
   });
 

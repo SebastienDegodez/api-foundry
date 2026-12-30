@@ -23,6 +23,24 @@ describe('the preview of an example', () => {
     expect(example).toEqual({ request: { body: { price: 0.1 } }, response: { status: '200' } });
   });
 
+  it('finds the example of a GraphQL operation under the name of its field, one of a REST verb QUERY under its key', () => {
+    const files = [{ content: [
+      'operations:',
+      '  film:',
+      '    nominal:',
+      '      request: {body: {query: "query film($id: ID!) { film(id: $id) { id } }", variables: {id: F-1}}}',
+      '      response: {status: "200", mediaType: application/json, body: {data: {film: {id: F-1}}}}',
+      '  QUERY /films:',
+      '    nominal:',
+      '      response: {status: "204"}'
+    ].join('\n') }];
+    const item = { operation: 'QUERY film', itemName: 'nominal' };
+    expect(exampleSummary(files, item)).toMatchObject({ call: 'QUERY film', status: '200', responseBody: expect.stringContaining('"F-1"') });
+    expect(exampleSummaries(files, [{ ...item, operation: 'QUERY /films' }]).get('QUERY /films nominal')?.status).toBe('204');
+    expect(exampleOf(files, { ...item, operation: 'MUTATION film' })).toContain('"F-1"');
+    expect(editedSummary(files, item, { 'request.body.variables.id': 'F-2' })?.requestBody).toContain('"id": "F-2"');
+  });
+
   it('sums up a message of an events API: its headers, then its content, no call nor answer', () => {
     const message = [{ content: [
       'operations:',

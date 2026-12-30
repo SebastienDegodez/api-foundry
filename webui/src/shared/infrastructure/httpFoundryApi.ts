@@ -242,7 +242,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     acceptProposedContract: id => ask<ProposedContract>(`${proposedContractPath(id)}/accept`, 'post'),
     rejectProposedContract: (id, reason) =>
       ask<ProposedContract>(`${proposedContractPath(id)}/reject`, { json: reason ? { reason } : {} }),
-    microcksApis: events => ask<ImportedApi[]>(events ? '/api/microcks/apis?events=true' : '/api/microcks/apis'),
+    microcksApis: everyProtocol => ask<ImportedApi[]>(everyProtocol ? '/api/microcks/apis?events=true&graphql=true' : '/api/microcks/apis'),
     openProposals: () => ask<OpenProposals>('/api/proposals/open'),
     trafficCoverage: () => ask<TrafficCoverage>('/api/traffic/coverage'),
     trafficCounts: () => askEveryPage<'apis', TrafficCounts>('/api/traffic/counts', 'apis'),

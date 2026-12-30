@@ -2,7 +2,8 @@ import { isMap, isScalar, isSeq, parseDocument, Scalar, type YAMLMap } from 'yam
 
 // The example of one item, as zone 4 of the Review screen previews it: its
 // request and response, or the message of an events API, in the APIExamples file that holds it
-// (operations.<VERB /path>.<item name>), written as JSON. A number keeps the
+// (operations.<VERB /path>.<item name>, the name alone of a query or of a mutation
+// of GraphQL), written as JSON. A number keeps the
 // digits the file holds (0.10 stays 0.10, as a person corrected it). Null when
 // no file holds it.
 type Files = { path?: string; content: string }[];
@@ -19,9 +20,12 @@ export type ExampleSummary = {
 };
 type Keyed = { operation: string; itemName: string };
 
+// Microcks attaches the examples of QUERY film to the name of its field; QUERY /films, a call of REST, is kept whole.
+const place = ({ operation, itemName }: Keyed) => ['operations', operation.replace(/^(?:QUERY|MUTATION) (?=[_A-Za-z]\w*$)/, ''), itemName];
+
 export function exampleOf(files: Files, item: Keyed): string | null {
   for (const file of files) {
-    const example = readExamples(file.content)?.getIn(['operations', item.operation, item.itemName], true);
+    const example = readExamples(file.content)?.getIn(place(item), true);
     if (example !== undefined) {
       return json(example, '');
     }
@@ -35,7 +39,7 @@ export function exampleOf(files: Files, item: Keyed): string | null {
 // example stays at hand as JSON. Null when no file holds it.
 export function exampleSummary(files: Files, item: Keyed): ExampleSummary | null {
   for (const file of files) {
-    const example = readExamples(file.content)?.getIn(['operations', item.operation, item.itemName], true);
+    const example = readExamples(file.content)?.getIn(place(item), true);
     if (example !== undefined) {
       return summary(example, item.operation);
     }
@@ -48,7 +52,7 @@ export function exampleSummary(files: Files, item: Keyed): ExampleSummary | null
 export function exampleSummaries(files: Files, items: Keyed[]): Map<string, ExampleSummary | null> {
   const documents = files.map(file => readExamples(file.content)).filter((document): document is Doc => document !== null);
   return new Map(items.map(item => {
-    const example = documents.map(document => document.getIn(['operations', item.operation, item.itemName], true))
+    const example = documents.map(document => document.getIn(place(item), true))
       .find(found => found !== undefined);
     return [`${item.operation} ${item.itemName}`, example === undefined ? null : summary(example, item.operation)] as const;
   }));
@@ -62,10 +66,10 @@ export function exampleSummaries(files: Files, items: Keyed[]): Map<string, Exam
 export function editedSummary(files: Files, item: Keyed, edits: Record<string, string>): ExampleSummary | null {
   for (const file of files) {
     const document = readExamples(file.content);
-    const place = ['operations', item.operation, item.itemName];
-    if (document?.getIn(place, true) !== undefined) {
-      Object.entries(edits).forEach(([path, text]) => edit(document, [...place, ...segments(path)], text));
-      return summary(document.getIn(place, true), item.operation);
+    const held = place(item);
+    if (document?.getIn(held, true) !== undefined) {
+      Object.entries(edits).forEach(([path, text]) => edit(document, [...held, ...segments(path)], text));
+      return summary(document.getIn(held, true), item.operation);
     }
   }
   return null;

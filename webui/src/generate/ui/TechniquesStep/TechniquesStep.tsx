@@ -16,9 +16,9 @@ export const TechniquesStep = ({ label, techniques }: TechniquesStepProps) => (
         </label>
       ))}
     </fieldset>
-    {techniques.leftOut.length > 0 ? (
-      <ul id="techniques-left-out" className="left-out" aria-label={label('ui.generate.events.leftOut')}>
-        {techniques.leftOut.map(reason => <li key={reason}>{reason}</li>)}
+    {techniques.toKnow.length > 0 ? (
+      <ul id="techniques-left-out" className="left-out" aria-label={techniques.toKnowLabel}>
+        {techniques.toKnow.map(reason => <li key={reason}>{reason}</li>)}
       </ul>
     ) : null}
     <p className="caption">{label('ui.generate.valueSources')}</p>
