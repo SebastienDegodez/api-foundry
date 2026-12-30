@@ -37,6 +37,11 @@
       "name": "webui",
       "root": "webui",
       "stack": "react",
+      "infrastructure": {
+        "frontToBack": {
+          "targeted": "fake"
+        }
+      },
       "paths": {
         "src": [
           "src"
