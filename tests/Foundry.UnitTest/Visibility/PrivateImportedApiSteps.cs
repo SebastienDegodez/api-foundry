@@ -68,7 +68,7 @@ public sealed class PrivateImportedApiSteps : IDisposable
 
     [When(@"^(?:Karim|Inès|Nadia|Lina), (de \S+(?: et de \S+)?|qui administre l'instance), liste les API de Microcks$")]
     public async Task Lists(string person) =>
-        listed = [.. (await new ListImportedApisUseCase(host.Port<IImportedApiOwnerships>(), host.Port<IUnlistedApis>(), Described(person)).ListAsync(Token)).Apis.Select(api => api.Api.Name.Value).Order(StringComparer.Ordinal)];
+        listed = [.. (await new ListImportedApisUseCase(host.Port<IImportedApiOwnerships>(), host.Port<IUnlistedApis>(), Described(person)).ListAsync(ImportedApiKinds.Rest, Token)).Apis.Select(api => api.Api.Name.Value).Order(StringComparer.Ordinal)];
 
     [When(@"^(?:Karim|Inès|Lina), (de \S+(?: et de \S+)?), veut ([^,]+) d'(\S+) (\S+)$")]
     public Task Asks(string person, string action, string api, string version) => AskAsync(person, action, ApiIdentity.Of(api, version));

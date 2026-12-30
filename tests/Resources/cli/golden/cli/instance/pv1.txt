@@ -6,7 +6,7 @@ Changes
 GET /orders listOrders-200: new example
 POST /orders createOrder-201: changed
 Checks before delivery
-OpenAPI valid : passed
+Contract valid : passed
 No secret : flagged
 Operation keys conform to the contract : failed
 --- stderr

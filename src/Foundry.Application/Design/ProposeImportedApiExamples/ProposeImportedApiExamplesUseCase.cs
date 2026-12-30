@@ -21,7 +21,7 @@ public sealed class ProposeImportedApiExamplesUseCase(IExampleGenerationSources 
         owner.RequireChangeBy(query.TeamSpaceId, query.Api);
         var generate = new GenerateExamplesQuery(
             query.ProposalId, query.TeamSpaceId,
-            ContractDocument.OfImported(query.Api, await sources.Microcks().ContractOfAsync(query.Api, cancellationToken)),
+            ContractDocument.OfImported(query.Api, await sources.Microcks().ExampleContractOfAsync(query.Api, cancellationToken)),
             query.Techniques);
         var contract = await sources.ExampleContractAsync(generate.Contract, cancellationToken);
         authorization.RequireChange(query.TeamSpaceId, contract.Api.Name);

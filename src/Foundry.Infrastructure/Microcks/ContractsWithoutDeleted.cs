@@ -47,6 +47,9 @@ internal sealed class ContractsWithoutDeleted(IMicrocksContractsGateway whole, I
     public async ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         await IsDeletedAsync(api, cancellationToken).ConfigureAwait(false) ? null : await asked.ContractOfAsync(api, cancellationToken).ConfigureAwait(false);
 
+    public async ValueTask<ContractDocument?> ExampleContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        await IsDeletedAsync(api, cancellationToken).ConfigureAwait(false) ? null : await asked.ExampleContractOfAsync(api, cancellationToken).ConfigureAwait(false);
+
     public async ValueTask<MicrocksService?> ServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         asked is not IMicrocksServicesGateway services || await IsDeletedAsync(api, cancellationToken).ConfigureAwait(false)
             ? null

@@ -10,5 +10,5 @@ namespace Foundry.Application.Design;
 public sealed class RetrieveImportedContractUseCase(IMicrocksContractsGateway microcks)
 {
     public async ValueTask<ContractDocument> RetrieveAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        ContractDocument.OfImported(api, await microcks.ContractOfAsync(api, cancellationToken));
+        ContractDocument.OfImported(api, await microcks.ExampleContractOfAsync(api, cancellationToken));
 }

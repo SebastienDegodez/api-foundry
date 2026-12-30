@@ -128,7 +128,7 @@ public sealed partial class ApiOwnershipSteps
         ImportApi(ApiIdentity.Of(name + " " + apiName, version), [new RepositoryName(Forge.AzureDevOps, repository)], []);
 
     [When(@"{word} liste les API de Microcks")]
-    public async Task ATeamListsTheApis(string team) => listed = (await listImportedApis.ListAsync(TestContext.Current.CancellationToken)).Apis;
+    public async Task ATeamListsTheApis(string team) => listed = (await listImportedApis.ListAsync(ImportedApiKinds.Rest, TestContext.Current.CancellationToken)).Apis;
 
     [Then(@"{word} voit ces API :")]
     public void TheTeamSeesTheseApis(string team, DataTable expected)

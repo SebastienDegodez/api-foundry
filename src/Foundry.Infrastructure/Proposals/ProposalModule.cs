@@ -118,7 +118,7 @@ public static class ProposalModule
             [Forge.AzureDevOps] = provider.GetRequiredService<AzureDevOpsAccess>().Merges,
         }));
         services.TryAddSingleton<IMicrocksContractsGateway>(provider => DesignModule.ShownContractsOf(provider, configuration));
-        services.TryAddSingleton<IContractReaderGateway, OpenApiContractReader>();
+        services.TryAddSingleton(DesignModule.ContractReader());
         // The APIExamples file and the seeded draws, as the command line writes and draws them.
         services.TryAddSingleton<IApiExamplesWriterGateway, YamlApiExamplesWriter>();
         services.TryAddSingleton<IDrawSource, DigestDrawSource>();

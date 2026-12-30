@@ -36,6 +36,11 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
             errors.Write(messages.Text("TechniqueNotSupported", technique.Technique) + "\n");
             return ExitCode.Usage;
         }
+        if (refusal is TechniqueNotForEventsException events)
+        {
+            errors.Write(messages.Text(TechniqueNotForEventsException.Reason, events.Technique) + "\n");
+            return ExitCode.Usage;
+        }
         if (refusal is ClientLanguageNotAvailableException language)
         {
             errors.Write(messages.Text("ClientLanguageNotAvailable", language.Language, string.Join(", ", language.Delivered.Select(delivered => delivered.Value))) + "\n");

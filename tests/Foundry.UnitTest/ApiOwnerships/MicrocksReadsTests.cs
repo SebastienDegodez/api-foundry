@@ -4,6 +4,7 @@ using System.Net;
 using System.Text;
 using Foundry.Application.Design.Published;
 using Foundry.Application.Design;
+using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Microcks;
 using Foundry.UnitTest.Forges;
@@ -239,6 +240,30 @@ public sealed class MicrocksReadsTests
 
         Assert.Equal(expected, contract?.Name);
         Assert.Equal(expected is null ? null : "a", contract?.Content);
+    }
+
+    // The contract the examples are generated from (E1.11): the one of the protocol of the API, the main artifact first.
+    [Theory]
+    [InlineData("EVENT", """[{"type":"ASYNC_API_SPEC","name":"extra","content":"b"},{"type":"ASYNC_API_SPEC","name":"main","content":"a","mainArtifact":true}]""", "main")]
+    [InlineData("REST", """[{"type":"ASYNC_API_SPEC","name":"events","content":"b","mainArtifact":true},{"type":"OPEN_API_SPEC","name":"calls","content":"a"}]""", "calls")]
+    [InlineData("GRAPHQL", """[{"type":"OPEN_API_SPEC","name":"calls","content":"a","mainArtifact":true}]""", null)]
+    public async Task The_contract_of_the_examples_is_the_one_of_the_protocol(string type, string resources, string? expected)
+    {
+        using var microcks = new Answers((path, _) => Json(path == "/api/resources/service/7" ? resources
+            : path.StartsWith("/api/services", StringComparison.Ordinal) ? "[{\"id\":\"7\",\"name\":\"orders-events\",\"version\":\"1.0\",\"type\":\"" + type + "\"}]" : "[]"));
+
+        var contract = await Reader(microcks).ExampleContractOfAsync(ApiIdentity.Of("orders-events", "1.0"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, contract?.Name);
+        Assert.Null(await Reader(microcks).ExampleContractOfAsync(ApiIdentity.Of("orders-events", "2.0"), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task An_events_API_without_its_contract_is_refused()
+    {
+        using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/services", StringComparison.Ordinal) ? "[{\"id\":\"7\",\"name\":\"orders-events\",\"version\":\"1.0\",\"type\":\"EVENT\"}]" : "[]"));
+
+        await Assert.ThrowsAsync<ContractNotSupportedException>(() => Reader(microcks).ExampleContractOfAsync(ApiIdentity.Of("orders-events", "1.0"), TestContext.Current.CancellationToken).AsTask());
     }
 
     [Fact]

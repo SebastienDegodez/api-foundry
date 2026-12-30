@@ -6,7 +6,7 @@ Changements
 GET /orders listOrders-200 : new example
 POST /orders createOrder-201 : changed
 Contrôles avant livraison
-OpenAPI valide : réussi
+Contrat valide : réussi
 Absence de secret : signalé
 Clés d'opération conformes au contrat : en échec
 --- stderr
