@@ -1,9 +1,12 @@
-// The ViewModel of the Audit screen (PRD §19, Audit des contrats; E1.9, E1.19), zone by zone: the header with the last
+// The ViewModel of the Quality screen (PRD §19, Audit des contrats; E1.9, E1.19), zone by zone: the header with the last
 // audit, the ruleset it ran (before any audit, the one the team chose), the rules it disabled (E1.18) and « Run audit »;
 // the types of findings, which filter everything below; the contracts audited in Microcks and in git with what the filter
 // leaves of them; and the contract selected, its findings under their type, its SARIF report and « Fix », the corrected
 // version of that contract as a minimal patch (E1.9, E1.15), previewed before its pull request. Every figure and every
 // type comes from the HTTP resources.
+//
+// The findings another part of Foundry lists (the divergences of the traffic) are read with those of the audit: they count
+// in every figure, and « Examine » opens the screen that decides about one.
 //
 // The list and the contract stand side by side; on a narrow screen one replaces the other, and the focus follows.
 //
@@ -12,20 +15,26 @@
 // person runs is the one answer never dropped by something else: while it runs the contracts cannot be opened, and the
 // correction cannot be previewed; the preview opens on the correction the screen shows, as it was read.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { AuditOverview, AuditSummary, ContractAudit, CorrectionPreview, TypeTally } from '../../shared/kernel/foundry';
+import type { AuditFinding, AuditOverview, ContractAudit, CorrectionPreview } from '../../shared/kernel/foundry';
 import type { AuditGateway } from '../application/AuditGateway';
 import {
   contractsOf, disabledText, filterKept, fixText, groupsOf, isAuditedTwice, lastAudit, latestAudit, levels, messageParts, ruleText,
   shownText, sourceFile, sourceText, tallyOf, typeChoices, typeName, typesText, where, type LevelCount, type MessagePart, type TypeFilter
 } from '../application/audit';
+import {
+  foundContracts, typesWith, type FoundContract, type OtherFinding, type OtherFindings, type TallyOfType
+} from '../application/otherFindings';
 import { useFocus, type FocusNode } from '../../shared/useFocus/useFocus';
-import { labelOf, refusalOf, refusalText, type Label, type Labels, type Refusal } from '../../shared/kernel/labels';
+import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 
 export type AuditViewModelInput = {
   api: AuditGateway;
   labels: Labels;
   // The contract another screen leads here for; the first one otherwise.
   opening?: { name: string; version: string } | null | undefined;
+  // The findings the audit does not make, kept by the caller, and what it could not read of them.
+  others?: OtherFindings[] | undefined;
+  notices?: string[] | undefined;
   // The audits as the screen last read them: the figure of the Audit entry of the navigation.
   onAudited: (overview: AuditOverview) => void;
   onRefusal: (refusal: Refusal | null) => void;
@@ -50,7 +59,11 @@ export type FindingRow = {
   why: string;
   // Each place, when there are several.
   places: { key: string; site: string }[];
+  notes: { key: string; text: string }[];
   rule: string;
+  node: FocusNode;
+  // Opens the screen where the person decides about it; null for a finding of the audit.
+  examine: { text: string; ariaLabel: string; open: () => void } | null;
 };
 
 export type FindingGroupView = { key: string; title: string; count: number; findings: FindingRow[] };
@@ -61,9 +74,12 @@ export type AuditedContractView = {
   origin: string;
   levels: LevelCount[];
   groups: FindingGroupView[];
+  // The findings the team decided not to follow, counted nowhere.
+  settled: FindingGroupView | null;
   // What is said when there is no finding.
   clean: string | null;
-  sarif: string;
+  // The report, which holds the findings of the audit alone; null before any audit.
+  sarif: { address: string; note: string | null } | null;
   fix: { text: string; disabled: boolean; open: () => void } | null;
   uncorrectable: string | null;
 };
@@ -77,6 +93,7 @@ export type AuditViewModel = {
   disabled: string | null;
   run: { text: string; disabled: boolean; run: () => void };
   unreached: { key: string; text: string }[];
+  notices: { key: string; text: string }[];
   unreadable: string | null;
   // The contract the screen was opened for, when the audit does not have it: none is then chosen in its place.
   missing: string | null;
@@ -92,30 +109,18 @@ export type AuditViewModel = {
   // The correction being previewed, which replaces the screen.
   correcting: CorrectionPreview | null;
   closeCorrection: () => void;
+  // The key of the other finding examined, which replaces the screen too.
+  examining: string | null;
+  closeExamination: () => void;
 };
 
 export const TITLE = 'title';
 export const FIX = 'fix';
 
-// The findings of a contract the filter leaves, each group under the name of its type.
-function groupViews(label: Label, labels: Labels, audit: ContractAudit, types: TypeTally[], type: TypeFilter): FindingGroupView[] {
-  return groupsOf(audit.findings.map((finding, index) => ({ ...finding, key: `${index}` })), types, type).map(group => ({
-    key: group.type,
-    title: typeName(label, group.type),
-    count: group.findings.length,
-    findings: group.findings.map(finding => ({
-      key: finding.key,
-      message: messageParts(labels, finding).map((part, at) => ({ ...part, key: `${at}` })),
-      where: where(label, finding),
-      level: { kind: finding.level, text: label(`ui.audit.level.${finding.level}`) },
-      why: label(`ui.audit.why.${finding.rule}`),
-      places: finding.places.length > 1 ? finding.places.map((place, at) => ({ key: `${at}`, site: place.site })) : [],
-      rule: ruleText(label, finding)
-    }))
-  }));
-}
+const NO_OTHERS: OtherFindings[] = [];
+const lineOf = (key: string) => `finding ${key}`;
 
-export const useAuditViewModel = ({ api, labels, opening, onAudited, onRefusal }: AuditViewModelInput): AuditViewModel => {
+export const useAuditViewModel = ({ api, labels, opening, others = NO_OTHERS, notices = [], onAudited, onRefusal }: AuditViewModelInput): AuditViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const notify = useRef({ onAudited, onRefusal });
   useLayoutEffect(() => {
@@ -136,6 +141,7 @@ export const useAuditViewModel = ({ api, labels, opening, onAudited, onRefusal }
   // A contract is being read: the correction shown is the previous one's.
   const [switching, setSwitching] = useState(false);
   const [previewing, setPreviewing] = useState<CorrectionPreview | null>(null);
+  const [examining, setExamining] = useState<string | null>(null);
   const [wantedType, setWantedType] = useState<TypeFilter>(null);
   const [reading, setReading] = useState(Boolean(opening));
   const { nodeOf, focusOn } = useFocus();
@@ -147,24 +153,27 @@ export const useAuditViewModel = ({ api, labels, opening, onAudited, onRefusal }
   const busy = useRef(false);
   const selectedNow = useRef(selected);
   const typeNow = useRef(wantedType);
+  const othersNow = useRef(others);
   useLayoutEffect(() => {
     selectedNow.current = selected;
     typeNow.current = wantedType;
-  }, [selected, wantedType]);
+    othersNow.current = others;
+  }, [selected, wantedType, others]);
 
-  // The findings of a contract, then its correction beside them. Resolves with false when something newer took the place
+  // The findings of a contract, then its correction beside them; nothing is asked for one that was never audited. Resolves with false when something newer took the place
   // of this answer (nothing is shown), and rejects only when the answer is still the one waited for.
-  const show = useCallback(async (key: string | null, mine: number): Promise<boolean> => {
+  const show = useCallback(async (contract: FoundContract | null, mine: number): Promise<boolean> => {
     const turn = ++showing.current;
     const current = () => mine === scope.current && turn === showing.current;
-    if (key === null) {
-      setSelected(null);
+    if (!contract?.audited) {
+      setSelected(contract?.key ?? null);
       setAudit(null);
       setCorrection(null);
       setUncorrectable(null);
       setSwitching(false);
       return true;
     }
+    const { key } = contract;
     setSwitching(true);
     let found: ContractAudit;
     try {
@@ -204,11 +213,12 @@ export const useAuditViewModel = ({ api, labels, opening, onAudited, onRefusal }
     }
     notify.current.onAudited(answer);
     const wanted = openingNow.current;
-    const listing = contractsOf(answer.contracts, filterKept(answer.types, typeNow.current));
+    const contracts = foundContracts(answer.contracts, othersNow.current);
+    const listing = contractsOf(contracts, filterKept(typesWith(answer.types, othersNow.current), typeNow.current));
     const kept = listing.find(contract => contract.key === selectedNow.current)
-      ?? (wanted ? answer.contracts.find(contract => contract.apiName === wanted.name && contract.apiVersion === wanted.version) : listing[0]);
+      ?? (wanted ? contracts.find(contract => contract.audited && contract.apiName === wanted.name && contract.apiVersion === wanted.version) : listing[0]);
     try {
-      await show(kept?.key ?? null, mine);
+      await show(kept ?? null, mine);
     } catch (error) {
       // Findings that cannot be read are not shown for a contract that may be gone.
       setSelected(null);
@@ -233,6 +243,7 @@ export const useAuditViewModel = ({ api, labels, opening, onAudited, onRefusal }
     setUncorrectable(null);
     setSwitching(false);
     setPreviewing(null);
+    setExamining(null);
     setWantedType(null);
     setReading(Boolean(openingNow.current));
     api.auditOverview().then(
@@ -255,6 +266,16 @@ export const useAuditViewModel = ({ api, labels, opening, onAudited, onRefusal }
       showing.current++;
     };
   }, [api, listed]);
+
+  const contracts = foundContracts(overview?.contracts ?? [], others);
+  const types: TallyOfType[] = typesWith(overview?.types ?? [], others);
+  const type = filterKept(types, wantedType);
+  const listing = contractsOf(contracts, type);
+  const ruleset = overview?.ruleset || chosen || '—';
+  // The contract selected; without any, the first one listed when there is nothing to read of its audit.
+  const first = !opening && status !== 'loading' && listing[0]?.audited === null ? listing[0] : undefined;
+  const current = selected === null ? first : contracts.find(contract => contract.key === selected);
+  const shownContract = current && (audit || !current.audited) ? current : null;
 
   async function run() {
     if (busy.current || status === 'loading') {
@@ -282,11 +303,11 @@ export const useAuditViewModel = ({ api, labels, opening, onAudited, onRefusal }
     }
   }
 
-  function open(key: string) {
+  function open(contract: FoundContract) {
     if (busy.current) {
       return;
     }
-    show(key, scope.current).then(
+    show(contract, scope.current).then(
       shown => {
         if (shown) {
           setReading(true);
@@ -301,51 +322,109 @@ export const useAuditViewModel = ({ api, labels, opening, onAudited, onRefusal }
   // The filter; the contract selected gives way to the first one shown when it has no finding of the type.
   function choose(wanted: TypeFilter) {
     setWantedType(wanted);
-    const listing = contractsOf(overview?.contracts ?? [], wanted);
-    if (busy.current || listing.some(contract => contract.key === selected)) {
+    const listing = contractsOf(contracts, wanted);
+    if (busy.current || listing.some(contract => contract.key === current?.key)) {
       return;
     }
-    show(listing[0]?.key ?? null, scope.current).then(shown => shown && notify.current.onRefusal(null), refuse);
+    show(listing[0] ?? null, scope.current).then(shown => shown && notify.current.onRefusal(null), refuse);
   }
 
-  const contracts = overview?.contracts ?? [];
-  const types = overview?.types ?? [];
-  const type = filterKept(types, wantedType);
-  const listing = contractsOf(contracts, type);
-  const ruleset = overview?.ruleset || chosen || '—';
-  const summary = contracts.find(contract => contract.key === selected);
-  const nameOf = (contract: Pick<AuditSummary, 'apiName' | 'apiVersion'>) => `${contract.apiName} ${contract.apiVersion}`;
+  const nameOf = (contract: Pick<FoundContract, 'apiName' | 'apiVersion'>) => `${contract.apiName} ${contract.apiVersion}`;
+  const levelOf = (kind: string) => ({ kind, text: label(`ui.audit.level.${kind}`) });
 
-  function contractView(shown: ContractAudit, audited: AuditSummary): AuditedContractView {
+  // A finding of the audit, then one of another part of Foundry, as the same line.
+  const auditRow = (finding: AuditFinding, key: string): FindingRow => ({
+    key,
+    message: messageParts(labels, finding).map((part, at) => ({ ...part, key: `${at}` })),
+    where: where(label, finding),
+    level: levelOf(finding.level),
+    why: label(`ui.audit.why.${finding.rule}`),
+    places: finding.places.length > 1 ? finding.places.map((place, at) => ({ key: `${at}`, site: place.site })) : [],
+    notes: [],
+    rule: ruleText(label, finding),
+    node: nodeOf(lineOf(key)),
+    examine: null
+  });
+  const otherRow = (finding: OtherFinding): FindingRow => ({
+    key: finding.key,
+    message: [{ key: '0', text: finding.message, code: false }],
+    where: { text: finding.where, code: true },
+    level: levelOf(finding.level),
+    why: finding.why,
+    places: [],
+    notes: finding.notes.map((text, at) => ({ key: `${at}`, text })),
+    rule: finding.rule,
+    node: nodeOf(lineOf(finding.key)),
+    examine: {
+      text: label('ui.audit.examine'),
+      ariaLabel: label('ui.audit.examineOf', finding.message),
+      open: () => !busy.current && setExamining(finding.key)
+    }
+  });
+
+  // The findings of a contract the filter leaves, each group under the name of its type.
+  function groupsShown(contract: FoundContract, found: ContractAudit | null): FindingGroupView[] {
+    const lines = [
+      ...(found?.findings ?? []).map((finding, index) => ({ type: finding.type, level: finding.level, row: auditRow(finding, `${index}`) })),
+      ...contract.others.flatMap(other => other.findings.filter(finding => !finding.settled)
+        .map(finding => ({ type: other.type, level: finding.level, row: otherRow(finding) })))
+    ];
+    return groupsOf(lines, types, type).map(group => ({
+      key: group.type, title: typeName(label, group.type), count: group.findings.length, findings: group.findings.map(line => line.row)
+    }));
+  }
+
+  function settledOf(contract: FoundContract): FindingGroupView | null {
+    const rows = contract.others.filter(other => type === null || other.type === type)
+      .flatMap(other => other.findings.filter(finding => finding.settled).map(otherRow));
+    return rows.length === 0 ? null : { key: 'settled', title: label('ui.audit.settled'), count: rows.length, findings: rows };
+  }
+
+  function sarifOf(contract: FoundContract): AuditedContractView['sarif'] {
+    return contract.audited && { address: api.sarifUrl(contract.key), note: contract.others.length > 0 ? label('ui.audit.sarif.auditOnly') : null };
+  }
+
+  function originOf({ audited }: FoundContract): string {
+    if (!audited) {
+      return label('ui.audit.unaudited');
+    }
     const file = sourceFile(audited);
-    const fix = fixText(label, correction);
+    return [sourceText(label, audited), ...(file && audited.role ? [file] : []), label('ui.audit.lastAudit', lastAudit(label, audited.auditedAt))].join(' · ');
+  }
+
+  function fixOf(): AuditedContractView['fix'] {
+    const text = fixText(label, correction);
+    return text === null ? null : {
+      text,
+      disabled: switching || running,
+      open: () => {
+        if (!switching && !busy.current) {
+          setPreviewing(correction);
+        }
+      }
+    };
+  }
+
+  function contractView(contract: FoundContract, found: ContractAudit | null): AuditedContractView {
+    const findings = found?.findings.length ?? 0;
     return {
-      key: shown.key,
-      title: nameOf(shown),
-      origin: [sourceText(label, audited), ...(file && audited.role ? [file] : []), label('ui.audit.lastAudit', lastAudit(label, audited.auditedAt))].join(' · '),
-      levels: levels(label, audited),
-      groups: groupViews(label, labels, shown, types, type),
-      clean: shown.findings.length === 0 ? label('ui.audit.clean', audited.ruleset) : null,
-      sarif: api.sarifUrl(shown.key),
-      fix: fix === null
-        ? null
-        : {
-            text: fix,
-            disabled: switching || running,
-            open: () => {
-              if (!switching && !busy.current) {
-                setPreviewing(correction);
-              }
-            }
-          },
-      uncorrectable: uncorrectable && shown.findings.length > 0 ? refusalText(labels, uncorrectable) : null
+      key: contract.key,
+      title: nameOf(found ?? contract),
+      origin: originOf(contract),
+      levels: levels(label, contract),
+      groups: groupsShown(contract, found),
+      settled: settledOf(contract),
+      clean: contract.audited && findings === 0 && contract.others.length === 0 ? label('ui.audit.clean', contract.audited.ruleset) : null,
+      sarif: sarifOf(contract),
+      fix: fixOf(),
+      uncorrectable: uncorrectable && findings > 0 ? refusalText(labels, uncorrectable) : null
     };
   }
 
   return {
     label,
     status,
-    lastAudit: latestAudit(label, contracts),
+    lastAudit: latestAudit(label, overview?.contracts ?? []),
     ruleset: label('ui.audit.ruleset', ruleset),
     disabled: disabledText(label, overview),
     run: {
@@ -354,6 +433,7 @@ export const useAuditViewModel = ({ api, labels, opening, onAudited, onRefusal }
       run: () => void run()
     },
     unreached: (overview?.unreached ?? []).map(source => ({ key: source, text: label(`ui.audit.unreached.${source}`) })),
+    notices: notices.map(text => ({ key: text, text })),
     unreadable: overview?.unreadable.length ? label('ui.audit.unreadable', overview.unreadable.join(', ')) : null,
     missing: opening && overview && selected === null && !switching ? label('ui.audit.notAudited', opening.name, opening.version) : null,
     types: types.length === 0 ? [] : typeChoices(label, types).map(choice => ({
@@ -362,24 +442,29 @@ export const useAuditViewModel = ({ api, labels, opening, onAudited, onRefusal }
     shown: contracts.length === 0 ? '' : shownText(label, listing, type),
     contracts: listing.map(contract => ({
       key: contract.key,
-      selected: contract.key === selected,
+      selected: contract.key === current?.key,
       api: nameOf(contract),
-      source: isAuditedTwice(contracts, contract) ? sourceText(label, contract) : null,
+      source: contract.audited && isAuditedTwice(contracts, contract) ? sourceText(label, contract.audited) : null,
       levels: levels(label, tallyOf(contract, type)),
       types: typesText(label, contract, type),
-      open: () => open(contract.key)
+      open: () => open(contract)
     })),
-    contract: audit && summary ? contractView(audit, summary) : null,
-    reading: reading && audit !== null && summary !== undefined,
+    contract: shownContract ? contractView(shownContract, audit) : null,
+    reading: reading && shownContract !== null,
     backToList: () => {
       setReading(false);
-      focusOn(...(selected === null ? [] : [selected]));
+      focusOn(...(current ? [current.key] : []));
     },
     nodeOf,
     correcting: previewing,
     closeCorrection: () => {
       setPreviewing(null);
       focusOn(FIX, TITLE);
+    },
+    examining,
+    closeExamination: () => {
+      setExamining(null);
+      focusOn(...(examining === null ? [] : [lineOf(examining)]), TITLE);
     }
   };
 };

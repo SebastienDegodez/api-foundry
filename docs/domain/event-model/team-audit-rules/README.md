@@ -52,7 +52,7 @@ Refusals (none changes state or raises an event):
 
 ## Audit with the team ruleset
 
-Trigger: the person clicks « Run audit » (zone 1 of the Audit screen), as in [Contract audit](../contract-audit/README.md#audit-the-contracts-of-a-team-space).
+Trigger: the person clicks « Run audit » (zone 1 of the Quality screen), as in [Contract audit](../contract-audit/README.md#audit-the-contracts-of-a-team-space).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -71,7 +71,7 @@ Rules:
 
 ## Audit with the team ruleset in a pipeline
 
-Trigger: a pipeline runs `foundry audit --contract order-api.yaml --team-space payments-team`, so that a security error stops the merge as the Audit screen shows it.
+Trigger: a pipeline runs `foundry audit --contract order-api.yaml --team-space payments-team`, so that a security error stops the merge as the Quality screen shows it.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

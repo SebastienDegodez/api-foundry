@@ -1,5 +1,4 @@
-@scope (#divergences) to (:scope > header.heading, #divergence-filters, #correction, #differences, #divergence-detail, #field-divergences, #contract-coverage .scroll > *, #secondary-sources, #unmatched-traffic) {
-  h2,
+@scope (#divergences) to (:scope > header.heading, #divergence-detail, #secondary-sources, #unmatched-traffic) {
   h3 {
     margin: 0;
   }
@@ -20,6 +19,7 @@
     font-size: 0.9em;
   }
   .scroll {
+    position: relative;
     overflow-x: auto;
   }
   .columns {

@@ -19,11 +19,12 @@ export const AuditFindings = ({ label, contract, backToList, nodeOf }: AuditFind
               {contract.fix.text}
             </button>
           ) : null}
-          <a href={contract.sarif} data-download download>{label('ui.audit.sarif')}</a>
+          {contract.sarif ? <a href={contract.sarif.address} data-download download>{label('ui.audit.sarif')}</a> : null}
         </div>
+        {contract.sarif?.note ? <p className="origin">{contract.sarif.note}</p> : null}
         {contract.uncorrectable ? <p className="origin" role="status">{contract.uncorrectable}</p> : null}
       </header>
-      {contract.groups.map(group => (
+      {[...contract.groups, ...(contract.settled ? [contract.settled] : [])].map(group => (
         <section key={group.key} aria-labelledby={`findings-${group.key}`}>
           <h4 id={`findings-${group.key}`}>{group.title} <span>{group.count}</span></h4>
           <ul>

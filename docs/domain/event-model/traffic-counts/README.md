@@ -1,6 +1,6 @@
 # Traffic counts
 
-The traffic a replica receives lives in its memory for the team's retention: a restart forgets it, and with several replicas each one sees only what reached it. The counts of that traffic, names and numbers only, are what a team needs to keep: how many calls each operation received, in how many calls each field its contract declares appears, how many calls each divergence concerns, breaking or not, and how many calls each service named calling it made (FR-102, FR-103, FR-303). Every replica counts what it received and keeps its counts in the directory the replicas share; one pass sums the counts of every replica for each team space; the Contract vs traffic screen shows them, the same after a restart. No value of the traffic is ever kept (NFR-02).
+The traffic a replica receives lives in its memory for the team's retention: a restart forgets it, and with several replicas each one sees only what reached it. The counts of that traffic, names and numbers only, are what a team needs to keep: how many calls each operation received, in how many calls each field its contract declares appears, how many calls each divergence concerns, breaking or not, and how many calls each service named calling it made (FR-102, FR-103, FR-303). Every replica counts what it received and keeps its counts in the directory the replicas share; one pass sums the counts of every replica for each team space; the Quality screen shows them, the same after a restart. No value of the traffic is ever kept (NFR-02).
 
 Contexts: [Test design](../design.md) (the counting, the sum, the reading), [Traffic observation](../traffic.md) (the exchanges received, with when each was received), [Catalogue](../catalogue.md) (its projection runs the sum, and reads the divergences of each API through `IDesignApiDivergenceCounts.CountSince`, see [API catalogue](../api-catalogue/README.md), and the calls of each field of an operation through `IDesignOperationTraffic.CountSince`, see [Operation page](../operation-page/README.md)). Tactical design: [design.md](../../../architecture/design.md), [traffic.md](../../../architecture/traffic.md). PRD: FR-102, FR-103, NFR-02, E2.10 (an operation nobody called), H3 (retention), §11 Données.
 
@@ -16,7 +16,7 @@ timeline
   section Query
     ReadTrafficCounts : the counts summed, for the team space
   section Read Model
-    TrafficCountsViewModel : Contract vs traffic screen, traffic counts zone
+    TrafficCountsViewModel : Quality screen, tab Traffic coverage, traffic counts zone
 ```
 
 ## Count what a replica received
@@ -59,7 +59,7 @@ Rules:
 
 ## Read the counts of the team space
 
-Context: Test design. Trigger: the person opens the Contract vs traffic screen.
+Context: Test design. Trigger: the person opens the Quality screen.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -80,7 +80,7 @@ Rules:
 
 Observed: `TrafficCountsViewModel` (`GET /api/traffic/counts`), acme-payments 2.3.0, `POST /refunds`: 1 240 calls, `reason` in 1 180 calls, 1 breaking divergence `request · amount` `value-outside-bounds` in 3 calls, window 7 days; `POST /payments/{paymentId}/capture`: no traffic observed. The same after both replicas restarted.
 
-Contract vs traffic, traffic counts zone (under the contract coverage): what the counts cover and when they were summed (« … (7 days), summed on 2026-12-09 10:28 UTC »), or that none was summed yet; one row per operation: the API, the operation, its calls or « No traffic observed », the calls of each field, each divergence with its class and calls, the totals breaking and non-breaking.
+Tab « Traffic coverage » of Quality, traffic counts zone (under the contract coverage): what the counts cover and when they were summed (« … (7 days), summed on 2026-12-09 10:28 UTC »), or that none was summed yet; one row per operation: the API, the operation, its calls or « No traffic observed », the calls of each field, each divergence with its class and calls, the totals breaking and non-breaking.
 
 ## Traceability
 

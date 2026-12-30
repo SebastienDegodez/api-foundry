@@ -5,13 +5,14 @@
     gap: 16px;
     align-items: start;
   }
-  /* One at a time: the list, then the contract opened, which leaves only the title of the screen above it. */
+  /* One at a time: the list, then the contract opened, which leaves only the title of the screen and its tabs above it. */
   @media (max-width: 1000px) {
     .columns {
       grid-template-columns: minmax(0, 1fr);
     }
     :scope:not(.reading) .contract,
     :scope.reading .contracts,
+    :scope.reading > header.heading,
     :scope.reading > .notices,
     :scope.reading > .type-filter {
       display: none;

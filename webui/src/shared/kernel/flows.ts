@@ -1,10 +1,10 @@
 import type { ApiSources, ArtifactSource, TrafficBindings } from './foundry';
 import type { Label } from './labels';
-// What the Sources screen (zone 2) and the Contract vs traffic screen (zones 4
+// What the Sources screen (zone 2) and the Quality screen (zones 4
 // and 5) both read of the binding of each flow to its contract and of the
 // primary and secondary source of each contract (PRD §19; E2.4).
 
-// GET /api/traffic/bindings, as far as the Sources and Contract vs traffic screens read it.
+// GET /api/traffic/bindings, as far as the Sources and Quality screens read it.
 type BoundApi = TrafficBindings['apis'][number];
 export type Bindings = { apis: (Pick<BoundApi, 'apiName' | 'apiVersion' | 'correspondences' | 'flows'> & Partial<Pick<BoundApi, 'unlisted'>>)[] };
 

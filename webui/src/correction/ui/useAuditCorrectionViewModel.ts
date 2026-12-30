@@ -22,9 +22,6 @@ export type AuditCorrectionViewModelInput = {
   labels: Labels;
   preview: CorrectionPreview;
   onBack: () => void;
-  // The screen the preview came from, named in its crumb; the Audit screen by default (a contract updated to its traffic
-  // names its own).
-  crumb?: string | null;
   // Opens the pull request of this preview; by default the one of the correction onto the primary source of its contract,
   // holding the patch the preview showed.
   openPullRequest?: (preview: CorrectionPreview) => Promise<OpenedPullRequest>;
@@ -65,7 +62,7 @@ export type AuditCorrectionViewModel = {
 };
 
 export const useAuditCorrectionViewModel = ({
-  api, labels, preview, onBack, crumb = null, openPullRequest, saveFile
+  api, labels, preview, onBack, openPullRequest, saveFile
 }: AuditCorrectionViewModelInput): AuditCorrectionViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const notify = useRef({ onBack, openPullRequest, saveFile, api });
@@ -138,7 +135,7 @@ export const useAuditCorrectionViewModel = ({
       }
     },
     closeDifferences: () => setView('changes'),
-    crumb: crumb ?? label('ui.tab.audit'),
+    crumb: label('ui.tab.audit'),
     back: () => {
       if (!busy.current) {
         notify.current.onBack();

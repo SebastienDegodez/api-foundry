@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { FollowUp } from '../../shared/kernel/foundry';
-import { CHOICES, CONTRACT_OUTDATED, IMPLEMENTATION_SUSPECT, RULE_IGNORED, decidedText, externalAddress, followUpOf, reference, replaced, stateText } from './followUp';
+import { CHOICES, CONTRACT_OUTDATED, IMPLEMENTATION_SUSPECT, RULE_IGNORED, decidedText, externalAddress, followUpOf, isOpen, openCount, reference, replaced, stateText } from './followUp';
 import { labelOf } from '../../shared/kernel/labels';
+import { aDivergenceFollowUps, aDivergenceList } from '../../testing/fakeFoundryApi';
 
 const labels = {
   'ui.followUp.state.ignored': 'Ignored',
@@ -32,6 +33,15 @@ describe('the follow-up of each divergence', () => {
     expect(followUpOf(followUps, operation, email)).toBe(followUps.followUps[1]);
     expect(followUpOf(followUps, { ...operation, apiVersion: '2.0' }, email)).toBeNull();
     expect(followUpOf(null, operation, email)).toBeNull();
+  });
+
+  it('counts the divergences still to follow: all but those whose rule is ignored', () => {
+    expect([isOpen(null), isOpen(followUp(status, {})), isOpen(followUp(status, { treatment: 'ignore' }))]).toEqual([true, true, false]);
+    const [first, ...others] = aDivergenceFollowUps().followUps;
+    expect(openCount(aDivergenceList(), aDivergenceFollowUps())).toBe(3);
+    expect(openCount(aDivergenceList(), { followUps: [{ ...first!, treatment: 'ignore' }, ...others] })).toBe(2);
+    expect(openCount(aDivergenceList(), null)).toBe(3);
+    expect(openCount(null, null)).toBe(0);
   });
 
   it('writes each state, ignored first, then a decision awaited, then the pull request', () => {

@@ -890,7 +890,7 @@ describe('the resources of the Settings screen', () => {
   });
 });
 
-describe('the resources of the Audit screen', () => {
+describe('the resources of the Quality screen', () => {
   const asked = async (call: (api: ReturnType<typeof httpFoundryApi>) => Promise<unknown>) => {
     const sent: { url: string; method: string | undefined; body: string | undefined }[] = [];
     const recording = (async (url: string, init?: { method?: string; body?: string }) => {
