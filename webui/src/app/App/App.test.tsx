@@ -886,8 +886,8 @@ describe('App', () => {
     fireEvent.click(tab('Audit'));
     expect(tab('Audit').getAttribute('aria-current')).toBe('page');
     expect(container.querySelector('#audit h2')?.textContent).toBe('Audit contracts');
-    await waitFor(() => expect(container.querySelectorAll('#audited-contracts tbody tr')).toHaveLength(2));
-    await waitFor(() => expect(container.querySelector('#findings')).not.toBeNull());
+    await waitFor(() => expect(container.querySelectorAll('#audited-contracts li')).toHaveLength(2));
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Payments API 1.0.0' })).toBeTruthy());
     expect(container.querySelector('#waiting-title')).toBeNull();
     fireEvent.click(tab('Overview'));
     expect(container.querySelector('#audit')).toBeNull();
@@ -954,9 +954,9 @@ describe('App', () => {
     const { container } = await mount();
     await waitFor(() => expect(tab('Audit').querySelector('.count')?.textContent).toBe('3'));
     fireEvent.click(tab('Audit'));
-    await waitFor(() => expect(container.querySelectorAll('#audited-contracts tbody tr')).toHaveLength(2));
+    await waitFor(() => expect(container.querySelectorAll('#audited-contracts li')).toHaveLength(2));
     fireEvent.click(screen.getByRole('button', { name: 'ui.audit.run' }));
-    await waitFor(() => expect(container.querySelectorAll('#audited-contracts tbody tr')).toHaveLength(1));
+    await waitFor(() => expect(container.querySelectorAll('#audited-contracts li')).toHaveLength(1));
     await waitFor(() => expect(tab('Audit').querySelector('.count')?.textContent).toBe('0'));
     expect(asked.some(call => call.method === 'POST' && call.url.endsWith('/api/audits'))).toBe(true);
   });
@@ -974,7 +974,7 @@ describe('App', () => {
     await waitFor(() => expect(tab('Audit').querySelector('.count')?.textContent).toBe('1'));
     await act(async () => { release(); await new Promise(resolve => setTimeout(resolve, 20)); });
     expect(reads).toBe(2);
-    expect(container.querySelectorAll('#audited-contracts tbody tr')).toHaveLength(1);
+    expect(container.querySelectorAll('#audited-contracts li')).toHaveLength(1);
     expect(tab('Audit').querySelector('.count')?.textContent).toBe('1');
   });
 

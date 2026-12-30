@@ -1,6 +1,6 @@
 import './MoveList.css';
 import { AudienceMark } from '../AudienceMark/AudienceMark';
-import { Chevron } from '../Chevron/Chevron';
+import { Chevron } from '../../../shared/Chevron/Chevron';
 import type { NamedMove } from '../useContractScoreViewModel/useContractScoreViewModel';
 
 // Why the points moved, the most recent first: when, why and by how much for each audience; opened, its total, then the

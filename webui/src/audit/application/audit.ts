@@ -1,6 +1,6 @@
 // What the Audit screen shows (PRD §19, Audit des contrats; E1.9), read from the HTTP resources: the page writes the
 // findings Foundry returns, it never judges a contract itself. The paths of the resources are the HTTP adapter's.
-import type { AuditFinding, AuditPlace, AuditOverview, AuditSummary, CorrectionPreview } from '../../shared/kernel/foundry';
+import type { AuditFinding, AuditPlace, AuditOverview, AuditSummary, CorrectionPreview, TypeTally } from '../../shared/kernel/foundry';
 import type { Label, Labels } from '../../shared/kernel/labels';
 
 // The figure of the Audit tab: every finding of the last audits.
@@ -21,14 +21,85 @@ export function sourceFile(contract: Pick<AuditSummary, 'source' | 'artifact'>):
   return contract.source === 'microcks' ? '' : contract.artifact;
 }
 
-export type Tally = { mark: string; count: number; kind: string };
+// « 1 error », « 3 findings »: a number with its word.
+function counted(label: Label, key: string, count: number): string {
+  return count === 1 ? label(`${key}.one`) : label(`${key}.many`, count);
+}
 
-// Zone 2: a count of errors or warnings, ✕ or ! when some, ✓ when none.
-export function tally(count: number, level: string): Tally {
-  if (count === 0) {
-    return { mark: '✓', count, kind: 'none' };
-  }
-  return { mark: level === 'error' ? '✕' : '!', count, kind: level };
+export type LevelCount = { kind: 'error' | 'warning'; text: string };
+
+// How many errors, then how many warnings, each in words; a level that has none is not written.
+export function levels(label: Label, tally: Pick<TypeTally, 'errors' | 'warnings'>): LevelCount[] {
+  return [
+    ...(tally.errors > 0 ? [{ kind: 'error', text: counted(label, 'ui.audit.errors', tally.errors) } as const] : []),
+    ...(tally.warnings > 0 ? [{ kind: 'warning', text: counted(label, 'ui.audit.warnings', tally.warnings) } as const] : [])
+  ];
+}
+
+// The type a person follows findings by, which Foundry gives with each of them. Null is every type.
+export type TypeFilter = string | null;
+
+export const typeName = (label: Label, type: string): string => label(`ui.audit.type.${type}`);
+
+const sizeOf = (tally: Pick<TypeTally, 'errors' | 'warnings'>): number => tally.errors + tally.warnings;
+
+export type TypeChoice = { type: TypeFilter; text: string };
+
+// The filter: every type at once, then each type that has findings, its number in its name.
+export function typeChoices(label: Label, types: TypeTally[]): TypeChoice[] {
+  const all = types.reduce((sum, tally) => sum + sizeOf(tally), 0);
+  return [
+    { type: null, text: label('ui.audit.type.count', label('ui.audit.type.all'), all) },
+    ...types.map(tally => ({ type: tally.type, text: label('ui.audit.type.count', typeName(label, tally.type), sizeOf(tally)) }))
+  ];
+}
+
+// The filter still chosen: a type whose last finding is gone leaves every type shown.
+export function filterKept(types: TypeTally[], type: TypeFilter): TypeFilter {
+  return types.some(tally => tally.type === type) ? type : null;
+}
+
+// The findings of a contract the filter counts.
+export function tallyOf(contract: Pick<AuditSummary, 'errors' | 'warnings' | 'types'>, type: TypeFilter): Pick<TypeTally, 'errors' | 'warnings'> {
+  return type === null ? contract : contract.types.find(tally => tally.type === type) ?? { errors: 0, warnings: 0 };
+}
+
+// The contracts the filter keeps: every one of them, or those with a finding of the type.
+export function contractsOf<Contract extends Pick<AuditSummary, 'types'>>(contracts: Contract[], type: TypeFilter): Contract[] {
+  return type === null ? contracts : contracts.filter(contract => contract.types.some(tally => tally.type === type));
+}
+
+// « 2 APIs, 4 findings »: what the filter leaves, said again each time it changes.
+export function shownText(label: Label, contracts: Pick<AuditSummary, 'errors' | 'warnings' | 'types'>[], type: TypeFilter): string {
+  const findings = contracts.reduce((sum, contract) => sum + sizeOf(tallyOf(contract, type)), 0);
+  return label('ui.audit.shown', counted(label, 'ui.audit.contracts', contracts.length), counted(label, 'ui.audit.found', findings));
+}
+
+// « Security 2 · Design 1 »: the types of a contract the filter leaves.
+export function typesText(label: Label, contract: Pick<AuditSummary, 'types'>, type: TypeFilter): string {
+  return contract.types
+    .filter(tally => type === null || tally.type === type)
+    .map(tally => label('ui.audit.type.count', typeName(label, tally.type), sizeOf(tally)))
+    .join(' · ');
+}
+
+// Whether the name and the version leave a doubt: the same API audited in Microcks and in git.
+export function isAuditedTwice(contracts: Pick<AuditSummary, 'apiName' | 'apiVersion'>[], contract: Pick<AuditSummary, 'apiName' | 'apiVersion'>): boolean {
+  return contracts.filter(other => other.apiName === contract.apiName && other.apiVersion === contract.apiVersion).length > 1;
+}
+
+export type FindingGroup<Finding> = { type: string; findings: Finding[] };
+
+// The findings of a contract under their type, in the order Foundry gives the types, the errors of each first.
+export function groupsOf<Finding extends Pick<AuditFinding, 'type' | 'level'>>(findings: Finding[], types: TypeTally[], type: TypeFilter): FindingGroup<Finding>[] {
+  return types
+    .filter(tally => type === null || tally.type === type)
+    .map(tally => ({ type: tally.type, findings: errorsFirst(findings.filter(finding => finding.type === tally.type)) }))
+    .filter(group => group.findings.length > 0);
+}
+
+function errorsFirst<Finding extends Pick<AuditFinding, 'level'>>(findings: Finding[]): Finding[] {
+  return [...findings.filter(finding => finding.level === 'error'), ...findings.filter(finding => finding.level !== 'error')];
 }
 
 function sameDay(one: Date, other: Date): boolean {
@@ -81,24 +152,23 @@ export function messageParts(labels: Labels, finding: Pick<AuditFinding, 'rule' 
     });
 }
 
-// Zone 3: why the rule matters, then the rule and its version.
-export function explanation(label: Label, finding: Pick<AuditFinding, 'rule' | 'citation'>): string {
-  return label('ui.audit.why', label(`ui.audit.why.${finding.rule}`), finding.citation);
+// « Rule audit.references v1 ».
+export function ruleText(label: Label, finding: Pick<AuditFinding, 'citation'>): string {
+  return label('ui.audit.citation', finding.citation);
 }
 
-// Zone 1: how many rules the team disabled (« 1 rule disabled »), none when it disabled none (E1.18).
+// When the latest of these audits ran, « today 14:02 »; none before any audit.
+export function latestAudit(label: Label, contracts: Pick<AuditSummary, 'auditedAt'>[], now: Date = new Date()): string | null {
+  const latest = contracts.map(contract => contract.auditedAt).sort((one, other) => one.localeCompare(other)).at(-1);
+  return latest ? label('ui.audit.lastAudit', lastAudit(label, latest, now)) : null;
+}
+
+// The rules the team disabled, each with its version; none when it disabled none (E1.18).
 export function disabledText(label: Label, overview: Pick<AuditOverview, 'disabledRules'> | null | undefined): string | null {
-  const count = overview?.disabledRules?.length ?? 0;
-  if (count === 0) {
-    return null;
-  }
-  return count === 1 ? label('ui.audit.disabled') : label('ui.audit.disabledMany', count);
+  return overview?.disabledRules.length ? label('ui.audit.disabledList', overview.disabledRules.join(', ')) : null;
 }
 
-// Zone 4 of the Audit screen: « Keeps the structure, fixes 2 of 4 findings ».
-export function fixSummary(label: Label, preview: Pick<CorrectionPreview, 'corrected'> & { corrections: unknown[] } | null): string {
-  if (!preview) {
-    return label('ui.correction.propose.pending');
-  }
-  return label('ui.correction.propose.detail', preview.corrected, preview.corrections.length);
+// « Fix 2 findings »: what Foundry can correct in the contract, nothing when it can correct none.
+export function fixText(label: Label, preview: Pick<CorrectionPreview, 'corrected'> | null): string | null {
+  return preview && preview.corrected > 0 ? counted(label, 'ui.audit.fix', preview.corrected) : null;
 }

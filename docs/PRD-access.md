@@ -15,7 +15,7 @@ Ce PRD donne à Foundry son propre modèle d'accès, à trois niveaux : l'instan
 
 Il ajoute :
 
-- un menu profil en haut à droite : qui je suis, mes espaces, la déconnexion ;
+- mon espace en haut à gauche, et un menu profil en haut à droite : qui je suis, la déconnexion ;
 - la gestion des espaces et de leurs membres, par l'administrateur plateforme et par les administrateurs de chaque espace ;
 - la propriété explicite de chaque API, avec revendication et validation ;
 - la visibilité d'une API : interne ou privée ;
@@ -26,7 +26,7 @@ Il ajoute :
 | Problème | Valeur attendue |
 |---|---|
 | Les groupes de l'entreprise ont des noms imposés (`GRP-SEC-PAY-0042`) | Foundry associe n'importe quel groupe à un rôle |
-| Une personne de plusieurs équipes ne sait pas dans quel espace elle travaille | Elle choisit son espace dans le menu profil |
+| Une personne de plusieurs équipes ne sait pas dans quel espace elle travaille | Elle lit et choisit son espace en haut de chaque page |
 | Un administrateur sans espace voit une erreur | Il arrive sur l'Administration |
 | Une API sans dépôt rattaché est modifiable par toutes les équipes | Toute API a un propriétaire désigné ; sans propriétaire, personne ne la modifie |
 | Une API sensible est visible de toutes les équipes | Son équipe peut la rendre privée |
@@ -118,10 +118,10 @@ Ordre proposé : A1 et A2, puis A3, puis A4 et A5, puis A6.
 
 | ID | Exigence |
 |---|---|
-| A3.1 | Un menu en haut à droite montre le nom, l'e-mail et l'espace courant de la personne ; il donne le choix parmi ses espaces, avec son rôle dans chacun, et la déconnexion |
+| A3.1 | En haut à gauche, sur chaque page, la personne lit son espace courant et choisit parmi ses espaces, avec son rôle dans chacun. Un menu en haut à droite montre son nom et son e-mail, et donne le tutoriel, la langue, les couleurs et la déconnexion |
 | A3.2 | L'espace choisi est retenu d'une visite à l'autre ; chaque appel de la page le transmet, la personne n'a jamais à le saisir |
 | A3.3 | Le menu donne accès à l'Administration à un administrateur plateforme, et à « Mes jetons » et « Agents connectés » (A6) à tous |
-| A3.4 | Une personne sans espace voit « Vous n'appartenez à aucun espace » et peut demander à en rejoindre un (A2.10) ; un administrateur plateforme sans espace arrive sur l'Administration. Aucun refus technique n'est montré |
+| A3.4 | Toute personne arrive sur le catalogue de l'entreprise. Une personne sans espace y voit « Rejoindre un espace » (A2.10), à la place du choix de l'espace ; un administrateur plateforme sans espace arrive sur l'Administration. Aucun refus technique n'est montré |
 | A3.5 | Intégré à Microcks, le menu reste mais la déconnexion appartient à l'hôte |
 
 ### A4 : Propriété des API

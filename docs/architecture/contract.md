@@ -29,7 +29,8 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `Locations` | the `Location` values of one finding, a first-class collection | At least one. | E1.9, E1.19 |
 | `RuleIdentity` | a rule's identifier and version, written `audit.references v1` | Identifier not blank, version from 1. A rule that changes its findings takes a new version (CONTRIBUTING.md § Naming). | E1.9 |
 | `RuleDescriptor` | the `RuleIdentity` and the `RuleFamily` | — | E1.9 |
-| `RuleFamily` | one of validity, error responses, examples, naming, security | The four families of E1.9, and security for the rules inspired by the OWASP API Top 10 (E1.18). | E1.9, E1.18 |
+| `RuleFamily` | one of validity, error responses, examples, naming, security | The four families of E1.9, and security for the rules inspired by the OWASP API Top 10 (E1.18). It gives its findings their `FindingType`. | E1.9, E1.18 |
+| `FindingType` | one of security, design | What a person follows findings by; several families may share one. | E1.9 |
 | `OwaspCategory` | one of the ten categories of the OWASP API Security Top 10 2023, written `API2:2023` | A security rule cites exactly one. | E1.18 |
 | `RuleSetting` | one of error, warning, disabled | What a team writes for a rule; disabled gives no `RuleLevel` and no finding. | E1.18, FR-118 |
 | `RuleGroup` | `foundry` (the five rules of E1.9, always on) or `security` (the ten security rules, off unless the team turns them on) | A group name Foundry does not know is refused. | E1.18 |
@@ -43,6 +44,7 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `Observation` | the `FindingArguments` (the reference, the spellings…) and the `Locations` | What a rule saw; never text: the entry point picks the message of the rule and fills it with the arguments (E1.21). | E1.9 |
 | `Finding` | the `RuleCitation` and the `Observation` | — | E1.9 |
 | `Findings` | the findings of one audit, in ruleset order then contract order, a first-class collection | Counts its errors and warnings. Empty for a contract without defect. | E1.9, E1.19 |
+| `TypeTally` | a `FindingType` and its `Findings`, never none | — | E1.9 |
 | `AuditReport` | the `AuditedRuleset` (`foundry v1`, `payments-team v3` and the rules it turned off) and the `Findings` | The overview of the audits is named after the `AuditedRuleset` they recorded, never after the current rules file. | E1.9, E1.18, E1.19 |
 | `AuditedContract` | the `ApiIdentity` audited and its `ContractOrigin` | Its key (`microcks:Order API-1.3.yaml`, `git:openapi.yaml`) names one contract of the team space. | E1.9 |
 | `ContractOrigin` | the `SourceKind` (Microcks, git, or a file the CLI reads) and the artifact: the file name Microcks gives the contract, the path of the file in the repository, or the CLI's file relative to the working directory with `/` (a `file:` URI outside it) | The artifact is not blank; it is the `artifactLocation` of the SARIF report. | E1.1, E1.19 |

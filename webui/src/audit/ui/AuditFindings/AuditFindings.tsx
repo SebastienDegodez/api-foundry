@@ -1,43 +1,37 @@
-import { Fragment } from 'react';
-import type { AuditViewModel } from '../useAuditViewModel';
+import { FindingItem } from '../FindingItem/FindingItem';
+import { LevelCounts } from '../LevelCounts/LevelCounts';
+import { FIX, TITLE, type AuditedContractView, type AuditViewModel } from '../useAuditViewModel';
 
-export type AuditFindingsProps = {
-  label: AuditViewModel['label'];
-  findings: NonNullable<AuditViewModel['findings']>;
-};
+export type AuditFindingsProps = Pick<AuditViewModel, 'label' | 'backToList' | 'nodeOf'> & { contract: AuditedContractView };
 
-// The findings of the contract selected, each explained with its rule, and its SARIF report.
-export const AuditFindings = ({ label, findings }: AuditFindingsProps) => (
-  <section id="findings" className="zone card findings" aria-labelledby="findings-title">
-    <div className="findings-header">
-      <h3 id="findings-title">{findings.title}</h3>
-      <a className="sarif" href={findings.sarif} data-download download>{label('ui.audit.sarif')}</a>
+// The contract selected: what to do with it, then its findings under their type.
+export const AuditFindings = ({ label, contract, backToList, nodeOf }: AuditFindingsProps) => (
+  <section className="contract" aria-labelledby="findings-title">
+    <button type="button" className="back" onClick={backToList}>{label('ui.audit.back')}</button>
+    <div className="card">
+      <header>
+        <h3 id="findings-title" ref={nodeOf(TITLE)} tabIndex={-1}>{contract.title}</h3>
+        <p className="origin">{contract.origin}</p>
+        <LevelCounts levels={contract.levels} none={label('ui.audit.found.none')} />
+        <div className="actions">
+          {contract.fix ? (
+            <button id="audit-fix" ref={nodeOf(FIX)} type="button" className="primary" disabled={contract.fix.disabled} onClick={contract.fix.open}>
+              {contract.fix.text}
+            </button>
+          ) : null}
+          <a href={contract.sarif} data-download download>{label('ui.audit.sarif')}</a>
+        </div>
+        {contract.uncorrectable ? <p className="origin" role="status">{contract.uncorrectable}</p> : null}
+      </header>
+      {contract.groups.map(group => (
+        <section key={group.key} aria-labelledby={`findings-${group.key}`}>
+          <h4 id={`findings-${group.key}`}>{group.title} <span>{group.count}</span></h4>
+          <ul>
+            {group.findings.map(finding => <FindingItem key={`${contract.key} ${finding.key}`} label={label} finding={finding} />)}
+          </ul>
+        </section>
+      ))}
+      {contract.clean ? <p className="clean">{contract.clean}</p> : null}
     </div>
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">{label('ui.audit.column.rule')}</th>
-          <th scope="col">{label('ui.audit.column.where')}</th>
-          <th scope="col">{label('ui.audit.column.level')}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {findings.rows.map(finding => (
-          <tr key={finding.key} className={`finding ${finding.level.kind}`}>
-            <td className="rule">
-              <span className="message">
-                {finding.message.map(part => (
-                  <Fragment key={part.key}>{part.code ? <code>{part.text}</code> : part.text}</Fragment>
-                ))}
-              </span>
-              {' '}<span className="why">{finding.why}</span>
-            </td>
-            <td className="where">{finding.where.code ? <code>{finding.where.text}</code> : finding.where.text}</td>
-            <td className="level"><span className={`tally ${finding.level.kind}`}>{finding.level.text}</span></td>
-          </tr>
-        ))}
-        {findings.rows.length === 0 ? <tr><td colSpan={3} className="empty">{findings.clean}</td></tr> : null}
-      </tbody>
-    </table>
   </section>
 );
