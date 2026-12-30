@@ -1,24 +1,21 @@
 import { AuditedContracts } from './AuditedContracts/AuditedContracts';
 import { AuditFindings } from './AuditFindings/AuditFindings';
 import { AuditHeading } from './AuditHeading/AuditHeading';
-import { FixPanel } from './FixPanel/FixPanel';
+import { AuditNotices } from './AuditNotices/AuditNotices';
+import { TypeFilter } from './TypeFilter/TypeFilter';
 import type { AuditViewModel } from './useAuditViewModel';
 
 export type AuditViewProps = { viewModel: AuditViewModel };
 
-// The Audit screen (PRD §19, Audit des contrats): markup only, everything it shows comes ready from the ViewModel.
-export const AuditView = ({ viewModel: vm }: AuditViewProps) => {
-  const { label, findings, fix } = vm;
-  return (
-    <section id="audit" className="audit" aria-label={label('ui.tab.audit')} aria-busy={vm.status === 'loading' ? 'true' : undefined}>
-      <AuditHeading label={label} ruleset={vm.ruleset} disabled={vm.disabled} run={vm.run} />
-      <AuditedContracts label={label} unreached={vm.unreached} unreadable={vm.unreadable} missing={vm.missing} contracts={vm.contracts} />
-      {findings ? (
-        <div className={`columns${findings.alone ? ' alone' : ''}`}>
-          <AuditFindings label={label} findings={findings} />
-          {fix ? <FixPanel label={label} fix={fix} /> : null}
-        </div>
-      ) : null}
-    </section>
-  );
-};
+// The findings of the team's contracts (PRD §19, Audit des contrats): markup only, everything it shows comes ready from the ViewModel.
+export const AuditView = ({ viewModel: vm }: AuditViewProps) => (
+  <section id="audit" className={vm.reading ? 'reading' : undefined} aria-label={vm.label('ui.audit.findings')} aria-busy={vm.status === 'loading' ? 'true' : undefined}>
+    <AuditHeading lastAudit={vm.lastAudit} ruleset={vm.ruleset} disabled={vm.disabled} run={vm.run} />
+    <AuditNotices unreached={vm.unreached} unreadable={vm.unreadable} missing={vm.missing} notices={vm.notices} />
+    <TypeFilter label={vm.label} types={vm.types} shown={vm.shown} />
+    <div className="columns">
+      <AuditedContracts label={vm.label} status={vm.status} contracts={vm.contracts} nodeOf={vm.nodeOf} />
+      {vm.contract ? <AuditFindings label={vm.label} contract={vm.contract} backToList={vm.backToList} nodeOf={vm.nodeOf} /> : null}
+    </div>
+  </section>
+);

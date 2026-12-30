@@ -1,0 +1,7 @@
+@scope (.foundry .quality-frame) to ([role='tabpanel']) {
+  h2 {
+    margin: 0 0 0.5em;
+    font-size: 1.5em;
+    line-height: 1.25;
+  }
+}

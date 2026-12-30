@@ -4,4 +4,6 @@ namespace Foundry.Domain.Contract;
 public sealed record Finding(RuleCitation Citation, Observation Observation)
 {
     public RuleLevel Level => Citation.Level;
+
+    public FindingType Type => Citation.Rule.Family.Type;
 }

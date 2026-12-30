@@ -125,7 +125,7 @@ public sealed class PortalClientContractsTests : IDisposable
             {
                 context = await listener.GetContextAsync();
             }
-            catch (Exception closed) when (closed is HttpListenerException or ObjectDisposedException)
+            catch (Exception closed) when (closed is HttpListenerException or InvalidOperationException)
             {
                 return;
             }

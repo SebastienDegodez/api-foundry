@@ -19,6 +19,7 @@
     font-size: 0.9em;
   }
   .scroll {
+    position: relative;
     overflow-x: auto;
   }
   table {
