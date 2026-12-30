@@ -25,6 +25,7 @@ public sealed class MicrocksGraphQlTest
         using var microcks = new Answers(Service, "[]");
 
         Assert.Equal(["QUERY film", "MUTATION film"], await microcks.Reader.GraphQlOperationsOfAsync(Films, Stop));
+        Assert.Equal(["QUERY film", "MUTATION film"], (await microcks.Reader.GraphQlMocksOfAsync(Films, Stop))!.Select(mock => mock.Operation));
     }
 
     [Theory]
@@ -47,6 +48,7 @@ public sealed class MicrocksGraphQlTest
 
         Assert.Empty(await microcks.Reader.GraphQlOperationsOfAsync(Films, Stop));
         Assert.Null(await microcks.Reader.GraphQlSchemaOfAsync(Films, Stop));
+        Assert.Null(await microcks.Reader.GraphQlMocksOfAsync(Films, Stop));
     }
 
     [Fact]
@@ -54,6 +56,7 @@ public sealed class MicrocksGraphQlTest
     {
         await Assert.ThrowsAsync<MicrocksUnavailableException>(async () => await new NoMicrocks().GraphQlOperationsOfAsync(Films, Stop));
         await Assert.ThrowsAsync<MicrocksUnavailableException>(async () => await new NoMicrocks().GraphQlSchemaOfAsync(Films, Stop));
+        await Assert.ThrowsAsync<MicrocksUnavailableException>(async () => await new NoMicrocks().GraphQlMocksOfAsync(Films, Stop));
     }
 
     /// <summary>A Microcks that gives this service, <c>404 Not Found</c> when it is none, and these resources.</summary>

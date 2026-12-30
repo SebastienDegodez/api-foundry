@@ -48,9 +48,15 @@ public sealed record GraphQlCall
     /// <summary>The same call as a command, sent to the mock at this address; whatever the schema writes, it stays within one word of the shell.</summary>
     public string CurlTo(MockAddress mock)
     {
-        ArgumentNullException.ThrowIfNull(mock);
         var body = new JsonObject { ["query"] = Query, ["variables"] = variables.DeepClone() };
-        return $"curl -X POST {ShellWord.Of(mock.Value)} \\\n  -H 'Content-Type: application/json' \\\n  --data-raw {ShellWord.Of(body.ToJsonString(Compact))}";
+        return CommandOf(mock, body.ToJsonString(Compact));
+    }
+
+    /// <summary>The command that sends this body to the mock at this address, each text within one word of the shell.</summary>
+    internal static string CommandOf(MockAddress mock, string body)
+    {
+        ArgumentNullException.ThrowIfNull(mock);
+        return $"curl -X POST {ShellWord.Of(mock.Value)} \\\n  -H 'Content-Type: application/json' \\\n  --data-raw {ShellWord.Of(body)}";
     }
 
     private static string QueryOf(GraphQlTypes types, GraphQlOperation operation)

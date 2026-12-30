@@ -1,0 +1,79 @@
+# Each example is named by what the mock of Microcks answers to its own call: « itself », « nothing », « another », « untold ».
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: Lab graph
+  version: 1.0.0
+operations:
+  one:
+    itself by its variable:
+      request: { body: { query: "query one($id: String) { one(id: $id) { id title } }", variables: { id: "l'été & x=1?" } } }
+      response: { mediaType: application/json, body: { data: { one: { id: "1", title: "L'été" } } } }
+    itself by two variables:
+      request: { body: { query: "query one($l: String, $id: String, $lang: String) { one(lang: $lang, id: $id) { id } }", variables: { lang: fr, id: "2" } } }
+      response: { mediaType: application/json, body: { data: { one: { id: "2" } } } }
+    itself without argument:
+      request: { body: { query: "{ one { id } }" } }
+      response: { mediaType: application/json, body: { data: { one: { id: "3" } } } }
+    itself under an alias:
+      request: { body: { query: "query one($id: String) { mine: one(id: $id) { id } }", variables: { id: "4" } } }
+      response: { mediaType: application/json, body: { data: { one: { id: "4" } } } }
+    itself with nested fields:
+      request: { body: { query: "query one($id: String) { one(id: $id) { ...Whole } }\nfragment Whole on Film { id actors(first: 2) { name } }", variables: { id: "5" } } }
+      response: { mediaType: application/json, body: { data: { one: { id: "5", actors: [{ name: Ada }] } } } }
+    itself with errors:
+      request: { body: { query: "query one($id: String) { one(id: $id) { id } }", variables: { id: "6" } } }
+      response: { mediaType: application/json, body: { errors: [{ message: unknown film }] } }
+    itself among several operations:
+      request: { body: { operationName: second, query: "query first { all { id } } query second($id: String) { one(id: $id) { id } }", variables: { id: "7" } } }
+      response: { mediaType: application/json, body: { data: { one: { id: "7" } } } }
+    another found first:
+      request: { body: { query: "query one($id: String) { one(id: $id) { id } }", variables: { id: "4" } } }
+      response: { mediaType: application/json, body: { data: { one: { id: "8" } } } }
+    nothing as its value is in the query:
+      request: { body: { query: "query one($lang: String) { one(id: \"9\", lang: $lang) { id } }", variables: { lang: en } } }
+      response: { mediaType: application/json, body: { data: { one: { id: "9" } } } }
+    nothing as its variable has another name:
+      request: { body: { query: "query one($film: String) { one(id: $film) { id } }", variables: { film: "10" } } }
+      response: { mediaType: application/json, body: { data: { one: { id: "10" } } } }
+    nothing as a variable is null:
+      request: { body: { query: "query one($id: String, $lang: String) { one(id: $id, lang: $lang) { id } }", variables: { id: "11", lang: null } } }
+      response: { mediaType: application/json, body: { data: { one: { id: "11" } } } }
+    nothing as a variable is not given:
+      request: { body: { query: "query one($id: String, $lang: String) { one(id: $id, lang: $lang) { id } }", variables: { id: "12" } } }
+      response: { mediaType: application/json, body: { data: { one: { id: "12" } } } }
+    nothing as its response has no such value:
+      request: { body: { query: "query one($id: String) { one(id: $id) { id } }", variables: { id: "13" } } }
+      response: { mediaType: application/json, body: { data: { other: { id: "13" } } } }
+    nothing as its query is none:
+      request: { body: { query: "query one($id: String { one(id: $id) { id } }", variables: { id: "14" } } }
+      response: { mediaType: application/json, body: { data: { one: { id: "14" } } } }
+    untold as it asks for two values:
+      request: { body: { query: "query one($id: String) { one(id: $id) { id } all { id } }", variables: { id: "15" } } }
+      response: { mediaType: application/json, body: { data: { one: { id: "15" }, all: [{ id: "1" }] } } }
+  rated:
+    itself by its numbers:
+      request: { body: { query: "query rated($stars: Int, $score: Float, $seen: Boolean) { rated(stars: $stars, score: $score, seen: $seen) { id } }", variables: { stars: 5, score: 4.50, seen: true } } }
+      response: { mediaType: application/json, body: { data: { rated: { id: "1" } } } }
+  all:
+    itself the first:
+      request: { body: { query: "{ all { id } }" } }
+      response: { mediaType: application/json, body: { data: { all: [{ id: "1" }] } } }
+    another the first:
+      request: { body: { query: "{ all { id } }" } }
+      response: { mediaType: application/json, body: { data: { all: [] } } }
+  filtered:
+    itself whatever its filter:
+      request: { body: { query: "query filtered($filter: Filter) { filtered(filter: $filter) { id } }", variables: { filter: { title: a } } } }
+      response: { mediaType: application/json, body: { data: { filtered: { id: "1" } } } }
+  same:
+    itself of the query:
+      request: { body: { query: "query same($id: String) { same(id: $id) { id } }", variables: { id: q } } }
+      response: { mediaType: application/json, body: { data: { same: { id: q } } } }
+    itself of the mutation:
+      request: { body: { query: "mutation same($id: String) { same(id: $id) { id } }", variables: { id: m } } }
+      response: { mediaType: application/json, body: { data: { same: { id: m } } } }
+  ruled:
+    untold by its rule:
+      request: { body: { query: "query ruled($id: String) { ruled(id: $id) { id } }", variables: { id: "1" } } }
+      response: { mediaType: application/json, body: { data: { ruled: { id: "1" } } } }

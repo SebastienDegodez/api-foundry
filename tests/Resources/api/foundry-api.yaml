@@ -10021,7 +10021,7 @@ paths:
     get:
       operationId: "CatalogueResource_graphQlOperation"
       summary: "Read a query or a mutation of a GraphQL API"
-      description: "A query or a mutation of a GraphQL API as the last pass read it in its schema: its arguments, the types of its result to choose among with their fields, and the call to copy, its query, an example of its variables and the same call as a curl command to the mock. A type that comes back to itself stops at its name, and what a page leaves out is counted (leftOut). What Foundry could not read is said, never made up (reading). 404 OperationNotFound for an operation the version in force does not serve, none or a blank one included, 404 ApiNotInCatalogue for an API the catalogue does not hold, that is private to another team or that is no GraphQL one, 403 ApiWithoutOwner for an API no team owns."
+      description: "A query or a mutation of a GraphQL API as the last pass read it in its schema: its arguments, the types of its result to choose among with their fields, and the call to copy, its query, an example of its variables and the same call as a curl command to the mock. A type that comes back to itself stops at its name, and what a page leaves out is counted (leftOut). Beside them, the examples Microcks holds of the operation, each with its call, what the mock answers to it and whether a person reviewed it in Foundry (mock). What Foundry could not read is said, never made up (reading). 404 OperationNotFound for an operation the version in force does not serve, none or a blank one included, 404 ApiNotInCatalogue for an API the catalogue does not hold, that is private to another team or that is no GraphQL one, 403 ApiWithoutOwner for an API no team owns."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -10071,6 +10071,22 @@ paths:
                     query: "query film($id: String) {\n  film(id: $id) {\n    title\n  }\n}"
                     variables: "{\n  \"id\": \"string\"\n}"
                     curl: "curl -X POST 'https://microcks.acme.example/graphql/films-graph/1.0.0' \\\n  -H 'Content-Type: application/json' \\\n  --data-raw '{\"query\":\"query film($id: String) {\\n  film(id: $id) {\\n    title\\n  }\\n}\",\"variables\":{\"id\":\"string\"}}'"
+                mock:
+                  dispatch: "arguments"
+                  examples:
+                    - name: "Un nouvel espoir"
+                      query: "query film($id: String) { film(id: $id) { title } }"
+                      variables: '{"id":"tt0076759"}'
+                      response: '{"data":{"film":{"title":"Un nouvel espoir"}}}'
+                      answered: "itself"
+                      given: null
+                      curl: |-
+                        curl -X POST 'https://microcks.acme.example/graphql/films-graph/1.0.0' \
+                          -H 'Content-Type: application/json' \
+                          --data-raw '{"query":"query film($id: String) { film(id: $id) { title } }","variables":{"id":"tt0076759"}}'
+                      reviewed: false
+                      microcksUrl: "https://microcks.acme.example/#/services/films-graph:1.0.0?operation=film&exchange=Un%20nouvel%20espoir"
+                  leftOut: 0
                 microcksUrl: "https://microcks.acme.example/#/services/films-graph:1.0.0?operation=film"
         "401":
           $ref: "#/components/responses/NotSignedIn"
@@ -25002,7 +25018,7 @@ components:
     GraphQlOperationPage:
       type: "object"
       description: "The page of a query or of a mutation of a GraphQL API."
-      required: ["api", "version", "operation", "reading", "detail", "microcksUrl"]
+      required: ["api", "version", "operation", "reading", "detail", "mock", "microcksUrl"]
       additionalProperties: false
       properties:
         api:
@@ -25023,6 +25039,11 @@ components:
             - $ref: "#/components/schemas/GraphQlOperation"
             - type: "null"
           description: "What the schema says of the operation, null unless it was read"
+        mock:
+          anyOf:
+            - $ref: "#/components/schemas/GraphQlMock"
+            - type: "null"
+          description: "The examples of the operation and what its mock answers, whatever Foundry read of the schema; null until a pass reads them"
         microcksUrl:
           type: ["string", "null"]
           description: "The address of the operation in the console of Microcks, null when Foundry knows none"
@@ -25162,7 +25183,60 @@ components:
           description: "An example of its variables, as JSON"
         curl:
           type: ["string", "null"]
-          description: "The same call as a command to the mock, null when Foundry does not know the address of Microcks"
+          description: "The same call as a command to the mock, null when Foundry does not know the address of Microcks or when the mock holds no example to answer with"
+    GraphQlMock:
+      type: "object"
+      description: "The mock of a query or of a mutation of a GraphQL API: without example, it has nothing to answer."
+      required: ["dispatch", "examples", "leftOut"]
+      additionalProperties: false
+      properties:
+        dispatch:
+          type: "string"
+          enum: ["arguments", "first", "rule"]
+          description: "How the mock chooses its answer. arguments, by the values of the arguments of the call, and it answers any other value with nothing; first, it does not tell the calls apart and always gives its first example; rule, by a rule set in Microcks, which Foundry does not read"
+        examples:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/GraphQlExample"
+          description: "The examples Microcks holds, in its order"
+        leftOut:
+          type: "integer"
+          format: "int32"
+          description: "How many examples Foundry left out, beyond what a page can show"
+    GraphQlExample:
+      type: "object"
+      description: "An example of a query or of a mutation of a GraphQL API."
+      required: ["name", "query", "variables", "response", "answered", "given", "curl", "reviewed", "microcksUrl"]
+      additionalProperties: false
+      properties:
+        name:
+          type: "string"
+          description: "Its name"
+        query:
+          type: "string"
+          description: "The query of its call"
+        variables:
+          type: ["string", "null"]
+          description: "The variables of its call, as JSON, null when it has none"
+        response:
+          type: "string"
+          description: "Its response as Microcks holds it; the mock gives the fields a call asks for alone"
+        answered:
+          type: "string"
+          enum: ["itself", "another", "nothing", "untold"]
+          description: "What the mock answers to its call. itself, this example; another, the example named in given; nothing, it does not recognise the call; untold, Foundry does not know"
+        given:
+          type: ["string", "null"]
+          description: "The example the mock gives instead, null unless it is another"
+        curl:
+          type: ["string", "null"]
+          description: "Its call as a command to the mock, null when Foundry does not know the address of Microcks or when the mock does not answer it with this example"
+        reviewed:
+          type: "boolean"
+          description: "Whether a person reviewed it in Foundry"
+        microcksUrl:
+          type: ["string", "null"]
+          description: "Its address in the console of Microcks, null when Foundry knows none"
     EventMock:
       type: "object"
       description: "The mock of an operation of an Events API: its examples, and where to listen when Microcks sends them."

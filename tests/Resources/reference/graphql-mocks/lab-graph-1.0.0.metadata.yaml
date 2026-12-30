@@ -1,0 +1,10 @@
+# A rule of its own for one operation, as a person sets it in the console of Microcks.
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIMetadata
+metadata:
+  name: Lab graph
+  version: 1.0.0
+operations:
+  ruled:
+    dispatcher: FALLBACK
+    dispatcherRules: '{"dispatcher": "QUERY_ARGS", "dispatcherRules": "id", "fallback": "untold by its rule"}'
