@@ -82,6 +82,7 @@ public sealed class WriteApiContextUseCase(IOperationContextWording wording)
             context.Paragraph(say(Phrase.Label("ui.operations.none")));
         }
 
+        var channels = query.Channels.ToLookup(channel => channel.Operation);
         var link = say(Phrase.Label("api.context.operation"));
         foreach (var operation in page.Operations)
         {
@@ -96,7 +97,7 @@ public sealed class WriteApiContextUseCase(IOperationContextWording wording)
                 named.Add(group);
             }
 
-            var channel = query.Channels.FirstOrDefault(channel => channel.Operation == operation.Operation);
+            var channel = channels[operation.Operation].FirstOrDefault();
             context.Contract([.. named, .. (channel?.Channel?.Messages ?? []).Select((message, place) => say(ChannelWords.MessageLine(message, place)))]);
             if (channel is not null)
             {

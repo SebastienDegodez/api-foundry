@@ -10,12 +10,17 @@ internal static class CatalogueSearchResults
         new(new OperationLabel(operation.Name, operation.Group), [.. operation.Fields.Select(field => field.Name)]);
 
     /// <summary>
-    /// An operation of an Events API as a search finds it: also by the name and the title of each of its messages, and by the fields of their
-    /// content and headers and the parameters of its address, named as its page names them; by its own name alone while its channel is not known.
+    /// The operations of an Events API as a search finds them: also by the name and the title of each of their messages, and by the fields of their
+    /// content and headers and the parameters of their address, named as their page names them; by their own name alone while their channel is not known.
     /// </summary>
-    internal static SearchableOperation Searchable(this CatalogueOperation operation, CatalogueChannels? channels)
+    internal static IReadOnlyList<SearchableOperation> Searchable(this IReadOnlyList<CatalogueOperation> operations, CatalogueChannels? channels)
     {
-        var channel = channels?.Channels.FirstOrDefault(channel => channel.Operation == operation.Name);
+        var byOperation = channels?.ByOperation();
+        return [.. operations.Select(operation => operation.Searchable(byOperation?[operation.Name].FirstOrDefault()))];
+    }
+
+    private static SearchableOperation Searchable(this CatalogueOperation operation, CatalogueChannel? channel)
+    {
         var messages = channel?.Messages ?? [];
         var fields = messages.SelectMany(message => message.OnItsPage().Payload.Fields.Concat(message.Headers?.Fields ?? []));
         return new(new OperationLabel(operation.Name, operation.Group), new SearchedNames(

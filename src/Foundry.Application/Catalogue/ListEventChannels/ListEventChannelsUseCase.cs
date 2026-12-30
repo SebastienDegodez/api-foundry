@@ -25,6 +25,6 @@ public sealed class ListEventChannelsUseCase(
         var api = entry.Api.Identity;
         var served = await operations.ReadAsync(api, cancellationToken);
         var kept = await channels.ChannelsOfAsync(api, cancellationToken);
-        return [.. (served?.Operations ?? []).Select(operation => EventChannelViewModel.Of(api, operation.Name, kept))];
+        return EventChannelViewModel.OfEach(api, (served?.Operations ?? []).Select(operation => operation.Name), kept);
     }
 }

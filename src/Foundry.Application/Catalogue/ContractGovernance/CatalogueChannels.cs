@@ -15,6 +15,9 @@ public sealed record CatalogueChannels(bool Readable, IReadOnlyList<CatalogueCha
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CatalogueEventMocks? Mocks { get; init; }
 
+    /// <summary>The channels by the name of their operation, in their order: the first of a name is the one its page shows.</summary>
+    internal ILookup<string, CatalogueChannel> ByOperation() => Channels.ToLookup(channel => channel.Operation);
+
     /// <summary>The servers a channel is on: those it names, in the order of the contract, or all of them.</summary>
     internal IReadOnlyList<CatalogueServer> ServersOf(CatalogueChannel channel) =>
         channel.Servers is { } named ? [.. Servers.Where(server => named.Contains(server.Name))] : Servers;
