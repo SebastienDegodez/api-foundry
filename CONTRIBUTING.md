@@ -58,7 +58,8 @@ In CI (`.github/workflows/mutation.yml`), the report of `main` is kept on the `m
 made on (`scripts/mutation/memory.sh`). Dependabot pull requests skip mutation testing. Other pull requests mutate
 only the files they change (`--since`, gate 90 %), with only the tests that cover the change
 (`scripts/mutation/useful_tests.py`), and merge the result with the report
-(`scripts/mutation/merge.py`): the complete score of Domain + Application must stay at 80 % or more. On `main`,
+(`scripts/mutation/merge.py`): the complete score of Domain + Application must stay at 80 % or more. A push that
+leaves that code and its tests as they were keeps the last green result (`.github/scripts/mutation-key.sh`). On `main`,
 Stryker does not run: the report takes the results of the merged pull requests (`scripts/mutation/adopt.py`). The
 complete run, which rebuilds it from scratch, runs every Sunday when the code changed, or by hand, in jobs side by side
 (`scripts/mutation/parts.py`).

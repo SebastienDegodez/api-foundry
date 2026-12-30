@@ -70,6 +70,18 @@ class SelectionTest(unittest.TestCase):
 
         self.assertEqual({"c"}, self.select(main, ORDER))
 
+    def test_leaves_out_the_few_rows_of_a_test_of_many_that_kill_nothing_in_a_changed_file(self):
+        rows = [{"ID": f"r{number}", "Class": "Foundry.UnitTest.Design.SeedTests", "Method": "seed"} for number in range(100)]
+        seeds = [row["ID"] for row in rows]
+        for case, covered, killed, kept in (
+                ("a stray row", ["a", "r1"], [], {"a"}),
+                ("a row that kills", ["a", "r1"], ["r1"], {"a", "r1"}),
+                ("the rows of a test that uses it", ["a", *seeds[:10]], [], {"a", *seeds[:10]})):
+            with self.subTest(case):
+                main = report({ORDER: [mutant(covered=covered, killed=killed)]})
+                self.assertEqual(kept, useful_tests.select(main, [ORDER], self.TESTS + rows + listed(*(f"Other.T.o{n}" for n in range(50))),
+                                                           str(self.root), "Foundry.Domain"))
+
     def test_keeps_the_tests_that_name_a_type_of_a_new_source_file(self):
         self.file("src/Foundry.Domain/Design/Basket.cs", "public sealed record Basket;")
 
@@ -81,6 +93,14 @@ class SelectionTest(unittest.TestCase):
         self.file("src/Foundry.Domain/Design/Basket.cs", "public sealed record Basket;")
 
         self.assertEqual({"c"}, self.select(report({}), "src/Foundry.Domain/Design/Weight.cs"))
+
+    def test_keeps_the_tests_that_cover_a_user_of_an_internal_type_of_a_new_source_file(self):
+        self.file("src/Foundry.Domain/Design/Weight.cs", "namespace X;\n\ninternal static class Weight;")
+        self.file("src/Foundry.Domain/Design/Prices.cs", "public sealed class Prices { Weight x; }")
+        main = report({"src/Foundry.Domain/Design/Prices.cs": [mutant(covered=["b"])]})
+
+        self.assertEqual({"b"}, self.select(main, "src/Foundry.Domain/Design/Weight.cs"))
+        self.assertEqual({"c"}, useful_tests.around_new("src/Foundry.Domain/Design/Weight.cs", useful_tests.UnitTests(self.TESTS, str(self.root)), str(self.root)))
 
     def test_leaves_out_the_users_of_a_public_type_of_a_new_source_file(self):
         self.file("src/Foundry.Domain/Design/Weight.cs", "public sealed record Weight;")
@@ -123,6 +143,20 @@ class SelectionTest(unittest.TestCase):
 
     def test_leaves_out_the_scenarios_without_the_tag_the_changed_steps_are_scoped_to(self):
         self.assertEqual(set(), self.scoped('[Scope(Tag = "invoices")]\n'))
+
+    def test_leaves_out_the_scenarios_beside_steps_scoped_to_another_tag(self):
+        self.file(UNIT + "Design/order.feature", "@orders\nFeature: Orders\n  Scenario: One\n    Given an order\n")
+        self.file(UNIT + "Design/OrderSteps.cs", 'namespace Foundry.UnitTest.Design;\n[Binding]\n[Scope(Tag = "invoices")]\npublic sealed class OrderSteps\n{\n'
+                  '    [Given(@"^an order$")]\n    public void Order() {}\n}\n')
+
+        self.assertEqual(set(), self.select(report({}), UNIT + "Design/OrderSteps.cs"))
+
+    def test_keeps_the_scenarios_with_the_tag_of_changed_hooks(self):
+        self.file(UNIT + "Design/order.feature", "@orders\nFeature: Orders\n  Scenario: One\n    Given an order\n")
+        self.file(UNIT + "Shared/Hooks.cs", 'namespace Foundry.UnitTest.Shared;\n[Binding]\n[Scope(Tag = "orders")]\npublic sealed class Hooks\n{\n'
+                  '    [BeforeScenario]\n    public void Start() {}\n}\n')
+
+        self.assertEqual({"s"}, self.select(report({}), UNIT + "Shared/Hooks.cs"))
 
     def test_keeps_the_scenarios_with_a_tag_the_changed_steps_are_scoped_to(self):
         self.assertEqual({"s"}, self.scoped('[Scope(Tag = "invoices")]\n[Scope(Tag = "orders")]\n'))
@@ -293,6 +327,10 @@ class DoubtTest(unittest.TestCase):
     def test_doubts_a_survivor_of_a_file_missing_from_the_report_of_main(self):
         found = useful_tests.doubts(report({PRICE: [mutant("Survived")]}), report({}), [], {"a"}, self.EXISTING)
         self.assertEqual([{"b", "c"}], list(found.values()))
+
+    def test_doubts_a_survivor_of_a_new_file_that_the_tests_around_it_may_kill(self):
+        found = useful_tests.doubts(report({PRICE: [mutant("Survived")]}), report({}), [PRICE], {"a"}, self.EXISTING, lambda path: {"a", "b", "gone"})
+        self.assertEqual([{"b"}], list(found.values()))
 
     def test_believes_a_kill(self):
         self.assertEqual(set(), self.left_out(mutant(killed=["c"]), mutant("Killed"), {"a"}))

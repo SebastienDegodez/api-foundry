@@ -12,16 +12,19 @@ tests cover which file, so:
         to run) when neither the project nor a test changed, or when the change decides no mutant.
     python3 scripts/mutation/useful_tests.py doubts --main <report> --changed <file> --tests <list> --config <stryker config> \
         --selected <file> --output <config> --mutate <file> <report>
-        a mutant of an unchanged file that main detects may survive only because its killers were left out, and one of a
-        file missing from the report of main because any test was: writes the Stryker configuration with those tests and the spans of these mutants, for a second run. Exit 4 without any.
+        a mutant of an unchanged file that main detects may survive only because its killers were left out, one of a
+        file missing from the report of main because any test was, and one of a new file because the tests that name the
+        users of its types were: writes the Stryker configuration with those tests and the spans of these mutants, for a second run. Exit 4 without any.
     python3 scripts/mutation/useful_tests.py confirm <report> <second report>
         gives the survivors that the second run detects their new verdict. No verdict is ever taken from main.
     python3 scripts/mutation/useful_tests.py owned --main <report> --changed <file> <report>
         leaves out of the score the survivors that main already has in the files left unchanged.
 
 Useful for a project: the tests that cover one of its changed source files, those that name the types of a new one (for
-an internal type, which few tests name, also those that name a type of the project that uses it), and those of a changed
-test file (the scenarios that use a file of steps, the tests that name a helper). <list> is what the test assembly prints with
+an internal type, which few tests name, also those that cover a file of the project that uses it), and those of a changed
+test file (the scenarios that use a file of steps, the tests that name a helper). A few rows of a test of hundreds that
+cover a file the others do not are left out unless they kill something there: Stryker counts a test that hangs as
+covering everything, and the filter, which goes by method, would bring back every row. <list> is what the test assembly prints with
 `-list full/json -preEnumerateTheories`; an id depends on the path of the assembly, so the report of CI is recognised in CI.
 The mutants: every one of a changed source file; in the other files, those whose verdict a changed test may change, as the
 report of main tells: it covers them, and no unchanged test is known to kill them. --since alone does not hold that line: when a test hangs while Stryker captures its coverage, Stryker takes it as
@@ -33,6 +36,7 @@ import json
 import os
 import re
 import sys
+from collections import Counter
 
 from merge import files_of, identity, united
 from paths import REPOSITORY, inside, repository_path, under
@@ -48,6 +52,8 @@ UNDETECTED = {"Survived", "NoCoverage"}
 GAP = "\0"
 GROUPS = (r"(?<!\\)\((?:\\.|[^()\\])*\)", r"(?<!\\)\[(?:\\.|[^\]\\])*\]", r"\{[^{}]*\}")  # of a step pattern
 BROAD = 0.1  # covered by more than this share of the tests (shared or static code): only its killers tell something
+MANY_ROWS = 100  # a test of so many rows (one per seed) runs the same code in each
+STRAY = 0.1  # under this share of its rows, those that cover a file do not tell that the test uses it
 RECOGNISED = 0.8  # share of the tests of the report that the build must have
 EVERY_TEST = 3
 NOTHING_TO_RUN = 4
@@ -183,14 +189,19 @@ class UnitTests:
         return set().union(*(self.classes.get(name, set()) for name in names))
 
     def scenarios_of_steps(self, path):
-        """The scenarios beside a file of steps, and those elsewhere that use one of its steps or run its hooks."""
+        """The scenarios that use one of the steps of a file or run its hooks, and those beside it unless its tags tell which it serves."""
         text = self.sources[path]
-        if "Scope(" not in text and re.search(r"\[(?:Before|After|StepArgumentTransformation)", text):
+        hooked = re.search(r"\[(?:Before|After|StepArgumentTransformation)", text)
+        if "Scope(" not in text and hooked:
             return set().union(*(ids for name, ids in self.classes.items() if name.endswith("Feature")))
         bindings, tags = bindings_of(text), tags_of(text)
-        return self.scenarios_beside(path).union(*(self.of_scenarios(feature) for feature, steps in self.features.items()
-                                                   if (not tags or tags & self.tags[feature])
-                                                   and any(each.search(step) for each in bindings for step in steps)))
+        if tags:
+            served = [feature for feature in self.features if tags & self.tags[feature]]
+            return set().union(*(self.of_scenarios(feature) for feature in served if hooked or self.uses(feature, bindings)))
+        return self.scenarios_beside(path).union(*(self.of_scenarios(feature) for feature in self.features if self.uses(feature, bindings)))
+
+    def uses(self, feature, bindings):
+        return any(each.search(step) for each in bindings for step in self.features[feature])
 
     def scenarios_beside(self, path):
         folder = NAMESPACE + path[len(UNIT):].rpartition("/")[0].replace("/", ".") + "."
@@ -215,27 +226,49 @@ def of_changed_test(path, unit):
     return unit.of_file(path) or unit.naming(declared(unit.sources.get(path, "")))
 
 
-def named_for(path, root):
-    """The types a test of this source file names: its own and, as a test seldom names an internal type, those of the files that use it."""
+def users_of(path, root):
+    """Path -> text of the files of the project that use the types of this source file, when it is internal: a test seldom names those."""
     text = text_of(root, path)
-    types = declared(text)
     if not re.search(r"^internal\b", text, re.MULTILINE):
-        return types
-    project = "/".join(path.split("/")[:2])
-    others = [text_of(root, os.path.join(project, os.path.relpath(os.path.join(folder, name), under(root, project))))
+        return {}
+    types, project = declared(text), "/".join(path.split("/")[:2])
+    others = [os.path.join(project, os.path.relpath(os.path.join(folder, name), under(root, project))).replace(os.sep, "/")
               for folder, _, names in os.walk(under(root, project)) if not re.search(r"[/\\](?:bin|obj)(?:[/\\]|$)", folder)
               for name in names if name.endswith(".cs")]
-    return types.union(*(declared(other) for other in others if types & set(re.findall(r"\w+", other))))
+    texts = {other: text_of(root, other) for other in others if other != path}
+    return {other: content for other, content in texts.items() if types & set(re.findall(r"\w+", content))}
+
+
+def without_strays(covered, killers, tests):
+    """The tests that cover a file, without the few rows of a test of many rows that kill nothing there."""
+    method = {test["ID"]: (test["Class"], test["Method"]) for test in tests}
+    rows, there = Counter(method.values()), Counter(method[test] for test in covered if test in method)
+    return killers | {test for test in covered if test in method and not (
+        rows[method[test]] >= MANY_ROWS and there[method[test]] < STRAY * rows[method[test]])}
+
+
+def covering(content, tests):
+    """The tests that cover a file of the report of main."""
+    covered, killers = set(), set()
+    for around, killing in map(tests_of, content.get("mutants", [])):
+        covered |= set() if len(around) > BROAD * len(tests) else around
+        killers |= killing
+    return without_strays(covered, killers, tests)
 
 
 def of_changed_source(path, known, unit, tests, root):
-    """The tests that cover a source file in the report of main, or those that name the types of a new one or, when internal, its callers."""
-    if path not in known:
-        return unit.naming(named_for(path, root))
-    selected = set()
-    for covered, killers in map(tests_of, known[path].get("mutants", [])):
-        selected |= killers if len(covered) > BROAD * len(tests) else covered | killers
+    """The tests that cover a source file in the report of main, or those that name the types of a new one or, when internal, cover its users."""
+    if path in known:
+        return covering(known[path], tests)
+    selected = unit.naming(declared(text_of(root, path)))
+    for user, text in users_of(path, root).items():
+        selected |= covering(known.get(user, {}), tests) or unit.naming(declared(text))
     return selected
+
+
+def around_new(path, unit, root):
+    """Every test that may reach a new source file: those that name its types or, when internal, the types that use it."""
+    return unit.naming(declared(text_of(root, path)).union(*map(declared, users_of(path, root).values())))
 
 
 def select(main, changed, tests, root, project):
@@ -296,17 +329,19 @@ def detectors(before, unknown, existing):
     return existing if unknown else set()
 
 
-def doubts(report, main, changed, selected, existing):
-    """Mutants of unchanged files that main detected, or does not know, and that survive here, with the tests left out of this run."""
+def doubts(report, main, changed, selected, existing, around=lambda path: set()):
+    """The survivors that a test left out of this run may kill, with these tests: the mutants of unchanged files that main detected or
+    does not know, and those of a new file, which only the tests around it may reach."""
     reported = files_of(main)
     known = {(path, *identity(mutant)): mutant for path, content in reported.items() if path not in changed
              for mutant in content.get("mutants", []) if mutant.get("status") in DETECTED}
     found = {}
     for path, content in files_of(report).items():
         unknown = path not in reported and path not in changed
+        near = around(path) & existing if path in changed and path not in reported else set()
         for mutant in content.get("mutants", []):
             key = (path, *identity(mutant))
-            left_out = detectors(known.get(key), unknown, existing) - selected
+            left_out = (detectors(known.get(key), unknown, existing) | near) - selected
             if left_out and mutant.get("status") in UNDETECTED:
                 found[key] = left_out
     return found
@@ -378,7 +413,9 @@ def main(argv=None):
     tests = read(arguments.tests)
     if arguments.command == "doubts":
         run = read(arguments.report)
-        found = doubts(run, report, changed, set(read(arguments.selected)), {test["ID"] for test in tests})
+        unit = UnitTests(tests, REPOSITORY)
+        found = doubts(run, report, changed, set(read(arguments.selected)), {test["ID"] for test in tests},
+                       lambda path: around_new(path, unit, REPOSITORY))
         if not found:
             return NOTHING_TO_RUN
         left_out = set().union(*found.values())
@@ -387,7 +424,7 @@ def main(argv=None):
         with open(inside(arguments.mutate), "w", encoding="utf-8") as target:
             target.write("".join(f"{span}\n" for span in mutate({"files": again}, (), REPOSITORY)))
         write(arguments.output, configuration(read(arguments.config), tests, left_out))
-        print(f"{len(found)} survivors that main detects or does not know: tested again with the {len(left_out)} tests left out.")
+        print(f"{len(found)} survivors that a test left out may kill: tested again with the {len(left_out)} tests left out.")
         return 0
     if not recognised(report, tests):
         print(f"{arguments.project}: the report of main is not about the tests of this build, every test runs.")

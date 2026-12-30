@@ -68,7 +68,7 @@ run() {
   local workflow="$1" event="$2" conclusion="$3"
   echo "{\"path\":\".github/workflows/$workflow\",\"event\":\"$event\",\"conclusion\":\"$conclusion\"}" > "$stubs/run-7.json"
 }
-tested() { bash "$scripts/tested-run.sh" abc 2> /dev/null; }
+tested() { bash "$scripts/tested-run.sh" ci-ok-abc ci.yml 2> /dev/null; }
 
 artifact false 1; run ci.yml pull_request success
 expect "a green pull request run is found" "7" "$(tested)"
@@ -157,5 +157,24 @@ inside checkout --quiet --detach "$third"
 conflicting="$(written change.txt other)"
 merged_into "$second"
 expect "a conflict with main fails" "1" "$(based "$conflicting" | cut -d' ' -f1)"
+
+# --- mutation-key.sh: only what decides the mutation result changes the key
+inside reset --quiet --hard # the conflict above
+mkdir -p "$repository/src/Foundry.Domain" "$repository/tests/Foundry.UnitTest" "$repository/webui"
+inside checkout --quiet main
+written src/Foundry.Domain/A.cs 1 > /dev/null
+base="$(written tests/Foundry.UnitTest/T.cs 1)"
+key() { (cd "$repository" && bash "$scripts/mutation-key.sh" "$1"); }
+pushed() {
+  local file="$1"
+  inside checkout --quiet --detach "$base"; written src/Foundry.Domain/A.cs 2 > /dev/null; written "$file" pushed > /dev/null
+}
+same() { if [[ "$(key "$base")" == "$mutated" ]]; then echo same; else echo other; fi; }
+pushed main.txt; mutated="$(key "$base")"
+pushed webui/page.ts;                  expect "a push of a page keeps the key" "same" "$(same)"
+pushed src/Foundry.Domain/B.cs;        expect "a push of the domain changes the key" "other" "$(same)"
+pushed tests/Foundry.UnitTest/T.cs;    expect "a push of a unit test changes the key" "other" "$(same)"
+inside checkout --quiet main; base="$(written src/Foundry.Domain/C.cs 1)"
+pushed main.txt;                       expect "a main that moved in the domain changes the key" "other" "$(same)"
 
 exit "$((failures > 0))"
