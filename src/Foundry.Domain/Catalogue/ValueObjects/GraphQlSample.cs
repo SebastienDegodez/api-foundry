@@ -4,7 +4,7 @@ namespace Foundry.Domain.Catalogue;
 
 /// <summary>
 /// The example of a value to send, which the person replaces: the default value of the schema, else the first value of an enumeration, else a
-/// value of the type, never one of the traffic. An input type gives the fields the schema requires and those that are values; one already
+/// value of the type, never one of the traffic. An input type gives the fields the schema requires and those that are values, unless deprecated; one already
 /// crossed is not given again, and a list of it is empty.
 /// </summary>
 internal sealed class GraphQlSample(GraphQlTypes types, GraphQlAllowance allowance)
@@ -24,7 +24,7 @@ internal sealed class GraphQlSample(GraphQlTypes types, GraphQlAllowance allowan
     {
         if (reference.IsList())
         {
-            return Of(given, reference.OfItem(), trail) is { } item ? new JsonArray(item) : new JsonArray();
+            return allowance.Within(() => Of(given, reference.OfItem(), trail) is { } item ? new JsonArray(item) : new JsonArray());
         }
 
         return types.Of(given) is { } type ? Of(given, type, trail) : Scalar(string.Empty);
@@ -33,7 +33,7 @@ internal sealed class GraphQlSample(GraphQlTypes types, GraphQlAllowance allowan
     private JsonNode? Of(GraphQlField given, GraphQlType type, GraphQlTrail trail) => type.Kind() switch
     {
         GraphQlKind.Enum => JsonValue.Create(ValueOf(type)),
-        GraphQlKind.Input or GraphQlKind.OneOfInput => trail.HasCrossed(type) ? null : FieldsOf(type, trail.Into(given, type)),
+        GraphQlKind.Input or GraphQlKind.OneOfInput => trail.HasCrossed(type) ? null : allowance.Within(() => FieldsOf(type, trail.Into(given, type))),
         _ => Scalar(type.Name()),
     };
 
@@ -41,8 +41,8 @@ internal sealed class GraphQlSample(GraphQlTypes types, GraphQlAllowance allowan
 
     private JsonObject FieldsOf(GraphQlType type, GraphQlTrail trail)
     {
-        var given = type.Fields().Where(field => field.HasToBeGiven() || types.GivesLeaf(field));
-        var fields = type.Kind() == GraphQlKind.OneOfInput ? given.Concat(type.Fields()).Take(1) : given;
+        var given = type.Fields().Where(field => field.HasToBeGiven() || (!field.IsDeprecated() && types.GivesLeaf(field)));
+        var fields = type.Kind() == GraphQlKind.OneOfInput ? given.Concat(type.Fields().OrderBy(field => field.IsDeprecated())).Take(1) : given;
         var example = new JsonObject();
         foreach (var field in fields.TakeWhile(_ => !allowance.IsExceeded()))
         {

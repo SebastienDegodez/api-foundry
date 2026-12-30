@@ -121,7 +121,7 @@ internal sealed class GraphQlSchemaDescriptions : IGraphQlDescriptions
     private static List<DescribedGraphQlName> Members(GraphQLUnionMemberTypes? members) => [.. Names(members?.Items).Select(member => new DescribedGraphQlName(member, null))];
 
     private static List<DescribedGraphQlName> Values(GraphQLEnumValuesDefinition? values) =>
-        [.. (values?.Items ?? []).Select(value => new DescribedGraphQlName(Name(value.Name), Deprecation(value.Directives)))];
+        [.. (values?.Items ?? []).Select(value => new DescribedGraphQlName(Name(value.Name), Deprecation(value.Directives)) { Description = Words(value.Description) })];
 
     private static List<string> Names(List<GraphQLNamedType>? types) => [.. (types ?? []).Select(type => Name(type.Name))];
 

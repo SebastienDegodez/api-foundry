@@ -249,7 +249,7 @@ internal static class FoundryJson
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<SandboxWorkflowStanding>(JsonNamingPolicy.CamelCase));
             // What Foundry knows of a channel of an Events API: read, awaited, unreadable, undescribed, tooLarge.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ChannelReading>(JsonNamingPolicy.CamelCase));
-            // What Foundry knows of an operation of a GraphQL API: read, awaited, unreadable, undescribed, tooLarge.
+            // What Foundry knows of an operation of a GraphQL API: read, awaited, unreadable, undescribed, tooLarge, unserved.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<GraphQlReading>(JsonNamingPolicy.CamelCase));
             // How the mock of an operation of a GraphQL API chooses its answer (arguments, first, rule), and what it answers to the call of an example (itself, another, nothing, untold).
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<GraphQlDispatch>(JsonNamingPolicy.CamelCase));

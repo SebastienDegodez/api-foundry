@@ -13,7 +13,7 @@ internal static class PublishedGraphQl
     {
         Description = type.Description,
         Fields = Fields(type.Fields),
-        Names = type.Names.Count == 0 ? null : [.. type.Names.Select(name => new CatalogueGraphQlName(name.Name) { Deprecation = name.Deprecation })],
+        Names = type.Names.Count == 0 ? null : [.. type.Names.Select(name => new CatalogueGraphQlName(name.Name) { Deprecation = name.Deprecation, Description = name.Description })],
     };
 
     private static List<CatalogueGraphQlField>? Fields(IReadOnlyList<DescribedGraphQlField> fields) => fields.Count == 0 ? null : [.. fields.Select(Field)];

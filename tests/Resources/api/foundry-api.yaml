@@ -10051,10 +10051,10 @@ paths:
                 operation: "QUERY film"
                 reading: "read"
                 detail:
-                  result: {name: "film", type: "Film", nullable: true, description: "Un film, par son identifiant", deprecation: null, default: null, arguments: ["id: String"], values: [], oneOf: []}
+                  result: {name: "film", type: "Film", nullable: true, description: "Un film, par son identifiant", deprecation: null, default: null, arguments: ["id: String"], typeDescription: null, values: [], oneOf: []}
                   arguments:
                     shown:
-                      - {name: "id", type: "String", nullable: true, description: "L'identifiant du film", deprecation: null, default: null, arguments: [], values: [], oneOf: []}
+                      - {name: "id", type: "String", nullable: true, description: "L'identifiant du film", deprecation: null, default: null, arguments: [], typeDescription: null, values: [], oneOf: []}
                     leftOut: 0
                   inputs: {choices: [], leftOut: 0}
                   types:
@@ -10063,8 +10063,8 @@ paths:
                         description: "Un film de cinéma"
                         fields:
                           shown:
-                            - {name: "title", type: "String!", nullable: false, description: "Le titre à l'affiche", deprecation: null, default: null, arguments: [], values: [], oneOf: []}
-                            - {name: "kind", type: "Kind", nullable: true, description: null, deprecation: "lisez genre", default: null, arguments: [], values: [{value: "FILM", deprecated: false}], oneOf: []}
+                            - {name: "title", type: "String!", nullable: false, description: "Le titre à l'affiche", deprecation: null, default: null, arguments: [], typeDescription: null, values: [], oneOf: []}
+                            - {name: "kind", type: "Kind", nullable: true, description: null, deprecation: "lisez genre", default: null, arguments: [], typeDescription: "Le genre du film", values: [{value: "FILM", description: "Un long métrage", deprecated: false}], oneOf: []}
                           leftOut: 0
                     leftOut: 0
                   call:
@@ -24988,8 +24988,8 @@ components:
           description: "The version of the API"
         reading:
           type: "string"
-          enum: ["read", "awaited", "unreadable", "undescribed", "tooLarge"]
-          description: "What Foundry knows of the schema: read, or why not. awaited, the next pass reads it; unreadable, Microcks holds no schema Foundry can read"
+          enum: ["read", "awaited", "unreadable", "undescribed", "tooLarge", "unserved"]
+          description: "What Foundry knows of the schema: read, or why not. awaited, the next pass reads it; unreadable, Microcks holds no schema Foundry can read; unserved, the schema is read, and Microcks serves none of its operations"
         operations:
           type: "array"
           items:
@@ -25032,7 +25032,7 @@ components:
           description: "Its verb then its name (QUERY film)"
         reading:
           type: "string"
-          enum: ["read", "awaited", "unreadable", "undescribed", "tooLarge"]
+          enum: ["read", "awaited", "unreadable", "undescribed", "tooLarge", "unserved"]
           description: "What Foundry knows of the operation: read, or why not. awaited, the next pass reads it; unreadable, Microcks holds no schema Foundry can read; undescribed, the schema does not describe the operation; tooLarge, the schema says more of it than a page holds"
         detail:
           anyOf:
@@ -25073,7 +25073,7 @@ components:
           anyOf:
             - $ref: "#/components/schemas/GraphQlCall"
             - type: "null"
-          description: "The call to copy, null when an example of its variables would hold too many values"
+          description: "The call to copy, null when an example of its variables would hold too many values, or values too deeply nested"
     GraphQlTypes:
       type: "object"
       description: "Types to choose among."
@@ -25121,7 +25121,7 @@ components:
     GraphQlField:
       type: "object"
       description: "A field of a GraphQL type, or an argument."
-      required: ["name", "type", "nullable", "description", "deprecation", "default", "arguments", "values", "oneOf"]
+      required: ["name", "type", "nullable", "description", "deprecation", "default", "arguments", "typeDescription", "values", "oneOf"]
       additionalProperties: false
       properties:
         name:
@@ -25147,6 +25147,9 @@ components:
           items:
             type: "string"
           description: "The arguments it takes itself, as the schema writes them (first: Int = 10)"
+        typeDescription:
+          type: ["string", "null"]
+          description: "What the schema says of its type when that is an enumeration or a scalar, its first 200 characters, null when it says nothing"
         values:
           type: "array"
           items:
@@ -25160,12 +25163,15 @@ components:
     GraphQlValue:
       type: "object"
       description: "A value of an enumeration."
-      required: ["value", "deprecated"]
+      required: ["value", "description", "deprecated"]
       additionalProperties: false
       properties:
         value:
           type: "string"
           description: "The value"
+        description:
+          type: ["string", "null"]
+          description: "What the schema says of it, its first 200 characters, null when it says nothing"
         deprecated:
           type: "boolean"
           description: "Whether it is deprecated"

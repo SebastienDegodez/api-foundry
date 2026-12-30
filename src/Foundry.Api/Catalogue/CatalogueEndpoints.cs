@@ -80,12 +80,12 @@ internal static class CatalogueEndpoints
                 return TypedResults.StatusCode(StatusCodes.Status502BadGateway);
             }
         }).WithMetadata(new RequestSizeLimitAttribute(TrialChangesRequest.Largest));
-        // EP-001-S05: the APIs, operations and fields whose name a word typed starts, as the last pass kept them (FR-106, NFR-02).
         // FR-101, FR-103: the queries and the mutations of a GraphQL API with their description, then one of them, as the last pass kept its schema.
         api.MapGet("/portal/apis/{name}/graphql", async (string name, ListGraphQlOperationsUseCase list, CancellationToken cancellationToken) =>
             GraphQlOperationsView.Of(await list.HandleAsync(new ListGraphQlOperationsQuery(new ApiName(name)), cancellationToken)));
         api.MapGet("/portal/apis/{name}/graphql/operation", async (string name, string? operation, ReadGraphQlOperationUseCase read, CancellationToken cancellationToken) =>
             GraphQlOperationView.Of(await read.HandleAsync(new ReadGraphQlOperationQuery(new ApiName(name), operation ?? string.Empty), cancellationToken)));
+        // EP-001-S05: the APIs, operations and fields whose name a word typed starts, as the last pass kept them (FR-106, NFR-02).
         api.MapGet("/portal/search", async (string? q, SearchCatalogueUseCase search, ReadContractScoresUseCase scores, CancellationToken cancellationToken) =>
         {
             var found = await search.HandleAsync(new SearchCatalogueQuery(Term(q)), cancellationToken);

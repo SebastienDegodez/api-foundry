@@ -56,7 +56,7 @@ public sealed record CatalogueGraphQlType(string Name, string Kind)
     public IReadOnlyList<CatalogueGraphQlName>? Names { get; init; }
 
     internal GraphQlType? ToType() => Kinds.TryGetValue(Kind, out var kind)
-        ? new GraphQlType(new(Name, new GraphQlNature(kind, Description)), new([.. (Fields ?? []).Select(field => field.ToField())], [.. (Names ?? []).Select(name => new GraphQlName(name.Name, new(null, name.Deprecation)))]))
+        ? new GraphQlType(new(Name, new GraphQlNature(kind, Description)), new([.. (Fields ?? []).Select(field => field.ToField())], [.. (Names ?? []).Select(name => new GraphQlName(name.Name, new(name.Description, name.Deprecation)))]))
         : null;
 }
 
@@ -66,6 +66,10 @@ public sealed record CatalogueGraphQlName(string Name)
     /// <summary>Why it is deprecated, empty when the schema gives no reason; none unless it is.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Deprecation { get; init; }
+
+    /// <summary>What the schema says of a value of an enumeration, as written; none when it says nothing, or when it was kept before this was read.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Description { get; init; }
 }
 
 /// <summary>A field of a type or an argument: its name and its type, as the schema writes it (<c>[Film!]!</c>).</summary>

@@ -24,7 +24,8 @@ internal sealed class TextsWithGraphQl(IApiContractTextsGateway texts, IDesignGr
         try
         {
             var served = await design.OperationsOfAsync(api, cancellationToken);
-            return served.Count == 0 ? null : Held(served, (await design.SchemaOfAsync(api, cancellationToken))?.Content, await design.MocksOfAsync(api, cancellationToken));
+            var schema = (await design.SchemaOfAsync(api, cancellationToken))?.Content;
+            return served.Count == 0 && schema is null ? null : Held(served, schema, await design.MocksOfAsync(api, cancellationToken));
         }
         catch (MicrocksUnavailableException unavailable)
         {

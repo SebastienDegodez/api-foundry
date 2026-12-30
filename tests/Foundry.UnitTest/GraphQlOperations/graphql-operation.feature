@@ -283,3 +283,59 @@ Feature: Karim ouvre une requête ou une modification d'une API GraphQL et lit c
   Scenario: S23_Le contexte pour un agent renvoie au schéma, sans dire que l'opération n'a pas de champ
     When Karim ouvre la requête film
     Then le contexte de cette opération renvoie au schéma à télécharger
+
+  @AC-05 @AC-06 @edge
+  Scenario Outline: S24_Un schéma dont Microcks ne sert aucune opération le dit, et se télécharge
+    Given le schéma de films-graph <schéma>
+    When Karim ouvre la page de films-graph
+    Then la page dit que Microcks ne sert aucune opération de ce schéma
+    And il lit que l'abonnement reviewAdded n'est pas simulé par Microcks
+    And la page de films-graph propose de le télécharger
+
+    Examples:
+      | schéma                              |
+      | ne déclare que des abonnements      |
+      | renomme ses types racines           |
+
+  @AC-02
+  Scenario: S25_Un champ dit le sens de ses valeurs, et celui d'un type de valeur que le schéma déclare
+    Given films-graph 1.0.0, API GraphQL de movies-team, dont Microcks tient le schéma :
+      """
+      type Query { film(id: String): Film }
+      type Film { kind: Kind released: Date }
+      "Le genre du film"
+      enum Kind { "Un long métrage" FILM SERIES }
+      "Une date, AAAA-MM-JJ"
+      scalar Date
+      """
+    When Karim ouvre la requête film
+    Then le champ kind du type Film dit que son type est « Le genre du film »
+    And ses valeurs ont le sens :
+      | valeur | sens            |
+      | FILM   | Un long métrage |
+      | SERIES |                 |
+    And le champ released du type Film dit que son type est « Une date, AAAA-MM-JJ »
+
+  @AC-04 @edge
+  Scenario: S26_Un argument trop imbriqué ne donne pas d'appel, et la page se lit
+    Given la requête film de films-graph prend un argument imbriqué sur 64 niveaux
+    When Karim ouvre la requête film
+    Then l'opération dit « Un film, par son identifiant »
+    And la page ne donne pas d'appel à copier
+
+  @AC-04
+  Scenario: S27_L'exemple laisse de côté les champs dépréciés que le schéma n'exige pas
+    Given films-graph 1.0.0, API GraphQL de movies-team, dont Microcks tient le schéma :
+      """
+      type Query { film(filter: Filter): String }
+      input Filter { title: String name: String @deprecated(reason: "lisez title") }
+      """
+    When Karim ouvre la requête film
+    Then il copie les variables :
+      """
+      {
+        "filter": {
+          "title": "string"
+        }
+      }
+      """

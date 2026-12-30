@@ -42,7 +42,7 @@ export function anEventChannel(overrides: Partial<EventChannelPage> = {}): Event
 
 // A field of a GraphQL schema, of which the schema says nothing but its type.
 export function aGraphQlField(name: string, type: string, overrides: Partial<GraphQlField> = {}): GraphQlField {
-  return { name, type, nullable: !type.endsWith('!'), description: null, deprecation: null, default: null, arguments: [], values: [], oneOf: [], ...overrides };
+  return { name, type, nullable: !type.endsWith('!'), description: null, deprecation: null, default: null, arguments: [], typeDescription: null, values: [], oneOf: [], ...overrides };
 }
 
 export function someGraphQlOperations(overrides: Partial<GraphQlOperations> = {}): GraphQlOperations {

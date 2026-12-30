@@ -17,7 +17,7 @@ public sealed class GraphQlSchemaDescriptionsTest
             type Query { film: Int } extend type Query { film: String other: Int }
             interface I { a: Int } extend interface I { b: Int }
             union U = Query extend union U = Mutation
-            "Un choix" enum E { ONE } extend enum E { TWO @deprecated }
+            "Un choix" enum E { "Le premier" ONE } extend enum E { TWO @deprecated }
             input P { a: Int } extend input P @oneOf { b: Int = 1 }
             type Mutation { a: Int } extend type Mutation implements I
             directive @own on FIELD
@@ -27,7 +27,7 @@ public sealed class GraphQlSchemaDescriptionsTest
         Assert.Equal(["a", "b"], types["I"].Fields.Select(field => field.Name));
         Assert.Equal([new DescribedGraphQlName("Mutation", null)], types["I"].Names);
         Assert.Equal([new DescribedGraphQlName("Query", null), new("Mutation", null)], types["U"].Names);
-        Assert.Equal([new DescribedGraphQlName("ONE", null), new("TWO", "")], types["E"].Names);
+        Assert.Equal([new DescribedGraphQlName("ONE", null) { Description = "Le premier" }, new("TWO", "")], types["E"].Names);
         Assert.Equal(("Un choix", DescribedGraphQlKind.Enumeration), (types["E"].Description, types["E"].Kind));
         Assert.Equal(DescribedGraphQlKind.OneOfInput, types["P"].Kind);
     }

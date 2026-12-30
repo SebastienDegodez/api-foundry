@@ -51,7 +51,7 @@ export const ApiOperationsTab = ({ vm, trialPanel, protocolPanel = null, recette
             <button type="button" className="link" onClick={vm.backToApi}>{label('ui.operations.backToApi', vm.name)}</button>
           </p>
         ) : null}
-        {vm.card && vm.groups.length === 0 ? <p className="empty">{label('ui.operations.none')}</p> : null}
+        {vm.card && vm.groups.length === 0 && !vm.graphQl ? <p className="empty">{label('ui.operations.none')}</p> : null}
         {vm.card && vm.groups.length > 0 && vm.chosen === null && !vm.graphQl ? <p className="empty">{label('ui.operations.choose')}</p> : null}
         {byProtocol ? protocolPanel : null}
         {vm.operation && !byProtocol ? (

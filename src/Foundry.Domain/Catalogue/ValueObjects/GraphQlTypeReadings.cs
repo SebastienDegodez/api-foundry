@@ -22,6 +22,6 @@ public sealed record GraphQlTypeReadings(ValueList<GraphQlTypeReading> Types, in
         return walk.From(walk.StillToRead(arguments), Most);
     }
 
-    /// <summary>The characters a page writes of them.</summary>
-    internal long Weight(GraphQlTypes types) => Types.Sum(reading => (reading.Type.Description()?.Length ?? 0) + reading.Rows.Weight(types));
+    /// <summary>The characters a page writes of the description of each type, then of each of its lines.</summary>
+    internal IEnumerable<long> Weights(GraphQlTypes types) => Types.SelectMany(reading => reading.Rows.Weights(types).Prepend(reading.Type.Description()?.Length ?? 0));
 }

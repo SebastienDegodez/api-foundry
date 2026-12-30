@@ -34,6 +34,10 @@ describe('ApiOperationsTab', () => {
     const { rerender } = render(<ApiOperationsTab vm={vm} trialPanel={null} protocolPanel={<p>what the schema says</p>} />);
     expect(screen.getByText('what the schema says')).toBeTruthy();
     expect(screen.queryByText('[ui.operations.choose]')).toBeNull();
+    rerender(<ApiOperationsTab vm={{ ...vm, groups: [], contract: '/contract' } as unknown as OperationPageViewModel} trialPanel={null} protocolPanel={<p>why Microcks serves none</p>} />);
+    expect(screen.getByText('why Microcks serves none')).toBeTruthy();
+    expect(screen.queryByText('[ui.operations.none]')).toBeNull();
+    expect(screen.getByRole('link', { name: '[ui.api.contract.download]' })).toBeTruthy();
     const operation = { name: 'QUERY film', key: 'QUERY film', verb: 'QUERY', path: 'film' };
     rerender(<ApiOperationsTab vm={{ ...vm, chosen: 'QUERY film', operation } as unknown as OperationPageViewModel} trialPanel={null} protocolPanel={<p>what the schema says</p>} />);
     expect(screen.getByRole('heading', { name: 'QUERY film' })).toBeTruthy();
