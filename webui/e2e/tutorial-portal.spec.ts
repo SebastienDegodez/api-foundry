@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
-import { openTutorial } from './topBar';
+import { openAgents, openTutorial } from './topBar';
 
 // The tutorial on the pages of the portal, against the Microcks mock of e2e/foundry-api.yaml: the launcher stays in the
 // top bar of the portal, the tour of the catalogue walks its zones, the tour of the page of an API opens each tab for
@@ -117,7 +117,7 @@ test.describe('the tutorial on the pages of the portal', () => {
       await page.waitForTimeout(800);
       await page.screenshot({ path: `e2e-captures/tutorial-portal-api-migrations-${theme}.png` });
       await page.keyboard.press('Escape');
-      await page.getByRole('navigation', { name: 'Company' }).getByRole('button', { name: 'Connect an agent' }).click();
+      await openAgents(page);
       await expect(page.getByRole('heading', { level: 2, name: 'Connect an AI agent' })).toBeVisible();
       await launch(page, 'This page', /Tour of Connect an agent/);
       await zones(page).getByRole('button', { name: /Connect your agent$/ }).click();

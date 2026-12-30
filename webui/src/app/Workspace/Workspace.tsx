@@ -3,6 +3,7 @@ import { saveText } from '../../shared/infrastructure/download';
 import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import type { Session } from '../../shared/infrastructure/session';
 import { AdminScreen } from '../../admin/ui/AdminScreen';
+import { AgentLinkScreen } from '../../agents/ui/AgentLinkScreen/AgentLinkScreen';
 import { AgentsScreen } from '../../agents/ui/AgentsScreen/AgentsScreen';
 import { CliScreen } from '../../cli/ui/CliScreen/CliScreen';
 import { ContextScreen } from '../../context/ui/ContextScreen';
@@ -275,7 +276,19 @@ export const Workspace = ({ api, host, language, session, administration, space,
               }}>{label(`ui.tab.${page}`)}</button>
             ))} />
         )}>
-        {standalone ? <CompanyNavigation label={label} entries={companyEntries(label, screen)} onEntry={openPortalPage} /> : tutorial()}
+        {standalone ? (
+          <CompanyNavigation label={label} entries={companyEntries(label, screen)} onEntry={openPortalPage} renderAgent={close => (
+            <AgentLinkScreen api={api} labels={speech.labels} outside={outside} onRefusal={setRefusal}
+              onJoin={() => {
+                close();
+                setScreen('join');
+              }}
+              onMore={() => {
+                close();
+                openPortalPage('agents');
+              }} />
+          )} />
+        ) : tutorial()}
         {standalone ? (
           <SearchScreen api={api} labels={speech.labels} page={document} disabled={waiting} slash={portal} onScreen={setScreen}
             onApi={chosen => {

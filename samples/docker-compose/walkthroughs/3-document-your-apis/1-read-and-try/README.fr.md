@@ -31,7 +31,7 @@ sur **Essayer** dans le panneau : le mock répond 202 avec le dossier UW-1002. A
 ## 5. La donner à un agent
 
 Cliquez sur **Copier le contexte pour un agent** : l'opération, ses règles, ses exemples et l'adresse du mock, en
-Markdown. Sous **Connecter un agent**, le lien vers `llms.txt` liste toutes les API pour un agent.
+Markdown. Sous **Connecter un agent** › **Voir ce que l'agent peut faire**, le lien vers `llms.txt` liste toutes les API pour un agent.
 
 ## Bon à savoir
 

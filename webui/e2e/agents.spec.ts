@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openAgents } from './topBar';
 
 // The page « Connecter un agent » of the portal (EP-002-S03, #548, FR-206, NFR-04), against the Microcks mock of
 // e2e/foundry-api.yaml: AC-01 and the criteria of its mock-up in a real browser. The web UI has no Gherkin runner: this
@@ -40,7 +41,7 @@ test.describe('the page for agents', () => {
       await page.goto('/#catalogue');
       await expect(page.getByRole('region', { name: 'API catalogue' })).toBeVisible();
 
-      await companyEntries(page).filter({ hasText: 'Connect an agent' }).click();
+      await openAgents(page);
 
       await expect(companyEntries(page).filter({ hasText: 'Connect an agent' })).toHaveAttribute('aria-current', 'page');
       await expect(agents(page).getByRole('heading', { level: 2 })).toHaveText('Connect an AI agent');

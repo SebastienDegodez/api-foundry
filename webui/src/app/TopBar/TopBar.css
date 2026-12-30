@@ -61,6 +61,7 @@
   }
   @media (max-width: 760px) {
     .standalone > :scope {
+      position: relative;
       gap: 0.4em;
       padding: 0.5em 1em;
     }
@@ -75,6 +76,7 @@
       overflow: hidden;
       clip-path: inset(50%);
     }
+    .standalone > :scope > button,
     .standalone > :scope > .popover.team {
       flex: 1 1 5em;
     }

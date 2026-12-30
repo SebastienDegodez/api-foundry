@@ -5,6 +5,8 @@ export type PopoverProps = {
   className: string;
   // The name read for the button and for its panel; the text of the button when left out.
   name?: string | undefined;
+  // Whether what the panel leads to is the page open.
+  current?: boolean;
   button: ReactNode;
   // What the button opens; an entry that leads elsewhere closes it first.
   renderPanel: (close: () => void) => ReactNode;
@@ -12,7 +14,7 @@ export type PopoverProps = {
 
 // A button and the panel it opens under it. Escape closes the panel and gives the focus back to the button; a click or the
 // focus elsewhere closes it and leaves the focus where the person put it.
-export const Popover = ({ id, className, name, button, renderPanel }: PopoverProps) => {
+export const Popover = ({ id, className, name, current = false, button, renderPanel }: PopoverProps) => {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -42,7 +44,7 @@ export const Popover = ({ id, className, name, button, renderPanel }: PopoverPro
         close();
       }
     }}>
-      <button ref={opener} type="button" className="opener" aria-label={name} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>{button}</button>
+      <button ref={opener} type="button" className="opener" aria-label={name} aria-current={current ? 'page' : undefined} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>{button}</button>
       {open ? <div id={id} className="panel" role="group" aria-label={name}>{renderPanel(close)}</div> : null}
     </div>
   );

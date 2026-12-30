@@ -38,7 +38,7 @@ const labels = {
   'ui.tutorial.inside.api': 'Open an API of the catalogue', 'ui.tutorial.step.catalogue.about.title': 'The catalogue',
   'ui.search.result.operation': '{0} · {1}', 'ui.search.kind.operation': 'Operation', 'ui.search.result.skill': '{0} · {1}', 'ui.search.kind.skill': 'Skill',
   'ui.nav.portal': 'Portal', 'ui.top.team': 'Team: {0}', 'ui.top.join': 'Join a team', 'ui.top.joinAnother': 'Join another team', 'ui.top.company': 'Company',
-  'ui.account.of': 'My account: {0}', 'ui.account.member': 'Member of {0}', 'ui.account.noTeam': 'In no team yet', 'ui.account.signOut': 'Sign out', 'ui.top.skip': 'Go to the content', 'ui.tab.catalogue': 'Catalogue', 'ui.tab.changes': 'Changes', 'ui.tab.quality': 'Quality', 'ui.quality.title': 'Quality of the APIs', 'ui.tab.agents': 'Connect an agent', 'ui.agents.title': 'Connect an AI agent', 'ui.catalogue.title': 'API catalogue',
+  'ui.agents.link.more': 'See what the agent can do', 'ui.agents.link.noTeam': 'An agent works for a team', 'ui.account.of': 'My account: {0}', 'ui.account.member': 'Member of {0}', 'ui.account.noTeam': 'In no team yet', 'ui.account.signOut': 'Sign out', 'ui.top.skip': 'Go to the content', 'ui.tab.catalogue': 'Catalogue', 'ui.tab.changes': 'Changes', 'ui.tab.quality': 'Quality', 'ui.quality.title': 'Quality of the APIs', 'ui.tab.agents': 'Connect an agent', 'ui.agents.title': 'Connect an AI agent', 'ui.catalogue.title': 'API catalogue',
   'ui.catalogue.recent.title': 'Recent changes', 'ui.catalogue.recent.line': '{0} {1} → {2} · {3} breaking · {4}'
 };
 const order = { name: 'Order API', version: '1.3', owners: ['payments-team'], common: false, mine: true, changeable: true, labels: [] };
@@ -359,6 +359,18 @@ describe('App', () => {
       expect(screen.queryByRole('option', { name: /Order API/ })).toBeNull();
     });
 
+    it('#1163: a person of none is led from « Connect an agent » to the teams they may join', async () => {
+      mySpaces = [];
+      window.history.replaceState(null, '', '/#catalogue');
+      await mount();
+      fireEvent.click(bar().getByRole('button', { name: 'Connect an agent' }));
+      const panel = within(screen.getByRole('group', { name: 'Connect an agent' }));
+      expect(panel.getByText('An agent works for a team')).toBeTruthy();
+      fireEvent.click(panel.getByRole('button', { name: 'Join a team' }));
+      expect(screen.getByRole('heading', { name: 'You belong to no space' })).toBeTruthy();
+      expect(screen.queryByRole('group', { name: 'Connect an agent' })).toBeNull();
+    });
+
     it('#914: is read by its name with its identifier, and named by its identifier in each request', async () => {
       mySpaces = [{ name: 'acme-payments', displayName: 'Paiements Europe', changeable: false, changeableApis: [] }];
       await mount();
@@ -651,10 +663,13 @@ describe('App', () => {
       expect(container.querySelector('.foundry')?.classList.contains('portal')).toBe(false);
     });
 
-    it('open « Connect an agent » from the bar (EP-002-S03): the page of the address of API Foundry MCP, under the top bar of the portal', async () => {
+    it('open « Connect an agent » from what it shows in the bar (EP-002-S03): the page of the address of API Foundry MCP, under the top bar of the portal', async () => {
       window.history.replaceState(null, '', '/#catalogue');
-      await mount();
+      const { container } = await mount();
+      await waitFor(() => expect(container.querySelector('#catalogue')).not.toBeNull());
       fireEvent.click(bar().getByRole('button', { name: 'Connect an agent' }));
+      expect(container.querySelector('#catalogue')).not.toBeNull();
+      fireEvent.click(await bar().findByRole('button', { name: 'See what the agent can do' }));
       expect(bar().getByRole('button', { name: 'Connect an agent' }).getAttribute('aria-current')).toBe('page');
       expect(screen.queryByRole('navigation', { name: 'Portal' })).toBeNull();
       expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();

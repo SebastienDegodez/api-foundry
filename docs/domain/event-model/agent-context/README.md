@@ -141,7 +141,7 @@ Observed: `GET /llms.txt` read by a member of checkout-team gives 42 entries for
 
 ## Show how to connect an agent
 
-Context: Catalogue, entry point only. Trigger: a signed-in person opens « Connecter un agent » from the top bar of the portal, which reads `GET /api/portal/agents`; no team space is asked. The entry point answers from the settings of the instance and the identity of the caller alone: no use case, no store, no call to API Foundry MCP.
+Context: Catalogue, entry point only. Trigger: a signed-in person opens « Connecter un agent » from the top bar of any page, then « Voir ce que l'agent peut faire »; what the bar opens and the page both read `GET /api/portal/agents`; no team space is asked. The entry point answers from the settings of the instance and the identity of the caller alone: no use case, no store, no call to API Foundry MCP.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -151,6 +151,7 @@ Context: Catalogue, entry point only. Trigger: a signed-in person opens « Conne
 
 Rules:
 
+- **To copy without leaving.** The bar opens the address and the command for Claude Code over the screen, each with « Copier »; what was copied is written and read aloud (RGAA 7.5). A person of no team is told that an agent works for a team and led to « Rejoindre une équipe »: nothing is read. Without a published address, it says so and offers nothing to copy.
 - **Never a token.** The page gives an address, a command and accesses; the agent receives its own short-lived token by the authorization flow of API Foundry MCP (sign-in, choice of the team space, consent), never from the portal.
 - **Only what exists.** The tools are those the plan of API Foundry MCP exposes; « Aussi disponible » lists only what the portal serves (the index of the catalogue, the Markdown of each API); the permission « propositions en revue » and the tools of the next stories join with their stories.
 - **The rights of the person.** The accesses are the team context of the team space the person works in and the reading of the catalogue: an agent never sees more than the person in the portal, and the context of one team alone.
@@ -169,3 +170,4 @@ Observed: Karim of checkout-team opens « Connecter un agent »: « https://foun
 | Write the context of an API | #547 AC-02 (the dated facts of the fiche and a link per operation, test of coherence), AC-03 (date and « ancienne » as the fiche), AC-04 (nothing private, the summary of the audit only) |
 | Write the index of the catalogue | #547 AC-01 (one entry per API of the internal view, each leading to its Markdown, linked from the catalogue page), AC-04 (nothing private), Q1 (`/llms.txt`, llmstxt.org), Q2 (one index for every internal team) |
 | Show how to connect an agent | #548 AC-01 (the address of API Foundry MCP, the connection by authorization flow, the accesses checkout-team and the reading of the catalogue, no token), AC-maquette-1 (title and sentence, « Serveur MCP » with « Copier », « Accès » as pills, « Aussi disponible » only for what exists), AC-maquette-2 (« Outils exposés à l'agent », only the tools exposed, « N outils · lecture seule sauf mention ») |; #549 AC-03 (« Contexte d'équipe : checkout-team », no other team space)
+| Show how to connect an agent | #1163 AC-01, AC-02 (the address and the command copied from the bar, on the same screen), AC-03 (a person of no team), AC-04 (no address published) |
