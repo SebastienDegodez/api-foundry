@@ -165,7 +165,10 @@ infrastructure=src/Foundry.Infrastructure
 inside checkout --quiet main
 written src/Foundry.Domain/A.cs 1 > /dev/null
 base="$(written tests/Foundry.UnitTest/T.cs 1)"
-key() { (cd "$repository" && bash "$scripts/mutation-key.sh" "$1"); }
+key() {
+  local commit="$1"
+  (cd "$repository" && bash "$scripts/mutation-key.sh" "$commit")
+}
 pushed() {
   local file="$1"
   inside checkout --quiet --detach "$base"; written src/Foundry.Domain/A.cs 2 > /dev/null; written "$file" pushed > /dev/null
