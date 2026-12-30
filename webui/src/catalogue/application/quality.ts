@@ -1,11 +1,9 @@
 import type { ApiScore, AudienceStatus, CatalogueApi, CatalogueAudit, CatalogueDivergences, CatalogueExamples } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
-import { countText } from '../../shared/kernel/apiFacts';
+import { countText, hasOpenApiContract } from '../../shared/kernel/apiFacts';
 import { dayAndTime } from '../../shared/kernel/written';
 // « Qualité », the APIs of the catalogue side by side (FR-102, FR-104), as pure functions: the short facts that compare them.
 // The audit and the divergences are dated on the page of its API, which the row opens. Every count is Foundry's.
-
-const OPENAPI_PROTOCOL = 'REST';
 
 export type QualityRow = {
   key: string;
@@ -73,7 +71,7 @@ export function qualityRows(label: Label, apis: CatalogueApi[], scores: ApiScore
   const compared = apis.filter(api => api.owner.kind !== 'common' && !api.proposedContract);
   return inOrder(compared, scoreOf, order).map(api => {
     const score = scoreOf.get(api.name);
-    const openApi = api.protocol === OPENAPI_PROTOCOL;
+    const openApi = hasOpenApiContract(api.protocol);
     return {
       key: `${api.name} ${api.version}`,
       name: api.name,

@@ -137,7 +137,7 @@ export const ApiOperationsTab = ({ vm, trialPanel, protocolPanel = null, recette
               {vm.cardFacts.map(fact => (
                 <div key={fact.key} className={fact.stale ? `${fact.key} stale` : fact.key}>
                   <dt>{fact.term}</dt>
-                  <dd>{fact.detail}</dd>
+                  <dd>{fact.detail ?? '–'}</dd>
                 </div>
               ))}
             </dl>

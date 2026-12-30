@@ -16,6 +16,13 @@ describe('ApiOperationsTab', () => {
     expect(screen.getByText('[ui.operations.choose]')).toBeTruthy();
   });
 
+  it('shows a dash for a fact of the card Foundry never reads of the API', () => {
+    const vm = { label: (key: string) => `[${key}]`, name: 'orders-events', card: 'payments-team', events: true, groups: [], chosen: null, operation: null, notFound: null,
+      cardFacts: [{ key: 'audit', term: 'Audit', detail: null, stale: false }], mockUrl: null } as unknown as OperationPageViewModel;
+    render(<ApiOperationsTab vm={vm} trialPanel={null} />);
+    expect(screen.getByRole('definition').textContent).toBe('–');
+  });
+
   it('shows the channel of an operation of an Events API in place of the fields of a request, without mock nor context for an agent', () => {
     const vm = { label: (key: string) => `[${key}]`, name: 'orders-events', card: 'payments-team', events: true, groups: [{ name: 'Événements', operations: [] }],
       chosen: 'SUBSCRIBE orders/created', operation: { name: 'SUBSCRIBE orders/created', key: 'SUBSCRIBE orders/created', verb: 'SUB', path: 'orders/created', description: null, access: null },
