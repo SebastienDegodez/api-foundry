@@ -23,6 +23,7 @@ using Foundry.Infrastructure.Traffic;
 using Foundry.Toolkit.Messages;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.Catalogue;
 using Foundry.UnitTest.PartnerChanges;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -49,7 +50,7 @@ public sealed class ApiDeletionsSteps : IDisposable
 
     public ApiDeletionsSteps()
     {
-        search = new SearchCatalogueUseCase(Port<IKeptCatalogueGateway>(), Port<IKeptApiOperationsGateway>(), NoAgentCards.Instance, new AgentCardReader(), Claire);
+        search = new SearchCatalogueUseCase(Port<IKeptCatalogueGateway>(), SearchedIn.Of(Port<IKeptApiOperationsGateway>()), NoAgentCards.Instance, new AgentCardReader(), Claire);
     }
 
     public void Dispose() => host.Dispose();

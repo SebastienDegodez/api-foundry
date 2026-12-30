@@ -90,7 +90,7 @@ internal static partial class OperationContextWords
         Label("ui.operations.examples.response", answer.Status),
         .. answer.Description is { } description ? [description] : (Phrase[])[],
         ContentText(answer),
-        .. answer.Fields.SelectMany(AnsweredField),
+        .. answer.Fields.SelectMany(ShortField),
     ];
 
     /// <summary>A field of a request on one line, for a text to keep short: as one of a response, with where it is sent, but in the body, and whether a call has no argument for it.</summary>
@@ -100,7 +100,8 @@ internal static partial class OperationContextWords
         .. input.Typed ? [] : (Phrase[])[Label("agent.sheet.field.untyped")],
     ]);
 
-    private static Phrase[] AnsweredField(CatalogueField field) => OnOneLine(field, []);
+    /// <summary>A field of a response or of a message on one line, whose place is that of the block that holds it.</summary>
+    internal static Phrase[] ShortField(CatalogueField field) => OnOneLine(field, []);
 
     /// <summary>A field on one line, then what the contract says of it, set back so that it is read as no other field.</summary>
     private static Phrase[] OnOneLine(CatalogueField field, Phrase[] place) =>
@@ -125,9 +126,12 @@ internal static partial class OperationContextWords
     {
         { Readable: false } => Label("ui.operations.answers.unread"),
         { Type: null } => Label("ui.operations.answers.empty"),
-        { Type.Kind: "array" } => Label("ui.operations.answers.list", KindText(new CatalogueFieldType(answer.Type.Items, null, null, null))),
-        _ => TypeText(answer.Type),
+        _ => Shape(answer.Type),
     };
+
+    /// <summary>What a content is: « objet », or « Liste, chaque élément : objet ».</summary>
+    internal static Phrase Shape(CatalogueFieldType type) =>
+        type.Kind == "array" ? Label("ui.operations.answers.list", KindText(new CatalogueFieldType(type.Items, null, null, null))) : TypeText(type);
 
     /// <summary>
     /// The calls of the operation a field of its body appears in, out of all of them (« 1 102 sur 1 284 appels », « 0 sur
@@ -190,9 +194,9 @@ internal static partial class OperationContextWords
     /// <summary>The body of a request or of a response as written, « (vide) » when it has none.</summary>
     public static Phrase Body(string? body) => string.IsNullOrEmpty(body) ? Label("ui.operations.examples.emptyBody") : body;
 
-    /// <summary>How many examples lost their request and their response to the length of the answer, and where a person reads them.</summary>
-    public static Phrase Cut(int examples) =>
-        Label("operation.context.example.cut." + (examples == 1 ? "one" : "many"), examples.ToString(CultureInfo.InvariantCulture));
+    /// <summary>How many examples lost their content to the length of the answer, and where a person reads them.</summary>
+    public static Phrase Cut(string key, int examples) =>
+        Label(key + "." + (examples == 1 ? "one" : "many"), examples.ToString(CultureInfo.InvariantCulture));
 
     private static Phrase Line(string label, Phrase text) => Label("operation.context.line", Label(label), text);
 

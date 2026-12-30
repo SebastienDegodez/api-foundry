@@ -1,0 +1,133 @@
+using Foundry.Application.Catalogue;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
+using Foundry.UnitTest.Authorization;
+
+namespace Foundry.UnitTest.ChannelContexts;
+
+/// <summary>What the scenarios do not tell apart: which values are open to an agent, what finds a channel, and what lists the channels of an API.</summary>
+public sealed class ChannelContextRulesTest
+{
+    private static readonly ApiIdentity Orders = ApiIdentity.Of("orders-events", "1.0.0");
+    private static readonly ExampleOfOperation Paid = new(new OperationKey("SEND a"), "payée");
+    private static readonly CatalogueFieldRules NoRule = new([], null, null, null, null, null, null, null);
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void An_example_Foundry_never_delivered_is_open_as_the_reader_says(bool otherwise) =>
+        Assert.Equal(otherwise, ApiExamples.Of([Delivered(new(new OperationKey("SEND a"), "vide"), "dictionary")]).AreReadableByAgents(Paid, otherwise));
+
+    [Fact]
+    public void An_example_delivered_is_open_when_each_delivery_of_it_is()
+    {
+        Assert.True(ApiExamples.Of([Delivered(Paid, "contract"), Delivered(Paid, "technique")]).AreReadableByAgents(Paid, otherwise: false));
+        Assert.False(ApiExamples.Of([Delivered(Paid, "contract"), Delivered(Paid, "traffic")]).AreReadableByAgents(Paid, otherwise: true));
+    }
+
+    [Fact]
+    public void An_operation_is_found_by_its_messages_and_its_group_and_each_of_its_fields_by_itself()
+    {
+        var index = CatalogueIndex.Of([new SearchableApi(new ApiLabel(Orders), [new SearchableOperation(new OperationLabel("SEND a", "ventes"), new SearchedNames(["amount"], ["OrderPaid", "Commande payée"]))])]);
+
+        Assert.All(["order paid", "commande payee", "ventes"], text => Assert.Equal(new OperationHit("SEND a"), Assert.Single(index.Find(SearchWords.Of(text)).Shown).Spot));
+        Assert.Equal(new FieldHit("SEND a", "amount"), Assert.Single(index.Find(SearchWords.Of("amount")).Shown).Spot);
+    }
+
+    [Fact]
+    public void A_channel_is_searched_by_the_names_its_page_shows_each_once()
+    {
+        var message = new CatalogueMessage("Paid", new(true, null, [Field("[].id"), Field("region")])) { Title = "Payée", Headers = new(true, null, [Field("trace"), Field("id")]) };
+        var channels = new CatalogueChannels(true, [new("SEND b", null, null, [], []), new("SEND a", null, null, [Field("region")], [message, new(null, new(true, null, []))])], []);
+
+        var searched = new CatalogueOperation("SEND a", null, "ventes", []).Searchable(channels);
+
+        Assert.Equal(["region", "id", "trace"], searched.Carried.Fields);
+        Assert.Equal(["Paid", "Payée"], searched.Carried.Messages);
+        Assert.Equal(new OperationLabel("SEND a", "ventes"), searched.Label);
+    }
+
+    [Fact]
+    public void A_channel_the_contract_does_not_describe_or_not_yet_known_is_searched_by_its_name_alone()
+    {
+        var operation = new CatalogueOperation("SEND a", null, null, []);
+
+        Assert.All([operation.Searchable(null), operation.Searchable(CatalogueChannels.Unreadable)], searched => Assert.Equal((0, 0), (searched.Carried.Fields.Count, searched.Carried.Messages.Count)));
+    }
+
+    [Fact]
+    public async Task The_channels_of_an_API_follow_its_operations_those_not_described_included()
+    {
+        var channels = await ChannelsAsync(ApiProtocol.Events, Orders.Name);
+
+        Assert.Equal([("SEND b", ChannelReading.Undescribed), ("SEND a", ChannelReading.Read)], channels.Select(channel => (channel.Operation, channel.Reading)));
+        Assert.All(channels, channel => Assert.Equal(Orders, channel.Api));
+    }
+
+    [Fact]
+    public async Task An_API_of_another_protocol_has_no_channel_and_an_unknown_one_is_refused()
+    {
+        Assert.Empty(await ChannelsAsync(ApiProtocol.Rest, Orders.Name));
+        await Assert.ThrowsAsync<ApiNotInCatalogueException>(() => ChannelsAsync(ApiProtocol.Events, new ApiName("inconnue")));
+    }
+
+    [Fact]
+    public async Task An_API_whose_operations_were_never_kept_has_no_channel() => Assert.Empty(await ChannelsAsync(ApiProtocol.Events, Orders.Name, kept: false));
+
+    [Fact]
+    public void The_context_of_an_API_gives_each_channel_its_own_messages_and_a_REST_API_its_usual_addresses()
+    {
+        var page = new ApiOperationViewModel(Orders, ApiOwner.Of([new TeamSpaceId("payments-team")]), null, null, false, [new("SEND b", "SEND b", null, []), new("SEND a", "SEND a", null, [])], null) { Protocol = "EVENT" };
+        EventChannelViewModel[] channels =
+        [
+            new(Orders, "SEND a", ChannelReading.Read, new("SEND a", "sends", null, [], [new(null, new(true, null, [])), new("Paid", new(true, null, []))]), []),
+            new(Orders, "SEND b", ChannelReading.TooLarge, null, []),
+        ];
+
+        Assert.EndsWith(
+            "```text\nSEND b\n```\n\nui.channels.reading.tooLarge\n\n[api.context.operation](/api/portal/apis/orders-events/context.md?operation=SEND%20b)\n\n"
+            + "T\n\n```text\nSEND a\noperation.context.line(ui.channels.message; ui.channels.message.unnamed(1))\noperation.context.line(ui.channels.message; Paid)\n```\n\n"
+            + "operation.context.line(ui.channels.direction; ui.channels.direction.sends)\n\n[api.context.operation](/api/portal/apis/orders-events/context.md?operation=SEND%20a)\n",
+            Context(page, channels), StringComparison.Ordinal);
+        Assert.EndsWith("```text\nSEND a\n```\n\n[api.context.operation](/api/portal/apis/orders-events/operations/SEND%20a/context.md)\n", Context(page with { Protocol = "REST" }, []), StringComparison.Ordinal);
+    }
+
+    private static string Context(ApiOperationViewModel page, IReadOnlyList<EventChannelViewModel> channels) =>
+        new WriteApiContextUseCase(new ChannelMarkdownTest.Keys()).Handle(new WriteApiContextQuery(new CatalogueViewModel([]) { Protocols = ApiProtocols.Known }, page, Language.French) { Channels = channels });
+
+    private static CatalogueField Field(string name) => new(name, "payload", new CatalogueFieldType("string", null, null, null), false, NoRule);
+
+    private static DeliveredApiExample Delivered(ExampleOfOperation example, string origin) => new(
+        example, new ExampleTrace(new ExampleMaking(new ExampleAnswer("nominal", null), new ValueList<string>([origin])), new ExampleProof(new ExampleEndorsement(null, DateTimeOffset.UnixEpoch), null)));
+
+    private static async Task<IReadOnlyList<EventChannelViewModel>> ChannelsAsync(ApiProtocol protocol, ApiName asked, bool kept = true)
+    {
+        var directory = Directory.CreateTempSubdirectory("foundry-list-channels-").FullName;
+        try
+        {
+            var operations = new FileApiOperationsStore(directory);
+            if (kept)
+            {
+                var described = new CatalogueOperationDescription([new("SEND b", null, null, []), new("SEND a", null, null, [])]) { Channels = new CatalogueChannels(true, [new("SEND a", "sends", "a", [], [])], []) };
+                await operations.WriteAsync(Orders, described, new OperationsTraffic(DateTimeOffset.UnixEpoch, []), [], TestContext.Current.CancellationToken);
+            }
+
+            return await new ListEventChannelsUseCase(new Kept(protocol), operations, operations, SignedInUser.MemberOf("checkout-team"))
+                .HandleAsync(new ListEventChannelsQuery(asked), TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private sealed class Kept(ApiProtocol protocol) : IKeptCatalogueGateway
+    {
+        public Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult<InternalCatalogue?>(InternalCatalogue.Of(
+            CatalogueEntries.MostRecentOf([new CatalogueEntry(new ServedApi(Orders, protocol), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(DateTimeOffset.UnixEpoch)))]),
+            new CataloguePass(new CatalogueTimeline(DateTimeOffset.UnixEpoch, VersionsInForce.Of([Orders], [])), ProposedVersions.Of(VersionComparisons.None))));
+
+        public Task<PrivateApis> PrivateApisAsync(CancellationToken cancellationToken) => Task.FromResult(PrivateApis.Of([]));
+    }
+}

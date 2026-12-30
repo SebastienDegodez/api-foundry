@@ -2,7 +2,7 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// The accesses that open an operation in the words of its page (webui <c>accesses.ts</c>), from what the pass kept of each
-/// (<c>http bearer</c>, <c>apiKey header X-Api-Key</c>, two asked for at once joined by <c> + </c>).
+/// (<c>http bearer</c>, <c>apiKey header X-Api-Key</c>, two asked for at once joined by <c> + </c>), those an AsyncAPI contract adds included.
 /// </summary>
 internal static class AccessWords
 {
@@ -31,6 +31,7 @@ internal static class AccessWords
             "http" => Http(rest),
             "apiKey" => Key(scheme, Cut(rest)),
             "oauth2" or "openIdConnect" or "mutualTLS" => Word(kind),
+            "userPassword" or "X509" or "symmetricEncryption" or "asymmetricEncryption" or "plain" or "scramSha256" or "scramSha512" or "gssapi" => Word(kind),
             "undefined" => Word(kind, rest),
             _ => scheme,
         };
@@ -44,7 +45,7 @@ internal static class AccessWords
     };
 
     private static Phrase Key(string scheme, (string Place, string Name) key) =>
-        key.Place is "header" or "query" or "cookie" ? Word("key." + key.Place, key.Name) : scheme;
+        key.Place is "header" or "query" or "cookie" or "user" or "password" ? Word("key." + key.Place, key.Name) : scheme;
 
     private static (string Kind, string Detail) Cut(string text) => text.IndexOf(' ', StringComparison.Ordinal) is > 0 and var space ? (text[..space], text[(space + 1)..]) : (text, string.Empty);
 

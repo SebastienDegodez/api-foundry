@@ -4,7 +4,12 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// Query: the context of an operation for an agent, in Markdown (FR-201, NFR-05): the page of the operation, as
-/// <see cref="ReadApiOperationUseCase"/> just answered it to the entry point, written in a language. The page is the only
+/// <see cref="ReadApiOperationUseCase"/> just answered it to the entry point, written in a language, with its channel for
+/// an Events API, as <see cref="ReadEventChannelUseCase"/> answered it. The page is the only
 /// projection; this query reads nothing else.
 /// </summary>
-public sealed record WriteOperationContextQuery(ApiOperationViewModel Page, Language Language);
+public sealed record WriteOperationContextQuery(ApiOperationViewModel Page, Language Language)
+{
+    /// <summary>The channel of an operation of an Events API, written in place of a request and its responses; none for another protocol.</summary>
+    public EventChannelViewModel? Channel { get; init; }
+}

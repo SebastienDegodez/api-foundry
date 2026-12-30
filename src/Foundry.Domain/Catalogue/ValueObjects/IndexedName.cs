@@ -2,7 +2,7 @@ namespace Foundry.Domain.Catalogue;
 
 /// <summary>
 /// A name of a <see cref="CatalogueIndex"/> and its words, cut once when the index is built (FR-106, Q1): the words of the
-/// name, and those it is also found by (the teams of an API, the group of an operation, EP-002-S03).
+/// name, and those it is also found by (the teams of an API, the group or the messages of an operation, EP-002-S03).
 /// </summary>
 internal sealed record IndexedName(SearchHit Hit, NameWords Words)
 {

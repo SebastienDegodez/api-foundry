@@ -17,6 +17,12 @@ internal static class ContextAddress
     /// <summary>« /api/portal/apis/acme-payments/operations/refunds.create/context.md ».</summary>
     public static string Of(ApiName api, string operation) => Apis + Segment(api.Value) + "/operations/" + Segment(operation) + "/context.md";
 
+    /// <summary>
+    /// « /api/portal/apis/orders-events/context.md?operation=SUBSCRIBE%20orders%2Fcreated »: an operation of an Events API is a value of the
+    /// query, as nearly every channel holds a slash, which many proxies refuse in a path.
+    /// </summary>
+    public static string OfChannel(ApiName api, string operation) => Of(api) + "?operation=" + Segment(operation);
+
     /// <summary>« /api/portal/apis/acme-payments/guides.md?title=01-premier-remboursement.md »: a guide by its file, which no other guide of the API has.</summary>
     public static string OfGuide(ApiName api, string file) => Apis + Segment(api.Value) + "/guides.md?title=" + Segment(file);
 

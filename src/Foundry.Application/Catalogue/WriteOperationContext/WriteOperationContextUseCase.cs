@@ -10,7 +10,7 @@ namespace Foundry.Application.Catalogue;
 /// the operations observed in the traffic counted, the fields of its request with their type and rules and, once the
 /// operation was observed, the calls of recette traffic each appears in (EP-001-S11), the content of each of its responses, then its examples reviewed and delivered, each with its
 /// request and its response when an agent may read their values and while the whole stays under the length an agent reads
-/// (<see cref="AgentAnswerCap"/>), and, apart, those the team's rule accepted. It writes what the page holds and nothing else:
+/// (<see cref="AgentAnswerCap"/>), and, apart, those the team's rule accepted. The channel of an Events API takes the place of the request, the responses and the examples (<see cref="ChannelMarkdown"/>). It writes what the page holds and nothing else:
 /// no other operation of the API, nothing read elsewhere. Each text that comes from the contract is in a block announced as such, which no text of the contract can
 /// close (<see cref="ContractTextBlock"/>, Q3); the hours are written in UTC.
 /// </summary>
@@ -19,15 +19,18 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
     public string Handle(WriteOperationContextQuery query)
     {
         string Say(Phrase phrase) => wording.Said(phrase, query.Language);
-        IReadOnlyList<OperationContextMarkdown> exchanges = [.. (query.Page.Operation?.Examples.Reviewed ?? []).Where(IsReadable).Select(example => Exchange(Say, example.Exchange!))];
-        var around = Written(Say, query.Page, new(exchanges, 0));
+        var exchanges = query.Channel is { } channel
+            ? EventMockMarkdown.ReadableOf(Say, channel)
+            : [.. (query.Page.Operation?.Examples.Reviewed ?? []).Where(IsReadable).Select(example => Exchange(Say, example.Exchange!))];
+        var around = Written(Say, query, new(exchanges, 0));
         var inFull = AgentAnswerCap.InFull(around.Length(), [.. exchanges.Select(exchange => exchange.Length())]);
-        return Written(Say, query.Page, new(exchanges, inFull)).Text();
+        return Written(Say, query, new(exchanges, inFull)).Text();
     }
 
     /// <summary>The whole page, the first <c>InFull</c> of the exchanges an agent may read written in full.</summary>
-    private static OperationContextMarkdown Written(Func<Phrase, string> say, ApiOperationViewModel page, ReadableExchanges exchanges)
+    private static OperationContextMarkdown Written(Func<Phrase, string> say, WriteOperationContextQuery query, ReadableExchanges exchanges)
     {
+        var page = query.Page;
         var context = new OperationContextMarkdown(say(Phrase.Label("operation.context.contract")));
         context.Heading(1, say(Phrase.Label("operation.context.title")));
         context.Paragraph(say(Phrase.Label("operation.context.preamble")));
@@ -55,7 +58,11 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
             context.Paragraph(say(Phrase.Label("ui.operations.access.mock")));
         }
 
-        if (page.Operation is { } operation)
+        if (query.Channel is { } channel)
+        {
+            ChannelMarkdown.Write(context, say, channel, exchanges);
+        }
+        else if (page.Operation is { } operation)
         {
             WriteOperation(context, say, operation, exchanges);
         }
@@ -152,7 +159,7 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
 
         if (exchanges.Cut() is > 0 and var cut)
         {
-            context.Paragraph(say(OperationContextWords.Cut(cut)));
+            context.Paragraph(say(OperationContextWords.Cut("operation.context.example.cut", cut)));
         }
     }
 
@@ -170,10 +177,4 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
     }
 
     private static IReadOnlyList<string> SaidLines(Func<Phrase, string> say, IReadOnlyList<Phrase> lines) => [.. lines.Select(say)];
-
-    /// <summary>The requests and responses an agent may read, in the order of the page, and how many of the first are written in full.</summary>
-    private sealed record ReadableExchanges(IReadOnlyList<OperationContextMarkdown> Readable, int InFull)
-    {
-        public int Cut() => Readable.Count - InFull;
-    }
 }

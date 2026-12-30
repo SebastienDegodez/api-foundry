@@ -11,4 +11,7 @@ public sealed record WriteApiContextQuery(CatalogueViewModel Catalogue, ApiOpera
 {
     /// <summary>The guides its owner team wrote, in the order of its page.</summary>
     public IReadOnlyList<GuideOutlineViewModel> Guides { get; init; } = [];
+
+    /// <summary>The channel of each operation of an Events API, as <see cref="ListEventChannelsUseCase"/> answered them; none for another protocol.</summary>
+    public IReadOnlyList<EventChannelViewModel> Channels { get; init; } = [];
 }

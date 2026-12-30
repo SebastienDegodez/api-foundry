@@ -396,6 +396,7 @@ public static class CatalogueModule
         services.TryAddSingleton<IDesignEventMocks, EventMocksOfDesign>();
         services.TryAddSingleton(provider => new ReadEventChannelUseCase(provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(),
             provider.GetRequiredService<IKeptEventChannelsGateway>(), MocksOf(configuration), provider.GetRequiredService<IUserAuthorization>()));
+        services.TryAddSingleton<ListEventChannelsUseCase>();
         // The contract a person downloads is read as them (PRD-access A1.5), as that of a REST API.
         services.TryAddSingleton<IEventContractTextsGateway>(provider => new EventContractTexts(
             new EventContractsOfDesign(MicrocksEventContractsOf(configuration, provider.GetService<PersonMicrocksToken>()))));
@@ -509,6 +510,7 @@ public static class CatalogueModule
         services.TryAddSingleton<NotifyConsumerTeamsUseCase>();
         services.TryAddSingleton<ReadConsumerNoticesUseCase>();
         // EP-001-S05: the search of the catalogue, on the index of the internal view kept in memory.
+        services.TryAddSingleton<ISearchedApisSources, SearchedApisSources>();
         services.TryAddSingleton<SearchCatalogueUseCase>();
         return services;
     }

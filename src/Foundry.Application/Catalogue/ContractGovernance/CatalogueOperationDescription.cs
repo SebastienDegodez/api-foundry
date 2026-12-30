@@ -46,7 +46,7 @@ public sealed record CatalogueOperationDescription(IReadOnlyList<CatalogueOperat
     public string? Text { get; init; }
 
     /// <summary>
-    /// The channels of an Events API, kept apart too: only the page of a channel reads them (<see cref="IKeptEventChannelsGateway"/>); none
+    /// The channels of an Events API, kept apart too: only the internal portal reads them (<see cref="IKeptEventChannelsGateway"/>); none
     /// for an API of another protocol.
     /// </summary>
     [JsonIgnore]

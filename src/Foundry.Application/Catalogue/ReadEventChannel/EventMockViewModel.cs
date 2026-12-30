@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
@@ -22,10 +23,12 @@ public sealed record EventMockViewModel(
         }
 
         var messages = kept.Channels.FirstOrDefault(channel => channel.Operation == operation)?.Messages ?? [];
+        ExampleOfOperation Named(CatalogueEventExample example) => new(new OperationKey(operation), example.Name);
         var examples = mock.Examples.Select(example => new EventExampleViewModel(example.Name, PlaceOf(example, messages), example.Headers, example.Content)
         {
             OfContract = example.OfContract,
-            Reviewed = entry.Examples.HasReviewed(new ExampleOfOperation(new OperationKey(operation), example.Name)),
+            Reviewed = entry.Examples.HasReviewed(Named(example)),
+            ReadableByAgents = entry.Examples.AreReadableByAgents(Named(example), otherwise: example.OfContract),
             MicrocksUrl = console?.Showing(example.Name).Value,
         });
         var api = entry.Api.Identity;
@@ -77,4 +80,11 @@ public sealed record EventExampleViewModel(string Name, int? Message, IReadOnlyL
 
     /// <summary>Its address in the console of Microcks; none when Foundry knows none.</summary>
     public string? MicrocksUrl { get; init; }
+
+    /// <summary>
+    /// Whether an agent may read its headers and its content (NFR-02): as the domain decides it for an example delivered through Foundry; for any
+    /// other, only when the contract itself gives it. The Markdown follows it; the page, read by a person, does not carry it.
+    /// </summary>
+    [JsonIgnore]
+    public bool ReadableByAgents { get; init; }
 }
