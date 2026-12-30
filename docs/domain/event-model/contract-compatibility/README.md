@@ -61,7 +61,7 @@ Rules of `diff.classifier v1` (PRD §8), for a fact of the current contract that
 
 A shape is never expanded without bound: a contract whose shape would hold more than four facts per character of its text (plus 10,000), or more than 250,000 facts whatever its length (`foundry.compatibility.max-facts`), or places deeper than 64 levels or reference chains longer than 64, is too large; so is a text over 3 MiB of code points, though the audit reads up to 8 MiB.
 
-Unavailable: when one of the texts is neither an OpenAPI 3.x nor an AsyncAPI document or is too large, or the classification fails for any other reason, the compatibility is `unavailable`, with no change and no version: the preview and the pull request still show, and say that the consumers must be checked by hand. It is never guessed.
+Unavailable: when one of the texts is neither an OpenAPI 3.x nor an AsyncAPI document nor a GraphQL schema, or is too large, or the classification fails for any other reason, the compatibility is `unavailable`, with no change and no version: the preview and the pull request still show, and say that the consumers must be checked by hand. It is never guessed.
 
 Observed: `ContractCompatibility.Compatibility`, `.SuggestedVersion`, `.Changes[].Verdict`.
 
@@ -83,6 +83,32 @@ An AsyncAPI 2.x or 3.x contract is compared by the same algorithm: its shape is 
 - **Outside the shape, said on the page:** the servers, the parameters of an address, the security, the protocol bindings, the expected replies, the content types, the correlation identifier, the other rules of a value, which the shape of an OpenAPI contract does not hold either: `const`, `format`, length, `pattern`, bounds, number of items, items by their position (`items` as a list, `prefixItems`), `additionalProperties`, `patternProperties`, `if`/`then`/`else`, `not`, the dependencies; and the descriptions, the examples and the default values. The page, `changes.md` and the tool `get_changes` say this list; the JSON of the page (`notCompared`) names only the places above.
 - **Required fields.** A field is required when its schema or any member of its `allOf`, however deep, requires it, for an OpenAPI contract too.
 - **Bounds.** Beside those of any shape, the places and values of the facts of an Events contract hold at most 20 million characters, read in at most 5 million steps: a short contract that repeats its parts without end is too large, and its comparison `unavailable`.
+
+
+### Compare two versions of a GraphQL API
+
+A GraphQL schema is compared by the same algorithm, and often without a new version: what the client sends is a request, what it reads an answer. An operation is a query, a mutation or a subscription (`QUERY film`), or a type they use (`TYPE Film`), read once as `input` and once as `output` and never unrolled in each operation: the comparison takes a time proportional to the schema, whatever types hold one another. Each type that changes comes with the operations that lead to it in either version, however far (`Reached`).
+
+| Fact | Sent by the client, removed / added | Read by the client, removed / added |
+| --- | --- | --- |
+| Operation | breaking / compatible | breaking / compatible |
+| Argument, field | breaking / compatible, breaking when required | breaking / compatible |
+| Required: `!` without default value | compatible / breaking | — |
+| Never null, `!` | compatible / breaking | breaking / compatible |
+| Type of a value | breaking / compatible | breaking / risky for clients |
+| Value of an enumeration | breaking / compatible | breaking / risky for clients |
+| Type a union or an interface may be | — | breaking / risky for clients |
+| Interface a type implements | — | breaking / compatible |
+| Default value | risky for clients / compatible | — |
+| `@deprecated` | compatible / compatible | compatible / compatible |
+| `@oneOf` | compatible / breaking | — |
+| What a type is (object, enumeration, scalar…) | breaking / compatible | breaking / risky for clients |
+
+- **Name and version.** A schema has none: they are those of the comment Microcks asks for, `# microcksId: films-graph : 1.0.0`. A schema without it proposes nothing.
+- **Same thing, no change.** The order, `extend type`, the descriptions, the comments and the order of the fields of a default value change neither the shape nor its print.
+- **One change, told once.** A type only one version sends, or reads, is told by the argument, the field or the operation that names it. The arguments of a field read are sent.
+- **What is not compared.** A type the schema names without declaring it is told `undeclared`. The page says the rest: the descriptions, the reason of a deprecation, the other directives, the rules of a scalar (`@specifiedBy`), the types no operation uses, the limits of the server.
+- **Bounds.** A schema beyond 3 MiB, the bounds of the other shapes, or too woven to tell which operations lead to its types is `unavailable`, never half compared.
 
 ## Identify a contract version
 
@@ -128,5 +154,6 @@ Observed: `ContractCorrectionPreview.Compatibility`; the line of the pull reques
 | --- | --- |
 | Classify a proposed contract | #27 AC-01, AC-02, AC-03 (E1.14, E1.12) |
 | Compare two versions of an Events API | #1135 AC-01 (what breaks, by the direction of the message; what is not compared), AC-04 (the contract written again in AsyncAPI 3 changes nothing, a message renamed is told) |
+| Compare two versions of a GraphQL API | #1149 AC-01 (what breaks, by whether the client sends or reads the value; what is not compared), AC-03 (a schema written in another order changes nothing) |
 | Show the compatibility in the preview | #27 AC-01, AC-02, AC-03 (zones 2 and 3 of the pull request preview) |
 | Identify a contract version | #554 AC-04 (a new head with an unchanged print is not compared again), AC-01 (the API named by `info.title`, its operations named by their `operationId`) |
