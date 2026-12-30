@@ -20,10 +20,33 @@ public sealed class ChannelContextRulesTest
         Assert.Equal(otherwise, ApiExamples.Of([Delivered(new(new OperationKey("SEND a"), "vide"), "dictionary")]).AreReadableByAgents(Paid, otherwise));
 
     [Fact]
-    public void An_example_delivered_is_open_when_each_delivery_of_it_is()
+    public void An_example_delivered_is_open_when_all_kept_of_it_is()
     {
         Assert.True(ApiExamples.Of([Delivered(Paid, "contract"), Delivered(Paid, "technique")]).AreReadableByAgents(Paid, otherwise: false));
         Assert.False(ApiExamples.Of([Delivered(Paid, "contract"), Delivered(Paid, "traffic")]).AreReadableByAgents(Paid, otherwise: true));
+    }
+
+    [Fact]
+    public void No_example_is_open_while_a_delivery_could_not_be_read_since_it_may_be_a_later_one_of_it()
+    {
+        var inPart = ApiExamples.Of([Delivered(Paid, "contract")]) with { ReadWhole = false };
+
+        Assert.False(inPart.AreReadableByAgents(Paid, otherwise: true));
+        Assert.False(inPart.AreReadableByAgents(new(Paid.Operation, "jamais livrée"), otherwise: true));
+    }
+
+    [Theory]
+    [InlineData(true, "contract", true)]
+    [InlineData(true, "dictionary", false)]
+    [InlineData(false, "contract", false)]
+    public void A_reviewed_example_of_a_REST_API_follows_the_same_rule(bool readWhole, string origin, bool readable)
+    {
+        var delivered = Delivered(Paid, origin);
+        var reviewed = delivered with { Trace = delivered.Trace with { Proof = new(new ExampleEndorsement(new ExampleReviewer("Inès", DateTimeOffset.UnixEpoch), DateTimeOffset.UnixEpoch), null) } };
+
+        var examples = OperationExamplesViewModel.Of(ApiExamples.Of([reviewed]) with { ReadWhole = readWhole }, Paid.Operation, []);
+
+        Assert.Equal(readable, Assert.Single(examples.Reviewed).ReadableByAgents);
     }
 
     [Fact]
