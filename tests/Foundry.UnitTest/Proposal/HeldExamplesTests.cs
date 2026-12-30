@@ -53,6 +53,23 @@ public sealed class HeldExamplesTests
         Assert.Equal(["nominal"], held.NamesOf(Open));
     }
 
+    // A person's example of GraphQL without its query reads as one of a query: the file still names the field once.
+    [Fact]
+    public void An_example_of_a_query_holds_the_place_of_the_one_of_the_mutation_of_the_same_field()
+    {
+        var (query, mutation) = (new OperationKey("QUERY rate"), new OperationKey("MUTATION rate"));
+        var held = HeldExamples.Of(Accounts, [File(Accounts, "examples.yaml", (query, "nominal"))]);
+
+        var merge = held.Merge(Proposal((mutation, "nominal"), (mutation, "other"), (new("MUTATION add"), "nominal")));
+
+        Assert.Equal(["nominal"], held.NamesOf(mutation));
+        Assert.Empty(held.NamesOf(new OperationKey("MUTATION add")));
+        Assert.Equal([new HeldExample(new NamedExample(mutation, "nominal"), "examples.yaml")], merge.SkippedOf(mutation));
+        Assert.Empty(merge.SkippedOf(query));
+        Assert.Equal(["other"], merge.AddedTo(mutation));
+        Assert.Equal(["nominal"], merge.AddedTo(new OperationKey("MUTATION add")));
+    }
+
     private static HeldExamples Proposal(params (OperationKey Operation, string Name)[] examples) =>
         HeldExamples.Of(Accounts, [File(Accounts, "proposal.examples.yaml", examples)]);
 
