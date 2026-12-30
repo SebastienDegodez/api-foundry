@@ -45,7 +45,11 @@ internal sealed class EventMessageNames(EventDocument document)
         OwnNameOf(written)
         ?? SharedNameOf(written)
         ?? EventDocument.Words(document.References.Target(written), "messageId")
-        ?? (EventReferences.Of(written) is null ? null : EventReferences.NameOf(written, string.Empty) is { Length: > 0 } last ? last : null);
+        ?? LastNameOf(written);
+
+    /// <summary>The last segment of the reference to this message, when it is one that names something.</summary>
+    private static string? LastNameOf(JsonNode? written) =>
+        EventReferences.Of(written) is not null && EventReferences.NameOf(written, string.Empty) is { Length: > 0 } last ? last : null;
 
     private string? OwnNameOf(JsonNode? written) =>
         document.WithTraits(written).Select(part => EventDocument.Words(part, "name")).FirstOrDefault(name => name is not null);
