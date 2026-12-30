@@ -213,10 +213,10 @@ export function anAuditOverview(overrides: Partial<AuditOverview> = {}): AuditOv
     ruleset: 'acme-payments v2', disabledRules: [],
     contracts: [
       { key: 'microcks:Payments API-1.0.0.yaml', apiName: 'Payments API', apiVersion: '1.0.0', source: 'microcks', artifact: 'Payments API-1.0.0.yaml',
-        ruleset: 'acme-payments v2', errors: 1, warnings: 2, auditedAt: '2026-04-02T09:30:00Z', role: 'primary' },
+        ruleset: 'acme-payments v2', errors: 1, warnings: 2, types: [{ type: 'security', errors: 0, warnings: 1 }, { type: 'design', errors: 1, warnings: 1 }], auditedAt: '2026-04-02T09:30:00Z', role: 'primary' },
       { key: 'git:contracts/refunds.yaml', apiName: 'Refunds API', apiVersion: '2.0.0', source: 'git', artifact: 'contracts/refunds.yaml',
-        ruleset: 'acme-payments v2', errors: 0, warnings: 0, auditedAt: '2026-04-02T09:30:00Z', role: 'primary' }],
-    unreached: [], unreadable: [], ...overrides
+        ruleset: 'acme-payments v2', errors: 0, warnings: 0, types: [], auditedAt: '2026-04-02T09:30:00Z', role: 'primary' }],
+    types: [{ type: 'security', errors: 0, warnings: 1 }, { type: 'design', errors: 1, warnings: 1 }], unreached: [], unreadable: [], ...overrides
   };
 }
 
@@ -225,7 +225,7 @@ export function aContractAudit(overrides: Partial<ContractAudit> = {}): Contract
   return {
     key: 'microcks:Payments API-1.0.0.yaml', apiName: 'Payments API', apiVersion: '1.0.0', source: 'microcks', artifact: 'Payments API-1.0.0.yaml',
     auditedAt: '2026-04-02T09:30:00Z',
-    findings: [{ rule: 'audit.references', version: 1, citation: 'audit.references v1', family: 'quality', level: 'error',
+    findings: [{ rule: 'audit.references', version: 1, citation: 'audit.references v1', family: 'validity', type: 'design', level: 'error',
       arguments: ['#/components/schemas/Paymant'], places: [{ site: 'POST /payments', kind: 'operation', line: 24 }] }],
     ...overrides
   };

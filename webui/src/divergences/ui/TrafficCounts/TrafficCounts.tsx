@@ -1,9 +1,9 @@
 import { ApiChip } from '../../../shared/ApiChip/ApiChip';
-import type { DivergencesViewModel } from '../useDivergencesViewModel';
+import type { TrafficCoverageViewModel } from '../useTrafficCoverageViewModel';
 
 export type TrafficCountsProps = {
-  label: DivergencesViewModel['label'];
-  counts: DivergencesViewModel['counts'];
+  label: TrafficCoverageViewModel['label'];
+  counts: TrafficCoverageViewModel['counts'];
 };
 
 // The counts of the traffic every replica kept, summed: for each operation its calls, the calls each declared field

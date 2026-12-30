@@ -37,7 +37,7 @@ Rules:
 
 ## Correct an audited contract
 
-Context: Contract governance. Trigger: Proposal and decision, through the published queries of `Foundry.Application.ContractAudits.Published`, when a person asks for the corrected version (zone 4 of the Audit screen).
+Context: Contract governance. Trigger: Proposal and decision, through the published queries of `Foundry.Application.ContractAudits.Published`, when a person asks for the corrected version (zone 4 of the Quality screen).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -70,7 +70,7 @@ Observed: `ContractCorrection.Revised` against `.Current`, line by line; `.Corre
 
 ## Preview the correction
 
-Context: Proposal and decision. Trigger: a person clicks « Preview diff and open PR » (zone 4 of the Audit screen).
+Context: Proposal and decision. Trigger: a person clicks « Fix 2 findings » on an audited contract; the button is there only when Foundry can correct one.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -129,5 +129,5 @@ Observed: `OpenedPullRequest.Address` and `.Branch`; on the forge, the one file 
 | --- | --- |
 | Read a contract of the team space | #26 (the correction applies to the primary source only) |
 | Correct an audited contract | #26 AC-01, AC-02, AC-03 |
-| Preview the correction | #26 AC-01 (zone 4 of the Audit mock-up, zones 3 and 5 of the pull request preview) |
+| Preview the correction | #26 AC-01 (zone 4 of the Audit mock-up, zones 3 and 5 of the pull request preview); offered only when a finding can be corrected, #1159 AC-04 |
 | Open the pull request of the correction | #26 (delivery on the primary source only) |
