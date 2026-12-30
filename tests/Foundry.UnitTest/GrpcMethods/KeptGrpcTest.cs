@@ -107,7 +107,8 @@ public sealed class KeptGrpcTest : IDisposable
     public async Task What_the_contract_says_deprecated_is_said_of_the_service_of_a_message_and_of_an_enumeration()
     {
         var contract = new CatalogueGrpc(true, [new("CreateRefund", ".acme.payments.v1.A", ".acme.payments.v1.Lost") { Deprecated = true }],
-            [new(".acme.payments.v1.A", [new("e", 1, ".acme.payments.v1.E", "singular")]) { Deprecated = true }], [new(".acme.payments.v1.E", []) { Deprecated = true }]) { Deprecated = true };
+            [new(".acme.payments.v1.A", [new("e", 1, ".acme.payments.v1.E", "singular")]) { Deprecated = true }], [new(".acme.payments.v1.E", []) { Deprecated = true }])
+        { Deprecated = true };
         await new FileApiOperationsStore(directory).WriteAsync(Refunds, await DescribedAsync() with { Grpc = contract }, NoTraffic, [], Stop);
 
         Assert.True((await ListAsync(new CatalogueOf(Grpc))).Deprecated);
