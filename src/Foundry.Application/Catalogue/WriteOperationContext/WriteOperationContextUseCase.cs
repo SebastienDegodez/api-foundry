@@ -6,7 +6,7 @@ namespace Foundry.Application.Catalogue;
 /// <summary>
 /// Handles <see cref="WriteOperationContextQuery"/> (FR-201, FR-206, NFR-02, NFR-03, NFR-05): the page of an operation
 /// written in Markdown for an agent, in the order of the page and with its words (<see cref="IOperationContextWording"/>):
-/// the card of the API, the date of its last verification (« ancienne » once stale), the address of its mock, the operation,
+/// the card of the API, the date of its last verification (« ancienne » once stale), the address of its mock, except for an Events API, which has none, the operation,
 /// the operations observed in the traffic counted, the fields of its request with their type and rules and, once the
 /// operation was observed, the calls of recette traffic each appears in (EP-001-S11), the content of each of its responses, then its examples reviewed and delivered, each with its
 /// request and its response when an agent may read their values and while the whole stays under the length an agent reads
@@ -43,9 +43,13 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
             context.Paragraph(say(OperationContextWords.ApiTraffic(traffic)));
         }
 
-        context.Heading(2, say(Phrase.Label("ui.operations.mock")));
-        IReadOnlyList<IReadOnlyList<string>> mock = page.MockAddress is { } address ? [[address]] : [];
-        context.Contracts(mock, say(Phrase.Label("ui.operations.noMock")));
+        if (!page.ServesEvents())
+        {
+            context.Heading(2, say(Phrase.Label("ui.operations.mock")));
+            IReadOnlyList<IReadOnlyList<string>> mock = page.MockAddress is { } address ? [[address]] : [];
+            context.Contracts(mock, say(Phrase.Label("ui.operations.noMock")));
+        }
+
         if (page.MockAddress is not null && page.Operation is { Security.Count: > 0 })
         {
             context.Paragraph(say(Phrase.Label("ui.operations.access.mock")));

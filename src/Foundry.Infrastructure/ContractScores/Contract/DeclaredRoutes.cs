@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Foundry.Domain.ContractScores.Contract;
+using Foundry.Infrastructure.AsyncApi;
 
 namespace Foundry.Infrastructure.ContractScores.Contract;
 
@@ -22,7 +23,7 @@ internal sealed record DeclaredRoutes(IReadOnlyList<UsedPart> Channels, IReadOnl
         // Many channels may refer to one: its messages are read once.
         var messages = document.IsThird
             ? Declared(channels).SelectMany(channel => EventDocument.Members(EventDocument.Member(channel.Node, "messages")).Select(message => (message.Value, Place: new ContractPlace(channel.Place.Owner, message.Key))))
-            : Declared(operations).SelectMany(operation => MessagesOf(EventDocument.Member(operation.Node, "message")).Select(message => (Value: message, Place: new ContractPlace(operation.Place.Owner, EventDocument.Words(message, "name")))));
+            : Declared(operations).SelectMany(operation => document.MessagesOf(operation.Node).Select(message => (Value: message, Place: new ContractPlace(operation.Place.Owner, EventDocument.Words(message, "name")))));
         return new DeclaredRoutes(
             channels,
             operations,
@@ -41,10 +42,6 @@ internal sealed record DeclaredRoutes(IReadOnlyList<UsedPart> Channels, IReadOnl
         let operation = EventDocument.Member(channel.Node, direction)
         where operation is not null
         select new UsedPart(new ContractPlace(direction + " " + channel.Place.Owner), operation);
-
-    /// <summary>The message of an operation of the second version, or each of those it may be.</summary>
-    private static List<JsonNode?> MessagesOf(JsonNode? message) =>
-        EventDocument.Member(message, "oneOf") is JsonArray several ? [.. several] : message is null ? [] : [message];
 
     /// <summary>A shared message is found by its name, one written on the spot by its channel or its operation.</summary>
     private static ContractPlace PlaceOf(JsonNode? message, ContractPlace inline) =>

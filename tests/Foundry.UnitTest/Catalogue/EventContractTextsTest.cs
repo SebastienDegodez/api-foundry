@@ -1,10 +1,12 @@
 using Foundry.Application.Catalogue;
+using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.ContractCompatibility;
 
 namespace Foundry.UnitTest.Catalogue;
 
@@ -24,6 +26,17 @@ public sealed class EventContractTextsTest
 
         Assert.Equal(["SUBSCRIBE orders/created"], described?.Operations.Select(operation => operation.Name));
         Assert.Equal(held, described?.Text);
+        Assert.Equal(held is not null, described?.EventContractHeld);
+        Assert.Equal(held is not null, described?.Channels?.Readable);
+    }
+
+    [Fact]
+    public async Task A_text_that_is_no_AsyncAPI_contract_is_held_but_unreadable()
+    {
+        var described = await Texts(new Operations("SUBSCRIBE orders/created"), new Contracts("openapi: 3.1.0")).EventOperationsAsync(Orders, Stop);
+
+        Assert.True(described?.EventContractHeld);
+        Assert.Same(CatalogueChannels.Unreadable, described?.Channels);
     }
 
     [Fact]
@@ -45,7 +58,7 @@ public sealed class EventContractTextsTest
     }
 
     private static TextsWithEventContracts Texts(IApiContractTextsGateway operations, IMicrocksEventContractsGateway microcks) =>
-        new(operations, new EventContractsOfDesign(microcks));
+        new(operations, new EventContractsOfDesign(microcks), new ContractChannelsDescriptions(new YamlChannelDescriptions()));
 
     private sealed class Operations(params string[] served) : IApiContractTextsGateway
     {

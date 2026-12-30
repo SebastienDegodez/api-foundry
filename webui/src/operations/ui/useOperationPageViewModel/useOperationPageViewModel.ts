@@ -100,6 +100,8 @@ export type OperationPageViewModel = {
   // The facts of the card of the API (EP-001-S23): owner, contract, traffic, audit and last pass.
   cardFacts: CardFact[];
   mockUrl: string | null;
+  // Whether it is an Events API: each operation shows its channel, and no address answers a call.
+  events: boolean;
   // Where its contract in force is downloaded; none when there is none to give.
   contract: string | null;
   copied: boolean;
@@ -263,6 +265,7 @@ export function useOperationPageViewModel({
     label,
     name,
     tabs,
+    events: shown?.protocol === 'EVENT',
     // The tab chosen may not be there yet, or no longer: its content is read apart from the page.
     tab: tabs.some(offered => offered.key === tab) ? tab : 'operations',
     chooseTab: setTab,

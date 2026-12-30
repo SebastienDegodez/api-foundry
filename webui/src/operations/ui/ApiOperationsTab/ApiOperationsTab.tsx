@@ -10,8 +10,9 @@ import { ExampleTabs } from '../ExampleTabs/ExampleTabs';
 import { VerbChip } from '../VerbChip/VerbChip';
 
 // « Opérations »: the operations of the API on the left, the operation chosen in the middle, the card of the API, its mock,
-// its recette address, which app/ builds, and its context for an agent on the right.
-export const ApiOperationsTab = ({ vm, trialPanel, recettePanel = null }: { vm: OperationPageViewModel; trialPanel: ReactNode; recettePanel?: ReactNode }) => {
+// its recette address, which app/ builds, and its context for an agent on the right. The operation of an Events API shows its
+// channel, which the screen builds, in place of the fields of a request; it has neither mock to call nor context for an agent.
+export const ApiOperationsTab = ({ vm, trialPanel, channelPanel = null, recettePanel = null }: { vm: OperationPageViewModel; trialPanel: ReactNode; channelPanel?: ReactNode; recettePanel?: ReactNode }) => {
   const { label } = vm;
   return (
     <div className="columns">
@@ -50,7 +51,8 @@ export const ApiOperationsTab = ({ vm, trialPanel, recettePanel = null }: { vm: 
         ) : null}
         {vm.card && vm.groups.length === 0 ? <p className="empty">{label('ui.operations.none')}</p> : null}
         {vm.card && vm.groups.length > 0 && vm.chosen === null ? <p className="empty">{label('ui.operations.choose')}</p> : null}
-        {vm.operation ? (
+        {vm.events ? channelPanel : null}
+        {vm.operation && !vm.events ? (
           <article className="operation">
             <section className="fields card" aria-labelledby="fields-title">
               <header>
@@ -138,7 +140,7 @@ export const ApiOperationsTab = ({ vm, trialPanel, recettePanel = null }: { vm: 
           ) : null}
           {vm.contract ? <a className="secondary small contract" href={vm.contract} data-download="" download>{label('ui.api.contract.download')}</a> : null}
         </section>
-        {vm.card ? (
+        {vm.card && !vm.events ? (
           <section className="card mock">
             <h4 id="api-mock-title">{label('ui.operations.mock')}</h4>
             {vm.mockUrl ? (
@@ -158,7 +160,7 @@ export const ApiOperationsTab = ({ vm, trialPanel, recettePanel = null }: { vm: 
           </section>
         ) : null}
         {vm.card ? recettePanel : null}
-        {vm.operation ? (
+        {vm.operation && !vm.events ? (
           <section className="card agent">
             <h4 id="api-agent-title">{label('ui.operations.agent.title')}</h4>
             <p className="what">{label('ui.operations.agent.text')}</p>

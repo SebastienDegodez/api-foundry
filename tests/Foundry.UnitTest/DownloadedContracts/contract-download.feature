@@ -25,6 +25,7 @@ Feature: Karim télécharge le contrat en vigueur d'une API
       | API           | fichier                  | format |
       | acme-payments | acme-payments-2.3.0.yaml | YAML   |
       | acme-rates    | acme-rates-1.2.0.json    | JSON   |
+      | acme-events   | acme-events-1.0.0.yaml   | YAML   |
 
   @AC-03
   Scenario: S2_Un contrat seulement proposé n'est pas donné pour en vigueur
@@ -44,8 +45,11 @@ Feature: Karim télécharge le contrat en vigueur d'une API
     And la page d'acme-stock et son Markdown ne proposent pas de le télécharger
 
   @edge
-  Scenario: S5_Une API Événements n'a pas de bouton
-    Then la page d'acme-events et son Markdown ne proposent pas de le télécharger
+  Scenario: S5_Une API Événements dont Microcks ne tient plus le contrat n'a pas de bouton
+    Given Microcks n'a plus de contrat pour acme-events
+    When Karim télécharge le contrat d'acme-events
+    Then il lit que le contrat ne peut pas être lu
+    And la page d'acme-events et son Markdown ne proposent pas de le télécharger
 
   @edge
   Scenario: S6_Avant que la passe ait lu le contrat, la page ne le propose pas ; quand Microcks ne l'a plus, Karim le lit

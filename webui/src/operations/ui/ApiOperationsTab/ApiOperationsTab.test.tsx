@@ -15,4 +15,16 @@ describe('ApiOperationsTab', () => {
     expect(screen.getByRole('button', { name: 'POST /refunds' })).toBeTruthy();
     expect(screen.getByText('[ui.operations.choose]')).toBeTruthy();
   });
+
+  it('shows the channel of an operation of an Events API in place of the fields of a request, without mock nor context for an agent', () => {
+    const vm = { label: (key: string) => `[${key}]`, name: 'orders-events', card: 'payments-team', events: true, groups: [{ name: 'Événements', operations: [] }],
+      chosen: 'SUBSCRIBE orders/created', operation: { name: 'SUBSCRIBE orders/created', key: 'SUBSCRIBE orders/created', verb: 'SUB', path: 'orders/created', description: null, access: null },
+      notFound: null, cardFacts: [], mockUrl: null } as unknown as OperationPageViewModel;
+    render(<ApiOperationsTab vm={vm} trialPanel={null} channelPanel={<p>the channel</p>} />);
+    expect(screen.getByRole('heading', { name: 'SUB orders/created' })).toBeTruthy();
+    expect(screen.getByText('the channel')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: '[ui.operations.fields.title]' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: '[ui.operations.mock]' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: '[ui.operations.agent.title]' })).toBeNull();
+  });
 });

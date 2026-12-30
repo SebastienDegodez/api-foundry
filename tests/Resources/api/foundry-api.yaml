@@ -9836,11 +9836,92 @@ paths:
           $ref: "#/components/responses/TooManyChanges"
       tags:
         - "client-generation"
+  /api/portal/apis/{name}/channels:
+    get:
+      operationId: "CatalogueResource_channel"
+      summary: "Read a channel of an Events API"
+      description: "The channel of an operation of an Events API as the last pass read it in its AsyncAPI contract: what the API does on it (sends or receives, whatever the version of the contract), its parameters, its messages with their headers apart and the fields of their content, and the servers it is on. What Foundry could not read is said, never made up: reading, then readable and format on each content. 404 OperationNotFound for an operation the version in force does not serve as an event, none or a blank one included, 403 ApiWithoutOwner for an API no team owns."
+      parameters:
+        - name: "name"
+          description: "The name of the API"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "operation"
+          description: "The operation, as the page of the API names it (SUBSCRIBE orders/created)"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventChannelPage"
+              example:
+                api: "orders-events"
+                version: "1.0.0"
+                operation: "SUBSCRIBE orders/created"
+                reading: "read"
+                channel:
+                  operation: "SUBSCRIBE orders/created"
+                  direction: "sends"
+                  address: "orders/created"
+                  description: "Une commande vient d'être créée."
+                  servers: ["production"]
+                  parameters: []
+                  messages:
+                    - name: "OrderCreated"
+                      title: "Commande créée"
+                      contentType: "application/json"
+                      payload:
+                        readable: true
+                        type: {kind: "object", items: null, format: null, unit: null}
+                        fields:
+                          - name: "orderId"
+                            place: "payload"
+                            type: {kind: "string", items: null, format: null, unit: null}
+                            required: true
+                            rules: {values: [], minimum: null, maximum: null, minLength: null, maxLength: null, pattern: null, minItems: null, maxItems: null}
+                            meaning: {description: "Le numéro de la commande"}
+                servers:
+                  - name: "production"
+                    address: "broker.acme.example:9093"
+                    protocol: "kafka-secure"
+                    access: {security: ["scramSha512"], securityOptional: false}
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowed"
+        "404":
+          description: "ApiNotInCatalogue, OperationNotFound"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotInCatalogue", "OperationNotFound"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/portal/apis/{name}/contract:
     get:
       operationId: "CatalogueResource_contract"
       summary: "Download the contract of an API"
-      description: "The contract in force of an API the catalogue holds as a file (Content-Disposition), its text exactly as Microcks imported it, its servers included, in the format it is written in: JSON or YAML. 404 ApiNotInCatalogue for an API the catalogue does not hold or that is private to another team, 409 ContractOnlyProposed for an API whose contract is only proposed, 403 ApiWithoutOwner for one no team owns, 503 CatalogueContractUnavailable when Microcks holds no readable text of it."
+      description: "The contract in force of an API the catalogue holds as a file (Content-Disposition), its text exactly as Microcks imported it, its servers included, in the format it is written in: JSON or YAML; its AsyncAPI document for an Events API. 404 ApiNotInCatalogue for an API the catalogue does not hold or that is private to another team, 409 ContractOnlyProposed for an API whose contract is only proposed, 403 ApiWithoutOwner for one no team owns, 503 CatalogueContractUnavailable when Microcks holds no readable text of it."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -16045,7 +16126,7 @@ paths:
                     description: "When Microcks imported the API. An API without owner says its name, protocol, version and this date alone"
                   downloadable:
                     type: "boolean"
-                    description: "Whether GET /api/portal/apis/{name}/contract gives its contract in force: a REST API whose contract the last pass read, never one only proposed."
+                    description: "Whether GET /api/portal/apis/{name}/contract gives its contract in force: a REST or an Events API whose contract the last pass read, never one only proposed."
                   stale:
                     type: "boolean"
                     description: "Whether this is older than what the instance holds for recent"
@@ -16306,7 +16387,7 @@ paths:
                     description: "When Microcks imported the API. An API without owner says its name, protocol, version and this date alone"
                   downloadable:
                     type: "boolean"
-                    description: "Whether GET /api/portal/apis/{name}/contract gives its contract in force: a REST API whose contract the last pass read, never one only proposed."
+                    description: "Whether GET /api/portal/apis/{name}/contract gives its contract in force: a REST or an Events API whose contract the last pass read, never one only proposed."
                   stale:
                     type: "boolean"
                     description: "Whether this is older than what the instance holds for recent"
@@ -16905,7 +16986,7 @@ paths:
     get:
       operationId: "CatalogueResource_apiContext"
       summary: "Read an API in Markdown for an agent"
-      description: "The context of an API for an agent, its card in the catalogue and its page written in Markdown in the language of the request, from the same documents: the name and the card line, its protocol, the date of its last verification (UTC, « ancienne » once stale), the operations observed in the traffic counted, its dated facts as the card writes them (contract / traffic divergences, examples, audit summary, import), the address of its mock, each operation of the version in force with the address of its own Markdown, and each guide its owner team wrote with the address of its own. Each text of the contract is in a fenced code block announced « Texte du contrat ». 404 ApiNotInCatalogue, as the page. Without signing in, the Markdown of a public API alone, from the « public » view: its name, version and protocol, the date of the pass, what its contract says, its operations and the fields of their requests, nothing of a team; any other API answers 404 ApiNotInCatalogue, as one that does not exist. With operation, the context of that operation instead, byte for byte the document of /api/portal/apis/{name}/operations/{operation}/context.md, signed in only, a blank one answering OperationNotFound: the get_operation tool of API Foundry MCP reads it."
+      description: "The context of an API for an agent, its card in the catalogue and its page written in Markdown in the language of the request, from the same documents: the name and the card line, its protocol, the date of its last verification (UTC, « ancienne » once stale), the operations observed in the traffic counted, its dated facts as the card writes them (contract / traffic divergences, examples, audit summary, import), the address of its mock (none is written for an Events API), each operation of the version in force with the address of its own Markdown, and each guide its owner team wrote with the address of its own. Each text of the contract is in a fenced code block announced « Texte du contrat ». 404 ApiNotInCatalogue, as the page. Without signing in, the Markdown of a public API alone, from the « public » view: its name, version and protocol, the date of the pass, what its contract says, its operations and the fields of their requests, nothing of a team; any other API answers 404 ApiNotInCatalogue, as one that does not exist. With operation, the context of that operation instead, byte for byte the document of /api/portal/apis/{name}/operations/{operation}/context.md, signed in only, a blank one answering OperationNotFound: the get_operation tool of API Foundry MCP reads it."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -16970,7 +17051,7 @@ paths:
     get:
       operationId: "CatalogueResource_operationContext"
       summary: "Read an operation in Markdown for an agent"
-      description: "The context of an operation for an agent, its page written in Markdown in the language of the request, from the same document as the page: the card of the API, the date of its last verification (UTC, « ancienne » once stale), the address of its mock, the operation, its description, the fields of its request and of each of its responses with their type, their rules and what the contract says of them, and its examples reviewed and delivered, each with its request and response unless the origin of one of their values is not open to an agent (the traffic, what a team keeps for itself, an origin that hides the first one, an unknown one) or the answer would pass 40,000 characters: the first examples are then given in full, the others by name, and their number said. Each text of the contract is in a fenced code block announced « Texte du contrat », longer than any run of backticks it holds. 404 ApiNotInCatalogue, also for an API that has no contract in force yet, or OperationNotFound, whose parameters name the API, the operation asked, then the operations of the API."
+      description: "The context of an operation for an agent, its page written in Markdown in the language of the request, from the same document as the page: the card of the API, the date of its last verification (UTC, « ancienne » once stale), the address of its mock (none is written for an Events API), the operation, its description, the fields of its request and of each of its responses with their type, their rules and what the contract says of them, and its examples reviewed and delivered, each with its request and response unless the origin of one of their values is not open to an agent (the traffic, what a team keeps for itself, an origin that hides the first one, an unknown one) or the answer would pass 40,000 characters: the first examples are then given in full, the others by name, and their number said. Each text of the contract is in a fenced code block announced « Texte du contrat », longer than any run of backticks it holds. 404 ApiNotInCatalogue, also for an API that has no contract in force yet, or OperationNotFound, whose parameters name the API, the operation asked, then the operations of the API."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -24509,6 +24590,234 @@ components:
                     description: "The most items allowed, null without limit"
                 description: "The rules the contract sets on the field"
           description: "The fields, with their type and their rules; those of one item when the content is a list"
+    ContractField:
+      type: "object"
+      description: "A field of a channel: its name, its place, its type, its rules and what the contract says of it."
+      required: ["name", "place", "type", "required", "rules"]
+      additionalProperties: false
+      properties:
+        name:
+          type: "string"
+          description: "The name of the field, nested ones joined by a dot, [] after a list"
+        place:
+          type: "string"
+          description: "path for a parameter of the address, header for a header of a message, payload for its content"
+        type:
+          $ref: "#/components/schemas/ContractFieldType"
+        required:
+          type: "boolean"
+          description: "Whether the contract requires the field"
+        meaning:
+          $ref: "#/components/schemas/ContractFieldMeaning"
+        rules:
+          type: "object"
+          required: ["values", "minimum", "maximum", "minLength", "maxLength", "pattern", "minItems", "maxItems"]
+          additionalProperties: false
+          properties:
+            values:
+              type: "array"
+              items:
+                type: "string"
+              description: "The values allowed, empty when any is"
+            minimum:
+              type: ["object", "null"]
+              required: ["value", "exclusive"]
+              additionalProperties: false
+              properties:
+                value:
+                  type: "string"
+                  description: "The value bounded, as the contract writes it"
+                exclusive:
+                  type: "boolean"
+                  description: "Whether the bound itself is refused"
+              description: "The lowest value allowed, null without one"
+            maximum:
+              type: ["object", "null"]
+              required: ["value", "exclusive"]
+              additionalProperties: false
+              properties:
+                value:
+                  type: "string"
+                  description: "The value bounded, as the contract writes it"
+                exclusive:
+                  type: "boolean"
+                  description: "Whether the bound itself is refused"
+              description: "The highest value allowed, null without one"
+            minLength:
+              type: ["integer", "null"]
+              format: "int32"
+              description: "The fewest characters allowed, null without limit"
+            maxLength:
+              type: ["integer", "null"]
+              format: "int32"
+              description: "The most characters allowed, null without limit"
+            pattern:
+              type: ["string", "null"]
+              description: "The regular expression the value follows, null without one"
+            minItems:
+              type: ["integer", "null"]
+              format: "int32"
+              description: "The fewest items allowed, null without limit"
+            maxItems:
+              type: ["integer", "null"]
+              format: "int32"
+              description: "The most items allowed, null without limit"
+          description: "The rules the contract sets on the field"
+    EventChannelPage:
+      type: "object"
+      description: "The page of a channel of an Events API."
+      required: ["api", "version", "operation", "reading", "channel", "servers"]
+      additionalProperties: false
+      properties:
+        api:
+          type: "string"
+          description: "The name of the API"
+        version:
+          type: "string"
+          description: "The version of the API"
+        operation:
+          type: "string"
+          description: "The operation, as Microcks names it"
+        reading:
+          type: "string"
+          enum: ["read", "awaited", "unreadable", "undescribed", "tooLarge"]
+          description: "What Foundry knows of the channel: read, or why not. awaited, the next pass reads it; unreadable, Microcks holds no contract Foundry can read; undescribed, the contract does not describe the operation; tooLarge, the contract describes more than Foundry reads"
+        channel:
+          anyOf:
+            - $ref: "#/components/schemas/EventChannel"
+            - type: "null"
+          description: "The channel, null unless it was read"
+        servers:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/EventServer"
+          description: "The servers the channel is on, empty unless it was read"
+    EventChannel:
+      type: "object"
+      description: "An operation of an Events API on its channel."
+      required: ["operation", "direction", "address", "parameters", "messages"]
+      additionalProperties: false
+      properties:
+        operation:
+          type: "string"
+          description: "The operation, as Microcks names it"
+        direction:
+          type: ["string", "null"]
+          enum: ["sends", "receives", null]
+          description: "What the API does on the channel, null when the contract does not say"
+        address:
+          type: ["string", "null"]
+          description: "The address of the channel, null when the contract gives none"
+        description:
+          type: "string"
+          description: "What the contract says of the channel, left out when it says nothing"
+        purpose:
+          type: "string"
+          description: "What the contract says of the operation on it, left out when it says nothing"
+        parameters:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/ContractField"
+          description: "The parameters of the address"
+        messages:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/EventMessage"
+          description: "The messages the operation carries, in the order of the contract"
+        servers:
+          type: "array"
+          items:
+            type: "string"
+          description: "The names of the servers the contract gives the channel, left out when it is on all of them; one that is not among the servers of the page is not declared by the contract"
+        unresolved:
+          type: "boolean"
+          description: "Whether the contract refers to the channel in another file, or to one it does not hold, so that its messages and its servers are not known; left out otherwise"
+        access:
+          $ref: "#/components/schemas/EventAccess"
+        tooLarge:
+          type: "boolean"
+          description: "Always left out: a channel too large to read is not given"
+    EventMessage:
+      type: "object"
+      description: "A message of a channel."
+      required: ["name", "payload"]
+      additionalProperties: false
+      properties:
+        name:
+          type: ["string", "null"]
+          description: "The name of the message, null when the contract gives none"
+        title:
+          type: "string"
+          description: "The title of the message, left out without one"
+        description:
+          type: "string"
+          description: "What the contract says of the message, left out when it says nothing"
+        contentType:
+          type: "string"
+          description: "The type of the content, such as application/json, left out when the contract gives none"
+        headers:
+          $ref: "#/components/schemas/EventContent"
+        payload:
+          $ref: "#/components/schemas/EventContent"
+    EventContent:
+      type: "object"
+      description: "The content of a message, or its headers: whether Foundry could read them in the contract, their type, null when the contract describes none, and their fields, nested ones named parent.child, those of one item when the content is a list."
+      required: ["readable", "type", "fields"]
+      additionalProperties: false
+      properties:
+        readable:
+          type: "boolean"
+          description: "Whether Foundry could read them all: not when some are in another file, missing from the contract, or too many"
+        type:
+          anyOf:
+            - $ref: "#/components/schemas/ContractFieldType"
+            - type: "null"
+          description: "The type of the content"
+        fields:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/ContractField"
+          description: "The fields, with their type and their rules"
+        format:
+          type: "string"
+          description: "The language of the schema when Foundry does not detail it (Avro, Protobuf, another as the contract writes it), left out otherwise"
+    EventServer:
+      type: "object"
+      description: "A server of an Events API."
+      required: ["name", "address", "protocol"]
+      additionalProperties: false
+      properties:
+        name:
+          type: "string"
+          description: "The name of the server"
+        address:
+          type: ["string", "null"]
+          description: "Its address, each variable replaced by its default value; null when the contract gives none"
+        protocol:
+          type: ["string", "null"]
+          description: "Its protocol, such as kafka or amqp, null when the contract gives none"
+        unresolved:
+          type: "boolean"
+          description: "Whether the contract refers to the server in another file, or to one it does not hold, so that only its name is known; left out otherwise"
+        description:
+          type: "string"
+          description: "What the contract says of the server, left out when it says nothing"
+        access:
+          $ref: "#/components/schemas/EventAccess"
+    EventAccess:
+      type: "object"
+      description: "The accesses that open a server or an operation, any of them; left out when the contract says nothing of them."
+      required: ["security", "securityOptional"]
+      additionalProperties: false
+      properties:
+        security:
+          type: "array"
+          items:
+            type: "string"
+          description: "Each access, as the operations of a REST API write them, or by its type in the contract (scramSha512, X509); empty when none is asked for"
+        securityOptional:
+          type: "boolean"
+          description: "Whether it also opens without any of them"
     ContractFieldMeaning:
       type: "object"
       description: "What the contract says of a field beside its type and its rules, each left out when it says nothing: its description, its default value and its example as text (JSON when it is a list or an object), and that it is deprecated. The whole is left out when it says none of them."

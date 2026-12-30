@@ -13,7 +13,7 @@ import { expect, test } from './a11ylint';
 //   @AC-03
 //   Scenario: S3_Karim lit le résumé daté de l'audit et les écarts par opération dans l'onglet « Qualité »
 //   @AC-04
-//   Scenario: S4_Karim voit les opérations Événements d'orders-events par leur sens, sans lien
+//   Scenario: S4_Karim voit les opérations Événements d'orders-events par leur sens
 
 const catalogue = (page: Page) => page.locator('#catalogue');
 const card = (page: Page, name: string) =>
@@ -89,13 +89,13 @@ test.describe('the page of an API by tabs', () => {
     await capture(page, 'api-page-quality');
   });
 
-  test('S4_Karim voit les opérations Événements d\'orders-events par leur sens, sans lien (AC-04)', async ({ page }) => {
+  test('S4_Karim voit les opérations Événements d\'orders-events par leur sens (AC-04)', async ({ page }) => {
     await open(page, 'orders-events');
 
     const menu = page.getByRole('navigation', { name: /orders-events/ });
     await expect(menu.getByRole('heading', { level: 3 })).toHaveText(['Events']);
-    await expect(menu.getByRole('listitem')).toHaveText([/PUB\s*orders\/cancel/, /SUB\s*orders\/created/]);
-    await expect(menu.getByRole('button')).toHaveCount(0);
+    await expect(menu.getByRole('listitem')).toHaveText([/PUB\s*orders\/cancel/, /SUB\s*orders\/created/, /SUB\s*orders\/payments/, /SUB\s*orders\/stock/]);
+    await expect(menu.getByRole('button')).toHaveCount(4);
     await capture(page, 'api-page-events');
   });
 });

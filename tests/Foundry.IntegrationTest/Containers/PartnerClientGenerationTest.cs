@@ -157,7 +157,7 @@ public sealed class PartnerClientGenerationTest(SharedInfrastructure infrastruct
     {
         await SeedAsync();
         var host = new PartnerHost(KeycloakSignIn.RealmOf(infrastructure, "foundry"), KeycloakSignIn.RealmOf(infrastructure, "lumen-bank"), decisions.FullName, Microcks, partnersReach);
-        host.UseKestrel(0);
+        host.UseKestrel();
         host.StartServer();
         await CatalogueModule.PartnerProjectionPassOf(host.Services)(PassId.New(), Token);
         await host.Services.GetRequiredService<ProjectPartnerMocksUseCase>().HandleAsync(new ProjectPartnerMocksCommand(PassId.New()), Token);
@@ -214,6 +214,7 @@ public sealed class PartnerClientGenerationTest(SharedInfrastructure infrastruct
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            builder.UseSetting(WebHostDefaults.ServerUrlsKey, "http://127.0.0.1:0");
             builder.UseSetting("foundry:otlp:http:port", "0");
             builder.UseSetting("foundry:otlp:grpc:port", "0");
             builder.UseSetting("foundry:traffic:tokens-path", Path.Combine(AppContext.BaseDirectory, "Simulations", "traffic", "tokens.properties"));

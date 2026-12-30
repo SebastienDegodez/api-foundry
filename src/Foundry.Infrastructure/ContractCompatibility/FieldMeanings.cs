@@ -15,6 +15,9 @@ internal sealed class FieldMeanings(ShapeNodes nodes, Func<YamlNode?, string, Ya
 
     /// <summary>The values already written: a schema many fields share has its example written once.</summary>
     private readonly Dictionary<YamlNode, string?> values = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>The descriptions already read: a long one many fields share is trimmed once.</summary>
+    private readonly Dictionary<YamlNode, string?> descriptions = new(ReferenceEqualityComparer.Instance);
     private int characters;
 
     /// <summary>What is said of a field by the nodes that declare it, the closest first, then by <paramref name="schema"/> they lead to; none when nothing is.</summary>
@@ -23,7 +26,7 @@ internal sealed class FieldMeanings(ShapeNodes nodes, Func<YamlNode?, string, Ya
         IEnumerable<YamlNode?> Said(string key) => [.. declaredBy.Select(node => nodes.Child(node, key)), ofSchema(schema, key)];
         var meaning = new DescribedMeaning
         {
-            Description = Said("description").Select(ShapeNodes.Text).Select(text => text?.Trim()).FirstOrDefault(text => !string.IsNullOrEmpty(text)),
+            Description = Said("description").Select(Trimmed).FirstOrDefault(text => !string.IsNullOrEmpty(text)),
             Default = Said("default").Select(Value).FirstOrDefault(value => value is not null),
             Example = Said("example").Zip(Said("examples"), (one, several) => one ?? First(several)).Select(Value).FirstOrDefault(value => value is not null),
             Deprecated = ShapeNodes.IsTrue(Said("deprecated").FirstOrDefault(said => said is not null)),
@@ -39,6 +42,16 @@ internal sealed class FieldMeanings(ShapeNodes nodes, Func<YamlNode?, string, Ya
         var kept = length <= MostCharacters - characters;
         characters += kept ? length : 0;
         return kept;
+    }
+
+    private string? Trimmed(YamlNode? node)
+    {
+        if (node is null)
+        {
+            return null;
+        }
+
+        return descriptions.TryGetValue(node, out var read) ? read : descriptions[node] = ShapeNodes.Text(node)?.Trim();
     }
 
     private string? Value(YamlNode? node)

@@ -53,6 +53,13 @@ public sealed class WriteApiContextTest
     }
 
     [Fact]
+    public void An_Events_API_says_nothing_of_a_mock()
+    {
+        Assert.DoesNotContain("ock", Written([], Bare with { Protocol = "EVENT" }), StringComparison.Ordinal);
+        Assert.Contains("ui.operations.noMock", Written([], Bare with { Protocol = "GRAPHQL" }), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_card_never_audited_nor_observed_without_example_nor_import_date_says_so()
     {
         Assert.Equal(

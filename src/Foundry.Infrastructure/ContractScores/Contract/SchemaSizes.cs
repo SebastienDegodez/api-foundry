@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Foundry.Infrastructure.OpenApi;
 using Microsoft.OpenApi;
+using Foundry.Infrastructure.AsyncApi;
 
 namespace Foundry.Infrastructure.ContractScores.Contract;
 

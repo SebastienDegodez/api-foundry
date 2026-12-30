@@ -1006,6 +1006,24 @@ operations:
                   pattern: null
                   minItems: null
                   maxItems: null
+  # FR-101, FR-103: the channel of an operation of an Events API; the parity host's catalogue holds a REST API alone: the refusal.
+  GET /api/portal/apis/{name}/channels:
+    notAnEvent:
+      request:
+        parameters:
+          name: Foundry HTTP API
+          operation: SUBSCRIBE orders
+        headers:
+          Accept: application/json
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: The API Foundry HTTP API holds no operation SUBSCRIBE orders
+          reason: OperationNotFound
+          parameters: [Foundry HTTP API, SUBSCRIBE orders]
   # EP-003-S09: the « Changements » page of the API the parity host's catalogue holds, in Markdown: no comparison there.
   GET /api/portal/apis/{name}/changes.md:
     context:

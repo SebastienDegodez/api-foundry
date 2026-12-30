@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Foundry.Infrastructure.Checks;
 using Foundry.Infrastructure.OpenApi;
 using Json.Schema;
+using Foundry.Infrastructure.AsyncApi;
 
 namespace Foundry.Infrastructure.ContractScores.Contract;
 

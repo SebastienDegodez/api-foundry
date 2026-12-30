@@ -22,7 +22,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// cannot read (written by a later version) counts as none and the last is reported to <c>skipped</c>: the next pass
 /// writes it again.
 /// </summary>
-internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway, IKeptContractTextsGateway
+internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway, IKeptContractTextsGateway, IKeptEventChannelsGateway
 {
     private const string Folder = "operations";
     private const string TextsFolder = "contracts";
@@ -105,6 +105,10 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKept
     /// <summary>The fields of the responses kept for this version of the API, read apart from its operations; none when none, or when they were kept before the fields were.</summary>
     public async Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await KeptAsync(FileOf(api.Name), api, StoredOperationsJson.Default.StoredAnswers, cancellationToken))?.Answers ?? [];
+
+    /// <summary>The channels kept for this version of the API, read apart from its operations; none when none, or when they were kept before the channels were.</summary>
+    public async Task<CatalogueChannels?> ChannelsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        (await KeptAsync(FileOf(api.Name), api, StoredOperationsJson.Default.StoredChannels, cancellationToken))?.Channels;
 
     /// <summary>The text of the contract kept for this version of the API, read apart from its operations; none when none, or when they were kept before the texts were.</summary>
     public async Task<string?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
@@ -239,6 +243,9 @@ internal sealed record StoredOperations(
 /// <summary>The fields of the responses in the same document (FR-602), read alone; none in a document written before they were kept.</summary>
 internal sealed record StoredAnswers(string Name, string Version, IReadOnlyList<CatalogueAnswer>? Answers = null) : IStoredOfApi;
 
+/// <summary>The channels of an Events API in the same document, read alone; none in a document written before they were kept, or of another API.</summary>
+internal sealed record StoredChannels(string Name, string Version, CatalogueChannels? Channels = null) : IStoredOfApi;
+
 /// <summary>The document of the text of the contract (FR-604), apart from the operations; no document for an Events API.</summary>
 internal sealed record StoredContractText(string Name, string Version, string Text) : IStoredOfApi;
 
@@ -249,13 +256,14 @@ internal sealed record StoredConsumers(OperationsTraffic? Traffic = null)
     internal IReadOnlyList<string> Services() => [.. (Traffic?.Operations ?? []).SelectMany(operation => operation.Consumers).Select(consumer => consumer.Service)];
 }
 
-/// <summary>The document as it is written: what every page reads, then the fields of the responses, which the page of an operation and the views of the partners read.</summary>
+/// <summary>The document as it is written: what every page reads, then the fields of the responses, which the page of an operation and the views of the partners read, and the channels of an Events API, which the page of a channel alone reads.</summary>
 internal sealed record WrittenOperations(
     string Name, string Version, CatalogueOperationDescription Operations, OperationsTraffic Traffic, IReadOnlyList<ImportedExampleRequest> Requests,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<CatalogueAnswer>? Answers)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<CatalogueAnswer>? Answers,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CatalogueChannels? Channels)
 {
     internal static WrittenOperations Of(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, IReadOnlyList<ImportedExampleRequest> requests) =>
-        new(api.Name.Value, api.Version.Value, operations, traffic, requests, operations.Answers.Count == 0 ? null : operations.Answers);
+        new(api.Name.Value, api.Version.Value, operations, traffic, requests, operations.Answers.Count == 0 ? null : operations.Answers, operations.Channels);
 
     /// <summary>The document, as a row of a database keeps it: typed, as Dapper.AOT does not see the JSON source generator's types.</summary>
     internal string Json() => JsonSerializer.Serialize(this, StoredOperationsJson.Default.WrittenOperations);
@@ -269,6 +277,7 @@ internal sealed record WrittenOperations(
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]
 [JsonSerializable(typeof(StoredOperations))]
 [JsonSerializable(typeof(StoredAnswers))]
+[JsonSerializable(typeof(StoredChannels))]
 [JsonSerializable(typeof(StoredContractText))]
 [JsonSerializable(typeof(StoredConsumers))]
 [JsonSerializable(typeof(WrittenOperations))]

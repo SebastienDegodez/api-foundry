@@ -157,7 +157,7 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
     {
         infrastructure.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/kiota-client/acme-payments-2.3.0.yaml"), "acme-payments-2.3.0.yaml");
         var host = new ClientHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'));
-        host.UseKestrel(0);
+        host.UseKestrel();
         host.StartServer();
         await host.ServeAsync(token);
         return host;

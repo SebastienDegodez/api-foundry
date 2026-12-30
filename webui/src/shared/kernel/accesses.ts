@@ -4,8 +4,9 @@
 import type { Label } from './labels';
 
 const HTTP: Record<string, string> = { bearer: 'ui.operations.access.bearer', basic: 'ui.operations.access.basic' };
-const NAMED = ['oauth2', 'openIdConnect', 'mutualTLS'];
-const PLACES = ['header', 'query', 'cookie'];
+// Those an AsyncAPI contract adds are named beside those of OpenAPI.
+const NAMED = ['oauth2', 'openIdConnect', 'mutualTLS', 'userPassword', 'X509', 'symmetricEncryption', 'asymmetricEncryption', 'plain', 'scramSha256', 'scramSha512', 'gssapi'];
+const PLACES = ['header', 'query', 'cookie', 'user', 'password'];
 
 function cut(text: string): [string, string] {
   const space = text.indexOf(' ');

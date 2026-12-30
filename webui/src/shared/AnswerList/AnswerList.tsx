@@ -1,9 +1,7 @@
-import { Fragment } from 'react';
 import type { AnswersView } from '../kernel/answers';
 import type { Label } from '../kernel/labels';
 import { AnswerHeading } from '../AnswerHeading/AnswerHeading';
-import { FieldMeaning } from '../FieldMeaning/FieldMeaning';
-import { FieldName } from '../FieldName/FieldName';
+import { FieldTable } from '../FieldTable/FieldTable';
 import './AnswerList.css';
 
 export type AnswerListProps = {
@@ -24,27 +22,7 @@ export const AnswerList = ({ label, labelledBy, operation, answers }: AnswerList
         {line.rows.length === 0 ? <p className="heading"><AnswerHeading line={line} /></p> : (
           <details name={`answers of ${operation}`} open={line.opened}>
             <summary className="heading"><AnswerHeading line={line} /></summary>
-            <table aria-label={label('ui.operations.answers.of', line.status)}>
-              <thead>
-                <tr>
-                  <th scope="col">{label('ui.operations.field')}</th>
-                  <th scope="col">{label('ui.operations.type')}</th>
-                  <th scope="col">{label('ui.operations.rule')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {line.rows.map(row => (
-                  <Fragment key={row.name}>
-                    <tr>
-                      <th scope="row"><FieldName name={row.name} deprecated={row.meaning.deprecated} /></th>
-                      <td className="type">{row.type}</td>
-                      <td className="rule">{row.rule}</td>
-                    </tr>
-                    <FieldMeaning label={label} meaning={row.meaning} columns={3} />
-                  </Fragment>
-                ))}
-              </tbody>
-            </table>
+            <FieldTable label={label} name={label('ui.operations.answers.of', line.status)} rows={line.rows} />
           </details>
         )}
       </li>

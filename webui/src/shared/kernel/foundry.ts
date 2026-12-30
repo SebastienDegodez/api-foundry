@@ -797,6 +797,37 @@ export type FieldMeaning = { description?: string; default?: string; example?: s
 // What a response of an operation carries: its status as the contract writes it, what the contract says of it, whether Foundry
 // could read it, the type of its content, null for a response without content, and its fields, those of one item for a list.
 export type OperationAnswer = { status: string; readable: boolean; type: FieldType | null; fields: OperationField[]; description: string | null };
+// GET /api/portal/apis/{name}/channels?operation= (FR-101, FR-103): the channel of an operation of an Events API as the last
+// pass read it in its AsyncAPI contract. What the contract does not say is left out or null; « readable » and « format » say
+// why a content has no field, « reading » why there is no channel.
+export type EventContent = { readable: boolean; type: FieldType | null; fields: OperationField[]; format?: string };
+export type EventMessage = { name: string | null; title?: string; description?: string; contentType?: string; headers?: EventContent; payload: EventContent };
+export type EventAccess = { security: string[]; securityOptional: boolean };
+// « unresolved »: the contract places the server in another file, or does not hold it: only its name is known.
+export type EventServer = { name: string; address: string | null; protocol: string | null; unresolved?: boolean; description?: string; access?: EventAccess };
+export type EventChannel = {
+  operation: string;
+  // What the API does, whatever the version of the contract; null when the contract does not say.
+  direction: 'sends' | 'receives' | null;
+  address: string | null;
+  description?: string;
+  purpose?: string;
+  // The servers the contract names for it, which it may declare none of; left out when it is on all of them.
+  servers?: string[];
+  // Whether the contract places it in another file, or does not hold it: its messages and its servers are not known.
+  unresolved?: boolean;
+  access?: EventAccess;
+  parameters: OperationField[];
+  messages: EventMessage[];
+};
+export type EventChannelPage = {
+  api: string;
+  version: string;
+  operation: string;
+  reading: 'read' | 'awaited' | 'unreadable' | 'undescribed' | 'tooLarge';
+  channel: EventChannel | null;
+  servers: EventServer[];
+};
 // An example of an operation a merged pull request delivered (EP-001-S07, FR-104, NFR-02): its name, nominal or error with
 // the status of its response when known, its technique and the kinds of origin of its values (never a value), who
 // reviewed it and when (null for the team's rule, the date null for an older line of the journal), and when it merged.

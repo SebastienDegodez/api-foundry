@@ -170,7 +170,48 @@ An Events API has no OpenAPI contract: the pass keeps the operations Microcks se
 Rules:
 
 - **A failure keeps the last description**, as for a REST API: Microcks not answering (`CatalogueContractUnavailable`) leaves the document kept as it is.
-- **Without link.** The menu of its page lists each operation by its direction, « PUB » or « SUB », and its channel, under « Événements », without link: an operation Événements has no page of fields.
+- **Its channel.** The menu of its page lists each operation by its direction, « PUB » or « SUB », and its channel, under « Événements »; each opens its channel (below). AsyncAPI 3 names an operation `SEND …` or `RECEIVE …`: the menu shows « SUB » or « PUB », what a client does, and the name of the operation.
+- **No mock address.** The page gives neither the address of a REST mock nor a trial, which would answer nothing.
+
+## Describe the channels of an Events API
+
+In the same pass, the text of the AsyncAPI contract Microcks holds is read, and its channels are kept beside the operations of the API.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ProjectApiOperations` (extended) | — |
+| Reads | Gateway | Test design's published `IDesignEventContracts.ContractOfAsync` | the text of the AsyncAPI contract |
+| Reads | Query | Contract governance's published `IContractChannels.Channels` | a contract text → `ContractChannels?` (`Channels: list of DescribedChannel`, `Servers: list of DescribedServer`); none for a text Foundry cannot read |
+| Writes | Gateway | `IApiOperationsStoreGateway.Write` (extended) | `Channels: CatalogueChannels`, last in the document of the API, and whether Microcks holds its contract (`EventContractHeld`) |
+
+Rules:
+
+- **One reading of AsyncAPI.** The score of the contract and this description read the same document, `EventDocument`, in the technical folder `Foundry.Infrastructure/AsyncApi`; each context takes what it needs from it.
+- **The direction is that of the API.** AsyncAPI 2 writes `publish` and `subscribe` from the side of the client: what a client subscribes to, the API sends. AsyncAPI 3 writes `send` and `receive` from the side of the API.
+- **The fields of a REST operation.** Payload, headers and parameters are read by the same walk as an OpenAPI schema (`SchemaFields`): same types, rules and meanings. The alternatives of `oneOf` and `anyOf` are not detailed, as for REST.
+- **Never a field made up.** A content in Avro, Protobuf or another language is told by that language alone; one in another file, missing from the contract, or too large, is told unreadable. A channel the contract refers to elsewhere is told `Unresolved`, without message nor server; a server placed elsewhere is told `Unresolved` too, by its name alone. When a trait of a message is elsewhere, its headers are told unreadable, beside those the contract gives. No other document is opened.
+- **Bounded.** A reference that loops is followed once. The fields and every text kept of a contract have a budget; a channel beyond it is kept as `TooLarge`, without content.
+- **A document kept before** has no channels: the page says the next pass reads them.
+
+## Read a channel of an Events API
+
+Context: Catalogue. Trigger: a signed-in person chooses an operation in the menu of an Events API (`GET /api/portal/apis/{name}/channels?operation=`; the operation is a value, never a segment of the address, as nearly every channel holds a slash).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ReadEventChannel` | `Api: ApiName`, `Operation: text` |
+| Reads | Gateway | `IKeptCatalogueGateway.Read`, `IKeptApiOperationsGateway.Read` | the API as the caller sees it, and its operations |
+| Reads | Gateway | `IKeptEventChannelsGateway.ChannelsOf` | the channels the pass kept; none in a document kept before |
+| Outcome | Read Model | `EventChannelViewModel` | `Api`, `Operation`, `Reading` (`read`, `awaited`, `unreadable`, `undescribed`, `tooLarge`), `Channel: CatalogueChannel?`, `Servers: list of CatalogueServer` |
+
+Rules:
+
+- **What it shows.** What the channel announces, what the API does on it, the parameters of its address, its messages (the person chooses one when there are several), the headers of a message apart from its content, then the address, the protocol and the authentication of each server of the channel, or of all when it names none; the servers it names that the contract does not declare are named, beside those it declares. A server written in another file is said so, never « adresse non précisée ». An authentication the contract does not tell is not told as « Aucune ».
+- **For signed-in persons only.** Neither the views of the partners nor the public view, the Markdown for agents, the search or a personal token read the channels: their port is apart from that of the operations.
+
+Refusals: `ApiNotInCatalogue` (404), a private API of another team included; `ApiWithoutOwner` (403); `OperationNotFound` (404), for a REST API too.
+
+Observed: `api`, `version`, `operation`, `reading`, `channel` (`operation`, `direction`, `address`, `description`, `purpose`, `servers`, `unresolved`, `parameters`, `messages` with `name`, `title`, `description`, `contentType`, `headers`, `payload` (`readable`, `type`, `fields`, `format`), `access`) and `servers` (`name`, `address`, `protocol`, `unresolved`, `description`, `access` with `security`, `securityOptional`).
 
 ## Read the page of an API by tabs
 
@@ -190,7 +231,7 @@ Rules:
 - **Qualité.** First the [points of the contract](../contract-score/README.md), then what Foundry and Microcks add, each read on its own; then the dated summary of the last audit, as « Qualité » of the catalogue counts it, never its detail: the detail stays with the owner team, on its Audit screen. Then the contract / traffic divergences of the API, dated, and those of each operation that has one. Neither changes the points of the contract; the divergences left count in what Foundry and Microcks add.
 - **Names and numbers only**, never a value of the traffic.
 
-Observed: beside the fields above, `protocol`, `audit` (`errors`, `warnings`, `auditedAt`, `failedAt`), `divergences` (`api` (`breaking`, `nonBreaking`, `accepted`, `checkedAt`, `ageMinutes`), `operations` with `operation`, `key`, `breaking`, `nonBreaking`, `accepted`) and `examples` with `operation`, `key`, `group`, `examples` (`GET /api/portal/apis/{name}/operations`). The page of acme-payments heads « acme-payments · REST · payments-team · v2.3.0 »; « Qualité » reads « audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20 », then « POST /refunds · 1 · 0 · 0 »; the menu of orders-events lists « SUB orders/created » and « PUB orders/cancel » without link.
+Observed: beside the fields above, `protocol`, `audit` (`errors`, `warnings`, `auditedAt`, `failedAt`), `divergences` (`api` (`breaking`, `nonBreaking`, `accepted`, `checkedAt`, `ageMinutes`), `operations` with `operation`, `key`, `breaking`, `nonBreaking`, `accepted`) and `examples` with `operation`, `key`, `group`, `examples` (`GET /api/portal/apis/{name}/operations`). The page of acme-payments heads « acme-payments · REST · payments-team · v2.3.0 »; « Qualité » reads « audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20 », then « POST /refunds · 1 · 0 · 0 »; the menu of orders-events lists « SUB orders/created » and « PUB orders/cancel ».
 
 ## Try an example on the mock
 
@@ -233,7 +274,7 @@ Context: Catalogue. Trigger: a signed-in person clicks « Télécharger le contr
 | --- | --- | --- | --- |
 | Trigger | Query | `DownloadContract` | `Api: ApiName` |
 | Reads | Gateway | `IKeptCatalogueGateway.Read` | the catalogue as the caller sees it: the last version of the API that was in force |
-| Reads | Gateway | `IApiContractTextsGateway.TextOf` (unchanged) | the text Microcks holds for that version, read when asked |
+| Reads | Gateway | `IApiContractTextsGateway.TextOf`, or `IEventContractTextsGateway.EventContractOf` for an Events API | the text Microcks holds for that version, read when asked |
 | Outcome | Read Model | `DownloadedContract` | `Name: text`, `Text: text`, `Json: boolean` |
 
 Rules:
@@ -241,7 +282,7 @@ Rules:
 - **The text, unchanged.** The file is the contract as Microcks imported it, comments and servers included. It may name internal addresses: a partner company never reads it.
 - **Never a proposal for a contract in force.** While Microcks serves a version a pull request proposes, the file is that of the version still in force.
 - **The name of the file.** The API and its version, `.json` when the text opens an object, `.yaml` otherwise; any other character than a letter, a digit, a dot, a dash or an underscore becomes a dash.
-- **Offered only when it can be given.** The page says `downloadable` for a REST API a team owns, with a version in force whose contract a pass described; the button and the link of the Markdown follow it. It follows the last pass, which describes the version Microcks serves: while that one is only proposed, the version in force may have left Microcks since, and the download then says so.
+- **Offered only when it can be given.** The page says `downloadable` for a REST or an Events API a team owns, with a version in force whose contract a pass described; the button and the link of the Markdown follow it. It follows the last pass, which describes the version Microcks serves: while that one is only proposed, the version in force may have left Microcks since, and the download then says so.
 
 Refusals: `ApiNotInCatalogue` (404), a private API of another team included; `ApiWithoutOwner` (403); `ContractOnlyProposed` (409); `CatalogueContractUnavailable` (503) when Microcks does not answer or holds no text.
 
@@ -259,7 +300,9 @@ Observed: `GET /api/portal/apis/acme-payments/contract` answers the text with `C
 | Try an example on the mock | #1026 AC-01 to AC-05 (one's own values); #538 AC-01 (the answer of the mock as it is, rf_1042 « pending », « unsupported_currency »), AC-02 (the mock the only target), AC-03 (« mock injoignable », no answer), AC-04 (only the reviewed examples pre-fill the trial) |
 | Read the page of an API and of an operation | #541 AC-01, AC-03 (« 12 opérations observées sur 14 »), AC-04 (« ancienne » strictly beyond seven days), AC-05, AC-06 (« opération non observée », dated); #534 AC-01 (no value of the traffic), AC-02 (card and mock address, copied as shown), AC-03 (« propriétaire inconnu »), AC-04 (« vérifié le »), AC-05 (Microcks stopped, « ancienne » strictly beyond seven days), AC-06 (« Opération introuvable dans la version en vigueur », link to the page of the API), AC-07; #533 AC-04 (no private data of a team on the page of an operation); #553 AC-01 (« checkout-service · 1 284 appels », « vu le 2026-12-09 à 10:20 »), AC-02 (loyalty-batch named by its header), AC-03 (« appelant non identifié · 40 appels »), AC-04 (no value nor private context of the calling team), AC-05 (« aucun consommateur vu dans le trafic ») |
 | Read the page of an API and of an operation | #1025 AC-01 (the operation unfolded in Microcks, in a new tab), AC-02 (the example chosen), AC-03 (no link without Microcks), AC-04 (nothing for a partner) |
-| List the operations of an Events API | #675 AC-04 (the operations Événements in the menu, « PUB », « SUB », without link) |
+| List the operations of an Events API | #675 AC-04 (the operations Événements in the menu, « PUB », « SUB ») |
+| Describe the channels of an Events API; Read a channel of an Events API | #1132 AC-01 (what the channel announces, its direction, the fields and the headers apart), AC-02 (choose the message), AC-03 (address, protocol and authentication), AC-05 (Avro, Protobuf and an unreadable contract told, no field made up) |
+| Download the contract in force of an API | #1132 AC-04 (the AsyncAPI document) |
 | Read the page of an API by tabs | #675 AC-01 (header and tabs), AC-02 (« Exemples » by operation), AC-03 (« Qualité »: dated summary of the audit, its detail to the owner team, divergences by operation) |
 | Read the page of an API and of an operation | #674 AC-01 (the card: owner, contract with its repository and its version, traffic, audit, last pass), AC-02 (the dated divergences of the operation over its fields, never « conforme »), AC-03 (« v2.3.0 » on a field the version in force added) |
 | Keep the requests of the reviewed examples; Read the page of an API and of an operation | #673 AC-01 (a tab per example, its request and its response, « Montant trop élevé · 422 »), AC-02 (the facts in chips), AC-03 (never a value of the traffic) |

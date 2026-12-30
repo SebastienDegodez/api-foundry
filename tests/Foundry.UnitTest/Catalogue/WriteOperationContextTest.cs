@@ -63,6 +63,15 @@ public sealed class WriteOperationContextTest
     }
 
     [Fact]
+    public void An_operation_of_an_Events_API_says_nothing_of_a_mock()
+    {
+        var context = Write(Bare with { Protocol = "EVENT" });
+
+        Assert.DoesNotContain("ock", context, StringComparison.Ordinal);
+        Assert.Contains("## operation.context.operation", context, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_page_of_an_API_alone_has_its_card_its_date_stale_and_its_mock_but_no_operation()
     {
         var page = Bare with

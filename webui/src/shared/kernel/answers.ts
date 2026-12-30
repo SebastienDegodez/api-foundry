@@ -1,7 +1,7 @@
 // The responses of an operation as the person reads them (FR-103), shared by the page of an operation of the internal portal
 // and that of the « Portail partenaires »: each status with what the contract says of it, what it carries, and its fields.
 import { fieldTypeText, ruleText } from './fields';
-import type { FieldType, OperationAnswer } from './foundry';
+import type { FieldType, OperationAnswer, OperationField } from './foundry';
 import type { Label } from './labels';
 import { meaningView, type MeaningView } from './meanings';
 
@@ -25,8 +25,18 @@ function contentText(label: Label, readable: boolean, type: FieldType | null): s
   if (!type) {
     return label('ui.operations.answers.empty');
   }
+  return shapeText(label, type);
+}
+
+// What a content is: « objet », or « Liste, chaque élément : objet ».
+export function shapeText(label: Label, type: FieldType): string {
   return type.kind === 'array'
     ? label('ui.operations.answers.list', fieldTypeText(label, { kind: type.items, items: null, format: null, unit: null })) : fieldTypeText(label, type);
+}
+
+// The rows of a table of fields, in the order Foundry gave them.
+export function contractRows(label: Label, fields: OperationField[]): AnswerRow[] {
+  return fields.map(field => ({ name: field.name, type: fieldTypeText(label, field.type), rule: ruleText(label, field), meaning: meaningView(label, field) }));
 }
 
 // None for an operation of which Foundry knows no response, not even their statuses.
@@ -40,7 +50,7 @@ export function answersView(label: Label, operation: { answers?: OperationAnswer
       status: answer.status,
       description: answer.description || null,
       content: contentText(label, answer.readable, answer.type),
-      rows: answer.fields.map(field => ({ name: field.name, type: fieldTypeText(label, field.type), rule: ruleText(label, field), meaning: meaningView(label, field) })),
+      rows: contractRows(label, answer.fields),
       opened: answer === first
     })),
     note: operation.answers.length === 0 ? label('ui.operations.answers.none') : null

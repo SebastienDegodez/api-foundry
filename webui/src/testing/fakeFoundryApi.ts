@@ -1,4 +1,4 @@
-import type { ClientCommands, GeneratorProof, ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations, TokenPolicy } from '../shared/kernel/foundry';
+import type { EventChannelPage, ClientCommands, GeneratorProof, ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations, TokenPolicy } from '../shared/kernel/foundry';
 import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
 import { FoundryRefusal } from '../shared/kernel/foundry';
 
@@ -20,6 +20,21 @@ export function anApiPage(overrides: Partial<ApiPage> = {}): ApiPage {
   return {
     name: 'acme-payments', version: '2.3.0', owner: { kind: 'team', teams: ['payments-team'] },
     mockUrl: 'https://microcks.acme.internal/rest/acme-payments/2.3.0', verifiedAt: null, stale: false, operations: [], operation: null,
+    ...overrides
+  };
+}
+
+// The channel orders/created of orders-events, on one Kafka server, with its one message; each part replaceable by a test.
+export function anEventChannel(overrides: Partial<EventChannelPage> = {}): EventChannelPage {
+  const rules = { values: [], minimum: null, maximum: null, minLength: null, maxLength: null, pattern: null, minItems: null, maxItems: null };
+  const text = { kind: 'string', items: null, format: null, unit: null };
+  return {
+    api: 'orders-events', version: '1.0.0', operation: 'SUBSCRIBE orders/created', reading: 'read',
+    channel: {
+      operation: 'SUBSCRIBE orders/created', direction: 'sends', address: 'orders/created', description: 'Une commande vient d’être créée.', parameters: [],
+      messages: [{ name: 'OrderCreated', payload: { readable: true, type: { ...text, kind: 'object' }, fields: [{ name: 'orderId', place: 'payload', type: text, required: true, rules }] } }]
+    },
+    servers: [{ name: 'production', address: 'broker.acme.test:9093', protocol: 'kafka' }],
     ...overrides
   };
 }
@@ -379,6 +394,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     ] }),
     apiPage: async name => anApiPage({ name }),
     operationPage: async name => anApiPage({ name }),
+    eventChannel: async (api, operation) => anEventChannel({ api, operation }),
     operationContext: async (name, operation) => `# ${name} ${operation}\n`,
     tryExample: async () => aMockAnswer(),
     proposedApiContract: async () => ({ name: null, version: null, operations: [] }),

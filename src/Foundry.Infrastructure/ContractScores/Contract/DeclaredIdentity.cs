@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Foundry.Infrastructure.AsyncApi;
 
 namespace Foundry.Infrastructure.ContractScores.Contract;
 

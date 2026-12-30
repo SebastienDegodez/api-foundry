@@ -1,11 +1,11 @@
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 using Foundry.Domain.ContractScores.Contract;
+using Foundry.Infrastructure.AsyncApi;
 
 namespace Foundry.Infrastructure.ContractScores.Contract;
 
 /// <summary>How the messages of an AsyncAPI document travel: its channels, its operations, its servers, and what it gives beside them.</summary>
-internal static partial class DeclaredExchange
+internal static class DeclaredExchange
 {
     /// <summary>The protocols that are always encrypted: their name says so, or their provider accepts nothing else.</summary>
     private static readonly HashSet<string> Encrypted = new(StringComparer.OrdinalIgnoreCase)
@@ -15,9 +15,6 @@ internal static partial class DeclaredExchange
 
     /// <summary>Those that have an encrypted twin, and are not it. Any other protocol does not say.</summary>
     private static readonly HashSet<string> Clear = new(StringComparer.OrdinalIgnoreCase) { "kafka", "amqp", "amqp1", "mqtt", "mqtt5", "ws", "http", "stomp" };
-
-    /// <summary>The characters of an address, and of the value of a variable of it, that are read: a longer one leads nowhere.</summary>
-    private const int LongestAddress = 2048;
 
     private static readonly string[] Local = ["localhost", "127.0.0.1", "[::1]"];
 
@@ -45,7 +42,7 @@ internal static partial class DeclaredExchange
     private static IEnumerable<ServerTrait> Traits(EventDocument document, JsonNode? server, bool covered, ToldOnce<JsonArray, bool> access)
     {
         var protocol = EventDocument.Words(server, "protocol");
-        var address = Address(document, server);
+        var address = ServerLocation.Of(document, server);
         if (protocol is not null && address is not null && !address.Contains('{', StringComparison.Ordinal))
         {
             yield return ServerTrait.Complete;
@@ -61,11 +58,6 @@ internal static partial class DeclaredExchange
             yield return protection;
         }
     }
-
-    /// <summary>The address of a server, each variable replaced by its default value; one without default stays, in braces.</summary>
-    private static string? Address(EventDocument document, JsonNode? server) => (EventDocument.Words(server, "host") ?? EventDocument.Words(server, "url")) is { Length: <= LongestAddress } written
-        ? Variable().Replace(written, variable => EventDocument.Words(document.References.Target(EventDocument.Member(EventDocument.Member(server, "variables"), variable.Groups[1].Value)), "default") is { Length: <= LongestAddress } value ? value : variable.Value)
-        : null;
 
     /// <summary>What the protocol, else the scheme of the address, says of the encryption; a server on the machine of the caller crosses no network.</summary>
     private static ServerTrait? Protection(string? protocol, string? address)
@@ -114,7 +106,4 @@ internal static partial class DeclaredExchange
 
     private static bool SetSomething(JsonNode bindings) =>
         EventDocument.Members(bindings).Any(protocol => EventDocument.Members(protocol.Value).Any(setting => setting.Key != "bindingVersion"));
-
-    [GeneratedRegex(@"\{([^{}]+)\}", RegexOptions.CultureInvariant)]
-    private static partial Regex Variable();
 }

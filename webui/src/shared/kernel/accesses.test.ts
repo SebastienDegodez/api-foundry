@@ -13,6 +13,8 @@ describe('accessText', () => {
       .toEqual(['bearer:Bearer', 'basic:basic', 'oauth2', 'openIdConnect', 'mutualTLS']);
     expect([text('http digest'), text('apiKey header X-Api-Key'), text('apiKey query key'), text('apiKey cookie sid'), text('undefined Partner access')])
       .toEqual(['http:digest', 'key.header:X-Api-Key', 'key.query:key', 'key.cookie:sid', 'undefined:Partner access']);
+    expect([text('userPassword'), text('X509'), text('scramSha512'), text('gssapi'), text('apiKey user'), text('apiKey password')])
+      .toEqual(['userPassword', 'X509', 'scramSha512', 'gssapi', 'key.user:', 'key.password:']);
     expect([text('apiKey'), text('magic wand')]).toEqual(['apiKey', 'magic wand']);
   });
 
