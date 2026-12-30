@@ -1,3 +1,4 @@
+import { ChoiceChips } from '../ChoiceChips/ChoiceChips';
 import type { ChannelViewModel } from '../useChannelViewModel/useChannelViewModel';
 import './MessageExamples.css';
 
@@ -12,15 +13,7 @@ export const MessageExamples = ({ vm }: MessageExamplesProps) => {
     <section className="card message-examples" aria-labelledby="channel-examples">
       <h4 id="channel-examples">{label('ui.channels.examples')}</h4>
       {examples.length > 1 ? (
-        <fieldset className="choice">
-          <legend>{label('ui.channels.examples.choose')}</legend>
-          {examples.map(one => (
-            <label key={one.key}>
-              <input type="radio" name="channel-example" checked={one.key === example?.key} onChange={() => vm.chooseExample(one.key)} />
-              <span>{one.name}</span>
-            </label>
-          ))}
-        </fieldset>
+        <ChoiceChips group="channel-example" legend={label('ui.channels.examples.choose')} choices={examples} chosen={example?.key} choose={vm.chooseExample} />
       ) : null}
       {example ? (
         <>

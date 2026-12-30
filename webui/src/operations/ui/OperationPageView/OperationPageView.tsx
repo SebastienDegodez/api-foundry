@@ -35,7 +35,7 @@ import { UnownedApi } from '../UnownedApi/UnownedApi';
 export type OperationPageViewProps = {
   viewModel: OperationPageViewModel; trialPanel?: ReactNode;
   // The channel of the operation chosen of an Events API, which the screen builds.
-  channelPanel?: ReactNode; changesPanel?: ReactNode; sdkPanel?: ReactNode; partnersPanel?: ReactNode;
+  protocolPanel?: ReactNode; changesPanel?: ReactNode; sdkPanel?: ReactNode; partnersPanel?: ReactNode;
   visibilityPanel?: ReactNode; recettePanel?: ReactNode; scorePanel?: ReactNode;
   // The claim of the API by the team space of the person (A4.4), which app/ builds: the one drawn depends on whether a team owns the API.
   claimPanels?: { ownerless: ReactNode; owned: ReactNode } | null;
@@ -46,7 +46,7 @@ export type OperationPageViewProps = {
 };
 
 export const OperationPageView = ({
-  viewModel: vm, trialPanel = null, channelPanel = null, changesPanel = null, sdkPanel = null, partnersPanel = null, visibilityPanel = null, recettePanel = null, scorePanel = null, claimPanels = null, guidesPanel = null, agentPanel = null,
+  viewModel: vm, trialPanel = null, protocolPanel = null, changesPanel = null, sdkPanel = null, partnersPanel = null, visibilityPanel = null, recettePanel = null, scorePanel = null, claimPanels = null, guidesPanel = null, agentPanel = null,
 }: OperationPageViewProps) => {
   return (
     <section id="operations" aria-labelledby="operations-title">
@@ -56,7 +56,7 @@ export const OperationPageView = ({
           {vm.header ? claimPanels?.owned : null}
           <ApiTabList vm={vm} />
           <div className="panel" role="tabpanel" id={`api-panel-${vm.tab}`} aria-labelledby={`api-tab-${vm.tab}`}>
-            {vm.tab === 'operations' ? <ApiOperationsTab vm={vm} trialPanel={trialPanel} channelPanel={channelPanel} recettePanel={recettePanel} /> : null}
+            {vm.tab === 'operations' ? <ApiOperationsTab vm={vm} trialPanel={trialPanel} protocolPanel={protocolPanel} recettePanel={recettePanel} /> : null}
             {vm.tab === 'guides' ? guidesPanel : null}
             {vm.tab === 'agent' ? agentPanel : null}
             {vm.tab === 'examples' ? <ApiExamplesTab vm={vm} /> : null}

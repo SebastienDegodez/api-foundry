@@ -119,25 +119,29 @@ export function verbAndPath(key: string): VerbAndPath {
 export type MenuEntry = OperationEntry & VerbAndPath;
 export type OperationGroup = { name: string; operations: MenuEntry[] };
 
-// The operations of the API by their group (the first tag of the contract), in the order Foundry listed them; those of
-// no group come last, under « Sans groupe », and the operations Événements of no group under « Événements » (EP-001-S24).
-export function operationGroups(label: Label, operations: OperationEntry[]): OperationGroup[] {
-  const named = new Map<string, MenuEntry[]>();
-  const ungrouped: MenuEntry[] = [];
-  const events: MenuEntry[] = [];
-  for (const entry of operations) {
-    const operation = { ...entry, ...verbAndPath(entry.key) };
-    if (operation.group !== null) {
-      named.set(operation.group, [...(named.get(operation.group) ?? []), operation]);
-      continue;
-    }
-    (operation.event ? events : ungrouped).push(operation);
+// Where an operation of no group stands, in this order. A name of a GraphQL API never starts with a slash, as a path does.
+const APART = ['ui.operations.noGroup', 'ui.operations.events', 'ui.graphql.queries', 'ui.graphql.mutations'];
+
+function apart({ verb, path, event }: VerbAndPath): string {
+  if (event) {
+    return 'ui.operations.events';
   }
-  const groups = [...named].map(([name, grouped]) => ({ name, operations: grouped }));
+  const graphQl = path.startsWith('/') ? undefined : { QUERY: 'ui.graphql.queries', MUTATION: 'ui.graphql.mutations' }[verb ?? ''];
+  return graphQl ?? 'ui.operations.noGroup';
+}
+
+// The operations of the API by their group (the first tag of the contract), in the order Foundry listed them; those of
+// no group come last, under « Sans groupe », the operations Événements under « Événements » (EP-001-S24), and those of a GraphQL
+// API under « Requêtes » and « Modifications ».
+export function operationGroups(label: Label, operations: OperationEntry[]): OperationGroup[] {
+  const entries = operations.map(entry => ({ ...entry, ...verbAndPath(entry.key) }));
+  const named = new Map<string, MenuEntry[]>();
+  for (const operation of entries.filter(one => one.group !== null)) {
+    named.set(operation.group ?? '', [...(named.get(operation.group ?? '') ?? []), operation]);
+  }
   return [
-    ...groups,
-    ...(ungrouped.length > 0 ? [{ name: label('ui.operations.noGroup'), operations: ungrouped }] : []),
-    ...(events.length > 0 ? [{ name: label('ui.operations.events'), operations: events }] : [])
+    ...[...named].map(([name, grouped]) => ({ name, operations: grouped })),
+    ...APART.map(key => ({ name: label(key), operations: entries.filter(one => one.group === null && apart(one) === key) })).filter(group => group.operations.length > 0)
   ];
 }
 

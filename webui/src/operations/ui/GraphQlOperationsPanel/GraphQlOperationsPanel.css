@@ -1,0 +1,40 @@
+/* The queries and the modifications of a GraphQL API: each name, what the schema says of it under it, a line between two. */
+@scope (.graphql-operations) {
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    padding: 0.7em 0;
+    border-top: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+  li:first-child {
+    border-top: none;
+    padding-top: 0;
+  }
+  li:last-child {
+    padding-bottom: 0;
+  }
+  li p {
+    margin: 0.3em 0 0;
+    color: var(--muted);
+    line-height: 1.5;
+    white-space: pre-line;
+  }
+  button code {
+    font-weight: 600;
+    color: var(--primary);
+  }
+  .deprecated {
+    margin-left: 0.6em;
+    font-weight: 600;
+    font-size: 0.88em;
+    color: var(--warning);
+  }
+  .empty {
+    margin: 0 0 1em;
+    line-height: 1.5;
+  }
+}

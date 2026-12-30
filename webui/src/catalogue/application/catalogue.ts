@@ -11,8 +11,8 @@ export function verifiedOnText(verifiedAt: string | null): string | null {
   return dayAndTime(verifiedAt)?.join(' ') ?? null;
 }
 
-// The protocols whose APIs have a page of their operations; a GraphQL API has none yet (EP-001-S24).
-const PROTOCOLS_WITH_OPERATIONS = ['REST', 'EVENT'];
+// The protocols whose APIs have a page of their operations (EP-001-S24).
+const PROTOCOLS_WITH_OPERATIONS = ['REST', 'EVENT', 'GRAPHQL'];
 
 // What the card of an API opens: the page of its operations (FR-103), its « Changements » for a protocol without that page, or
 // the proposed contract of an API without contract (EP-001-S15).

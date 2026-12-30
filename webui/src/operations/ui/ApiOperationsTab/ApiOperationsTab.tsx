@@ -11,9 +11,11 @@ import { VerbChip } from '../VerbChip/VerbChip';
 
 // « Opérations »: the operations of the API on the left, the operation chosen in the middle, the card of the API, its mock,
 // its recette address, which app/ builds, and its context for an agent on the right. The operation of an Events API shows its
-// channel, which the screen builds, in place of the fields of a request; it has neither mock to call nor context for an agent.
-export const ApiOperationsTab = ({ vm, trialPanel, channelPanel = null, recettePanel = null }: { vm: OperationPageViewModel; trialPanel: ReactNode; channelPanel?: ReactNode; recettePanel?: ReactNode }) => {
+// channel, and that of a GraphQL API what its schema says, both of which the screen builds, in place of the fields of a request, without
+// context for an agent; an Events API has no mock to call, and the page of a GraphQL API lists its operations until one is chosen.
+export const ApiOperationsTab = ({ vm, trialPanel, protocolPanel = null, recettePanel = null }: { vm: OperationPageViewModel; trialPanel: ReactNode; protocolPanel?: ReactNode; recettePanel?: ReactNode }) => {
   const { label } = vm;
+  const byProtocol = vm.events || vm.graphQl;
   return (
     <div className="columns">
       <nav id="api-operations-menu" className="sidebar" aria-label={label('ui.operations.of', vm.name)}>
@@ -50,9 +52,9 @@ export const ApiOperationsTab = ({ vm, trialPanel, channelPanel = null, recetteP
           </p>
         ) : null}
         {vm.card && vm.groups.length === 0 ? <p className="empty">{label('ui.operations.none')}</p> : null}
-        {vm.card && vm.groups.length > 0 && vm.chosen === null ? <p className="empty">{label('ui.operations.choose')}</p> : null}
-        {vm.events ? channelPanel : null}
-        {vm.operation && !vm.events ? (
+        {vm.card && vm.groups.length > 0 && vm.chosen === null && !vm.graphQl ? <p className="empty">{label('ui.operations.choose')}</p> : null}
+        {byProtocol ? protocolPanel : null}
+        {vm.operation && !byProtocol ? (
           <article className="operation">
             <section className="fields card" aria-labelledby="fields-title">
               <header>
@@ -160,7 +162,7 @@ export const ApiOperationsTab = ({ vm, trialPanel, channelPanel = null, recetteP
           </section>
         ) : null}
         {vm.card ? recettePanel : null}
-        {vm.operation && !vm.events ? (
+        {vm.operation && !byProtocol ? (
           <section className="card agent">
             <h4 id="api-agent-title">{label('ui.operations.agent.title')}</h4>
             <p className="what">{label('ui.operations.agent.text')}</p>

@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
 import { ApiOperationsTab } from './ApiOperationsTab';
 
@@ -20,11 +20,25 @@ describe('ApiOperationsTab', () => {
     const vm = { label: (key: string) => `[${key}]`, name: 'orders-events', card: 'payments-team', events: true, groups: [{ name: 'Événements', operations: [] }],
       chosen: 'SUBSCRIBE orders/created', operation: { name: 'SUBSCRIBE orders/created', key: 'SUBSCRIBE orders/created', verb: 'SUB', path: 'orders/created', description: null, access: null },
       notFound: null, cardFacts: [], mockUrl: null } as unknown as OperationPageViewModel;
-    render(<ApiOperationsTab vm={vm} trialPanel={null} channelPanel={<p>the channel</p>} />);
+    render(<ApiOperationsTab vm={vm} trialPanel={null} protocolPanel={<p>the channel</p>} />);
     expect(screen.getByRole('heading', { name: 'SUB orders/created' })).toBeTruthy();
     expect(screen.getByText('the channel')).toBeTruthy();
     expect(screen.queryByRole('region', { name: '[ui.operations.fields.title]' })).toBeNull();
     expect(screen.queryByRole('heading', { name: '[ui.operations.mock]' })).toBeNull();
     expect(screen.queryByRole('heading', { name: '[ui.operations.agent.title]' })).toBeNull();
+  });
+
+  it('lists the operations of a GraphQL API until one is chosen, with the address of its mock and no context for an agent', () => {
+    const vm = { label: (key: string) => `[${key}]`, name: 'films-graph', card: 'movies-team', events: false, graphQl: true, groups: [{ name: 'Requêtes', operations: [] }],
+      chosen: null, operation: null, cardFacts: [], mockUrl: 'https://mocks.acme.test/graphql/films-graph/1.0.0', choose: vi.fn() } as unknown as OperationPageViewModel;
+    const { rerender } = render(<ApiOperationsTab vm={vm} trialPanel={null} protocolPanel={<p>what the schema says</p>} />);
+    expect(screen.getByText('what the schema says')).toBeTruthy();
+    expect(screen.queryByText('[ui.operations.choose]')).toBeNull();
+    const operation = { name: 'QUERY film', key: 'QUERY film', verb: 'QUERY', path: 'film' };
+    rerender(<ApiOperationsTab vm={{ ...vm, chosen: 'QUERY film', operation } as unknown as OperationPageViewModel} trialPanel={null} protocolPanel={<p>what the schema says</p>} />);
+    expect(screen.getByRole('heading', { name: 'QUERY film' })).toBeTruthy();
+    expect(screen.getByText('https://mocks.acme.test/graphql/films-graph/1.0.0')).toBeTruthy();
+    expect(screen.queryByText('[ui.operations.agent.title]')).toBeNull();
+    expect(screen.queryByText('[ui.operations.fields.title]')).toBeNull();
   });
 });

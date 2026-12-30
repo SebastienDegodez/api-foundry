@@ -848,6 +848,51 @@ export type EventChannelPage = {
   // Null until a pass reads the mock of the operation.
   mock: EventMock | null;
 };
+// The queries and mutations of a GraphQL API (FR-101), each named by its verb then its name (« QUERY film »), and the subscriptions its
+// schema declares, which Microcks does not simulate.
+export type GraphQlReading = 'read' | 'awaited' | 'unreadable' | 'undescribed' | 'tooLarge';
+export type GraphQlOperations = {
+  api: string;
+  version: string;
+  reading: GraphQlReading;
+  operations: { operation: string; description: string | null; deprecated: boolean }[];
+  subscriptions: string[];
+};
+// A field of a type, or an argument: its name from the start (« director.name »), its type as the schema writes it (« [Film!]! »).
+export type GraphQlField = {
+  name: string;
+  type: string;
+  nullable: boolean;
+  description: string | null;
+  // Empty when it is deprecated without a reason; null when it is not.
+  deprecation: string | null;
+  default: string | null;
+  // The arguments it takes itself (« first: Int = 10 »).
+  arguments: string[];
+  // Those of its enumeration, and the types of its union or of its interface.
+  values: { value: string; deprecated: boolean }[];
+  oneOf: string[];
+};
+// Those left out are counted.
+export type GraphQlFields = { shown: GraphQlField[]; leftOut: number };
+export type GraphQlTypes = { choices: { name: string; description: string | null; fields: GraphQlFields }[]; leftOut: number };
+// One of them (FR-101, FR-103, FR-105); its detail is null unless Foundry read it, and its call when an example would be too large.
+export type GraphQlOperationPage = {
+  api: string;
+  version: string;
+  operation: string;
+  reading: GraphQlReading;
+  detail: {
+    result: GraphQlField;
+    arguments: GraphQlFields;
+    // The input types the arguments name without opening them.
+    inputs: GraphQlTypes;
+    types: GraphQlTypes;
+    // The command is null when Foundry does not know the address of Microcks.
+    call: { query: string; variables: string; curl: string | null } | null;
+  } | null;
+  microcksUrl: string | null;
+};
 // The mock of the operation (FR-104, FR-105): whether Microcks sends its messages by itself, else why not; the interval and where to
 // listen, not given when it does not; its examples as Microcks holds them, and how many of them are not given. « unconfirmed »: Microcks
 // does not tell whether it sends over the protocols of the operation, so that no interval is given.

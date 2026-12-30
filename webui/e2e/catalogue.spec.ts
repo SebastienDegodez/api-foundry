@@ -799,7 +799,7 @@ test.describe('the Events and GraphQL APIs of the catalogue', () => {
 
     await protocol(page, 'GraphQL').click();
 
-    await expect(listed(page)).toHaveText(['catalog-graph']);
+    await expect(listed(page)).toHaveText(['catalog-graph', 'films-graph']);
     await expect(protocol(page, 'GraphQL')).toHaveAttribute('aria-pressed', 'true');
     await expect(protocols(page)).toHaveText(EVERY_PROTOCOL);
   });
