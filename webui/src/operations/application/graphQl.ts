@@ -5,6 +5,7 @@
 import type { AnswerRow } from '../../shared/kernel/answers';
 import type { GraphQlField, GraphQlFields, GraphQlOperationPage, GraphQlOperations, GraphQlTypes } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
+import { callNoteKey, graphQlMockView, type CopiedText, type GraphQlMockView } from './graphQlMock';
 import { verbAndPath } from './operations';
 
 export type OperationLine = { operation: string; name: string; description: string | null; deprecated: boolean };
@@ -19,7 +20,6 @@ export type OperationsView = {
 export type FieldsView = { rows: AnswerRow[]; leftOut: string | null };
 export type TypeView = { key: string; name: string; description: string | null; fields: FieldsView };
 export type TypesView = { choices: TypeView[]; leftOut: string | null };
-export type CopiedText = { key: 'query' | 'variables' | 'curl'; title: string; copy: string; text: string };
 export type OperationView = {
   // What stands for the operation when Foundry could not read it.
   note: string | null;
@@ -34,6 +34,8 @@ export type OperationView = {
   // The query, its variables and the command, in this order; none when an example would be too large.
   call: CopiedText[];
   callNote: string;
+  // None when Foundry read neither the operation nor its examples.
+  mock: GraphQlMockView | null;
 };
 
 const NOTHING: Pick<OperationView, 'sent' | 'inputs' | 'types'> = {
@@ -87,7 +89,7 @@ const typesView = (label: Label, types: GraphQlTypes): TypesView => ({
 type Call = NonNullable<GraphQlOperationPage['detail']>['call'];
 
 function callOf(label: Label, call: Call): CopiedText[] {
-  const text = (key: CopiedText['key'], written: string): CopiedText => ({ key, title: label(`ui.graphql.call.${key}`), copy: label(`ui.graphql.call.copy.${key}`), text: written });
+  const text = (key: string, written: string): CopiedText => ({ key, title: label(`ui.graphql.call.${key}`), copy: label(`ui.graphql.call.copy.${key}`), text: written });
   return call ? [text('query', call.query), text('variables', call.variables), ...(call.curl ? [text('curl', call.curl)] : [])] : [];
 }
 
@@ -103,9 +105,9 @@ export function graphQlOperationsView(label: Label, page: GraphQlOperations): Op
   };
 }
 
-export function graphQlOperationView(label: Label, { reading, detail }: GraphQlOperationPage): OperationView {
+export function graphQlOperationView(label: Label, { reading, detail, mock }: GraphQlOperationPage): OperationView {
   if (!detail) {
-    return { note: label(`ui.graphql.reading.${reading}`), description: null, deprecated: null, ...NOTHING, result: { type: '', facts: [] }, call: [], callNote: '' };
+    return { note: label(`ui.graphql.reading.${reading}`), description: null, deprecated: null, ...NOTHING, result: { type: '', facts: [] }, call: [], callNote: '', mock: mock && graphQlMockView(label, mock) };
   }
   const { result, call } = detail;
   return {
@@ -117,6 +119,7 @@ export function graphQlOperationView(label: Label, { reading, detail }: GraphQlO
     result: { type: result.type, facts: [nullText(label, result), ...standsFor(label, result)] },
     types: typesView(label, detail.types),
     call: callOf(label, call),
-    callNote: label(call ? 'ui.graphql.call.text' : 'ui.graphql.call.none')
+    callNote: label(call ? callNoteKey(mock) : 'ui.graphql.call.none'),
+    mock: graphQlMockView(label, mock)
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aGraphQlField, aGraphQlOperation, someGraphQlOperations } from '../../testing/fakeFoundryApi';
+import { aGraphQlExample, aGraphQlField, aGraphQlOperation, someGraphQlOperations } from '../../testing/fakeFoundryApi';
 import { graphQlOperationsView, graphQlOperationView } from './graphQl';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join(' ');
@@ -67,6 +67,14 @@ describe('graphQlOperationView', () => {
 
   it.each(['awaited', 'unreadable', 'undescribed', 'tooLarge'] as const)('says an operation %s, without any field', reading => {
     const view = graphQlOperationView(label, { ...page, reading, detail: null });
-    expect([view.note, view.sent.rows, view.types.choices, view.call]).toEqual([`ui.graphql.reading.${reading}`, [], [], []]);
+    expect([view.note, view.sent.rows, view.types.choices, view.call, view.mock]).toEqual([`ui.graphql.reading.${reading}`, [], [], [], null]);
+  });
+
+  it('gives the examples of the mock, with the schema or without it, and the note of the call follows them', () => {
+    const mock = { dispatch: 'arguments' as const, examples: [aGraphQlExample()], leftOut: 0 };
+    const read = graphQlOperationView(label, { ...page, mock });
+    expect([read.mock?.examples.length, read.callNote]).toEqual([1, 'ui.graphql.call.ofExamples']);
+    expect(graphQlOperationView(label, { ...page, reading: 'unreadable', detail: null, mock }).mock?.examples).toHaveLength(1);
+    expect(graphQlOperationView(label, page).mock?.notes).toEqual(['ui.graphql.examples.awaited']);
   });
 });
