@@ -30,7 +30,7 @@ public sealed class GrpcSearch(GrpcServiceName service, GrpcTypes types)
     }
 
     private IEnumerable<SearchedLine> Fields(IEnumerable<GrpcMessage> messages) =>
-        messages.SelectMany(message => message.Members.Shown()).Select(field => new SearchedLine(field.Naming.Name, NameOf(field.Type()))).Distinct();
+        messages.SelectMany(message => message.Members.Shown()).Select(field => new SearchedLine(field.Naming.Name, NameOf(field.Type())));
 
     /// <summary>The name of a message or of an enumeration of the contract; empty for a scalar and for a type Google gives, which every contract names.</summary>
     private string NameOf(string type) => GrpcScalar.Is(type) || GrpcWellKnown.Is(type) ? string.Empty : service.Shown(type);
