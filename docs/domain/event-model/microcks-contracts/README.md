@@ -28,7 +28,7 @@ Trigger: a person opens the contract sources. A pure read of Microcks.
 
 Rules:
 
-- The REST APIs of Microcks are offered; the Generate screen asks for the Events and GraphQL APIs too (`GET /api/microcks/apis?events=true&graphql=true`), since it is the one that reads their contracts ([Examples of messages](../event-examples/README.md), [Examples of a GraphQL API](../graphql-examples/README.md), E1.11). The other lists stay those of the REST APIs.
+- The REST APIs of Microcks are offered; the Generate screen asks for the Events and GraphQL APIs and the gRPC services too (`GET /api/microcks/apis?events=true&graphql=true&grpc=true`), since it is the one that reads their contracts ([Examples of messages](../event-examples/README.md), [Examples of a GraphQL API](../graphql-examples/README.md), [Examples of a gRPC service](../grpc-examples/README.md), E1.11). The other lists stay those of the REST APIs.
 
 Refusals (none changes state or raises an event):
 
