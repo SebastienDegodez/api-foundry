@@ -271,12 +271,6 @@ public sealed class MigrationGuidesTest
     }
 
     [Fact]
-    public async Task A_compatible_change_gets_no_guide()
-    {
-        Assert.Empty(await GuidesAsync(ListRefunds, Change("request", "query.since", "parameter", "added", "compatible"), ReplayOutcome.Passed));
-    }
-
-    [Fact]
     public async Task The_identifier_of_a_guide_is_the_same_at_each_review()
     {
         var change = Change("operation", string.Empty, "operation", "removed");

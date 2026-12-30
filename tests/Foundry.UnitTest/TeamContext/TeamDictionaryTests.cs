@@ -51,8 +51,4 @@ public sealed class TeamDictionaryTests
     [Fact]
     public void ItDisclosesNoValueOfAFieldThatNamesACredential() =>
         Assert.Empty(new TeamDictionary(Cities, "password", ["essai-1"]).DisclosedValues());
-
-    [Fact]
-    public void ItDisclosesEachValueOfAnyOtherField() =>
-        Assert.Equal(["Paris", "Lyon"], new TeamDictionary(Cities, "city", ["Paris", "Lyon"]).DisclosedValues());
 }

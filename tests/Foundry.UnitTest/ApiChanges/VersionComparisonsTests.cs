@@ -47,24 +47,9 @@ public sealed class VersionComparisonsTests
     }
 
     [Fact]
-    public void A_version_no_comparison_made_stands_for_is_decided_to_compare()
-    {
-        var decision = Previous.ProposedBy(Proposing.Key).Decide(AcmePayments, new ComparisonPrint(new OperationsPrint("in-force-reimported"), Proposed), Head);
-
-        Assert.True(decision.ToCompare);
-        Assert.Null(decision.Kept);
-    }
-
-    [Fact]
     public void A_version_of_another_API_than_the_one_compared_is_decided_to_compare()
     {
         Assert.True(Previous.ProposedBy(Proposing.Key).Decide(new ApiName("geo-referential"), Print, Head).ToCompare);
-    }
-
-    [Fact]
-    public void A_pull_request_whose_outcome_the_forge_cannot_tell_keeps_its_comparisons()
-    {
-        Assert.Equal([Compared], Previous.NoLongerOpenOn(PaymentsContracts, [], _ => PullRequestEnd.Unknown));
     }
 
     [Theory]

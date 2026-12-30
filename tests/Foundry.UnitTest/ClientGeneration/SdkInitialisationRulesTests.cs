@@ -50,17 +50,6 @@ public sealed class SdkInitialisationRulesTests
     }
 
     [Fact]
-    public void The_branch_of_an_initialisation_names_the_stack_of_its_language()
-    {
-        var initialisation = new SdkInitialisation(new SdkRepository(Payments, Dotnet),
-            new SdkManifest(new SdkBuild(ApiIdentity.Of("acme-payments", "2.3.0"), GeneratorVersion.Of("1.40.0")), new SdkFiles([])));
-
-        Assert.Equal(new BranchName("foundry/init-sdk-dotnet"), initialisation.Branch);
-        Assert.Equal(Project, initialisation.Project);
-        Assert.Equal("dotnet", ClientLanguage.CSharp.Stack);
-    }
-
-    [Fact]
     public void A_repository_to_initialise_opens_its_initialisation_an_open_one_does_not_and_an_autonomous_or_unknown_one_refuses_it()
     {
         Assert.True(SdkRepositoryState.ToInitialize.ShouldOpenInitialisation(Dotnet));

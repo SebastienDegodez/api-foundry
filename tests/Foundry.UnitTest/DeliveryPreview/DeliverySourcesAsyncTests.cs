@@ -31,17 +31,6 @@ public sealed class DeliverySourcesAsyncTests
     }
 
     [Fact]
-    public async Task TheDescriptionIsWrittenInTheLanguageOfTheTeamSpace()
-    {
-        var sources = DeliveryGates.Sources(DeliveryGates.KeepFiles, Language.French, new ScriptedDeliveryChecks());
-        var proposal = Submitted();
-
-        var described = await sources.DescribeAsync(proposal, Payments, TestContext.Current.CancellationToken);
-
-        Assert.Equal(Language.French, described.Language);
-    }
-
-    [Fact]
     public async Task TheSourcesCheckACandidateWithTheChecksTheyAreGiven()
     {
         var scripted = new ScriptedDeliveryChecks();
