@@ -29,7 +29,7 @@ panel: the mock answers 202 with the case UW-1002. No real system is called.
 ## 5. Give it to an agent
 
 Click **Copy the context for an agent**: the operation, its rules, its examples and the address of the mock, in
-Markdown. Under **Connect an agent**, the link to `llms.txt` lists every API for an agent.
+Markdown. Under **Connect an agent** › **See what the agent can do**, the link to `llms.txt` lists every API for an agent.
 
 ## Good to know
 

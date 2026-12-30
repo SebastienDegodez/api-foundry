@@ -9,7 +9,8 @@
     padding: 0;
     list-style: none;
   }
-  button {
+  .page,
+  .popover.agent > .opener {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -25,33 +26,45 @@
     border-radius: 6px;
     cursor: pointer;
   }
-  button:hover:not([aria-current]) {
+  .page:hover:not([aria-current]),
+  .popover.agent > .opener:hover:not([aria-current]) {
     background: var(--soft);
   }
-  button[aria-current] {
+  .page[aria-current],
+  .popover.agent > .opener[aria-current] {
     font-weight: 600;
     color: var(--primary);
     background: var(--selected);
   }
-  button:focus-visible {
+  .page:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 1px;
   }
-  svg {
+  .popover.agent > .panel {
+    width: min(27em, calc(100vw - 2em));
+  }
+  .opener svg {
     flex: none;
     width: 1.1rem;
     height: 1.1rem;
   }
-  /* On a phone, an entry that has a mark shows it alone: its name is still read aloud. */
+  /* On a phone, « Connecter un agent » shows its mark alone, its name still read aloud, and its panel spans the bar. */
   @media (max-width: 760px) {
-    button {
+    .page,
+    .popover.agent > .opener {
       padding: 0 0.5em;
     }
-    .marked {
-      position: relative;
+    .popover.agent {
+      position: static;
+    }
+    .popover.agent > .opener {
       border: 1px solid var(--line);
     }
-    .marked span {
+    .popover.agent > .panel {
+      top: 3.75em;
+      left: 1em;
+    }
+    .opener .text {
       position: absolute;
       width: 1px;
       height: 1px;

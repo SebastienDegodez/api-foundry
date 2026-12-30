@@ -25,6 +25,12 @@ export const inLanguage = (page: Page, name: 'English' | 'Français') => choose(
 export const openTutorial = async (page: Page) =>
   (await openAccount(page)).getByRole('button', { name: 'Tutorial', exact: true }).click();
 
+// The page of what an agent can do, from « Connect an agent » of the bar.
+export const openAgents = async (page: Page) => {
+  await page.getByRole('navigation', { name: 'Company' }).getByRole('button', { name: 'Connect an agent' }).click();
+  await page.getByRole('button', { name: 'See what the agent can do' }).click();
+};
+
 export const teamButton = (page: Page) => page.getByRole('button', { name: /^Team: / });
 
 export const teamsOffered = async (page: Page) => {
