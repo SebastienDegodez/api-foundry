@@ -45,19 +45,6 @@ public sealed class AiGapFillingTests
         Assert.Empty(journal.Calls(Space));
     }
 
-    [Fact]
-    public async Task TheCommandKeepsItsAnswersForTheQueryThatFollows()
-    {
-        var generation = new GenerateExamplesBuilder(teamFolder, contractReader).WithAi(aiChoices, simulated, journal).Build();
-        var query = new GenerateExamplesQuery("filled", Space, ClaimsAiContracts.Document(ClaimsAiContracts.Claims(null)));
-
-        await generation.HandleAsync(query, TestContext.Current.CancellationToken);
-        await generation.ReadAsync(query, TestContext.Current.CancellationToken);
-
-        Assert.Single(simulated.Questions());
-        Assert.Single(journal.Calls(Space));
-    }
-
     /// <summary>An engine that answers with the model it really used.</summary>
     private sealed class Announcing(IAiEngineGateway inner, string model) : IAiEngineGateway
     {

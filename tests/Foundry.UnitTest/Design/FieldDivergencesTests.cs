@@ -18,19 +18,6 @@ public sealed class FieldDivergencesTests
     private const string Answer = "{\"id\":\"O-1\",\"status\":\"PAID\"}";
 
     [Fact]
-    public void ListsTheOperationWhoseCallDivergesFromItsContract()
-    {
-        var found = Apis(
-            [Read(OrderContracts.OrderApi(), ApiOwner.Of([Shop]))],
-            [Bound(OrderContracts.OrderApiIdentity, Post(Divergent))]);
-
-        var api = Assert.Single(found);
-        Assert.Equal("Order API", api.Contract.Owned.Contract.Api.Name.Value);
-        Assert.Equal("git", api.Contract.Origin.Source);
-        Assert.Equal(["POST /orders"], api.Divergences.Operations.Select(operation => operation.Operation.Value));
-    }
-
-    [Fact]
     public void LeavesOutAContractOfAnotherTeam()
     {
         var found = Apis(

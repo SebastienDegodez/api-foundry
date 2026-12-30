@@ -33,6 +33,8 @@ public class FoundryHost : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
+        // Set before the entry point builds the host: UseKestrel() sets it after, and the host may already listen on 8080.
+        builder.UseSetting(WebHostDefaults.ServerUrlsKey, "http://127.0.0.1:0");
         builder.UseSetting("foundry:otlp:http:port", "0");
         builder.UseSetting("foundry:otlp:grpc:port", "0");
         builder.UseSetting("foundry:otlp:endpoint", "https://foundry.preprod.local:4318");

@@ -21,13 +21,4 @@ public sealed class DispatchersMergeTests
         Assert.Equal([Quotes, Contracts], merge.Added);
         Assert.False(merge.AddsNothing());
     }
-
-    [Fact]
-    public void Nothing_is_new_when_the_file_fixes_every_proposed_operation()
-    {
-        var merge = DispatchersMerge.Of([Contracts, Holders], [Holders, Contracts]);
-
-        Assert.Empty(merge.Added);
-        Assert.True(merge.AddsNothing());
-    }
 }

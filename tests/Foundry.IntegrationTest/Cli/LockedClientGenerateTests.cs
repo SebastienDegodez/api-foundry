@@ -168,7 +168,7 @@ public sealed class LockedClientGenerateTests(SharedInfrastructure infrastructur
     internal static async Task<ClientGenerateTests.ClientHost> StartedAsync(SharedInfrastructure infrastructure, CancellationToken token)
     {
         var host = new ClientGenerateTests.ClientHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'));
-        host.UseKestrel(0);
+        host.UseKestrel();
         host.StartServer();
         await host.ServeAsync(token);
         return host;

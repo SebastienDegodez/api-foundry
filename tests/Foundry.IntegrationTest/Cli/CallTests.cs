@@ -171,7 +171,7 @@ public sealed class CallTests(SharedInfrastructure infrastructure) : IClassFixtu
 
         infrastructure.Microcks.ImportAsSecondaryArtifact(SharedInfrastructure.Simulation("reference/foundry-call/acme-payments-2.3.0-examples.yaml"));
         var host = new CallHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'), owned);
-        host.UseKestrel(0);
+        host.UseKestrel();
         host.StartServer();
         await host.Services.GetRequiredService<ProjectCatalogueUseCase>().HandleAsync(new ProjectCatalogueCommand(PassId.New()), token);
         await host.Services.GetRequiredService<ProjectApiOperationsUseCase>().HandleAsync(new ProjectApiOperationsCommand(PassId.New()), token);

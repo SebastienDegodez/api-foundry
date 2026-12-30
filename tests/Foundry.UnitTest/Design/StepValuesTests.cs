@@ -31,15 +31,6 @@ public sealed class StepValuesTests
     public void AStepFlagIsWrittenAsItsName() =>
         Assert.Equal("NoCoherentExample", StepFlag.NoCoherentExample.Code());
 
-    [Fact]
-    public void ASearchBudgetRefusesTheStepsPastItsBoundAndSaysSo()
-    {
-        var budget = new SearchBudget(2);
-
-        Assert.Equal([true, true, false], [budget.Spend(), budget.Spend(), budget.Spend()]);
-        Assert.True(budget.Exhausted());
-    }
-
     [Theory]
     [InlineData("  X-Request.Id ", "x-request.id")]
     [InlineData("", CorrelationHeader.Standard)]

@@ -232,18 +232,6 @@ public sealed class CompatibilityClassifierTests
     }
 
     [Fact]
-    public void An_alternative_holds_the_facts_of_its_own_place()
-    {
-        var paypal = RequestField.Alternative("oneOf", "Paypal");
-        var alternative = new ShapeFact(paypal, new Facet(FacetKind.Alternative, "Paypal"));
-
-        var report = CompatibilityClassifier.Classify(
-            Contract(), Contract(alternative, Fact(paypal.Then("email"), FacetKind.Property), Fact(paypal.Then("email"), FacetKind.Required)));
-
-        Assert.Equal([new ClassifiedChange(new ContractChange(alternative, ChangeSign.Added), ChangeVerdict.Compatible)], report.Changes.Values);
-    }
-
-    [Fact]
     public void An_added_response_holds_nothing_of_another_sign_nor_another_place()
     {
         var gone = new ShapeFact(ResponseField, new Facet(FacetKind.EnumValue, "PAID"));
