@@ -7,7 +7,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
-/// The same texts and operations, and those of a gRPC service: the methods Microcks serves and its contract, asked of the published query of
+/// The same texts and operations, and those of a gRPC service: the methods Microcks serves, its contract and its examples, asked of the published query of
 /// Test design, what the contract describes, asked of that of Contract governance.
 /// </summary>
 internal sealed class TextsWithGrpc(IApiContractTextsGateway texts, IDesignGrpc design, IContractGrpc contracts) : IApiContractTextsGateway
@@ -25,7 +25,9 @@ internal sealed class TextsWithGrpc(IApiContractTextsGateway texts, IDesignGrpc 
     {
         try
         {
-            return await design.ServiceOfAsync(api, cancellationToken) is { } service ? Held(api, service) : null;
+            return await design.ServiceOfAsync(api, cancellationToken) is { } service
+                ? Held(api, service, await design.MocksOfAsync(api, service.Descriptor, cancellationToken))
+                : null;
         }
         catch (MicrocksUnavailableException unavailable)
         {
@@ -33,10 +35,10 @@ internal sealed class TextsWithGrpc(IApiContractTextsGateway texts, IDesignGrpc 
         }
     }
 
-    private CatalogueOperationDescription Held(ApiIdentity api, PublishedGrpcService service) => new([.. service.Methods.Select(name => new CatalogueOperation(name, null, null, []))])
+    private CatalogueOperationDescription Held(ApiIdentity api, PublishedGrpcService service, IReadOnlyList<GrpcMethodMock>? mocks) => new([.. service.Methods.Select(name => new CatalogueOperation(name, null, null, []))])
     {
         GrpcProtoHeld = service.Proto is not null,
-        Grpc = Described(api, service) is { } described ? PublishedGrpc.Of(described) : CatalogueGrpc.Unreadable,
+        Grpc = (Described(api, service) is { } described ? PublishedGrpc.Of(described) : CatalogueGrpc.Unreadable) with { Mocks = mocks is null ? null : PublishedGrpcMocks.Of(mocks) },
     };
 
     private ContractGrpc? Described(ApiIdentity api, PublishedGrpcService service) => service.Descriptor is { } descriptor

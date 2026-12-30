@@ -13,10 +13,13 @@ internal static class ProtoFiles
     internal static string Text(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "GrpcMethods", "Protos", name));
 
     /// <summary>The descriptor of the file of the service and of all it imports, each after those it imports.</summary>
-    internal static FileDescriptorSet Compiled()
+    internal static FileDescriptorSet Compiled() => Compiled(RefundReflection.Descriptor);
+
+    /// <summary>The descriptor of this file and of all it imports.</summary>
+    internal static FileDescriptorSet Compiled(FileDescriptor served)
     {
         var files = new List<FileDescriptor>();
-        Add(RefundReflection.Descriptor, files);
+        Add(served, files);
         return new FileDescriptorSet { File = { files.Select(file => file.ToProto()) } };
     }
 

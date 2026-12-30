@@ -402,7 +402,7 @@ public sealed class GrpcMethodSteps : IDisposable, IKeptCatalogueGateway, IMicro
     {
         await PassAsync();
         refusal = await Record.ExceptionAsync(async () =>
-            opened = await new ReadGrpcMethodUseCase(this, operations, operations, Mocks, person).HandleAsync(new ReadGrpcMethodQuery(api, method), Stop));
+            opened = await new ReadGrpcMethodUseCase(this, operations, operations, new MicrocksAddresses(Mocks, null), person).HandleAsync(new ReadGrpcMethodQuery(api, method), Stop));
     }
 
     private Task<GrpcMethodsViewModel> ListedAsync() => new ListGrpcMethodsUseCase(this, operations, operations, Karim).HandleAsync(new ListGrpcMethodsQuery(Refunds.Name), Stop);

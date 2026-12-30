@@ -29,6 +29,10 @@ public sealed record CatalogueGrpc(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<string>? MissingFiles { get; init; }
 
+    /// <summary>The mock of each method, whether the contract was read or not; none when it was kept before the examples were, or when Microcks told nothing of them.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<CatalogueGrpcMock>? Mocks { get; init; }
+
     /// <summary>The types of the domain; a field kept by a later version in a way Foundry does not know is left out.</summary>
     internal GrpcTypes Types() => new(Messages.Select(message => message.ToMessage()), Enumerations.Select(enumeration => enumeration.ToEnumeration()));
 

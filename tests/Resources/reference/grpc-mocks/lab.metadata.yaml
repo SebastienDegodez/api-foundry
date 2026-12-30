@@ -1,0 +1,7 @@
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIMetadata
+metadata: { name: acme.lab.v1.LabService, version: v1 }
+operations:
+  Ruled: { dispatcher: SCRIPT, dispatcherRules: "return 'r2'" }
+  Constrained:
+    parameterConstraints: [ { name: X-Tenant, in: header, required: true, recopy: false } ]

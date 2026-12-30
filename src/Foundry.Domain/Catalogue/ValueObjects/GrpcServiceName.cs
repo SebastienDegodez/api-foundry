@@ -20,5 +20,5 @@ public sealed record GrpcServiceName(string Value)
     }
 
     /// <summary>The method as a client calls it (<c>acme.payments.v1.RefundService/CreateRefund</c>).</summary>
-    internal string PathOf(string method) => Value + "/" + method;
+    public string PathOf(string method) => Value + "/" + method;
 }

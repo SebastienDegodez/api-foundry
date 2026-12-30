@@ -10,4 +10,10 @@ public interface IDesignGrpc
 {
     /// <summary>None when Microcks holds no such gRPC service.</summary>
     ValueTask<PublishedGrpcService?> ServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The examples of each method, and how its mock chooses among them, by the contract <see cref="ServiceOfAsync"/> gave
+    /// (<see cref="PublishedGrpcService.Descriptor"/>), so that it is not asked twice; none when Microcks tells nothing of them.
+    /// </summary>
+    ValueTask<IReadOnlyList<GrpcMethodMock>?> MocksOfAsync(ApiIdentity api, string? descriptor, CancellationToken cancellationToken);
 }

@@ -11,7 +11,20 @@ public sealed record GrpcMethodViewModel(ApiIdentity Api, string Method, GrpcRea
     /// <summary>The address of the method in the console of Microcks; none when Foundry knows none.</summary>
     public string? MicrocksUrl { get; init; }
 
-    internal static GrpcMethodViewModel Of(ApiIdentity api, string name, CatalogueGrpc? kept)
+    /// <summary>Its examples and what its mock answers; none when the last pass kept nothing of them.</summary>
+    public GrpcMockViewModel? Mock { get; init; }
+
+    /// <summary>Where the mock answers; none when the administrator did not give it, for Microcks tells it nobody.</summary>
+    public GrpcMockAddressViewModel? MockAddress { get; init; }
+
+    /// <summary>The same page with this mock: the call written from the contract keeps its command unless the mock has nothing to answer.</summary>
+    internal GrpcMethodViewModel With(GrpcMockViewModel? mock) => this with
+    {
+        Mock = mock,
+        Detail = Detail is { Call: { } call } && mock?.Answers() is false ? Detail with { Call = call with { Command = null } } : Detail,
+    };
+
+    internal static GrpcMethodViewModel Of(ApiIdentity api, string name, CatalogueGrpc? kept, GrpcMockAddress? mock)
     {
         if (GrpcReadings.Of(kept) is not GrpcReading.Read and var unread)
         {
@@ -26,7 +39,7 @@ public sealed record GrpcMethodViewModel(ApiIdentity Api, string Method, GrpcRea
         var types = new GrpcTypesInPage(new GrpcServiceName(api.Name.Value), kept.Types());
         var page = GrpcPage.Of(types.Types, method.Exchange);
         return page.Fits(types.Types)
-            ? new(api, name, GrpcReading.Read, GrpcMethodDetailViewModel.Of(types, method, page) with { MissingFiles = kept.MissingFiles ?? [] })
+            ? new(api, name, GrpcReading.Read, GrpcMethodDetailViewModel.Of(types, method, page, mock) with { MissingFiles = kept.MissingFiles ?? [] })
             : new(api, name, GrpcReading.TooLarge, null);
     }
 }
@@ -46,20 +59,20 @@ public sealed record GrpcMethodDetailViewModel(
     /// <summary>The files the contract imports that Microcks does not hold: the types they give cannot be described.</summary>
     public IReadOnlyList<string> MissingFiles { get; init; } = [];
 
-    internal static GrpcMethodDetailViewModel Of(GrpcTypesInPage types, GrpcMethod method, GrpcPage page) => new(
+    internal static GrpcMethodDetailViewModel Of(GrpcTypesInPage types, GrpcMethod method, GrpcPage page, GrpcMockAddress? mock) => new(
         method.Naming.Words.Description,
         method.Naming.Words.Deprecated,
         GrpcFlowViewModel.Of(types, method.Exchange.Sent, page.Sent),
         GrpcFlowViewModel.Of(types, method.Exchange.Received, page.Received),
         method.Exchange.Serving(),
-        GrpcCall.Of(types.Types, types.Service, method) is { } call ? new GrpcCallViewModel(call.Message(), call.Command()) : null)
+        GrpcCall.Of(types.Types, types.Service, method) is { } call ? new GrpcCallViewModel(call.Message(), call.CommandTo(mock)) : null)
     {
         Enumerations = [.. page.Enumerations(types.Types).Select(enumeration => GrpcEnumerationViewModel.Of(types.Service, enumeration))],
     };
 }
 
-/// <summary>The call of a method: the example of its message as JSON, and the <c>grpcurl</c> command that sends it to the address the person gives in <c>MOCK_GRPC</c>.</summary>
-public sealed record GrpcCallViewModel(string Message, string Command);
+/// <summary>The call of a method: the example of its message as JSON, and the <c>grpcurl</c> command that sends it to the mock, none when the mock has nothing to answer.</summary>
+public sealed record GrpcCallViewModel(string Message, string? Command);
 
 /// <summary>What Foundry knows of the type of a field.</summary>
 public enum GrpcTypeKind
