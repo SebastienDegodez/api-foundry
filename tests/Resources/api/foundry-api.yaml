@@ -27541,7 +27541,7 @@ components:
             $ref: "#/components/schemas/ApiBindings"
         unmatched:
           type: "array"
-          description: "The flows bound to no API, the first seen first, 100 at most"
+          description: "The flows bound to no API, the first seen first, the first host of each service before the further ones, 100 at most"
           items:
             $ref: "#/components/schemas/UnmatchedFlow"
         unlisted:

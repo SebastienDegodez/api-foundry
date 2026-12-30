@@ -54,7 +54,8 @@ public sealed class BindTrafficFlowsUseCase(ITrafficDesignSources sources, IUser
         }
         return new TrafficFlowBindingsViewModel(
             [.. table.Stream().Select(api => View(api, bound.GetValueOrDefault(api.Api) ?? []))],
-            [.. unmatched.Take(Listed)],
+            // The first host of each service before the further ones: a service on many hosts leaves the later services in the list.
+            [.. unmatched.DistinctBy(flow => flow.Service).Union(unmatched).Take(Listed)],
             Unlisted(unmatched),
             unnamed,
             [.. read.Unreached]);

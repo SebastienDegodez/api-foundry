@@ -122,6 +122,23 @@ public sealed class FlowConditionsEdgesTests
     }
 
     [Fact]
+    public async Task A_service_called_on_more_hosts_than_are_listed_leaves_the_later_services_in_the_list()
+    {
+        List<string> hosts = [.. Enumerable.Range(1, 101).Select(host => $"host-{host}.local")];
+        hosts.ForEach(host => flows.AServiceIsReadOnAHost("gateway", 1, "/points/L-7", host));
+        flows.AServiceIsReadOnAHost("billing", 2, "/points/L-7", "billing.local");
+        flows.AServiceIsReadOnAHost("billing", 3, "/points/L-7", "spare.local");
+
+        await flows.TheUnmatchedTrafficIs(
+        [
+            new UnmatchedFlowView("gateway", "host-1.local", 1, null),
+            new UnmatchedFlowView("billing", "billing.local", 2, null),
+            .. hosts.Skip(1).Take(98).Select(host => new UnmatchedFlowView("gateway", host, 1, null)),
+        ]);
+        await flows.TheUnmatchedTrafficIsBounded(100, "gateway", "gateway", 3);
+    }
+
+    [Fact]
     public async Task The_bound_calls_of_several_hosts_stay_one_flow()
     {
         flows.AServiceIsReadOnAHost("order-api", 1, "/orders/C-1", "orders.local");
