@@ -23,6 +23,12 @@ internal static class ContractFixtures
     public static ContractOutline Empty(string name, string version) =>
         new(ApiIdentity.Of(name, version), new OutlineBody(new OperationOutlines([]), new ContractTerms(new ContractReferences([], []), new PropertyNames([]))));
 
+    /// <summary>A contract of two operations that declare no error.</summary>
+    public static ContractOutline WithoutError(ApiIdentity api) =>
+        new(api, new OutlineBody(
+            new OperationOutlines([Operation(PostOrders, 3, [], "201"), Operation(Site.Operation(new OperationKey("PUT /orders")), 9, [], "200")]),
+            new ContractTerms(new ContractReferences([], []), new PropertyNames([]))));
+
     public static OperationOutline Operation(Site site, int line, IEnumerable<OperationTrait> traits, params string[] statuses) =>
         new(
             Location.Of(site, line),
