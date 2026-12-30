@@ -1,0 +1,27 @@
+@scope ([role='tablist'].tabs) {
+  :scope {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em;
+    margin: 1.3em 0 1.5em;
+    border-bottom: 1px solid var(--line);
+  }
+  [role='tab'] {
+    padding: 0.6em 1em;
+    font: inherit;
+    color: var(--muted);
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    cursor: pointer;
+  }
+  [role='tab']:hover {
+    color: var(--ink);
+  }
+  [role='tab'][aria-selected='true'] {
+    font-weight: 600;
+    color: var(--ink);
+    border-bottom-color: var(--primary);
+  }
+}

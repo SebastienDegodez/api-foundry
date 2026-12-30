@@ -1,13 +1,11 @@
 import type { ApiDivergences, DeclaredField, FieldDivergence, FieldDivergenceList, OperationDivergences } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
-// What the Contract vs traffic screen (zones 2 and 3) and the divergence detail
+// What the Quality screen (zones 2 and 3) and the divergence detail
 // (zones 1 to 4) show of the field-level divergences between each contract and
 // its traffic (PRD §19; E2.9, E2.11), read from the HTTP resource: the page
 // writes what Foundry found, the rule that classified it and the evidence; it
 // never judges a divergence itself, and gives no score (principle 7).
 
-export const FILTERS = ['all', 'breaking', 'non-breaking'] as const;
-export type Filter = (typeof FILTERS)[number];
 type List = Pick<FieldDivergenceList, 'apis'> | null | undefined;
 
 const REQUEST = 'request';
@@ -38,15 +36,6 @@ export function divergenceRows(list: List): DivergenceRow[] {
     }))));
 }
 
-// Zone 2: the count of each filter.
-export function filterCounts(rows: DivergenceRow[]): Record<Filter, number> {
-  return Object.fromEntries(FILTERS.map(filter => [filter, filtered(rows, filter).length])) as Record<Filter, number>;
-}
-
-export function filtered(rows: DivergenceRow[], filter: Filter): DivergenceRow[] {
-  return rows.filter(row => filter === 'all' || row.divergence.impact === filter);
-}
-
 // The operations Foundry lists, with their API, for the detail.
 export type Operation = OperationDivergences & {
   key: string;
@@ -65,6 +54,13 @@ export function operations(list: List): Operation[] {
     source: api.source,
     ...operation
   })));
+}
+
+// The operation a divergence belongs to, and which one of its divergences it is; null when Foundry lists it no more.
+export function reviewOf(list: List, key: string): { operation: Operation; index: number } | null {
+  const row = divergenceRows(list).find(candidate => candidate.key === key);
+  const operation = operations(list).find(candidate => row && candidate.api === row.api && candidate.operation === row.operation);
+  return row && operation ? { operation, index: operation.divergences.indexOf(row.divergence) } : null;
 }
 
 // « request · customer.email », « 201 · header x-request-id », « 202 ».

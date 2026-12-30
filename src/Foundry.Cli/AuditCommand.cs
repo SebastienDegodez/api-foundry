@@ -10,7 +10,7 @@ using Foundry.Toolkit.Messages;
 namespace Foundry.Cli;
 
 /// <summary>
-/// <c>foundry audit</c>: audits a contract with the same rules as the Audit screen, prints each finding with its rule and
+/// <c>foundry audit</c>: audits a contract with the same rules as the Quality screen, prints each finding with its rule and
 /// place, and writes the SARIF report a code review tool reads (E1.9, E1.19, E1.6). Exits <see cref="ExitCode.ErrorFound"/>
 /// when a finding is an error, <see cref="ExitCode.Valid"/> otherwise. With <c>--team-space</c> it audits with the rules that team wrote
 /// (E1.18), else with « foundry v1 ». The report is in English: it is an artefact
