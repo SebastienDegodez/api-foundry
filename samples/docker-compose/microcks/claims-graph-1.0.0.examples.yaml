@@ -1,4 +1,5 @@
-# The examples of contracts/claims-graph-1.0.0.graphql: Microcks answers with them, and with the fields a query asks for alone.
+# The examples of contracts/claims-graph-1.0.0.graphql: Microcks answers with them, and with the fields a query asks for alone:
+# each query asks for those its answer shows.
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
 metadata:
@@ -9,7 +10,7 @@ operations:
     a claim under review:
       request:
         body:
-          query: "query claim($number: String) { claim(number: $number) { number } }"
+          query: "query claim($number: String) { claim(number: $number) { number status amount occurredOn policy { number holder } } }"
           variables: { number: CLM-2026-0001 }
       response:
         mediaType: application/json
@@ -27,7 +28,7 @@ operations:
     declared claims:
       request:
         body:
-          query: "query claims($status: ClaimStatus!) { claims(status: $status) { number } }"
+          query: "query claims($status: ClaimStatus!) { claims(status: $status) { number status amount occurredOn policy { number holder } } }"
           variables: { status: DECLARED }
       response:
         mediaType: application/json
@@ -45,7 +46,7 @@ operations:
     a claim declared:
       request:
         body:
-          query: "mutation declareClaim($claim: ClaimInput!) { declareClaim(claim: $claim) { number } }"
+          query: "mutation declareClaim($claim: ClaimInput!) { declareClaim(claim: $claim) { number status amount occurredOn policy { number holder } } }"
           variables:
             claim: { policyNumber: POL-4410, amount: 320, occurredOn: "2026-11-12" }
       response:

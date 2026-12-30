@@ -206,7 +206,7 @@ ce qu'il faut pour ne plus deviner.
 <img src="docs/readme/portal-agents.png" alt="Page « Connecter un agent IA » : adresse du serveur MCP, connexion dans le navigateur, accès donnés et outils exposés" width="880">
 
 Les API REST sont couvertes de bout en bout. Les API d'événements et GraphQL se lisent au catalogue : canaux et
-messages pour les premières, requêtes et modifications pour les secondes. Les vérifier comme les API REST est la prochaine
+messages pour les premières, requêtes et modifications pour les secondes, avec les exemples du mock. Les vérifier comme les API REST est la prochaine
 étape, avec gRPC.
 
 ## Démarrer
