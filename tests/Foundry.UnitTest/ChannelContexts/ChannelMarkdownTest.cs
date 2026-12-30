@@ -174,7 +174,7 @@ public sealed class ChannelMarkdownTest
     }
 
     /// <summary>Each label as its key, its parameters between parentheses; the announcement of a block is « T ».</summary>
-    internal sealed class Keys : IOperationContextWording
+    private sealed class Keys : IOperationContextWording
     {
         public string Label(Language language, string key, params string[] parameters) => key switch
         {
