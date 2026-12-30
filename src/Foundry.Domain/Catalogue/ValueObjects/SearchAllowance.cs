@@ -18,10 +18,13 @@ internal sealed class SearchAllowance
     private int names = MostNames;
     private int characters = MostCharacters;
 
+    /// <summary>Whether no other name fits: none is read any more.</summary>
+    internal bool IsSpent() => names == 0 || characters == 0;
+
     /// <summary>Takes this name and that of its type; refused, and nothing taken, when they no longer fit.</summary>
     internal bool Takes(SearchedLine line)
     {
-        if (names == 0 || line.Weight() > characters)
+        if (line.Weight() > characters)
         {
             return false;
         }

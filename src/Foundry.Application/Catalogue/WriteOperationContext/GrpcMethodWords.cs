@@ -59,8 +59,11 @@ internal static class GrpcMethodWords
         null => ChannelWords.Label(Grpc + "examples.awaited"),
         _ when !mock.Answers() => ChannelWords.Label(Grpc + "examples.none"),
         { Compared.Count: 0 } => ChannelWords.LabelOf(Grpc + "dispatch.", mock.Dispatch),
-        _ => ChannelWords.LabelOf(Grpc + "dispatch.", mock.Dispatch, AnswerParts.StartOf(SetBackWords.OnOneLine(string.Join(", ", mock.Compared)), GrpcLines.StartOfAList)),
+        _ => ChannelWords.LabelOf(Grpc + "dispatch.", mock.Dispatch, AnswerParts.StartOf(Compared(mock), GrpcLines.StartOfAList)),
     };
+
+    /// <summary>Whether <see cref="Mock"/> gives only the start of the fields the mock compares.</summary>
+    internal static bool CutsCompared(GrpcMockViewModel mock) => mock.Answers() && Compared(mock).Length > GrpcLines.StartOfAList;
 
     /// <summary>An example: its name, whether a person reviewed it, and what the mock answers to its message.</summary>
     internal static IReadOnlyList<Phrase> Example(GrpcExampleViewModel example) =>
@@ -78,6 +81,8 @@ internal static class GrpcMethodWords
         { Sent.Streamed: true } => [ChannelWords.Label(Grpc + "call.text"), ChannelWords.Label(Grpc + "call.stream")],
         _ => [ChannelWords.Label(Grpc + "call.text")],
     };
+
+    private static string Compared(GrpcMockViewModel mock) => SetBackWords.OnOneLine(string.Join(", ", mock.Compared));
 
     private static Phrase Numbered(int number) => Phrase.Label("grpc.context.number", number.ToString(CultureInfo.InvariantCulture));
 

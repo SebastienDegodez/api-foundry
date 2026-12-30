@@ -171,6 +171,11 @@ internal static class GrpcMarkdown
             context.Paragraph(choice);
         }
 
+        if (page.Mock is { } mock && GrpcMethodWords.CutsCompared(mock))
+        {
+            context.Paragraph(say(Phrase.Label("grpc.context.text.cut")));
+        }
+
         MockExamplesMarkdown.Write(context, say, GrpcFrame.NamesOf(page.Mock), parts.Exchanges, page.Mock?.LeftOut ?? 0);
     }
 }
