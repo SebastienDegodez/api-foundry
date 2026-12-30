@@ -118,7 +118,7 @@ test('Karim, whose request and claim closed with livraison, reads it where he ma
   await page.route('**/api/my-team-spaces', route => route.fulfill({ json: { spaces: [] } }));
   await page.route('**/api/admin/team-spaces', route => route.fulfill({ json: { spaces: [], manageable: false, names: [], decisions: [] } }));
   await page.route('**/api/my-api-claims/closed?**', route => route.fulfill({ json: { claims: [{ space: 'livraison', person: 'Karim', at: '2027-01-12T09:00:00Z' }] } }));
-  await page.goto('/');
+  await page.goto('/#join');
   const line = page.getByRole('list', { name: 'Spaces' }).getByRole('listitem');
   await expect(line).toHaveText('Livraison · livraisonRequest closed: space archived');
   await expect(line.getByRole('button')).toHaveCount(0);

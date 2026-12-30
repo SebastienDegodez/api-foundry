@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { openScreen } from './menu';
 
 // The « Espaces » zone of the Administration (A2.2), against the Microcks mock of e2e/foundry-api.yaml: Nadia creates paiements,
 // « Équipe Paiements », then renames it « Paiements Europe ». The mock is stateless, each decision has one answer.
@@ -16,8 +17,8 @@ async function create(page: Page, space: string, name: string) {
 }
 
 test('AC-01: Nadia creates a space, reads it by its name, traced, then opens its members to name a group', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Instance' }).click();
+  await page.goto('/#overview');
+  await openScreen(page, 'Administration');
   const sent = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/api/admin/team-spaces'));
   await create(page, 'paiements', 'Équipe Paiements');
   expect((await sent).postDataJSON()).toEqual({ space: 'paiements', name: 'Équipe Paiements' });

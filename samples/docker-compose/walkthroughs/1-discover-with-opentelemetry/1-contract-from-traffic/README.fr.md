@@ -23,13 +23,13 @@ planter de la ciboulette, arroser deux plantes, demander une plante qui n'existe
 
 ## 4. Nommer les chemins
 
-Connectez-vous en tant que `nadia` (mot de passe `nadia-password`) et ouvrez **Sources**. Dans **Motifs de chemin**,
+Connectez-vous en tant que `nadia` (mot de passe `nadia-password`) et ouvrez **Réglages** › **Sources**. Dans **Motifs de chemin**,
 cliquez sur **Confirmer** pour chacun des trois motifs, ou **Corriger** si besoin. Seul un motif confirmé devient une
 opération du contrat.
 
 ## 5. Prévisualiser le contrat
 
-Ouvrez **Générer** et choisissez **Contrat depuis le trafic**. Dans la liste **Flux**, choisissez `greenhouse-lab`, puis
+Ouvrez **Exemples** et choisissez **Contrat depuis le trafic**. Dans la liste **Flux**, choisissez `greenhouse-lab`, puis
 cliquez sur **Prévisualiser les changements**. Vous voyez quatre opérations avec leurs paramètres et leurs schémas, et
 tous les contrôles sont passés. **Télécharger l'OpenAPI** donne le fichier.
 

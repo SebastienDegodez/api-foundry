@@ -46,7 +46,6 @@ const ZONES: Record<string, Zone[]> = {
   catalogue: [ABOUT, { key: 'search', target: 'search' }, { key: 'toValidate', target: 'claims-to-validate-title' },
     { key: 'filters', target: 'catalogue-filters' }, { key: 'refine', target: 'catalogue-refine' }, { key: 'apis', target: 'catalogue-apis' }],
   changes: [ABOUT, { key: 'list', target: 'recent-changes-title' }],
-  quality: [ABOUT, { key: 'reliability', target: 'quality-reliability' }, { key: 'apis', target: 'quality-apis' }],
   agents: [ABOUT, { key: 'server', target: 'agents-server' }, { key: 'connect', target: 'agents-connect' },
     { key: 'access', target: 'agents-access' }, { key: 'also', target: 'agents-also' }, { key: 'tools', target: 'agents-tools' },
     { key: 'cli', target: 'agents-cli' }],
@@ -122,8 +121,8 @@ const ZONES: Record<string, Zone[]> = {
 // The main journeys: what a person comes to do, across the screens it takes, down to the controls. A step names a zone
 // « screen.key ».
 const JOURNEYS: Record<string, string[]> = {
-  discover: ['overview.about', 'catalogue.about', 'generate.about', 'review.about', 'workflows.about', 'audit.about',
-    'audit.coverageTab', 'sources.about', 'context.about', 'settings.about'],
+  discover: ['catalogue.about', 'overview.about', 'audit.about', 'audit.coverageTab', 'generate.about', 'review.about', 'workflows.about',
+    'settings.about', 'sources.about', 'context.about'],
   portal: ['catalogue.about', 'catalogue.search', 'catalogue.filters', 'catalogue.apis', 'api.about', 'api.header', 'api.tabs',
     'api.menu', 'api.fields', 'api.mock', 'api.agent', 'api.changesTab', 'api.comparison', 'api.impact', 'api.calendar',
     'api.migrations', 'api.guides', 'agents.about', 'agents.connect', 'agents.tools', 'cli.about', 'cli.terminal', 'cli.token'],
@@ -141,7 +140,7 @@ const JOURNEYS: Record<string, string[]> = {
 
 const NEEDS_PROPOSAL = ['review', 'preview'];
 // The pages of the portal are pages of standalone Foundry only.
-const STANDALONE_ONLY = new Set(['catalogue', 'changes', 'quality', 'agents', 'cli', 'api', 'my-agents', 'tokens']);
+const STANDALONE_ONLY = new Set(['catalogue', 'changes', 'agents', 'cli', 'api', 'my-agents', 'tokens']);
 // A page shown inside another screen: the page of an API opens from the catalogue.
 const HOLDERS: Record<string, string> = { api: 'catalogue' };
 // Where the person opens such a page on the screen that holds it: the cards of the APIs of the catalogue.

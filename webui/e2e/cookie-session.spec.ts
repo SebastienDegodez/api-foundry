@@ -1,6 +1,7 @@
 import { expect, test } from './a11ylint';
 import { NADIA, signedInAs } from './signedInPage';
 import { accountButton, openAccount } from './topBar';
+import { openScreen } from './menu';
 
 // The session Foundry holds itself (PRD-access A1.5): Foundry signs the person in
 // on the server and keeps only an HttpOnly cookie. The page asks GET /bff/user who is signed in; here the browser answers
@@ -76,7 +77,7 @@ test.describe('standalone page signed in by Foundry', () => {
       await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
       await expect(accountButton(page)).toBeVisible();
       // The labels and the review come from the API: wait for them so the capture shows the page as a person sees it.
-      await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Overview' }).click();
+      await openScreen(page, 'Overview');
       await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeVisible();
       await expect(page.locator('#delivered-examples li')).toHaveCount(4);
       await page.screenshot({ path: `e2e-captures/cookie-session-${theme}.png`, fullPage: true });

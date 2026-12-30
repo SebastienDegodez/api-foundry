@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { entryOf, openScreen } from './menu';
 
 // The Generate screen, against the Microcks mock of e2e/foundry-api.yaml. What the mock can answer:
 //  - GET /api/microcks/apis/{name}/{version} answers per example, dispatched on the name and version of the path
@@ -16,8 +17,8 @@ test.describe('standalone Generate', () => {
   });
 
   const open = async (page: Page) => {
-    await page.goto('/');
-    await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Generate' }).click();
+    await page.goto('/#overview');
+    await openScreen(page, 'Generate');
     await expect(page.locator('#generate-heading')).toHaveText('Generate');
       await expect(page.locator('#generate-heading')).toBeVisible();
   };
@@ -28,16 +29,15 @@ test.describe('standalone Generate', () => {
   };
 
   test('is opened from the navigation or by its link, and the Overview comes back', async ({ page }) => {
-    await page.goto('/');
-    const navigation = page.getByRole('navigation', { name: 'Screens' });
-    await expect(navigation.getByRole('button', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
+    await page.goto('/#overview');
+    await expect(entryOf(page, 'Overview')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#generate-heading')).toBeHidden();
-    await navigation.getByRole('button', { name: 'Generate' }).click();
+    await openScreen(page, 'Generate');
     await expect(page.locator('#generate-heading')).toHaveText('Generate');
       await expect(page.locator('#generate-heading')).toBeVisible();
-    await expect(navigation.getByRole('button', { name: 'Generate' })).toHaveAttribute('aria-current', 'page');
+    await expect(entryOf(page, 'Generate')).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeHidden();
-    await navigation.getByRole('button', { name: 'Overview' }).click();
+    await openScreen(page, 'Overview');
     await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeVisible();
   });
 
@@ -105,7 +105,7 @@ test.describe('standalone Generate', () => {
     expect(body).toMatch(/name="technique"\r\n\r\nnominal/);
     // The proposal created opens on the Review; its coverage fills zone 7 of the Overview.
     await expect(page.locator('#review-heading')).toBeVisible();
-    await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: /^Overview/ }).click();
+    await openScreen(page, 'Overview');
     await expect(page.locator('#coverage-summary')).toHaveText('22/24 operations with a nominal, 17/24 with an error');
   });
 

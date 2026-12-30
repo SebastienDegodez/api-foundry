@@ -14,8 +14,8 @@ Le script démarre Foundry, Keycloak et Microcks s'ils ne tournent pas.
 ## 2. Trouver l'API
 
 Connectez-vous en tant que `karim` (mot de passe `karim-password`) et ouvrez **Catalogue**. Chaque carte dit le type
-de l'API, son équipe et sa version. Ouvrez la carte `Underwriting cases`. **Qualité des API**, sous la barre du haut, met les API
-côte à côte.
+de l'API, son équipe et sa version. Ouvrez la carte `Underwriting cases`. Son onglet **Qualité** dit ce que
+vaut son contrat.
 
 ## 3. Lire une opération
 
@@ -37,6 +37,6 @@ Markdown. Sous **Connecter un agent** › **Voir ce que l'agent peut faire**, le
 
 - Les exemples relus de cette API sont des
   [données de démonstration](../../../delivered-examples/underwriting-cases.jsonl) : en vrai, ils apparaissent quand
-  l'équipe fusionne une pull request ouverte depuis **Revue**.
+  l'équipe fusionne une pull request ouverte depuis **Exemples** › **Revue**.
 - Après le parcours 1, l'onglet **Qualité** de l'API montre aussi le trafic des conseillers.
 - **Tutoriel** › **Découvrir une API** montre le même chemin dans la page.

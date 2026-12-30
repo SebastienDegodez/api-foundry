@@ -35,6 +35,6 @@ test('the browser refuses a script written in the page and one of another site, 
 
   expect(refused).toEqual(['inline', 'https://elsewhere.example/script.js']);
   expect(called).toEqual([]);
-  await expect(page).toHaveTitle('API Foundry');
+  await expect(page).toHaveTitle('Catalogue · API Foundry');
   await expect(page.getByRole('navigation', { name: 'Screens' })).toBeVisible();
 });

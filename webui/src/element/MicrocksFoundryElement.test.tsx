@@ -1,5 +1,5 @@
 import { act } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineFoundryElement, type MicrocksFoundryElement } from './MicrocksFoundryElement';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -17,6 +17,9 @@ beforeAll(() => {
   });
   defineFoundryElement();
 });
+
+// The first screen of the team, which reads little: everybody else arrives on the catalogue.
+beforeEach(() => window.history.replaceState(null, '', '/#overview'));
 
 afterEach(() => {
   document.body.innerHTML = '';

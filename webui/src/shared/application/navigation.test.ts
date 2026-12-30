@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AVAILABLE_SCREENS, GROUPS, HOME, MOST_RESULTS, PORTAL_PAGES, SCREENS, connections, current, linkedChanges, linkedScreen, moved, navigationEntries, openingScreen,
-  companyEntries, keptScreen, portalEntries, portalPage, searchResults }
-  from './navigation';
+import { companyEntries, connections, HOME, hostEntries, keptScreen, LANDING, linkedChanges, linkedScreen, menuEntries, MOST_RESULTS, moved, openingScreen,
+  portalPage, screenTabs, searchResults } from './navigation';
 
 const LABELS = {
   'ui.tab.overview': 'Vue d\'ensemble', 'ui.tab.generate': 'Générer', 'ui.tab.review': 'Revue',
@@ -12,19 +11,24 @@ const LABELS = {
 const label = (key: string) => (LABELS as Record<string, string>)[key] ?? key;
 
 describe('the navigation of Foundry standalone (PRD §19, zones 1 and 2)', () => {
-  it('opens on the Overview, then groups the screens as the mock-up does', () => {
-    expect(HOME).toBe('overview');
-    expect(GROUPS.map((group: any) => group.key)).toEqual(['portal', 'build', 'check', 'configure', 'administration', 'account']);
-    expect(SCREENS).toEqual(['overview', 'catalogue', 'generate', 'review', 'workflows', 'audit', 'sources',
-      'context', 'settings', 'admin', 'rights', 'my-agents', 'tokens', 'join', 'changes', 'quality', 'agents', 'cli']);
+  it('opens the screen a link names, else the catalogue, where everybody arrives', () => {
+    expect([HOME, LANDING]).toEqual(['overview', 'catalogue']);
+    expect(['#generate', '#sources', '#context', '#settings', '#rights', '#overview'].map(hash => linkedScreen(hash))).toEqual(['generate', 'sources', 'context', 'settings', 'rights', 'overview']);
+    expect(['#POST /orders nominal', '', undefined, '#review'].map(hash => linkedScreen(hash))).toEqual(['catalogue', 'catalogue', 'catalogue', 'catalogue']);
   });
 
-  it('opens the screen a link names, else the Overview', () => {
-    expect(linkedScreen('#generate')).toBe('generate');
-    expect(linkedScreen('#sources')).toBe('sources');
-    expect(linkedScreen('#POST /orders nominal')).toBe('overview');
-    expect(linkedScreen('')).toBe('overview');
-    expect(linkedScreen(undefined)).toBe('overview');
+  it('leads the links of the screens gone to the one that took them over', () => {
+    expect(['#divergences', '#quality'].map(hash => linkedScreen(hash))).toEqual(['audit', 'catalogue']);
+  });
+
+  it('opens on the Administration for who administers the instance and belongs to no team, unless a link names another screen', () => {
+    expect(['', '#review', '#catalogue'].map(hash => openingScreen(hash, true, true))).toEqual(['admin', 'admin', 'catalogue']);
+    expect(openingScreen('', false, true)).toBe('overview');
+  });
+
+  it('opens inside Microcks on the Overview, whatever the link', () => {
+    expect([openingScreen('#changes', true), openingScreen('#changes', false), openingScreen('', true), openingScreen('', false)])
+      .toEqual(['changes', 'overview', 'catalogue', 'overview']);
   });
 
   it('opens the « Changements » page of the API a link names, standalone only', () => {
@@ -34,13 +38,6 @@ describe('the navigation of Foundry standalone (PRD §19, zones 1 and 2)', () =>
     expect(linkedChanges('#changes', true)).toBeNull();
     expect(linkedChanges('#changes/%', true)).toBeNull();
     expect(linkedChanges(undefined, true)).toBeNull();
-  });
-
-  it('marks the Review entry current on the review and on its preview', () => {
-    expect(current('preview', 'review')).toBe(true);
-    expect(current('review', 'review')).toBe(true);
-    expect(current('preview', 'generate')).toBe(false);
-    expect(current('audit', 'audit')).toBe(true);
   });
 
   it('finds « Quality » by its name and by those of the two screens it took over', () => {
@@ -103,119 +100,60 @@ describe('the navigation of Foundry standalone (PRD §19, zones 1 and 2)', () =>
 });
 
 // Only the screens built so far are offered, whatever the link or the group says.
-describe('the navigation of the React front', () => {
-  const named = (key: string) => (key.startsWith('ui.tab.') ? `tab ${key.slice(7)}` : `nav ${key.slice(7)}`);
+describe('the menu of a team', () => {
+  const named = (key: string) => key.replace('ui.tab.', 'tab ').replace('ui.nav.', 'nav ');
+  const member = { member: true, administers: false };
+  const written = (entries: { screen: string; text: string }[]) => entries.map(({ screen, text }) => `${screen}: ${text}`);
 
-  it('offers only the screens ported so far', () => {
-    expect(AVAILABLE_SCREENS).toEqual(['overview', 'catalogue', 'changes', 'quality', 'agents', 'cli', 'generate', 'review', 'workflows', 'audit', 'sources', 'context', 'settings', 'admin', 'rights', 'my-agents', 'tokens', 'join']);
+  it('holds five entries, and the Administration for who administers the instance alone', () => {
+    const five = ['overview: tab overview', 'audit: tab audit', 'generate: nav examples', 'workflows: tab workflows', 'settings: tab settings'];
+    expect(written(menuEntries(named, 'catalogue', member))).toEqual(five);
+    expect(written(menuEntries(named, 'catalogue', { member: true, administers: true }))).toEqual([...five, 'admin: nav administration']);
+    expect(written(menuEntries(named, 'catalogue', { member: false, administers: true }))).toEqual(['admin: nav administration']);
+    expect(menuEntries(named, 'catalogue', { member: false, administers: false })).toEqual([]);
   });
 
-  it('opens a ported screen a link names standalone, else the Overview', () => {
-    expect(openingScreen('#generate', true)).toBe('generate');
-    expect(openingScreen('#context', true)).toBe('context');
-    expect(openingScreen('#workflows', true)).toBe('workflows');
-    expect(openingScreen('#context', false)).toBe('overview');
-    expect(openingScreen('#divergences', true)).toBe('audit');
-    expect(openingScreen('#divergences', false)).toBe('overview');
-    expect(openingScreen('#audit', true)).toBe('audit');
-    expect(openingScreen('#audit', false)).toBe('overview');
-    expect(openingScreen('#sources', true)).toBe('sources');
-    expect(openingScreen('#sources', false)).toBe('overview');
-    expect(openingScreen('#settings', true)).toBe('settings');
-    expect(openingScreen('#settings', false)).toBe('overview');
-    expect(openingScreen('#admin', true)).toBe('admin');
-    expect(openingScreen('#rights', true)).toBe('rights');
-    expect(openingScreen('#admin', false)).toBe('overview');
-    expect(openingScreen('#catalogue', true)).toBe('catalogue');
-    expect(openingScreen('#catalogue', false)).toBe('overview');
-    expect(openingScreen('#review', true)).toBe('overview');
-    expect(openingScreen('', true)).toBe('overview');
-    expect(openingScreen('#generate', false)).toBe('overview');
+  it('marks the entry that gathers the screen open, none on a page of the company or of the person', () => {
+    const currentOn = (screen: string) => menuEntries(named, screen, member).filter(entry => entry.current).map(entry => entry.screen);
+    expect(['generate', 'review', 'preview', 'sources', 'context', 'settings', 'rights', 'audit'].map(currentOn))
+      .toEqual([['generate'], ['generate'], ['generate'], ['settings'], ['settings'], ['settings'], ['settings'], ['audit']]);
+    expect(['catalogue', 'changes', 'agents', 'tokens'].flatMap(currentOn)).toEqual([]);
   });
 
-  it('groups the entries standalone, the Overview first, marking the current screen', () => {
-    const navigation = navigationEntries(named, 'generate', true);
-
-    expect(navigation.home).toEqual({ screen: 'overview', text: 'tab overview', current: false, disabled: false, count: null });
-    expect(navigation.groups).toEqual([{ key: 'portal', heading: 'nav portal',
-      entries: [{ screen: 'catalogue', text: 'tab catalogue', current: false, disabled: false, count: null }] },
-    { key: 'build', heading: 'nav build',
-      entries: [{ screen: 'generate', text: 'tab generate', current: true, disabled: false, count: null },
-        { screen: 'review', text: 'tab review', current: false, disabled: false, count: null },
-        { screen: 'workflows', text: 'tab workflows', current: false, disabled: false, count: null }] },
-      { key: 'check', heading: 'nav check',
-        entries: [{ screen: 'audit', text: 'tab audit', current: false, disabled: false, count: null }] },
-      { key: 'configure', heading: 'nav configure',
-        entries: [{ screen: 'sources', text: 'tab sources', current: false, disabled: false, count: null },
-          { screen: 'context', text: 'tab context', current: false, disabled: false, count: null },
-          { screen: 'settings', text: 'tab settings', current: false, disabled: false, count: null }] },
-      { key: 'administration', heading: 'nav administration',
-        entries: [{ screen: 'admin', text: 'tab admin', current: false, disabled: false, count: null },
-          { screen: 'rights', text: 'tab rights', current: false, disabled: false, count: null }] },
-      { key: 'account', heading: 'nav account',
-        entries: [{ screen: 'my-agents', text: 'tab my-agents', current: false, disabled: false, count: null }, { screen: 'tokens', text: 'tab tokens', current: false, disabled: false, count: null }, { screen: 'join', text: 'tab join', current: false, disabled: false, count: null }] }]);
+  it('shows beside an entry the figure of the screens it gathers, and lets it open even when one of them cannot', () => {
+    const entries = menuEntries(named, 'overview', member, { disabled: { review: true }, counts: { review: 7, audit: 0 } });
+    expect(entries.map(({ screen, count, disabled }) => [screen, count, disabled]))
+      .toEqual([['overview', null, false], ['audit', 0, false], ['generate', 7, false], ['workflows', null, false], ['settings', null, false]]);
   });
 
-  it('lists the entries in one row inside a host page, without group headings', () => {
-    const navigation = navigationEntries(named, 'overview', false);
-
-    expect(navigation.groups).toEqual([{ key: 'all', heading: null,
-      entries: [{ screen: 'generate', text: 'tab generate', current: false, disabled: false, count: null },
-        { screen: 'review', text: 'tab review', current: false, disabled: false, count: null },
-        { screen: 'workflows', text: 'tab workflows', current: false, disabled: false, count: null },
-        { screen: 'audit', text: 'tab audit', current: false, disabled: false, count: null },
-        { screen: 'sources', text: 'tab sources', current: false, disabled: false, count: null },
-        { screen: 'context', text: 'tab context', current: false, disabled: false, count: null },
-        { screen: 'settings', text: 'tab settings', current: false, disabled: false, count: null }] }]);
-    expect(navigation.home.current).toBe(true);
+  it('gives the screens gathered as tabs, the one open current, a screen that cannot open yet disabled', () => {
+    expect(screenTabs(named, 'preview', { disabled: { review: true }, counts: { review: 7 } })).toEqual({ name: 'nav examples', tabs: [
+      { screen: 'generate', text: 'tab generate', current: false, disabled: false, count: null },
+      { screen: 'review', text: 'tab review', current: true, disabled: true, count: 7 }] });
+    const settings = screenTabs(named, 'context');
+    expect([settings?.name, written(settings?.tabs ?? [])]).toEqual(['tab settings', ['settings: nav first.settings', 'sources: tab sources', 'context: tab context', 'rights: tab rights']]);
+    expect(written(screenTabs(named, 'changes')?.tabs ?? [])).toEqual(['catalogue: nav first.catalogue', 'changes: tab changes']);
+    expect(['overview', 'audit', 'workflows', 'admin', 'agents', 'tokens'].map(screen => screenTabs(named, screen))).toEqual([null, null, null, null, null, null]);
   });
 
-  it('marks the screens disabled and the figure of each', () => {
-    const navigation = navigationEntries(named, 'overview', true, AVAILABLE_SCREENS, { review: true }, { review: 7 });
-
-    expect(navigation.groups[1]?.entries.map(entry => [entry.screen, entry.disabled, entry.count]))
-      .toEqual([['generate', false, null], ['review', true, 7], ['workflows', false, null]]);
-    expect(navigation.groups[2]?.entries.map(entry => [entry.screen, entry.count])).toEqual([['audit', null]]);
-    const counted = navigationEntries(named, 'overview', true, AVAILABLE_SCREENS, {}, { audit: 4 }).groups[2]?.entries;
-    expect(counted?.map(entry => [entry.screen, entry.count])).toEqual([['audit', 4]]);
-    expect(navigation.groups[3]?.entries.map(entry => entry.screen)).toEqual(['sources', 'context', 'settings']);
-  });
-
-  it('keeps the Administration screen and the catalogue out of the row inside a host page, and offers them grouped under their own heading', () => {
-    const all = AVAILABLE_SCREENS;
-
-    expect(navigationEntries(named, 'overview', false, all).groups[0]?.entries.map(entry => entry.screen)).toEqual(['generate', 'review', 'workflows', 'audit', 'sources', 'context', 'settings']);
-    expect(navigationEntries(named, 'overview', true, all).groups.map(group => group.key)).toEqual(['portal', 'build', 'check', 'configure', 'administration', 'account']);
-    expect(navigationEntries(named, 'catalogue', true, all).groups[0]?.entries.map(entry => [entry.screen, entry.current])).toEqual([['catalogue', true]]);
-    expect(navigationEntries(named, 'admin', true, all).groups[4]?.entries.map(entry => [entry.screen, entry.current])).toEqual([['admin', true], ['rights', false]]);
+  it('is one row of its screens inside a host page, without the pages of standalone Foundry', () => {
+    const row = hostEntries(named, 'preview', { disabled: { workflows: true }, counts: { audit: 4 } });
+    expect(row.map(entry => entry.screen)).toEqual(['overview', 'generate', 'review', 'workflows', 'audit', 'sources', 'context', 'settings']);
+    expect(row.filter(entry => entry.current || entry.disabled || entry.count !== null).map(entry => entry.screen)).toEqual(['review', 'workflows', 'audit']);
   });
 });
 
-// The top bar of the portal (EP-001-S17, #668): its pages show its own entries, never the sidebar of the tooling screens.
-describe('the pages of the portal and the entries of the top bar', () => {
-  const portalLabel = (key: string) => ({ 'ui.tab.catalogue': 'Catalogue', 'ui.tab.changes': 'Changements', 'ui.tab.quality': 'Qualité', 'ui.tab.agents': 'Connecter un agent' } as Record<string, string>)[key] ?? key;
+describe('the pages of the whole company', () => {
+  const portalLabel = (key: string) => ({ 'ui.tab.catalogue': 'Catalogue', 'ui.tab.agents': 'Connecter un agent' } as Record<string, string>)[key] ?? key;
 
-  it('holds the catalogue, the recent changes, the quality of the APIs and the page for agents, and no tooling screen', () => {
-    expect(PORTAL_PAGES).toEqual(['catalogue', 'changes', 'quality', 'agents']);
-    expect(portalPage('agents')).toBe(true);
-    expect(portalPage('catalogue')).toBe(true);
-    expect(portalPage('changes')).toBe(true);
-    expect(portalPage('overview')).toBe(false);
-    expect(portalPage('generate')).toBe(false);
-  });
-
-  it('offers « Catalogue », then « Changements » and « Qualité », the catalogue current on the catalogue', () => {
-    expect(portalEntries(portalLabel, 'catalogue')).toEqual([
-      { screen: 'catalogue', text: 'Catalogue', current: true },
-      { screen: 'changes', text: 'Changements', current: false },
-      { screen: 'quality', text: 'Qualité', current: false }
-    ]);
+  it('are the catalogue, the recent changes, the page for agents and the one of the command line', () => {
+    expect(['catalogue', 'changes', 'agents', 'cli', 'overview', 'generate'].map(portalPage)).toEqual([true, true, true, true, false, false]);
   });
 
   it('offers the whole company the catalogue and the way to connect an agent, the one of the page open current', () => {
     expect(companyEntries(portalLabel, 'catalogue')).toEqual([
-      { screen: 'catalogue', text: 'Catalogue', current: true },
-      { screen: 'agents', text: 'Connecter un agent', current: false }
+      { screen: 'catalogue', text: 'Catalogue', current: true, disabled: false, count: null },
+      { screen: 'agents', text: 'Connecter un agent', current: false, disabled: false, count: null }
     ]);
     const currentOn = (screen: string) => companyEntries(portalLabel, screen).map(entry => entry.current);
     expect([currentOn('changes'), currentOn('agents'), currentOn('cli'), currentOn('audit')])
@@ -225,34 +163,5 @@ describe('the pages of the portal and the entries of the top bar', () => {
   it('keeps the screen open for another team, but for one that holds the work of the team left', () => {
     expect(['audit', 'catalogue', 'settings', 'generate'].map(keptScreen)).toEqual(['audit', 'catalogue', 'settings', 'generate']);
     expect(['review', 'preview', 'onboarding'].map(keptScreen)).toEqual(['overview', 'overview', 'overview']);
-  });
-
-  it('marks « Changements » current on the recent changes', () => {
-    expect(portalEntries(portalLabel, 'changes').map(entry => entry.current)).toEqual([false, true, false]);
-  });
-
-  it('opens the page for agents from a link, standalone only, and is no entry of the tooling navigation (EP-002-S03)', () => {
-    expect(openingScreen('#agents', true)).toBe('agents');
-    expect(openingScreen('#agents', false)).toBe('overview');
-    const shown = navigationEntries(portalLabel, 'overview', true).groups.flatMap(group => group.entries.map(entry => entry.screen));
-    expect(shown).not.toContain('agents');
-  });
-
-  it('opens the page of the command line from a link, standalone only (FR-501)', () => {
-    expect(openingScreen('#cli', true)).toBe('cli');
-    expect(openingScreen('#cli', false)).toBe('overview');
-    expect(portalPage('cli')).toBe(true);
-  });
-
-  it('opens « Qualité » from a link, standalone only, current in the bar', () => {
-    expect([openingScreen('#quality', true), openingScreen('#quality', false)]).toEqual(['quality', 'overview']);
-    expect(portalEntries(portalLabel, 'quality').map(entry => entry.current)).toEqual([false, false, true]);
-  });
-
-  it('opens the recent changes from a link, standalone only, and is no entry of the tooling navigation', () => {
-    expect(openingScreen('#changes', true)).toBe('changes');
-    expect(openingScreen('#changes', false)).toBe('overview');
-    const shown = navigationEntries(portalLabel, 'overview', true).groups.flatMap(group => group.entries.map(entry => entry.screen));
-    expect(shown).not.toContain('changes');
   });
 });

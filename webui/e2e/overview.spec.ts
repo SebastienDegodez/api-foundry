@@ -1,5 +1,6 @@
 import { expect, test } from './a11ylint';
 import { inDarkColours, inLanguage, openAccount } from './topBar';
+import { openScreen } from './menu';
 
 test.describe('standalone Overview', () => {
   test.beforeEach(async ({ page }) => {
@@ -7,7 +8,7 @@ test.describe('standalone Overview', () => {
   });
 
   test('shows the counts and the decision log served by the contract', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#overview');
     const overview = page.getByRole('region', { name: 'Overview', exact: true });
     await expect(overview).toBeVisible();
     await expect(page.getByText('Waiting for your decision')).toBeVisible();
@@ -34,7 +35,7 @@ test.describe('standalone Overview', () => {
   // Gherkin scenarios and the view model test cover it. AC-05 (no value on the page) is not checked here either: the
   // mock serves no value, so the page could not show one; S2 and DeliveredExamplesApiTest prove it on the server.
   test('shows the delivered examples journal of the team space, delivered only once merged (FR-104)', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#overview');
     const journal = page.getByRole('region', { name: 'Delivered examples', exact: true });
     const entries = journal.locator('#delivered-examples li');
     await expect(entries).toHaveCount(4);
@@ -59,7 +60,7 @@ test.describe('standalone Overview', () => {
   // EP-001-S12 (FR-104, NFR-03): what the last reading of Microcks held of each delivered example, dated, and « stale »
   // beyond the threshold; the server's scenarios prove the reading itself.
   test('shows what Microcks holds of each delivered example and the day it was read, stale beyond the threshold', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#overview');
     const journal = page.getByRole('region', { name: 'Delivered examples', exact: true });
     await expect(journal.locator('.microcks')).toHaveText([
       'not yet imported into Microcks',
@@ -72,7 +73,7 @@ test.describe('standalone Overview', () => {
   });
 
   test('shows the contract against its traffic (zone 6)', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#overview');
     const traffic = page.locator('.contract-traffic');
     await expect(traffic.locator('tbody tr')).toHaveCount(3);
     await expect(traffic.getByText('Acme Payments API 1.0.0').first()).toBeVisible();
@@ -86,7 +87,7 @@ test.describe('standalone Overview', () => {
   });
 
   test('counts the divergences to judge, names the mode and leads to « Quality »', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#overview');
     await expect(page.locator('#to-judge-count')).toHaveText('0');
     await expect(page.getByText('divergences to judge')).toBeVisible();
     await expect(page.locator('#divergence-mode')).toHaveText('Mode: Alert and PR');
@@ -97,7 +98,7 @@ test.describe('standalone Overview', () => {
   });
 
   test('says in zone 7 that the open proposals are elsewhere when none is open in the page', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#overview');
     await expect(page.locator('.coverage .hint')).toHaveText(
       'Coverage shows for the proposal open on this page; 2 proposals of the team space are waiting for a decision.'
     );
@@ -107,7 +108,7 @@ test.describe('standalone Overview', () => {
   test('shows the coverage of the proposal open in the page (zone 7)', async ({ page }) => {
     // A review link opens the Review; the coverage of that proposal is on the Overview.
     await page.goto('/?proposal=prop-0042');
-    await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Overview' }).click();
+    await openScreen(page, 'Overview');
     await expect(page.locator('#coverage-summary')).toHaveText('22/24 operations with a nominal, 17/24 with an error');
     const operations = page.locator('.operations tbody tr');
     await expect(operations).toHaveCount(4);
@@ -127,7 +128,7 @@ test.describe('standalone Overview', () => {
   // its service calls, and the way to the « Changements » page of the API, where each changed operation names the services
   // seen calling it. The French wording is the Gherkin scenarios' and the view model tests'.
   test('shows the notices to the consumers and opens the « Changements » page of the API, naming the services seen calling each operation', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#overview');
     const notices = page.getByRole('region', { name: 'Notices to consumers', exact: true });
     await expect(notices.locator('#consumer-notices li .notice')).toHaveText([
       'acme-payments v2.4.1 → v3.0.0 proposed: refunds.create, called by checkout-service, is affected · 2026-12-09 11:05'
@@ -143,7 +144,7 @@ test.describe('standalone Overview', () => {
   // EP-003-S07 (FR-303, NFR-03): a team the traffic does not show declares its subscription from the « Changements » page,
   // is named « déclarée le … » beside the operation, then withdraws it. The French wording is the Gherkin scenarios'.
   test('declares the subscription of the team to an operation from the « Changements » page, then withdraws it', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#overview');
     await page.getByRole('region', { name: 'Notices to consumers', exact: true }).getByRole('button', { name: 'See the changes' }).click();
     const subscription = page.getByRole('region', { name: 'Your team\'s subscription' });
     await subscription.getByLabel('Subscription to').selectOption({ label: 'refunds.cancel' });
@@ -165,7 +166,7 @@ test.describe('standalone Overview', () => {
         colorScheme: theme
       });
       const page = await context.newPage();
-      await page.goto('/');
+      await page.goto('/#overview');
       await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
       const notices = page.getByRole('region', { name: 'Notices to consumers', exact: true });
       await expect(notices.locator('#consumer-notices li')).toHaveCount(1);
@@ -181,7 +182,7 @@ test.describe('standalone Overview', () => {
   // The mock serves English labels only (it does not choose a language from Accept-Language): the switch is
   // checked on the lang attribute reaching the element and the page.
   test('switches the language to French', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#overview');
     await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeVisible();
     await inLanguage(page, 'Français');
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
@@ -189,7 +190,7 @@ test.describe('standalone Overview', () => {
   });
 
   test('switches the theme to dark', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#overview');
     await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeVisible();
     await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
@@ -209,7 +210,7 @@ test.describe('standalone Overview', () => {
       const page = await context.newPage();
       await page.goto('/?proposal=prop-0042');
       await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
-      await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Overview' }).click();
+      await openScreen(page, 'Overview');
       await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeVisible();
       await expect(page.locator('#decision-log ul.log li')).toHaveCount(4);
       await expect(page.locator('#coverage-summary')).toBeVisible();

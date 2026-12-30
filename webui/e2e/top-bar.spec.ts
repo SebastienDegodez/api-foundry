@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
 import { KARIM, signedInAs } from './signedInPage';
 import { accountButton, accountMenu, chooseTeam, inLanguage, openAccount, teamButton } from './topBar';
+import { entryOf } from './menu';
 
 // The top bar (#1162), the same on every page: the team, what the company shares, the search and the account of the person.
 // Every journey ends with the RGAA check of a11ylint.ts, here in the light and the dark colours, on a computer and on a phone.
@@ -22,7 +23,8 @@ for (const [device, width, height] of [['computer', 1440, 900], ['phone', 390, 8
           await page.goto('about:blank');
           await page.goto(address);
           await expect(teamButton(page)).toHaveText('payments-team');
-          await expect(company(page).getByRole('button')).toHaveText(['Catalogue', 'Connect an agent']);
+          // On a phone, the menu holds the catalogue.
+          await expect(company(page).getByRole('button')).toHaveText(device === 'phone' ? ['Connect an agent'] : ['Catalogue', 'Connect an agent']);
           await expect(page.getByRole('combobox', { name: 'Search' })).toBeVisible();
           await expect(accountButton(page)).toHaveAccessibleName('My account: Karim Alaoui');
         }
@@ -47,7 +49,7 @@ for (const [device, width, height] of [['computer', 1440, 900], ['phone', 390, 8
 test('AC-02: another team keeps the screen open, read again for it', async ({ page }) => {
   await ofTwoTeams(page);
   await page.goto('/#audit');
-  const quality = page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: /^Quality/ });
+  const quality = entryOf(page, 'Quality');
   await expect(quality).toHaveAttribute('aria-current', 'page');
   const read = page.waitForRequest(request => request.url().endsWith('/api/audits') && request.headers()['foundry-team-space'] === 'checkout-team');
   await chooseTeam(page, 'checkout-team');

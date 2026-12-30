@@ -23,12 +23,12 @@ chive, water two plants, ask for a plant that does not exist (404).
 
 ## 4. Name the paths
 
-Sign in as `nadia` (password `nadia-password`) and open **Sources**. In **Path patterns**, click **Confirm** on each of
+Sign in as `nadia` (password `nadia-password`) and open **Settings** › **Sources**. In **Path patterns**, click **Confirm** on each of
 the three patterns, or **Correct** one. Only a confirmed pattern becomes an operation of the contract.
 
 ## 5. Preview the contract
 
-Open **Generate** and choose **Contract from traffic**. In the list **Flow**, choose `greenhouse-lab`, then click
+Open **Examples** and choose **Contract from traffic**. In the list **Flow**, choose `greenhouse-lab`, then click
 **Preview changes**. You see four operations with their parameters and schemas, and every check passed.
 **Download OpenAPI** gives the file.
 

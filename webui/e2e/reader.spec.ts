@@ -48,7 +48,7 @@ test('#877: a Reader given another API still changes nothing in this proposal', 
 
 test('a person of two spaces chooses the one they work in, named in each request', async ({ page }) => {
   await withRoles(page, { name: 'checkout-team', changeable: true, changeableApis: [] }, reader);
-  await page.goto('/');
+  await page.goto('/#overview');
   const picker = teamButton(page);
   await expect(picker).toHaveText('checkout-team');
   await expect(page.getByText(why)).toHaveCount(0);
