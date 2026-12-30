@@ -70,6 +70,7 @@ public sealed partial class GrpcExamplesSteps
     private ContractDocument contract = RefundProto.File();
     private ProposedExamples? generated;
     private PipelineExamples? piped;
+    private ApiMetadataFolder folder = new([]);
     private ConformanceFindings? findings;
     private ContractOverviewViewModel? overview;
     private Exception? refusal;
@@ -100,6 +101,9 @@ public sealed partial class GrpcExamplesSteps
         "rpc Many (Chosen) returns (Chosen);",
         "message Chosen { Choice choice = 1; } enum Choice { " + string.Concat(Enumerable.Range(0, values).Select(number => $"V{number} = {number}; ")) + "}");
 
+    [Given(@"^le dossier de l'API fixe déjà le dispatcher de « ([^»]+) »$")]
+    public void TheFolderFixes(string operation) => folder = new ApiMetadataFolder([new FixedDispatcher(new OperationKey(operation), "refund.metadata.yaml")]);
+
     [Given("le service n'échange que des flux")]
     public void OnlyStreams() => contract = new ContractDocument(contract.Name, contract.Content.Replace("returns (Refund)", "returns (stream Refund)", StringComparison.Ordinal));
 
@@ -127,7 +131,7 @@ public sealed partial class GrpcExamplesSteps
     public Task ThePipelineGenerates() => AttemptAsync(async () =>
         piped = await new GeneratePipelineExamplesUseCase(
                 new ExampleGenerationReads(Settings(), reader, new YamlApiExamplesWriter(), new SeededDrawSource(), Catalog()),
-                new YamlApiMetadataWriter(), new EmptyMetadataFolder(), Contributor.OfTheTeam)
+                new YamlApiMetadataWriter(), new HeldMetadataFolder(folder), Contributor.OfTheTeam)
             .GenerateAsync(new GenerateExamplesQuery("proposal-pipeline", Payments, contract), Token));
 
     [When("Inès charge le fichier")]
@@ -222,6 +226,10 @@ public sealed partial class GrpcExamplesSteps
     public void NoInvalidValueIsLeftOut(string method) =>
         Assert.DoesNotContain("no-error-response", ReasonsOf(method));
 
+    [Then(@"^il dit la technique de chaque exemple écarté de « ([^»]+) » : « ([^»]+) »$")]
+    public void TheReportSaysTheTechniques(string operation, string techniques) => Assert.Equal(
+        techniques, string.Join(", ", Generated().Uncovered.Where(gap => gap.Operation.Value == operation && gap.Reason == "answer-read-by-microcks").Select(gap => gap.Technique)));
+
     [Then(@"^« ([^»]+) » garde ses (\d+) exemples$")]
     public void ItKeepsItsExamples(string operation, int count) => Assert.Equal(count, Of(operation).Count);
 
@@ -296,6 +304,13 @@ public sealed partial class GrpcExamplesSteps
 
     [Then("le pipeline produit les mêmes exemples, octet pour octet")]
     public void TheSameExamples() => Assert.Equal(Generated().Files.Single(), piped!.Draft.Files[0]);
+
+    [Then("il garde ce dispatcher et n'en écrit aucun")]
+    public void TheDispatcherIsKept()
+    {
+        Assert.Single(piped!.Draft.Files);
+        Assert.Equal(["CreateRefund"], piped.Dispatchers.Fixed.Select(kept => kept.Operation));
+    }
 
     [Then(@"^il écrit pour « ([^»]+) » le dispatcher « ([^»]+) », avec le script :$")]
     public void TheScript(string operation, string kind, string script)
@@ -441,6 +456,11 @@ public sealed partial class GrpcExamplesSteps
     /// <summary>The spaces JSON writes beside a sign.</summary>
     [GeneratedRegex(@"(?<=[,:{}])\s+()|\s+(?=[}])()")]
     private static partial Regex Spaces();
+
+    private sealed class HeldMetadataFolder(ApiMetadataFolder held) : IApiMetadataFolderGateway
+    {
+        public ValueTask<ApiMetadataFolder> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult(held);
+    }
 
     private sealed class NoBindings : IInstanceBindings
     {

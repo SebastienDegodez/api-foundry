@@ -241,6 +241,12 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
       }
       """
 
+  @AC-02 @edge-case
+  Scenario: S26_Le dispatcher que le dossier de l'API fixe déjà est gardé, comme pour le REST
+    Given le dossier de l'API fixe déjà le dispatcher de « CreateRefund »
+    When le pipeline génère les exemples du même fichier
+    Then il garde ce dispatcher et n'en écrit aucun
+
   @AC-02 @error-case
   Scenario Outline: S14_Une technique sans objet pour un service gRPC est refusée, avec la raison
     When Inès demande la technique « <technique> » pour le fichier
@@ -285,10 +291,11 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
   @AC-03 @edge-case
   Scenario: S18_Une réponse que Microcks évaluerait au lieu de la donner n'est pas livrée
     Given le dictionnaire de l'équipe donne la devise « {{ now() }} »
-    And le service a aussi la méthode « rpc Pay (WatchRequest) returns (Paid); message Paid { string motto = 1; } »
+    And le service a aussi la méthode « rpc Pay (RefundRequest) returns (Paid); message Paid { string motto = 1; } »
     When Inès génère les exemples du fichier
     Then aucun exemple n'est produit pour « Pay »
     And le rapport donne la raison « answer-read-by-microcks » pour « Pay »
+    And il dit la technique de chaque exemple écarté de « Pay » : « nominal, equivalence-partitions »
     And « CreateRefund » garde ses 3 exemples
 
   @AC-03 @error-case

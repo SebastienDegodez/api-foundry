@@ -51,6 +51,7 @@ public sealed class DispatchRulesTests
             ],
             deduced.Unreachable());
         Assert.Equal("JS", deduced.Dispatcher().Kind);
+        Assert.EndsWith("return \"nominal\";", deduced.Dispatcher().Rules, StringComparison.Ordinal);
     }
 
     [Fact]
