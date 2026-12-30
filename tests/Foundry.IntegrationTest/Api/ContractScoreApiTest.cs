@@ -56,6 +56,29 @@ public sealed class ContractScoreApiTest : IDisposable
             (listed, statuses.GetRawText()));
     }
 
+    // #1161 AC-01, AC-03, AC-04: what the score lacks for an agent, but what the audit of the same contract tells, for its team space alone.
+    [Fact]
+    public async Task A_team_space_lists_what_its_contracts_lack_for_an_agent_without_what_their_audit_tells()
+    {
+        const string Findings = "/api/agent-findings";
+        contract = Contract.Replace("/soldes:", "/soldes/{compte}:", StringComparison.Ordinal);
+        await using var replica = new AssignmentsReplica(folder.FullName, new Dictionary<string, string> { ["foundry.microcks.url"] = microcks.Address });
+        await replica.SeedDeletableAsync();
+        await PassAsync(replica);
+
+        var (listed, before) = await replica.SendAsync(HttpMethod.Get, Findings, "GRP-INES");
+        var (audited, _) = await replica.SendAsync(HttpMethod.Post, "/api/audits", "GRP-INES");
+        var (_, after) = await replica.SendAsync(HttpMethod.Get, Findings, "GRP-INES");
+        var (_, other) = await replica.SendAsync(HttpMethod.Get, Findings, "checkout");
+
+        static string[] Criteria(JsonElement answer) => [.. answer.GetProperty("findings").EnumerateArray().Select(finding => finding.GetProperty("criterion").GetString()!)];
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (listed, audited));
+        Assert.Equal("""{"apiName":"api-paiement","apiVersion":"1.0.0","criterion":"described-operations","count":1,"places":["GET /soldes/{compte}"]}""", before.GetProperty("findings")[0].GetRawText());
+        Assert.Contains("declared-errors", Criteria(before));
+        Assert.Equal(Criteria(before).Except(["declared-errors"]), Criteria(after));
+        Assert.Empty(Criteria(other));
+    }
+
     // #1014 AC-04, AC-06, AC-08: opening a score counts nothing; a scoring that failed says so until its owner team has it tried again.
     [Fact]
     public async Task Opening_a_score_counts_nothing_and_the_owner_team_restarts_a_scoring_that_failed()

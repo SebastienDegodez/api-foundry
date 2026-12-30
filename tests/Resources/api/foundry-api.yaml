@@ -13992,6 +13992,95 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/agent-findings:
+    get:
+      operationId: "CatalogueResource_agentFindings"
+      summary: "List what the contracts of a team space lack for an agent"
+      description: "Each criterion of the grid that the contract of an API of the team space does not meet in full for the agents, by API, with the places where something lacks. What the audit of that contract already tells is left out, and no points are given. An API without a contract, or not scored yet, has none."
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/TeamSpace"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - type: "object"
+                    required: ["findings"]
+                    properties:
+                      findings:
+                        type: "array"
+                        maxItems: 100
+                        description: "The criteria not met, by the name of the API, then what counts the most for an agent first"
+                        items:
+                          type: "object"
+                          required: ["apiName", "apiVersion", "criterion", "count", "places"]
+                          properties:
+                            apiName:
+                              type: "string"
+                              description: "The name of the API"
+                              maxLength: 500
+                            apiVersion:
+                              type: "string"
+                              description: "The version whose contract was read"
+                              maxLength: 100
+                            criterion:
+                              type: "string"
+                              description: "The criterion of the grid"
+                              pattern: "^[a-z-]+$"
+                            count:
+                              type: "integer"
+                              minimum: 1
+                              description: "At how many places something lacks"
+                            places:
+                              type: "array"
+                              maxItems: 50
+                              description: "The first of these places, none when it is the contract itself"
+                              items:
+                                type: "string"
+                                maxLength: 1000
+                  - $ref: "#/components/schemas/Paged"
+              example:
+                findings:
+                  - apiName: "acme-payments"
+                    apiVersion: "2.4.0"
+                    criterion: "permitted-values"
+                    count: 2
+                    places: ["Payment › status", "Refund › reason"]
+                  - apiName: "acme-payments"
+                    apiVersion: "2.4.0"
+                    criterion: "standard-schemas"
+                    count: 1
+                    places: []
+                page: {number: 1, size: 30, total: 2}
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowed"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/portal/scores:
     get:
       operationId: "CatalogueResource_scores"

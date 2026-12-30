@@ -22,6 +22,7 @@ import { MyAgentsScreen } from '../../myAgents/ui/MyAgentsScreen/MyAgentsScreen'
 import { TokensScreen } from '../../tokens/ui/TokensScreen/TokensScreen';
 import { SourcesScreen } from '../../sources/ui/SourcesScreen';
 import { WorkflowsScreen } from '../../workflows/ui/WorkflowsScreen';
+import { useAgentFindings } from '../../contractScore/ui/useAgentFindings/useAgentFindings';
 import { useDivergences } from '../../divergences/ui/useDivergences';
 import { openCount } from '../../divergences/application/followUp';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
@@ -138,7 +139,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
   // A name of the catalogue the search of the top bar found (EP-001-S05): the catalogue opens on the page of its API, on
   // the tab « Agent » for a skill, or of its operation, anew for each choice, and no longer once another screen is shown.
   // A notice to the consumers of the Overview opens the « Changements » page of its API the same way (FR-303).
-  const [found, setFound] = useState<{ page?: 'operations' | 'changes' | 'agent'; name: string; operation: string | null; round: number } | null>(
+  const [found, setFound] = useState<{ page?: 'operations' | 'changes' | 'agent' | 'quality'; name: string; operation: string | null; round: number } | null>(
     linkedApi ? { page: 'changes', name: linkedApi, operation: null, round: 0 } : null);
   useOnChange([screen], () => {
     if (screen !== 'catalogue') {
@@ -152,12 +153,14 @@ export const Workspace = ({ api, host, language, session, administration, space 
     setVisit(last => last + 1);
     setScreen(page);
   };
-  // The figure beside « Quality », the findings of the audit and the divergences still to follow, then what waits for a decision in the
-  // team space, beside the Review.
+  // The figure beside « Quality », the findings of the audit, the divergences still to follow and what the contracts lack for an
+  // agent, then what waits for a decision in the team space, beside the Review.
   const audits = useAuditCount(api, administration || outside);
   const divergences = useDivergences(api, !administration && !outside, connections.round);
   const openDivergences = openCount(divergences.list, divergences.followUps);
-  const quality = audits.count === undefined && openDivergences === 0 ? undefined : (audits.count ?? 0) + openDivergences;
+  const agentFindings = useAgentFindings(api, !administration && !outside);
+  const beyondTheAudit = openDivergences + agentFindings.list.length;
+  const quality = audits.count === undefined && beyondTheAudit === 0 ? undefined : (audits.count ?? 0) + beyondTheAudit;
   const { open, refreshOpen } = useOpenProposals(api, administration || outside);
   const summarize = useCallback((own: number) => {
     setPending(own);
@@ -360,7 +363,12 @@ export const Workspace = ({ api, host, language, session, administration, space 
           />
         ) : null}
         {screen === 'audit' ? (
-          <QualityScreen api={api} saveFile={saveText} labels={speech.labels} opening={auditOf} divergences={divergences} onAudited={audits.audited} onRefusal={setRefusal} />
+          <QualityScreen api={api} saveFile={saveText} labels={speech.labels} opening={auditOf} divergences={divergences} agents={agentFindings}
+            onScore={standalone ? name => {
+              setFound(last => ({ page: 'quality', name, operation: null, round: (last?.round ?? 0) + 1 }));
+              setScreen('catalogue');
+            } : undefined}
+            onAudited={audits.audited} onRefusal={setRefusal} />
         ) : null}
         {screen === 'sources' ? (
           <SourcesScreen

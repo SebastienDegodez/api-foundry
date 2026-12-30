@@ -51,7 +51,7 @@ export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onOpen' |
   teamSpace?: string | undefined;
   // The page of an API, or of one of its operations, the search of the top bar found (EP-001-S05): the catalogue opens on it;
   // or the « Changements » page of an API a notice to the consumers points to (FR-303).
-  opening?: { page?: 'operations' | 'changes' | 'agent'; name: string; operation: string | null } | null;
+  opening?: { page?: 'operations' | 'changes' | 'agent' | 'quality'; name: string; operation: string | null } | null;
   // The page of the portal the screen opens on, and comes back to from the page of an API (EP-001-S17): the catalogue,
   // « Changements », the recent changes alone, or « Qualité », the APIs side by side.
   home?: 'catalogue' | 'changes' | 'quality';
