@@ -10,17 +10,18 @@ namespace Foundry.Api.ContractAudits;
 
 /// <summary>
 /// The audits of a team space (zones 1 and 2 of the Audit screen, E1.9, E1.18): the ruleset of the latest audit and the
-/// rules disabled in it, each audited contract, the sources that did not answer and the contracts left out. Its times in
+/// rules disabled in it, each audited contract, their findings by type, the sources that did not answer and the contracts left out. Its times in
 /// ISO-8601, UTC.
 /// </summary>
 internal sealed record AuditOverviewView(
     string Ruleset,
     IReadOnlyList<string> DisabledRules,
     IReadOnlyList<AuditOverviewView.AuditSummaryView> Contracts,
+    IReadOnlyList<TypeTallyViewModel> Types,
     IReadOnlyList<string> Unreached,
     IReadOnlyList<string> Unreadable)
 {
-    /// <summary>One audited contract: its key, API, source, artifact, ruleset, counts, time, and the part of its source.</summary>
+    /// <summary>One audited contract: its key, API, source, artifact, ruleset, counts in all and by type, time, and the part of its source.</summary>
     internal sealed record AuditSummaryView(
         string Key,
         string ApiName,
@@ -30,6 +31,7 @@ internal sealed record AuditOverviewView(
         string Ruleset,
         long Errors,
         long Warnings,
+        IReadOnlyList<TypeTallyViewModel> Types,
         string AuditedAt,
         string Role);
 
@@ -37,7 +39,8 @@ internal sealed record AuditOverviewView(
         overview.Ruleset,
         overview.DisabledRules,
         [.. overview.Contracts.Select(summary => new AuditSummaryView(summary.Key, summary.ApiName, summary.ApiVersion, summary.Source, summary.Artifact,
-            summary.Ruleset, summary.Errors, summary.Warnings, DecisionHistoryView.InstantText(summary.AuditedAt), summary.Role))],
+            summary.Ruleset, summary.Errors, summary.Warnings, summary.Types, DecisionHistoryView.InstantText(summary.AuditedAt), summary.Role))],
+        overview.Types,
         overview.Unreached,
         overview.Unreadable);
 }
@@ -47,6 +50,7 @@ internal sealed record AuditOverviewPageView(
     string Ruleset,
     IReadOnlyList<string> DisabledRules,
     IReadOnlyList<AuditOverviewView.AuditSummaryView> Contracts,
+    IReadOnlyList<TypeTallyViewModel> Types,
     IReadOnlyList<string> Unreached,
     IReadOnlyList<string> Unreadable,
     PageView Page)
@@ -54,7 +58,7 @@ internal sealed record AuditOverviewPageView(
     public static AuditOverviewPageView Of(AuditOverviewView overview, Paging paging)
     {
         var (rows, page) = paging.Cut(overview.Contracts);
-        return new(overview.Ruleset, overview.DisabledRules, rows, overview.Unreached, overview.Unreadable, page);
+        return new(overview.Ruleset, overview.DisabledRules, rows, overview.Types, overview.Unreached, overview.Unreadable, page);
     }
 }
 
@@ -69,7 +73,7 @@ internal sealed record ContractAuditView(
     IReadOnlyList<ContractAuditView.AuditFindingView> Findings)
 {
     /// <summary>One finding: the rule cited and what it saw.</summary>
-    internal sealed record AuditFindingView(string Rule, int Version, string Citation, string Family, string Level, IReadOnlyList<string> Arguments, IReadOnlyList<AuditPlaceView> Places);
+    internal sealed record AuditFindingView(string Rule, int Version, string Citation, string Family, string Type, string Level, IReadOnlyList<string> Arguments, IReadOnlyList<AuditPlaceView> Places);
 
     /// <summary>One place: the operation or component, and its line.</summary>
     internal sealed record AuditPlaceView(string Site, string Kind, int Line);
@@ -84,7 +88,7 @@ internal sealed record ContractAuditView(
     private static AuditFindingView Finding(Finding finding)
     {
         var identity = finding.Citation.Rule.Identity;
-        return new AuditFindingView(identity.Id, identity.Version, identity.Text(), finding.Citation.Rule.Family.Identifier, finding.Level.Identifier,
+        return new AuditFindingView(identity.Id, identity.Version, identity.Text(), finding.Citation.Rule.Family.Identifier, finding.Type.Identifier, finding.Level.Identifier,
             finding.Observation.Arguments.Values, [.. finding.Observation.Locations.Values.Select(place => new AuditPlaceView(place.Site.Name, place.Site.Kind.Identifier, place.Line.Number))]);
     }
 }

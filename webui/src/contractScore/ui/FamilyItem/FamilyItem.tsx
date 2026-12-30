@@ -3,7 +3,7 @@ import { AudienceBars } from '../AudienceBars/AudienceBars';
 import { CriterionItem } from '../CriterionItem/CriterionItem';
 import type { FamilyLine } from '../useContractScoreViewModel/useContractScoreViewModel';
 import { Check } from '../Check/Check';
-import { Chevron } from '../Chevron/Chevron';
+import { Chevron } from '../../../shared/Chevron/Chevron';
 
 // A family of criteria: its points for each audience, and, for the owner team, what is left to correct in it; opened, each of
 // its criteria.

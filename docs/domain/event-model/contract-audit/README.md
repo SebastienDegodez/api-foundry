@@ -44,13 +44,14 @@ Trigger: the person clicks « Run audit » (zone 1).
 | Trigger | Command | `AuditContracts` | `TeamSpaceId: TeamSpaceId` |
 | Reads | Query | `ListTeamContracts` | as above |
 | State change | Domain Event | `ContractAudited` (one per contract) | `Audit: ContractAudit` (`Contract: AuditedContract` — `Api: ApiIdentity`, `Origin: ContractOrigin` —, `Report: AuditReport` — `Ruleset: RuleIdentity`, `Findings: list of Finding`), `AuditedAt: time` |
-| Outcome | Read Model | `AuditOverview` | `Ruleset: text` (`foundry v1`, or the team's own: [Team audit rules](../team-audit-rules/README.md)), `DisabledRules: list of text`, `Contracts: list of AuditSummary` (`Key`, `ApiName`, `ApiVersion`, `Source`, `Artifact`, `Errors: count`, `Warnings: count`, `AuditedAt: time`), `Unreached: list of text`, `Unreadable: list of text` |
+| Outcome | Read Model | `AuditOverview` | `Ruleset: text` (`foundry v1`, or the team's own: [Team audit rules](../team-audit-rules/README.md)), `DisabledRules: list of text`, `Contracts: list of AuditSummary` (`Key`, `ApiName`, `ApiVersion`, `Source`, `Artifact`, `Errors: count`, `Warnings: count`, `Types: list of TypeTally`, `AuditedAt: time`), `Types: list of TypeTally` over every contract (`Type`, `Errors: count`, `Warnings: count`), `Unreached: list of text`, `Unreadable: list of text` |
 
 Rules:
 
 - Each contract is outlined by the `IContractOutlines` gateway, then audited by the ruleset `foundry v1`: `audit.references v1` (validity, error), `audit.error-responses v1` (error responses, error), `audit.expected-errors v1` (error responses, warning), `audit.examples v1` (examples, warning), `audit.naming v1` (naming, warning) ([contract.md](../../../architecture/contract.md) § Rules and ruleset).
 - `audit.expected-errors v1` names each client error response an operation is expected to declare and does not, one finding per status at the operation, the status as its argument (« 404 expected, not declared »): `404` when its path names a parameter, `400` when its request body has a schema with constraints (required fields, a format, a pattern, an enumeration, a bound), `401` when a security requirement applies to it (its own, else the document's; an operation that writes its own `security: []` has none), `403` when that requirement names scopes. A status its responses declare, as is or as its range (`4XX`), is not found. No signal of the contract makes `409`, `422`, `429` or a `5xx` expected: none is looked for.
 - A finding is a `RuleCitation` (rule, version, family, level) and an `Observation` (arguments, locations). Findings come in ruleset order, then in contract order.
+- A finding has a `FindingType`, the one a person follows it by, which its rule's family gives: `security` for the security rules, `design` for the others. Tallies list the types in the order they are shown, security first, and leave out a type without finding.
 - The same contract and the same ruleset give the same findings (deterministic, E1.9).
 - Each source that answered replaces all its audits: a contract no longer there, or a repository the administrator no longer binds to the team space, leaves no audit to list or download. A source in `Unreached` keeps its last audits. The audits of git keep the repository they were read from, replaced or kept with them, and are shown only while it is still the team's declared repository and its owner admits the team (§11 Isolation). Audits are kept per team space (§11 Isolation), in a file of the directory every replica shares, so that they survive a restart and every replica shows the same ones (§11 Scalability).
 - A contract that is not an OpenAPI 3.x document in YAML or JSON, writes a key twice in one mapping, or holds aliases that loop or expand beyond its text, is left out of the audit (`ContractNotReadable`, with its reason); so is a contract whose audit fails for any other reason. Each one is logged as a warning with its key and listed in `Unreadable`, which zone 2 shows. A key written twice under `example` or `examples` is an example's value, not the contract's structure, and is not refused. The other contracts are audited.
@@ -64,9 +65,11 @@ Trigger: the person opens the Audit screen (zone 2).
 | Trigger | Query | `ListContractAudits` | `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `AuditOverview` | as above, `Unreached` empty |
 
-`AuditSummary` carries the part of each contract's source among the sources of its API (E2.4), `Role: primary | secondary | no-microcks-copy | (empty)`, computed by the application from the audits listed, by the API's name and version: when the same version of the API is both in Microcks and in git (a version only one source holds is its own primary source, whatever other version the other source holds), the team's repository is its primary source (the one Foundry changes, through a pull request) and the Microcks copy its secondary (« git · primary », « Microcks · secondary »); a copy alone is its own primary source (« Microcks · primary »), a file of git without a copy in Microcks says so (« git · no Microcks copy »), and a file the CLI was given plays no part (empty). PO default: until `.foundry/config.yaml` names the primary source, it is the team's repository. The « Fix it » card shows only for a contract with findings.
+`AuditSummary` carries the part of each contract's source among the sources of its API (E2.4), `Role: primary | secondary | no-microcks-copy | (empty)`, computed by the application from the audits listed, by the API's name and version: when the same version of the API is both in Microcks and in git (a version only one source holds is its own primary source, whatever other version the other source holds), the team's repository is its primary source (the one Foundry changes, through a pull request) and the Microcks copy its secondary (« git · primary », « Microcks · secondary »); a copy alone is its own primary source (« Microcks · primary »), a file of git without a copy in Microcks says so (« git · no Microcks copy »), and a file the CLI was given plays no part (empty). PO default: until `.foundry/config.yaml` names the primary source, it is the team's repository. The fix is offered only for a contract with a finding Foundry can correct.
 
-Observed: `Errors` and `Warnings` per contract; `AuditedAt`.
+The person filters by type: the list keeps the contracts that have a finding of it, and the findings of the contract shown are those of that type. The filter is the screen's; it changes neither the audit nor its SARIF report.
+
+Observed: `Errors` and `Warnings` per contract, in all and by type; `AuditedAt`.
 
 ## Read the findings of a contract
 
@@ -77,14 +80,14 @@ Trigger: the person opens one contract of the list (zone 3).
 | Trigger | Query | `RetrieveContractAudit` | `TeamSpaceId: TeamSpaceId`, `Contract: text` (its key) |
 | Outcome | Read Model | `ContractAudited` | as above |
 
-The entry point writes each finding in the person's language: the rule's message filled with its arguments (« Unresolved reference #/components/schemas/Adress »), the place (`POST /orders`, or « 3 operations »), the level, and why the rule matters with the rule and its version (« audit.references v1 »).
+The entry point writes each finding in the person's language: the rule's message filled with its arguments (« Unresolved reference #/components/schemas/Adress »), the place (`POST /orders`, or « 3 operations ») and the level, under its type; the finding opened says why the rule matters, each of its places when there are several, and the rule with its version (« audit.references v1 »).
 
 Refusals (none changes state or raises an event):
 
 - `ReaderMayNotChange`: a person who only reads the team space asks for an audit, which replaces the audits everyone reads. HTTP 403 ([roles](../space-roles/README.md)).
 - `ContractAuditNotFound`: no audit of that key in the caller's team space. HTTP 404.
 
-Observed: every finding's rule, version, family, level, arguments, locations.
+Observed: every finding's rule, version, family, type, level, arguments, locations.
 
 ## Export the findings as SARIF
 
@@ -108,7 +111,7 @@ Rules:
 | --- | --- |
 | Collect the contracts of a team space | #25 (zone 2 of the Audit mock-up, « contracts found in Microcks and in git ») |
 | Audit the contracts of a team space | #25 AC-01, AC-02; the unreadable contracts listed and logged, #85; the expected errors a contract does not declare, #616 AC-01, AC-02, AC-03, AC-04 |
-| List the audited contracts | #25 (zone 2) |
-| Read the findings of a contract | #25 AC-01, AC-02 (zone 3) |
-| Export the findings as SARIF | #25 AC-03 (example 3, audit in CI) |
+| List the audited contracts | #25 (zone 2); the findings by type and the filter, #1159 AC-01, AC-02 |
+| Read the findings of a contract | #25 AC-01, AC-02 (zone 3); under their type, explained in place, #1159 AC-01, AC-03 |
+| Export the findings as SARIF | #25 AC-03 (example 3, audit in CI); whole whatever the filter, #1159 AC-05 |
 | List the audited contracts, after a restart or on another replica | #201 AC-01, AC-02 (audits) |

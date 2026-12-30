@@ -7545,7 +7545,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["ruleset", "disabledRules", "contracts", "unreached", "unreadable", "page"]
+                required: ["ruleset", "disabledRules", "contracts", "types", "unreached", "unreadable", "page"]
                 properties:
                   page:
                     $ref: "#/components/schemas/PageOfList"
@@ -7563,7 +7563,7 @@ paths:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["key", "apiName", "apiVersion", "source", "artifact", "ruleset", "errors", "warnings", "auditedAt", "role"]
+                      required: ["key", "apiName", "apiVersion", "source", "artifact", "ruleset", "errors", "warnings", "types", "auditedAt", "role"]
                       properties:
                         key:
                           type: "string"
@@ -7592,6 +7592,23 @@ paths:
                         warnings:
                           type: "integer"
                           description: "How many warnings were found"
+                        types:
+                          type: "array"
+                          items:
+                            type: "object"
+                            required: ["type", "errors", "warnings"]
+                            properties:
+                              type:
+                                type: "string"
+                                description: "The type of the findings"
+                                enum: ["security", "design"]
+                              errors:
+                                type: "integer"
+                                description: "How many of them are errors"
+                              warnings:
+                                type: "integer"
+                                description: "How many of them are warnings"
+                          description: "The findings by type, without a type that has none"
                         auditedAt:
                           type: "string"
                           description: "When the contract was audited, in UTC"
@@ -7601,6 +7618,23 @@ paths:
                           description: "Whether this copy is the primary one, the secondary one, or the only one, in the repository without a copy in Microcks"
                           enum: ["primary", "secondary", "no-microcks-copy"]
                     description: "The contracts, each with what was found"
+                  types:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["type", "errors", "warnings"]
+                      properties:
+                        type:
+                          type: "string"
+                          description: "The type of the findings"
+                          enum: ["security", "design"]
+                        errors:
+                          type: "integer"
+                          description: "How many of them are errors"
+                        warnings:
+                          type: "integer"
+                          description: "How many of them are warnings"
+                    description: "The findings of every audited contract by type, without a type that has none"
                   unreached:
                     type: "array"
                     items:
@@ -7624,6 +7658,7 @@ paths:
                     ruleset: "acme-payments v2"
                     errors: 1
                     warnings: 2
+                    types: [{type: "security", errors: 0, warnings: 1}, {type: "design", errors: 1, warnings: 1}]
                     auditedAt: "2026-03-30T09:30:00Z"
                     role: "primary"
                   - key: "microcks:Shipping API-1.2.0.yaml"
@@ -7634,8 +7669,10 @@ paths:
                     ruleset: "acme-payments v2"
                     errors: 0
                     warnings: 1
+                    types: [{type: "design", errors: 0, warnings: 1}]
                     auditedAt: "2026-03-30T09:30:00Z"
                     role: "secondary"
+                types: [{type: "security", errors: 0, warnings: 1}, {type: "design", errors: 1, warnings: 2}]
                 unreached: ["git"]
                 unreadable: ["contracts/legacy.yaml"]
                 page:
@@ -7691,7 +7728,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["ruleset", "disabledRules", "contracts", "unreached", "unreadable"]
+                required: ["ruleset", "disabledRules", "contracts", "types", "unreached", "unreadable"]
                 properties:
                   ruleset:
                     type: "string"
@@ -7707,7 +7744,7 @@ paths:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["key", "apiName", "apiVersion", "source", "artifact", "ruleset", "errors", "warnings", "auditedAt", "role"]
+                      required: ["key", "apiName", "apiVersion", "source", "artifact", "ruleset", "errors", "warnings", "types", "auditedAt", "role"]
                       properties:
                         key:
                           type: "string"
@@ -7736,6 +7773,23 @@ paths:
                         warnings:
                           type: "integer"
                           description: "How many warnings were found"
+                        types:
+                          type: "array"
+                          items:
+                            type: "object"
+                            required: ["type", "errors", "warnings"]
+                            properties:
+                              type:
+                                type: "string"
+                                description: "The type of the findings"
+                                enum: ["security", "design"]
+                              errors:
+                                type: "integer"
+                                description: "How many of them are errors"
+                              warnings:
+                                type: "integer"
+                                description: "How many of them are warnings"
+                          description: "The findings by type, without a type that has none"
                         auditedAt:
                           type: "string"
                           description: "When the contract was audited, in UTC"
@@ -7745,6 +7799,23 @@ paths:
                           description: "Whether this copy is the primary one, the secondary one, or the only one, in the repository without a copy in Microcks"
                           enum: ["primary", "secondary", "no-microcks-copy"]
                     description: "The contracts, each with what was found"
+                  types:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["type", "errors", "warnings"]
+                      properties:
+                        type:
+                          type: "string"
+                          description: "The type of the findings"
+                          enum: ["security", "design"]
+                        errors:
+                          type: "integer"
+                          description: "How many of them are errors"
+                        warnings:
+                          type: "integer"
+                          description: "How many of them are warnings"
+                    description: "The findings of every audited contract by type, without a type that has none"
                   unreached:
                     type: "array"
                     items:
@@ -7768,6 +7839,7 @@ paths:
                     ruleset: "acme-payments v3"
                     errors: 1
                     warnings: 2
+                    types: [{type: "security", errors: 0, warnings: 1}, {type: "design", errors: 1, warnings: 1}]
                     auditedAt: "2026-04-02T09:30:00Z"
                     role: "primary"
                   - key: "microcks:Refunds API-2.0.0.yaml"
@@ -7778,8 +7850,10 @@ paths:
                     ruleset: "acme-payments v3"
                     errors: 0
                     warnings: 0
+                    types: []
                     auditedAt: "2026-04-02T09:30:00Z"
                     role: "primary"
+                types: [{type: "security", errors: 0, warnings: 1}, {type: "design", errors: 1, warnings: 1}]
                 unreached: []
                 unreadable: []
           links:
@@ -8131,7 +8205,7 @@ paths:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["rule", "version", "citation", "family", "level", "arguments", "places"]
+                      required: ["rule", "version", "citation", "family", "type", "level", "arguments", "places"]
                       properties:
                         rule:
                           type: "string"
@@ -8148,6 +8222,10 @@ paths:
                           type: "string"
                           description: "The family of the rule"
                           enum: ["validity", "error-responses", "examples", "naming", "security"]
+                        type:
+                          type: "string"
+                          description: "The type the finding is followed by"
+                          enum: ["security", "design"]
                         level:
                           type: "string"
                           description: "Whether the finding is an error or a warning"
@@ -8189,6 +8267,7 @@ paths:
                     version: 1
                     citation: "audit.references v1"
                     family: "validity"
+                    type: "design"
                     level: "error"
                     arguments: ["#/components/schemas/Paymant"]
                     places:
@@ -8198,7 +8277,8 @@ paths:
                   - rule: "audit.naming"
                     version: 1
                     citation: "audit.naming v1"
-                    family: "validity"
+                    family: "naming"
+                    type: "design"
                     level: "warning"
                     arguments: ["paymentId / payment_id"]
                     places:

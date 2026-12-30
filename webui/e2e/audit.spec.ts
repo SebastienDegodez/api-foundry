@@ -9,7 +9,12 @@ import { expect, test } from './a11ylint';
 
 const KEY = 'git:contracts/payments.yaml';
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Screens' });
-const rows = (page: Page) => page.locator('#audited-contracts tbody tr');
+const screenOf = (page: Page) => page.getByRole('region', { name: 'Audit', exact: true });
+const contracts = (page: Page) => page.getByRole('region', { name: 'Audited contracts' });
+const rows = (page: Page) => contracts(page).getByRole('button');
+const contract = (page: Page) => page.getByRole('region', { name: 'Payments API 1.0.0' });
+const types = (page: Page) => page.getByRole('group', { name: 'Type of finding' });
+const fix = (page: Page) => page.getByRole('button', { name: 'Fix 1 finding' });
 
 test.describe('standalone Audit', () => {
   test.use({ timezoneId: 'UTC', locale: 'en-US' });
@@ -20,61 +25,74 @@ test.describe('standalone Audit', () => {
   test('is an entry of the navigation that counts the findings of the audited contracts', async ({ page }) => {
     await page.goto('/');
     const entry = nav(page).getByRole('button', { name: /^Audit/ });
-    await expect(entry.locator('.count')).toHaveText('4');
+    await expect(entry).toHaveText(/4$/);
     await entry.click();
     await expect(entry).toHaveAttribute('aria-current', 'page');
-    await expect(page.locator('#audit')).toBeVisible();
-    await expect(page.locator('#audit h2')).toHaveText('Audit contracts');
+    await expect(screenOf(page).getByRole('heading', { name: 'Audit contracts' })).toBeVisible();
   });
 
-  test('lists the audited contracts with their ruleset, tallies, source and what could not be audited', async ({ page }) => {
+  test('lists the audited contracts with their findings by type, the ruleset and what could not be audited', async ({ page }) => {
     await page.goto('/#audit');
     await expect(rows(page)).toHaveCount(3);
-    await expect(page.locator('#ruleset')).toHaveText('Ruleset: acme-payments v2');
-    await expect(page.locator('#disabled-rules')).toHaveText('1 rule disabled');
-    await expect(page.locator('#disabled-rules')).toHaveAttribute('title', /audit\.examples v2/);
-    const payments = rows(page).nth(0);
-    await expect(payments.locator('.api')).toHaveText('Payments API 1.0.0');
-    await expect(payments.locator('.errors .tally')).toHaveText('✕ 1');
-    await expect(payments.locator('.errors .tally')).toHaveClass(/error/);
-    await expect(payments.locator('.warnings .tally')).toHaveText(/2$/);
-    await expect(payments.locator('.source')).toHaveText('git · primary');
-    await expect(payments.locator('.source')).toHaveAttribute('title', 'Read from contracts/payments.yaml');
-    await expect(rows(page).nth(1).locator('.errors .tally')).toHaveText(/0$/);
-    await expect(page.locator('p.unreached')).toHaveCount(2);
-    await expect(page.locator('#unreadable')).toContainText('contracts/legacy.yaml');
+    await expect(rows(page).nth(0)).toHaveAccessibleName('Payments API 1.0.0 1 error · 2 warnings Security 1 · Design 2');
+    await expect(rows(page).nth(1)).toHaveAccessibleName('Refunds API 2.0.0 No finding');
+    await expect(screenOf(page)).toContainText('Last audit: 2026-03-30 · Ruleset: acme-payments v2');
+    await expect(screenOf(page)).toContainText('Disabled in .foundry/rules/audit.yaml: audit.examples v2');
+    await expect(screenOf(page)).toContainText('The repository of your contracts did not answer');
+    await expect(screenOf(page)).toContainText('contracts/legacy.yaml');
   });
 
-  test('opens the findings of the first contract, each with its rule, its place and its level', async ({ page }) => {
+  test('S23_AC-01 reads the findings of the first contract under their type, each with its number', async ({ page }) => {
     const request = page.waitForRequest(call => call.method() === 'GET' && call.url().includes('/api/audits/findings'));
     await page.goto('/#audit');
     expect(new URL((await request).url()).searchParams.get('contract')).toBe(KEY);
-    const findings = page.locator('#findings');
-    await expect(findings).toBeVisible();
-    await expect(findings.locator('tbody tr')).toHaveCount(3);
-    await expect(findings.locator('tbody tr').nth(0)).toContainText('audit.references');
-    await expect(findings.locator('tbody tr').nth(0).locator('.level .tally')).toHaveClass(/error/);
-    await expect(findings.locator('tbody tr').nth(1).locator('.level .tally')).toHaveClass(/warning/);
-    await expect(findings.locator('tbody tr').nth(0).locator('.where')).toContainText('POST /payments');
-    await expect(rows(page).nth(0)).toHaveClass(/selected/);
+    await expect(contract(page)).toContainText('git · primary · contracts/payments.yaml');
+    const security = contract(page).getByRole('region', { name: 'Security 1' });
+    await expect(security.getByRole('button')).toHaveAccessibleName(/^No 429 response declared.*POST \/payments Warning$/);
+    const design = contract(page).getByRole('region', { name: 'Design 2' });
+    await expect(design.getByRole('button').nth(0)).toHaveAccessibleName(/^Unresolved reference.*POST \/payments Error$/);
+    await expect(design.getByRole('button').nth(1)).toHaveAccessibleName(/^Inconsistent naming.*2 operations Warning$/);
+    await expect(rows(page).nth(0)).toHaveAttribute('aria-current', 'true');
   });
 
-  test('reads the findings of another contract when its link is followed, without leaving the page', async ({ page }) => {
+  test('AC-02 keeps the contracts and the findings of one type, and says what is left', async ({ page }) => {
     await page.goto('/#audit');
-    await expect(page.locator('#findings')).toBeVisible();
+    await expect(types(page).getByRole('button')).toHaveText(['All 4', 'Security 1', 'Design 3']);
+    await types(page).getByRole('button', { name: 'Security 1' }).click();
+    await expect(types(page).getByRole('button', { pressed: true })).toHaveText('Security 1');
+    await expect(rows(page)).toHaveCount(1);
+    await expect(screenOf(page).getByRole('status').filter({ hasText: '1 contract, 1 finding' })).toBeVisible();
+    await expect(contract(page).getByRole('heading', { level: 4 })).toHaveText(['Security 1']);
+  });
+
+  test('AC-03 opens a finding in place, from the keyboard: why it matters, where, and its rule', async ({ page }) => {
+    await page.goto('/#audit');
+    const finding = contract(page).getByRole('button', { name: /^Inconsistent naming/ });
+    await expect(finding).toHaveAttribute('aria-expanded', 'false');
+    await finding.focus();
+    await page.keyboard.press('Enter');
+    await expect(finding).toHaveAttribute('aria-expanded', 'true');
+    await expect(contract(page)).toContainText('One name spelt two ways');
+    await expect(contract(page).getByRole('listitem').filter({ hasText: /^POST \/refunds$/ })).toBeVisible();
+    await expect(contract(page)).toContainText('Rule audit.naming v1');
+  });
+
+  test('reads the findings of another contract without leaving the page', async ({ page }) => {
+    await page.goto('/#audit');
+    await expect(contract(page)).toBeVisible();
     const request = page.waitForRequest(call => call.url().includes('/api/audits/findings') && call.url().includes('Refunds'));
-    await rows(page).nth(1).getByRole('link').click();
+    await rows(page).nth(1).click();
     await request;
-    await expect(rows(page).nth(1)).toHaveClass(/selected/);
+    await expect(rows(page).nth(1)).toHaveAttribute('aria-current', 'true');
     await expect(page).toHaveURL(/#audit$/);
   });
 
-  test('offers the SARIF report of the contract as a download that the session fetches', async ({ page }) => {
+  test('AC-05 offers the SARIF report of the whole contract, whatever the filter, as a download the session fetches', async ({ page }) => {
     await page.goto('/#audit');
-    const link = page.locator('#findings a.sarif');
-    await expect(link).toHaveText('Download SARIF');
+    await types(page).getByRole('button', { name: 'Security 1' }).click();
+    const link = contract(page).getByRole('link', { name: 'Download SARIF' });
     await expect(link).toHaveAttribute('data-download');
-    await expect(link).toHaveAttribute('href', new RegExp(`/api/audits/sarif\\?contract=${encodeURIComponent(KEY)}`));
+    await expect(link).toHaveAttribute('href', new RegExp(`/api/audits/sarif\\?contract=${encodeURIComponent(KEY)}$`));
     const download = page.waitForEvent('download');
     await link.click();
     expect((await download).suggestedFilename()).toBe('sarif');
@@ -87,17 +105,45 @@ test.describe('standalone Audit', () => {
     await page.getByRole('button', { name: 'Run audit' }).click();
     await request;
     await expect(rows(page)).toHaveCount(2);
-    await expect(page.locator('#ruleset')).toHaveText('Ruleset: acme-payments v3');
-    await expect(page.locator('#disabled-rules')).toHaveCount(0);
-    await expect(page.locator('p.unreached')).toHaveCount(0);
-    await expect(nav(page).getByRole('button', { name: /^Audit/ }).locator('.count')).toHaveText('3');
+    await expect(screenOf(page)).toContainText('Ruleset: acme-payments v3');
+    await expect(screenOf(page)).not.toContainText('Disabled in');
+    await expect(screenOf(page)).not.toContainText('did not answer');
+    await expect(nav(page).getByRole('button', { name: /^Audit/ })).toHaveText(/3$/);
     await expect(page.getByRole('button', { name: 'Run audit' })).toBeEnabled();
   });
 
+  test('shows the list then the contract on a phone, the focus on what is shown', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#audit');
+    await expect(rows(page)).toHaveCount(3);
+    await expect(contract(page)).toBeHidden();
+    await rows(page).nth(0).click();
+    await expect(contract(page).getByRole('heading', { name: 'Payments API 1.0.0' })).toBeFocused();
+    await expect(contracts(page)).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await page.getByRole('button', { name: 'All audited contracts' }).click();
+    await expect(rows(page).nth(0)).toBeFocused();
+  });
+
+  for (const [theme, picker] of [['light', 'paper'], ['dark', 'deep-ink']] as const) {
+    for (const [device, width] of [['desktop', 1440], ['phone', 390]] as const) {
+      test(`is legible and passes the RGAA check in ${theme}, on a ${device}`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: theme });
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('/#audit');
+        await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
+        await expect(rows(page)).toHaveCount(3);
+        await page.screenshot({ path: `e2e-captures/audit-${device}-${theme}.png`, fullPage: true });
+        await rows(page).nth(0).click();
+        await contract(page).getByRole('button', { name: /^Unresolved reference/ }).click();
+        await page.screenshot({ path: `e2e-captures/audit-${device}-${theme}-contract.png`, fullPage: true });
+      });
+    }
+  }
+
   test('previews the correction: the diff, why each line changes, the compatibility and the checks', async ({ page }) => {
     await page.goto('/#audit');
-    await expect(page.locator('#fix')).toBeVisible();
-    await page.getByRole('button', { name: 'Preview diff and open PR' }).click();
+    await fix(page).click();
     await expect(page.locator('#correction')).toBeVisible();
     await expect(page.locator('#correction-heading')).toHaveText('Review the changes before the pull request');
     await expect(page.locator('#correction .chip code').filter({ hasText: 'acme-payments/payments-api' })).toBeVisible();
@@ -112,7 +158,7 @@ test.describe('standalone Audit', () => {
 
   test('shows the field-level differences of the correction and comes back to it', async ({ page }) => {
     await page.goto('/#audit');
-    await page.getByRole('button', { name: 'Preview diff and open PR' }).click();
+    await fix(page).click();
     await page.locator('#correction').getByRole('button', { name: 'Field-level differences' }).first().click();
     await expect(page.locator('#differences')).toBeVisible();
     await expect(page.locator('#correction')).toHaveCount(0);
@@ -122,7 +168,7 @@ test.describe('standalone Audit', () => {
 
   test('opens the pull request of the previewed patch and links to it', async ({ page }) => {
     await page.goto('/#audit');
-    await page.getByRole('button', { name: 'Preview diff and open PR' }).click();
+    await fix(page).click();
     const request = page.waitForRequest(call => call.method() === 'POST' && call.url().includes('/api/audits/correction/pull-request'));
     await page.getByRole('button', { name: /^Open PR on/ }).click();
     const sent = new URL((await request).url());
@@ -135,28 +181,10 @@ test.describe('standalone Audit', () => {
 
   test('goes back from the preview to the audit, findings still shown', async ({ page }) => {
     await page.goto('/#audit');
-    await page.getByRole('button', { name: 'Preview diff and open PR' }).click();
+    await fix(page).click();
     await page.locator('#correction .zone-header').getByRole('button', { name: 'Back' }).click();
     await expect(page.locator('#correction')).toHaveCount(0);
-    await expect(page.locator('#findings')).toBeVisible();
-  });
-
-  test('captures the screen in both themes', async ({ browser }) => {
-    for (const [theme, picker] of [['light', 'paper'], ['dark', 'deep-ink']] as const) {
-      const context = await browser.newContext({
-        viewport: { width: 1440, height: 1000 },
-        deviceScaleFactor: 2,
-        timezoneId: 'UTC',
-        locale: 'en-US',
-        colorScheme: theme
-      });
-      const page = await context.newPage();
-      await page.goto('/#audit');
-      await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
-      await expect(rows(page)).toHaveCount(3);
-      await expect(page.locator('#findings tbody tr')).toHaveCount(3);
-      await page.screenshot({ path: `e2e-captures/audit-${theme}.png`, fullPage: true });
-      await context.close();
-    }
+    await expect(contract(page)).toBeVisible();
+    await expect(fix(page)).toBeFocused();
   });
 });

@@ -47,4 +47,17 @@ public sealed class AuditVocabularyTests
             [OperationTrait.Unsecured, OperationTrait.NumericIdentifier, OperationTrait.ChangesState],
             new OperationTraits([OperationTrait.ChangesState, OperationTrait.Unsecured, OperationTrait.NumericIdentifier, OperationTrait.Unsecured]).Values);
     }
+
+    [Fact]
+    public void TheFindingsOfOneContractAreFollowedByTypeSecurityFirst()
+    {
+        var findings = new Findings([Found(RuleFamily.Naming, RuleLevel.Warning), Found(RuleFamily.Security, RuleLevel.Error), Found(RuleFamily.Validity, RuleLevel.Error)]);
+
+        Assert.Equal([("security", 1, 0), ("design", 1, 1)], findings.ByType().Select(tally => (tally.Type.Identifier, tally.Findings.Errors(), tally.Findings.Warnings())));
+        Assert.Empty(new Findings([]).ByType());
+        Assert.All([RuleFamily.Validity, RuleFamily.ErrorResponses, RuleFamily.Examples, RuleFamily.Naming], family => Assert.Equal(FindingType.Design, family.Type));
+    }
+
+    private static Finding Found(RuleFamily family, RuleLevel level) =>
+        new(new RuleCitation(new RuleDescriptor(new RuleIdentity("audit.rule", 1), family), level), new Observation(new FindingArguments([]), new Locations([Location.Of(PostOrders, 1)])));
 }

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { aCorrection, anAuditOverview, fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { AuditWithCorrection } from './AuditWithCorrection';
@@ -7,8 +7,8 @@ const labels = {
   'ui.tab.audit': 'Audit',
   'ui.audit.title': 'Audit contracts',
   'ui.audit.ruleset': 'Ruleset: {0}',
-  'ui.audit.open': 'Open',
-  'ui.correction.preview': 'Preview diff and open PR',
+  'ui.audit.contracts': 'Audited contracts',
+  'ui.audit.fix.one': 'Fix 1 finding',
   'ui.correction.heading': 'Review the changes',
   'ui.correction.open': 'Open PR on {0}',
   'ui.correction.opened': 'Pull request opened:',
@@ -29,8 +29,8 @@ describe('AuditWithCorrection', () => {
     });
     const api = fakeFoundryApi({ openContractCorrection, contractCorrection: async () => correction });
     const { container } = render(<AuditWithCorrection api={api} saveFile={() => {}} labels={labels} onAudited={() => {}} onRefusal={() => {}} />);
-    await waitFor(() => expect((screen.getByText('Preview diff and open PR') as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(screen.getByText('Preview diff and open PR'));
+    await waitFor(() => expect((screen.getByText('Fix 1 finding') as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByText('Fix 1 finding'));
     expect(container.querySelector('#audit')).toBeNull();
     expect(container.querySelector('#correction')).not.toBeNull();
     fireEvent.click(screen.getByText('Open PR on GitHub'));
@@ -44,18 +44,17 @@ describe('AuditWithCorrection', () => {
     fireEvent.click(container.querySelector('#differences-link')!);
     fireEvent.click(container.querySelector('#differences nav.crumbs button:first-child')!);
     expect(container.querySelector('#audit')).not.toBeNull();
-    expect(container.querySelector('#audited-contracts tr.selected')?.textContent).toContain('Payments API 1.0.0');
-    expect(container.querySelector('#audited-contracts tr:not(.selected) .action a')?.textContent).toBe('Open');
+    expect(screen.getByRole('button', { current: true }).textContent).toContain('Payments API 1.0.0');
   });
 
   it('keeps the audit as it was read when the correction is previewed and Back is pressed', async () => {
     const api = fakeFoundryApi({ auditOverview: async () => anAuditOverview({ ruleset: 'team v9' }) });
-    const { container } = render(<AuditWithCorrection api={api} saveFile={() => {}} labels={labels} onAudited={() => {}} onRefusal={() => {}} />);
-    await waitFor(() => expect((screen.getByText('Preview diff and open PR') as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(screen.getByText('Preview diff and open PR'));
+    render(<AuditWithCorrection api={api} saveFile={() => {}} labels={labels} onAudited={() => {}} onRefusal={() => {}} />);
+    await waitFor(() => expect((screen.getByText('Fix 1 finding') as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByText('Fix 1 finding'));
     fireEvent.click(screen.getAllByText('Back')[0]!);
-    expect(container.querySelector('#ruleset')?.textContent).toBe('Ruleset: team v9');
-    expect(container.querySelectorAll('#audited-contracts tbody tr')).toHaveLength(2);
-    expect((screen.getByText('Preview diff and open PR') as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByText(/Ruleset: team v9$/)).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Audited contracts' })).getAllByRole('button')).toHaveLength(2);
+    expect((screen.getByText('Fix 1 finding') as HTMLButtonElement).disabled).toBe(false);
   });
 });

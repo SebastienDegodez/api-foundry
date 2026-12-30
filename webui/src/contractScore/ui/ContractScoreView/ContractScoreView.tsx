@@ -7,7 +7,7 @@ import { FamilyItem } from '../FamilyItem/FamilyItem';
 import { ScoringNote } from '../ScoringNote/ScoringNote';
 import { MoveList } from '../MoveList/MoveList';
 import { OverloadPanel } from '../OverloadPanel/OverloadPanel';
-import { Chevron } from '../Chevron/Chevron';
+import { Chevron } from '../../../shared/Chevron/Chevron';
 import type { ContractScoreViewModel } from '../useContractScoreViewModel/useContractScoreViewModel';
 import type { ScoringViewModel } from '../useScoringViewModel/useScoringViewModel';
 
