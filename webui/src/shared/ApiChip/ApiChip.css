@@ -20,6 +20,9 @@
   .protocol.graphql {
     background: var(--graphql);
   }
+  .protocol.grpc {
+    background: var(--grpc);
+  }
   .api {
     background: var(--soft);
     color: var(--ink);

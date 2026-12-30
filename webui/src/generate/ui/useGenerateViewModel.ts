@@ -10,7 +10,7 @@
 // « Regenerate AI » sends the same generation asking the AI again about every gap instead of taking again what it
 // already wrote (E1.7, 2nd sentence); the proposal created carries how to send it again, for the Review screen.
 // The contract of an events API (AsyncAPI, E1.11) gets the examples of its messages, a GraphQL schema those of its queries
-// and mutations, with the techniques that have a meaning for them, never from traffic, scenarios nor the AI: each step says why.
+// and mutations, a .proto file those of the methods of its service, with the techniques that have a meaning for them, never from traffic, scenarios nor the AI: each step says why.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type {
   Catalogue,
@@ -111,7 +111,7 @@ export type GenerateViewModel = {
     ownership: { tone: 'common' | 'other'; title: string } | null;
     microcksStatus: string;
     overview: string;
-    // Where the examples of an events contract or of a GraphQL schema come from; null for a REST one.
+    // Where the examples of a contract that is not REST come from; null for a REST one.
     origin: string | null;
     fileInputKey: number;
     loadFile: (file: File | null) => void;
@@ -119,7 +119,7 @@ export type GenerateViewModel = {
   scenarios: {
     rows: ScenarioRow[];
     ready: boolean;
-    // Why no scenario is taken: the contract describes messages or a GraphQL API; null when they are.
+    // Why no scenario is taken: the contract describes no call of REST; null when they are.
     unavailable: string | null;
     hint: 'chooseContract' | 'techniques' | null;
     inputKey: number;
@@ -130,7 +130,7 @@ export type GenerateViewModel = {
     // off says the team stopped it, closed and unchecked.
     items: { code: string; label: string; checked: boolean; off: string | null }[];
     toggle: (code: string) => void;
-    // What is not generated for messages or for a GraphQL API, and why, and what the mock does; nothing for a REST contract.
+    // What is not generated for a contract that is not REST, and why, and what the mock does; nothing for a REST contract.
     toKnow: string[];
     toKnowLabel: string;
     valueSources: string;
