@@ -89,7 +89,7 @@ Les principes de la phase 1 restent vrais. La phase 2 en ajoute :
 
 **Ce qui change par rapport à la phase 1.** Ces évolutions sont voulues :
 
-- Foundry publie désormais un portail et un serveur MCP. La phase 1 mettait MCP de côté comme protocole à simuler. Ici, rien n'est simulé : le serveur MCP est une porte du portail pour les agents, en lecture, avec une seule écriture, la proposition (P2.4).
+- Foundry publie désormais un portail et un serveur MCP. La phase 1 mettait MCP de côté comme protocole à simuler. Ici, rien n'est simulé : le serveur MCP est une porte du portail pour les agents, en lecture, avec une seule écriture, la proposition, plus ce que la personne a donné exprès à administrer à son agent (P2.4).
 - Foundry ne sert toujours aucun mock et n'exécute aucun test lui-même. Microcks sert les mocks et exécute les rejeux ; Foundry prépare les entrées et affiche les résultats.
 - Les espaces d'équipe restent isolés (principe 5). Seuls les écarts et le résumé d'audit deviennent visibles des autres équipes internes ; le détail de l'audit reste privé.
 - Foundry reste en lecture seule sur Microcks. Ce qu'il prépare pour Microcks (exemples de rejeu, contrat filtré d'un partenaire) passe par git : une PR, puis l'importeur de Microcks. Le test est lancé par la CI de l'équipe ; Foundry en lit le résultat.
@@ -295,7 +295,7 @@ Par transition : A : la régénération donne le diff exact, la compilation la l
 | Le portail affiche une information périmée | Date de vérification partout, signalement au-delà d'un seuil (NFR-P03) |
 | SDK générés peu idiomatiques, rejetés par les développeurs | Règles de nommage à côté du contrat (P4.3), relecture en PR |
 | Coût de maintenance de plusieurs générateurs de SDK | .NET seul au départ (P4.10), générateur éprouvé par les exemples rejoués |
-| Un agent écrit là où il ne devrait pas | Lecture seule, proposition en revue, mock par défaut (P2.4, P5.6) |
+| Un agent écrit là où il ne devrait pas | Lecture seule, proposition en revue, administration seulement par un droit donné exprès et limité dans le temps, mock par défaut (P2.4, P5.6 ; PRD des accès, A6.8) |
 | Fuite de données de recette par le portail | Comptes et valeurs relues seulement (NFR-P02) |
 | Un partenaire voit ce qui ne lui est pas destiné | Fermé par défaut, ouverture explicite par API et par entreprise, tests d'isolation, revue de sécurité (P6.1, NFR-P06, NFR-P07) |
 | Une clé partenaire fuit | Clés limitées, expirantes, révocables, bac à sable sans données réelles, journal (P6.6, P6.8) |
