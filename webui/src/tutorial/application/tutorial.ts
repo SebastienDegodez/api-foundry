@@ -96,7 +96,7 @@ const ZONES: Record<string, Zone[]> = {
     { key: 'coverage', target: 'contract-coverage-title' }, { key: 'counts', target: 'traffic-counts-title' },
     { key: 'secondary', target: 'secondary-sources-title' }, { key: 'unmatched', target: 'unmatched-traffic-title' }],
   audit: [ABOUT, { key: 'contracts', target: 'audited-contracts', action: 'click' },
-    { key: 'findings', target: 'findings-title' }, { key: 'fix', target: 'fix-title' },
+    { key: 'findings', target: 'findings-title' }, { key: 'fix', target: 'audit-fix' },
     { key: 'correction', target: 'correction-heading' }, { key: 'differences', target: 'differences-heading' },
     { key: 'compatibility', target: 'compatibility-heading' }],
   sources: [ABOUT, { key: 'listener', target: 'traffic-listener-title' },

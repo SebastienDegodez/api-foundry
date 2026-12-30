@@ -2,35 +2,28 @@
   :scope {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 0.75em 1.5em;
-    margin-bottom: 0.75em;
+    margin-bottom: 1em;
   }
   h2 {
     margin: 0;
+    font-size: 1.5em;
+    line-height: 1.25;
   }
-  :scope h2 {
-    font-size: 1.3em;
-  }
-  :scope p {
-    margin: 0.15em 0 0;
-  }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75em;
-  }
-  .ruleset {
-    font-size: 0.85em;
-    padding: 0.3em 0.75em;
-    border: 1px solid var(--muted);
-    border-radius: 999px;
-    background: var(--surface);
-  }
-  .disabled-rules {
-    font-size: 0.85em;
+  p {
+    margin: 0.2em 0 0;
     color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+}
+/* On a narrow screen the contract opened takes the place of the rest: only the title stays above it. */
+@scope (#audit.reading > header.heading) {
+  @media (max-width: 1000px) {
+    p,
+    button {
+      display: none;
+    }
   }
 }

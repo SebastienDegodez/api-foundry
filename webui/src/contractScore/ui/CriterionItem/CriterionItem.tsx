@@ -3,7 +3,7 @@ import type { CriterionDetail } from '../useContractScoreViewModel/useContractSc
 import { AudienceChips } from '../AudienceChips/AudienceChips';
 import { AudienceMark } from '../AudienceMark/AudienceMark';
 import { Check } from '../Check/Check';
-import { Chevron } from '../Chevron/Chevron';
+import { Chevron } from '../../../shared/Chevron/Chevron';
 
 // A criterion: its name, how it stands and its points for each audience; opened, why it counts and how that is proven, then what to do and what that
 // brings, where in the contract and the screen that helps.

@@ -29,7 +29,7 @@ test.describe('standalone tutorial', () => {
 
   test('blurs the page around the zone of the step and tells a newcomer what it is for', async ({ page }) => {
     await page.goto('/#audit');
-    await expect(page.locator('#audited-contracts tbody tr')).toHaveCount(3);
+    await expect(page.getByRole('region', { name: 'Audited contracts' }).getByRole('button')).toHaveCount(3);
     await open(page, /Tour of the Audit/);
     await expect(card(page).getByRole('heading')).toHaveText('Audit');
     await expect(page.locator('.tutorial-blur.whole')).toHaveCount(1);
@@ -44,7 +44,7 @@ test.describe('standalone tutorial', () => {
 
   test('numbers every zone of the page tour and goes straight to the one picked', async ({ page }) => {
     await page.goto('/#audit');
-    await expect(page.locator('#findings')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Payments API 1.0.0' })).toBeVisible();
     await open(page, /Tour of the Audit/);
     await page.getByRole('button', { name: 'Next' }).click();
     const marks = page.locator('.tutorial-mark');
@@ -61,11 +61,11 @@ test.describe('standalone tutorial', () => {
 
   test('goes on by itself once the person does what an interactive step asks', async ({ page }) => {
     await page.goto('/#audit');
-    await expect(page.locator('#audited-contracts tbody tr')).toHaveCount(3);
+    await expect(page.getByRole('region', { name: 'Audited contracts' }).getByRole('button')).toHaveCount(3);
     await open(page, /Tour of the Audit/);
     await page.getByRole('button', { name: 'Next' }).click();
     await expect(card(page)).toContainText('Step 2 of 7');
-    await page.locator('#audited-contracts tbody tr').nth(1).click();
+    await page.getByRole('region', { name: 'Audited contracts' }).getByRole('button').nth(1).click();
     await expect(card(page)).toContainText('Step 3 of 7');
     await expect(card(page).getByRole('heading')).toHaveText('Findings');
   });
@@ -90,7 +90,7 @@ test.describe('standalone tutorial', () => {
       const page = await context.newPage();
       await page.goto('/#audit');
       await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
-      await expect(page.locator('#findings')).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Payments API 1.0.0' })).toBeVisible();
       await open(page, /Tour of the Audit/);
       await page.getByRole('button', { name: 'Next' }).click();
       await page.getByRole('button', { name: 'Skip' }).click();
@@ -113,7 +113,7 @@ test.describe('standalone tutorial', () => {
       await page.screenshot({ path: `e2e-captures/tutorial-settings-${theme}.png` });
       await page.keyboard.press('Escape');
       await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Audit' }).click();
-      await expect(page.locator('#findings')).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Payments API 1.0.0' })).toBeVisible();
       await open(page, /Tour of the Audit/);
       await page.getByRole('button', { name: 'Next' }).click();
       await page.getByRole('button', { name: 'Skip' }).click();

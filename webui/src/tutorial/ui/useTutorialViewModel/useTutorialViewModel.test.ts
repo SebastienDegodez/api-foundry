@@ -91,7 +91,7 @@ describe('useTutorialViewModel', () => {
     const audit = tourOf('page:audit', true) as Tour;
     const { result } = renderHook(() => useTutorialViewModel(input({ tour: audit, index: 2, screen: 'audit', onStep })));
     expect(result.current.marks.map(mark => [mark.number, mark.target, mark.current])).toEqual([
-      [2, 'audited-contracts', false], [3, 'findings-title', true], [4, 'fix-title', false], [5, 'correction-heading', false],
+      [2, 'audited-contracts', false], [3, 'findings-title', true], [4, 'audit-fix', false], [5, 'correction-heading', false],
       [6, 'differences-heading', false], [7, 'compatibility-heading', false]]);
     result.current.onJump(5);
     expect(onStep).toHaveBeenCalledWith(5);

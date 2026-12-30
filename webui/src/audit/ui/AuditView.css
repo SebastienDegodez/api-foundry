@@ -1,16 +1,20 @@
-@scope (#audit) to (#correction, :scope > header.heading, :scope > section.zone.card, #findings, #fix) {
+@scope (#audit) to (.columns > * > *, header.heading > *, .notices > *, .type-filter > *) {
   .columns {
     display: grid;
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-    gap: 1em;
+    grid-template-columns: 20em minmax(0, 1fr);
+    gap: 16px;
     align-items: start;
   }
-  .columns.alone {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  @media (max-width: 760px) {
+  /* One at a time: the list, then the contract opened, which leaves only the title of the screen above it. */
+  @media (max-width: 1000px) {
     .columns {
       grid-template-columns: minmax(0, 1fr);
+    }
+    :scope:not(.reading) .contract,
+    :scope.reading .contracts,
+    :scope.reading > .notices,
+    :scope.reading > .type-filter {
+      display: none;
     }
   }
 }
