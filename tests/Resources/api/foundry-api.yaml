@@ -29445,7 +29445,7 @@ components:
     ApiTrafficCounts:
       type: "object"
       description: "How much each operation of an API is called."
-      required: ["apiName", "apiVersion", "operations", "events"]
+      required: ["apiName", "apiVersion", "operations"]
       properties:
         apiName:
           type: "string"
