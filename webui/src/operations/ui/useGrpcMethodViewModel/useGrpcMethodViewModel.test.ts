@@ -1,7 +1,7 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FoundryRefusal, type GrpcMethodPage } from '../../../shared/kernel/foundry';
-import { aGrpcDetail, aGrpcMethod, fakeFoundryApi } from '../../../testing/fakeFoundryApi';
+import { aGrpcDetail, aGrpcExample, aGrpcMethod, fakeFoundryApi } from '../../../testing/fakeFoundryApi';
 import { useGrpcMethodViewModel } from './useGrpcMethodViewModel';
 
 afterEach(cleanup);
@@ -57,6 +57,21 @@ describe('useGrpcMethodViewModel', () => {
     rerender({ method: 'WatchRefunds' });
     await act(async () => written());
     expect(result.current.copied).toBeNull();
+  });
+
+  it('shows the first example, then the one chosen, and says nothing of a copy that ends after the choice', async () => {
+    let written: () => void = () => undefined;
+    const copyText = () => new Promise<void>(resolve => { written = resolve; });
+    const mock = { dispatch: 'same' as const, compared: [], examples: [aGrpcExample({ name: 'a' }), aGrpcExample({ name: 'b' })], leftOut: 0 };
+    const api = fakeFoundryApi({ grpcMethod: async () => aGrpcMethod({ mock }) });
+    const { result, rerender } = renderHook(({ method }) => useGrpcMethodViewModel({ ...input, api, method, copyText }), { initialProps: { method: 'A' } });
+    await waitFor(() => expect(result.current.example?.name).toBe('a'));
+    act(() => result.current.copy(result.current.example!.texts[0]!));
+    act(() => result.current.chooseExample('1'));
+    await act(async () => written());
+    expect([result.current.example?.name, result.current.copied]).toEqual(['b', null]);
+    rerender({ method: 'B' });
+    await waitFor(() => expect(result.current.example?.name).toBe('a'));
   });
 
   it('reports a refusal of Foundry, and one of the clipboard', async () => {

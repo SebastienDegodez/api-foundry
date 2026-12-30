@@ -40,7 +40,7 @@ test.describe('the methods of a gRPC service', () => {
     await expect(methods.getByRole('listitem')).toHaveCount(4);
     await expect(methods.getByRole('listitem').nth(1)).toContainText('Stream received: you send one message, the service gives several');
     await expect(page.getByRole('region', { name: 'Files to find elsewhere' }).getByRole('listitem')).toHaveText('acme/common/v1/money.proto');
-    await expect(page.getByText('on a port of its own, whose address Foundry does not know')).toBeVisible();
+    await expect(page.getByText('the page of each method, in Foundry, gives its address, or says that it is missing')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Download the contract' })).toHaveAttribute('href', new RegExp(`/api/portal/apis/${SERVICE}/contract$`));
     await capture(page, 'grpc-methods');
     await methods.getByRole('button', { name: 'CreateRefund' }).click();
@@ -78,9 +78,8 @@ test.describe('the methods of a gRPC service', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await open(page, 'SendReceipts');
 
-    await expect(page.getByRole('region', { name: 'The call to copy' })).toContainText('Give MOCK_GRPC the address of the mock');
     await page.getByRole('button', { name: 'Copy the grpcurl command' }).click();
-    await expect(page.getByRole('figure', { name: 'grpcurl command' }).getByRole('status')).toHaveText('Copied');
+    await expect(page.getByRole('figure', { name: 'grpcurl command', exact: true }).getByRole('status')).toHaveText('Copied');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^grpcurl -plaintext \\\n {2}-d '\{.*\}' \\\n {2}"\$MOCK_GRPC" 'acme\.payments\.v1\.RefundService\/SendReceipts'$/);
   });
 

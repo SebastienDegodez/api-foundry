@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GrpcField, GrpcFlow, GrpcMethodPage } from '../../shared/kernel/foundry';
-import { aGrpcDetail, aGrpcField, aGrpcMethod, someGrpcMethods } from '../../testing/fakeFoundryApi';
+import { aGrpcDetail, aGrpcExample, aGrpcField, aGrpcMethod, someGrpcMethods } from '../../testing/fakeFoundryApi';
 import { grpcMethodsView, grpcMethodView } from './grpc';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join(' ').trim();
@@ -82,12 +82,24 @@ describe('grpcMethodView', () => {
     expect([view.call, view.callNotes, view.deprecated, view.missingFiles]).toEqual([[], ['ui.grpc.call.none'], 'ui.grpc.method.deprecated', ['acme/common/v1/money.proto']]);
   });
 
+  it('keeps the message of a call whose mock has nothing to answer, and says why it has no command', () => {
+    const view = read({ sent: flow({ streamed: true }), call: { message: '{}', command: null } });
+    expect([view.call.map(text => text.key), view.callNotes]).toEqual([['message'], ['ui.grpc.call.empty']]);
+  });
+
+  it('gives the examples of the mock and its address, even when the contract is unreadable', () => {
+    const mock = { dispatch: 'untold' as const, compared: [], examples: [aGrpcExample()], leftOut: 0 };
+    const view = grpcMethodView(label, aGrpcMethod({ reading: 'unreadable', detail: null, mock, mockAddress: { address: 'mocks:9090', tls: false } }));
+    expect([view.note, view.mock?.examples.length, view.address.address]).toEqual(['ui.grpc.reading.unreadable', 1, 'mocks:9090']);
+    expect(grpcMethodView(label, aGrpcMethod()).mock?.notes).toEqual(['ui.grpc.examples.awaited']);
+  });
+
   it('lists the values of an enumeration with their number', () => {
     const { enumerations } = read({ enumerations: [{ name: 'Status', description: 'Où il en est', deprecated: false, values: [{ number: 1, name: 'DONE', description: 'Remboursé', deprecated: true }] }] });
     expect(enumerations).toEqual([{ key: 'Status', name: 'Status', description: 'Où il en est', rows: [{ number: 1, name: 'DONE', meaning: { deprecated: 'ui.operations.meaning.deprecated', description: 'Remboursé', values: [] } }] }]);
   });
 
   it.each(['awaited', 'unreadable', 'undescribed', 'tooLarge'] as const)('says why the method is not shown: %s', reading => {
-    expect(grpcMethodView(label, aGrpcMethod({ reading, detail: null }))).toEqual({ note: `ui.grpc.reading.${reading}`, read: null });
+    expect(grpcMethodView(label, aGrpcMethod({ reading, detail: null }))).toMatchObject({ note: `ui.grpc.reading.${reading}`, read: null, mock: null });
   });
 });
