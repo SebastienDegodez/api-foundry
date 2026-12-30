@@ -1,0 +1,83 @@
+// Its examples are in microcks/claims-service-v1.examples.yaml: a .proto file holds none.
+// Microcks names the API after the package and the service, and reads its version at the end of the package.
+syntax = "proto3";
+
+package acme.claims.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Follows a claim from its declaration to its payment
+service ClaimsService {
+  // Declares a claim for a policy
+  rpc DeclareClaim (DeclareClaimRequest) returns (Claim);
+  // Gives a claim, by its number
+  rpc GetClaim (GetClaimRequest) returns (Claim);
+  // Follows the statuses of a claim, as soon as they change
+  rpc WatchClaim (GetClaimRequest) returns (stream ClaimStatusChanged);
+  // Sends the photos of the damage, one after the other
+  rpc SendPhotos (stream Photo) returns (Claim);
+}
+
+message DeclareClaimRequest {
+  // Kept from a field removed: the phone of the insured person
+  reserved 3;
+  string policy_number = 1;
+  Money amount = 2;
+  // What happened, in the words of the insured person
+  optional string account = 4;
+  repeated string witnesses = 5;
+  // Free labels of the broker
+  map<string, string> labels = 6;
+  // Where to pay the insured person
+  oneof payment {
+    string iban = 7;
+    Address cheque_address = 8;
+  }
+}
+
+message GetClaimRequest {
+  string number = 1;
+}
+
+// What an insured person asks the insurer to pay for
+message Claim {
+  string number = 1;
+  ClaimStatus status = 2;
+  Money amount = 3;
+  google.protobuf.Timestamp declared_at = 4;
+  // The claims of the same event
+  repeated Claim related = 5;
+  // Read decided_by of the status instead
+  string adjuster = 6 [deprecated = true];
+}
+
+message ClaimStatusChanged {
+  string number = 1;
+  ClaimStatus status = 2;
+  string decided_by = 3;
+}
+
+message Photo {
+  string claim_number = 1;
+  bytes content = 2;
+}
+
+// An amount of money
+message Money {
+  int64 units = 1;
+  // ISO 4217
+  string currency = 2;
+}
+
+message Address {
+  string street = 1;
+  string city = 2;
+}
+
+enum ClaimStatus {
+  CLAIM_STATUS_UNSPECIFIED = 0;
+  CLAIM_STATUS_DECLARED = 1;
+  // An adjuster reads it
+  CLAIM_STATUS_UNDER_REVIEW = 2;
+  CLAIM_STATUS_PAID = 3;
+}

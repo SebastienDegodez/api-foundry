@@ -14,7 +14,7 @@ docker compose -p foundry-sample -f samples/docker-compose/compose.yaml down -v 
 | Web page, served by Foundry | http://localhost:8084 |
 | Foundry API | http://localhost:8088 (OTLP HTTP 14318, gRPC 14317) |
 | Keycloak | http://localhost:8180 (admin/admin) |
-| Microcks | http://localhost:8585 |
+| Microcks | http://localhost:8585 (mocks of the gRPC services: `localhost:19090`) |
 
 Sign in as `nadia` (team `payments-team`), `karim` (another team) or `ada` (administrator, `#admin`). The password is
 `<name>-password`. Foundry signs you in itself and keeps only a session cookie in the browser; the page never sees a

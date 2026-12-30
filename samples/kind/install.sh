@@ -150,11 +150,13 @@ kubectl -n microcks rollout status deployment/microcks --timeout=5m
 kubectl -n oidc rollout status deployment/keycloak --timeout=5m
 forward oidc svc/keycloak 18180:8080
 forward microcks svc/microcks 18585:8080
+# The mocks of the gRPC services, for the command the smoke test copies where grpcurl is installed.
+forward microcks deployment/microcks 19090:9090
 
 echo "== Microcks: the OpenAI-compatible simulation and the sample contracts (as microcks/import.sh does in compose)"
-for artifact in "$sample/microcks/openai-ai-engine.yaml" "$sample"/contracts/*.yaml "$sample"/contracts/*.graphql "$sample"/microcks/*.examples.yaml; do
+for artifact in "$sample/microcks/openai-ai-engine.yaml" "$sample"/contracts/*.yaml "$sample"/contracts/*.graphql "$sample"/contracts/*.proto "$sample"/microcks/*.examples.yaml; do
   echo "importing $artifact"
-  # A GraphQL schema holds no example: they come from a file of their own, after it.
+  # A GraphQL schema or a .proto file holds no example: they come from a file of their own, after it.
   main=true
   [[ "$artifact" != *.examples.yaml ]] || main=false
   curl -fsS --noproxy '*' --max-time 60 -F "file=@$artifact" "http://127.0.0.1:18585/api/artifact/upload?mainArtifact=$main" >/dev/null
@@ -238,7 +240,7 @@ done <"$sample/delivered-examples/api-assignments.jsonl"
 status=0
 NO_PROXY="127.0.0.1,localhost${NO_PROXY:+,$NO_PROXY}" no_proxy="127.0.0.1,localhost${no_proxy:+,$no_proxy}" \
   FOUNDRY_API=http://127.0.0.1:18088 KEYCLOAK_URL=http://127.0.0.1:18180 FOUNDRY_OTLP_HTTP=http://127.0.0.1:14318 \
-  MICROCKS_URL=http://127.0.0.1:18585 \
+  MICROCKS_URL=http://127.0.0.1:18585 MICROCKS_GRPC=127.0.0.1:19090 \
   bash "$sample/smoke.sh" || status=$?
 for p in $(kubectl -n "$namespace" get pods -l app.kubernetes.io/name=foundry -o name); do
   restarts=$(kubectl -n "$namespace" get "$p" -o jsonpath='{.status.containerStatuses[0].restartCount}')

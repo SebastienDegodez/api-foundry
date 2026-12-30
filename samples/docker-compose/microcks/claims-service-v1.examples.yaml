@@ -1,0 +1,31 @@
+# The examples of contracts/claims-service-v1.proto: the mock gives one message of a stream, and takes one.
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: acme.claims.v1.ClaimsService
+  version: v1
+operations:
+  DeclareClaim:
+    a claim declared:
+      request:
+        body: { policy_number: POL-4410, amount: { units: 320, currency: EUR } }
+      response:
+        body: { number: CLM-2026-0003, status: CLAIM_STATUS_DECLARED, amount: { units: 320, currency: EUR }, declared_at: "2026-11-12T10:00:00Z" }
+  GetClaim:
+    a claim under review:
+      request:
+        body: { number: CLM-2026-0001 }
+      response:
+        body: { number: CLM-2026-0001, status: CLAIM_STATUS_UNDER_REVIEW, amount: { units: 1840, currency: EUR }, declared_at: "2026-11-03T08:30:00Z" }
+  WatchClaim:
+    a claim paid:
+      request:
+        body: { number: CLM-2026-0001 }
+      response:
+        body: { number: CLM-2026-0001, status: CLAIM_STATUS_PAID, decided_by: Karim }
+  SendPhotos:
+    a photo received:
+      request:
+        body: { claim_number: CLM-2026-0001 }
+      response:
+        body: { number: CLM-2026-0001, status: CLAIM_STATUS_UNDER_REVIEW, amount: { units: 1840, currency: EUR } }

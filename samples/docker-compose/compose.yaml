@@ -37,6 +37,8 @@ services:
     image: microcks/microcks-uber:1.16.0
     ports:
       - "127.0.0.1:8585:8080"
+      # The mocks of the gRPC services, on a port of their own.
+      - "127.0.0.1:19090:9090"
     # The image has no shell, curl nor compiler to check itself: microcks-import is its health check.
 
   microcks-import:

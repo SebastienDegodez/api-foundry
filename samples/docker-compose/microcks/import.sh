@@ -15,8 +15,8 @@ done
 microcks context "$microcks_url" >/dev/null
 
 files=/seed/microcks/openai-ai-engine.yaml:true
-for contract in /seed/contracts/*.yaml /seed/contracts/*.graphql; do files="$files,$contract:true"; done
-# A GraphQL schema holds no example: they come from a file of their own, after it.
+for contract in /seed/contracts/*.yaml /seed/contracts/*.graphql /seed/contracts/*.proto; do files="$files,$contract:true"; done
+# A GraphQL schema or a .proto file holds no example: they come from a file of their own, after it.
 for examples in /seed/microcks/*.examples.yaml; do files="$files,$examples:false"; done
 
 microcks import "$files"
