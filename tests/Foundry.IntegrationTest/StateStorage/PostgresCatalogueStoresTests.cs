@@ -77,6 +77,23 @@ public sealed class PostgresCatalogueStoresTests(PostgresServer postgres) : Cata
     }
 
     [Fact]
+    public async Task In_postgresql_mode_the_schema_of_a_GraphQL_API_is_kept_beside_its_operations_and_none_when_it_was_not_read()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var operations = Start().Operations;
+        var schemas = Assert.IsAssignableFrom<IKeptGraphQlGateway>(operations);
+        var films = ApiIdentity.Of("films-graph", "1.0.0");
+        var kept = new CatalogueGraphQl(true, [new CatalogueGraphQlRoot("QUERY", "Query")], [new CatalogueGraphQlType("Query", "object") { Fields = [new CatalogueGraphQlField("film", "String!") { Deprecation = string.Empty }] }]);
+
+        await operations.WriteAsync(films, new CatalogueOperationDescription([]) { GraphQlSchemaHeld = true, GraphQl = kept }, NoCount, [], token);
+        Assert.Equivalent(kept, await schemas.GraphQlOfAsync(films, token), strict: true);
+        Assert.Equal((true, null), ((await operations.ReadAsync(films, token))!.GraphQlSchemaHeld, (await operations.ReadAsync(films, token))!.GraphQl));
+
+        await operations.WriteAsync(films, new CatalogueOperationDescription([]), NoCount, [], token);
+        Assert.Null(await schemas.GraphQlOfAsync(films, token));
+    }
+
+    [Fact]
     public async Task Two_replicas_recording_conflicting_divergence_decisions_keep_only_one()
     {
         var token = TestContext.Current.CancellationToken;

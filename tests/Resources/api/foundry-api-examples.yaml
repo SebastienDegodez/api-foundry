@@ -1024,6 +1024,40 @@ operations:
           detail: The API Foundry HTTP API holds no operation SUBSCRIBE orders
           reason: OperationNotFound
           parameters: [Foundry HTTP API, SUBSCRIBE orders]
+  # FR-101, FR-103: the queries and mutations of a GraphQL API; the parity host's catalogue holds a REST API alone: the refusal.
+  GET /api/portal/apis/{name}/graphql:
+    notGraphQl:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: no API of this name in the catalogue
+          reason: ApiNotInCatalogue
+          parameters: [Foundry HTTP API]
+  GET /api/portal/apis/{name}/graphql/operation:
+    notGraphQl:
+      request:
+        parameters:
+          name: Foundry HTTP API
+          operation: QUERY film
+        headers:
+          Accept: application/json
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: no API of this name in the catalogue
+          reason: ApiNotInCatalogue
+          parameters: [Foundry HTTP API]
   # EP-003-S09: the « Changements » page of the API the parity host's catalogue holds, in Markdown: no comparison there.
   GET /api/portal/apis/{name}/changes.md:
     context:

@@ -106,6 +106,9 @@ GET /api/portal/apis/{name}/operations
 GET /api/portal/apis/{name}/operations/{operation}
 # FR-101, FR-103: the channel of an operation of an Events API; refused 404 OperationNotFound on the parity host, whose only API is REST.
 GET /api/portal/apis/{name}/channels
+# FR-101, FR-103: the queries and mutations of a GraphQL API, then one of them; refused 404 ApiNotInCatalogue on the parity host, whose only API is REST.
+GET /api/portal/apis/{name}/graphql
+GET /api/portal/apis/{name}/graphql/operation
 # EP-002-S02 (FR-201): the context of an API the parity host's catalogue holds, in Markdown.
 GET /api/portal/apis/{name}/context.md
 # EP-002-S01 (FR-201): the context of that operation for an agent, in Markdown.

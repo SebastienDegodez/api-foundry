@@ -9965,11 +9965,140 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/apis/{name}/graphql:
+    get:
+      operationId: "CatalogueResource_graphQlOperations"
+      summary: "List the queries and mutations of a GraphQL API"
+      description: "The queries and the mutations Microcks serves for a GraphQL API, as the last pass read them, each with the description its schema gives, and the subscriptions the schema declares, which Microcks does not simulate. reading tells a schema Foundry could not read: the operations are then listed without description. 404 ApiNotInCatalogue for an API the catalogue does not hold, that is private to another team or that is no GraphQL one, 403 ApiWithoutOwner for an API no team owns."
+      parameters:
+        - name: "name"
+          description: "The name of the API"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphQlOperations"
+              example:
+                api: "films-graph"
+                version: "1.0.0"
+                reading: "read"
+                operations:
+                  - {operation: "QUERY film", description: "Un film, par son identifiant", deprecated: false}
+                  - {operation: "MUTATION addReview", description: "Ajoute un avis à un film", deprecated: false}
+                subscriptions: ["reviewAdded"]
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowed"
+        "404":
+          description: "ApiNotInCatalogue"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotInCatalogue"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/portal/apis/{name}/graphql/operation:
+    get:
+      operationId: "CatalogueResource_graphQlOperation"
+      summary: "Read a query or a mutation of a GraphQL API"
+      description: "A query or a mutation of a GraphQL API as the last pass read it in its schema: its arguments, the types of its result to choose among with their fields, and the call to copy, its query, an example of its variables and the same call as a curl command to the mock. A type that comes back to itself stops at its name, and what a page leaves out is counted (leftOut). What Foundry could not read is said, never made up (reading). 404 OperationNotFound for an operation the version in force does not serve, none or a blank one included, 404 ApiNotInCatalogue for an API the catalogue does not hold, that is private to another team or that is no GraphQL one, 403 ApiWithoutOwner for an API no team owns."
+      parameters:
+        - name: "name"
+          description: "The name of the API"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "operation"
+          description: "The operation, as the page of the API names it (QUERY film)"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphQlOperationPage"
+              example:
+                api: "films-graph"
+                version: "1.0.0"
+                operation: "QUERY film"
+                reading: "read"
+                detail:
+                  result: {name: "film", type: "Film", nullable: true, description: "Un film, par son identifiant", deprecation: null, default: null, arguments: ["id: String"], values: [], oneOf: []}
+                  arguments:
+                    shown:
+                      - {name: "id", type: "String", nullable: true, description: "L'identifiant du film", deprecation: null, default: null, arguments: [], values: [], oneOf: []}
+                    leftOut: 0
+                  inputs: {choices: [], leftOut: 0}
+                  types:
+                    choices:
+                      - name: "Film"
+                        description: "Un film de cinéma"
+                        fields:
+                          shown:
+                            - {name: "title", type: "String!", nullable: false, description: "Le titre à l'affiche", deprecation: null, default: null, arguments: [], values: [], oneOf: []}
+                            - {name: "kind", type: "Kind", nullable: true, description: null, deprecation: "lisez genre", default: null, arguments: [], values: [{value: "FILM", deprecated: false}], oneOf: []}
+                          leftOut: 0
+                    leftOut: 0
+                  call:
+                    query: "query film($id: String) {\n  film(id: $id) {\n    title\n  }\n}"
+                    variables: "{\n  \"id\": \"string\"\n}"
+                    curl: "curl -X POST 'https://microcks.acme.example/graphql/films-graph/1.0.0' \\\n  -H 'Content-Type: application/json' \\\n  --data-raw '{\"query\":\"query film($id: String) {\\n  film(id: $id) {\\n    title\\n  }\\n}\",\"variables\":{\"id\":\"string\"}}'"
+                microcksUrl: "https://microcks.acme.example/#/services/films-graph:1.0.0?operation=film"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowed"
+        "404":
+          description: "ApiNotInCatalogue, OperationNotFound"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotInCatalogue", "OperationNotFound"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/portal/apis/{name}/contract:
     get:
       operationId: "CatalogueResource_contract"
       summary: "Download the contract of an API"
-      description: "The contract in force of an API the catalogue holds as a file (Content-Disposition), its text exactly as Microcks imported it, its servers included, in the format it is written in: JSON or YAML; its AsyncAPI document for an Events API. 404 ApiNotInCatalogue for an API the catalogue does not hold or that is private to another team, 409 ContractOnlyProposed for an API whose contract is only proposed, 403 ApiWithoutOwner for one no team owns, 503 CatalogueContractUnavailable when Microcks holds no readable text of it."
+      description: "The contract in force of an API the catalogue holds as a file (Content-Disposition), its text exactly as Microcks imported it, its servers included, in the format it is written in: JSON or YAML; its AsyncAPI document for an Events API, its schema for a GraphQL one. 404 ApiNotInCatalogue for an API the catalogue does not hold or that is private to another team, 409 ContractOnlyProposed for an API whose contract is only proposed, 403 ApiWithoutOwner for one no team owns, 503 CatalogueContractUnavailable when Microcks holds no readable text of it."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -10005,6 +10134,18 @@ paths:
                         - {name: paymentId, in: path, required: true, schema: {type: string}}
                       responses:
                         "200": {description: The payment}
+            application/graphql:
+              schema:
+                type: "string"
+                description: "The schema of a GraphQL API"
+              example: |
+                # microcksId: films-graph : 1.0.0
+                type Query {
+                  film(id: String): Film
+                }
+                type Film {
+                  title: String!
+                }
             application/json:
               schema:
                 type: "object"
@@ -24817,6 +24958,211 @@ components:
             - $ref: "#/components/schemas/EventMock"
             - type: "null"
           description: "The mock Microcks holds of the operation, whatever Foundry could read of its contract; null until a pass reads it"
+    GraphQlOperations:
+      type: "object"
+      description: "The queries and the mutations of a GraphQL API, and its subscriptions."
+      required: ["api", "version", "reading", "operations", "subscriptions"]
+      additionalProperties: false
+      properties:
+        api:
+          type: "string"
+          description: "The name of the API"
+        version:
+          type: "string"
+          description: "The version of the API"
+        reading:
+          type: "string"
+          enum: ["read", "awaited", "unreadable", "undescribed", "tooLarge"]
+          description: "What Foundry knows of the schema: read, or why not. awaited, the next pass reads it; unreadable, Microcks holds no schema Foundry can read"
+        operations:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/GraphQlOperationLine"
+          description: "Each query and mutation Microcks serves"
+        subscriptions:
+          type: "array"
+          items:
+            type: "string"
+          description: "The names of the subscriptions of the schema, which Microcks does not simulate"
+    GraphQlOperationLine:
+      type: "object"
+      description: "A query or a mutation of a GraphQL API."
+      required: ["operation", "description", "deprecated"]
+      additionalProperties: false
+      properties:
+        operation:
+          type: "string"
+          description: "Its verb then its name (QUERY film)"
+        description:
+          type: ["string", "null"]
+          description: "What the schema says of it, null when it says nothing"
+        deprecated:
+          type: "boolean"
+          description: "Whether the schema says it deprecated"
+    GraphQlOperationPage:
+      type: "object"
+      description: "The page of a query or of a mutation of a GraphQL API."
+      required: ["api", "version", "operation", "reading", "detail", "microcksUrl"]
+      additionalProperties: false
+      properties:
+        api:
+          type: "string"
+          description: "The name of the API"
+        version:
+          type: "string"
+          description: "The version of the API"
+        operation:
+          type: "string"
+          description: "Its verb then its name (QUERY film)"
+        reading:
+          type: "string"
+          enum: ["read", "awaited", "unreadable", "undescribed", "tooLarge"]
+          description: "What Foundry knows of the operation: read, or why not. awaited, the next pass reads it; unreadable, Microcks holds no schema Foundry can read; undescribed, the schema does not describe the operation; tooLarge, the schema says more of it than a page holds"
+        detail:
+          anyOf:
+            - $ref: "#/components/schemas/GraphQlOperation"
+            - type: "null"
+          description: "What the schema says of the operation, null unless it was read"
+        microcksUrl:
+          type: ["string", "null"]
+          description: "The address of the operation in the console of Microcks, null when Foundry knows none"
+    GraphQlOperation:
+      type: "object"
+      description: "What a query or a mutation takes and gives."
+      required: ["result", "arguments", "inputs", "types", "call"]
+      additionalProperties: false
+      properties:
+        result:
+          allOf:
+            - $ref: "#/components/schemas/GraphQlField"
+          description: "What it gives, with what the schema says of the operation"
+        arguments:
+          allOf:
+            - $ref: "#/components/schemas/GraphQlFields"
+          description: "Its arguments, the fields of the input types opened in place (review.stars)"
+        inputs:
+          allOf:
+            - $ref: "#/components/schemas/GraphQlTypes"
+          description: "The input types the arguments name without opening them"
+        types:
+          allOf:
+            - $ref: "#/components/schemas/GraphQlTypes"
+          description: "The types to choose among to read the result: its own, each one it is one of, then each one their fields name without opening it; none for a value"
+        call:
+          anyOf:
+            - $ref: "#/components/schemas/GraphQlCall"
+            - type: "null"
+          description: "The call to copy, null when an example of its variables would hold too many values"
+    GraphQlTypes:
+      type: "object"
+      description: "Types to choose among."
+      required: ["choices", "leftOut"]
+      additionalProperties: false
+      properties:
+        choices:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/GraphQlType"
+          description: "Each type"
+        leftOut:
+          type: "integer"
+          description: "How many types are not given"
+    GraphQlType:
+      type: "object"
+      description: "A type of a GraphQL schema and its fields."
+      required: ["name", "description", "fields"]
+      additionalProperties: false
+      properties:
+        name:
+          type: "string"
+          description: "Its name"
+        description:
+          type: ["string", "null"]
+          description: "What the schema says of it, null when it says nothing"
+        fields:
+          allOf:
+            - $ref: "#/components/schemas/GraphQlFields"
+          description: "Its fields"
+    GraphQlFields:
+      type: "object"
+      description: "The fields of a type, or the arguments of an operation."
+      required: ["shown", "leftOut"]
+      additionalProperties: false
+      properties:
+        shown:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/GraphQlField"
+          description: "Each one, followed by those of its type when they are opened in place (director.name)"
+        leftOut:
+          type: "integer"
+          description: "How many are not given"
+    GraphQlField:
+      type: "object"
+      description: "A field of a GraphQL type, or an argument."
+      required: ["name", "type", "nullable", "description", "deprecation", "default", "arguments", "values", "oneOf"]
+      additionalProperties: false
+      properties:
+        name:
+          type: "string"
+          description: "Its name, from the start (reviews[].stars)"
+        type:
+          type: "string"
+          description: "Its type, as the schema writes it ([Film!]!)"
+        nullable:
+          type: "boolean"
+          description: "Whether it may be null"
+        description:
+          type: ["string", "null"]
+          description: "What the schema says of it, null when it says nothing"
+        deprecation:
+          type: ["string", "null"]
+          description: "Why it is deprecated, empty when the schema gives no reason, null unless it is"
+        default:
+          type: ["string", "null"]
+          description: "Its default value, as GraphQL writes it, null when it has none"
+        arguments:
+          type: "array"
+          items:
+            type: "string"
+          description: "The arguments it takes itself, as the schema writes them (first: Int = 10)"
+        values:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/GraphQlValue"
+          description: "The values of its enumeration, empty for another type"
+        oneOf:
+          type: "array"
+          items:
+            type: "string"
+          description: "The object types of its union or of its interface, empty for another type"
+    GraphQlValue:
+      type: "object"
+      description: "A value of an enumeration."
+      required: ["value", "deprecated"]
+      additionalProperties: false
+      properties:
+        value:
+          type: "string"
+          description: "The value"
+        deprecated:
+          type: "boolean"
+          description: "Whether it is deprecated"
+    GraphQlCall:
+      type: "object"
+      description: "The call of an operation, to copy."
+      required: ["query", "variables", "curl"]
+      additionalProperties: false
+      properties:
+        query:
+          type: "string"
+          description: "The GraphQL query, one variable per argument"
+        variables:
+          type: "string"
+          description: "An example of its variables, as JSON"
+        curl:
+          type: ["string", "null"]
+          description: "The same call as a command to the mock, null when Foundry does not know the address of Microcks"
     EventMock:
       type: "object"
       description: "The mock of an operation of an Events API: its examples, and where to listen when Microcks sends them."
