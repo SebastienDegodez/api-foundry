@@ -16,7 +16,7 @@ internal sealed record OpenMock(ApiIdentity Api, string Contract, MaskedDescript
         var content = new PartnerApiContent(Api.Name, Open.Shown(), PartnerExamples.Of([]));
         var internals = names.KeptFrom(view, content.Names());
         return contracts.Written(new PartnerMockSource(PartnerMockName.Of(Api.Name, view.Company), Api.Version, Contract, Open.OfMock(Examples, internals), internals.ToldBy,
-            Open.TypeNames(names.KeptFrom(view, []), names.ReadBy(view))));
+            Open.TypeNames(names.KeptFrom(view, []), internals, names.ReadBy(view))));
     }
 }
 

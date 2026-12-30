@@ -338,7 +338,7 @@ test.describe('the openings of an API to partner companies', () => {
       // What was done is said, and the focus stays where the next mask is put.
       await expect(masks(page).getByRole('status')).toHaveText('Masked from the partners: methods.delete');
       await expect(masks(page).getByRole('button', { name: 'Mask from the partners' })).toBeFocused();
-      await expect(masks(page).getByText('Texts the partners no longer read, because they name what is masked: 1')).toBeVisible();
+      await expect(masks(page).getByText('Texts of the contract at least one partner company does not read, because they name what is masked or inside the company: 1')).toBeVisible();
       await expect(masks(page).getByText(/^Published breaking changes at least one company the API is open to does not read in full, .+: 1$/)).toBeVisible();
       await expect(masks(page).getByRole('listitem')).toHaveText(['methods.deleteLift the mask of methods.delete']);
       await expect(operation.getByRole('option', { name: /methods\.delete/ })).toHaveCount(0);

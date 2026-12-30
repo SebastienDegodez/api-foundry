@@ -285,7 +285,8 @@ public static class CatalogueModule
         // Read without the APIs no team owns now (A4.2), whatever the last projection wrote.
         services.TryAddSingleton<IKeptPublicCatalogueGateway>(provider => new PublicViewOfOwnedApis(
             (IKeptPublicCatalogueGateway)provider.GetRequiredService<IPublicCatalogueStoreGateway>(), provider.GetRequiredService<IApisShownOutsideGateway>()));
-        services.TryAddSingleton(provider => new ProjectPublicCatalogueUseCase(WholeCatalogueOf(provider), provider.GetRequiredService<IKeptApiOperationsGateway>(),
+        services.TryAddSingleton<IPublicContentSources, PublicContentSources>();
+        services.TryAddSingleton(provider => new ProjectPublicCatalogueUseCase(WrittenForPartnersOf(provider), provider.GetRequiredService<IPublicContentSources>(),
             provider.GetRequiredService<IKeptVisibilitiesGateway>(), provider.GetRequiredService<IKeptPartnerDecisionsGateway>(), provider.GetRequiredService<IPublicCatalogueStoreGateway>()));
         services.TryAddSingleton<ReadPublicCatalogueUseCase>();
         services.TryAddSingleton<ReadPublicApiUseCase>();

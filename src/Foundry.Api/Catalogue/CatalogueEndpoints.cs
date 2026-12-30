@@ -49,7 +49,7 @@ internal static class CatalogueEndpoints
         api.MapGet("/portal/apis/{name}/changes.md", async (string name, string? since, HttpRequest request, ReadApiChangesUseCase read, WriteChangesContextUseCase write, CancellationToken cancellationToken) =>
             Results.Text(
                 write.Handle(new WriteChangesContextQuery(new ApiName(name), await read.HandleAsync(new ReadApiChangesQuery(new ApiName(name)) { Since = since }, cancellationToken), RequestLanguage.Of(request))),
-                "text/markdown; charset=utf-8"));
+                "text/markdown; charset=utf-8")).KeptByNoCache();
         // EP-001-S04: the page of an API and of one of its operations, as the last pass kept them (FR-103, FR-105, NFR-03).
         api.MapGet("/portal/apis/{name}/operations", async (string name, ReadApiOperationUseCase read, CancellationToken cancellationToken) =>
             ApiOperationView.Of(await read.HandleAsync(new ReadApiOperationQuery(new ApiName(name), null), cancellationToken)));
@@ -59,7 +59,7 @@ internal static class CatalogueEndpoints
         // EP-002-S01: the context of an operation for an agent, the page of the operation as the last pass kept it, written
         // in Markdown in the language of the request (FR-201, NFR-05): the same document as the page, read once.
         api.MapGet("/portal/apis/{name}/operations/{operation}/context.md", (string name, string operation, HttpRequest request, IServiceProvider services, CancellationToken cancellationToken) =>
-            AgentContextEndpoints.OperationContextAsync(new ReadApiOperationQuery(new ApiName(name), OperationSegment.Of(operation)), request, services, cancellationToken));
+            AgentContextEndpoints.OperationContextAsync(new ReadApiOperationQuery(new ApiName(name), OperationSegment.Of(operation)), request, services, cancellationToken)).KeptByNoCache();
         // EP-001-S08: the trial of a reviewed example of an operation on the mock of its API, relayed by the server to the
         // mock and nowhere else (FR-104, FR-105): the answer of the mock as it is, whatever its status, in its envelope; a
         // mock that does not answer is a bare 502, no answer invented. A query: it changes nothing in Foundry.

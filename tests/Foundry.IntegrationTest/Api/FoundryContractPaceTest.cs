@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Foundry.IntegrationTest.Api;
 
-/// <summary>The contract of the HTTP API says how often a caller may change something, and when to ask again (#1053), for exactly the operations <see cref="WriteLimit"/> counts.</summary>
+/// <summary>The contract of the HTTP API says how often a caller may change something, or an agent call, and when to ask again (#1053), for exactly the operations <see cref="WriteLimit"/> counts.</summary>
 public sealed class FoundryContractPaceTest(FoundryHost host) : IClassFixture<FoundryHost>
 {
     private static readonly string[] Pace = ["Retry-After", "RateLimit", "RateLimit-Policy"];
@@ -15,7 +15,8 @@ public sealed class FoundryContractPaceTest(FoundryHost host) : IClassFixture<Fo
     [Fact]
     public void The_operations_that_tell_the_pace_of_the_changes_are_those_the_host_counts()
     {
-        var counted = Served().Where(one => one.Method != "GET" && one.Route.Metadata.GetMetadata<IAllowAnonymous>() is null).Select(Name);
+        var counted = Served().Where(one => one.Method != "GET" && one.Route.Metadata.GetMetadata<IAllowAnonymous>() is null).Select(Name)
+            .Union(PersonalTokenRoutes.AllOfAgents.Where(route => route.Contains(" /api/", StringComparison.Ordinal)));
         var told = Served().Where(one => !Pace.Except(Contract.HeadersOf(one.Method, one.Path, "429")).Any()).Select(Name);
 
         Assert.Equal(counted.Order(StringComparer.Ordinal), told.Order(StringComparer.Ordinal));

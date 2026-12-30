@@ -27,6 +27,15 @@ public sealed record ChangePlace(MessagePart Part, ValueList<string> Location)
     /// <summary>The names of the alternatives on its way, which are no fields: <c>Transfer</c>.</summary>
     internal IEnumerable<string> Alternatives() => Location.Skip(1).Where((_, rank) => IsAlternative(Location[rank]));
 
+    /// <summary>The same place without the alternatives that are <paramref name="hidden"/>, each with the word that announces it: the field stays the same.</summary>
+    internal ChangePlace Without(Predicate<string> hidden)
+    {
+        var left = Enumerable.Range(0, Location.Count).Where(rank => IsAlternativeAt(rank) && hidden(Location[rank])).ToHashSet();
+        return this with { Location = [.. Location.Where((_, rank) => !left.Contains(rank) && !left.Contains(rank + 1))] };
+    }
+
+    private bool IsAlternativeAt(int rank) => rank > 0 && IsAlternative(Location[rank - 1]);
+
     /// <summary>Where a mask says it is: <c>body</c>, <c>query</c> or <c>response 201</c>.</summary>
     private string Place() => IsIn(Request) ? Location[0] : MaskableField.PlaceOf(Part.Text);
 

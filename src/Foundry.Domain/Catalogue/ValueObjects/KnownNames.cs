@@ -18,6 +18,9 @@ public sealed record KnownNames(ValueList<string> InternalLetters, PartnerCompan
         [.. InternalLetters, .. InternalNames.LettersOf(Companies.NamesOfOthersThan(view.Company))],
         [.. ReadBy(view), .. shown]);
 
+    /// <summary>Those nobody who did not sign in may read, the companies included, beside these names they read: those of the public APIs, and what they read of one of them.</summary>
+    public InternalNames KeptFromAnyone(IEnumerable<string> shown) => InternalNames.OfLetters([.. InternalLetters, .. InternalNames.LettersOf(Companies.Names())], shown);
+
     /// <summary>The names the company of this view reads: its own, and those of the APIs open to it.</summary>
     public IEnumerable<string> ReadBy(PartnerCatalogue view) => Companies.NamesOf(view.Company).Concat(view.Apis.Select(api => api.Name.Value));
 }
