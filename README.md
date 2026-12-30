@@ -207,7 +207,8 @@ ce qu'il faut pour ne plus deviner.
 
 Les API REST sont couvertes de bout en bout. Les API d'événements et GraphQL se lisent au catalogue : canaux et
 messages pour les premières, requêtes et modifications pour les secondes, avec les exemples du mock. Les services gRPC
-s'y lisent aussi : méthodes, messages et commande `grpcurl`. Les vérifier comme les API REST est la prochaine étape.
+s'y lisent aussi : méthodes, messages, exemples du mock et commande `grpcurl`. Les vérifier comme les API REST est la
+prochaine étape.
 
 ## Démarrer
 
