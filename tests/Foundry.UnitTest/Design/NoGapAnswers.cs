@@ -7,6 +7,6 @@ namespace Foundry.UnitTest.Design;
 internal sealed class NoGapAnswers : IExampleGapAnswers
 {
     public ValueTask<ExampleDesign> DesignAsync(
-        Foundry.Domain.Proposal.ProposalId proposalId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, CancellationToken cancellationToken) =>
+        Foundry.Domain.Proposal.ProposalId proposalId, ExampleDesigner designer, IExampleContract contract, ValueResolution resolution, CancellationToken cancellationToken) =>
         ValueTask.FromResult(designer.Design(contract, resolution));
 }

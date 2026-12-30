@@ -39,4 +39,7 @@ internal sealed class ExampleGenerationSourceReader(IExampleGenerationReads read
         scenarios.ReadAsync(feature, cancellationToken);
 
     public ValueTask<RestContract> ReadAsync(ContractDocument document, CancellationToken cancellationToken) => reads.ReadAsync(document, cancellationToken);
+
+    public ValueTask<IExampleContract> ExampleContractAsync(ContractDocument document, CancellationToken cancellationToken) =>
+        reads.ExampleContractAsync(document, cancellationToken);
 }

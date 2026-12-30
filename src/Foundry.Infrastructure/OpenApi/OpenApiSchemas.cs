@@ -128,7 +128,8 @@ internal sealed class OpenApiSchemas(IReadOnlySet<string> credentialHeaders)
     /// <summary>The responses an operation declares, in contract order, and the names of the headers each status declares (E2.9).</summary>
     internal ResponseSpecifications Responses(OpenApiResponses? responses)
     {
-        var declared = responses ?? [];
+        // An empty status stands for no answer at all (a message): a REST contract that writes one declares nothing.
+        var declared = (responses ?? []).Where(response => response.Key.Length > 0).ToList();
         var headers = declared.ToDictionary(
             response => response.Key,
             response => (IReadOnlyList<string>)[.. response.Value.Headers?.Keys ?? []]);

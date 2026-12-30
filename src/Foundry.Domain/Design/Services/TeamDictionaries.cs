@@ -32,7 +32,7 @@ public sealed class TeamDictionaries : IValueSource
     public IEnumerable<ResolvedValue> AlternativesOf(ValueField field) => ranked.AlternativesOf(field);
 
     /// <summary>The dictionaries whose targeted field the contract does not have.</summary>
-    public IReadOnlyList<UnusedDictionaryTarget> UnusedIn(RestContract contract)
+    public IReadOnlyList<UnusedDictionaryTarget> UnusedIn(IExampleContract contract)
     {
         HashSet<string> fields = [.. contract.FieldNames().Select(ValueField.Normalized)];
         return [.. dictionaries.Where(dictionary => !dictionary.TargetsAnyOf(fields))

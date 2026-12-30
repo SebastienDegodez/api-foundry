@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Yaml;
 using Microsoft.OpenApi;
 
 namespace Foundry.Infrastructure.Checks;
@@ -19,10 +20,10 @@ internal sealed record ValueSchema(IOpenApiSchema Schema, bool Required)
         var (item, found) = Operation(api, operation);
         return item is null || found is null ? null : place.Kind switch
         {
-            "request.body" => found.RequestBody is { } body ? Body(body.Content, body.Required) : null,
+            "request.body" or MessagePayload.Place => found.RequestBody is { } body ? Body(body.Content, body.Required) : null,
             "response.body" => Response(found.Responses, status) is { } response ? Body(response.Content, true) : null,
             "request.parameters" => Parameter(Parameters(item, found).Where(parameter => parameter.In != ParameterLocation.Header), place.Parameter, StringComparison.Ordinal),
-            "request.headers" => Parameter(Parameters(item, found).Where(parameter => parameter.In == ParameterLocation.Header), place.Parameter, StringComparison.OrdinalIgnoreCase),
+            "request.headers" or "eventMessage.headers" => Parameter(Parameters(item, found).Where(parameter => parameter.In == ParameterLocation.Header), place.Parameter, StringComparison.OrdinalIgnoreCase),
             _ => null,
         };
     }

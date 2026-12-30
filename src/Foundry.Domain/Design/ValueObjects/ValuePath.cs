@@ -2,19 +2,23 @@ namespace Foundry.Domain.Design;
 
 /// <summary>
 /// Where a value sits in an example: <c>request.parameters.name</c>, <c>request.headers.Idempotency-Key</c>,
-/// <c>request.body.customer.email</c>, <c>response.body[0].price</c>.
+/// <c>request.body.customer.email</c>, <c>response.body[0].price</c>; in a message, <c>eventMessage.headers.trace</c> and
+/// <c>eventMessage.payload.customer.email</c>.
 /// </summary>
 public sealed record ValuePath(string Text)
 {
     private const string ParametersPrefix = "request.parameters.";
     private const string HeadersPrefix = "request.headers.";
+    private const string RequestBodyPlace = "request.body";
+    private const string MessageHeadersPrefix = "eventMessage.headers.";
+    private const string MessageContent = "eventMessage.payload";
     private const string ResponseBodyPrefix = "response.body.";
 
     internal static ValuePath Parameter(string name) => new(ParametersPrefix + name);
 
     internal static ValuePath Header(string name) => new(HeadersPrefix + name);
 
-    internal static ValuePath RequestBody() => new("request.body");
+    internal static ValuePath RequestBody() => new(RequestBodyPlace);
 
     internal static ValuePath ResponseBody() => new("response.body");
 
@@ -47,6 +51,12 @@ public sealed record ValuePath(string Text)
             ? [body]
             : [body, Parameter(member)];
     }
+
+    /// <summary>The same place in the message a request stands for: its headers and its content, which are all a message has.</summary>
+    internal ValuePath InMessage() =>
+        Text.StartsWith(HeadersPrefix, StringComparison.Ordinal)
+            ? new ValuePath(MessageHeadersPrefix + Text[HeadersPrefix.Length..])
+            : new ValuePath(MessageContent + Text[RequestBodyPlace.Length..]);
 
     internal ValuePath Element(int index) => new(Text + "[" + index + "]");
 }

@@ -1,7 +1,7 @@
 namespace Foundry.Domain.Design;
 
 /// <summary>
-/// Designs the examples of a REST contract with an ordered list of techniques (E1.2): for each operation in contract
+/// Designs the examples of a contract with an ordered list of techniques (E1.2): for each operation in contract
 /// order, each technique in list order adds its examples, its coverage gaps and its notices, except an example asking
 /// for a stream the operation does not describe (E1.4); such an operation is reported <c>StreamingNotDescribed</c>.
 /// Pure and deterministic.
@@ -26,7 +26,7 @@ public sealed class ExampleDesigner
     /// example of an operation with its own path parameters (PRD §5), less the examples asking for a stream the
     /// operation does not describe (E1.4).
     /// </summary>
-    public ExampleDesign Design(RestContract contract, ValueResolution resolution)
+    public ExampleDesign Design(IExampleContract contract, ValueResolution resolution)
     {
         ValueResolution design = resolution.Renewed();
         return contract.Design(operation => operation.WithoutUndescribedStream(techniques

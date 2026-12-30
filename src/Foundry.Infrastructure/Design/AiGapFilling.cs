@@ -46,7 +46,7 @@ internal sealed partial class AiGapFilling(
     internal StoreWriteBudget Budget { get; init; } = StoreWriteBudget.Default;
 
     public async ValueTask<IReadOnlyList<AnsweredGap>> FillAsync(
-        TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, AiRegeneration regeneration, CancellationToken cancellationToken)
+        TeamSpaceId teamSpaceId, ExampleDesigner designer, IExampleContract contract, ValueResolution resolution, AiRegeneration regeneration, CancellationToken cancellationToken)
     {
         var enabled = (await choices.OfAsync(teamSpaceId, cancellationToken)).Provider is { } provider
             ? engine.Enabled().FirstOrDefault(candidate => candidate.Serves(provider, teamSpaceId))
@@ -64,7 +64,7 @@ internal sealed partial class AiGapFilling(
     private static partial Regex Unprintable();
 
     private async ValueTask<IReadOnlyList<AnsweredGap>> FilledAsync(
-        Asking asking, ExampleDesigner designer, RestContract contract, ValueResolution resolution, CancellationToken cancellationToken)
+        Asking asking, ExampleDesigner designer, IExampleContract contract, ValueResolution resolution, CancellationToken cancellationToken)
     {
         var gaps = new ValueGaps();
         designer.Design(contract, resolution.With(gaps));

@@ -26,6 +26,12 @@ public sealed class ResponseSpecifications
         this.headers = headers;
     }
 
+    /// <summary>What a message gives in place of responses: nothing answers it.</summary>
+    internal static ResponseSpecifications OneWay() => new([ResponseSpecification.Unanswered()]);
+
+    /// <summary>Whether nothing answers: a message, not a call.</summary>
+    internal bool AreOneWay() => responses.Any(response => response.IsUnanswered());
+
     /// <summary>The status of each declared response, in contract order.</summary>
     internal ValueList<string> Statuses() => responses.Select(response => response.Status).ToValueList();
 

@@ -13,7 +13,7 @@ internal sealed class OwnedApis(IMicrocksContractsGateway microcks, ITeamHolding
 {
     public async ValueTask RequireChangeOfAsync(TeamSpaceId teamSpaceId, ContractDocument contract, CancellationToken cancellationToken)
     {
-        var api = (await reader.ReadAsync(contract, cancellationToken)).Api;
+        var api = (await reader.ExampleContractAsync(contract, cancellationToken)).Api;
         (await owners.AssignedAsync(cancellationToken)).RequireLeftTo(teamSpaceId, api);
         // An API deleted from the catalogue is still the one of its team (A2.9): no other changes it meanwhile.
         await OwnedApi.RequireChangeOfAsync(teamSpaceId, api, async () => await OwnedAsync(await ContractsWithoutDeleted.WholeOf(microcks).ServedApisAsync(cancellationToken), cancellationToken));

@@ -38,6 +38,11 @@ public sealed record ValueTraces
     /// <summary>The same traces with these notes added.</summary>
     internal ValueTraces Noted(IEnumerable<ValueNote> added) => new(Values, Notes.Concat(added));
 
+    /// <summary>The same values and notes at their places in the message the request stands for.</summary>
+    internal ValueTraces InMessage() => new(
+        Values.Select(trace => trace with { Path = trace.Path.InMessage() }),
+        Notes.Select(note => note with { Path = note.Path.InMessage() }));
+
     /// <summary>Whether one of its values comes from the AI (E4.4).</summary>
     internal bool HoldsAiValue() => Values.Any(trace => trace.Origin().Rank == ValueRank.Ai);
 }

@@ -29,7 +29,7 @@ internal static class SubmittedExamples
         await new SubmitProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync((await draft).ToSubmission(), cancellationToken);
 
     /// <summary>The pipeline generation, submitted as the entry point does: what it answers beside the draft is the contract it read.</summary>
-    internal static async Task<RestContract> SubmittedIn(this ValueTask<PipelineExamples> generated, IUnitOfWork proposals, CancellationToken cancellationToken)
+    internal static async Task<IExampleContract> SubmittedIn(this ValueTask<PipelineExamples> generated, IUnitOfWork proposals, CancellationToken cancellationToken)
     {
         var examples = await generated;
         await new SubmitProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(examples.Draft.ToSubmission(), cancellationToken);

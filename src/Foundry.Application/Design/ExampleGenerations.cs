@@ -18,8 +18,8 @@ namespace Foundry.Application.Design;
 /// </summary>
 internal static class ExampleGenerations
 {
-    internal static ExampleDesigner DesignerOf(GenerateExamplesQuery command, AlgorithmCatalog catalog, GenerationSettings settings) =>
-        catalog.DesignerFor(command.Techniques, settings.Disabled);
+    internal static ExampleDesigner DesignerOf(GenerateExamplesQuery command, IExampleContract contract, AlgorithmCatalog catalog, GenerationSettings settings) =>
+        catalog.DesignerFor(contract.Selected(command.Techniques), settings.Disabled);
 
     internal static ValueResolution ResolutionOf(GenerationSettings settings, TeamDictionaries dictionaries, IDrawSource draws) =>
         ValueResolution.Of(settings.Seed, settings.Examples, ValueLanguage.Of(settings.Language), draws)
@@ -27,7 +27,7 @@ internal static class ExampleGenerations
             .With(TeamDictionaryDrafts.Memory(settings, draws));
 
     internal static ProposedExamples Submission(
-        GenerateExamplesQuery command, RestContract contract, ApiSlug slug, ExampleDesign design, TeamDictionaries dictionaries, ValueList<SubmittedFile> files) =>
+        GenerateExamplesQuery command, IExampleContract contract, ApiSlug slug, ExampleDesign design, TeamDictionaries dictionaries, ValueList<SubmittedFile> files) =>
         new(
             command.ProposalId,
             command.TeamSpaceId,

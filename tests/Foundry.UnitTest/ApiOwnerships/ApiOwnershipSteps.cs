@@ -417,7 +417,7 @@ public sealed partial class ApiOwnershipSteps
     {
         public int Asked { get; private set; }
 
-        public ValueTask<IReadOnlyList<AnsweredGap>> FillAsync(TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract,
+        public ValueTask<IReadOnlyList<AnsweredGap>> FillAsync(TeamSpaceId teamSpaceId, ExampleDesigner designer, IExampleContract contract,
             ValueResolution resolution, AiRegeneration regeneration, CancellationToken cancellationToken)
         {
             Asked++;

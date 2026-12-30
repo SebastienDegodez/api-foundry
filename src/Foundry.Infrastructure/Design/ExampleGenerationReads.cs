@@ -26,4 +26,7 @@ internal sealed class ExampleGenerationReads(
     public IApiExamplesWriterGateway Writer() => writer;
 
     public ValueTask<RestContract> ReadAsync(ContractDocument document, CancellationToken cancellationToken) => contractReader.ReadAsync(document, cancellationToken);
+
+    public ValueTask<IExampleContract> ExampleContractAsync(ContractDocument document, CancellationToken cancellationToken) =>
+        contractReader.ExampleContractAsync(document, cancellationToken);
 }

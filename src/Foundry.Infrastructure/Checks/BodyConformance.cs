@@ -36,7 +36,8 @@ internal static class BodyConformance
             .OfType<CheckFinding>()]);
     }
 
-    private static IEnumerable<(string Operation, string Name, JsonObject Exchange)> Examples(JsonObject? tree) =>
+    /// <summary>The examples of a file, each with its operation and its name.</summary>
+    internal static IEnumerable<(string Operation, string Name, JsonObject Exchange)> Examples(JsonObject? tree) =>
         (tree?["operations"] as JsonObject ?? [])
             .SelectMany(operation => (operation.Value as JsonObject ?? [])
                 .Where(example => example.Value is JsonObject)
@@ -61,6 +62,10 @@ internal static class BodyConformance
 
     private static bool Json(string media) =>
         media.EndsWith("/json", StringComparison.OrdinalIgnoreCase) || media.EndsWith("+json", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The fields the schema of the request body of that operation refuses in this value.</summary>
+    internal static IEnumerable<string> RefusedRequest(OpenApiDocument document, ContractSchemas schemas, string operation, JsonNode? body) =>
+        Refused(document, schemas, operation, Request, new JsonObject { [Request] = new JsonObject { ["body"] = body?.DeepClone() } }, null);
 
     /// <summary>The fields the schema of one side's body refuses, none when that side has no body or the contract no schema for it.</summary>
     private static IEnumerable<string> Refused(OpenApiDocument document, ContractSchemas schemas, string operation, string side, JsonObject exchange, string? status)

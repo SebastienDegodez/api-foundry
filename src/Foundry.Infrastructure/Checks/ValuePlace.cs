@@ -5,7 +5,7 @@ namespace Foundry.Infrastructure.Checks;
 
 /// <summary>
 /// Where an edited value sits in an example (E5.5): its root, the request or response body (<c>request.body</c>), one
-/// parameter (<c>request.parameters.name</c>) or one header (<c>request.headers.name</c>), and the names and indexes inside that root (<c>customer.email</c>,
+/// parameter (<c>request.parameters.name</c>) or one header (<c>request.headers.name</c>), the content or one header of a message (<c>eventMessage.payload</c>), and the names and indexes inside that root (<c>customer.email</c>,
 /// <c>tags[0]</c>).
 /// </summary>
 internal sealed record ValuePlace(IReadOnlyList<string> Root, IReadOnlyList<ExampleSegment> Inside)
@@ -25,7 +25,7 @@ internal sealed record ValuePlace(IReadOnlyList<string> Root, IReadOnlyList<Exam
         return new ValuePlace([.. segments.Take(rootSize).Select(segment => segment.Name!)], [.. segments.Skip(rootSize)]);
     }
 
-    /// <summary><c>request.body</c>, <c>response.body</c>, <c>request.parameters</c> or <c>request.headers</c>.</summary>
+    /// <summary><c>request.body</c>, <c>response.body</c>, <c>request.parameters</c>, <c>request.headers</c>, <c>eventMessage.payload</c> or <c>eventMessage.headers</c>.</summary>
     internal string Kind => Root[0] + "." + Root[1];
 
     /// <summary>The parameter's or the header's name, for such a root.</summary>

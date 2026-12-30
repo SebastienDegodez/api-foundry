@@ -93,7 +93,7 @@ internal sealed class GenerationPipeline
 }
 
 /// <summary>What a pipeline run answered, and the contract it read.</summary>
-internal sealed record GenerationRun(PipelineGenerationReport Result, RestContract Contract)
+internal sealed record GenerationRun(PipelineGenerationReport Result, IExampleContract Contract)
 {
     /// <summary>The APIExamples file of the checked files; none when a check failed.</summary>
     public ProposedFile? ExamplesFile() =>

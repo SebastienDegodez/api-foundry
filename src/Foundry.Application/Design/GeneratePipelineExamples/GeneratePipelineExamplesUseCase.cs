@@ -13,7 +13,7 @@ namespace Foundry.Application.Design;
 /// <c>Propose*</c> use cases, the decisions stay in <see cref="ExampleGenerations"/>.
 /// <para>
 /// It also writes the API's APIMetadata file beside the examples (#626), with the dispatchers <see cref="DispatchPlan"/>
-/// deduces from the examples that no APIMetadata file of the API's folder fixes yet, and answers what it did with them; the
+/// deduces from the examples of a REST contract that no APIMetadata file of the API's folder fixes yet, and answers what it did with them; the
 /// entry point merges that file into the API's own (<c>PlanMetadataMerge</c>), which it never overwrites.
 /// </para>
 /// Only a member of the team space reads it (<see cref="NotATeamSpaceMemberException"/>).
@@ -23,14 +23,14 @@ public sealed class GeneratePipelineExamplesUseCase(IExampleGenerationReads read
     public async ValueTask<PipelineExamples> GenerateAsync(GenerateExamplesQuery query, CancellationToken cancellationToken)
     {
         user.RequireTeamMember(query.TeamSpaceId);
-        var contract = await reads.ReadAsync(query.Contract, cancellationToken);
+        var contract = await reads.ExampleContractAsync(query.Contract, cancellationToken);
         var settings = await reads.SettingsAsync(query.TeamSpaceId, cancellationToken);
         var draws = reads.Draws();
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
-        var designed = ExampleGenerations.DesignerOf(query, reads.Catalog(), settings)
+        var designed = ExampleGenerations.DesignerOf(query, contract, reads.Catalog(), settings)
             .Design(contract, ExampleGenerations.ResolutionOf(settings, dictionaries, draws));
         var slug = ApiSlug.Of(contract.Api);
-        var plan = DispatchPlan.Of(contract, designed.Examples.WithoutAi(), await metadataFolder.ReadAsync(contract.Api, cancellationToken));
+        var plan = contract.Dispatchers(designed.Examples.WithoutAi(), await metadataFolder.ReadAsync(contract.Api, cancellationToken));
         var design = plan.Delivered(designed);
         var files = await ExampleGenerations.FilesAsync(
             (examples, token) => reads.Writer().WriteAsync(contract.Api, examples, token), slug, design.Examples, cancellationToken);
