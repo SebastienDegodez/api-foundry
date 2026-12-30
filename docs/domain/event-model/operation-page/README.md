@@ -17,6 +17,10 @@ timeline
     ReadApiOperation : the page of an API, and of one of its operations, as the last pass kept them
     EventOperations : Test design, the operations Microcks serves for an Events API
     IDesignEventMocks : Test design, the examples Microcks holds for an Events API and how it sends them
+    IDesignGraphQl : Test design, the queries and mutations Microcks serves for a GraphQL API, and its schema
+    IContractGraphQl : Contract governance, the types a GraphQL schema text describes
+    ListGraphQlOperations : the queries, the mutations and the subscriptions of a GraphQL API
+    ReadGraphQlOperation : a query or a mutation of a GraphQL API, its arguments, the types of its result and its call
     DownloadContract : the contract in force of an API as a file, its text unchanged
     TryExampleOnMock : the trial of a reviewed example of an operation on the mock of its API, relayed by the server
   section Read Model
@@ -41,7 +45,7 @@ Context: Catalogue. Trigger: each pass of the projection of the catalogue, under
 
 Rules:
 
-- **Every REST API of the catalogue**, whatever its owner: an API of no known team has its operations too. A GraphQL API ([API catalogue](../api-catalogue/README.md)) has no OpenAPI contract in Microcks: it is never described, and its card offers no « Opérations ». An Events API is described by the operations Microcks serves for it (slice below), never by a field.
+- **Every REST API of the catalogue**, whatever its owner: an API of no known team has its operations too. A GraphQL API ([API catalogue](../api-catalogue/README.md)) is described by the queries and mutations Microcks serves for it, beside [its schema](#describe-the-schema-of-a-graphql-api), never by a field of this description. An Events API is described by the operations Microcks serves for it (slice below), never by a field.
 - **One document per API**, beside the internal view: reading the catalogue never reads the operations, and a page reads only those of its API.
 - **The version described.** A document holds the version it describes; the page of an API reads the document of the version in force only.
 - **A failure keeps the last description.** No contract in Microcks, a text that cannot be read, is no OpenAPI 3.x document or is too large to describe, Microcks not answering for this contract: the document kept stays as it is, and the other APIs are described; nothing is thrown.
@@ -237,6 +241,51 @@ Refusals: `ApiNotInCatalogue` (404), a private API of another team included; `Ap
 
 Observed: `api`, `version`, `operation`, `reading`, `channel` (`operation`, `direction`, `address`, `description`, `purpose`, `servers`, `unresolved`, `parameters`, `messages` with `name`, `title`, `description`, `contentType`, `headers`, `payload` (`readable`, `type`, `fields`, `format`), `access`) and `servers` (`name`, `address`, `protocol`, `unresolved`, `description`, `access` with `security`, `securityOptional`), `microcksUrl` and `mock` (`standing`, `everySeconds`, `targets` with `protocol`, `confirmed`, `broker`, `destinations`, `destinationsLeftOut`, `examples` with `name`, `message`, `headers`, `content`, `ofContract`, `reviewed`, `microcksUrl`, and `leftOut`).
 
+## Describe the schema of a GraphQL API
+
+In the same pass, the queries and mutations Microcks serves for a GraphQL API are kept as its operations (`QUERY film`, `MUTATION addReview`), and what its schema says is kept beside them.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ProjectApiOperations` (extended) | — |
+| Reads | Gateway | Test design's published `IDesignGraphQl.OperationsOfAsync` and `SchemaOfAsync`, through `IMicrocksGraphQlGateway` (adapter `MicrocksRestGraphQl`, read only) | the operations of the service of type `GRAPHQL`, and the text of its resource `GRAPHQL_SCHEMA` |
+| Reads | Query | Contract governance's published `IContractGraphQl.Schema` | a schema text → `ContractGraphQl?` (`Roots`: the verb and its type, `Types`: name, kind, description, fields with their arguments, names); none for a text Foundry cannot read |
+| Writes | Gateway | `IApiOperationsStoreGateway.Write` (extended) | `GraphQl: CatalogueGraphQl`, last in the document of the API, and whether Microcks holds its schema (`GraphQlSchemaHeld`) |
+
+Rules:
+
+- **What Microcks serves** (observed on Microcks 1.16.0). The fields of `type Query` and `type Mutation`, and those `extend type Query` adds, answered at `POST /graphql/{name}/{version}`. The name and the version come from the comment `# microcksId: name : version`: a schema without it, or with a syntax error, is refused at its import. A subscription is neither listed nor answered. A schema that renames its roots (`schema { query: Root }`) has no operation in Microcks: it has none here.
+- **A reader that exists.** GraphQL-Parser reads the text: MIT, no dependency, no trimming nor AOT warning, about 600 kB in a native binary ([Native AOT](../../../architecture/aot-dependencies.md)). A reader of our own would have been about 400 lines to write and to keep on the GraphQL specification (block texts, extensions, descriptions, default values), and the protection against a hostile text with it: the package refuses a million nested lists in milliseconds. Its limit: it refuses an escape of variable width (`\u{1F600}`) in a text between quotes, and such a schema is told unreadable.
+- **Bounded.** A text beyond 3 MiB, nested deeper than 100 levels or with a name beyond 500 characters is unreadable, before any type is walked.
+- **Each type once.** The types are kept flat, each once with its extensions, and opened when a page is read: a type that holds itself takes no more place than another.
+- **Never a field made up.** A text Foundry cannot read keeps the names of the operations alone, and the pages say the schema is unreadable.
+- **A document kept before** has no schema: the page says the next pass reads it. An older version of Foundry reads the document without it.
+
+## Read a query or a mutation of a GraphQL API
+
+Context: Catalogue. Trigger: a signed-in person opens the operations of a GraphQL API (`GET /api/portal/apis/{name}/graphql`), then chooses one (`GET /api/portal/apis/{name}/graphql/operation?operation=QUERY film`).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ListGraphQlOperations`, `ReadGraphQlOperation` | `Api: ApiName`, and `Operation: text` for the second |
+| Reads | Gateway | `IKeptCatalogueGateway.Read`, `IKeptApiOperationsGateway.Read` | the API as the caller sees it, and its operations |
+| Reads | Gateway | `IKeptGraphQlGateway.GraphQlOfAsync` | the schema the pass kept; none in a document kept before |
+| Outcome | Read Model | `GraphQlOperationsViewModel` | `Api`, `Reading`, `Operations: list` of `Operation`, `Description`, `Deprecated`, and `Subscriptions: list of text` |
+| Outcome | Read Model | `GraphQlOperationViewModel` | `Api`, `Operation`, `Reading` (`read`, `awaited`, `unreadable`, `undescribed`, `tooLarge`), `Detail` (`Result`, `Arguments`, `Inputs`, `Types`, `Call`), `MicrocksUrl: text?` |
+
+Rules:
+
+- **Two groups.** « Requêtes » and « Modifications », each operation with its description. The subscriptions are named apart, with what is true of them: Microcks does not simulate them.
+- **Arguments, then result.** Name, type as the schema writes it (`[Film!]!`), nullable or not, meaning, default value, deprecated or not with its reason, and the values of an enumeration.
+- **A page that ends.** The person chooses the type to read, one at a time: the type of the result, the types of a union, those that implement an interface, then the types these name. In place, a type opens on three levels, fewer once that makes more than 200 fields, and never inside itself. A list stops at 1,000 fields and 20 types, and says how many are left out. Beyond 5,000,000 characters the page says it is too large.
+- **The call to copy.** A named query, one variable per argument, and the fields of the result on three levels, 80 lines at most. The types of a union or an interface are asked by named fragments: Microcks 1.16.0 leaves out the fields of an inline one. A deprecated field, or one that needs an argument, is not asked.
+- **Its variables are an example.** The default value of an argument when the schema gives one, the first value of an enumeration, a plain value of its type otherwise; the page says to replace them. Microcks answers an example whose variables are the same. Beyond 500 values there is no call.
+- **The same as `curl`.** The query and its variables in one JSON body, sent to the mock. The query holds names of the schema alone, and the address and the body are each one quoted word of the shell (`ShellWord`): no text of a schema leaves it.
+- **For signed-in persons only.** The views of the partners and the public view, their Markdown and their search included, name the operations and read nothing of the schema: its port is apart from theirs, as for the channels.
+- **Left out.** The examples and the trial of a GraphQL API, its changes, its score, and the Markdown an agent reads, which names its operations and links to the schema to download.
+
+Refusals: `ApiNotInCatalogue` (404), for an API of another protocol or private to another team too; `ApiWithoutOwner` (403); `OperationNotFound` (404).
+
 ## Read the page of an API by tabs
 
 The page of an API is organised in tabs under its header, as the mock-up of the SDK draws it: the way back to the catalogue, the name of the API with its protocol, its team and its version, then « Opérations » (the page above), « Exemples », « Changements » ([Migration guides](../migration-guides/README.md)) and « Qualité ». A tab with no content is not shown (the SDK, until it exists).
@@ -298,15 +347,15 @@ Context: Catalogue. Trigger: a signed-in person clicks « Télécharger le contr
 | --- | --- | --- | --- |
 | Trigger | Query | `DownloadContract` | `Api: ApiName` |
 | Reads | Gateway | `IKeptCatalogueGateway.Read` | the catalogue as the caller sees it: the last version of the API that was in force |
-| Reads | Gateway | `IApiContractTextsGateway.TextOf`, or `IEventContractTextsGateway.EventContractOf` for an Events API | the text Microcks holds for that version, read when asked |
+| Reads | Gateway | `IApiContractTextsGateway.TextOf`, `IEventContractTextsGateway.EventContractOf` for an Events API, or `IGraphQlSchemaTextsGateway.SchemaOfAsync` for a GraphQL API | the text Microcks holds for that version, read when asked |
 | Outcome | Read Model | `DownloadedContract` | `Name: text`, `Text: text`, `Json: boolean` |
 
 Rules:
 
 - **The text, unchanged.** The file is the contract as Microcks imported it, comments and servers included. It may name internal addresses: a partner company never reads it.
 - **Never a proposal for a contract in force.** While Microcks serves a version a pull request proposes, the file is that of the version still in force.
-- **The name of the file.** The API and its version, `.json` when the text opens an object, `.yaml` otherwise; any other character than a letter, a digit, a dot, a dash or an underscore becomes a dash.
-- **Offered only when it can be given.** The page says `downloadable` for a REST or an Events API a team owns, with a version in force whose contract a pass described; the button and the link of the Markdown follow it. It follows the last pass, which describes the version Microcks serves: while that one is only proposed, the version in force may have left Microcks since, and the download then says so.
+- **The name of the file.** The API and its version, `.graphql` for the schema of a GraphQL API, `.json` when the text opens an object, `.yaml` otherwise; any other character than a letter, a digit, a dot, a dash or an underscore becomes a dash.
+- **Offered only when it can be given.** The page says `downloadable` for a REST, an Events or a GraphQL API a team owns, with a version in force whose contract a pass described; the button and the link of the Markdown follow it. It follows the last pass, which describes the version Microcks serves: while that one is only proposed, the version in force may have left Microcks since, and the download then says so.
 
 Refusals: `ApiNotInCatalogue` (404), a private API of another team included; `ApiWithoutOwner` (403); `ContractOnlyProposed` (409); `CatalogueContractUnavailable` (503) when Microcks does not answer or holds no text.
 
@@ -328,6 +377,8 @@ Observed: `GET /api/portal/apis/acme-payments/contract` answers the text with `C
 | Describe the channels of an Events API; Read a channel of an Events API | #1132 AC-01 (what the channel announces, its direction, the fields and the headers apart), AC-02 (choose the message), AC-03 (address, protocol and authentication), AC-05 (Avro, Protobuf and an unreadable contract told, no field made up) |
 | Keep the examples and the mock of an Events API; Read a channel of an Events API | #1133 AC-01 (each example, its headers, whether it is reviewed), AC-02 (address, protocol and interval, to copy), AC-03 (not sent: said, without address), AC-04 (opened in Microcks) |
 | Download the contract in force of an API | #1132 AC-04 (the AsyncAPI document) |
+| Describe the schema of a GraphQL API; Read a query or a mutation of a GraphQL API | #1146 AC-01 (two groups, each with its description), AC-02 (arguments, then the fields of the result), AC-03 (a type that holds itself, a union, an interface: the type to read is chosen), AC-04 (the query with its variables, and the same as `curl`, answered by the real Microcks), AC-06 (an unreadable schema told, no field made up) |
+| Download the contract in force of an API | #1146 AC-05 (the GraphQL schema) |
 | Read the page of an API by tabs | #675 AC-01 (header and tabs), AC-02 (« Exemples » by operation), AC-03 (« Qualité »: dated summary of the audit, its detail to the owner team, divergences by operation) |
 | Read the page of an API and of an operation | #674 AC-01 (the card: owner, contract with its repository and its version, traffic, audit, last pass), AC-02 (the dated divergences of the operation over its fields, never « conforme »), AC-03 (« v2.3.0 » on a field the version in force added) |
 | Keep the requests of the reviewed examples; Read the page of an API and of an operation | #673 AC-01 (a tab per example, its request and its response, « Montant trop élevé · 422 »), AC-02 (the facts in chips), AC-03 (never a value of the traffic) |
