@@ -121,6 +121,26 @@ public sealed class VersionComparisonsTests
         Assert.Equal([merged], kept.Except(new HashSet<ApiName> { new("geo-referential") }).Replaced);
     }
 
+    // FR-305: the calendar and the count of the teams migrated read the change of version, whatever rewrites the version since.
+    [Fact]
+    public void A_merged_change_of_version_stays_while_the_version_in_force_is_only_written_again()
+    {
+        var merged = Between("1.0", "2.0", FirstPass).MergedOn(NextPass);
+        var rewritten = Between("2.0", "2.0", NextPass);
+
+        var kept = VersionComparisons.KeptOf([merged, rewritten], VersionComparisons.None);
+
+        Assert.Equal([rewritten, merged], kept);
+        Assert.Equal([merged], kept.Latest());
+        Assert.Empty(kept.Replaced);
+        // Another version ends it, and a second rewriting replaces the first one alone.
+        var again = Between("2.0", "2.0", NextPass.AddDays(1));
+        var next = VersionComparisons.KeptOf([merged, rewritten.MergedOn(NextPass), again], kept);
+        Assert.Equal([again, merged], next);
+        Assert.Equal([rewritten.MergedOn(NextPass)], next.Replaced);
+        Assert.Equal([merged], VersionComparisons.KeptOf([merged, Between("2.0", "3.0", NextPass)], kept).Replaced);
+    }
+
     [Fact]
     public void The_ten_most_recent_replaced_comparisons_of_each_API_are_kept()
     {
@@ -168,6 +188,11 @@ public sealed class VersionComparisonsTests
     private static VersionComparison Breaks(DateTimeOffset comparedAt, string api = "acme-payments") =>
         Comparison(new ApiName(api), Proposing, Print, comparedAt) is var made
             ? made with { Outcome = made.Outcome with { Findings = made.Outcome.Findings with { Operations = ChangedOperations.Of([new ChangedOperation(RefundsCreate.Name, new OperationChanges([Breaking()]))]) } } }
+            : made;
+
+    private static VersionComparison Between(string current, string proposed, DateTimeOffset comparedAt) =>
+        Comparison(Print, comparedAt) is var made
+            ? made with { Outcome = made.Outcome with { Basis = made.Outcome.Basis with { Versions = new ComparedVersions(new ApiVersion(current), new ApiVersion(proposed)) } } }
             : made;
 
     private static VersionComparison Comparison(ComparisonPrint print, DateTimeOffset comparedAt) => Comparison(AcmePayments, Proposing, print, comparedAt);

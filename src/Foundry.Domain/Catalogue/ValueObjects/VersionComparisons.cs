@@ -50,7 +50,7 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
 
     /// <summary>
     /// The comparisons a pass keeps: each merged one only until a more recent comparison of the same API, which replaces it as
-    /// others were in <paramref name="previous"/>.
+    /// others were in <paramref name="previous"/>; one that keeps the version in force replaces no change of version.
     /// </summary>
     public static VersionComparisons KeptOf(IEnumerable<VersionComparison> compared, VersionComparisons previous)
     {
