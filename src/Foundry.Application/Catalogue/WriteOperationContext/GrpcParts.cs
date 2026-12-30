@@ -25,7 +25,7 @@ internal sealed record GrpcParts(IReadOnlyDictionary<string, OperationContextMar
             GiveMain(given, main, room);
             var named = main.SelectMany(message => message.Fields).Select(field => field.Type).ToHashSet(StringComparer.Ordinal);
             var enumerations = detail.Enumerations.ToLookup(enumeration => named.Contains(enumeration.Name));
-            Give(given, enumerations[true].Select(enumeration => (enumeration.Name, room.Shortened(GrpcLines.Of(enumeration), room.Left / 2))));
+            Give(given, enumerations[true].Select(enumeration => (enumeration.Name, room.Shortened(GrpcLines.Of(enumeration), room.Left))));
             var others = detail.Sent.Messages.Concat(detail.Received.Messages).DistinctBy(message => message.Name).Where(message => !given.ContainsKey(message.Name));
             Give(given, others.ToList().Select(message => (message.Name, room.Whole(GrpcLines.Of(message)))));
             Give(given, enumerations[false].Select(enumeration => (enumeration.Name, room.Whole(GrpcLines.Of(enumeration)))));
@@ -43,7 +43,7 @@ internal sealed record GrpcParts(IReadOnlyDictionary<string, OperationContextMar
         foreach (var (place, message) in main.Index())
         {
             var next = main.Skip(place + 1).Sum(other => room.LengthOf(GrpcLines.Of(other)));
-            Give(given, [(message.Name, room.Shortened(GrpcLines.Of(message), next == 0 ? room.Left : Math.Max(room.Left / 2, room.Left - next)))]);
+            Give(given, [(message.Name, room.Shortened(GrpcLines.Of(message), Math.Max(room.Left / 2, room.Left - next)))]);
         }
     }
 
