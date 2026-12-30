@@ -24,7 +24,7 @@ internal static class ProposedVersionPass
         VersionComparisons previous,
         DateTimeOffset now,
         CancellationToken cancellationToken) =>
-        new Pass(sources.OpenOnAsync, sources.ContractsOfAsync, sources.OutcomeOfAsync, sources.IdentifyAsync, sources.InForceAsync, sources.ClassifyAsync)
+        new Pass(new Forge(sources.OpenOnAsync, sources.ContractsOfAsync, sources.OutcomeOfAsync), sources.IdentifyAsync, sources.InForceAsync, sources.ClassifyAsync, sources.GrpcServicesAsync, sources.GrpcProposalAsync)
             .RunAsync(apis, previous, now, cancellationToken);
 
     /// <summary>
@@ -34,19 +34,21 @@ internal static class ProposedVersionPass
     /// so that the reads are the ones the domain asks for, in its order, never more.
     /// </summary>
     private sealed class Pass(
-        Func<RepositoryName, CancellationToken, ValueTask<IReadOnlyList<OpenPullRequest>>> openOn,
-        Func<RepositoryName, OpenPullRequest, CancellationToken, ValueTask<IReadOnlyList<PullRequestContract>>> contractsOf,
-        Func<RepositoryName, int, CancellationToken, ValueTask<PullRequestOutcome?>> outcomeOf,
+        Forge forge,
         Func<string, CancellationToken, ValueTask<ProposedVersionIdentity?>> identify,
         Func<ApiIdentity, CancellationToken, ValueTask<ContractDocument>> inForceOf,
-        Func<string, string, CancellationToken, ValueTask<CatalogueCompatibility>> classify)
+        Func<string, string, CancellationToken, ValueTask<CatalogueCompatibility>> classify,
+        Func<IReadOnlyList<PullRequestContract>, CancellationToken, ValueTask<IReadOnlyList<string>>> grpcServicesOf,
+        Func<ProposedGrpcFiles, CancellationToken, ValueTask<string?>> grpcProposalOf)
     {
         private readonly Dictionary<ApiIdentity, ContractInForce?> inForce = [];
         private readonly List<VersionNotComparedException> failures = [];
+        private IReadOnlyList<GrpcServiceName> services = [];
 
         public async Task<ComparedVersionsOfPass> RunAsync(
             IReadOnlyList<BoundApi> apis, VersionComparisons previous, DateTimeOffset now, CancellationToken cancellationToken)
         {
+            services = [.. apis.Where(api => api.ServesGrpc).Select(api => new GrpcServiceName(api.InForce.Name.Value))];
             var compared = new List<VersionComparison>();
             foreach (var repository in apis.SelectMany(api => api.Repositories).Distinct())
             {
@@ -78,7 +80,7 @@ internal static class ProposedVersionPass
         {
             try
             {
-                var open = await openOn(repository, cancellationToken);
+                var open = await forge.OpenOn(repository, cancellationToken);
                 var compared = new List<VersionComparison>();
                 foreach (var pullRequest in open)
                 {
@@ -110,13 +112,20 @@ internal static class ProposedVersionPass
                 return unchanged;
             }
 
-            var proposals = await ProposalsAsync(repository, open, cancellationToken);
+            var files = await forge.ContractsOf(repository, open, cancellationToken);
+            var proposals = await ProposalsAsync(files.Where(file => !IsProto(file)), cancellationToken);
+            var grpc = await GrpcProposalsAsync([.. files.Where(IsProto).OrderBy(file => file.Path, StringComparer.Ordinal)], cancellationToken);
             var pullRequest = new ProposingPullRequest(key, head);
             var previousOfPullRequest = previous.ProposedBy(key);
             var compared = new List<VersionComparison>();
             foreach (var api in apis)
             {
-                if (proposals.FirstOrDefault(proposal => proposal.Proposes(api)) is { } proposal)
+                if (api.ServesGrpc && grpc.Files.Count > 0)
+                {
+                    compared.AddRange(await OrKeptAsync(
+                        key, () => ComparisonsOfServiceAsync(api, pullRequest, grpc, previousOfPullRequest, now, cancellationToken), previousOfPullRequest.Of(api.InForce.Name)));
+                }
+                else if (proposals.FirstOrDefault(proposal => proposal.Proposes(api)) is { } proposal)
                 {
                     compared.AddRange(await OrKeptAsync(
                         key,
@@ -206,7 +215,7 @@ internal static class ProposedVersionPass
         private async Task<PullRequestEnd> EndOfAsync(PullRequestKey pullRequest, CancellationToken cancellationToken)
         {
             var (repository, number) = pullRequest;
-            return await outcomeOf(repository, number.Value, cancellationToken) switch
+            return await forge.OutcomeOf(repository, number.Value, cancellationToken) switch
             {
                 { State: PullRequestState.Closed } => PullRequestEnd.Closed,
                 { State: PullRequestState.Merged, MergedAt: { } mergedAt } => PullRequestEnd.MergedOn(mergedAt),
@@ -214,11 +223,42 @@ internal static class ProposedVersionPass
             };
         }
 
-        /// <summary>The contract files the pull request changes, read at its head, by path order, that are an OpenAPI 3.x or an AsyncAPI document, or a GraphQL schema.</summary>
-        private async Task<List<ProposedContract>> ProposalsAsync(RepositoryName repository, OpenPullRequest open, CancellationToken cancellationToken)
+        /// <summary>The <c>.proto</c> files the pull request changes, and the services they declare beside those the catalogue holds.</summary>
+        private async Task<GrpcProposals> GrpcProposalsAsync(IReadOnlyList<PullRequestContract> files, CancellationToken cancellationToken) =>
+            new(files, new GrpcServiceVersions(services, files.Count == 0 ? [] : [.. (await grpcServicesOf(files, cancellationToken)).Select(service => new GrpcServiceName(service))]));
+
+        /// <summary>
+        /// The comparison of a gRPC service with what the pull request makes of it: with the next version it adds, a service of another package
+        /// (<see cref="GrpcServiceVersions.NextOf"/>), unless it also breaks the version in force, which its clients call today. One comparison
+        /// at most, as for any API; none when it changes nothing of it.
+        /// </summary>
+        private async Task<IEnumerable<VersionComparison>> ComparisonsOfServiceAsync(
+            BoundApi api, ProposingPullRequest pullRequest, GrpcProposals grpc, VersionComparisons previousOfPullRequest, DateTimeOffset now, CancellationToken cancellationToken)
+        {
+            var service = new GrpcServiceName(api.InForce.Name.Value);
+            var own = await ComparisonOfServiceAsync(api, pullRequest, new(service, grpc.Files), previousOfPullRequest, now, cancellationToken);
+            var proposedBefore = previousOfPullRequest.Of(api.InForce.Name).Select(comparison => comparison.Versions().ProposedAs).OfType<ApiName>().Select(name => new GrpcServiceName(name.Value)).FirstOrDefault();
+            var next = own?.Breaks() is true || grpc.Versions.NextOf(service, proposedBefore) is not { } later
+                ? null
+                : await ComparisonOfServiceAsync(api, pullRequest, new(later, grpc.Files), previousOfPullRequest, now, cancellationToken);
+            return (next ?? own) is { } comparison ? [comparison] : [];
+        }
+
+        private async Task<VersionComparison?> ComparisonOfServiceAsync(
+            BoundApi api, ProposingPullRequest pullRequest, (GrpcServiceName Service, IReadOnlyList<PullRequestContract> Files) proposed, VersionComparisons previousOfPullRequest, DateTimeOffset now, CancellationToken cancellationToken) =>
+            await InForceAsync(api.InForce, cancellationToken) is { } current
+            && await grpcProposalOf(new ProposedGrpcFiles(current.Text, proposed.Service.Value, proposed.Files), cancellationToken) is { } text
+            && await identify(text, cancellationToken) is { } identified
+                ? await ComparisonOfAsync(api, pullRequest, new ProposedContract(text, identified), previousOfPullRequest, now, cancellationToken)
+                : null;
+
+        private static bool IsProto(PullRequestContract file) => file.Path.EndsWith(".proto", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>The other contract files the pull request changes, read at its head, by path order, that are an OpenAPI 3.x or an AsyncAPI document, or a GraphQL schema.</summary>
+        private async Task<List<ProposedContract>> ProposalsAsync(IEnumerable<PullRequestContract> files, CancellationToken cancellationToken)
         {
             var proposals = new List<ProposedContract>();
-            foreach (var content in (await contractsOf(repository, open, cancellationToken)).OrderBy(file => file.Path, StringComparer.Ordinal).Select(file => file.Content))
+            foreach (var content in files.OrderBy(file => file.Path, StringComparer.Ordinal).Select(file => file.Content))
             {
                 if (await identify(content, cancellationToken) is { } identified)
                 {
@@ -254,7 +294,7 @@ internal static class ProposedVersionPass
             return new VersionComparison(
                 new ComparisonSubject(api.InForce.Name, pullRequest),
                 new ComparisonOutcome(
-                    new ComparisonBasis(new ComparedVersions(api.InForce.Version, new ApiVersion(proposal.Identified.Version)), print),
+                    new ComparisonBasis(proposal.VersionsFrom(api.InForce), print),
                     new ComparisonFindings(ComparisonState.ProposedAt(now), changes)));
         }
 
@@ -274,11 +314,11 @@ internal static class ProposedVersionPass
         private static NamedOperation NamedOf(ProposedVersionOperation operation) =>
             new(new OperationKey(operation.Key), operation.Id is { } id ? new OperationId(id) : null);
 
-        /// <summary>A type of a GraphQL schema by its name, and by those of the operations that lead to it: who subscribes to one of them is told.</summary>
+        /// <summary>A type of a GraphQL schema or of a gRPC service by its name, and by those of the operations that lead to it: who subscribes to one of them is told.</summary>
         private static NamedOperation NamedOf(CatalogueReachedType type)
         {
             var key = new OperationKey(type.Type);
-            return new(key, new OperationId(GraphQlElement.Of(key)?.Name ?? type.Type) { Others = [.. type.Operations] });
+            return new(key, new OperationId(SchemaElement.Of(key)?.Name ?? type.Type) { Others = [.. type.Operations.Select(SchemaElement.CallOf)] });
         }
 
         private static UncomparedPlace UncomparedOf(CatalogueUncomparedPlace place) =>
@@ -333,11 +373,34 @@ internal static class ProposedVersionPass
         public void Add(T item) => items.Add(item);
     }
 
-    /// <summary>A contract file a pull request changes, and what it is.</summary>
+    /// <summary>What a pass asks of the forge of a repository: its open pull requests, the contract files one changes, and what became of one.</summary>
+    private sealed record Forge(
+        Func<RepositoryName, CancellationToken, ValueTask<IReadOnlyList<OpenPullRequest>>> OpenOn,
+        Func<RepositoryName, OpenPullRequest, CancellationToken, ValueTask<IReadOnlyList<PullRequestContract>>> ContractsOf,
+        Func<RepositoryName, int, CancellationToken, ValueTask<PullRequestOutcome?>> OutcomeOf);
+
+    /// <summary>The <c>.proto</c> files a pull request changes, by path order, and the services they declare.</summary>
+    private sealed record GrpcProposals(IReadOnlyList<PullRequestContract> Files, GrpcServiceVersions Versions);
+
+    /// <summary>A contract file a pull request changes, or the contract it makes of a gRPC service, and what it is.</summary>
     private sealed record ProposedContract(string Text, ProposedVersionIdentity Identified)
     {
         /// <summary>Whether it proposes a version of this API: by its name, and written for the same kind of API.</summary>
-        public bool Proposes(BoundApi api) => Identified.Name == api.InForce.Name.Value && Identified.OfEvents == api.ServesEvents && Identified.OfGraphQl == api.ServesGraphQl;
+        public bool Proposes(BoundApi api) => Identified.Name == api.InForce.Name.Value && Identified.OfEvents == api.ServesEvents && Identified.OfGraphQl == api.ServesGraphQl && Identified.OfGrpc == api.ServesGrpc;
+
+        /// <summary>
+        /// The version in force and the one it proposes. The next version of a gRPC service has a name of its own; what a pull request makes of the
+        /// service itself keeps the version Microcks gives it.
+        /// </summary>
+        public ComparedVersions VersionsFrom(ApiIdentity inForce)
+        {
+            if (Identified.OfGrpc && Identified.Name == inForce.Name.Value)
+            {
+                return new(inForce.Version, inForce.Version);
+            }
+
+            return new(inForce.Version, new ApiVersion(Identified.Version)) { ProposedAs = Identified.OfGrpc ? new ApiName(Identified.Name) : null };
+        }
 
         /// <summary>Whether it is the Events contract in force, of the same version, written otherwise: in another version of AsyncAPI.</summary>
         public bool IsRewritten(ApiIdentity inForce, ChangedOperations changes) =>

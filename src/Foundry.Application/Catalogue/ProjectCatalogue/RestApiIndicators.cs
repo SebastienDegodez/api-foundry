@@ -8,8 +8,8 @@ namespace Foundry.Application.Catalogue;
 /// of each contract that changed (<see cref="IProposedVersionSources.AuditOfAsync"/>, EP-001-S03), dated by the pass, the contract / traffic
 /// divergences counted in the window of traffic that ends at the pass (<see cref="IProposedVersionSources.CountedUntilAsync"/>,
 /// EP-001-S10), and the comparison of the versions the pull requests of their bound repositories propose
-/// (<see cref="ProposedVersionPass"/>, FR-301). An Events API is compared too, by its AsyncAPI contract, and a GraphQL one, by its
-/// schema; of which Microcks holds no OpenAPI contract, neither is ever audited and keeps no divergence (EP-001-S16, Q1). Holds no port field: it reads through the one
+/// (<see cref="ProposedVersionPass"/>, FR-301). An Events API is compared too, by its AsyncAPI contract, a GraphQL one, by its
+/// schema, and a gRPC service, by its <c>.proto</c> files; of which Microcks holds no OpenAPI contract, none is ever audited and keeps no divergence (EP-001-S16, Q1). Holds no port field: it reads through the one
 /// sources port its caller gives it as an argument.
 /// </summary>
 internal static class RestApiIndicators
@@ -32,14 +32,14 @@ internal static class RestApiIndicators
     }
 
     /// <summary>
-    /// The comparisons of the versions proposed for the entries of every protocol but gRPC, whose contracts Foundry does not compare yet, at this pass, starting from those <paramref name="last"/>
+    /// The comparisons of the versions proposed for the entries of every protocol at this pass, starting from those <paramref name="last"/>
     /// kept, each API with the bound repositories of every version of its name.
     /// </summary>
     public static Task<ComparedVersionsOfPass> ComparedAsync(
         IProposedVersionSources sources, CatalogueEntries entries, IReadOnlyList<ServedApiOwnership> owned, InternalCatalogue? last, DateTimeOffset now, CancellationToken cancellationToken) =>
         ProposedVersionPass.CompareAsync(
             sources,
-            [.. entries.Where(entry => !entry.Api.ServesGrpc()).Select(entry => new BoundApi(entry.Api.Identity, BoundRepositoriesOf(owned, entry.Api.Identity.Name)) { ServesEvents = entry.Api.ServesEvents(), ServesGraphQl = entry.Api.ServesGraphQl() })],
+            [.. entries.Select(entry => new BoundApi(entry.Api.Identity, BoundRepositoriesOf(owned, entry.Api.Identity.Name)) { ServesEvents = entry.Api.ServesEvents(), ServesGraphQl = entry.Api.ServesGraphQl(), ServesGrpc = entry.Api.ServesGrpc() })],
             last?.Comparisons ?? VersionComparisons.None,
             now,
             cancellationToken);

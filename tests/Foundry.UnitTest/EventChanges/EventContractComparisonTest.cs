@@ -442,7 +442,7 @@ public sealed class EventContractComparisonTest
     /// <summary>A message of the third version that takes the name of its place, of one required field.</summary>
     private static string Placed(string name) => $"messages: {{ {name}: {Payload} }}";
 
-    private static ContractShapesByKind Shapes => new(new YamlContractShapes(), new EventContractShapes(), new GraphQlContractShapes());
+    private static ContractShapesByKind Shapes => new(new YamlContractShapes(), new EventContractShapes(), new GraphQlContractShapes(), new GrpcContractShapes());
 
     private static ContractCompatibilityViewModel Compared(string current, string proposed) =>
         ContractCompatibilityViews.Classify(Shapes, current, proposed);

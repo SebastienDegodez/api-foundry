@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+package acme.payments.v1;
+
+import "acme/common/v1/money.proto";
+import "google/protobuf/timestamp.proto";
+
+// Rembourse les paiements d'un client
+service RefundService {
+  // Rembourse un paiement
+  rpc CreateRefund (RefundRequest) returns (RefundReply);
+  rpc WatchRefunds (WatchRequest) returns (stream RefundReply);
+}
+
+message RefundRequest {
+  reserved 4;
+  string payment_id = 1;
+  acme.common.v1.Money amount = 2;
+  string reason = 3; // Pourquoi
+  string note = 5;
+  oneof destination {
+    Card card = 7;
+    string iban = 8;
+  }
+  int32 size = 9;
+
+  message Card {
+    string last_digits = 1;
+    Card replaced_by = 2;
+  }
+}
+
+message RefundReply {
+  string refund_id = 1;
+  Status status = 2;
+  google.protobuf.Timestamp created_at = 3;
+}
+
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  PENDING = 1;
+  DONE = 2;
+}
+
+message WatchRequest {
+  string payment_id = 1;
+}

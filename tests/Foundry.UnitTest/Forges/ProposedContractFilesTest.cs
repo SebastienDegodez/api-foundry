@@ -13,8 +13,10 @@ public sealed class ProposedContractFilesTest
     [InlineData("films-graph.graphql", true)]
     [InlineData("films-graph.graphqls", true)]
     [InlineData("films-graph.gql", true)]
+    [InlineData("protos/acme/payments/v1/refund.proto", true)]
     [InlineData("README.md", false)]
     [InlineData("graphql", false)]
+    [InlineData("proto", false)]
     public void A_contract_is_known_by_the_extension_of_its_file(string file, bool read)
     {
         Assert.Equal(read, GitHubOpenPullRequests.IsContract(file));

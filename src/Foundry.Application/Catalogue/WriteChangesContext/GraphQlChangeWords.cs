@@ -28,10 +28,10 @@ internal static class GraphQlChangeWords
     }
 
     /// <summary>« requête », « modification », « abonnement », « type ».</summary>
-    public static Phrase Kind(GraphQlElementViewModel element) => Label("kind." + element.Kind);
+    public static Phrase Kind(SchemaElementViewModel element) => Label("kind." + element.Kind);
 
     /// <summary>« utilisé par QUERY film, QUERY search », then how many others; none for an operation.</summary>
-    public static Phrase? UsedBy(GraphQlElementViewModel element)
+    public static Phrase? UsedBy(SchemaElementViewModel element)
     {
         if (element.Calls.Count == 0)
         {

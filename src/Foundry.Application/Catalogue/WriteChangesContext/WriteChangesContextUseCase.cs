@@ -17,7 +17,8 @@ namespace Foundry.Application.Catalogue;
 /// be missing or the version in force went back, and the versions not in force yet by name alone, then each comparison written as on the whole page.
 /// For an Events API, it says what Foundry compares of its contract, then the channels in place of the operations, and names what a
 /// comparison did not compare; for a GraphQL API alike, the types its operations use beside them, each with those that lead to it.
-/// For a gRPC service, it says that Foundry does not compare its versions yet, never that nothing changed.
+/// For a gRPC service, its methods and the messages they use, and under each change what it does to the exchanges and to the code of a client;
+/// the name of the next version, which is another service, is said.
 /// It writes what the page holds and nothing else. Each text of a contract or of a team is in a
 /// fenced block (<see cref="ContractTextBlock"/>) or escaped inline (<see cref="MarkdownInline"/>); the hours are in UTC.
 /// </summary>
@@ -49,7 +50,7 @@ public sealed class WriteChangesContextUseCase(IOperationContextWording wording)
             context.Paragraph(say(ChangesContextWords.Verified(verifiedAt, page.Stale)));
         }
 
-        foreach (var said in page is { Since: { } since, Grpc: false } ? ChangesContextWords.Since(since, page.Comparisons.Count) : ChangesContextWords.Compared(page))
+        foreach (var said in page.Since is { } since ? ChangesContextWords.Since(since, page.Comparisons.Count) : ChangesContextWords.Compared(page))
         {
             context.Paragraph(say(said));
         }
@@ -64,10 +65,15 @@ public sealed class WriteChangesContextUseCase(IOperationContextWording wording)
             context.Paragraph(say(GraphQlChangeWords.Scope));
         }
 
+        if (page.Grpc)
+        {
+            context.Paragraph(say(GrpcChangeWords.Scope));
+        }
+
         var inFull = new Queue<OperationContextMarkdown>(guides.Published.Take(guides.InFull));
         foreach (var comparison in page.Comparisons)
         {
-            WriteComparison(context, say, comparison, inFull, page.Events || page.GraphQl);
+            WriteComparison(context, say, comparison, inFull, page.Events || page.GraphQl || page.Grpc);
         }
 
         if (guides.Cut() is > 0 and var cut)
@@ -83,6 +89,11 @@ public sealed class WriteChangesContextUseCase(IOperationContextWording wording)
         context.Heading(2, say(ChangesContextWords.Versions(comparison)));
         context.Paragraph(say(ChangesContextWords.State(comparison)));
         context.Paragraph(say(ChangesContextWords.Compared(comparison)));
+        if (comparison.ProposedApi is { } service)
+        {
+            context.Paragraph(say(GrpcChangeWords.ProposedApi(comparison, service)));
+        }
+
         if (comparison.Unavailable)
         {
             context.Paragraph(say(Phrase.Label("ui.changes.unavailable")));
@@ -115,7 +126,7 @@ public sealed class WriteChangesContextUseCase(IOperationContextWording wording)
         }
     }
 
-    /// <summary>The operation and its consumers; one side of a channel by its address, its operation when it has one and its direction: nobody sees who listens to it, nor who calls a GraphQL API.</summary>
+    /// <summary>The operation and its consumers; one side of a channel by its address, its operation when it has one and its direction: nobody sees who listens to it, nor who calls a GraphQL API or a gRPC service.</summary>
     private static void WriteOperation(OperationContextMarkdown context, Func<Phrase, string> say, OperationChangesViewModel operation)
     {
         if (operation.Channel is { } channel)
@@ -126,9 +137,9 @@ public sealed class WriteChangesContextUseCase(IOperationContextWording wording)
             return;
         }
 
-        if (operation.GraphQl is { } element)
+        if ((operation.GraphQl ?? operation.Grpc) is { } element)
         {
-            context.Heading(3, say(GraphQlChangeWords.Kind(element)));
+            context.Heading(3, say(operation.Grpc is null ? GraphQlChangeWords.Kind(element) : GrpcChangeWords.Kind(element)));
             context.Contract([element.Name, .. GraphQlChangeWords.UsedBy(element) is { } usedBy ? [say(usedBy)] : (string[])[]]);
             return;
         }
@@ -147,6 +158,11 @@ public sealed class WriteChangesContextUseCase(IOperationContextWording wording)
     {
         context.Contract([say(Phrase.Label("operation.context.line", Phrase.Label("ui.changes.change"), ChangesContextWords.Change(change)))]);
         context.Paragraph(say(Phrase.Label("operation.context.line", Phrase.Label("ui.changes.verdict"), ChangesContextWords.Verdict(change))));
+        if (change.Effects is { } effects)
+        {
+            context.Paragraph(say(Phrase.Label("operation.context.line", Phrase.Label("ui.changes.grpc.effects"), GrpcChangeWords.Effects(effects))));
+        }
+
         if (change.Guide is { Published: false })
         {
             context.Paragraph(say(Phrase.Label("ui.migrationGuides.unpublished")));

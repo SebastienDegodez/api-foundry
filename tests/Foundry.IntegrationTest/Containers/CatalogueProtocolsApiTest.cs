@@ -139,6 +139,34 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
             compared.Reached.Select(type => (type.Type, string.Join(", ", type.Operations))).Order());
     }
 
+    // The adapters the host registers: the .proto files the real Microcks holds, with the file a pull request changes, then the next version it adds.
+    [Fact]
+    public async Task The_proto_files_the_real_Microcks_holds_are_compared_with_those_of_a_pull_request()
+    {
+        const string Service = "acme.payments.v1.RefundService";
+        var token = TestContext.Current.CancellationToken;
+        infrastructure.Microcks.ImportAsMainArtifact(Contract("refund-service-v1.proto"));
+        using var host = new CatalogueHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'));
+        var versions = host.Services.GetRequiredService<IContractVersions>();
+        var held = await host.Services.GetRequiredService<IImportedContracts>().InForceAsync(ApiIdentity.Of(Service, "v1"), token);
+        async Task<IEnumerable<(string, string, string, string)>> ChangesAsync(string service, string proto)
+        {
+            IReadOnlyList<PullRequestContract> files = [new("protos/refund.proto", proto)];
+            Assert.Equal([service], versions.GrpcServices(files));
+            var proposed = versions.GrpcProposal(new ProposedGrpcFiles(held.Content, service, files))!;
+            Assert.Equal((service, true), (versions.Identify(proposed)?.Name, versions.Identify(proposed)?.OfGrpc));
+            var compared = await host.Services.GetRequiredService<IContractCompatibility>().ClassifyAsync(held.Content, proposed, token);
+            return compared.Changes.Select(change => (change.Operation, change.Location[^1], change.Kind, change.Verdict));
+        }
+
+        var file = await File.ReadAllTextAsync(Contract("refund-service-v1.proto"), token);
+        Assert.Empty(await ChangesAsync(Service, file));
+        Assert.Equal([("MESSAGE RefundRequest", "amount", "renumbered", "breaking")], await ChangesAsync(Service, file.Replace("Money amount = 2;", "Money amount = 9;", StringComparison.Ordinal)));
+        Assert.Equal(
+            [("MESSAGE RefundRequest", "note", "renamed", "risky")],
+            await ChangesAsync("acme.payments.v2.RefundService", file.Replace("payments.v1", "payments.v2", StringComparison.Ordinal).Replace("string note", "string memo", StringComparison.Ordinal)));
+    }
+
     private static string Contract(string file) => SharedInfrastructure.Simulation("reference/api-catalogue/" + file);
 
     /// <summary>

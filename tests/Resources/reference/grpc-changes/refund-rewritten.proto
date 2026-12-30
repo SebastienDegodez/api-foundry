@@ -1,0 +1,26 @@
+/* Tout est réécrit : l'ordre, les commentaires, la mise en forme. */
+syntax = 'proto3';
+package acme.payments.v1;
+import public "google/protobuf/timestamp.proto"; import "acme/common/v1/money.proto";
+option java_package = "com.acme.payments";
+
+message WatchRequest { string payment_id = 0x1; }
+enum Status { STATUS_UNSPECIFIED = 0; DONE = 2; PENDING = 1; }
+message RefundReply {
+  .google.protobuf.Timestamp created_at = 3;
+  acme.payments.v1.Status status = 2 [json_name = "status"];
+  string refund_id = 1;
+}
+message RefundRequest {
+  message Card { RefundRequest.Card replaced_by = 2; string last_digits = 1; }
+  int32 size = 9;
+  oneof destination { string iban = 8; .acme.payments.v1.RefundRequest.Card card = 7; }
+  string note = 5; string reason = 3;
+  common.v1.Money amount = 2;
+  string payment_id = 1;
+  reserved 4 to 4;
+}
+service RefundService {
+  rpc WatchRefunds (WatchRequest) returns (stream .acme.payments.v1.RefundReply) {}
+  rpc CreateRefund (RefundRequest) returns (RefundReply) { option idempotency_level = IDEMPOTENT; };
+}

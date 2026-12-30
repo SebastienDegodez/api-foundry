@@ -111,6 +111,10 @@ public sealed class CatalogueEntries : IEnumerable<CatalogueEntry>
     /// <summary>Whether Microcks holds this name in one version alone: its entry is the first version of its name.</summary>
     public bool IsFirstVersion(ApiName name) => firstVersions.Contains(name);
 
+    /// <summary>Whether these hold a former version of this gRPC service, which Microcks names otherwise: it is not the first one, whatever its name says.</summary>
+    public bool HoldFormerOf(ApiName name) =>
+        entries.Any(entry => entry.Api.ServesGrpc() && new GrpcServiceName(name.Value).IsLaterThan(new GrpcServiceName(entry.Name().Value)));
+
     /// <summary>The state of the audit of the API of the same name as this entry; never audited when there is none.</summary>
     public CatalogueAudit AuditOf(CatalogueEntry entry) =>
         entries.Where(entry.IsTheSameApiAs).Select(kept => kept.Audit).FirstOrDefault(CatalogueAudit.None);

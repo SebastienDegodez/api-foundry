@@ -161,7 +161,7 @@ public static class CatalogueModule
         services.TryAddSingleton<IContractIdentities, ContractIdentities>();
         services.TryAddSingleton<IContractVersions, ContractGovernanceVersions>();
         services.TryAddSingleton<IImportedContracts>(provider => new ImportedContractsOfEveryKind(
-            new TestDesignImportedContracts(WholeTextsOf(provider)), provider.GetRequiredService<IDesignEventContracts>(), provider.GetRequiredService<IDesignGraphQl>()));
+            new TestDesignImportedContracts(WholeTextsOf(provider)), provider.GetRequiredService<IDesignEventContracts>(), provider.GetRequiredService<IDesignGraphQl>(), provider.GetRequiredService<IDesignGrpc>()));
         services.TryAddSingleton<IContractCompatibilities, ContractCompatibilities>();
         services.TryAddSingleton<IContractCompatibility, ContractGovernanceCompatibility>();
         services.TryAddSingleton<IProposedVersionSources, ProposedVersionSourcesReader>();

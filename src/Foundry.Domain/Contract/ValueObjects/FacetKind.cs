@@ -109,23 +109,102 @@ public sealed record FacetKind
     public static FacetKind Undeclared => NeverCompared("undeclared");
 
     /// <summary>
+    /// A field of a message of a gRPC service: removed, the exchanges go on without it, but the code that reads or writes it, and the
+    /// exchanges in JSON, do not; added, nobody reads it yet.
+    /// </summary>
+    public static FacetKind Field => Both("field", Removed(Risky, Compatible));
+
+    /// <summary>A method that sends its message, or answers it, as a stream: neither side reads the other way.</summary>
+    public static FacetKind Stream => Both("stream", Breaking(ChangeVerdict.Breaking));
+
+    /// <summary>Another message in place of the one a method takes or gives.</summary>
+    public static FacetKind Exchanged => Both("exchanged", Breaking(ChangeVerdict.Breaking));
+
+    /// <summary>
+    /// The number that stands for a field or a value on the wire is another one: who keeps the former code reads a wrong value, or none,
+    /// without any error.
+    /// </summary>
+    public static FacetKind Renumbered => Both("renumbered", Breaking(ChangeVerdict.Breaking));
+
+    /// <summary>The same number, or the same place, under another name: the exchanges go on, but for those in JSON, and the code generated again changes.</summary>
+    public static FacetKind Renamed => Both("renamed", Removed(Risky, Risky));
+
+    /// <summary>A type the former code does not read.</summary>
+    public static FacetKind Retyped => Both("retyped", Breaking(ChangeVerdict.Breaking));
+
+    /// <summary>A type written alike on the wire: read by the former code, but for a value it cannot hold.</summary>
+    public static FacetKind RetypedAlike => Both("retyped-alike", Removed(Risky, Risky));
+
+    /// <summary>A field enters or leaves an exclusive choice (<c>oneof</c>) other fields are in: setting one of them now erases another, or no longer does.</summary>
+    public static FacetKind Regrouped => Both("regrouped", Breaking(ChangeVerdict.Breaking));
+
+    /// <summary>A field enters or leaves an exclusive choice it is alone in, or the choice is renamed with all its fields.</summary>
+    public static FacetKind RegroupedAlike => Both("regrouped-alike", Removed(Risky, Risky));
+
+    /// <summary>Whether a field tells that it was left out (<c>optional</c>): the exchanges are the same, the code generated is not.</summary>
+    public static FacetKind Presence => Both("presence", Removed(Risky, Risky));
+
+    /// <summary>A number a field or a value gave up, or that was reserved, which nothing keeps from being used again with another meaning.</summary>
+    public static FacetKind Unreserved => Both("unreserved", Removed(Risky, Risky));
+
+    /// <summary>A number reserved, because it had another meaning, that a field or a value takes.</summary>
+    public static FacetKind Reused => Both("reused", Breaking(ChangeVerdict.Breaking));
+
+    /// <summary>What a <c>.proto</c> file says it will remove (<c>deprecated = true</c>): announced, it breaks nobody yet.</summary>
+    public static FacetKind Obsolete => Both("obsolete", Removed(Compatible, Compatible));
+
+    // What a .proto file writes, compared as the changes above say (GrpcAlignment), never by itself.
+
+    /// <summary>A message or an enumeration of a gRPC service is described there.</summary>
+    // Stryker disable once String : internal name, never shown: it is never compared, so never a change
+    public static FacetKind Described => NeverCompared("described");
+
+    /// <summary>The number of a field or of a value.</summary>
+    // Stryker disable once String : internal name, never shown: it is never compared, so never a change
+    public static FacetKind Number => NeverCompared("number");
+
+    /// <summary>The type of a field, with whether it is repeated.</summary>
+    // Stryker disable once String : internal name, never shown: it is never compared, so never a change
+    public static FacetKind Typing => NeverCompared("typing");
+
+    /// <summary>The type of the field, or of its items, is an enumeration.</summary>
+    // Stryker disable once String : internal name, never shown: it is never compared, so never a change
+    public static FacetKind OfNumbers => NeverCompared("of-numbers");
+
+    /// <summary>The exclusive choice a field is in.</summary>
+    // Stryker disable once String : internal name, never shown: it is never compared, so never a change
+    public static FacetKind Grouping => NeverCompared("grouping");
+
+    /// <summary>The field tells whether it was left out.</summary>
+    // Stryker disable once String : internal name, never shown: it is never compared, so never a change
+    public static FacetKind Explicit => NeverCompared("explicit");
+
+    /// <summary>Numbers no field nor value may take: <c>4</c>, <c>10 to 12</c>.</summary>
+    // Stryker disable once String : internal name, never shown: it is never compared, so never a change
+    public static FacetKind Reserved => NeverCompared("reserved");
+
+    /// <summary>The message a method takes or gives.</summary>
+    // Stryker disable once String : internal name, never shown: it is never compared, so never a change
+    public static FacetKind Exchanges => NeverCompared("exchanges");
+
+    /// <summary>
     /// The kinds a place holds for its owner (the operation, the response, the parameter, the body, the property and
     /// whether it is required, the channel and the message), not for the schema at that place.
     /// </summary>
-    private static readonly HashSet<FacetKind> Owned = [Operation, Response, Parameter, Body, Property, Required, Alternative, Channel, Message];
+    private static readonly HashSet<FacetKind> Owned = [Operation, Response, Parameter, Body, Property, Required, Alternative, Channel, Message, Field];
 
     /// <summary>The kinds that hold every fact under their place.</summary>
-    private static readonly HashSet<FacetKind> Holders = [Operation, Response, Parameter, Body, Property, Alternative, Channel, Message];
+    private static readonly HashSet<FacetKind> Holders = [Operation, Response, Parameter, Body, Property, Alternative, Channel, Message, Field];
 
     /// <summary>The kinds that tell what Foundry does not compare at their place.</summary>
     private static readonly HashSet<FacetKind> Marks = [Format, Elsewhere, Unsaid, Undeclared];
 
     /// <summary>The kinds that help the comparison and are no change themselves.</summary>
-    private static readonly HashSet<FacetKind> Aids = [Named, Written, Edition, OwnName];
+    private static readonly HashSet<FacetKind> Aids = [Named, Written, Edition, OwnName, Described, Number, Typing, OfNumbers, Grouping, Explicit, Reserved, Exchanges];
 
     /// <summary>What a fact holds of another kind, whatever holds every fact apart: each pair changes as one.</summary>
     private static readonly HashSet<(FacetKind Holder, FacetKind Held)> Pairs =
-        [(Enumeration, EnumValue), (Type, Typed), (Type, NonNull), (Required, NonNull), (EnumValue, Deprecated)];
+        [(Enumeration, EnumValue), (Type, Typed), (Type, NonNull), (Required, NonNull), (EnumValue, Deprecated), (EnumValue, Obsolete)];
 
     private readonly FlowVerdicts verdicts;
 
@@ -197,6 +276,9 @@ public sealed record FacetKind
     /// <summary>A kind no change of which is ever classified: it has no verdict of its own.</summary>
     // Stryker disable once all : a kind never compared is never a change, so its verdicts are never read
     private static FacetKind NeverCompared(string identifier) => Of(identifier, Removed(Compatible, Compatible), Removed(Compatible, Compatible));
+
+    /// <summary>A kind of the same verdicts in what a client sends and in what it reads: each side has the former code.</summary>
+    private static FacetKind Both(string identifier, SignVerdicts verdicts) => Of(identifier, verdicts, verdicts);
 
     private static FacetKind Of(string identifier, SignVerdicts request, SignVerdicts response) =>
         new(identifier, new FlowVerdicts(request, response));

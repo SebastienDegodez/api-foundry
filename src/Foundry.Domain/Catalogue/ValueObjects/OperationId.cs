@@ -4,7 +4,7 @@ namespace Foundry.Domain.Catalogue;
 
 /// <summary>
 /// The <c>operationId</c> a contract gives an operation: <c>refunds.create</c> (FR-301); for one side of a channel of an Events API, the name
-/// Microcks gives its operation; for a type of a GraphQL schema, its name.
+/// Microcks gives its operation; for a type of a GraphQL schema or of a gRPC service, its name.
 /// </summary>
 public sealed record OperationId(string Text)
 {

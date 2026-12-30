@@ -19,7 +19,6 @@ internal static class ChangesContextWords
     public static IEnumerable<Phrase> Compared(ApiChangesViewModel page) =>
         page switch
         {
-            { Grpc: true } => [Label("ui.changes.grpc.notCompared")],
             { Comparisons.Count: > 0 } => [],
             _ => [page.FirstVersion ? FirstVersion(page.ImportedAt) : Label("ui.changes.none")],
         };
@@ -80,6 +79,11 @@ internal static class ChangesContextWords
         if (GraphQlChangeWords.IsOfASchema(change))
         {
             return GraphQlChangeWords.Change(change);
+        }
+
+        if (GrpcChangeWords.IsOfAService(change))
+        {
+            return GrpcChangeWords.Change(change);
         }
 
         return EventChangeWords.IsOfAChannel(change) ? EventChangeWords.Change(change) : ChangeOfACall(change);

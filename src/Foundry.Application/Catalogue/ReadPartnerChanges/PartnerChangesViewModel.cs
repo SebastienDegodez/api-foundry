@@ -25,7 +25,7 @@ public sealed record PartnerVersionChangesViewModel(string CurrentVersion, strin
 public sealed record PartnerChangeViewModel(string Operation, ApiChangeViewModel Change, PartnerGuideViewModel Guide)
 {
     public static PartnerChangeViewModel Of(PartnerChange change) =>
-        new(change.Change.Operation.Shown(), ApiChangeViewModel.Of(change.Change.Change), PartnerGuideViewModel.Of(change.Guide));
+        new(change.Change.Operation.Shown(), ApiChangeViewModel.Of(change.Change.Operation, change.Change.Change), PartnerGuideViewModel.Of(change.Guide));
 }
 
 /// <summary>

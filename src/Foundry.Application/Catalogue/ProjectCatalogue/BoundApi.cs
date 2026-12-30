@@ -10,4 +10,7 @@ public sealed record BoundApi(ApiIdentity InForce, IReadOnlyList<RepositoryName>
 
     /// <summary>Whether it is a GraphQL API, whose contract is a schema.</summary>
     public bool ServesGraphQl { get; init; }
+
+    /// <summary>Whether it is a gRPC service, whose contract is its <c>.proto</c> files.</summary>
+    public bool ServesGrpc { get; init; }
 }

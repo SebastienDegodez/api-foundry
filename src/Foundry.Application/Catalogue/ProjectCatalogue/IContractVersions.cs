@@ -9,4 +9,10 @@ namespace Foundry.Application.Catalogue;
 public interface IContractVersions
 {
     ProposedVersionIdentity? Identify(string content);
+
+    /// <summary>The full names of the gRPC services these <c>.proto</c> files declare.</summary>
+    IReadOnlyList<string> GrpcServices(IReadOnlyList<PullRequestContract> files);
+
+    /// <summary>The contract of a gRPC service once these files are changed, as one text to identify and to compare; none when they change nothing of it.</summary>
+    string? GrpcProposal(ProposedGrpcFiles proposed);
 }

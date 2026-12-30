@@ -9,7 +9,8 @@ namespace Foundry.Domain.Contract;
 /// (<c>SEND orders/created</c>, <c>RECEIVE orders/cancel</c>), then <c>sends</c> or <c>receives</c>, the message, and
 /// <c>payload</c> or <c>header</c> with the names of the fields. For a GraphQL API: an operation (<c>QUERY film</c>) or a type
 /// (<c>TYPE Film</c>), then <c>input</c> for what the client sends or <c>output</c> for what it reads, then the names of the fields,
-/// <c>()</c> before that of an argument.
+/// <c>()</c> before that of an argument. For a gRPC service: a method (<c>METHOD CreateRefund</c>), or a message or an enumeration it uses
+/// (<c>MESSAGE RefundRequest</c>, <c>ENUM Status</c>), then <c>sent</c> for what the client sends or <c>received</c> for what it receives, then the name of the field or of the value.
 /// </summary>
 public sealed record FactPlace
 {
@@ -23,6 +24,12 @@ public sealed record FactPlace
     private const string ReadSegment = "output";
     private const string ArgumentsSegment = "()";
     private const string TypeKey = "TYPE ";
+    private const string AskedSegment = "sent";
+    private const string AnsweredSegment = "received";
+    private const string NumberedSegment = "=";
+    private const string MethodKey = "METHOD ";
+    private const string MessageKey = "MESSAGE ";
+    private const string EnumerationKey = "ENUM ";
     private const char Between = '\u0000';
 
     public FactPlace(IEnumerable<string> segments) => Segments = [.. segments];
@@ -33,7 +40,7 @@ public sealed record FactPlace
     /// A response from its status on, and a message the API sends; a request otherwise, a message the API receives and the
     /// operation itself included. In a GraphQL schema, what the client sends is a request, the argument of a field it reads included.
     /// </summary>
-    public MessageFlow Flow => Segments is [_] or [_, RequestSegment or ReceivesSegment or SentSegment, ..] or [_, ReadSegment, _, ArgumentsSegment, ..]
+    public MessageFlow Flow => Segments is [_] or [_, RequestSegment or ReceivesSegment or SentSegment or AskedSegment, ..] or [_, ReadSegment, _, ArgumentsSegment, ..]
         ? MessageFlow.Request
         : MessageFlow.Response;
 
@@ -73,8 +80,35 @@ public sealed record FactPlace
     /// <summary>The place of a type of a GraphQL schema.</summary>
     public static FactPlace OfType(string name) => new([TypeKey + name]);
 
-    /// <summary>Whether it is in a type of a GraphQL schema, rather than in an operation.</summary>
-    public bool IsOfAType() => Operation.StartsWith(TypeKey, StringComparison.Ordinal);
+    /// <summary>The place of a method of a gRPC service.</summary>
+    public static FactPlace OfMethod(string name) => new([MethodKey + name]);
+
+    /// <summary>The place of a message of a gRPC service.</summary>
+    public static FactPlace OfMessage(string name) => new([MessageKey + name]);
+
+    /// <summary>The place of an enumeration of a gRPC service.</summary>
+    public static FactPlace OfEnumeration(string name) => new([EnumerationKey + name]);
+
+    /// <summary>The place of this value of an enumeration of a gRPC service: under an equal sign, which no field is.</summary>
+    public FactPlace Numbered(string value) => Then(NumberedSegment).Then(value);
+
+    /// <summary>The place of the type of a gRPC service a member of it is in.</summary>
+    internal FactPlace Holding() => new(Segments.Take(2));
+
+    /// <summary>Whether it is in a type of a GraphQL schema or of a gRPC service, rather than in an operation.</summary>
+    public bool IsOfAType() => KeyOfType() is not null;
+
+    /// <summary>The name of the type it is in; none in an operation.</summary>
+    public string? TypeName() => KeyOfType() is { } key ? Operation[key.Length..] : null;
+
+    /// <summary>Whether it is that of a type of a gRPC service itself, as the client sends or receives it, rather than that of a part of it.</summary>
+    internal bool IsAType() => Segments.Count == 2 && IsOfAType();
+
+    /// <summary>Whether both are types described alike: two messages, or two enumerations.</summary>
+    internal bool IsOfTheKindOf(FactPlace other) => KeyOfType() == other.KeyOfType();
+
+    /// <summary>What comes before the name of the type it is in; none in an operation.</summary>
+    private string? KeyOfType() => new[] { TypeKey, MessageKey, EnumerationKey }.FirstOrDefault(key => Operation.StartsWith(key, StringComparison.Ordinal));
 
     /// <summary>The place of the operation or of the type it is in.</summary>
     public FactPlace Whole() => new([Operation]);
@@ -84,6 +118,12 @@ public sealed record FactPlace
 
     /// <summary>What the client reads from this operation, or of this type.</summary>
     public FactPlace Read() => Then(ReadSegment);
+
+    /// <summary>What the client of a gRPC service sends to this method, or as this type.</summary>
+    public FactPlace Asked() => Then(AskedSegment);
+
+    /// <summary>What the client of a gRPC service receives from this method, or as this type.</summary>
+    public FactPlace Answered() => Then(AnsweredSegment);
 
     /// <summary>The argument of this name, of the operation or of the field at this place.</summary>
     public FactPlace Argument(string name) => Then(ArgumentsSegment).Then(name);

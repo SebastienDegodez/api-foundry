@@ -45,7 +45,7 @@ public sealed record MigrationGuideViewModel(
         var calls = review is null || published is null ? guide.Calls : published.Calls;
         return new(
             guide.Id.Text, current.Value, proposed.Value, operation.Shown(), operation.Key.Value,
-            ApiChangeViewModel.Of(change),
+            ApiChangeViewModel.Of(operation, change),
             calls is null ? null : MigrationCallsViewModel.Of(calls),
             review is null ? Proposed : published is null ? Rejected : Accepted,
             published?.Explanation.Text,

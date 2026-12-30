@@ -23,6 +23,10 @@ public interface IProposedVersionSources
 
     ValueTask<ProposedVersionIdentity?> IdentifyAsync(string content, CancellationToken cancellationToken);
 
+    ValueTask<IReadOnlyList<string>> GrpcServicesAsync(IReadOnlyList<PullRequestContract> files, CancellationToken cancellationToken);
+
+    ValueTask<string?> GrpcProposalAsync(ProposedGrpcFiles proposed, CancellationToken cancellationToken);
+
     ValueTask<ContractDocument> InForceAsync(ApiIdentity api, CancellationToken cancellationToken);
 
     ValueTask<CatalogueCompatibility> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken);

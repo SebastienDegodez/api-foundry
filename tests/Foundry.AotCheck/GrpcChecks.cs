@@ -11,7 +11,7 @@ using Foundry.Infrastructure.Security;
 
 namespace Foundry.AotCheck;
 
-/// <summary>Google.Protobuf, read natively from the descriptor a real Microcks keeps up to the command a person copies, kept in files as a pass keeps it, then two descriptors refused.</summary>
+/// <summary>Google.Protobuf, read natively from the descriptor a real Microcks keeps up to the command a person copies, kept in files as a pass keeps it, then two descriptors refused, and two versions of a service compared.</summary>
 internal static class GrpcChecks
 {
     private const string Contract = "tests/Resources/reference/api-catalogue/refund-service-v1";
@@ -30,6 +30,18 @@ internal static class GrpcChecks
             "unexpected command: " + command);
         Assert.That(IsRefused(reader, source with { Descriptor = "bm90IGEgZGVzY3JpcHRvcg==" }), "a text that is no descriptor is read");
         Assert.That(IsRefused(reader, source with { Descriptor = NestedTooDeep(source.Descriptor) }), "messages nested too deep are read");
+        await CompareAsync(root);
+    }
+
+    /// <summary>The same files with a field under another number, compared through the readers of the host.</summary>
+    private static async Task CompareAsync(string root)
+    {
+        var proto = Repository.Read(root, "tests/Resources/reference/grpc-changes/refund.proto");
+        var imported = Repository.Read(root, "tests/Resources/reference/grpc-changes/money.proto");
+        string Of(string text) => new GrpcContractText(Refunds.Name.Value, [text, imported]).Text();
+        var compared = await new ContractCompatibilities(new GrpcContractShapes())
+            .ClassifyAsync(Of(proto), Of(proto.Replace("Money amount = 2;", "Money amount = 6;", StringComparison.Ordinal)), CheckToken.Token);
+        Assert.That(compared.Changes.Single() is { Kind: "renumbered", Value: "2 → 6", Verdict: "breaking" }, "the number of a field that changes is not told as breaking");
     }
 
     /// <summary>The page of the method, read by the use case of the portal from the files a pass writes.</summary>

@@ -1,7 +1,7 @@
 namespace Foundry.Domain.Contract;
 
 /// <summary>
-/// What names each type of a GraphQL schema, in either of two versions of it: the operations and the types that lead to it. A type
+/// What names each type of a GraphQL schema or of a gRPC service, in either of two versions of it: the operations and the types that lead to it. A type
 /// changes for whoever calls an operation that leads to it, however far.
 /// </summary>
 internal sealed class SchemaLinks
@@ -17,7 +17,7 @@ internal sealed class SchemaLinks
     public static SchemaLinks Of(ShapeFacts current, ShapeFacts proposed) => new(
         current.Values.Concat(proposed.Values)
             .Where(fact => fact.Facet.Kind == FacetKind.Named)
-            .Select(fact => (Named: FactPlace.OfType(fact.Facet.Value).Operation, By: fact.Place.Operation))
+            .Select(fact => (Named: fact.Facet.Value, By: fact.Place.Operation))
             .Distinct()
             .ToLookup(link => link.Named, link => link.By));
 
@@ -28,7 +28,7 @@ internal sealed class SchemaLinks
         var next = new Queue<string>(seen);
         while (next.TryDequeue(out var named))
         {
-            Follow([.. naming[named]], seen, next);
+            Follow([.. naming[new FactPlace([named]).TypeName()!]], seen, next);
         }
 
         return new ReachedType(type.Operation, [.. seen.Where(name => !new FactPlace([name]).IsOfAType()).Order(StringComparer.Ordinal)]);
@@ -42,6 +42,6 @@ internal sealed class SchemaLinks
             throw new SchemaTooWovenException();
         }
 
-        by.Where(seen.Add).ToList().ForEach(next.Enqueue);
+        by.Where(seen.Add).Where(name => new FactPlace([name]).IsOfAType()).ToList().ForEach(next.Enqueue);
     }
 }

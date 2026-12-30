@@ -13,6 +13,12 @@ internal sealed class ContractGovernanceVersions(IContractIdentities versions) :
     public ProposedVersionIdentity? Identify(string content) =>
         versions.Identify(content) is { } identified ? Identified(identified) : null;
 
+    public IReadOnlyList<string> GrpcServices(IReadOnlyList<PullRequestContract> files) => versions.GrpcServices(Translated(files));
+
+    public string? GrpcProposal(ProposedGrpcFiles proposed) => versions.GrpcProposal(new GrpcContractChange(proposed.InForce, proposed.Service, Translated(proposed.Files)));
+
+    private static IReadOnlyList<GrpcContractFile> Translated(IReadOnlyList<PullRequestContract> files) => [.. files.Select(file => new GrpcContractFile(file.Path, file.Content))];
+
     private static ProposedVersionIdentity Identified(IdentifiedContract identified) => new(
         identified.Name,
         identified.Version,
@@ -21,5 +27,6 @@ internal sealed class ContractGovernanceVersions(IContractIdentities versions) :
     {
         OfEvents = identified.OfEvents,
         OfGraphQl = identified.OfGraphQl,
+        OfGrpc = identified.OfGrpc,
     };
 }
