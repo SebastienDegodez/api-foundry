@@ -186,8 +186,9 @@ about 780 MB (about 240 MB compressed); the database about 9 MB. Under load: **t
 
 No. The tools the gateway lists carry `name`, `description`, `inputSchema` and `_meta` only: no `annotations`
 (`readOnlyHint`, `destructiveHint`), no `title`, no `outputSchema`, and neither the contract, the plan nor a
-CustomTools artifact can add them. The plan's operation list decides which tools exist, so propose_contract_change can
-be the only writing operation exposed, but clients will not know which tool writes. Tool names are built from the
+CustomTools artifact can add them. The plan's operation list decides which tools exist, so only the
+writing operations it names are exposed, but clients will not know which tool writes: the description of each tool ends with
+« Read only. » or « Changes data. ». Tool names are built from the
 method and path (`get_api_portal_search`); a CustomTools artifact attached to the plan lists `search_apis` in its place
 (the call through it was not tried).
 

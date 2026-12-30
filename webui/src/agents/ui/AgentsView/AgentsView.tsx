@@ -72,7 +72,7 @@ export const AgentsView = ({ viewModel: vm }: AgentsViewProps) => {
                   <tr key={tool.name}>
                     <td><code>{tool.name}</code></td>
                     <td>{tool.does}</td>
-                    <td><span className={tool.review ? 'use review' : 'use'}>{tool.use}</span></td>
+                    <td><span className={tool.writes ? 'use writes' : 'use'}>{tool.use}</span></td>
                   </tr>
                 ))}
               </tbody>

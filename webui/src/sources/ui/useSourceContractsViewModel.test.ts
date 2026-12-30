@@ -68,7 +68,7 @@ describe('useSourceContractsViewModel', () => {
         key: 'microcks:acme-payments', api: 'Acme Payments API 1.0.0', primary: 'Microcks · Acme Payments API-1.0.0.yaml',
         secondary: { text: 'git · openapi.yaml', comparison: 'differs', comparisonText: 'Differs from primary on 2 operations' },
         correspondences: [{ key: 'service.name payments-svc', text: 'service.name = payments-svc' }],
-        flows: [{ key: 'payments-svc', text: 'payments-svc · 12 exchanges' }],
+        flows: [{ key: 'service.name payments-svc', text: 'payments-svc · 12 exchanges' }],
         unlisted: '3 more flows not listed'
       },
       {

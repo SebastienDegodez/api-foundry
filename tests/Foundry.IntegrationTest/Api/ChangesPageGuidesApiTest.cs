@@ -57,6 +57,7 @@ public sealed class ChangesPageGuidesApiTest
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/markdown", response.Content.Headers.ContentType?.MediaType);
+        Assert.True(response.Headers.CacheControl?.NoStore);
         var markdown = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.Contains("```text\nstatus sans PENDING\n```", markdown, StringComparison.Ordinal);
         Assert.Contains("```csharp\n" + Before + "\n```", markdown, StringComparison.Ordinal);

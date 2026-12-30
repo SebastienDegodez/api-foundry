@@ -24,7 +24,7 @@ Context: Test design. Trigger: Proposal and decision, through `ConsolidateTraffi
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ConsolidateTrafficContract` (`Foundry.Application.Design`) | `TeamSpaceId: TeamSpaceId`, `Flow: text` (the `service.name` of the flow) |
+| Trigger | Query | `ConsolidateTrafficContract` (`Foundry.Application.Design`) | `TeamSpaceId: TeamSpaceId`, `Flow: text` (the `service.name` of the flow; only its calls no rule binds are read) |
 | Reads | Query | `ListObservedExchanges` (Traffic observation) | the exchanges the team space keeps, in arrival order |
 | Reads | Query | `BindTrafficFlows`' table (`TrafficFlows`) | whether a rule binds the flow to one of the team's own contracts |
 | Reads | Query | `ListPathPatterns`' naming (`PathPatternCatalog`) | the decided pattern of each path: `path.naming v2` and the team's path decisions |
@@ -34,7 +34,7 @@ Context: Test design. Trigger: Proposal and decision, through `ConsolidateTraffi
 
 Rules of the consolidation (E2.4, E2.12):
 
-- **A flow without contract.** The flow is the traffic of one service of the team space, named as in [Flow binding](../flow-binding/README.md) (`Orders_Svc` and `orders-svc` are one flow). A flow a rule binds to a contract has one: it is compared with it, never consolidated (`TrafficFlowBound`). A flow the team space never observed is `TrafficFlowNotFound`; another team's traffic is never read, its flows are not found (§11 Isolation).
+- **A flow without contract.** The flow is the traffic of one service of the team space, named as in [Flow binding](../flow-binding/README.md) (`Orders_Svc` and `orders-svc` are one flow). The calls a rule binds to a contract are compared with it, never consolidated; a flow whose every call is bound is refused (`TrafficFlowBound`), naming each contract. A flow the team space never observed is `TrafficFlowNotFound`; another team's traffic is never read, its flows are not found (§11 Isolation).
 - **Confirmed paths only.** Each call takes the pattern its path gets in the Sources screen (`path.naming v2`, then the team's decisions). A call whose pattern a person confirmed or corrected becomes a call of the operation `METHOD pattern`: `/orders/{orderId}` and `/orders/history`, both confirmed, are two paths of the document, written as confirmed. A call whose pattern is still proposed is left out of the document and its pattern listed in `ToConfirm` with its calls: a person confirms it first (E2.12).
 - **Operations.** In the order their first call arrived, at most 100; the calls of the others, and of a method OpenAPI does not name, are counted in `LeftOut`. Each path parameter of the pattern is a `path` parameter, required, a `string`. Each query parameter observed is a `query` parameter, required when every call of the operation carries it, a `string`; a credential parameter (`access_token`, `api_key`, `apikey`, `X-Amz-Signature`, `X-Amz-Credential`, `X-Amz-Security-Token`, as Traffic observation reads them, E2.17) is never one; a name that reads as a value (see **Names**), or past 50 per operation, is left out and counted (`query-name`). Headers are not consolidated.
 - **Bodies.** The request body is required when every call carries one. Each response status observed, at most 10 per operation in the order they arrived, is a response, described « Observed response », with the media type of its first body; the calls of the other statuses are counted (`status`). A JSON body (its media type names `json`) is inferred by `schema.inference v1`; any other body is a `string`.
@@ -62,7 +62,7 @@ Refusals (none changes state):
 | Refusal | When | HTTP |
 | --- | --- | --- |
 | `TrafficFlowNotFound` | the team space observed no exchange of that flow | 404 |
-| `TrafficFlowBound` | a rule binds the flow to one of the team's own contracts: it has a contract | 409 |
+| `TrafficFlowBound` | a rule binds every call of the flow to one of the team's own contracts, each named | 409 |
 
 Observed: `ConsolidatedContract.Operations[].Fields` (`Required`, `Present`, `Of`, `Types`, `Conflict`), `.ToConfirm`, `.Document` read back by Microsoft.OpenApi.
 

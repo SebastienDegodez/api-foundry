@@ -4,7 +4,8 @@ using Foundry.Domain.Catalogue;
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
-/// Handles <see cref="AnnounceServiceEndCommand"/> (FR-305, Q2, Q4): the version must be the version in force of the most
+/// Handles <see cref="AnnounceServiceEndCommand"/> (FR-305, Q2, Q4): an agent must have been given the API to administer
+/// (<see cref="IUserAuthorization.RequireGivenToAdminister"/>); the version must be the version in force of the most
 /// recent comparison the last pass kept of the API, else <see cref="ServiceEndVersionUnknownException"/>; the caller must
 /// manage the API for a team that owns it, else <see cref="ApiManagementMissingException"/> for a member of that team and
 /// <see cref="ServiceEndReservedToOwnerTeamException"/> for anyone else; the journal of the
@@ -17,6 +18,7 @@ public sealed class AnnounceServiceEndUseCase(IKeptCatalogueGateway catalogue, I
     public async Task HandleAsync(AnnounceServiceEndCommand command, CancellationToken cancellationToken)
     {
         var (id, api, end) = command;
+        authorization.RequireGivenToAdminister(api);
         var calendar = await CalendarSources.ReadAsync(catalogue, api, authorization.TeamSpaces(), cancellationToken);
         var right = OwnerTeamRight.ToManage(api, calendar.Kept, authorization);
         if (calendar.OldVersion != end.Version)

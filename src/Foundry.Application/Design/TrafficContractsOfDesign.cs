@@ -10,8 +10,9 @@ namespace Foundry.Application.Design;
 /// Implements <see cref="IDesignTrafficContracts"/> (E2.4, PRD §8): the exchanges of one flow of the team space
 /// (<c>ListObservedExchanges</c>, the service names read as one by their key), each with the pattern its path takes in the
 /// Sources screen (<see cref="PathPatternCatalog"/>), consolidated into an OpenAPI 3.1 document by <c>schema.inference v1</c>,
-/// written by the <see cref="IGeneratedDocumentWriterGateway"/>. A flow a rule binds to one of the team's own or common
-/// contracts has a contract (<see cref="TrafficFlowBoundException"/>); a flow the team space never observed is
+/// written by the <see cref="IGeneratedDocumentWriterGateway"/>. The calls a rule binds to one of the team's own or common
+/// contracts are left out, and a flow whose every call is bound has a contract (<see cref="TrafficFlowBoundException"/>);
+/// a flow the team space never observed is
 /// <see cref="TrafficFlowNotFoundException"/>, another team's traffic never read (§11 Isolation). Reads only.
 /// </summary>
 public sealed class TrafficContractsOfDesign(
@@ -34,12 +35,14 @@ public sealed class TrafficContractsOfDesign(
             throw new TrafficFlowNotFoundException(flowName);
         }
 
-        if (await reads.BindingOfAsync(teamSpaceId, flow, cancellationToken) is { } api)
+        var binder = new FlowBinder(await reads.TableAsync(teamSpaceId, cancellationToken));
+        var unmatched = exchanges.Where(exchange => binder.Of(exchange) is null).ToList();
+        if (unmatched.Count == 0)
         {
-            throw new TrafficFlowBoundException(flowName, api);
+            throw new TrafficFlowBoundException(flowName, [.. exchanges.Select(exchange => binder.Of(exchange)!.Api).Distinct()]);
         }
 
-        var consolidated = Consolidated(exchanges, await PathReads.Of(patterns, sources.DecisionsAsync).DecidedAsync(teamSpaceId, cancellationToken));
+        var consolidated = Consolidated(unmatched, await PathReads.Of(patterns, sources.DecisionsAsync).DecidedAsync(teamSpaceId, cancellationToken));
         return View(flow, consolidated, await writer.WriteAsync(consolidated.Document, cancellationToken));
     }
 

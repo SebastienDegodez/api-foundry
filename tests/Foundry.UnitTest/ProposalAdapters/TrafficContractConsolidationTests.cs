@@ -14,6 +14,7 @@ public sealed class TrafficContractConsolidationTests
 {
     private static readonly TeamSpaceId Team = new("orders-team");
     private static readonly ApiIdentity OrderApi = ApiIdentity.Of("Order API", "1.3");
+    private static readonly ApiIdentity BillingApi = ApiIdentity.Of("Billing API", "1.0");
 
     [Fact]
     public async Task The_consolidated_contract_is_translated_from_the_published_record()
@@ -31,10 +32,11 @@ public sealed class TrafficContractConsolidationTests
     public async Task A_flow_bound_to_a_contract_is_proposal_s_own_refusal()
     {
         var refusal = await Assert.ThrowsAsync<ProposedFlowBoundException>(
-            async () => await new TrafficContractConsolidation(new Published(null, new TrafficFlowBoundException("orders-service", OrderApi)))
+            async () => await new TrafficContractConsolidation(new Published(null, new TrafficFlowBoundException("orders-service", [OrderApi, BillingApi])))
                 .ConsolidateAsync(Team, "orders-service", TestContext.Current.CancellationToken));
 
-        Assert.Equal(("orders-service", OrderApi), (refusal.Flow, refusal.Api));
+        Assert.Equal("orders-service", refusal.Flow);
+        Assert.Equal([OrderApi, BillingApi], refusal.Apis);
         Assert.IsType<TrafficFlowBoundException>(refusal.InnerException);
     }
 

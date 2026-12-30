@@ -130,8 +130,8 @@
   .use {
     white-space: nowrap;
   }
-  /* A tool whose proposal a person reviews: the warning colour of the theme, AA in Paper and Deep Ink. */
-  .use.review {
+  /* A tool that writes, a proposal or what the person gave it to administer: the warning colour of the theme, AA in Paper and Deep Ink. */
+  .use.writes {
     color: var(--warning);
     font-weight: 600;
   }

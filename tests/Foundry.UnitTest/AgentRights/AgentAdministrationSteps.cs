@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using Foundry.Application.Access;
+using Foundry.Application.Catalogue;
 using Foundry.Application.Shared;
 using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
@@ -167,6 +168,31 @@ public sealed class AgentAdministrationSteps : IDisposable
     {
         await Waits(agent.Client, agent.Person);
         await ConnectAsync(null);
+    }
+
+    // Refused before anything is read: no store is given.
+    [When(@"^l'agent veut rendre privée « (.+) »$")]
+    public async Task WantsToHide(string api)
+    {
+        var rights = RightsOf(await AgentAsync());
+        await TryAsync(() => new ChooseApiVisibilityUseCase(null!, null!, clock, rights)
+            .HandleAsync(new ChooseApiVisibilityCommand(new VisibilityDecisionId(Guid.NewGuid()), new ApiName(api), ApiVisibility.Private, agent.Person), Stop));
+    }
+
+    [When(@"^l'agent veut annoncer la fin d'une version de « (.+) »$")]
+    public async Task WantsToEnd(string api)
+    {
+        var rights = RightsOf(await AgentAsync());
+        await TryAsync(() => new AnnounceServiceEndUseCase(null!, null!, clock, rights)
+            .HandleAsync(new AnnounceServiceEndCommand(new AnnouncementId(Guid.NewGuid()), new ApiName(api), new ServiceEnd(new ApiVersion("1.0.0"), new DateOnly(2027, 8, 31))), Stop));
+    }
+
+    [When(@"^l'agent veut donner un rôle dans payments-team$")]
+    public async Task WantsToGiveARole()
+    {
+        var rights = RightsOf(await AgentAsync());
+        await TryAsync(() => new DecideSpaceRoleUseCase(null!, clock, rights)
+            .HandleAsync(new DecideSpaceRoleCommand(NewId(), Payments, new RoleChoice(AddressOf("Lina"), SpaceRole.Reader), agent.Person), Stop));
     }
 
     [Given(@"^le journal est relu$")]

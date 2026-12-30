@@ -12,7 +12,7 @@ namespace Foundry.Infrastructure.Traffic;
 /// span leaves as its kind and its attributes written as text; an array of scalars is joined with <c>", "</c> (the HTTP
 /// header attributes), any other nested value and the protocol's own identifiers are left out, but the span's
 /// <c>trace_id</c> of 16 bytes and its <c>span_id</c> and <c>parent_span_id</c> of 8, kept as the hexadecimal attributes
-/// of those names in place of a sender's own attributes of those names (E2.9, FR-303). The <c>service.name</c> of a resource is given to each of its spans that does not carry its own
+/// of those names in place of a sender's own attributes of those names (E2.9, FR-303). The <c>service.name</c> and the <c>service.version</c> of a resource are given to each of its spans that does not carry its own
 /// (E2.4); the resource's other attributes are counted and left out. Walks the bytes field by field (the protobuf wire
 /// format), never building the export, a span nor an attribute as protocol objects, and skips
 /// what it leaves out without reading it. Their number is bounded by the bytes read (§11 Innocuité): at most
@@ -108,7 +108,7 @@ internal static class OtlpProtobufTraces
 
         public IReadOnlyList<Span> Spans() => [.. spans.Select(span => span.Span())];
 
-        /// <summary>The spans of one resource, given its <c>service.name</c> whatever the order of its fields.</summary>
+        /// <summary>The spans of one resource, given its service whatever the order of its fields.</summary>
         public void ResourceSpans()
         {
             var first = spans.Count;

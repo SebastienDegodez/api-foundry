@@ -86,8 +86,8 @@ internal static class McpAgents
         await next(context);
     }
 
-    /// <summary>The name of the agent this call is served as, beside its person; none for anyone else.</summary>
-    public static string? NameOf(HttpContext context) => UserAuthorizationModule.IsAgent(context.User) ? context.Request.Headers[Header].ToString() : null;
+    /// <summary>The agent this call is served as, beside its person, however the header writes it; none for anyone else.</summary>
+    public static AgentReference? NamedIn(HttpContext context) => UserAuthorizationModule.IsAgent(context.User) ? AgentReference.Read(context.Request.Headers[Header].ToString()) : null;
 
     private static async Task BoundAsync(HttpContext context, string named)
     {

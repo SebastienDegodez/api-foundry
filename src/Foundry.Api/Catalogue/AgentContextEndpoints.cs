@@ -56,7 +56,7 @@ internal static class AgentContextEndpoints
             var read = await services.GetRequiredService<ReadApiOperationUseCase>().HandleAsync(new ReadApiOperationQuery(new ApiName(name), null), cancellationToken);
             var guides = read.Owner.IsCommon() ? [] : (await services.GetRequiredService<ReadApiGuidesUseCase>().HandleAsync(new ReadApiGuidesQuery(new ApiName(name)), cancellationToken)).Guides;
             return Results.Text(services.GetRequiredService<WriteApiContextUseCase>().Handle(new WriteApiContextQuery(card, read, RequestLanguage.Of(request)) { Guides = guides }), Markdown);
-        }).AllowAnonymous();
+        }).AllowAnonymous().KeptByNoCache();
         return api;
     }
 
@@ -81,7 +81,7 @@ internal static class AgentContextEndpoints
 
             var catalogue = await services.GetRequiredService<ReadCatalogueUseCase>().HandleAsync(Indexed, cancellationToken);
             return Results.Text(services.GetRequiredService<WriteCatalogueIndexUseCase>().Handle(new WriteCatalogueIndexQuery(catalogue, language)), PlainText);
-        }).AllowAnonymous();
+        }).AllowAnonymous().KeptByNoCache();
         return app;
     }
 

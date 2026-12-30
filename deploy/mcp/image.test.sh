@@ -31,8 +31,8 @@ notice="$(docker run --rm --entrypoint cat "$image" /licenses/NOTICE /licenses/L
 grep -q 'reShapr' <<< "$notice" && grep -q 'Apache License' <<< "$notice" \
   && pass "the notice keeps reShapr's Apache 2.0 license" || fail "no notice or license in /licenses"
 
-# The tools the configuration gives the gateway: each one named in the plan, a reading of the contract of the Foundry API
-# the plan includes, and described as such; the image's own Python reads them.
+# The tools the configuration gives the gateway: each one named in the plan, an operation of the contract of the Foundry API
+# the plan includes, which says whether it reads or changes data, the only sign an agent has (ADR-001); the image's own Python reads them.
 if tools="$(docker run --rm --entrypoint python3 --volume "$PWD/deploy/mcp/configuration:/configuration:ro" \
   --volume "$PWD/tests/Resources/api/foundry-api.yaml:/foundry-api.yaml:ro" "$image" -I -c '
 import glob, json, os, re, sys
@@ -47,19 +47,26 @@ for line in contract.splitlines():
     elif m := re.match(r"    (get|post|put|patch|delete):$", line): verbs.add(m[1].upper() + " " + str(path))
 # The one tool that is not a GET: the text of a contract does not fit in an address, and nothing of it is kept.
 kept_nothing = {"score_contract": "POST /api/portal/agents/contract-score"}
+# The tools that change something, each by the operation named here and no other (PRD-access A6.8).
+writing = {"change_api_visibility": "PUT /api/portal/apis/{name}/visibility", "announce_service_end": "POST /api/portal/apis/{name}/calendar/service-end",
+    "give_space_role": "PUT /api/admin/team-spaces/{space}/roles", "withdraw_space_role": "DELETE /api/admin/team-spaces/{space}/roles"}
 names = []
 for file in files:
     for name, tool in json.load(open("/configuration/" + file))["customTools"].items():
         names.append(name)
         inputs, sent = tool["input"], re.findall(r"\$\{(\w+)\}", " ".join(tool["arguments"].values()))
-        if not tool["tool"].startswith("GET ") and kept_nothing.get(name) != tool["tool"]: wrong.append(name + " is not a reading")
+        if not tool["tool"].startswith("GET ") and tool["tool"] not in (kept_nothing.get(name), writing.get(name)): wrong.append(name + " changes something and is not named here")
         if tool["tool"] not in included or tool["tool"] not in verbs: wrong.append(name + " calls " + tool["tool"] + ", which the plan or the contract does not hold")
-        if not tool["description"].endswith("Read only."): wrong.append(name + " does not say it is read only")
+        said = "Changes data." if name in writing else "Read only."
+        if not tool["description"].endswith(said): wrong.append(name + " does not say: " + said)
         if sorted(sent) != sorted(inputs["properties"]) or not set(inputs.get("required", [])) <= set(sent): wrong.append(name + " does not send what it asks")
+called = sorted(tool["tool"] for file in files for tool in json.load(open("/configuration/" + file))["customTools"].values())
+if sorted(included) != called: wrong.append("the plan opens %s, the tools call %s" % (sorted(included), called))
 print("; ".join(wrong) or " ".join(sorted(names)))
-sys.exit(bool(wrong))' 2>&1)"; then pass "each tool is a reading the contract holds: $tools"
+sys.exit(bool(wrong))' 2>&1)"; then pass "each tool is an operation the contract holds, and says whether it changes data: $tools"
 else fail "the tools of the configuration: $tools"; fi
-for tool in get_operation get_changes get_guide get_agent_card get_contract_score score_contract; do
+for tool in get_operation get_changes get_guide get_agent_card get_contract_score score_contract \
+  get_api_visibility change_api_visibility get_api_calendar announce_service_end get_space_roles give_space_role withdraw_space_role; do
   [[ " $tools " == *" $tool "* ]] && pass "$tool is configured" || fail "$tool is not configured"
 done
 

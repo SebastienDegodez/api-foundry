@@ -3,6 +3,7 @@ using Foundry.Api.Shared;
 using Foundry.Application.Access;
 using Foundry.Domain.Access;
 using Foundry.Domain.SharedKernel;
+using Foundry.Toolkit.Settings;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
@@ -93,10 +94,10 @@ internal static class MyAgentEndpoints
 
     /// <summary>
     /// The address of the provider, with what the gateway asked it: <c>request</c>, the query it sent the browser with. What Foundry does not know is refused, never
-    /// dropped: a protection the gateway counts on (PKCE) would be lost unseen. Foundry opens nothing by it: the provider checks the client and where it sends the
-    /// browser back, as if the gateway had named it itself.
+    /// dropped: a protection the gateway counts on (PKCE) would be lost unseen. The browser goes on for the client of API Foundry MCP alone
+    /// (<see cref="McpAgents.PersonClientSetting"/>): the page would otherwise lend its name to the sign-in of any other. The provider checks where it sends the browser back.
     /// </summary>
-    private static async Task<AgentSignInView> SignInAsync(HttpContext context, string? request, IOptionsMonitor<JwtBearerOptions> bearer)
+    private static async Task<AgentSignInView> SignInAsync(HttpContext context, string? request, IConfiguration configuration, IOptionsMonitor<JwtBearerOptions> bearer)
     {
         var asked = QueryHelpers.ParseQuery(request);
         foreach (var (name, value) in asked)
@@ -113,7 +114,8 @@ internal static class MyAgentEndpoints
             message.SetParameter(name, value.ToString());
         }
 
-        if (Required.Any(name => string.IsNullOrEmpty(message.GetParameter(name))) || message.ResponseType != OpenIdConnectResponseType.Code)
+        if (Required.Any(name => string.IsNullOrEmpty(message.GetParameter(name))) || message.ResponseType != OpenIdConnectResponseType.Code
+            || message.ClientId != FoundrySettings.Text(configuration, McpAgents.PersonClientSetting))
         {
             throw new MalformedRequestException("request");
         }

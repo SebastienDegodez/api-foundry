@@ -49,6 +49,19 @@ Fonctionnalité: Un agent administre une API ou les rôles d'un espace, quand sa
     Alors l'agent ne lit pas l'administration des rôles
     Et l'agent ne lit pas l'administration de « cart-api »
 
+  Plan du scénario: Ce qu'il n'a pas reçu, il ne le change pas, et sait que sa personne peut le donner
+    Quand Inès lui donne à gérer <reçu> pour 7 jours
+    Et l'agent veut <changement>
+    Alors c'est refusé avec « AgentMayNotAdminister »
+
+    Exemples:
+      | reçu         | changement                               |
+      | les rôles    | rendre privée « cart-api »               |
+      | les rôles    | annoncer la fin d'une version de « cart-api » |
+      | « cart-api » | rendre privée « refunds-api »            |
+      | « cart-api » | annoncer la fin d'une version de « refunds-api » |
+      | « cart-api » | donner un rôle dans payments-team        |
+
   Scénario: Reconnecté, il n'administre plus rien
     Étant donné Inès lui donne à gérer les rôles pour 7 jours
     Et Inès déconnecte l'agent

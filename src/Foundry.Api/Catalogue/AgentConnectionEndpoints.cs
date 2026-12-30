@@ -22,10 +22,17 @@ internal static class AgentConnectionEndpoints
 
     /// <summary>
     /// The tools API Foundry MCP exposes, as the plan of deploy/mcp/configuration declares them: <c>search_apis</c>
-    /// (EP-002-S03), <c>get_operation</c>, <c>get_changes</c>, <c>get_guide</c>, <c>get_agent_card</c>, <c>get_contract_score</c>, <c>score_contract</c> and <c>get_team_context</c> (EP-002-S05); the others join this list with their stories.
+    /// (EP-002-S03), <c>get_operation</c>, <c>get_changes</c>, <c>get_guide</c>, <c>get_agent_card</c>, <c>get_contract_score</c>, <c>score_contract</c> and <c>get_team_context</c> (EP-002-S05), then those that administer what the person of the agent gave it (A6.8).
     /// </summary>
     private static readonly AgentToolView[] Tools =
-        [new("search_apis", AgentToolView.Read), new("get_operation", AgentToolView.Read), new("get_changes", AgentToolView.Read), new("get_guide", AgentToolView.Read), new("get_agent_card", AgentToolView.Read), new("get_contract_score", AgentToolView.Read), new("score_contract", AgentToolView.Read), new("get_team_context", AgentToolView.Read)];
+        [new("search_apis", AgentToolView.Read), new("get_operation", AgentToolView.Read), new("get_changes", AgentToolView.Read), new("get_guide", AgentToolView.Read), new("get_agent_card", AgentToolView.Read), new("get_contract_score", AgentToolView.Read), new("score_contract", AgentToolView.Read), new("get_team_context", AgentToolView.Read),
+         new("get_api_visibility", AgentToolView.Read),
+         new("change_api_visibility", AgentToolView.Administer),
+         new("get_api_calendar", AgentToolView.Read),
+         new("announce_service_end", AgentToolView.Administer),
+         new("get_space_roles", AgentToolView.Read),
+         new("give_space_role", AgentToolView.Administer),
+         new("withdraw_space_role", AgentToolView.Administer)];
 
     /// <summary>What else an agent reads of the portal: the index of the catalogue (EP-002-S02) and the context of each API (EP-002-S01).</summary>
     private static readonly string[] AlsoAvailable = [AgentContextEndpoints.IndexPath.TrimStart('/'), "context.md"];
@@ -52,8 +59,9 @@ internal sealed record AgentConnectionView(
     IReadOnlyList<AgentToolView> Tools,
     IReadOnlyList<string> AlsoAvailable);
 
-/// <summary>A tool of API Foundry MCP and its use: <c>read</c>, or <c>review</c> when a person reviews what it proposes.</summary>
+/// <summary>A tool of API Foundry MCP and its use: <c>read</c>, <c>review</c> when a person reviews what it proposes, or <c>administer</c> when it changes what its person gave it to administer.</summary>
 internal sealed record AgentToolView(string Name, string Use)
 {
     public const string Read = "read";
+    public const string Administer = "administer";
 }

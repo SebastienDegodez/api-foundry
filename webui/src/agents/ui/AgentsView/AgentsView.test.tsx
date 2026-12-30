@@ -7,7 +7,7 @@ const page: AgentsPage = {
   address: 'https://foundry.acme.local/mcp/api-foundry/catalogue',
   command: 'claude mcp add --transport http api-foundry https://foundry.acme.local/mcp/api-foundry/catalogue',
   pills: ["Contexte d'équipe : checkout-team", 'lecture du catalogue'],
-  tools: [{ name: 'search_apis', does: 'Cherche une API du catalogue.', use: 'lecture', review: false }],
+  tools: [{ name: 'search_apis', does: 'Cherche une API du catalogue.', use: 'lecture', writes: false }],
   count: '1 outil · lecture seule sauf mention',
   also: [
     { key: 'llms.txt', text: 'Index du catalogue pour les agents (llms.txt)', address: 'http://foundry/llms.txt' },
@@ -96,12 +96,12 @@ describe('AgentsView', () => {
   });
 
   it('a highlighted use for a tool that needs a human review', () => {
-    const tools = [...page.tools, { name: 'propose_contract_change', does: 'Propose un changement.', use: 'revue humaine', review: true }];
+    const tools = [...page.tools, { name: 'propose_contract_change', does: 'Propose un changement.', use: 'revue humaine', writes: true }];
     render(<AgentsView viewModel={viewModel({ page: { ...page, tools } })} />);
 
     const [, , last] = within(screen.getByRole('table', { name: '[ui.agents.tools]' })).getAllByRole('row');
     const use = within(last as HTMLElement).getByText('revue humaine');
-    expect(use.classList.contains('review')).toBe(true);
+    expect(use.classList.contains('writes')).toBe(true);
   });
 
   it('leads to the page of the command line (FR-501)', () => {
