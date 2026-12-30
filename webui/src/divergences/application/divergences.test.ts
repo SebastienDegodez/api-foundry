@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FILTERS, declaredText, divergenceRows, fieldOf, filterCounts, filtered, findingText,
-  impactText, levelText, observedText, operationImpactText, operations, placeText, traceText,
+import { declaredText, divergenceRows, fieldOf, findingText,
+  impactText, levelText, observedText, operationImpactText, operations, placeText, reviewOf, traceText,
   valueText } from './divergences';
 import type { FieldDivergence } from '../../shared/kernel/foundry';
 import { labelOf } from '../../shared/kernel/labels';
@@ -53,17 +53,11 @@ const list = {
 };
 
 describe('the field-level divergences of each contract', () => {
-  it('filters the divergences all, breaking or not', () => {
-    expect(FILTERS).toEqual(['all', 'breaking', 'non-breaking']);
-  });
-
-  it('lists one row per divergence in the order Foundry gives, and counts each filter', () => {
+  it('lists one row per divergence in the order Foundry gives', () => {
     const rows = divergenceRows(list);
     expect(rows.map((row) => `${row.api} ${row.operation} ${row.divergence.field}`)).toEqual(
       ['Order API 1.3 POST /orders customer.email', 'Order API 1.3 POST /orders x-request-id',
         'Order API 1.3 POST /orders status']);
-    expect(filterCounts(rows)).toEqual({ all: 3, breaking: 2, 'non-breaking': 1 });
-    expect(filtered(rows, 'non-breaking').map((row) => row.divergence.field)).toEqual(['x-request-id']);
     expect(divergenceRows(null)).toEqual([]);
     expect(rows.map((row) => row.unreadCalls)).toEqual([0, 0, 0]);
     const first = list.apis[0]!;
@@ -75,6 +69,13 @@ describe('the field-level divergences of each contract', () => {
     expect(operations(list).map((operation) => [operation.key, operation.source, operation.calls])).toEqual(
       [['Order API 1.3 POST /orders', 'microcks', 40]]);
     expect(operations(undefined)).toEqual([]);
+  });
+
+  it('finds the operation of a divergence, and which one of its divergences it is', () => {
+    const found = reviewOf(list, divergenceRows(list)[2]!.key);
+    expect([found?.operation.key, found?.index]).toEqual(['Order API 1.3 POST /orders', 2]);
+    expect(reviewOf(list, 'gone')).toBeNull();
+    expect(reviewOf(null, 'gone')).toBeNull();
   });
 
   it('writes where a divergence is, its finding, impact and level', () => {

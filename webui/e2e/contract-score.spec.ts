@@ -87,7 +87,7 @@ test.describe('the points of a contract', () => {
     await expect(examples).toBeHidden();
     await points(page).getByRole('list', { name: 'Recover after an error' }).getByText('Expected errors declared', { exact: true }).click();
     await points(page).getByRole('button', { name: 'See the audit finding' }).click();
-    await expect(page.getByRole('heading', { name: 'Audit', exact: false }).first()).toBeVisible();
+    await expect(page.getByText('acme-payments 2.3.0 is not in this audit')).toBeVisible();
 
     await page.goto('about:blank');
     await openQualityOf(page, 'acme-payments');

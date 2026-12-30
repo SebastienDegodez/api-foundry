@@ -40,7 +40,7 @@ Rules:
 
 ## Bind each flow to its contract
 
-Context: Test design. Trigger: the person opens the Sources screen (zone 2) or the Contract vs traffic screen (zone 5); Test design also binds before it lists the candidates of each API.
+Context: Test design. Trigger: the person opens the Sources screen (zone 2) or the tab « Traffic coverage » of Quality (zone 5); Test design also binds before it lists the candidates of each API.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -120,7 +120,7 @@ Rules (E2.4, §10):
 
 ## List the sources of each contract
 
-Context: Contract governance. Trigger: the person opens the Sources screen (zone 2) or the Contract vs traffic screen (zone 4).
+Context: Contract governance. Trigger: the person opens the Sources screen (zone 2) or the tab « Traffic coverage » of Quality (zone 4).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -152,11 +152,11 @@ Rules:
 
 - A contract whose audit shows it `secondary` is never corrected: `ContractIsSecondarySource` (`Contract: text`, `Primary: text`, the key of the primary copy, HTTP 409, « Order API 1.3 is a secondary source: Foundry compares it with its primary source microcks:Order API-1.3.yaml and never changes it »). Its preview and its pull request are refused alike, before any forge is asked.
 - The primary is corrected as before: a git primary through a pull request, a Microcks primary previewed and downloaded, never written (Foundry never writes to Microcks).
-- The Audit screen shows the part of each source as the designation makes it (`git · secondary` once Microcks is primary) and offers no correction for a secondary.
+- The Quality screen shows the part of each source as the designation makes it (`git · secondary` once Microcks is primary) and offers no correction for a secondary.
 
 ## List the unmatched traffic
 
-Context: Test design. Trigger: the person opens the Contract vs traffic screen (zone 5).
+Context: Test design. Trigger: the person opens the tab « Traffic coverage » of Quality (zone 5).
 
 Read Model: `TrafficFlowBindings.Unmatched` and `.Unlisted`, as above.
 

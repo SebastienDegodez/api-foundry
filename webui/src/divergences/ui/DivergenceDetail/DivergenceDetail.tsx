@@ -2,11 +2,11 @@ import type { ReactNode } from 'react';
 import { ApiChip } from '../../../shared/ApiChip/ApiChip';
 import { DeclaredVsObserved } from '../DeclaredVsObserved/DeclaredVsObserved';
 import { FieldDifferences } from '../FieldDifferences/FieldDifferences';
-import type { DivergencesViewModel } from '../useDivergencesViewModel';
+import type { DivergenceReviewViewModel } from '../useDivergenceReviewViewModel';
 
 export type DivergenceDetailProps = {
-  label: DivergencesViewModel['label'];
-  detail: NonNullable<DivergencesViewModel['detail']>;
+  label: DivergenceReviewViewModel['label'];
+  detail: DivergenceReviewViewModel;
   // « Who is right? » (zone 5 of the detail), with its own ViewModel.
   followUp: ReactNode;
 };

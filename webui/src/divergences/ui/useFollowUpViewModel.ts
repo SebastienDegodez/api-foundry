@@ -20,6 +20,8 @@ export type FollowUpViewModelInput = {
   api: DivergencesGateway;
   labels: Labels;
   operation: Operation;
+  // Which divergence of the operation is asked about first.
+  first?: number | undefined;
   followUps: DivergenceFollowUps | null;
   // The follow-up Foundry answered to a decision.
   onAnswered: (answered: FollowUp) => void;
@@ -40,9 +42,9 @@ export type FollowUpViewModel = {
   proposal: { heading: string; service: string; link: { href: string | null; text: string }; unchanged: string } | null;
 };
 
-export const useFollowUpViewModel = ({ api, labels, operation, followUps, onAnswered, onPreview, onBusy, onRefusal }: FollowUpViewModelInput): FollowUpViewModel => {
+export const useFollowUpViewModel = ({ api, labels, operation, first = 0, followUps, onAnswered, onPreview, onBusy, onRefusal }: FollowUpViewModelInput): FollowUpViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
-  const [chosen, setChosen] = useState(0);
+  const [chosen, setChosen] = useState(first);
   const [choice, setChoice] = useState(CONTRACT_OUTDATED);
   const [proposal, setProposal] = useState<MicrocksTestProposal | null>(null);
   const [busy, setBusy] = useState(false);

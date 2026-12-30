@@ -1,7 +1,7 @@
 import type { ApiSources, ContractSources } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import { comparedText, type Bindings } from '../../shared/kernel/flows';
-// What the Contract vs traffic screen (zones 4 and 5) shows of the primary and
+// What the tab « Traffic coverage » of Quality (zones 4 and 5) shows of the primary and
 // secondary source of each contract and of the flows no contract binds (PRD
 // §19; E2.4), read from the HTTP resources: the page writes what Foundry
 // returns, it never binds a flow itself.

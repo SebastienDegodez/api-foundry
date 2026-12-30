@@ -3,7 +3,7 @@ using Foundry.Toolkit.Messages;
 namespace Foundry.Cli;
 
 /// <summary>
-/// <c>foundry correction --contract &lt;key&gt;</c>: the corrected version of an audited contract, as zone 4 of the Audit screen
+/// <c>foundry correction --contract &lt;key&gt;</c>: the corrected version of an audited contract, as zone 4 of the Quality screen
 /// previews it (E1.9, E1.15, E5.4): what is corrected, the patch's size, its target and its checks; <c>--open</c> then opens
 /// its pull request, holding the patch just previewed (its digest). Exits <c>2</c> when its checks fail, <c>1</c> when
 /// Foundry refuses (a secondary source, a correction changed since).
