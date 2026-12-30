@@ -94,9 +94,11 @@ public sealed class ApiContractTest(SharedInfrastructure infrastructure) : IClas
             RunnerType = TestRunnerType.OPEN_API_SCHEMA,
             TestEndpoint = $"http://host.testcontainers.internal:{infrastructure.HostPort}",
             FilteredOperations = operations,
-            Timeout = TimeSpan.FromSeconds(30),
+            // One budget for the whole test: a second by operation, so that a loaded machine has the time to run them all.
+            Timeout = TimeSpan.FromSeconds(operations.Count),
         }, TestContext.Current.CancellationToken);
 
+        Assert.False(result.InProgress, $"Microcks has not finished testing the {operations.Count} operations within {operations.Count} s: too slow, not untrue to the contract.");
         Assert.True(result.Success, Report(result));
         Assert.Equal(operations.Order(StringComparer.Ordinal), result.TestCaseResults.Select(test => test.OperationName).Order(StringComparer.Ordinal));
     }
