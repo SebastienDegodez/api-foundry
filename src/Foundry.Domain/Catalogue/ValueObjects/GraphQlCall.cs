@@ -37,7 +37,7 @@ public sealed record GraphQlCall
     {
         ArgumentNullException.ThrowIfNull(types);
         ArgumentNullException.ThrowIfNull(operation);
-        var allowance = new GraphQlAllowance(MostValues, MostLevels);
+        var allowance = new ExampleAllowance(MostValues, MostLevels);
         var sample = new GraphQlSample(types, allowance);
         var example = new JsonObject();
         foreach (var argument in operation.Field.Arguments().Take(MostValues + 1))

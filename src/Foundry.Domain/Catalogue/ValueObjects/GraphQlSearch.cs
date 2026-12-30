@@ -17,7 +17,7 @@ public sealed class GraphQlSearch(GraphQlTypes types)
     internal const int MostOfAnApi = 50_000;
 
     private readonly GraphQlRowsOfOperations rows = new(types);
-    private readonly GraphQlAllowance allowance = new(MostOfAnApi);
+    private readonly ExampleAllowance allowance = new(MostOfAnApi);
 
     /// <summary>The names of this operation, each once.</summary>
     public SearchedNames NamesOf(GraphQlOperation operation)

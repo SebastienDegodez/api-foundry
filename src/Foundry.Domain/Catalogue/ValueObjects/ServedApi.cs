@@ -17,6 +17,9 @@ public sealed record ServedApi(ApiIdentity Identity, ApiProtocol Protocol)
     /// <summary>Whether Microcks serves it as a GraphQL API, whose queries and mutations it names.</summary>
     public bool ServesGraphQl() => Protocol == ApiProtocol.GraphQl;
 
+    /// <summary>Whether Microcks serves it as a gRPC service, whose methods it names.</summary>
+    public bool ServesGrpc() => Protocol == ApiProtocol.Grpc;
+
     /// <summary>Whether Microcks holds a contract of it that Foundry scores: an OpenAPI one, or an AsyncAPI one.</summary>
     public bool HasScorableContract() => HasOpenApiContract() || ServesEvents();
 

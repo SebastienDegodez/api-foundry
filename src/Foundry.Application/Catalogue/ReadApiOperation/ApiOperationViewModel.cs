@@ -6,7 +6,7 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// The page of an API of the catalogue as the last pass kept it (FR-103, FR-105, NFR-03): the card of the API (its name,
-/// its version, its owner), the address of its mock in Microcks, none when Foundry knows no address of Microcks nor for an Events API, the date
+/// its version, its owner), the address of its mock in Microcks, none when Foundry knows no address of Microcks nor for an Events API or a gRPC service, the date
 /// of its last verification and whether it is stale, the operations of the version in force, and the operation asked,
 /// none when the page of the API is asked.
 /// </summary>
@@ -25,7 +25,7 @@ public sealed record ApiOperationViewModel(
     /// </summary>
     public ApiTrafficViewModel? Traffic { get; init; }
 
-    /// <summary>How Microcks serves the API: <c>REST</c>, <c>EVENT</c> or <c>GRAPHQL</c> (EP-001-S24, FR-101).</summary>
+    /// <summary>How Microcks serves the API: <c>REST</c>, <c>EVENT</c>, <c>GRAPHQL</c> or <c>GRPC</c> (EP-001-S24, FR-101).</summary>
     public required string Protocol { get; init; }
 
     /// <summary>When Microcks imported it (FR-102); none when it gives no date.</summary>
@@ -47,13 +47,16 @@ public sealed record ApiOperationViewModel(
     public string? Repository { get; init; }
 
     /// <summary>
-    /// Whether its contract in force can be downloaded (P1.3): it is a REST, an Events or a GraphQL API whose contract the last pass read in Microcks;
+    /// Whether its contract in force can be downloaded (P1.3): it is a REST, an Events, a GraphQL or a gRPC API whose contract the last pass read in Microcks;
     /// never one whose contract is only proposed.
     /// </summary>
     public bool Downloadable { get; init; }
 
     /// <summary>Whether it is a GraphQL API, whose schema says what an operation takes and gives.</summary>
     public bool ServesGraphQl() => Protocol == ApiProtocol.GraphQl.Name;
+
+    /// <summary>Whether it is a gRPC service, whose contract says what a method takes and gives.</summary>
+    public bool ServesGrpc() => Protocol == ApiProtocol.Grpc.Name;
 
     /// <summary>Whether it is an Events API, whose messages no address of a mock answers.</summary>
     public bool ServesEvents() => Protocol == ApiProtocol.Events.Name;

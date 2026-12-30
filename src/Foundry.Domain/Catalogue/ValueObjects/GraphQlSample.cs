@@ -7,7 +7,7 @@ namespace Foundry.Domain.Catalogue;
 /// value of the type, never one of the traffic. An input type gives the fields the schema requires and those that are values, unless deprecated; one already
 /// crossed is not given again, and a list of it is empty.
 /// </summary>
-internal sealed class GraphQlSample(GraphQlTypes types, GraphQlAllowance allowance)
+internal sealed class GraphQlSample(GraphQlTypes types, ExampleAllowance allowance)
 {
     /// <summary>The example of an argument, or of a field of an input type; none once the allowance is spent.</summary>
     internal JsonNode? Of(GraphQlField given, GraphQlTrail trail)

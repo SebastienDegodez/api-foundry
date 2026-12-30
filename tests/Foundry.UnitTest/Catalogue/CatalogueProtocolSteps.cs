@@ -2,14 +2,14 @@ using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
-// Bindings of catalogue-protocols.feature: the Events (AsyncAPI) and GraphQL APIs of the catalogue at the use-case level
+// Bindings of catalogue-protocols.feature: the Events (AsyncAPI), GraphQL and gRPC APIs of the catalogue at the use-case level
 // (EP-001-S16, FR-101, FR-102). A pass of the projection (ProjectCatalogueUseCase) reads the APIs Microcks serves with
 // their protocol and owner, through the real API ownership rule (OwnedApis, TeamSpaceRepositoryOwners), and keeps
 // the catalogue, at the clock of the verification the scenario names; Karim reads it (ReadCatalogueUseCase) under the
 // filter he chose. Microcks, the bindings and the store are the in-memory doubles of CatalogueSources. The filtered read
 // (AC-03) starts from a catalogue the last pass kept, seeded in the store. A card is read back as the page writes it:
 // « name · protocol · owner · version, vu le <date of the last verification> », the protocol under its label on the page
-// (REST, Événements, GraphQL). The values no step states (the repositories of the importers, the import dates, the
+// (REST, Événements, GraphQL, gRPC). The values no step states (the repositories of the importers, the import dates, the
 // owners of the APIs of the filtered read) are the neutral constants below, read by no assertion. Dates in UTC.
 using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
@@ -53,19 +53,21 @@ public sealed partial class CatalogueProtocolSteps
         [ApiProtocol.Rest.Name] = "REST",
         [ApiProtocol.Events.Name] = "Événements",
         [ApiProtocol.GraphQl.Name] = "GraphQL",
+        [ApiProtocol.Grpc.Name] = "gRPC",
     };
 
     private static readonly Dictionary<string, ImportedApiProtocol> Served = new(StringComparer.Ordinal)
     {
         ["Événements"] = ImportedApiProtocol.Events,
         ["GraphQL"] = ImportedApiProtocol.GraphQl,
+        ["gRPC"] = ImportedApiProtocol.Grpc,
     };
 
     private readonly CatalogueSources sources = new();
     private readonly InstanceClock clock = new();
     private CatalogueViewModel? opened;
 
-    [Given(@"^(\S+) v(\S+), service (Événements|GraphQL) de (\S+), a été importée$")]
+    [Given(@"^(\S+) v(\S+), service (Événements|GraphQL|gRPC) de (\S+), a été importée$")]
     public void AnApiOfATeamImported(string name, string version, string protocol, string team)
     {
         var repository = "acme/" + team + "-contracts";
@@ -73,11 +75,11 @@ public sealed partial class CatalogueProtocolSteps
         sources.ImportApi(new ImportedApi(ApiIdentity.Of(name, version), [Repository(repository)], []) { ImportedAt = ImportedAt, Protocol = Served[protocol] });
     }
 
-    [Given(@"^(\S+) v(\S+), service (Événements|GraphQL) importé par un importeur commun$")]
+    [Given(@"^(\S+) v(\S+), service (Événements|GraphQL|gRPC) importé par un importeur commun$")]
     public void AnApiOfACommonImporterImported(string name, string version, string protocol) =>
         sources.ImportApi(new ImportedApi(ApiIdentity.Of(name, version), [Repository(UnboundRepository)], []) { ImportedAt = ImportedAt, Protocol = Served[protocol] });
 
-    [Given(@"^(\S+) v(\S+), service (Événements|GraphQL) importé par un importeur qui a perdu son lien à l'API$")]
+    [Given(@"^(\S+) v(\S+), service (Événements|GraphQL|gRPC) importé par un importeur qui a perdu son lien à l'API$")]
     public void AnApiOfAnUnlinkedImporterImported(string name, string version, string protocol)
     {
         Bind(UnlinkedRepository, UnlinkedRepositoryTeam);
@@ -138,9 +140,9 @@ public sealed partial class CatalogueProtocolSteps
         Assert.False(api.Owner.IsCommon());
     }
 
-    [Then(@"^le filtre propose « ([^»]+) », « ([^»]+) » et « ([^»]+) »$")]
-    public void TheFilterOffers(string first, string second, string third) =>
-        Assert.Equal([first, second, third], Opened().Protocols.Select(protocol => Label(protocol.Name)));
+    [Then(@"^le filtre propose « ([^»]+) », « ([^»]+) », « ([^»]+) » et « ([^»]+) »$")]
+    public void TheFilterOffers(string first, string second, string third, string fourth) =>
+        Assert.Equal([first, second, third, fourth], Opened().Protocols.Select(protocol => Label(protocol.Name)));
 
     [Then(@"^seule (\S+) reste affichée$")]
     public void OnlyThisApiStaysShown(string name) => Assert.Equal([name], Opened().Apis.Select(api => api.Api.Name.Value));
@@ -154,6 +156,13 @@ public sealed partial class CatalogueProtocolSteps
     public void TheCardsShowNoDivergence(string first, string second) =>
         Assert.All([first, second], name =>
             Assert.Equal(CatalogueDivergencesViewModel.NotObserved, Assert.Single(Opened().Apis, api => api.Api.Name.Value == name).Divergences));
+
+    [Then(@"^la carte de (\S+) ne montre ni audit ni écart contrat / trafic$")]
+    public void TheCardShowsNeither(string name)
+    {
+        TheCardsShowNoAudit(name, name);
+        TheCardsShowNoDivergence(name, name);
+    }
 
     private ProjectCatalogueUseCase Project()
     {

@@ -11,7 +11,7 @@ public interface IDesignOwnedApis
     /// <summary>Every REST API imported into Microcks; refused with <c>MicrocksUnavailableException</c> when Microcks does not answer.</summary>
     ValueTask<IReadOnlyList<PublishedOwnedApi>> ImportedAsync(CancellationToken cancellationToken);
 
-    /// <summary>Every API the catalogue lists (REST, Events and GraphQL); refused with <c>MicrocksUnavailableException</c> when Microcks does not answer.</summary>
+    /// <summary>Every API the catalogue lists (REST, Events, GraphQL and gRPC); refused with <c>MicrocksUnavailableException</c> when Microcks does not answer.</summary>
     ValueTask<IReadOnlyList<PublishedOwnedApi>> ServedAsync(CancellationToken cancellationToken);
 
     /// <summary>The owner of a repository.</summary>

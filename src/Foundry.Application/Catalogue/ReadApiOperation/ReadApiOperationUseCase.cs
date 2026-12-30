@@ -72,7 +72,7 @@ public sealed class ReadApiOperationUseCase(
             Divergences = ApiDivergencesViewModel.Of(entry.Divergences, described, now),
             Examples = [.. described.Select(operation => ApiOperationExamplesViewModel.Of(operation, entry.Examples)).Where(examples => examples.Any())],
             Repository = entry.Import.Repository?.Value,
-            Downloadable = kept is not null && (entry.Api.HasOpenApiContract() || kept.EventContractHeld || kept.GraphQlSchemaHeld) && last.LastVersionInForceOf(query.Api) is not null,
+            Downloadable = kept is not null && (entry.Api.HasOpenApiContract() || kept.EventContractHeld || kept.GraphQlSchemaHeld || kept.GrpcProtoHeld) && last.LastVersionInForceOf(query.Api) is not null,
         };
     }
 
@@ -113,10 +113,10 @@ public sealed class ReadApiOperationUseCase(
         };
     }
 
-    /// <summary>The address that answers a call of the API; none when Foundry knows no Microcks, nor for an Events API, whose messages no address answers.</summary>
+    /// <summary>The address that answers a call of the API; none when Foundry knows no Microcks, nor for an Events API, whose messages no address answers, nor for a gRPC service, which Microcks serves on a port Foundry does not know.</summary>
     private MockAddress? MockOf(CatalogueEntry entry)
     {
-        if (mocks is null || entry.Api.ServesEvents())
+        if (mocks is null || entry.Api.ServesEvents() || entry.Api.ServesGrpc())
         {
             return null;
         }

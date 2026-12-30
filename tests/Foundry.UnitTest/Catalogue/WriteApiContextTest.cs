@@ -59,6 +59,16 @@ public sealed class WriteApiContextTest
         Assert.Contains("ui.operations.noMock", Written([], Bare with { Protocol = "GRAPHQL" }), StringComparison.Ordinal);
     }
 
+    /// <summary>Its mock answers on a port of its own: that Foundry does not know the address of Microcks would be false.</summary>
+    [Fact]
+    public void A_gRPC_service_says_its_mock_has_an_address_of_its_own()
+    {
+        var written = Written([], Bare with { Protocol = "GRPC" });
+
+        Assert.Contains("## ui.operations.mock\n\nui.grpc.mock.address\n", written, StringComparison.Ordinal);
+        Assert.DoesNotContain("ui.operations.noMock", written, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_card_never_audited_nor_observed_without_example_nor_import_date_says_so()
     {
@@ -145,6 +155,7 @@ public sealed class WriteApiContextTest
     [Theory]
     [InlineData("EVENT")]
     [InlineData("GRAPHQL")]
+    [InlineData("GRPC")]
     public void An_API_of_another_protocol_than_REST_has_neither_audit_nor_divergences(string protocol)
     {
         var facts = Facts(Card with { Protocol = protocol });

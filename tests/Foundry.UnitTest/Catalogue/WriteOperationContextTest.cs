@@ -71,6 +71,20 @@ public sealed class WriteOperationContextTest
         Assert.Contains("## operation.context.operation", context, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_method_of_a_gRPC_service_says_where_its_messages_are_never_that_it_has_no_field(bool downloadable)
+    {
+        var context = Write(Bare with { Protocol = "GRPC", Downloadable = downloadable, Operation = new OperationPageViewModel("CreateRefund", "CreateRefund", null, []) });
+
+        Assert.Contains("## ui.operations.mock\n\nui.grpc.mock.address\n", context, StringComparison.Ordinal);
+        Assert.Contains("## operation.context.operation\n\noperation.context.contract\n\n```text\nCreateRefund\n```\n\ngrpc.context.unread\n", context, StringComparison.Ordinal);
+        Assert.Equal(downloadable, context.Contains("[ui.api.contract.download](/api/portal/apis/ledger-export/contract)", StringComparison.Ordinal));
+        Assert.DoesNotContain("ui.operations.noField", context, StringComparison.Ordinal);
+        Assert.DoesNotContain("ui.operations.examples", context, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_page_of_an_API_alone_has_its_card_its_date_stale_and_its_mock_but_no_operation()
     {

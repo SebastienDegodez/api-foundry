@@ -17,9 +17,9 @@ namespace Foundry.UnitTest.Catalogue;
 /// importer and their import date, and the contract it holds for each of them (none until a scenario gives one), the
 /// administrator's bindings, the audit rules each team chose (none until a scenario gives them), and the store of the
 /// catalogue. Microcks offers its REST services to every reader (<see cref="IMicrocksContractsGateway.ImportedApisAsync"/>), and
-/// its REST, Events and GraphQL services to the catalogue (<see cref="IMicrocksContractsGateway.ServedApisAsync"/>), each with
-/// its protocol: a service of another type a scenario imports (gRPC, SOAP) is kept here and never offered. The real
-/// Microcks, with its Events and GraphQL services, is read in a container by the integration tests (§11 Tests); the suite
+/// its REST, Events, GraphQL and gRPC services to the catalogue (<see cref="IMicrocksContractsGateway.ServedApisAsync"/>), each with
+/// its protocol: a service of another type a scenario imports (SOAP) is kept here and never offered. The real
+/// Microcks, with its Events, GraphQL and gRPC services, is read in a container by the integration tests (§11 Tests); the suite
 /// of the scenarios runs no container (AGENTS.md). No pull request is open on any repository: no version is proposed. It
 /// keeps the operations each pass describes, per version of each API (EP-001-S04) with the traffic counted of them
 /// (EP-001-S11), no call counted of any, and the requests of their reviewed examples (EP-001-S08); once Microcks is stopped, it answers no reading of Microcks, as a Microcks out of
@@ -61,7 +61,7 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
 
     public void ImportApi(ImportedApi api) => imported.Add(api);
 
-    /// <summary>A service of a type the catalogue never lists (gRPC, SOAP) Microcks holds: never offered.</summary>
+    /// <summary>A service of a type the catalogue never lists (SOAP) Microcks holds: never offered.</summary>
     public void ImportOtherService(ApiIdentity service, DateTimeOffset importedAt) => others[service] = importedAt;
 
     /// <summary>The contract Microcks holds for this API from now on, as a team's pipeline imports it.</summary>

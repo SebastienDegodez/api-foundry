@@ -58,7 +58,7 @@ public sealed class WriteApiContextUseCase(IOperationContextWording wording)
         {
             context.Heading(2, Say(Phrase.Label("ui.operations.mock")));
             IReadOnlyList<IReadOnlyList<string>> mock = page.MockAddress is { } address ? [[address]] : [];
-            context.Contracts(mock, Say(Phrase.Label("ui.operations.noMock")));
+            context.Contracts(mock, Say(GrpcMarkdown.NoMock(page.ServesGrpc())));
         }
 
         if (page.Downloadable)

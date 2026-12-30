@@ -15,8 +15,8 @@ public sealed class ApiProtocols : IEnumerable<ApiProtocol>
         this.protocols = [.. protocols];
     }
 
-    /// <summary>The protocols the catalogue knows: REST, Events and GraphQL, offered by its filter whatever it lists (FR-101).</summary>
-    public static ApiProtocols Known { get; } = new([ApiProtocol.Rest, ApiProtocol.Events, ApiProtocol.GraphQl]);
+    /// <summary>The protocols the catalogue knows: REST, Events, GraphQL and gRPC, offered by its filter whatever it lists (FR-101).</summary>
+    public static ApiProtocols Known { get; } = new([ApiProtocol.Rest, ApiProtocol.Events, ApiProtocol.GraphQl, ApiProtocol.Grpc]);
 
     public IEnumerator<ApiProtocol> GetEnumerator() => protocols.GetEnumerator();
 

@@ -59,6 +59,17 @@ public sealed record CatalogueOperationDescription(IReadOnlyList<CatalogueOperat
     [JsonIgnore]
     public CatalogueGraphQl? GraphQl { get; init; }
 
+    /// <summary>
+    /// The contract of a gRPC service, kept apart too: only the internal portal reads it (<see cref="IKeptGrpcGateway"/>); none for an API
+    /// of another protocol.
+    /// </summary>
+    [JsonIgnore]
+    public CatalogueGrpc? Grpc { get; init; }
+
+    /// <summary>Whether Microcks held the <c>.proto</c> file of these methods at the last pass, so that it can be downloaded; not said for another protocol.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool GrpcProtoHeld { get; init; }
+
     /// <summary>Whether Microcks held the GraphQL schema of these operations at the last pass, so that it can be downloaded; not said for another protocol.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool GraphQlSchemaHeld { get; init; }

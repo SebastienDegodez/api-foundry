@@ -9,10 +9,10 @@ namespace Foundry.Application.Catalogue;
 /// signed in, reads it. Refused with <see cref="ApiNotInCatalogueException"/> for an API the catalogue does not hold or that is private
 /// to a team of which the caller is not, with <see cref="ApiWithoutOwnerException"/> for one no team owns, with
 /// <see cref="ContractOnlyProposedException"/> for one whose contract is only proposed, from its traffic or by a pull request nobody merged, and with
-/// <see cref="CatalogueContractUnavailableException"/> when Microcks holds no readable OpenAPI text of it, no AsyncAPI text of an Events API, or no schema of a GraphQL one.
+/// <see cref="CatalogueContractUnavailableException"/> when Microcks holds no readable OpenAPI text of it, no AsyncAPI text of an Events API, no schema of a GraphQL one, or no <c>.proto</c> file of a gRPC service.
 /// </summary>
 public sealed class DownloadContractUseCase(
-    IKeptCatalogueGateway catalogue, IApiContractTextsGateway texts, IEventContractTextsGateway events, IGraphQlSchemaTextsGateway schemas, IUserAuthorization authorization)
+    IKeptCatalogueGateway catalogue, IApiContractTextsGateway texts, IEventContractTextsGateway events, ISchemaTextsGateway schemas, IUserAuthorization authorization)
 {
     public async Task<DownloadedContract> HandleAsync(DownloadContractQuery query, CancellationToken cancellationToken)
     {
@@ -28,6 +28,12 @@ public sealed class DownloadContractUseCase(
         {
             var schema = await schemas.SchemaOfAsync(inForce, cancellationToken) ?? throw new CatalogueContractUnavailableException();
             return DownloadedContract.OfGraphQl(inForce, schema.Content);
+        }
+
+        if (entry.Api.ServesGrpc())
+        {
+            var proto = await schemas.ProtoOfAsync(inForce, cancellationToken) ?? throw new CatalogueContractUnavailableException();
+            return DownloadedContract.OfProto(inForce, proto.Content);
         }
 
         var text = await (entry.Api.ServesEvents() ? events.EventContractOfAsync(inForce, cancellationToken) : texts.TextOfAsync(inForce, cancellationToken)) ?? throw new CatalogueContractUnavailableException();

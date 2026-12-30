@@ -85,6 +85,11 @@ internal static class CatalogueEndpoints
             GraphQlOperationsView.Of(await list.HandleAsync(new ListGraphQlOperationsQuery(new ApiName(name)), cancellationToken)));
         api.MapGet("/portal/apis/{name}/graphql/operation", async (string name, string? operation, ReadGraphQlOperationUseCase read, CancellationToken cancellationToken) =>
             GraphQlOperationView.Of(await read.HandleAsync(new ReadGraphQlOperationQuery(new ApiName(name), operation ?? string.Empty), cancellationToken)));
+        // The methods of a gRPC service with their description and the direction of their streams, and the page of one of them: its messages, its call.
+        api.MapGet("/portal/apis/{name}/grpc", async (string name, ListGrpcMethodsUseCase list, CancellationToken cancellationToken) =>
+            GrpcMethodsView.Of(await list.HandleAsync(new ListGrpcMethodsQuery(new ApiName(name)), cancellationToken)));
+        api.MapGet("/portal/apis/{name}/grpc/method", async (string name, string? method, ReadGrpcMethodUseCase read, CancellationToken cancellationToken) =>
+            GrpcMethodView.Of(await read.HandleAsync(new ReadGrpcMethodQuery(new ApiName(name), method ?? string.Empty), cancellationToken)));
         // EP-001-S05: the APIs, operations and fields whose name a word typed starts, as the last pass kept them (FR-106, NFR-02).
         api.MapGet("/portal/search", async (string? q, SearchCatalogueUseCase search, ReadContractScoresUseCase scores, CancellationToken cancellationToken) =>
         {
@@ -105,7 +110,7 @@ internal static class CatalogueEndpoints
         {
             var file = await download.HandleAsync(new DownloadContractQuery(new ApiName(name)), cancellationToken);
             context.Response.Headers.ContentDisposition = "attachment; filename=\"" + file.Name + "\"";
-            return Results.Text(file.Text, file switch { { GraphQl: true } => "application/graphql", { Json: true } => "application/json", _ => "application/yaml" }, Encoding.UTF8);
+            return Results.Text(file.Text, file switch { { GraphQl: true } => "application/graphql", { Proto: true } => "text/plain", { Json: true } => "application/json", _ => "application/yaml" }, Encoding.UTF8);
         });
         // EP-004-S02: the generator Foundry pins and the packages of its client, the same for every API (FR-411, AC-05).
         api.MapGet("/portal/client-generator", (ReadClientGeneratorUseCase read) => read.Handle(new ReadClientGeneratorQuery()));

@@ -6,4 +6,5 @@ public enum PublishedApiProtocol
     Rest,
     Events,
     GraphQl,
+    Grpc,
 }

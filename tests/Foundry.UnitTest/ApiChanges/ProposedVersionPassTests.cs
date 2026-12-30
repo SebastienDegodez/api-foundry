@@ -384,6 +384,22 @@ public sealed class ProposedVersionPassTests
         Assert.Empty((await PageOf(PaymentsApi)).Comparisons);
     }
 
+    /// <summary>Its page says that its versions are not compared, not that it is a first one; its forge is never read.</summary>
+    [Fact]
+    public async Task A_gRPC_service_is_never_compared_and_its_page_says_so()
+    {
+        sources.Import(
+            new ImportedApi(ApiIdentity.Of(PaymentsApi, "2.4.1"), [PaymentsContracts], []) { ImportedAt = FirstPass, Protocol = ImportedApiProtocol.Grpc },
+            Reference(PaymentsApi, "2.4.1"));
+        sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
+
+        await Pass(FirstPass);
+
+        Assert.Equal((0, 0), (sources.PullRequestListings, sources.ContractReads));
+        var page = await PageOf(PaymentsApi);
+        Assert.Equal((true, false, 0), (page.Grpc, page.FirstVersion, page.Comparisons.Count));
+    }
+
     [Fact]
     public async Task The_page_of_an_API_the_catalogue_does_not_hold_is_empty()
     {

@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+package acme.payments.v1;
+
+import "acme/common/v1/money.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+// Les remboursements d'un paiement
+service RefundService {
+  // Rembourse un paiement
+  rpc CreateRefund (RefundRequest) returns (RefundReply);
+  // Suit les remboursements d'un paiement
+  rpc WatchRefunds (WatchRequest) returns (stream RefundReply);
+  rpc SendReceipts (stream Receipt) returns (google.protobuf.Empty);
+  rpc Reconcile (stream Receipt) returns (stream RefundReply) {
+    option deprecated = true;
+  }
+}
+
+/* Le remboursement
+ * demandé */
+message RefundRequest {
+  reserved 4, 10 to 12;
+  reserved "currency";
+  // Le paiement remboursé
+  string payment_id = 1;
+  acme.common.v1.Money amount = 2;
+  repeated string reasons = 3;
+  map<string, string> labels = 5;
+  optional string note = 6;
+  oneof destination {
+    Card card = 7;
+    string iban = 8; // Le compte du client
+  }
+  string comment = 9 [deprecated = true];
+
+  message Card {
+    string last_digits = 1;
+    // La carte qui la remplace
+    Card replaced_by = 2;
+  }
+}
+
+message RefundReply {
+  string refund_id = 1;
+  Status status = 2;
+  google.protobuf.Timestamp created_at = 3;
+}
+
+// L'état d'un remboursement
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_PENDING = 1; // Le remboursement attend la banque
+  STATUS_DONE = 2;
+  STATUS_LOST = 3 [deprecated = true];
+}
+
+message WatchRequest {
+  string payment_id = 1;
+  google.protobuf.Duration during = 2;
+}
+
+message Receipt {
+  string refund_id = 1;
+  bytes document = 2;
+  int64 size = 3;
+}

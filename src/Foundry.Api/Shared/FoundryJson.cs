@@ -41,6 +41,8 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(EventChannelView))]
 [JsonSerializable(typeof(GraphQlOperationsView))]
 [JsonSerializable(typeof(GraphQlOperationView))]
+[JsonSerializable(typeof(GrpcMethodsView))]
+[JsonSerializable(typeof(GrpcMethodView))]
 [JsonSerializable(typeof(MockAnswerViewModel))]
 [JsonSerializable(typeof(TrialChangesRequest))]
 [JsonSerializable(typeof(TrialChangesRequest.Parameter), TypeInfoPropertyName = "TrialChangesParameter")]
@@ -251,6 +253,12 @@ internal static class FoundryJson
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ChannelReading>(JsonNamingPolicy.CamelCase));
             // What Foundry knows of an operation of a GraphQL API: read, awaited, unreadable, undescribed, tooLarge, unserved.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<GraphQlReading>(JsonNamingPolicy.CamelCase));
+            // What Foundry knows of a method of a gRPC service: read, awaited, unreadable, undescribed, tooLarge.
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<GrpcReading>(JsonNamingPolicy.CamelCase));
+            // What its mock does of the streams (whole, oneReceived, oneSent, oneEachWay), how many times a message gives a field (singular, optional, required, repeated, map, oneOf), and what Foundry knows of its type (scalar, message, enumeration, wellKnown, missing).
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<GrpcServing>(JsonNamingPolicy.CamelCase));
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<GrpcLabel>(JsonNamingPolicy.CamelCase));
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<GrpcTypeKind>(JsonNamingPolicy.CamelCase));
             // How the mock of an operation of a GraphQL API chooses its answer (arguments, first, rule), and what it answers to the call of an example (itself, another, nothing, untold).
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<GraphQlDispatch>(JsonNamingPolicy.CamelCase));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<GraphQlAnswered>(JsonNamingPolicy.CamelCase));

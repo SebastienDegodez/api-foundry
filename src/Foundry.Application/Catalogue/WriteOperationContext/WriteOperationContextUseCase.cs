@@ -10,7 +10,7 @@ namespace Foundry.Application.Catalogue;
 /// the operations observed in the traffic counted, the fields of its request with their type and rules and, once the
 /// operation was observed, the calls of recette traffic each appears in (EP-001-S11), the content of each of its responses, then its examples reviewed and delivered, each with its
 /// request and its response when an agent may read their values and while the whole stays under the length an agent reads
-/// (<see cref="AgentAnswerCap"/>), and, apart, those the team's rule accepted. The channel of an Events API takes the place of the request, the responses and the examples (<see cref="ChannelMarkdown"/>); what the schema of a GraphQL API says of the operation, and its mock, take it too (<see cref="GraphQlMarkdown"/>). It writes what the page holds and nothing else:
+/// (<see cref="AgentAnswerCap"/>), and, apart, those the team's rule accepted. The channel of an Events API takes the place of the request, the responses and the examples (<see cref="ChannelMarkdown"/>); what the schema of a GraphQL API says of the operation, and its mock, take it too (<see cref="GraphQlMarkdown"/>). Of a method of a gRPC service it gives the name, and where to read its messages (<see cref="GrpcMarkdown"/>). It writes what the page holds and nothing else:
 /// no other operation of the API, nothing read elsewhere. Each text that comes from the contract is in a block announced as such, which no text of the contract can
 /// close (<see cref="ContractTextBlock"/>, Q3); the hours are written in UTC.
 /// </summary>
@@ -56,7 +56,7 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
         {
             context.Heading(2, say(Phrase.Label("ui.operations.mock")));
             IReadOnlyList<IReadOnlyList<string>> mock = page.MockAddress is { } address ? [[address]] : [];
-            context.Contracts(mock, say(Phrase.Label("ui.operations.noMock")));
+            context.Contracts(mock, say(GrpcMarkdown.NoMock(page.ServesGrpc())));
         }
 
         if (page.MockAddress is not null && page.Operation is { Security.Count: > 0 })
@@ -71,6 +71,10 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
         else if (query.GraphQl is { } graphQl)
         {
             GraphQlMarkdown.Write(context, say, page, graphQl, exchanges);
+        }
+        else if (page is { Operation: { } method } && page.ServesGrpc())
+        {
+            GrpcMarkdown.Write(context, say, page, method.Operation);
         }
         else if (page.Operation is { } operation)
         {

@@ -33,6 +33,7 @@ public sealed class OwnedApisOfDesign(IContractOwners owned) : IDesignContractOw
     {
         ImportedApiProtocol.Events => PublishedApiProtocol.Events,
         ImportedApiProtocol.GraphQl => PublishedApiProtocol.GraphQl,
+        ImportedApiProtocol.Grpc => PublishedApiProtocol.Grpc,
         _ => PublishedApiProtocol.Rest,
     };
 }
