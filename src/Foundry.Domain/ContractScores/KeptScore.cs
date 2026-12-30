@@ -46,6 +46,15 @@ public sealed record KeptScore(ScoreOrigin Origin, ContractAppraisal Appraisal)
     public static KeptScore Of(ScoredText text, ContractToScore contract, Scoring scoring) =>
         new(new ScoreOrigin(text, scoring), ScoringGrid.Appraise(contract.Beside(text.Card), scoring.GridVersion));
 
+    /// <summary>What an agent lacks in this contract, what counts the most for it first, but what these rules, found by the audit of the same contract, already tell.</summary>
+    public IReadOnlyList<Lack> LackedByAgents(IReadOnlySet<string> auditRules) =>
+    [
+        .. Appraisal.Advice.Improvements.Where(improvement => improvement.Gain.Agents > 0)
+            .OrderByDescending(improvement => improvement.Gain.Agents)
+            .Select(improvement => improvement.Lack)
+            .Where(lack => !AuditedCriteria.Tell(lack.Criterion, auditRules)),
+    ];
+
     /// <summary>The same points with another status, at this date.</summary>
     internal KeptScore With(ContractScore score, DateTimeOffset at) =>
         new(Origin with { Scoring = Origin.Scoring with { At = at } }, Appraisal with { Score = score });

@@ -394,6 +394,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     apiGuide: async (_name, guide) => ({ owner: { kind: 'team', teams: ['payments-team'] }, name: guide, title: guide, changedAt: null, text: '' }),
     apiAgentCard: async () => ({ owner: { kind: 'team', teams: ['payments-team'] }, card: null, refused: null }),
     contractScores: async () => [],
+    agentFindings: async () => [],
     apiVisibility: async () => ({ visibility: 'internal', team: null, missingRightIn: null, decisions: [] }),
     chooseVisibility: async (_name, visibility) => ({ visibility, team: null, missingRightIn: null, decisions: [] }),
     apiRecette: async () => ({ address: null, team: null, missingRightIn: null, lapsed: null, decisions: [] }),

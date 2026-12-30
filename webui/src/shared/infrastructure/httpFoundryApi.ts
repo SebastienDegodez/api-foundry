@@ -14,7 +14,7 @@ import {
   type GraphQlOperations,
   type ApiRecette,
   type ApiVisibility,
-  type ApiScore,
+  type AgentFinding, ApiScore,
   type ContractScore,
   type Scoring,
   type Contribution,
@@ -364,6 +364,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     apiGuide: (name, guide) => ask<ApiGuide>(`/api/portal/apis/${encodeURIComponent(name)}/guides/${encodeURIComponent(guide)}/text`),
     apiAgentCard: name => ask<ApiAgentCard>(`/api/portal/apis/${encodeURIComponent(name)}/agent-card`),
     contractScores: async () => (await askEveryPage<'scores', { scores: ApiScore[] }>('/api/portal/scores', 'scores')).scores,
+    agentFindings: async () => (await askEveryPage<'findings', { findings: AgentFinding[] }>('/api/agent-findings', 'findings')).findings,
     apiVisibility: name => askEveryPage<'decisions', ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`, 'decisions'),
     chooseVisibility: (name, visibility) =>
       ask<ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`, { json: { visibility }, method: 'PUT' }),
