@@ -50,6 +50,7 @@ public sealed class GraphQlOperationSteps : IDisposable, IKeptCatalogueGateway, 
     private GraphQlOperationViewModel? opened;
     private DownloadedContract? file;
     private Exception? refusal;
+    private GraphQlFieldViewModel? told;
 
     public GraphQlOperationSteps()
     {
@@ -77,6 +78,21 @@ public sealed class GraphQlOperationSteps : IDisposable, IKeptCatalogueGateway, 
 
     [Given("^Microcks sert films-graph sans tenir son schéma$")]
     public void NoSchema() => schema = null;
+
+    [Given("^le schéma de films-graph (ne déclare que des abonnements|renomme ses types racines)$")]
+    public void NothingServed(string how)
+    {
+        served.Clear();
+        schema = "type Subscription { reviewAdded: Int }";
+        if (how == "renomme ses types racines")
+        {
+            schema = "schema { query: Root subscription: Subscription } type Root { film: Int } " + schema;
+        }
+    }
+
+    [Given("^la requête film de films-graph prend un argument imbriqué sur (\\d+) niveaux$")]
+    public void Nested(int levels) => schema = "type Query { \"Un film, par son identifiant\" film(a: A0!): Int } "
+        + Sdl.Many(levels - 1, rank => $"input A{rank} {{ a: A{rank + 1}! }}") + $" input A{levels - 1} {{ x: Int }}";
 
     [Given("^Microcks sert aussi la requête (.+) pour films-graph$")]
     public void AlsoServed(string operation) => served.Add("QUERY " + operation);
@@ -141,6 +157,23 @@ public sealed class GraphQlOperationSteps : IDisposable, IKeptCatalogueGateway, 
         Assert.DoesNotContain(listed.Operations, operation => operation.Operation.EndsWith(name, StringComparison.Ordinal));
     }
 
+    [Then("^la page dit que Microcks ne sert aucune opération de ce schéma$")]
+    public void NoneServed()
+    {
+        Assert.Equal(GraphQlReading.Unserved, listed!.Reading);
+        Assert.Empty(listed.Operations);
+    }
+
+    [Then("^la page ne donne pas d'appel à copier$")]
+    public void NoCall() => Assert.Null(Detail.Call);
+
+    [Then("^le champ (\\S+) du type (\\S+) dit que son type est « (.+) »$")]
+    public void TheTypeOfAField(string field, string type, string description) => Assert.Equal(description, (told = Field(type, field)).TypeDescription);
+
+    [Then("^ses valeurs ont le sens :$")]
+    public void TheMeaningOfTheValues(Table expected) =>
+        Assert.Equal(expected.Rows.Select(row => (row["valeur"], row["sens"])), told!.Values.Select(value => (value.Value, value.Description ?? string.Empty)));
+
     [Then("^l'opération dit « (.+) »$")]
     public void TheOperationSays(string description) => Assert.Equal(description, Detail.Result.Description);
 
@@ -168,9 +201,9 @@ public sealed class GraphQlOperationSteps : IDisposable, IKeptCatalogueGateway, 
     [Then("^le champ (\\S+) du type (\\S+) vaut l'un de « (.+) », dont (\\S+) est déprécié$")]
     public void TheValues(string field, string type, string values, string deprecated)
     {
-        var told = Field(type, field).Values;
-        Assert.Equal(values, string.Join(", ", told.Select(value => value.Value)));
-        Assert.Equal([deprecated], told.Where(value => value.Deprecated).Select(value => value.Value));
+        var listedValues = Field(type, field).Values;
+        Assert.Equal(values, string.Join(", ", listedValues.Select(value => value.Value)));
+        Assert.Equal([deprecated], listedValues.Where(value => value.Deprecated).Select(value => value.Value));
     }
 
     [Then("^le champ (\\S+) du type (\\S+) prend les arguments « (.+) »$")]

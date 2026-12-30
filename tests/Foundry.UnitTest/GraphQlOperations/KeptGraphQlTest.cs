@@ -26,7 +26,7 @@ public sealed class KeptGraphQlTest : IDisposable
         type Film implements I { id: ID! kind: Kind @deprecated }
         interface I { id: ID! }
         union U = Film
-        enum Kind { ONE @deprecated(reason: "vieux") TWO }
+        enum Kind { "Le premier" ONE @deprecated(reason: "vieux") TWO }
         input P { a: Int! }
         input C @oneOf { a: Int b: Int }
         scalar Date
@@ -172,7 +172,22 @@ public sealed class KeptGraphQlTest : IDisposable
     }
 
     [Fact]
-    public async Task Without_operation_the_schema_is_not_asked() => Assert.Null(await Texts(new Microcks([], null, true)).GraphQlOperationsAsync(Films, Stop));
+    public async Task With_neither_operation_nor_schema_nothing_is_described() => Assert.Null(await Texts(new Microcks([], null, false)).GraphQlOperationsAsync(Films, Stop));
+
+    [Theory]
+    [InlineData("type Subscription { added: Int }", GraphQlReading.Unserved, 1)]
+    [InlineData("openapi: 3.1.0", GraphQlReading.Unreadable, 0)]
+    public async Task A_schema_without_operation_served_is_kept_and_the_page_says_why_it_lists_none(string schema, GraphQlReading reading, int subscriptions)
+    {
+        var described = await Texts(new Microcks([], schema, false)).GraphQlOperationsAsync(Films, Stop);
+        await new FileApiOperationsStore(directory).WriteAsync(Films, described!, NoTraffic, [], Stop);
+
+        var page = await ListAsync(new CatalogueOf(GraphQl));
+
+        Assert.Equal((reading, subscriptions), (page.Reading, page.Subscriptions.Count));
+        Assert.Empty(page.Operations);
+        Assert.True((await ApiPageAsync("GRAPHQL")).Downloadable);
+    }
 
     [Fact]
     public async Task Microcks_not_answering_for_the_schema_is_the_catalogue_s_refusal()

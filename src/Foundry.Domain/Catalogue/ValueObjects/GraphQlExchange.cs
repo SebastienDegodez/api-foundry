@@ -13,10 +13,11 @@ public sealed record GraphQlExchange(GraphQlSent Sent, GraphQlTypeReadings Recei
         return new(GraphQlSent.Of(types, operation.Field), GraphQlTypeReadings.OfResult(types, operation.Field));
     }
 
-    /// <summary>Whether a page can hold all of it.</summary>
+    /// <summary>Whether a page can hold all of it, counted no further than it can.</summary>
     public bool FitsAPage(GraphQlTypes types)
     {
         ArgumentNullException.ThrowIfNull(types);
-        return Sent.Arguments.Weight(types) + Sent.Beside.Weight(types) + Received.Weight(types) <= Most;
+        var written = 0L;
+        return Sent.Arguments.Weights(types).Concat(Sent.Beside.Weights(types)).Concat(Received.Weights(types)).All(weight => (written += weight) <= Most);
     }
 }

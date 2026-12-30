@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -66,6 +67,53 @@ public sealed class GraphQlCallTest
         Assert.DoesNotContain("x200", query, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void The_fields_a_call_leaves_out_are_read_once_however_often_their_type_comes_back()
+    {
+        var arguments = Sdl.Many(300, rank => $"a{rank}: Int") + " z: Int!";
+        var types = Sdl.Of($"type Query {{ film: A }} type A {{ {Sdl.Many(199, rank => $"x{rank}: B")} z: Int }} type B {{ {Sdl.Many(200, rank => $"x{rank}: C")} }} type C {{ {Sdl.Many(200, rank => $"x{rank}({arguments}): Int")} }}").Types;
+        var film = new GraphQlOperation("QUERY", types.Named("Query")!.Fields()[0]);
+
+        var watch = Stopwatch.StartNew();
+        var call = GraphQlCall.Of(types, film);
+
+        Assert.Equal("query film {\n  film {\n    z\n  }\n}", call!.Query);
+        Assert.InRange(watch.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(5));
+    }
+
+    [Theory]
+    [InlineData(98, true)]
+    [InlineData(99, false)]
+    public void Beyond_a_thousand_types_crossed_a_call_asks_a_level_less(int alone, bool nested)
+    {
+        var query = Query("type Query { film: A } type A { b: B "
+            + Sdl.Many(90, rank => $"n{rank}: N") + Sdl.Many(alone, rank => $" e{rank}: Empty") + " } type B { x: Int c: C } type C { y: Int } type N { "
+            + Sdl.Many(9, rank => $"e{rank}: Empty") + " } type Empty { old: Int @deprecated }");
+
+        Assert.Equal("query film {\n  film {\n    b {\n      x\n" + (nested ? "      c {\n        y\n      }\n" : string.Empty) + "    }\n  }\n}", query);
+    }
+
+    [Theory]
+    [InlineData(62, true)]
+    [InlineData(63, false)]
+    [InlineData(400, false)]
+    public void An_example_nested_deeper_than_JSON_is_written_gives_no_call(int levels, bool given)
+    {
+        var call = Call("type Query { film(a: A0!): Int } " + Sdl.Many(levels - 1, rank => $"input A{rank} {{ a: A{rank + 1}! }}") + $" input A{levels - 1} {{ x: Int }}");
+
+        Assert.Equal(given, call is not null);
+    }
+
+    [Theory]
+    [InlineData(62, true)]
+    [InlineData(63, false)]
+    public void The_lists_of_an_example_count_among_its_levels(int levels, bool given) =>
+        Assert.Equal(given, Call("type Query { film(a: " + new string('[', levels) + "Int" + new string(']', levels) + "): Int }") is not null);
+
+    [Fact]
+    public void Arguments_side_by_side_are_not_nested_in_one_another() =>
+        Assert.NotNull(Call("type Query { film(" + Sdl.Many(70, rank => $"a{rank}: [P]") + "): Int } input P { x: Int }"));
+
     [Theory]
     [InlineData("a: Int, b: Float, c: Boolean, d: ID, e: String, f: Date, g: Missing", """{"a":1,"b":1.5,"c":true,"d":"id","e":"string","f":"string","g":"string"}""")]
     [InlineData("a: E, b: Old, c: [E!]!", """{"a":"TWO","b":"ONLY","c":["TWO"]}""")]
@@ -74,6 +122,8 @@ public sealed class GraphQlCallTest
     [InlineData("a: Loop, b: Many", """{"a":{"x":1,"must":null},"b":{"must":[]}}""")]
     [InlineData("a: Choice, b: Deep", """{"a":{"x":1},"b":{"p":{"x":1}}}""")]
     [InlineData("a: Boolean = true", """{"a":true}""")]
+    [InlineData("a: Aging", """{"a":{"x":1,"must":1}}""")]
+    [InlineData("a: Turning, b: Turned", """{"a":{"p":{"x":1}},"b":{"old":1}}""")]
     [InlineData("a: Part", """{"a":{"p":{"x":1}}}""")]
     [InlineData("a: String = \"dit \\\"oui\\\"\\n\"", """{"a":"dit \"oui\"\n"}""")]
     public void An_example_gives_each_variable_a_value_of_its_type(string arguments, string variables)
@@ -89,6 +139,9 @@ public sealed class GraphQlCallTest
             input Many { must: [Many!]!, may: P }
             input Choice @oneOf { x: Int, y: Int }
             input Deep @oneOf { p: P }
+            input Aging { old: Int @deprecated, x: Int, must: Int! @deprecated }
+            input Turning @oneOf { old: Int @deprecated, older: P @deprecated, p: P }
+            input Turned @oneOf { old: Int @deprecated }
             input Part { p: P!, q: P, r: P! = {x: 2} }
             """);
 

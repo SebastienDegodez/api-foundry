@@ -31,7 +31,7 @@ export type OperationView = {
   // Its type as the schema writes it, whether it may be null, and what it stands for.
   result: { type: string; facts: string[] };
   types: TypesView;
-  // The query, its variables and the command, in this order; none when an example would be too large.
+  // The query, its variables and the command, in this order; none when an example would be too large or too deep.
   call: CopiedText[];
   callNote: string;
 };
@@ -50,11 +50,15 @@ function deprecationText(label: Label, reason: string | null): string | null {
   return reason ? label('ui.graphql.deprecation.reason', reason) : label('ui.operations.meaning.deprecated');
 }
 
-// What its type stands for: the values of an enumeration, or the types of a union or of an interface.
-function standsFor(label: Label, { values, oneOf }: GraphQlField): string[] {
+// What its type stands for: what the schema says of it, the values of an enumeration, then the meaning of each the schema describes, one a line,
+// or the types of a union or of an interface.
+function standsFor(label: Label, { type, typeDescription, values, oneOf }: GraphQlField): string[] {
   const written = values.map(({ value, deprecated }) => (deprecated ? label('ui.graphql.value.deprecated', value) : value));
+  const meanings = values.flatMap(({ value, description }) => (description === null ? [] : [label('ui.graphql.meaning', value, description)]));
   return [
+    ...(typeDescription === null ? [] : [label('ui.graphql.meaning', type.replace(/[[\]!]/g, ''), typeDescription)]),
     ...(written.length > 0 ? [label('ui.graphql.values', written.join(', '))] : []),
+    ...(meanings.length > 0 ? [meanings.join('\n')] : []),
     ...(oneOf.length > 0 ? [label('ui.graphql.oneOf', oneOf.join(', '))] : [])
   ];
 }

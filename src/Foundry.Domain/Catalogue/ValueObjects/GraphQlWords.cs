@@ -5,5 +5,11 @@ public sealed record GraphQlWords(string? Description, string? Deprecation)
 {
     public static GraphQlWords None { get; } = new(null, null);
 
+    /// <summary>The characters of a description where many lines repeat it.</summary>
+    private const int Repeated = 200;
+
+    /// <summary>Its description where many lines repeat it: its start alone when it is long.</summary>
+    public string? Summary() => Description is { Length: > Repeated } ? Description[..(char.IsHighSurrogate(Description[Repeated - 1]) ? Repeated - 1 : Repeated)] + "…" : Description;
+
     public bool IsDeprecated() => Deprecation is not null;
 }

@@ -7,7 +7,7 @@ public sealed class GraphQlTypes
 
     private readonly Dictionary<string, GraphQlType> types;
 
-    /// <summary>The characters of the names each type stands for, counted once.</summary>
+    /// <summary>The characters a page writes of what each type stands for, counted once.</summary>
     private readonly Dictionary<string, long> weights = [];
 
     public GraphQlTypes(IEnumerable<GraphQlType> declared)
@@ -23,13 +23,13 @@ public sealed class GraphQlTypes
     /// <summary>The type of this field, whatever wraps it.</summary>
     public GraphQlType? Of(GraphQlField field) => Named(field.Type().Named());
 
-    /// <summary>The characters of the names the type of this field stands for, an enumeration many fields give being written by each.</summary>
+    /// <summary>The characters of what the type of this field stands for, an enumeration many fields give being written by each.</summary>
     internal long WeightOfNames(GraphQlField field)
     {
         var name = field.Type().Named();
         if (!weights.TryGetValue(name, out var weight))
         {
-            weight = Named(name)?.Names().Sum(one => (long)one.Value.Length) ?? 0;
+            weight = Named(name)?.Weight() ?? 0;
             weights[name] = weight;
         }
 

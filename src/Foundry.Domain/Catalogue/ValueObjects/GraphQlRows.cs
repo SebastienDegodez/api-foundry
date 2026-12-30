@@ -32,8 +32,8 @@ public sealed record GraphQlRows(ValueList<GraphQlRow> Shown, int LeftOut)
             : new(opened, 0);
     }
 
-    /// <summary>The characters a page writes of them.</summary>
-    internal long Weight(GraphQlTypes types) => Shown.Sum(row => row.Weight(types));
+    /// <summary>The characters a page writes of each.</summary>
+    internal IEnumerable<long> Weights(GraphQlTypes types) => Shown.Select(row => row.Weight(types));
 
     /// <summary>The types whose fields are among these lines.</summary>
     public IEnumerable<string> Opened() => Shown.Select(row => row.Trail.Holder()).OfType<string>().Distinct();

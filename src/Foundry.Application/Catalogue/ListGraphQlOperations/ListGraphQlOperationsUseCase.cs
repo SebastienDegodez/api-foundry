@@ -22,7 +22,7 @@ public sealed class ListGraphQlOperationsUseCase(
         var described = schema.Operations().ToLookup(operation => operation.Key());
         return new GraphQlOperationsViewModel(
             api,
-            GraphQlReadings.Of(kept),
+            GraphQlReadings.Of(kept, served),
             [.. served.Select(operation => GraphQlOperationLineViewModel.Of(operation.Key, described[operation.Key].FirstOrDefault()))],
             [.. schema.Subscriptions()]);
     }

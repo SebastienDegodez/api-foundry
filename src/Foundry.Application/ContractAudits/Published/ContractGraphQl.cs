@@ -43,7 +43,11 @@ public sealed record DescribedGraphQlType(string Name, DescribedGraphQlKind Kind
 }
 
 /// <summary>A value of an enumeration or an object type, and why it is deprecated, none unless it is.</summary>
-public sealed record DescribedGraphQlName(string Name, string? Deprecation);
+public sealed record DescribedGraphQlName(string Name, string? Deprecation)
+{
+    /// <summary>What the schema says of a value of an enumeration, as written; none when it says nothing, and for an object type.</summary>
+    public string? Description { get; init; }
+}
 
 /// <summary>A field of a type, or an argument of a field: its name and its type, as the schema writes it (<c>[Film!]!</c>).</summary>
 public sealed record DescribedGraphQlField(string Name, string Type)

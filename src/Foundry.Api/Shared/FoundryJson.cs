@@ -249,7 +249,7 @@ internal static class FoundryJson
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<SandboxWorkflowStanding>(JsonNamingPolicy.CamelCase));
             // What Foundry knows of a channel of an Events API: read, awaited, unreadable, undescribed, tooLarge.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ChannelReading>(JsonNamingPolicy.CamelCase));
-            // What Foundry knows of an operation of a GraphQL API: read, awaited, unreadable, undescribed, tooLarge.
+            // What Foundry knows of an operation of a GraphQL API: read, awaited, unreadable, undescribed, tooLarge, unserved.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<GraphQlReading>(JsonNamingPolicy.CamelCase));
             // Whether Microcks sends the messages of a channel, else why not: sent, noComponent, stopped, intervalNotServed, onRequest, noExample, noProtocol.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<EventMockStanding>(JsonNamingPolicy.CamelCase));

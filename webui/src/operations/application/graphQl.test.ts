@@ -38,7 +38,7 @@ describe('graphQlOperationView', () => {
 
   it('says of a field its default value, the values it takes, the types it stands for, its arguments, and why it is deprecated', () => {
     const fields = [
-      aGraphQlField('kind', 'Kind', { deprecation: 'lisez genre', values: [{ value: 'FILM', deprecated: false }, { value: 'SERIES', deprecated: true }] }),
+      aGraphQlField('kind', 'Kind', { deprecation: 'lisez genre', values: [{ value: 'FILM', description: null, deprecated: false }, { value: 'SERIES', description: null, deprecated: true }] }),
       aGraphQlField('old', 'Int', { deprecation: '' }),
       aGraphQlField('reviews', '[Review!]!', { description: 'Les avis', arguments: ['first: Int = 5', 'after: ID'] }),
       aGraphQlField('node', 'Node', { default: '10', oneOf: ['Film', 'Director'] })
@@ -51,6 +51,17 @@ describe('graphQlOperationView', () => {
       { deprecated: null, description: 'Les avis', values: ['ui.graphql.arguments first: Int = 5, after: ID'] },
       { deprecated: null, description: null, values: ['ui.operations.meaning.default 10', 'ui.graphql.oneOf Film, Director'] }
     ]);
+  });
+
+  it('says the meaning of a type of value, and of each value the schema describes, on its own line', () => {
+    const values = [{ value: 'FILM', description: 'Un long métrage', deprecated: false }, { value: 'SERIES', description: null, deprecated: false }, { value: 'SHORT', description: 'Un court', deprecated: true }];
+    const kinds = aGraphQlField('kinds', '[Kind!]!', { typeDescription: 'Le genre du film', values });
+    const result = aGraphQlField('film', 'Date', { typeDescription: 'Une date' });
+    const view = graphQlOperationView(label, { ...page, detail: { ...detail, result, arguments: { shown: [kinds], leftOut: 0 } } });
+    expect(view.sent.rows[0]?.meaning.values).toEqual([
+      'ui.graphql.meaning Kind Le genre du film', 'ui.graphql.values FILM, SERIES, ui.graphql.value.deprecated SHORT', 'ui.graphql.meaning FILM Un long métrage\nui.graphql.meaning SHORT Un court'
+    ]);
+    expect(view.result.facts).toEqual(['ui.graphql.nullable', 'ui.graphql.meaning Date Une date']);
   });
 
   it.each([['', 'ui.operations.meaning.deprecated'], ['lisez allFilms', 'ui.graphql.deprecation.reason lisez allFilms']])('says an operation deprecated for « %s »', (deprecation, said) => {

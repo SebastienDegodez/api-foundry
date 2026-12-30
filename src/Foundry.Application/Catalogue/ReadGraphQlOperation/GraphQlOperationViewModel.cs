@@ -83,6 +83,9 @@ public sealed record GraphQlFieldViewModel(string Name, string Type, bool Nullab
     /// <summary>Each as the schema writes it (<c>first: Int = 10</c>).</summary>
     public IReadOnlyList<string> Arguments { get; init; } = [];
 
+    /// <summary>What the schema says of its type, shortened, when that is a value the schema declares: an enumeration or a scalar.</summary>
+    public string? TypeDescription { get; init; }
+
     public IReadOnlyList<GraphQlValueViewModel> Values { get; init; } = [];
 
     public IReadOnlyList<string> OneOf { get; init; } = [];
@@ -97,11 +100,12 @@ public sealed record GraphQlFieldViewModel(string Name, string Type, bool Nullab
             Deprecation = meaning.Words.Deprecation,
             Default = meaning.Default,
             Arguments = [.. field.Arguments().Select(argument => argument.Written())],
-            Values = type?.Kind() == GraphQlKind.Enum ? [.. type.Names().Select(name => new GraphQlValueViewModel(name.Value, name.Words.IsDeprecated()))] : [],
+            TypeDescription = type?.ValueSummary(),
+            Values = type?.Kind() == GraphQlKind.Enum ? [.. type.Names().Select(name => new GraphQlValueViewModel(name.Value, name.Words.Summary(), name.Words.IsDeprecated()))] : [],
             OneOf = type?.IsOneOfSeveral() is true ? [.. type.Names().Select(name => name.Value)] : [],
         };
     }
 }
 
-/// <summary>A value of an enumeration, and whether it is deprecated.</summary>
-public sealed record GraphQlValueViewModel(string Value, bool Deprecated);
+/// <summary>A value of an enumeration, what the schema says of it, shortened, none when it says nothing, and whether it is deprecated.</summary>
+public sealed record GraphQlValueViewModel(string Value, string? Description, bool Deprecated);

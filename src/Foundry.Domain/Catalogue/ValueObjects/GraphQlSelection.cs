@@ -2,7 +2,7 @@ namespace Foundry.Domain.Catalogue;
 
 /// <summary>
 /// The fields a call asks for: the values of a type, then those of the types its fields give, down to the deepest of three levels that
-/// stays short. A deprecated field, one that needs an argument, and a type already crossed are left out. The types an operation gives
+/// stays short and crosses few types. A deprecated field, one that needs an argument, and a type already crossed are left out. The types an operation gives
 /// one of are asked by fragments, whose fields Microcks answers, as it does not those written in place.
 /// </summary>
 internal sealed class GraphQlSelection(GraphQlTypes types)
@@ -13,11 +13,13 @@ internal sealed class GraphQlSelection(GraphQlTypes types)
     /// <summary>The lines beyond which a call asks one level less.</summary>
     private const int Comfortable = 80;
 
-    /// <summary>The first fields of a type a call considers: a type of thousands is not read whole at each level.</summary>
-    private const int Considered = 200;
+    /// <summary>The types crossed beyond which a call asks one level less: those that give nothing to ask add no line.</summary>
+    private const int Crossed = 1000;
 
     /// <summary>The types of a union or of an interface a call asks for at most.</summary>
     private const int Fragments = 10;
+
+    private readonly GraphQlAskedFields asked = new();
 
     /// <summary>What stands after the call of this operation: nothing for a value.</summary>
     internal string Of(GraphQlField operation) => types.Of(operation) is { } type && !type.IsLeaf() ? " {\n" + string.Join('\n', Asked(type)) + "\n  }" : string.Empty;
@@ -31,34 +33,41 @@ internal sealed class GraphQlSelection(GraphQlTypes types)
     private static string Indent(GraphQlTrail trail) => new(' ', 4 + (2 * trail.Depth()));
 
     private List<string> Asked(GraphQlType type) => type.IsOneOfSeveral()
-        ? [Indent(GraphQlTrail.From(null)) + TypeName, .. Lines(type, 1), .. Alternatives(type).Select(fragment => Indent(GraphQlTrail.From(null)) + "..." + NameOf(fragment.Key))]
+        ? [Indent(GraphQlTrail.From(null)) + TypeName, .. OwnLines(type), .. Alternatives(type).Select(fragment => Indent(GraphQlTrail.From(null)) + "..." + NameOf(fragment.Key))]
         : Deepest(type);
 
     private List<string> Deepest(GraphQlType type)
     {
-        var lines = Enumerable.Range(0, Levels - 1).Select(less => Lines(type, Levels - less)).FirstOrDefault(asked => asked.Count <= Comfortable) ?? Lines(type, 1);
+        var lines = Enumerable.Range(0, Levels - 1).Select(less => ShortLines(type, Levels - less)).FirstOrDefault(found => found is not null) ?? OwnLines(type);
         return lines.Count == 0 ? [Indent(GraphQlTrail.From(null)) + TypeName] : lines;
     }
 
-    private List<string> Lines(GraphQlType type, int levels) => Lines(type, new GraphQlOpening(types, levels), GraphQlTrail.From(type.Name()));
+    /// <summary>The values of the type itself.</summary>
+    private List<string> OwnLines(GraphQlType type) =>
+        [.. asked.Of(type).Where(types.GivesLeaf).Select(field => Indent(GraphQlTrail.From(null)) + field.Name())];
 
-    private List<string> Lines(GraphQlType type, GraphQlOpening opening, GraphQlTrail trail) =>
-        [.. AskedFields(type).SelectMany(field => types.GivesLeaf(field) ? [Indent(trail) + field.Name()] : Nested(field, opening, trail)).Take(opening.Levels == 1 ? Considered : Comfortable + 1)];
-
-    private IEnumerable<string> Nested(GraphQlField field, GraphQlOpening opening, GraphQlTrail trail)
+    /// <summary>The lines down to so many levels; none when they are too many, or cross too many types.</summary>
+    private List<string>? ShortLines(GraphQlType type, int levels)
     {
-        if (types.Of(field) is not { } type || !opening.Reaches(type, trail))
+        var crossing = new GraphQlAllowance(Crossed);
+        var lines = Lines(type, new GraphQlOpening(types, levels), GraphQlTrail.From(type.Name()), crossing);
+        return lines.Count > Comfortable || crossing.IsExceeded() ? null : lines;
+    }
+
+    private List<string> Lines(GraphQlType type, GraphQlOpening opening, GraphQlTrail trail, GraphQlAllowance crossing) =>
+        [.. asked.Of(type).SelectMany(field => types.GivesLeaf(field) ? [Indent(trail) + field.Name()] : Nested(field, opening, trail, crossing)).Take(Comfortable + 1)];
+
+    private IEnumerable<string> Nested(GraphQlField field, GraphQlOpening opening, GraphQlTrail trail, GraphQlAllowance crossing)
+    {
+        if (types.Of(field) is not { } type || !opening.Reaches(type, trail) || !crossing.Takes())
         {
             return [];
         }
 
         var inner = trail.Into(field, type);
-        var lines = type.Kind() == GraphQlKind.Union ? [Indent(inner) + TypeName] : Lines(type, opening, inner);
+        var lines = type.Kind() == GraphQlKind.Union ? [Indent(inner) + TypeName] : Lines(type, opening, inner, crossing);
         return lines.Count == 0 ? [] : [Indent(trail) + field.Name() + " {", .. lines, Indent(trail) + "}"];
     }
-
-    private static IEnumerable<GraphQlField> AskedFields(GraphQlType type) =>
-        type.Fields().Take(Considered).Where(field => !field.IsDeprecated() && field.IsAskedByItsName());
 
     /// <summary>
     /// The values to ask of each of the types this one stands for, by the name of the type: neither those asked of the type itself, nor one
@@ -71,9 +80,9 @@ internal sealed class GraphQlSelection(GraphQlTypes types)
             return [];
         }
 
-        var shared = AskedFields(type).Select(field => field.Name()).ToHashSet(StringComparer.Ordinal);
+        var shared = asked.Of(type).Select(field => field.Name()).ToHashSet(StringComparer.Ordinal);
         var values = type.Names().Take(Fragments).Select(name => types.Named(name.Value)).OfType<GraphQlType>()
-            .SelectMany(one => AskedFields(one).Where(field => types.GivesLeaf(field) && !shared.Contains(field.Name())).Select(field => (Type: one.Name(), Field: field)))
+            .SelectMany(one => asked.Of(one).Where(field => types.GivesLeaf(field) && !shared.Contains(field.Name())).Select(field => (Type: one.Name(), Field: field)))
             .ToList();
         var first = values.DistinctBy(value => value.Field.Name()).ToDictionary(value => value.Field.Name(), value => value.Field.Type(), StringComparer.Ordinal);
         return values.Where(value => first[value.Field.Name()] == value.Field.Type()).GroupBy(value => value.Type, value => value.Field.Name());

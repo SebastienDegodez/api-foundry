@@ -850,7 +850,7 @@ export type EventChannelPage = {
 };
 // The queries and mutations of a GraphQL API (FR-101), each named by its verb then its name (« QUERY film »), and the subscriptions its
 // schema declares, which Microcks does not simulate.
-export type GraphQlReading = 'read' | 'awaited' | 'unreadable' | 'undescribed' | 'tooLarge';
+export type GraphQlReading = 'read' | 'awaited' | 'unreadable' | 'undescribed' | 'tooLarge' | 'unserved';
 export type GraphQlOperations = {
   api: string;
   version: string;
@@ -869,14 +869,16 @@ export type GraphQlField = {
   default: string | null;
   // The arguments it takes itself (« first: Int = 10 »).
   arguments: string[];
+  // What the schema says of its type, when that is an enumeration or a scalar.
+  typeDescription: string | null;
   // Those of its enumeration, and the types of its union or of its interface.
-  values: { value: string; deprecated: boolean }[];
+  values: { value: string; description: string | null; deprecated: boolean }[];
   oneOf: string[];
 };
 // Those left out are counted.
 export type GraphQlFields = { shown: GraphQlField[]; leftOut: number };
 export type GraphQlTypes = { choices: { name: string; description: string | null; fields: GraphQlFields }[]; leftOut: number };
-// One of them (FR-101, FR-103, FR-105); its detail is null unless Foundry read it, and its call when an example would be too large.
+// One of them (FR-101, FR-103, FR-105); its detail is null unless Foundry read it, and its call when an example would be too large or too deep.
 export type GraphQlOperationPage = {
   api: string;
   version: string;

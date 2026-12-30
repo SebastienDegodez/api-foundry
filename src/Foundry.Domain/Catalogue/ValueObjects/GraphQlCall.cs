@@ -13,6 +13,9 @@ public sealed record GraphQlCall
     /// <summary>The values an example holds at most.</summary>
     private const int MostValues = 500;
 
+    /// <summary>The lists and objects an example holds within one another at most: JSON is written on 64 levels, the body and its variables taking two.</summary>
+    private const int MostLevels = 62;
+
     private static readonly JsonSerializerOptions Compact = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     private static readonly JsonSerializerOptions Indented = new(Compact) { WriteIndented = true, NewLine = "\n" };
 
@@ -29,12 +32,12 @@ public sealed record GraphQlCall
     /// <summary>The example of its variables, as JSON.</summary>
     public string Variables() => variables.ToJsonString(Indented);
 
-    /// <summary>The call of this operation; none when its arguments ask for more values than an example holds.</summary>
+    /// <summary>The call of this operation; none when its arguments ask for more values, or deeper ones, than an example holds.</summary>
     public static GraphQlCall? Of(GraphQlTypes types, GraphQlOperation operation)
     {
         ArgumentNullException.ThrowIfNull(types);
         ArgumentNullException.ThrowIfNull(operation);
-        var allowance = new GraphQlAllowance(MostValues);
+        var allowance = new GraphQlAllowance(MostValues, MostLevels);
         var sample = new GraphQlSample(types, allowance);
         var example = new JsonObject();
         foreach (var argument in operation.Field.Arguments().Take(MostValues + 1))

@@ -108,9 +108,33 @@ public sealed class GraphQlReadingTest
         Assert.Equal((GraphQlReading.TooLarge, null), (page.Reading, page.Detail));
     }
 
+    [Fact]
+    public void Short_names_count_with_what_wraps_them_in_the_answer()
+    {
+        var values = Sdl.Many(1500, rank => $"V{rank}");
+        var page = Sdl.Page("type Query { film: U } union U = " + string.Join(" | ", Enumerable.Range(0, 20).Select(rank => $"T{rank}"))
+            + "\n" + Sdl.Many(20, rank => $"type T{rank} {{ {Sdl.Many(30, field => $"x{field}: E")} }}") + " enum E { " + values + " }");
+
+        Assert.Equal(GraphQlReading.TooLarge, page.Reading);
+    }
+
+    [Fact]
+    public void A_page_counts_all_it_writes_the_arguments_the_types_apart_and_those_received()
+    {
+        var sixth = new string('x', 850_000);
+        string Schema(string sent, string beside, string received) =>
+            "type Query { film(a: A, again: A): R } input A { \"" + sent + "\" b: B } input B { c: C } input C { d: D } input D { e: E again: E } input E { \"" + beside
+            + "\" x: Int } type R { s: S again: S } type S { \"" + received + "\" x: Int }";
+
+        Assert.Equal(GraphQlReading.TooLarge, Sdl.Page(Schema(sixth, sixth, sixth)).Reading);
+        Assert.Equal(GraphQlReading.Read, Sdl.Page(Schema("-", sixth, sixth)).Reading);
+        Assert.Equal(GraphQlReading.Read, Sdl.Page(Schema(sixth, "-", sixth)).Reading);
+        Assert.Equal(GraphQlReading.Read, Sdl.Page(Schema(sixth, sixth, "-")).Reading);
+    }
+
     [Theory]
-    [InlineData(4_999_992, true)]
-    [InlineData(4_999_993, false)]
+    [InlineData(4_999_842, true)]
+    [InlineData(4_999_843, false)]
     public void A_page_holds_five_million_characters(int length, bool fits)
     {
         var types = new GraphQlTypes([]);
@@ -121,13 +145,39 @@ public sealed class GraphQlReadingTest
     }
 
     [Fact]
-    public void What_a_page_writes_of_a_line_counts_its_trail_its_arguments_and_the_names_its_type_stands_for()
+    public void What_a_page_writes_of_a_line_counts_its_trail_its_arguments_what_its_type_stands_for_and_what_wraps_them()
     {
         var types = Sdl.Of("type Query { film: A } type A { b(cc: Int = 10): E } enum E { ONE THREE }").Types;
         var line = new GraphQlRow(new([], "ab."), types.Named("A")!.Fields()[0]);
 
-        Assert.Equal(8 + 3 + 2 + 7, line.Weight(types));
+        Assert.Equal(150 + 3 + 2 + (7 + 8) + (3 + 51) + (5 + 51), line.Weight(types));
         Assert.Equal(line.Weight(types), line.Weight(types));
+    }
+
+    [Theory]
+    [InlineData("union E = One | Three type One { a: Int } type Three { a: Int }", 3 + 3 + 5 + 3)]
+    [InlineData("\"seven..\" scalar E", 7)]
+    [InlineData("\"seven..\" enum E { \"four\" ONE }", 7 + 3 + 4 + 51)]
+    [InlineData("\"not shown\" type E { a: Int }", 0)]
+    public void What_a_type_stands_for_counts_with_its_meaning(string type, int weight) =>
+        Assert.Equal(weight, Sdl.Of("type Query { film: E } " + type).Types.Named("E")!.Weight());
+
+    [Fact]
+    public void A_field_says_the_meaning_of_the_type_of_a_value_alone()
+    {
+        var fields = Sdl.Detail("type Query { film: A } type A { date: [Date!], b: B, text: String } \"Une date\" scalar Date \"Un B\" type B { x: Int }").Types.Choices[0].Fields.Shown;
+
+        Assert.Equal(["Une date", null, null, null], fields.Select(field => field.TypeDescription));
+    }
+
+    [Fact]
+    public void The_meaning_of_a_value_is_its_start_when_it_is_long()
+    {
+        Assert.Null(GraphQlWords.None.Summary());
+        Assert.Equal(new string('x', 200), new GraphQlWords(new string('x', 200), null).Summary());
+        Assert.Equal(new string('x', 200) + "…", new GraphQlWords(new string('x', 201), null).Summary());
+        Assert.Equal(new string('x', 199) + "…", new GraphQlWords(new string('x', 199) + "😀", null).Summary());
+        Assert.Equal(new string('x', 198) + "😀…", new GraphQlWords(new string('x', 198) + "😀x", null).Summary());
     }
 
     [Fact]
@@ -135,7 +185,7 @@ public sealed class GraphQlReadingTest
     {
         var types = Sdl.Of("type Query { film: A } \"four\" type A { b: Int }").Types;
 
-        Assert.Equal(4 + 1 + 3, GraphQlTypeReadings.OfResult(types, types.Named("Query")!.Fields()[0]).Weight(types));
+        Assert.Equal([4, 1 + 3 + 150], GraphQlTypeReadings.OfResult(types, types.Named("Query")!.Fields()[0]).Weights(types));
     }
 
     [Fact]

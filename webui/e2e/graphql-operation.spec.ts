@@ -72,6 +72,8 @@ test.describe('the operations of a GraphQL API', () => {
       'id', 'title', /^rating/, 'kind', 'director', 'director.id', 'director.name', 'director.films', 'reviews', 'reviews[].stars', 'reviews[].comment'
     ]);
     await expect(fields).toContainText('one of: FILM, DIRECTOR, SERIES (deprecated)');
+    await expect(fields).toContainText('Kind: Le genre d\'une œuvre du catalogue');
+    await expect(fields).toContainText('FILM: Un long métrage');
     await expect(fields).toContainText('Deprecated: lisez reviews');
     await expect(page.getByRole('radio')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Open in Microcks' })).toHaveAttribute('href', /films-graph:1\.0\.0\?operation=film$/);
