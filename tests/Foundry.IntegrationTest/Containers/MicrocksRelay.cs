@@ -81,7 +81,7 @@ internal sealed class MicrocksRelay : IDisposable
             {
                 context = await listener.GetContextAsync();
             }
-            catch (Exception closed) when (closed is HttpListenerException or ObjectDisposedException or InvalidOperationException)
+            catch (Exception closed) when (closed is HttpListenerException or InvalidOperationException)
             {
                 return;
             }

@@ -1,4 +1,4 @@
-// The coverage of each contract by its traffic (E2.18), as the Contract vs traffic screen (zone 3) and the
+// The coverage of each contract by its traffic (E2.18), as the Quality screen (zone 3) and the
 // Overview (zone 6) show it: one row per finding, from GET /api/traffic/coverage. No figure is computed
 // here that the resource does not give; an operation nobody called is never reported (E2.10).
 

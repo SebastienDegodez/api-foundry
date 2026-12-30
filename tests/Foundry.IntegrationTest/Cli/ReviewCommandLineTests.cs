@@ -171,7 +171,7 @@ public sealed class ReviewCommandLineTests
                         context.Response.OutputStream.Write(bytes);
                         context.Response.Close();
                     }
-                    catch (Exception ex) when (ex is System.Net.HttpListenerException or ObjectDisposedException or InvalidOperationException)
+                    catch (Exception ex) when (ex is System.Net.HttpListenerException or InvalidOperationException)
                     {
                         return;
                     }

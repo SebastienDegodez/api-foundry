@@ -95,7 +95,7 @@ export type TrafficRow = {
   finding: string;
   impact: string;
   quiet: boolean;
-  // The link to the Contract vs traffic screen, none for a row without traffic to review.
+  // The link to the Quality screen, none for a row without traffic to review.
   review: { ariaLabel: string; text: string; run: () => void } | null;
 };
 
@@ -173,7 +173,7 @@ export type OverviewViewModelInput = {
   // The proposal open in the page (« ?proposal=<id> »): the coverage belongs to it.
   proposalId?: string | undefined;
   onRefusal?: ((refusal: Refusal | null) => void) | undefined;
-  // Opens the Contract vs traffic screen, where a finding is reviewed.
+  // Opens the Quality screen, where a finding is reviewed.
   onDivergences?: (() => void) | undefined;
   // Open the Audit and Generate screens, from the actions of the heading.
   onAudit?: (() => void) | undefined;

@@ -20,7 +20,7 @@ timeline
     UpdateContractToTraffic : the minimal patch of the contract
     PreviewContractUpdate : the pull request the update would open
   section Read Model
-    DivergenceFollowUps : Contract vs traffic zone 3, Settings zone 2
+    DivergenceFollowUps : Quality, type Traffic, Settings zone 2
     MicrocksTestProposal : Divergence detail zone 5
     ContractCorrectionPreview : Divergence detail zone 5, then the pull request preview
 ```
@@ -79,7 +79,7 @@ Observed: `DivergenceDecided` in the journal; `FollowUpView.Choice`, `.Decider`.
 
 ## List the follow-up of each divergence
 
-Context: Test design. Trigger: the person opens the Contract vs traffic screen (zone 3), a divergence's detail (zone 5) or the Settings screen (zone 2).
+Context: Test design. Trigger: the person opens the Quality screen, a divergence's detail (zone 5) or the Settings screen (zone 2).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -177,14 +177,14 @@ Rules: those of [contract correction](../contract-correction/README.md#preview-t
 
 Observed: `ContractCorrectionPreview.Diff` (`+      - SHIPPED`), `.Corrections`, `.Deliverable`; on the forge, the one file at its path.
 
-Divergence detail zone 5 (§19): « Who is right? », the divergence of the operation it applies to, « The contract is outdated — Propose a contract update as a PR » and « The implementation looks wrong — Run the Microcks test for this operation; the contract stays as is », « Create PR on git » (or « Propose the Microcks test ») and « Ignore this rule ». Settings zone 2: « Divergence handling », the three modes with the team's checked, the overrides per API, the update mode and the treatment of each rule, read from the team folder. Contract vs traffic zone 3: each divergence's follow-up (« Alert · PR on demand », « Decision required », « Ignored »).
+Divergence detail zone 5 (§19): « Who is right? », the divergence of the operation it applies to, « The contract is outdated — Propose a contract update as a PR » and « The implementation looks wrong — Run the Microcks test for this operation; the contract stays as is », « Create PR on git » (or « Propose the Microcks test ») and « Ignore this rule ». Settings zone 2: « Divergence handling », the three modes with the team's checked, the overrides per API, the update mode and the treatment of each rule, read from the team folder. Quality, a divergence opened: its follow-up (« Alert · PR on demand », « Decision required », « Ignored »).
 
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Read the divergence settings of a team space | #43 AC-01, AC-02 (the update mode), AC-04 (the mode, a rule set to ignore); zone 2 of the Settings mock-up |
-| Decide who is right | #43 AC-01, AC-03 (the choice traced in the journal); zone 5 of the Divergence mock-up |
+| Decide who is right | #43 AC-01, AC-03 (the choice traced in the journal); zone 5 of the Divergence mock-up; reached from Quality, #1160 AC-02 |
 | List the follow-up of each divergence | #43 AC-04 (one alert per divergence not ignored, no pull request, no pipeline failure) |
 | Propose the Microcks test of a suspect operation | #43 AC-03 |
 | Tell what an outdated contract departs from | #43 AC-01 (documented operations only), AC-02 (the new operation added) |

@@ -229,3 +229,22 @@ Feature: Auditer son contrat
     When Karim, Lecteur de payments-team, lance l'audit de ses contrats
     Then il est refusé car il lui manque « API : Modifier » dans payments-team
     And payments-team n'a aucun contrat audité
+
+  @AC-01 @team-rules
+  Scenario: S23_Les constats d'un contrat se comptent par type
+    Given Order API 1.3 importée dans Microcks, avec une erreur manquante, un exemple absent et un nommage incohérent
+    And Claims API 0.9 importée dans Microcks, dont l'opération GET /claims/{claimId} ne déclare aucun schéma de sécurité
+    And payments-team active le jeu « security » dans .foundry/rules/audit.yaml, version 1
+    When Inès lance l'audit des contrats de payments-team
+    Then la liste des contrats audités donne à chaque API ses constats par type :
+      | API            | type       | erreurs | avertissements |
+      | Order API 1.3  | conception | 2       | 2              |
+      | Order API 1.3  | sécurité   | 0       | 3              |
+      | Claims API 0.9 | sécurité   | 1       | 0              |
+    And la liste des contrats audités compte 4 constats de sécurité puis 4 de conception, toutes API confondues
+
+  @AC-01
+  Scenario: S24_Un contrat sans constat n'a aucun type
+    Given Payment API 2.1, sans défaut, importée dans Microcks
+    When Inès lance l'audit des contrats de payments-team
+    Then la liste des contrats audités ne donne aucun type à Payment API 2.1

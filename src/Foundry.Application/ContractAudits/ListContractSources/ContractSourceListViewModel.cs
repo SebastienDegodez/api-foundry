@@ -3,7 +3,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.ContractAudits;
 
 /// <summary>
-/// Read Model of the Sources screen (zone 2, primary and secondary) and of the Contract vs traffic screen (zone 4,
+/// Read Model of the Sources screen (zone 2, primary and secondary) and of the tab « Traffic coverage » of Quality (zone 4,
 /// secondary sources), E2.4: each API the team space owns or shares, by its name, with its primary source, its secondary
 /// source when both Microcks and the repository hold it, and how the secondary compares with the primary; the sources that
 /// did not answer.

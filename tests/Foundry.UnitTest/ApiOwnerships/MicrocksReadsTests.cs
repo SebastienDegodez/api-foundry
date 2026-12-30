@@ -549,7 +549,7 @@ public sealed class MicrocksReadsTests
                     var context = await listener.GetContextAsync();
                     Respond(context);
                 }
-                catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException or InvalidOperationException)
+                catch (Exception ex) when (ex is HttpListenerException or InvalidOperationException)
                 {
                     return;
                 }

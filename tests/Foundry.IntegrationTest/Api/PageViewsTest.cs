@@ -49,7 +49,7 @@ public sealed class PageViewsTest
 
     [Fact]
     public void The_audited_contracts() =>
-        AssertSecond("contracts", AuditOverviewPageView.Of(new("v1", [], [Audit("first"), Audit("second")], [], []), Second), Json.AuditOverviewPageView);
+        AssertSecond("contracts", AuditOverviewPageView.Of(new("v1", [], [Audit("first"), Audit("second")], [], [], []), Second), Json.AuditOverviewPageView);
 
     private static void AssertSecond<TView>(string list, TView view, JsonTypeInfo<TView> type)
     {
@@ -68,5 +68,5 @@ public sealed class PageViewsTest
     private static DeliveredExampleEntry Delivery(string example) =>
         new("acme", "1", "GET /", example, "nominal", Array.Empty<string>().ToValueList(), null, At, new("https://forge.example.test/1", "1"), "opened", false, null);
 
-    private static AuditOverviewView.AuditSummaryView Audit(string key) => new(key, "acme", "1", "microcks", "acme.yaml", "v1", 0, 0, "1970-01-01T00:00:00Z", "primary");
+    private static AuditOverviewView.AuditSummaryView Audit(string key) => new(key, "acme", "1", "microcks", "acme.yaml", "v1", 0, 0, [], "1970-01-01T00:00:00Z", "primary");
 }

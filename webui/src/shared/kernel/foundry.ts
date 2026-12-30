@@ -363,8 +363,9 @@ export type AuditRule = { rule: string; version: number; family: string; setting
 export type AuditRules = { ruleset: string; rules: AuditRule[] };
 
 // GET /api/audits and POST /api/audits (E1.9, E1.18, E1.19): the ruleset the latest audit ran, the rules it disabled, each
-// audited contract with its counts, the contract sources that did not answer and the contracts it could not audit. The
-// role of a source among those of its API (E2.4) is primary, secondary, no-microcks-copy, or empty for a file.
+// audited contract with its counts, the findings of all of them by type, the contract sources that did not answer and the
+// contracts it could not audit. The role of a source among those of its API (E2.4) is primary, secondary, no-microcks-copy, or empty for a file.
+export type TypeTally = { type: string; errors: number; warnings: number };
 export type AuditSummary = {
   key: string;
   apiName: string;
@@ -374,6 +375,7 @@ export type AuditSummary = {
   ruleset: string;
   errors: number;
   warnings: number;
+  types: TypeTally[];
   auditedAt: string;
   role: string;
 };
@@ -381,6 +383,7 @@ export type AuditOverview = {
   ruleset: string;
   disabledRules: string[];
   contracts: AuditSummary[];
+  types: TypeTally[];
   unreached: string[];
   unreadable: string[];
 };
@@ -393,6 +396,7 @@ export type AuditFinding = {
   version: number;
   citation: string;
   family: string;
+  type: string;
   level: string;
   arguments: string[];
   places: AuditPlace[];

@@ -84,7 +84,7 @@ test.describe('standalone Overview', () => {
     await expect(traffic.getByText('Acme Refunds API 1.2.0')).toHaveCount(0);
   });
 
-  test('counts the divergences to judge, names the mode and opens the review of a finding', async ({ page }) => {
+  test('counts the divergences to judge, names the mode and leads to « Quality »', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('#to-judge-count')).toHaveText('0');
     await expect(page.getByText('divergences to judge')).toBeVisible();
@@ -92,7 +92,7 @@ test.describe('standalone Overview', () => {
     const traffic = page.locator('.contract-traffic');
     await expect(traffic.getByRole('button', { name: /^Review / })).toHaveCount(2);
     await traffic.getByRole('button', { name: /^Review / }).first().click();
-    await expect(page.locator('#divergences')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Quality' })).toBeVisible();
   });
 
   test('says in zone 7 that the open proposals are elsewhere when none is open in the page', async ({ page }) => {
