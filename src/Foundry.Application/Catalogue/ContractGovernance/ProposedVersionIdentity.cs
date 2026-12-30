@@ -9,6 +9,9 @@ public sealed record ProposedVersionIdentity(string Name, string Version, string
 {
     /// <summary>Whether it is the contract of an Events API, compared only with that of an Events API.</summary>
     public bool OfEvents { get; init; }
+
+    /// <summary>Whether it is the schema of a GraphQL API.</summary>
+    public bool OfGraphQl { get; init; }
 }
 
 /// <summary>An operation of a proposed contract: its verb and path (<c>POST /refunds</c>) and its <c>operationId</c>, none when the contract gives none.</summary>

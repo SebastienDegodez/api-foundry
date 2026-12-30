@@ -39,6 +39,7 @@ internal static class ContractCompatibilityViews
             [.. report.Changes.Values.Select(Viewed)])
         {
             NotCompared = [.. report.Changes.NotCompared.Values.Select(Uncompared)],
+            Reached = [.. report.Reached.Select(type => new ReachedTypeViewModel(type.Type, type.Operations))],
         };
 
     private static UncomparedPlaceViewModel Uncompared(ShapeFact fact) =>

@@ -12,6 +12,9 @@ public sealed record ContractNames(string Title, IReadOnlyList<IdentifiedOperati
     /// <summary>Whether it is the contract of an Events API, never to be compared with that of a REST one.</summary>
     public bool OfEvents { get; init; }
 
-    /// <summary>The <c>info.version</c> of an Events contract, told here too since its shape may be too large to be read.</summary>
+    /// <summary>Whether it is the schema of a GraphQL API.</summary>
+    public bool OfGraphQl { get; init; }
+
+    /// <summary>The <c>info.version</c> of an Events contract, or the version of a GraphQL schema, told here too since its shape may be too large to be read.</summary>
     public string Version { get; init; } = string.Empty;
 }

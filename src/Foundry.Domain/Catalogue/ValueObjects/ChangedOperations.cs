@@ -5,7 +5,7 @@ namespace Foundry.Domain.Catalogue;
 
 /// <summary>
 /// The changes of a comparison grouped by operation, first-class collection (FR-301); none, and marked unavailable, when
-/// <c>diff.classifier v1</c> could not compare the two texts: never guessed. An operation of an Events API is one side of a channel.
+/// <c>diff.classifier v1</c> could not compare the two texts: never guessed. An operation of an Events API is one side of a channel, one of a GraphQL API may be a type its operations use.
 /// </summary>
 public sealed class ChangedOperations : IEnumerable<ChangedOperation>
 {
@@ -45,10 +45,13 @@ public sealed class ChangedOperations : IEnumerable<ChangedOperation>
         Func<IEnumerable<ComparedChange>> changes,
         IReadOnlyList<NamedOperation> named) =>
         classification.IsMade()
-            ? Of(changes().GroupBy(change => change.Operation).Select(operation => GroupOf(operation, named)))
+            ? GroupedOf(changes(), named.ToLookup(identified => identified.Key, identified => identified.Id))
             : Unclassified;
 
-    private static ChangedOperation GroupOf(IGrouping<OperationKey, ComparedChange> operation, IReadOnlyList<NamedOperation> named) => new(
+    private static ChangedOperations GroupedOf(IEnumerable<ComparedChange> changes, ILookup<OperationKey, OperationId?> named) =>
+        Of(changes.GroupBy(change => change.Operation).Select(operation => GroupOf(operation, named)));
+
+    private static ChangedOperation GroupOf(IGrouping<OperationKey, ComparedChange> operation, ILookup<OperationKey, OperationId?> named) => new(
         new OperationName(operation.Key, IdOf(operation.Key, named)),
         new OperationChanges(operation.Select(change => change.Change)));
 
@@ -56,9 +59,9 @@ public sealed class ChangedOperations : IEnumerable<ChangedOperation>
     /// The <c>operationId</c> of this operation, the first the contracts give; none when they give none. The side of a channel keeps every
     /// name: several operations may be on it, and the two contracts may name them otherwise.
     /// </summary>
-    private static OperationId? IdOf(OperationKey operation, IReadOnlyList<NamedOperation> named)
+    private static OperationId? IdOf(OperationKey operation, ILookup<OperationKey, OperationId?> named)
     {
-        List<OperationId> ids = [.. named.Where(identified => identified.Key == operation).Select(identified => identified.Id).OfType<OperationId>().Distinct()];
+        List<OperationId> ids = [.. named[operation].OfType<OperationId>().Distinct()];
         return ChannelSide.Of(operation) is not null && ids.Count > 1
             ? ids[0] with { Others = [.. ids.Skip(1).Select(id => id.Text)] }
             : ids.FirstOrDefault();

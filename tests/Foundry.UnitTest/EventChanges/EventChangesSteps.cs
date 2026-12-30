@@ -15,12 +15,12 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
-using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.TeamContext;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
+using Foundry.UnitTest.GraphQlChanges;
 using Foundry.UnitTest.MigrationGuides;
 using Foundry.UnitTest.NominalExamples;
 using Reqnroll;
@@ -174,7 +174,7 @@ public sealed class EventChangesSteps : IDisposable
 
     private async Task PassAsync()
     {
-        await ProposedEventPass.Over(sources, new ContractShapesByKind(new YamlContractShapes(), new EventContractShapes()), new HeldEvents(() => held), clock)
+        await ProposedEventPass.Over(sources, ProposedGraphQlPass.Shapes(), new HeldEvents(() => held), clock)
             .HandleAsync(new ProjectCatalogueCommand(PassId.New()), Token);
         await new NotifyConsumerTeamsUseCase(sources, operations, new TeamContextConsumerTeams(
                 new TeamSpaceServices(new FileSystemTeamServices(teamSpaces.FullName)), new TeamSpaceSubscriptions(Subscriptions())), Notices())

@@ -291,9 +291,9 @@ public sealed class ProposedVersionPassTests
     }
 
     [Theory]
-    [InlineData(ImportedApiProtocol.Events, 1)]
-    [InlineData(ImportedApiProtocol.GraphQl, 0)]
-    public async Task An_Events_or_GraphQL_API_is_never_compared_with_an_OpenAPI_contract_and_the_forge_of_a_GraphQL_one_is_not_read(ImportedApiProtocol protocol, int reads)
+    [InlineData(ImportedApiProtocol.Events)]
+    [InlineData(ImportedApiProtocol.GraphQl)]
+    public async Task An_Events_or_GraphQL_API_is_never_compared_with_an_OpenAPI_contract(ImportedApiProtocol protocol)
     {
         sources.Import(
             new ImportedApi(ApiIdentity.Of(PaymentsApi, "2.4.1"), [PaymentsContracts], []) { ImportedAt = FirstPass, Protocol = protocol },
@@ -302,8 +302,8 @@ public sealed class ProposedVersionPassTests
 
         await Pass(FirstPass);
 
-        Assert.Equal(reads, sources.PullRequestListings);
-        Assert.Equal(reads, sources.ContractReads);
+        Assert.Equal(1, sources.PullRequestListings);
+        Assert.Equal(1, sources.ContractReads);
         Assert.Empty((await PageOf(PaymentsApi)).Comparisons);
     }
 

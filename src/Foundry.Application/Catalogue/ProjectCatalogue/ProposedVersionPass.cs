@@ -193,7 +193,7 @@ internal static class ProposedVersionPass
             };
         }
 
-        /// <summary>The contract files the pull request changes, read at its head, by path order, that are an OpenAPI 3.x or an AsyncAPI document.</summary>
+        /// <summary>The contract files the pull request changes, read at its head, by path order, that are an OpenAPI 3.x or an AsyncAPI document, or a GraphQL schema.</summary>
         private async Task<List<ProposedContract>> ProposalsAsync(RepositoryName repository, OpenPullRequest open, CancellationToken cancellationToken)
         {
             var proposals = new List<ProposedContract>();
@@ -246,12 +246,19 @@ internal static class ProposedVersionPass
             return ChangedOperations.ClassifiedBy(
                 new Classification(classified.Compatibility),
                 () => classified.Changes.Select(ComparedOf),
-                proposal.Identified.OfEvents ? [.. inForceNamed, .. proposed] : [.. proposed, .. inForceNamed])
+                [.. proposal.Identified.OfEvents ? inForceNamed.Concat(proposed) : proposed.Concat(inForceNamed), .. classified.Reached.Select(NamedOf)])
                 .Beside(UncomparedPlaces.Of([.. classified.NotCompared.Select(UncomparedOf)]));
         }
 
         private static NamedOperation NamedOf(ProposedVersionOperation operation) =>
             new(new OperationKey(operation.Key), operation.Id is { } id ? new OperationId(id) : null);
+
+        /// <summary>A type of a GraphQL schema by its name, and by those of the operations that lead to it: who subscribes to one of them is told.</summary>
+        private static NamedOperation NamedOf(CatalogueReachedType type)
+        {
+            var key = new OperationKey(type.Type);
+            return new(key, new OperationId(GraphQlElement.Of(key)?.Name ?? type.Type) { Others = [.. type.Operations] });
+        }
 
         private static UncomparedPlace UncomparedOf(CatalogueUncomparedPlace place) =>
             new(new OperationKey(place.Operation), SiteOf(place.Part, place.Location, place.Kind, place.Value));
@@ -309,7 +316,7 @@ internal static class ProposedVersionPass
     private sealed record ProposedContract(string Text, ProposedVersionIdentity Identified)
     {
         /// <summary>Whether it proposes a version of this API: by its name, and written for the same kind of API.</summary>
-        public bool Proposes(BoundApi api) => Identified.Name == api.InForce.Name.Value && Identified.OfEvents == api.ServesEvents;
+        public bool Proposes(BoundApi api) => Identified.Name == api.InForce.Name.Value && Identified.OfEvents == api.ServesEvents && Identified.OfGraphQl == api.ServesGraphQl;
 
         /// <summary>Whether it is the Events contract in force, of the same version, written otherwise: in another version of AsyncAPI.</summary>
         public bool IsRewritten(ApiIdentity inForce, ChangedOperations changes) =>

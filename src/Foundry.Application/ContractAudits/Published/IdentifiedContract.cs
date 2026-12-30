@@ -8,6 +8,9 @@ public sealed record IdentifiedContract(string Name, string Version, string Prin
 {
     /// <summary>Whether it is the contract of an Events API, an AsyncAPI one.</summary>
     public bool OfEvents { get; init; }
+
+    /// <summary>Whether it is the schema of a GraphQL API.</summary>
+    public bool OfGraphQl { get; init; }
 }
 
 /// <summary>

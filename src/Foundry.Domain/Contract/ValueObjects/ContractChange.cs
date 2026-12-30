@@ -17,6 +17,7 @@ public sealed record ContractChange(ShapeFact Fact, ChangeSign Sign)
 
     private bool SameSignOrEither(ContractChange other) => Sign == other.Sign || Fact.Facet.Kind.HoldsEitherSign;
 
-    private bool HoldsAtItsPlace(ContractChange other) =>
-        !Fact.Place.Equals(other.Fact.Place) || Fact.Facet.Kind.HoldsAtItsPlace(other.Fact.Facet.Kind);
+    private bool HoldsAtItsPlace(ContractChange other) => Fact.Place.Equals(other.Fact.Place)
+        ? Fact.Facet.Kind.HoldsAtItsPlace(other.Fact.Facet.Kind)
+        : Fact.Facet.Kind.HoldsUnderItsPlace;
 }

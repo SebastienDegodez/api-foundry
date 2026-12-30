@@ -160,8 +160,8 @@ public static class CatalogueModule
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
         services.TryAddSingleton<IContractIdentities, ContractIdentities>();
         services.TryAddSingleton<IContractVersions, ContractGovernanceVersions>();
-        services.TryAddSingleton<IImportedContracts>(provider => new ImportedContractsWithEvents(
-            new TestDesignImportedContracts(WholeTextsOf(provider)), provider.GetRequiredService<IDesignEventContracts>()));
+        services.TryAddSingleton<IImportedContracts>(provider => new ImportedContractsOfEveryKind(
+            new TestDesignImportedContracts(WholeTextsOf(provider)), provider.GetRequiredService<IDesignEventContracts>(), provider.GetRequiredService<IDesignGraphQl>()));
         services.TryAddSingleton<IContractCompatibilities, ContractCompatibilities>();
         services.TryAddSingleton<IContractCompatibility, ContractGovernanceCompatibility>();
         services.TryAddSingleton<IProposedVersionSources, ProposedVersionSourcesReader>();

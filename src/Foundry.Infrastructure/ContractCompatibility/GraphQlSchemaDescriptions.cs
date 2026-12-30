@@ -155,6 +155,25 @@ internal sealed class GraphQlSchemaDescriptions : IGraphQlDescriptions
         _ => throw new ContractNotReadableException(),
     };
 
+    /// <summary>The same value, the fields of each of its objects by name: their order says nothing.</summary>
+    internal static string WithoutOrder(string value) => value.Contains('{', StringComparison.Ordinal) ? Written(Ordered(Parser.Parse<GraphQLValue>(value, Options))) : value;
+
+    private static GraphQLValue Ordered(GraphQLValue value)
+    {
+        if (value is GraphQLListValue { Values: { } items })
+        {
+            items.ForEach(item => Ordered(item));
+        }
+
+        if (value is GraphQLObjectValue { Fields: { } fields })
+        {
+            fields.ForEach(field => Ordered(field.Value));
+            fields.Sort((one, other) => string.CompareOrdinal(one.Name.Value.ToString(), other.Name.Value.ToString()));
+        }
+
+        return value;
+    }
+
     private static string Name(GraphQLName name) => name.Value.Length <= LongestName
         ? name.Value.ToString()
         : throw new ContractNotReadableException(ContractNotReadableReason.TooLarge);

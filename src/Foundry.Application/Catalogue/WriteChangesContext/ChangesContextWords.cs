@@ -65,7 +65,15 @@ internal static class ChangesContextWords
     /// ajouté à la requête »; worded from its verdict when the words have a wording of that verdict (a property added to a
     /// request, compatible or breaking); a change of another kind as the compatibility of a correction writes it.
     /// </summary>
-    public static Phrase Change(ApiChangeViewModel change) => EventChangeWords.IsOfAChannel(change) ? EventChangeWords.Change(change) : ChangeOfACall(change);
+    public static Phrase Change(ApiChangeViewModel change)
+    {
+        if (GraphQlChangeWords.IsOfASchema(change))
+        {
+            return GraphQlChangeWords.Change(change);
+        }
+
+        return EventChangeWords.IsOfAChannel(change) ? EventChangeWords.Change(change) : ChangeOfACall(change);
+    }
 
     private static Phrase ChangeOfACall(ApiChangeViewModel change)
     {
