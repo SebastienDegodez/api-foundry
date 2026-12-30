@@ -254,6 +254,23 @@ for address in sandbox.acme.example ftp://sandbox.acme.example 'https://lea:secr
   refuses "microcks.partnersUrl $address" "microcks/partnersUrl" "${partners[@]}" --set-string "microcks.partnersUrl=$address"
 done
 
+# The address people reach the gRPC mocks of Microcks at (PRD-portal FR-105)
+output="$(render "${partners[@]}" --set microcks.grpcUrl=http://mocks.acme.example:9090)" || fail "microcks.grpcUrl: $output"
+if grep -A1 'FOUNDRY_MICROCKS_GRPC_URL' <<<"$output" | grep -q 'value: "http://mocks.acme.example:9090"'; then
+  pass "microcks.grpcUrl is given to Foundry"
+else
+  fail "microcks.grpcUrl is not given to Foundry"
+fi
+output="$(render "${partners[@]}")" || fail "no microcks.grpcUrl: $output"
+if grep -q 'FOUNDRY_MICROCKS_GRPC_URL' <<<"$output"; then
+  fail "an address of the gRPC mocks is given while there is none"
+else
+  pass "without microcks.grpcUrl, no address is given"
+fi
+for address in mocks.acme.example:9090 grpc://mocks.acme.example:9090 'http://lea:secret@mocks.acme.example' 'http://mocks.acme.example/grpc' 'http://mocks.acme.example?q=1'; do
+  refuses "microcks.grpcUrl $address" "microcks/grpcUrl" "${partners[@]}" --set-string "microcks.grpcUrl=$address"
+done
+
 # Microcks read as the person who asks (PRD-access A1.5)
 session=(--set oidc.browserSession.clientId=foundry-bff --set oidc.browserSession.existingSecret=foundry-bff)
 token=(--set microcks.tokenUrl=https://sso.example.com/realms/microcks/protocol/openid-connect/token)

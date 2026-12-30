@@ -28,4 +28,7 @@ internal sealed class HeldServices : IDesignGrpc
         ValueTask.FromResult(files.GetValueOrDefault(api.Name.Value) is { } held
             ? new PublishedGrpcService([]) { Proto = held.Count == 0 ? null : held[0], Imported = [.. held.Skip(1)] }
             : null);
+
+    public ValueTask<IReadOnlyList<GrpcMethodMock>?> MocksOfAsync(ApiIdentity api, string? descriptor, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<GrpcMethodMock>?>(null);
 }

@@ -65,6 +65,12 @@ export function protocolText(label: Label, protocol: string): string {
   return label(`ui.catalogue.protocol.${protocol}`);
 }
 
+// Whether Foundry audits the API and confronts it with the traffic: it reads the OpenAPI contracts alone for both, so an API of
+// another protocol has a dash there, never « pas encore audité » nor « pas de trafic observé ». Without a protocol, it is REST.
+export function hasOpenApiContract(protocol: string | undefined): boolean {
+  return (protocol ?? 'REST') === 'REST';
+}
+
 // The operation a command shows as example (EP-004-S04 AC-05, FR-501): one the API names by an operationId (the only names
 // the command line takes), the one with the most reviewed examples, the first of the page on a tie or when the page gives no
 // examples; none when no operation of the API has an operationId.

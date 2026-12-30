@@ -3,6 +3,7 @@ using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Stores;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.ProposalAdapters;
@@ -132,6 +133,32 @@ public sealed class KeptChannelsTest : IDisposable
 
         Assert.Equal(offered, page.Downloadable);
         Assert.Equal(protocol == "EVENT", page.MockAddress is null);
+    }
+
+    [Theory]
+    [InlineData("REST", true)]
+    [InlineData("EVENT", false)]
+    [InlineData("GRAPHQL", false)]
+    [InlineData("GRPC", false)]
+    public async Task Only_the_traffic_of_a_REST_API_is_counted_and_told_to_an_agent(string protocol, bool counted)
+    {
+        const string name = "SUBSCRIBE orders";
+        var store = new FileApiOperationsStore(directory);
+        await store.WriteAsync(Orders, Described, OperationsTraffic.Of(NoTraffic.CountedAt, Described, null), [], Stop);
+        var reading = new ReadApiOperationUseCase(new CatalogueStoreOf(new ApiProtocol(protocol)), store,
+            new CatalogueFreshness(new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System), null, SignedInUser.MemberOf("checkout"));
+        var wording = new MessagesOperationContextWording();
+
+        var api = await reading.HandleAsync(new ReadApiOperationQuery(Orders.Name, null), Stop);
+        var operation = await reading.HandleAsync(new ReadApiOperationQuery(Orders.Name, name), Stop);
+
+        Assert.Equal((counted, counted, counted), (api.Traffic is not null, operation.Traffic is not null, operation.Operation!.Traffic is not null));
+        Assert.All(
+            [
+                new WriteApiContextUseCase(wording).Handle(new WriteApiContextQuery(new CatalogueViewModel([]) { Protocols = ApiProtocols.Known }, api, Language.French)),
+                new WriteOperationContextUseCase(wording).Handle(new WriteOperationContextQuery(operation, Language.French)),
+            ],
+            markdown => Assert.Equal(counted, markdown.Contains("0 opération observée sur 1", StringComparison.Ordinal)));
     }
 
     private async Task<EventChannelViewModel> PageAsync(ApiProtocol protocol, string operation)

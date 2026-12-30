@@ -10,4 +10,7 @@ namespace Foundry.Application.Design;
 public sealed class GrpcOfDesign(IMicrocksGrpcGateway microcks) : IDesignGrpc
 {
     public ValueTask<PublishedGrpcService?> ServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken) => microcks.GrpcServiceOfAsync(api, cancellationToken);
+
+    public ValueTask<IReadOnlyList<GrpcMethodMock>?> MocksOfAsync(ApiIdentity api, string? descriptor, CancellationToken cancellationToken) =>
+        microcks.GrpcMocksOfAsync(api, descriptor, cancellationToken);
 }

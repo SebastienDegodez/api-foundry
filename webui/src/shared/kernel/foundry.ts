@@ -982,6 +982,31 @@ export type GrpcEnumeration = {
   deprecated: boolean;
   values: { number: number; name: string; description: string | null; deprecated: boolean }[];
 };
+// An example Microcks holds of a method (FR-104, FR-105): its message, its response, and what the mock answers to this very message.
+export type GrpcExample = {
+  name: string;
+  // As JSON.
+  request: string;
+  // As JSON, or the text of the error.
+  response: string;
+  // The gRPC status of the error (« NOT_FOUND »); null for a success.
+  error: string | null;
+  // « failed »: the response the mock chooses does not follow the contract; « unsent »: the message does not, and grpcurl refuses to send it.
+  answered: 'itself' | 'another' | 'failed' | 'unsent' | 'untold';
+  // The example the mock gives instead; null unless it is another.
+  given: string | null;
+  // Null when the mock does not answer the message with this example.
+  command: string | null;
+  reviewed: boolean;
+  microcksUrl: string | null;
+};
+export type GrpcMock = {
+  // The mock chooses by the values of the fields it compares, always gives the same example, or Foundry does not know.
+  dispatch: 'fields' | 'same' | 'untold';
+  compared: string[];
+  examples: GrpcExample[];
+  leftOut: number;
+};
 export type GrpcMethodPage = {
   api: string;
   version: string;
@@ -996,10 +1021,15 @@ export type GrpcMethodPage = {
     // What the mock of Microcks serves of its streams: all, a single message of the one received, of the one sent, or of both.
     mock: 'whole' | 'oneReceived' | 'oneSent' | 'oneEachWay';
     // Null when an example would be too large or too deep, or holds a type the contract misses.
-    call: { message: string; command: string } | null;
+    // Its command is null when the mock holds no example to answer with.
+    call: { message: string; command: string | null } | null;
     enumerations: GrpcEnumeration[];
     missingFiles: string[];
   } | null;
+  // Null until a pass reads the examples of the method.
+  mock: GrpcMock | null;
+  // Where the mock answers, host and port; null when the administrator of Foundry did not give it.
+  mockAddress: { address: string; tls: boolean } | null;
   microcksUrl: string | null;
 };
 // The mock of the operation (FR-104, FR-105): whether Microcks sends its messages by itself, else why not; the interval and where to

@@ -23,6 +23,12 @@ describe('ApiQualityTab', () => {
       .toEqual(['points', 'quality-audit', 'quality-divergences']);
   });
 
+  it('shows a dash for an API Foundry neither audits nor confronts, and no detail left to its owner team', () => {
+    render(<ApiQualityTab vm={{ label, quality: { audit: null, divergences: null, observed: false, operations: [] } } as unknown as OperationPageViewModel} />);
+    expect(screen.getByRole('region', { name: '[ui.api.quality.audit]' }).textContent).toBe('[ui.api.quality.audit]–');
+    expect(screen.getByRole('region', { name: '[ui.api.quality.divergences]' }).textContent).toBe('[ui.api.quality.divergences]–');
+  });
+
   it('shows nothing before Foundry answers', () => {
     const { container } = render(<ApiQualityTab vm={{ label, quality: null } as unknown as OperationPageViewModel} />);
     expect(container.textContent).toBe('');

@@ -18,16 +18,19 @@ internal sealed class GrpcDescriptions : IGrpcDescriptions
     /// <summary>The characters of a descriptor in base 64, 1 MiB once read: a message without any field takes there two bytes, and 400 in memory.</summary>
     private const int LongestDescriptor = 1_398_104;
 
+    /// <summary>The files a contract imports at most, those of its imports included: what a page could list.</summary>
+    private const int MostImports = 1_000;
+
     private const string Google = "google/protobuf/";
 
     public ContractGrpc Service(GrpcContractSource source)
     {
-        if (source.Descriptor.Length > LongestDescriptor || source.Texts.Sum(text => (long)text.Length) > ReadingLimits.Characters)
+        if (source.Texts.Sum(text => (long)text.Length) > ReadingLimits.Characters)
         {
             throw new ContractNotReadableException(ContractNotReadableReason.TooLarge);
         }
 
-        var files = Parsed(source.Descriptor);
+        var files = Files(source.Descriptor);
         var (file, service) = files.SelectMany(file => file.Service.Select(service => (file, service)))
             .FirstOrDefault(held => GrpcDeclaredTypes.Under("." + held.file.Package, held.service.Name) == "." + source.Service);
         if (service is null || file.Syntax != "proto3")
@@ -38,8 +41,14 @@ internal sealed class GrpcDescriptions : IGrpcDescriptions
         return Described(files, file, service, ProtoComments.Of(source.Texts));
     }
 
-    private static RepeatedField<FileDescriptorProto> Parsed(string descriptor)
+    /// <summary>The files of a descriptor in base 64; <see cref="ContractNotReadableException"/> for one too long or that is none.</summary>
+    internal static RepeatedField<FileDescriptorProto> Files(string descriptor)
     {
+        if (descriptor.Length > LongestDescriptor)
+        {
+            throw new ContractNotReadableException(ContractNotReadableReason.TooLarge);
+        }
+
         try
         {
             return FileDescriptorSet.Parser.ParseFrom(Convert.FromBase64String(descriptor)).File;
@@ -64,9 +73,31 @@ internal sealed class GrpcDescriptions : IGrpcDescriptions
         return new ContractGrpc(methods, walk.Messages, walk.Enumerations)
         {
             Words = new(comments.Of(file.Package, service.Name), service.Options?.Deprecated is true),
-            Imports = [.. Declared(file.Dependency)],
+            Imports = ImportedBy(file, files),
             MissingFiles = [.. Declared(files.SelectMany(known => known.Dependency)).Where(name => !held.Contains(name)).Distinct(StringComparer.Ordinal)],
         };
+    }
+
+    /// <summary>The files this one imports, then those they import in turn, each once: files may import one another.</summary>
+    private static List<string> ImportedBy(FileDescriptorProto file, IEnumerable<FileDescriptorProto> files)
+    {
+        var held = files.ToLookup(known => known.Name, StringComparer.Ordinal);
+        var named = new HashSet<string>(StringComparer.Ordinal) { file.Name };
+        var imported = new List<string>();
+        var reading = new Queue<FileDescriptorProto>([file]);
+        while (reading.TryDequeue(out var read))
+        {
+            foreach (var name in Declared(read.Dependency).Where(named.Add))
+            {
+                imported.Add(imported.Count < MostImports ? name : throw new ContractNotReadableException(ContractNotReadableReason.TooLarge));
+                foreach (var known in held[name])
+                {
+                    reading.Enqueue(known);
+                }
+            }
+        }
+
+        return imported;
     }
 
     /// <summary>The files imported that are not those of Google, which every client has.</summary>

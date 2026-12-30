@@ -54,4 +54,7 @@ internal sealed class NoMicrocks : IMicrocksContractsGateway, IMicrocksServicesG
 
     public ValueTask<PublishedGrpcService?> GrpcServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         ValueTask.FromException<PublishedGrpcService?>(new MicrocksUnavailableException());
+
+    public ValueTask<IReadOnlyList<GrpcMethodMock>?> GrpcMocksOfAsync(ApiIdentity api, string? descriptor, CancellationToken cancellationToken) =>
+        ValueTask.FromException<IReadOnlyList<GrpcMethodMock>?>(new MicrocksUnavailableException());
 }

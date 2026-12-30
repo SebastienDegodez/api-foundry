@@ -103,7 +103,11 @@ public sealed class PostgresCatalogueStoresTests(PostgresServer postgres) : Cata
         var operations = Start().Operations;
         var contracts = Assert.IsAssignableFrom<IKeptGrpcGateway>(operations);
         var refunds = ApiIdentity.Of("acme.payments.v1.RefundService", "v1");
-        var kept = new CatalogueGrpc(true, [new("CreateRefund", ".a.Request", ".a.Reply")], [new(".a.Request", [new("payment_id", 1, "string", "singular")])], []) { Imports = ["acme/common/v1/money.proto"] };
+        var kept = new CatalogueGrpc(true, [new("CreateRefund", ".a.Request", ".a.Reply")], [new(".a.Request", [new("payment_id", 1, "string", "singular")])], [])
+        {
+            Imports = ["acme/common/v1/money.proto"],
+            Mocks = [new CatalogueGrpcMock("CreateRefund", "fields", [new CatalogueGrpcExample("a refund", "{}", "lost", "another") { Error = "NOT_FOUND", Given = "another refund" }]) { Compared = ["id"], LeftOut = 1 }],
+        };
 
         await operations.WriteAsync(refunds, new CatalogueOperationDescription([]) { GrpcProtoHeld = true, Grpc = kept }, NoCount, [], token);
         Assert.Equivalent(kept, await contracts.GrpcOfAsync(refunds, token), strict: true);

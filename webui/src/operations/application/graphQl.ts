@@ -6,7 +6,8 @@ import type { AnswerRow } from '../../shared/kernel/answers';
 import type { GraphQlField, GraphQlFields, GraphQlOperationPage, GraphQlOperations, GraphQlTypes } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import type { CopiedText } from './copiedText';
-import { callNoteKey, graphQlMockView, type GraphQlMockView } from './graphQlMock';
+import { callNoteKey, graphQlMockView } from './graphQlMock';
+import type { MockExamplesView } from './mockExamples';
 import { verbAndPath } from './operations';
 
 export type OperationLine = { operation: string; name: string; description: string | null; deprecated: boolean };
@@ -36,7 +37,7 @@ export type OperationView = {
   call: CopiedText[];
   callNote: string;
   // None when Foundry read neither the operation nor its examples.
-  mock: GraphQlMockView | null;
+  mock: MockExamplesView | null;
 };
 
 const NOTHING: Pick<OperationView, 'sent' | 'inputs' | 'types'> = {

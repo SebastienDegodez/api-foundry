@@ -6,6 +6,8 @@ import type { FieldRow } from '../../shared/kernel/answers';
 import type { GrpcEnumeration, GrpcField, GrpcFlow, GrpcMessage, GrpcMethodPage, GrpcMethods, GrpcStreams } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import type { CopiedText } from './copiedText';
+import { grpcAddressView, grpcMockView, type GrpcAddressView } from './grpcMock';
+import type { MockExamplesView } from './mockExamples';
 
 export type MethodLine = { method: string; description: string | null; deprecated: boolean; stream: string | null };
 export type GrpcMethodsView = {
@@ -14,7 +16,7 @@ export type GrpcMethodsView = {
   description: string | null;
   deprecated: string | null;
   lines: MethodLine[];
-  // The files its .proto file imports, which the download does not hold.
+  // The files its .proto file imports, directly or through another, which the download does not hold.
   imports: string[];
 };
 export type GrpcMessageView = { key: string; name: string; description: string | null; deprecated: string | null; rows: FieldRow[]; leftOut: string | null; reserved: string | null };
@@ -31,6 +33,9 @@ export type GrpcMethodView = {
   // What stands for the method when Foundry could not read it.
   note: string | null;
   read: GrpcReadMethod | null;
+  // Where its mock answers, and its examples, none while Foundry knows neither them nor the method.
+  address: GrpcAddressView;
+  mock: MockExamplesView | null;
 };
 export type GrpcReadMethod = {
   description: string | null;
@@ -105,9 +110,15 @@ export const grpcMethodsView = (label: Label, page: GrpcMethods): GrpcMethodsVie
   imports: page.imports
 });
 
+// What to know before copying the call: its command when there is one, why there is none otherwise.
+const callNotes = (label: Label, { command }: { command: string | null }, streamed: boolean) => (
+  command ? [label('ui.grpc.call.text'), ...(streamed ? [label('ui.grpc.call.stream')] : [])] : [label('ui.grpc.call.empty')]
+);
+
 function readMethod(label: Label, detail: NonNullable<GrpcMethodPage['detail']>): GrpcReadMethod {
   const { call, sent, received } = detail;
   const text = (key: 'command' | 'message', written: string): CopiedText => ({ key, title: label(`ui.grpc.call.${key}`), copy: label(`ui.grpc.call.copy.${key}`), text: written });
+  const notes = call ? callNotes(label, call, sent.streamed) : [label('ui.grpc.call.none')];
   return {
     description: detail.description,
     deprecated: deprecatedText(label, 'method', detail.deprecated),
@@ -116,10 +127,15 @@ function readMethod(label: Label, detail: NonNullable<GrpcMethodPage['detail']>)
     sent: flowView(label, 'sent', sent),
     received: flowView(label, 'received', received),
     enumerations: detail.enumerations.map(enumeration => valuesView(label, enumeration)),
-    call: call ? [text('command', call.command), text('message', call.message)] : [],
-    callNotes: call ? [label('ui.grpc.call.text'), ...(sent.streamed ? [label('ui.grpc.call.stream')] : [])] : [label('ui.grpc.call.none')],
+    call: call ? [...(call.command ? [text('command', call.command)] : []), text('message', call.message)] : [],
+    callNotes: notes,
     missingFiles: detail.missingFiles
   };
 }
 
-export const grpcMethodView = (label: Label, page: GrpcMethodPage): GrpcMethodView => ({ note: page.detail ? null : readingNote(label, page), read: page.detail && readMethod(label, page.detail) });
+export const grpcMethodView = (label: Label, page: GrpcMethodPage): GrpcMethodView => ({
+  note: page.detail ? null : readingNote(label, page),
+  read: page.detail && readMethod(label, page.detail),
+  address: grpcAddressView(label, page),
+  mock: page.detail || page.mock ? grpcMockView(label, page.mock) : null
+});

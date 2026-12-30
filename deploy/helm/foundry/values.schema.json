@@ -543,6 +543,10 @@
         "partnersUrl": {
           "type": "string",
           "pattern": "^$|^https?://[^\\s/?#@]+(/[^\\s?#]*)?$"
+        },
+        "grpcUrl": {
+          "type": "string",
+          "pattern": "^$|^https?://[^\\s/?#@]+/?$"
         }
       }
     },

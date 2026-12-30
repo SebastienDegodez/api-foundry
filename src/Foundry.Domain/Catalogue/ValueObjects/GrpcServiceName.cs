@@ -36,5 +36,5 @@ public sealed record GrpcServiceName(string Value)
     private string LastOfPackage() => Value.Split('.').SkipLast(1).LastOrDefault(string.Empty);
 
     /// <summary>The method as a client calls it (<c>acme.payments.v1.RefundService/CreateRefund</c>).</summary>
-    internal string PathOf(string method) => Value + "/" + method;
+    public string PathOf(string method) => Value + "/" + method;
 }

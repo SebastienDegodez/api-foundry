@@ -262,6 +262,9 @@ internal static class FoundryJson
             // How the mock of an operation of a GraphQL API chooses its answer (arguments, first, rule), and what it answers to the call of an example (itself, another, nothing, untold).
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<GraphQlDispatch>(JsonNamingPolicy.CamelCase));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<GraphQlAnswered>(JsonNamingPolicy.CamelCase));
+            // How the mock of a method of a gRPC service chooses its answer (fields, same, untold), and what it answers to the call of an example (itself, another, failed, unsent, untold).
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<GrpcDispatch>(JsonNamingPolicy.CamelCase));
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<GrpcAnswered>(JsonNamingPolicy.CamelCase));
             // Whether Microcks sends the messages of a channel, else why not: sent, noComponent, stopped, intervalNotServed, onRequest, noExample, noProtocol.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<EventMockStanding>(JsonNamingPolicy.CamelCase));
             // The role of a group in a team space, as the body that gives it writes it: reader, contributor, administrator.

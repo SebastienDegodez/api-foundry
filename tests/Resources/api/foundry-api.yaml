@@ -10145,7 +10145,7 @@ paths:
     get:
       operationId: "CatalogueResource_grpcMethods"
       summary: "List the methods of a gRPC service"
-      description: "The methods Microcks serves for a gRPC service, as the last pass read them, each with the description its contract gives and the direction of its streams, and the files its .proto file imports, which the download does not hold. reading tells a contract Foundry could not read: the methods are listed all the same. The same rights as the page of the API: 404 ApiNotInCatalogue for one no team owns, one the caller does not see, or one that is no gRPC service."
+      description: "The methods Microcks serves for a gRPC service, as the last pass read them, each with the description its contract gives and the direction of its streams, and the files its .proto file imports, directly or through another, which the download does not hold. reading tells a contract Foundry could not read: the methods are listed all the same. The same rights as the page of the API: 404 ApiNotInCatalogue for one no team owns, one the caller does not see, or one that is no gRPC service."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -10199,7 +10199,7 @@ paths:
     get:
       operationId: "CatalogueResource_grpcMethod"
       summary: "Read a method of a gRPC service"
-      description: "A method of a gRPC service as the last pass read it in its contract: the message it takes and the one it gives, each followed by those its fields name, once, what the mock of Microcks serves of its streams, and the call to copy, an example of the message and the same call as a grpcurl command, which reads the address of the mock in the variable MOCK_GRPC: Foundry does not know it. A type of a file Microcks does not hold is said missing, never invented. Bounded: what is not given is counted. 404 OperationNotFound for a method the API does not hold."
+      description: "A method of a gRPC service as the last pass read it in its contract: the message it takes and the one it gives, each followed by those its fields name, once, what the mock of Microcks serves of its streams, and the call to copy, an example of the message and the same call as a grpcurl command. Then the examples Microcks holds of it, each with its message, its response and what the mock answers to this very message, and its command when it answers with this example. The commands call the mock at the address the administrator of Foundry gave (FOUNDRY_MICROCKS_GRPC_URL): without it, they read the one the person gives in the variable MOCK_GRPC, for Microcks does not tell its own. A type of a file Microcks does not hold is said missing, never invented. Bounded: what is not given is counted. 404 OperationNotFound for a method the API does not hold."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -10261,7 +10261,7 @@ paths:
                   mock: "whole"
                   call:
                     message: "{\n  \"payment_id\": \"string\"\n}"
-                    command: "grpcurl -plaintext \\\n  -d '{\n  \"payment_id\": \"string\"\n}' \\\n  \"$MOCK_GRPC\" 'acme.payments.v1.RefundService/CreateRefund'"
+                    command: "grpcurl -plaintext \\\n  -d '{\n  \"payment_id\": \"string\"\n}' \\\n  'mocks.acme.example:9090' 'acme.payments.v1.RefundService/CreateRefund'"
                   enumerations:
                     - name: "Status"
                       description: null
@@ -10269,6 +10269,30 @@ paths:
                       values:
                         - {number: 1, name: "STATUS_PENDING", description: "The bank has not answered yet", deprecated: false}
                   missingFiles: []
+                mock:
+                  dispatch: "same"
+                  compared: []
+                  examples:
+                    - name: "Full refund"
+                      request: "{\"payment_id\":\"PAY-1\"}"
+                      response: "{\"status\":\"STATUS_PENDING\"}"
+                      error: null
+                      answered: "itself"
+                      given: null
+                      command: "grpcurl -plaintext \\\n  -d '{\"payment_id\":\"PAY-1\"}' \\\n  'mocks.acme.example:9090' 'acme.payments.v1.RefundService/CreateRefund'"
+                      reviewed: true
+                      microcksUrl: "https://microcks.acme.example/#/services/acme.payments.v1.RefundService:v1?operation=CreateRefund&exchange=Full%20refund"
+                    - name: "Unknown payment"
+                      request: "{\"payment_id\":\"PAY-9\"}"
+                      response: "No payment of this number"
+                      error: "NOT_FOUND"
+                      answered: "another"
+                      given: "Full refund"
+                      command: null
+                      reviewed: false
+                      microcksUrl: "https://microcks.acme.example/#/services/acme.payments.v1.RefundService:v1?operation=CreateRefund&exchange=Unknown%20payment"
+                  leftOut: 0
+                mockAddress: {address: "mocks.acme.example:9090", tls: false}
                 microcksUrl: "https://microcks.acme.example/#/services/acme.payments.v1.RefundService:v1?operation=CreateRefund"
         "401":
           $ref: "#/components/responses/NotSignedIn"
@@ -16638,7 +16662,7 @@ paths:
                     type: "boolean"
                     description: "Whether this is older than what the instance holds for recent"
                   traffic:
-                    description: "How many operations of the version in force the recette traffic counted in the window (foundry.catalogue.stale-after) that ends at the last pass reached, out of how many, when that pass counted them, how long ago in whole minutes and whether that is strictly beyond the threshold; null before a pass kept counts. A dated fact, never an alert nor a value of the traffic."
+                    description: "How many operations of the version in force the recette traffic counted in the window (foundry.catalogue.stale-after) that ends at the last pass reached, out of how many, when that pass counted them, how long ago in whole minutes and whether that is strictly beyond the threshold; null before a pass kept counts and for an API that is not REST, whose traffic Foundry does not read. A dated fact, never an alert nor a value of the traffic."
                     type: ["object", "null"]
                     required: ["observed", "operations", "countedAt", "ageMinutes", "stale"]
                     properties:
@@ -16899,7 +16923,7 @@ paths:
                     type: "boolean"
                     description: "Whether this is older than what the instance holds for recent"
                   traffic:
-                    description: "How many operations of the version in force the recette traffic counted in the window (foundry.catalogue.stale-after) that ends at the last pass reached, out of how many, when that pass counted them, how long ago in whole minutes and whether that is strictly beyond the threshold; null before a pass kept counts. A dated fact, never an alert nor a value of the traffic."
+                    description: "How many operations of the version in force the recette traffic counted in the window (foundry.catalogue.stale-after) that ends at the last pass reached, out of how many, when that pass counted them, how long ago in whole minutes and whether that is strictly beyond the threshold; null before a pass kept counts and for an API that is not REST, whose traffic Foundry does not read. A dated fact, never an alert nor a value of the traffic."
                     type: ["object", "null"]
                     required: ["observed", "operations", "countedAt", "ageMinutes", "stale"]
                     properties:
@@ -25270,7 +25294,7 @@ components:
           type: "array"
           items:
             type: "string"
-          description: "The files its .proto file imports, which the download does not hold; those Google gives are not listed"
+          description: "The files its .proto file imports, directly or through another, which the download does not hold; those Google gives are not listed"
     GrpcMethodLine:
       type: "object"
       description: "A method of a gRPC service."
@@ -25306,7 +25330,7 @@ components:
     GrpcMethodPage:
       type: "object"
       description: "The page of a method of a gRPC service."
-      required: ["api", "version", "method", "reading", "detail", "microcksUrl"]
+      required: ["api", "version", "method", "reading", "detail", "mock", "mockAddress", "microcksUrl"]
       additionalProperties: false
       properties:
         api:
@@ -25327,6 +25351,16 @@ components:
             - $ref: "#/components/schemas/GrpcMethod"
             - type: "null"
           description: "What the contract says of the method, null unless it was read"
+        mock:
+          anyOf:
+            - $ref: "#/components/schemas/GrpcMock"
+            - type: "null"
+          description: "The examples of the method and what its mock answers, whatever Foundry read of the contract; null until a pass reads them"
+        mockAddress:
+          anyOf:
+            - $ref: "#/components/schemas/GrpcMockAddress"
+            - type: "null"
+          description: "Where the mock answers, null when the administrator of Foundry did not give it (FOUNDRY_MICROCKS_GRPC_URL): Microcks does not tell it"
         microcksUrl:
           type: ["string", "null"]
           description: "The address of the method in the console of Microcks, null when Foundry knows none"
@@ -25504,8 +25538,78 @@ components:
           type: "string"
           description: "An example of the message it takes, as JSON"
         command:
+          type: ["string", "null"]
+          description: "The same call as a grpcurl command to mockAddress, else to the address (host:port) the variable MOCK_GRPC holds; null when the mock holds no example to answer with"
+    GrpcMockAddress:
+      type: "object"
+      description: "Where Microcks answers gRPC, on a port of its own."
+      required: ["address", "tls"]
+      additionalProperties: false
+      properties:
+        address:
           type: "string"
-          description: "The same call as a grpcurl command; the variable MOCK_GRPC holds the address of the mock (host:port)"
+          description: "The host and the port"
+        tls:
+          type: "boolean"
+          description: "Whether it answers in TLS"
+    GrpcMock:
+      type: "object"
+      description: "The mock of a method of a gRPC service: without example, it has nothing to answer."
+      required: ["dispatch", "compared", "examples", "leftOut"]
+      additionalProperties: false
+      properties:
+        dispatch:
+          type: "string"
+          enum: ["fields", "same", "untold"]
+          description: "How the mock chooses its answer. fields, by the values of the fields of compared, and it gives one of its examples all the same when it recognises none; same, it does not tell the messages apart and always gives the same example; untold, Foundry does not know: a rule set in Microcks decides, or the contract could not be read"
+        compared:
+          type: "array"
+          items:
+            type: "string"
+          description: "The fields it compares, empty unless dispatch is fields"
+        examples:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/GrpcExample"
+          description: "The examples Microcks holds, in its order"
+        leftOut:
+          type: "integer"
+          format: "int32"
+          description: "How many examples Foundry left out, beyond what a page can show"
+    GrpcExample:
+      type: "object"
+      description: "An example of a method of a gRPC service."
+      required: ["name", "request", "response", "error", "answered", "given", "command", "reviewed", "microcksUrl"]
+      additionalProperties: false
+      properties:
+        name:
+          type: "string"
+          description: "Its name"
+        request:
+          type: "string"
+          description: "The message it sends, as JSON, as Microcks holds it"
+        response:
+          type: "string"
+          description: "The message it receives, as JSON, as Microcks holds it, or the text of the error"
+        error:
+          type: ["string", "null"]
+          description: "The gRPC status of its error (NOT_FOUND), null for a success"
+        answered:
+          type: "string"
+          enum: ["itself", "another", "failed", "unsent", "untold"]
+          description: "What the mock answers to its message. itself, this example; another, the example named in given; failed, an error, for the response it chooses does not follow the contract; unsent, nothing, for grpcurl refuses to send a message that does not follow the contract; untold, Foundry does not know"
+        given:
+          type: ["string", "null"]
+          description: "The example the mock gives instead, null unless it is another"
+        command:
+          type: ["string", "null"]
+          description: "Its call as a grpcurl command, as that of the call to copy; null when the mock does not answer it with this example"
+        reviewed:
+          type: "boolean"
+          description: "Whether a person reviewed it in Foundry"
+        microcksUrl:
+          type: ["string", "null"]
+          description: "Its address in the console of Microcks, null when Foundry knows none"
     GraphQlOperations:
       type: "object"
       description: "The queries and the mutations of a GraphQL API, and its subscriptions."
