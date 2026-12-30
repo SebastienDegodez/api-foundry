@@ -3,7 +3,7 @@ using Foundry.Domain.Traffic;
 namespace Foundry.Infrastructure.Traffic;
 
 /// <summary>
-/// A span being read: its kind and its attributes as text, until the <c>service.name</c> of its resource is known (E2.4).
+/// A span being read: its kind and its attributes as text, until the service of its resource is known (E2.4).
 /// </summary>
 internal sealed class KeptSpan(SpanKind kind, Dictionary<string, string> texts)
 {
@@ -12,18 +12,25 @@ internal sealed class KeptSpan(SpanKind kind, Dictionary<string, string> texts)
     public Dictionary<string, string> Texts { get; } = texts;
 
     /// <summary>
-    /// Gives these spans of one resource its <c>service.name</c>, each span that carries its own keeping it.
+    /// Gives these spans of one resource its <c>service.name</c> and its <c>service.version</c>, each span that carries its
+    /// own keeping it; a span that names another service is not of the version of the resource.
     /// </summary>
     public static void Serve(IEnumerable<KeptSpan> spans, Dictionary<string, string> resource)
     {
-        if (!resource.TryGetValue(SpanAttributes.Service, out var service))
-        {
-            return;
-        }
-
+        var service = resource.GetValueOrDefault(SpanAttributes.Service);
+        var version = resource.GetValueOrDefault(SpanAttributes.Version);
         foreach (var span in spans)
         {
-            span.Texts.TryAdd(SpanAttributes.Service, service);
+            var own = span.Texts.GetValueOrDefault(SpanAttributes.Service);
+            if (service is not null)
+            {
+                span.Texts.TryAdd(SpanAttributes.Service, service);
+            }
+
+            if (version is not null && (own is null || own == service))
+            {
+                span.Texts.TryAdd(SpanAttributes.Version, version);
+            }
         }
     }
 

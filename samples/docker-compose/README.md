@@ -45,12 +45,14 @@ bash samples/docker-compose/demo.sh 1       # journey 1, 2 or 3, step by step; a
 
 The MCP server of the portal, built on reShapr's gateway and control plane ([ADR-001](../../docs/adr/adr-001-api-foundry-mcp-on-reshapr.md)),
 with its own PostgreSQL and a job that applies its configuration (`deploy/mcp/configuration`). Agents connect at
-`http://localhost:7777/mcp/api-foundry/catalogue` and find eight tools: `search_apis`, the search of the catalogue of the
+`http://localhost:7777/mcp/api-foundry/catalogue` and find fifteen tools: `search_apis`, the search of the catalogue of the
 portal, `get_operation`, one operation in one call (fields, reviewed examples, mock, dated traffic; for an Events API, the channel and its messages), `get_changes`,
 what changed in an API since a version with its published migration guides, `get_guide`, the guides
 its team wrote for it, `get_agent_card`, the card of the agent that serves an API, and `get_contract_score`, the points of a
 contract and, for its owner team, what to correct, all six with the rights of the person who
 connected them, `score_contract`, the points of a contract the agent has just corrected, before any import, and `get_team_context`, the context of the team space they connected the agent for.
+Seven others administer what the person gave the agent on purpose, one API or the roles of its space, and refuse everyone else:
+`get_api_visibility`, `change_api_visibility`, `get_api_calendar`, `announce_service_end`, `get_space_roles`, `give_space_role` and `withdraw_space_role`.
 At its first call, the agent gives a link: the page « Connecter un agent », where you choose one team space and tick what it may do.
 
 ```bash

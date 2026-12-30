@@ -81,7 +81,7 @@ Les principes de la phase 1 restent vrais. La phase 2 en ajoute :
 1. **Rien de non vérifié.** Chaque élément affiché porte sa preuve : rejoué dans Microcks, confronté au trafic, relu par telle équipe, à telle date. Ce qui n'est pas vérifié est signalé comme tel.
 2. **Le mock d'abord.** Tout essai (page d'opération, SDK, CLI, agent) vise le mock Microcks par défaut. Viser la recette est un choix explicite ; la production n'est jamais branchée.
 3. **Un contenu, plusieurs lecteurs.** La page HTML, le Markdown, le serveur MCP, le SDK et la CLI sortent du même contrat et des mêmes exemples. Aucun ne dit autre chose que les autres.
-4. **Lecture pour les agents, proposition pour l'écriture.** Un agent lit avec les droits que la personne lui a consentis : un espace et des permissions, jamais plus que ses propres droits. Sa seule écriture est une proposition, relue dans Foundry par l'équipe propriétaire comme toute autre.
+4. **Lecture pour les agents, proposition pour l'écriture.** Un agent lit avec les droits que la personne lui a consentis : un espace et des permissions, jamais plus que ses propres droits. Sa seule écriture est une proposition, relue dans Foundry par l'équipe propriétaire comme toute autre. Une exception : il administre ce que la personne lui a donné exprès, une API ou les rôles d'un espace, pour une durée limitée (PRD des accès, A6.8).
 5. **Contexte d'équipe privé.** Chaque espace d'équipe reste isolé, comme en phase 1. Une autre équipe interne voit d'une API interne son contrat, ses exemples relus, des comptes de trafic, ses écarts et le résumé daté de son audit (nombre d'erreurs et d'avertissements). Le détail de l'audit reste à l'équipe propriétaire. Elle ne voit jamais les dictionnaires, la mémoire, les règles ni les skills de l'équipe. Une API privée n'est vue que de son espace ; une API sans propriétaire ne montre que son nom, sa version, son protocole et sa date d'import.
 6. **Microcks sert, Foundry publie.** Microcks sert les mocks ; Foundry ne sert aucune réponse simulée lui-même.
 7. **La sécurité avant tout pour l'externe.** Rien n'est ouvert à un partenaire par défaut : chaque API est ouverte explicitement par son équipe propriétaire, à une entreprise nommée. Un partenaire ne voit ni trafic, ni contexte d'équipe, ni nom interne. Ses clés sont limitées, expirantes, révocables et jamais exposées à un agent.
@@ -89,7 +89,7 @@ Les principes de la phase 1 restent vrais. La phase 2 en ajoute :
 
 **Ce qui change par rapport à la phase 1.** Ces évolutions sont voulues :
 
-- Foundry publie désormais un portail et un serveur MCP. La phase 1 mettait MCP de côté comme protocole à simuler. Ici, rien n'est simulé : le serveur MCP est une porte du portail pour les agents, en lecture, avec une seule écriture, la proposition (P2.4).
+- Foundry publie désormais un portail et un serveur MCP. La phase 1 mettait MCP de côté comme protocole à simuler. Ici, rien n'est simulé : le serveur MCP est une porte du portail pour les agents, en lecture, avec une seule écriture, la proposition, plus ce que la personne a donné exprès à administrer à son agent (P2.4).
 - Foundry ne sert toujours aucun mock et n'exécute aucun test lui-même. Microcks sert les mocks et exécute les rejeux ; Foundry prépare les entrées et affiche les résultats.
 - Les espaces d'équipe restent isolés (principe 5). Seuls les écarts et le résumé d'audit deviennent visibles des autres équipes internes ; le détail de l'audit reste privé.
 - Foundry reste en lecture seule sur Microcks. Ce qu'il prépare pour Microcks (exemples de rejeu, contrat filtré d'un partenaire) passe par git : une PR, puis l'importeur de Microcks. Le test est lancé par la CI de l'équipe ; Foundry en lit le résultat.
@@ -140,7 +140,7 @@ On commence petit (décidé, §12) : le Markdown et l'index (P2.1, P2.2) d'abord
 | P2.1 | Chaque API et chaque opération existe en Markdown, au même contenu que la page |
 | P2.2 | Un index du catalogue lisible par un agent (fichier texte à la racine du portail) pointe vers chaque API |
 | P2.3 | Un serveur MCP, API Foundry MCP, expose le catalogue en outils de lecture : chercher une API, lire une opération, obtenir l'adresse du mock, lire les comptes de trafic et les écarts, obtenir un extrait SDK, lire les changements. Les outils « extrait de code » et « changements » arrivent avec P4 et P3. Le contexte d'une équipe (dictionnaires, mémoire, règles, skills) n'est lisible que par un agent connecté par un membre de cette équipe |
-| P2.4 | Une seule écriture, réservée aux équipes internes : proposer une évolution de contrat, envoyée en revue à l'équipe propriétaire. Un partenaire est en lecture seule |
+| P2.4 | Une seule écriture, réservée aux équipes internes : proposer une évolution de contrat, envoyée en revue à l'équipe propriétaire. S'y ajoute ce que la personne a donné exprès à administrer à son agent (PRD des accès, A6.8). Un partenaire est en lecture seule |
 | P2.5 | Le serveur MCP applique les droits du jeton de l'agent : l'espace et les permissions que la personne a consentis en le connectant, bornés à chaque appel par ses droits actuels. Le contexte d'équipe lu est celui de cet espace seul |
 | P2.6 | La page « Pour les agents » donne l'adresse du serveur et la manière de connecter un agent (flux d'autorisation, aucun jeton à copier), et renvoie vers « Agents connectés » ; chaque page d'opération a un bouton qui copie son contexte pour un agent |
 
@@ -295,7 +295,7 @@ Par transition : A : la régénération donne le diff exact, la compilation la l
 | Le portail affiche une information périmée | Date de vérification partout, signalement au-delà d'un seuil (NFR-P03) |
 | SDK générés peu idiomatiques, rejetés par les développeurs | Règles de nommage à côté du contrat (P4.3), relecture en PR |
 | Coût de maintenance de plusieurs générateurs de SDK | .NET seul au départ (P4.10), générateur éprouvé par les exemples rejoués |
-| Un agent écrit là où il ne devrait pas | Lecture seule, proposition en revue, mock par défaut (P2.4, P5.6) |
+| Un agent écrit là où il ne devrait pas | Lecture seule, proposition en revue, administration seulement par un droit donné exprès et limité dans le temps, mock par défaut (P2.4, P5.6 ; PRD des accès, A6.8) |
 | Fuite de données de recette par le portail | Comptes et valeurs relues seulement (NFR-P02) |
 | Un partenaire voit ce qui ne lui est pas destiné | Fermé par défaut, ouverture explicite par API et par entreprise, tests d'isolation, revue de sécurité (P6.1, NFR-P06, NFR-P07) |
 | Une clé partenaire fuit | Clés limitées, expirantes, révocables, bac à sable sans données réelles, journal (P6.6, P6.8) |

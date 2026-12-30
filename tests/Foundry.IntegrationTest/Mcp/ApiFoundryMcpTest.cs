@@ -47,7 +47,9 @@ public sealed partial class ApiFoundryMcpTest(ApiFoundryMcp mcp) : IClassFixture
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.StartsWith("API Foundry MCP", initialized!["result"]!["serverInfo"]!["name"]!.GetValue<string>(), StringComparison.Ordinal);
-        Assert.Equal([GetAgentCard, GetChanges, GetContractScore, GetGuide, GetOperation, GetTeamContext, ScoreContract, SearchApis], tools.Order(StringComparer.Ordinal));
+        Assert.Equal(
+            [AnnounceServiceEnd, ChangeApiVisibility, GetAgentCard, GetApiCalendar, GetApiVisibility, GetChanges, GetContractScore, GetGuide, GetOperation, GetSpaceRoles, GetTeamContext, GiveSpaceRole, ScoreContract, SearchApis, WithdrawSpaceRole],
+            tools.Order(StringComparer.Ordinal));
         Assert.False(isError, text);
         var found = JsonNode.Parse(text)!["results"]!.AsArray();
         var refunds = Assert.Single(found, result => (string?)result!["operation"] == "refunds.create")!;

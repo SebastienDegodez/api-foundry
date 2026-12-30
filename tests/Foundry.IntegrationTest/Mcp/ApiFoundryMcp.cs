@@ -9,8 +9,10 @@ using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Containers;
 using DotNet.Testcontainers.Images;
+using Foundry.Application.Access;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractScores;
+using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.ContractScores;
 using Foundry.Domain.SharedKernel;
@@ -140,7 +142,12 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
         return new Uri((string)signIn!["address"]!);
     }
 
-    private async Task<JsonNode?> PageAsync(HttpMethod method, string path, JsonNode? body)
+    /// <summary>Gives the group of Karim this role in checkout-team.</summary>
+    public Task GiveKarimAsync(SpaceRole role) => host!.Services.GetRequiredService<IRoleJournalGateway>().RecordAsync(new TeamSpaceId("checkout-team"), new RoleDecisionId(Guid.NewGuid()),
+        new RoleDecision(new RoleChange(GroupName.Named("checkout-team")!, new RoleReplacement(null, role)), new RoleTrace("Nadia", DivergencesCheckedAt)), CancellationToken.None);
+
+    /// <summary>What Karim asks on the pages of Foundry.</summary>
+    public async Task<JsonNode?> PageAsync(HttpMethod method, string path, JsonNode? body)
     {
         using var request = new HttpRequestMessage(method, path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await PortalTokenAsync());
@@ -437,7 +444,7 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
     /// <summary>
     /// The catalogue as a pass of the projection kept it: acme-payments 2.3.0 of payments-team, its operations, one of them
     /// without operationId, its divergences, 1 284 calls of refunds.create counted on 2026-12-09 and its reviewed examples,
-    /// one of them made of values of the traffic; acme-ledger, that payments-team made private; acme-loyalty, only proposed;
+    /// one of them made of values of the traffic; acme-ledger, that payments-team made private; acme-loyalty, only proposed; acme-cart of checkout-team, which Karim administers;
     /// acme-orders, whose versions changed (<see cref="OrdersChanges"/>); and parcels-events, an Events API (<see cref="ParcelsEvents"/>).
     /// </summary>
     private static async Task SeedCatalogueAsync(IServiceProvider services)
@@ -453,9 +460,10 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
             new ServedApi(ApiIdentity.Of("acme-loyalty", "0.1.0"), ApiProtocol.Rest),
             owner,
             new ContractProposal(new Foundry.Domain.Catalogue.ProposalReview(ProposalReviewState.InReview, new ReviewDates(DivergencesCheckedAt, null)), new ProposedShape([])));
+        var cart = new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-cart", "1.0.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("checkout-team")]), new ImportDate(DivergencesCheckedAt)));
         await services.GetRequiredService<ICatalogueStoreGateway>().WriteAsync(
             InternalCatalogue.Of(
-                CatalogueEntries.MostRecentOf([entry, new CatalogueEntry(new ServedApi(ledger, ApiProtocol.Rest), import), proposed, OrdersChanges.Entry, ParcelsEvents.Of(import)]),
+                CatalogueEntries.MostRecentOf([entry, new CatalogueEntry(new ServedApi(ledger, ApiProtocol.Rest), import), proposed, OrdersChanges.Entry, ParcelsEvents.Of(import), cart]),
                 new CataloguePass(new CatalogueTimeline(DivergencesCheckedAt.AddHours(1), OrdersChanges.InForce), ProposedVersions.Of(OrdersChanges.Comparisons))),
             CancellationToken.None);
         var scored = services.GetRequiredService<IContractReadingsGateway>().Read(

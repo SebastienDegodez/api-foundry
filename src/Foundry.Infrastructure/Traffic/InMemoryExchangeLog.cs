@@ -7,7 +7,7 @@ namespace Foundry.Infrastructure.Traffic;
 /// <summary>
 /// The exchange log kept in the replica's memory, one log per team space (§11 Isolation), never written to disk nor to a
 /// repository (§11 Données). What a reception costs is counted in characters: those of its exchanges (method, path,
-/// query, header names and values, bodies, service, host and trace id) plus <see cref="ExchangeOverhead"/> for each
+/// query, header names and values, bodies, service, version, host and trace id) plus <see cref="ExchangeOverhead"/> for each
 /// exchange, the objects that hold it, so that many tiny exchanges cost what they weigh. Each team space keeps at most
 /// <c>receptions</c> receptions and <c>characters</c> characters, and all team spaces together at most
 /// <c>allCharacters</c>, the oldest reception forgotten first, of the team space then of the replica, so that no
@@ -72,6 +72,7 @@ internal sealed class InMemoryExchangeLog(int receptions, long characters, long 
         + (exchange.Request.Line.Target.Query?.Length ?? 0)
         + Characters(exchange.Request.Message) + Characters(exchange.Response.Message)
         + (exchange.Flow.Service?.Value.Length ?? 0)
+        + (exchange.Flow.Version?.Value.Length ?? 0)
         + (exchange.Flow.Host?.Value.Length ?? 0)
         + (exchange.Trace?.Value.Length ?? 0)
         + (exchange.Caller?.Value.Length ?? 0);

@@ -292,7 +292,7 @@ public sealed class ContractFromTrafficSteps
     public void Bound(string flow)
     {
         var bound = Assert.IsType<TrafficFlowBoundException>(refusal);
-        Assert.Equal((flow, OrderApi), (bound.Flow, bound.Api));
+        Assert.Equal((flow, [OrderApi]), (bound.Flow, bound.Apis));
     }
 
     [Then(@"^la consolidation est refusée : orders-team n'a aucun trafic de « (\S+) »$")]

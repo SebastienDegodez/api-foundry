@@ -179,8 +179,8 @@ internal static partial class FoundrySecurity
         app.UseAuthorization();
         // Again: a policy that names a scheme signs the request in once more, as the whole person (SdkPipelines).
         app.Use(McpAgents.BoundAsync);
-        app.Use(PersonalTokenRoutes.RequireAsync);
         app.Use(WriteLimit.PassAsync);
+        app.Use(PersonalTokenRoutes.RequireAsync);
         app.Use(RepeatableCalls.PassAsync);
         if (app.Services.GetService<BrowserSessionSettings>() is not null || app.Services.GetService<GitHubSettings>() is not null)
         {

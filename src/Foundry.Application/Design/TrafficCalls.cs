@@ -24,25 +24,11 @@ internal static class TrafficCalls
         IReadOnlyList<ObservedExchange> observed,
         IReadOnlyList<PathPatternDecided> decided)
     {
-        var bindings = new Dictionary<string, ApiIdentity?>(StringComparer.Ordinal);
+        var bindings = new FlowBinder(table);
         IReadOnlyList<FlowExchange> exchanges =
-            [.. observed.Select(exchange => new FlowExchange(BoundApi(bindings, table, exchange.Service), exchange))];
+            [.. observed.Select(exchange => new FlowExchange(bindings.Of(exchange)?.Api, exchange))];
         var decisions = new PathDecisions(decided.Select(item => item.Decision));
         return new Observed(read, exchanges, decisions);
-    }
-
-    /// <summary>The API the flow of that service is bound to, bound once per service; none when unmatched or unnamed.</summary>
-    private static ApiIdentity? BoundApi(Dictionary<string, ApiIdentity?> bindings, CorrespondenceTable table, string? service)
-    {
-        if (service is null)
-        {
-            return null;
-        }
-        if (!bindings.TryGetValue(service, out var api))
-        {
-            bindings[service] = api = table.Bind(new FlowName(service))?.Api;
-        }
-        return api;
     }
 
     /// <summary>One exchange as Test design reads it: its request and its response.</summary>

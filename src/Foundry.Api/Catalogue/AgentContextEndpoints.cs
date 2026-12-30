@@ -59,7 +59,7 @@ internal static class AgentContextEndpoints
                 ? await services.GetRequiredService<ListEventChannelsUseCase>().HandleAsync(new ListEventChannelsQuery(new ApiName(name)), cancellationToken)
                 : [];
             return Results.Text(services.GetRequiredService<WriteApiContextUseCase>().Handle(new WriteApiContextQuery(card, read, RequestLanguage.Of(request)) { Guides = guides, Channels = channels }), Markdown);
-        }).AllowAnonymous();
+        }).AllowAnonymous().KeptByNoCache();
         return api;
     }
 
@@ -87,7 +87,7 @@ internal static class AgentContextEndpoints
 
             var catalogue = await services.GetRequiredService<ReadCatalogueUseCase>().HandleAsync(Indexed, cancellationToken);
             return Results.Text(services.GetRequiredService<WriteCatalogueIndexUseCase>().Handle(new WriteCatalogueIndexQuery(catalogue, language)), PlainText);
-        }).AllowAnonymous();
+        }).AllowAnonymous().KeptByNoCache();
         return app;
     }
 

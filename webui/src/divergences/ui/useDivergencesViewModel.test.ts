@@ -287,6 +287,17 @@ describe('useDivergencesViewModel', () => {
     expect(hook.result.current.unmatched.flows.map(flow => flow.panel)).toEqual([null, null]);
   });
 
+  it('lists each host of one service on its own row, and opens the mapping of that row alone', async () => {
+    const hook = setup({ trafficBindings: async () => unmatched({ unmatched: [
+      { service: 'gateway', host: 'orders.acme.test', exchanges: 2 }, { service: 'gateway', host: 'pay.acme.test', exchanges: 1 }, { service: 'gateway', exchanges: 1 }] }) });
+    await waitFor(() => expect(hook.result.current.unmatched.flows).toHaveLength(3));
+    expect(new Set(hook.result.current.unmatched.flows.map(flow => flow.key)).size).toBe(3);
+    act(() => hook.result.current.unmatched.flows[1]!.mapping.toggle());
+    expect(hook.result.current.unmatched.flows.map(flow => [flow.mapping.expanded, flow.panel !== null])).toEqual([[false, false], [true, true], [false, false]]);
+    act(() => hook.result.current.unmatched.flows[1]!.mapping.toggle());
+    expect(hook.result.current.unmatched.flows[1]?.panel).toBeNull();
+  });
+
   it('cannot add a mapping when no API is bound', async () => {
     const hook = setup({ trafficBindings: async () => unmatched({ apis: [] }) });
     await waitFor(() => expect(hook.result.current.unmatched.flows).toHaveLength(2));

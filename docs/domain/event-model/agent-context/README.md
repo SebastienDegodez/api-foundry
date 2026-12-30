@@ -146,7 +146,7 @@ Context: Catalogue, entry point only. Trigger: a signed-in person opens « Pour 
 | --- | --- | --- | --- |
 | Reads | Setting | `foundry.mcp.address` | the public address of API Foundry MCP, an absolute http or https address; anything else, or none, publishes none |
 | Reads | Identity | the team space the caller works in | the `Foundry-Team-Space` header, or the caller's only team space, never the administrators' group ([team context for an agent](../agent-team-context/README.md)) |
-| Outcome | Read Model | `AgentConnectionView` | `address` (null while none is published), `teamContext` (the team space the caller works in, the `Foundry-Team-Space` header or their only team space, null otherwise), `permissions` (`catalogue.read`), `tools` (each tool API Foundry MCP exposes with its use, `read` or `review`: `search_apis`, `get_operation`, `get_changes`, `get_guide`, `get_agent_card`, `get_contract_score`, `score_contract` and `get_team_context`, `read`), `alsoAvailable` (`llms.txt`, `context.md`) |
+| Outcome | Read Model | `AgentConnectionView` | `address` (null while none is published), `teamContext` (the team space the caller works in, the `Foundry-Team-Space` header or their only team space, null otherwise), `permissions` (`catalogue.read`), `tools` (each tool API Foundry MCP exposes with its use, `read`, `review` or `administer`: `search_apis`, `get_operation`, `get_changes`, `get_guide`, `get_agent_card`, `get_contract_score`, `score_contract` and `get_team_context`, `read`; then the seven that [administer what the person gave](../agent-connection/README.md), `read` or `administer`), `alsoAvailable` (`llms.txt`, `context.md`) |
 
 Rules:
 
@@ -154,7 +154,7 @@ Rules:
 - **Only what exists.** The tools are those the plan of API Foundry MCP exposes; « Aussi disponible » lists only what the portal serves (the index of the catalogue, the Markdown of each API); the permission « propositions en revue » and the tools of the next stories join with their stories.
 - **The rights of the person.** The accesses are the team context of the team space the person works in and the reading of the catalogue: an agent never sees more than the person in the portal, and the context of one team alone.
 
-Observed: Karim of checkout-team opens « Pour les agents »: « https://foundry.acme.local/mcp/api-foundry/catalogue » with « Copier », the command `claude mcp add --transport http api-foundry https://foundry.acme.local/mcp/api-foundry/catalogue`, the three steps of the connection, the pills « Contexte d'équipe : checkout-team » and « lecture du catalogue », and the rows `search_apis`, `get_operation`, `get_changes`, `get_guide`, `get_agent_card`, `get_contract_score`, `score_contract` and `get_team_context` « lecture » under « 8 outils · lecture seule sauf mention »; no token anywhere on the page.
+Observed: Karim of checkout-team opens « Pour les agents »: « https://foundry.acme.local/mcp/api-foundry/catalogue » with « Copier », the command `claude mcp add --transport http api-foundry https://foundry.acme.local/mcp/api-foundry/catalogue`, the three steps of the connection, the pills « Contexte d'équipe : checkout-team » and « lecture du catalogue », and the rows `search_apis`, `get_operation`, `get_changes`, `get_guide`, `get_agent_card`, `get_contract_score`, `score_contract` and `get_team_context` « lecture », then the seven that administer, the four that change something « modifie, sur droit donné », under « 15 outils · lecture seule sauf mention »; no token anywhere on the page.
 
 ## Traceability
 

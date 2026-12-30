@@ -20,7 +20,7 @@ internal static class ApiGuideEndpoints
         api.MapGet("/portal/apis/{name}/guides/{guide}/text", async (string name, string guide, ReadApiGuideUseCase read, CancellationToken cancellationToken) =>
             ApiGuideView.Of(await read.HandleAsync(new ReadApiGuideQuery(new ApiName(name), guide), cancellationToken)));
         api.MapGet("/portal/apis/{name}/guides.md", async (string name, string? title, HttpRequest request, IServiceProvider services, CancellationToken cancellationToken) =>
-            Results.Text(await ContextAsync(new ApiName(name), title, request, services, cancellationToken), "text/markdown; charset=utf-8"));
+            Results.Text(await ContextAsync(new ApiName(name), title, request, services, cancellationToken), "text/markdown; charset=utf-8")).KeptByNoCache();
         return api;
     }
 
