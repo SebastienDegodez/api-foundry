@@ -106,6 +106,14 @@ public sealed class KeptChannelsTest : IDisposable
         Assert.Empty((await Assert.ThrowsAsync<OperationNotFoundException>(() => ReadAsync(new CatalogueStoreOf(new ApiProtocol("EVENT")), "SUBSCRIBE orders", SignedInUser.MemberOf("checkout")))).Known);
 
     [Fact]
+    public async Task An_API_without_contract_yet_is_not_known_even_as_Events()
+    {
+        await new FileApiOperationsStore(directory).WriteAsync(Orders, Described, NoTraffic, [], Stop);
+
+        await Assert.ThrowsAsync<ApiNotInCatalogueException>(() => ReadAsync(new CatalogueStoreOf(new ApiProtocol("EVENT"), proposed: true), "SUBSCRIBE orders", SignedInUser.MemberOf("checkout")));
+    }
+
+    [Fact]
     public async Task Without_catalogue_no_API_is_known() =>
         await Assert.ThrowsAsync<ApiNotInCatalogueException>(() => ReadAsync(new CatalogueStoreOf(null), "SUBSCRIBE orders", SignedInUser.MemberOf("checkout")));
 
@@ -153,11 +161,15 @@ public sealed class KeptChannelsTest : IDisposable
 
     private static CatalogueField Field(string name) => new(name, "payload", new CatalogueFieldType("string", null, null, null), false, NoRule);
 
-    /// <summary>A catalogue of orders-events alone, served with this protocol; none written yet when there is none.</summary>
-    private sealed class CatalogueStoreOf(ApiProtocol? protocol) : IKeptCatalogueGateway
+    /// <summary>A catalogue of orders-events alone, served with this protocol, without contract when it is proposed; none written yet when there is none.</summary>
+    private sealed class CatalogueStoreOf(ApiProtocol? protocol, bool proposed = false) : IKeptCatalogueGateway
     {
+        private static readonly DateTimeOffset Pass = new(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
+        private static readonly ApiOwner Payments = ApiOwner.Of([new TeamSpaceId("payments-team")]);
+        private static readonly ContractProposal Proposal = new(new Foundry.Domain.Catalogue.ProposalReview(ProposalReviewState.InReview, new ReviewDates(Pass, null)), new ProposedShape([]));
+
         public Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(protocol is null ? null : InternalCatalogue.Of(
-            [new CatalogueEntry(new ServedApi(Orders, protocol), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null)))], new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero)));
+            [proposed ? CatalogueEntry.WithoutContract(new ServedApi(Orders, protocol), Payments, Proposal) : new CatalogueEntry(new ServedApi(Orders, protocol), new ApiImport(Payments, new ImportDate(null)))], Pass));
 
         public Task<PrivateApis> PrivateApisAsync(CancellationToken cancellationToken) => Task.FromResult(PrivateApis.Of(new Dictionary<ApiName, VisibilityDecisions>()));
     }
