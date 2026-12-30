@@ -42,10 +42,10 @@ public sealed class ImportedGraphQlExamplesSteps : IDisposable
     }
 
     [When("Inès, de paiements, cherche dans Microcks une API dont générer les exemples")]
-    public Task SearchesToGenerate() => ListAsync(ImportedApiKinds.Generated);
+    public Task SearchesToGenerate() => ListAsync(ImportedApiKinds.Rest | ImportedApiKinds.Events | ImportedApiKinds.GraphQl);
 
     [When("Inès, de paiements, liste les API REST et d'événements de Microcks")]
-    public Task ListsTheOthers() => ListAsync(ImportedApiKinds.RestAndEvents);
+    public Task ListsTheOthers() => ListAsync(ImportedApiKinds.Rest | ImportedApiKinds.Events);
 
     [When("Inès, de paiements, génère les exemples de « films-graph » 1.0.0 depuis Microcks")]
     public async Task InesGenerates() => proposed = await GenerateAsync(Ines);

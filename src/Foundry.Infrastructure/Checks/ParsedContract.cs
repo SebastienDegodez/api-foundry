@@ -45,7 +45,7 @@ internal sealed class ParsedContract
         {
             var events = TranslatedEvents.Of(source.Content.Value);
             var graphQl = events is null ? TranslatedGraphQl.Of(source.Content.Value) : null;
-            var translated = events?.OpenApi ?? graphQl?.Checks();
+            var translated = events?.OpenApi ?? graphQl?.Checks;
             var guarded = ContractGuard.Guarded(new ContractDocument(source.Path.Value, translated ?? source.Content.Value));
             var settings = new OpenApiReaderSettings { LoadExternalRefs = false };
             settings.AddYamlReader();

@@ -105,13 +105,35 @@ public sealed class GraphQlContextSteps : IDisposable, IKeptCatalogueGateway, IM
         "type Query { film: Film search: Int oldFilms: Int }\ntype Mutation { addReview: Int }\nunion Film = " + string.Join(" | ", Enumerable.Range(1, types).Select(type => "Part" + type)) + "\n"
         + string.Join('\n', Enumerable.Range(1, types).Select(type => $"type Part{type} {{ " + string.Join(' ', Enumerable.Range(1, fields).Select(field => $"\"{new string('d', characters)}\" f{field}: Int")) + " }"));
 
+    [Given("^le schéma de films-graph donne (\\d+) requêtes d'un même type, qui ouvre (\\d+) champs$")]
+    public void ManyOperations(int count, int fields)
+    {
+        held.Serve([.. Enumerable.Range(0, count).Select(query => "QUERY q" + query)]);
+        schema = "type Query { " + Written(count, query => $"q{query}(arg{query}: Int): Film") + " }\ntype Film { titre: Int suite: Suite }\ntype Suite { " + Written(fields, field => $"f{field}: Int") + " }";
+    }
+
+    [Given("^le schéma de films-graph donne à « QUERY film » (\\d+) types d'entrée à lire à part et (\\d+) arguments, tous d'une énumération de (\\d+) valeurs$")]
+    public void OneSharedEnumeration(int inputs, int arguments, int values) => schema =
+        $"type Query {{ film({Written(arguments, argument => $"pays{argument}: Pays")} {Written(inputs, input => $"par{input}: Par{input}")}): Film search: Int oldFilms: Int }}\ntype Mutation {{ addReview: Int }}\ntype Film {{ title: String pays: Pays }}\n"
+        + Written(inputs, input => $"input Par{input} {{ a: Un{input} }} input Un{input} {{ a: Deux{input} }} input Deux{input} {{ a: Trois{input} }} input Trois{input} {{ pays: Pays autre: Pays }}")
+        + "\nenum Pays { " + Written(values, value => $"\"Le pays numéro {value}\" PAYS_{value}") + " }";
+
+    [Given("^le schéma de films-graph donne à « QUERY film » (\\d+) arguments, chacun décrit en (\\d+) caractères$")]
+    public void ManyArguments(int arguments, int characters) => schema =
+        $"type Query {{ film({Written(arguments, argument => $"\"{new string('d', characters)}\" arg{argument}: Int")}): Film search: Int oldFilms: Int }}\ntype Mutation {{ addReview: Int }}\ntype Film {{ title: String }}";
+
     [Given("^le schéma de films-graph décrit le champ « title » par :$")]
     public void DescribedBy(string description) => schema = schema.Replace("\"Le titre, tel qu'au générique\"", "\"\"\"\n" + description + "\n\"\"\"", StringComparison.Ordinal);
 
     [Given("^Inès a relu « (.+) » de « (.+) », dont les valeurs viennent de « (.+) »$")]
-    public void Reviewed(string example, string operation, string origin) => reviewed.Add(new DeliveredApiExample(
+    public void Reviewed(string example, string operation, string origin) => Delivered(example, operation, origin, new ExampleReviewer("Inès", clock.Now));
+
+    [Given("^la règle de l'équipe a accepté « (.+) » de « (.+) », dont les valeurs viennent de « (.+) »$")]
+    public void AcceptedByTheRule(string example, string operation, string origin) => Delivered(example, operation, origin, null);
+
+    private void Delivered(string example, string operation, string origin, ExampleReviewer? reviewer) => reviewed.Add(new DeliveredApiExample(
         new ExampleOfOperation(new OperationKey(operation), example),
-        new ExampleTrace(new ExampleMaking(new ExampleAnswer("boundary-values", null), new ValueList<string>([origin])), new ExampleProof(new ExampleEndorsement(new ExampleReviewer("Inès", clock.Now), clock.Now), null))));
+        new ExampleTrace(new ExampleMaking(new ExampleAnswer("boundary-values", null), new ValueList<string>([origin])), new ExampleProof(new ExampleEndorsement(reviewer, clock.Now), null))));
 
     [Given("^toutes les livraisons sont lues$")]
     public void AllRead() => deliveriesReadWhole = true;
@@ -234,6 +256,16 @@ public sealed class GraphQlContextSteps : IDisposable, IKeptCatalogueGateway, IM
     [Then("^il reçoit « (.+) »$")]
     public void Receives(string text) => Assert.Contains(text, Markdown, StringComparison.Ordinal);
 
+    [Then("^il reçoit « (.+) » une seule fois, dans au plus (\\d+) caractères$")]
+    public void ReceivesOnce(string text, int most)
+    {
+        Assert.Equal(1, Regex.Count(Markdown, Regex.Escape(text) + "\\b(?! :)"));
+        Assert.InRange(Markdown.Length, 1, most);
+    }
+
+    [Then("^il trouve (\\d+) résultats$")]
+    public void FindsAsMany(int count) => Assert.Equal(count, found!.Total);
+
     [Then("^il ne reçoit ni « (.+) » ni « (.+) »$")]
     public void ReceivesNeither(string first, string second) => Assert.All([first, second], text => Assert.DoesNotContain(text, Markdown, StringComparison.Ordinal));
 
@@ -295,6 +327,8 @@ public sealed class GraphQlContextSteps : IDisposable, IKeptCatalogueGateway, IM
             Assert.Equal(0, (await new SearchPartnerCatalogueUseCase(partners, PartnerUser.Of(LumenBank.Id.Value)).HandleAsync(new SearchPartnerCatalogueQuery(text), Stop)).Total);
         }
     }
+
+    private static string Written(int count, Func<int, string> written) => string.Join('\n', Enumerable.Range(0, count).Select(written));
 
     Task<InternalCatalogue?> IKeptCatalogueGateway.ReadAsync(CancellationToken cancellationToken) => Task.FromResult<InternalCatalogue?>(Catalogue());
 

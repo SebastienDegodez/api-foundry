@@ -14,10 +14,4 @@ public enum ImportedApiKinds
 
     /// <summary>Those of GraphQL, whose queries and mutations get examples.</summary>
     GraphQl = 4,
-
-    /// <summary>The REST APIs and those of events.</summary>
-    RestAndEvents = Rest | Events,
-
-    /// <summary>Every API examples are generated for.</summary>
-    Generated = Rest | Events | GraphQl,
 }

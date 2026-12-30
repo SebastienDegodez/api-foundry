@@ -12,7 +12,7 @@ public sealed class ListedProtocolsTest
     [InlineData(ImportedApiKinds.Rest, "imported")]
     [InlineData(ImportedApiKinds.Events, "Events")]
     [InlineData(ImportedApiKinds.GraphQl, "GraphQl")]
-    [InlineData(ImportedApiKinds.RestAndEvents, "Rest,Events")]
+    [InlineData(ImportedApiKinds.Rest | ImportedApiKinds.Events, "Rest,Events")]
     [InlineData(ImportedApiKinds.Rest | ImportedApiKinds.Events | ImportedApiKinds.GraphQl, "Rest,Events,GraphQl")]
     public async Task Each_kind_asked_lists_its_APIs_and_never_a_gRPC_service(ImportedApiKinds kinds, string listed)
     {

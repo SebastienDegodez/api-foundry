@@ -4,7 +4,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.UnitTest.ChannelContexts;
 
 /// <summary>Each label as its key, its parameters between parentheses; the announcement of a block is « T ».</summary>
-internal sealed class WordingKeys : IOperationContextWording
+internal sealed class LabelKeys : IOperationContextWording
 {
     public string Label(Language language, string key, params string[] parameters) => key switch
     {

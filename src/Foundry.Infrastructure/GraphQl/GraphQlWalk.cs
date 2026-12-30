@@ -53,7 +53,7 @@ internal sealed class GraphQlWalk(GraphQlTypes types, int levels, int most)
         return entered ?? (type.Required || trail.Count == 0 ? null : (Nullable(new JsonObject { ["type"] = "object" }), "{ " + TypeName + " }"));
     }
 
-    /// <summary>What is sent for an argument, or for a field of an input type; none when it can be left out and holds itself, or is too deep.</summary>
+    /// <summary>What is sent for an argument, or for a field of an input type; none when it holds itself, or is too deep: one the schema requires is then required without being described, which the design tells to complete.</summary>
     internal JsonObject? Sent(DescribedGraphQlField input)
     {
         var type = GraphQlTypeName.Of(input.Type);
@@ -128,10 +128,15 @@ internal sealed class GraphQlWalk(GraphQlTypes types, int levels, int most)
         var one = input.Kind == DescribedGraphQlKind.OneOfInput;
         var fields = input.Fields.Select(field => (Field: field, Schema: Sent(field))).Where(field => field.Schema is not null).Take(one ? 1 : int.MaxValue).ToList();
         trail.Pop();
+        if (one && fields.Count == 0)
+        {
+            return null;
+        }
+
         return new JsonObject
         {
             ["type"] = "object",
-            ["required"] = Names(fields.Where(field => one || IsRequired(field.Field)).Select(field => field.Field.Name)),
+            ["required"] = Names(one ? fields.Select(field => field.Field.Name) : input.Fields.Where(IsRequired).Select(field => field.Name)),
             ["properties"] = new JsonObject(fields.Select(field => KeyValuePair.Create(field.Field.Name, (JsonNode?)field.Schema))),
         };
     }

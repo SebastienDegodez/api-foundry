@@ -275,11 +275,24 @@ internal sealed class ContractValueConformance : IValueConformance
 
         internal static readonly ReadContract None = new(null, null);
 
+        /// <summary>None for a schema too large, which no proposal comes from since it is refused at the generation: it is then read as no contract.</summary>
+        private static TranslatedGraphQl? GraphQlOf(SourceContract source)
+        {
+            try
+            {
+                return TranslatedGraphQl.Of(source.Content.Value);
+            }
+            catch (GraphQlSchemaTooLargeException)
+            {
+                return null;
+            }
+        }
+
         internal static ReadContract Of(SourceContract source)
         {
             var events = TranslatedEvents.Of(source.Content.Value);
-            var graphQl = events is null ? TranslatedGraphQl.Of(source.Content.Value) : null;
-            var document = new ContractDocument(source.Path.Value, events?.OpenApi ?? graphQl?.Checks() ?? source.Content.Value);
+            var graphQl = events is null ? GraphQlOf(source) : null;
+            var document = new ContractDocument(source.Path.Value, events?.OpenApi ?? graphQl?.Checks ?? source.Content.Value);
             try
             {
                 return new ReadContract(OpenApiContractReader.Parsed(document, ContractGuard.Guarded(document)), null) { Events = events, GraphQl = graphQl };

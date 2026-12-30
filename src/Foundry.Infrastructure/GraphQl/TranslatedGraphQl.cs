@@ -23,7 +23,7 @@ internal sealed class TranslatedGraphQl
     private const int Levels = 5;
     private const int PartsOfOne = 200;
 
-    /// <summary>The most parts the operations of one schema unroll: those past it get no example.</summary>
+    /// <summary>The most parts the operations of one schema unroll, shared between them as they come: those past it get no example.</summary>
     private const int PartsOfAll = 40_000;
 
     /// <summary>The most parts one operation holds: no person reads an answer of more fields.</summary>
@@ -32,20 +32,32 @@ internal sealed class TranslatedGraphQl
     /// <summary>The parts of one document of the design: many more is a text the reader refuses.</summary>
     private const int PartsOfDocument = 5_000;
 
+    /// <summary>The characters each operation takes at least in the document of the checks: a schema of too many is refused before it is unrolled.</summary>
+    private const int LeastOfOperation = 300;
+
     private readonly ContractGraphQl schema;
     private readonly GraphQlTypes types;
     private readonly List<TranslatedCall> calls = [];
+    private readonly Dictionary<OperationKey, string> requests;
     private int left = PartsOfAll;
+    private int awaiting;
 
     private TranslatedGraphQl(ContractGraphQl schema, GraphQlHeading? heading)
     {
         this.schema = schema;
         Heading = heading;
         types = new GraphQlTypes(schema);
-        foreach (var (root, field) in schema.Roots.SelectMany(root => (types.Named(root.Type)?.Fields ?? []).Select(field => (root, field))))
+        var fields = schema.Roots.SelectMany(root => (types.Named(root.Type)?.Fields ?? []).Select(field => (root, field))).ToList();
+        RefuseBeyond((long)fields.Count * LeastOfOperation <= ReadingLimits.Characters);
+        awaiting = fields.Count(call => Unserved(call.root) is null);
+        foreach (var (root, field) in fields)
         {
             calls.Add(Call(root, field, "/q" + calls.Count));
         }
+
+        requests = calls.Where(call => call.Request is not null).ToDictionary(call => call.Query.Key, call => call.Request!);
+        Checks = Checked();
+        RefuseBeyond(Checks is null || ContractGuard.IsWithinLimits(Checks));
     }
 
     /// <summary>The name and the version of the API; none when the schema does not say them.</summary>
@@ -54,12 +66,22 @@ internal sealed class TranslatedGraphQl
     /// <summary>The operations, in the order of the schema: the queries, the mutations, then the subscriptions.</summary>
     internal IReadOnlyList<TranslatedCall> Calls => calls;
 
-    /// <summary>The schema this text is; none when it is no GraphQL schema, or one beyond the limits.</summary>
+    /// <summary>The document the examples are held against; none when Microcks serves no operation of the schema.</summary>
+    internal string? Checks { get; }
+
+    /// <summary>
+    /// The schema this text is; none when it is no GraphQL schema. One whose examples the checks could not be held against is refused with
+    /// <see cref="GraphQlSchemaTooLargeException"/>, whoever reads it: nothing is generated that could not be delivered.
+    /// </summary>
     internal static TranslatedGraphQl? Of(string content)
     {
         try
         {
             return new TranslatedGraphQl(new GraphQlSchemaDescriptions().Schema(content), GraphQlHeading.Of(content));
+        }
+        catch (ContractNotReadableException refused) when (refused.Reason == ContractNotReadableReason.TooLarge && GraphQlHeading.Of(content) is not null)
+        {
+            throw new GraphQlSchemaTooLargeException(ReadingLimits.Characters);
         }
         catch (ContractNotReadableException)
         {
@@ -80,7 +102,7 @@ internal sealed class TranslatedGraphQl
     }
 
     /// <summary>The operation of the documents that stands for that query or mutation; none when it has none.</summary>
-    internal string? RequestOf(OperationKey key) => calls.Find(call => call.Query.Key == key)?.Request;
+    internal string? RequestOf(OperationKey key) => requests.GetValueOrDefault(key);
 
     /// <summary>The documents the examples are designed from, each of some of the operations; none when Microcks serves no operation of the schema.</summary>
     internal IEnumerable<string> Designs()
@@ -96,8 +118,15 @@ internal sealed class TranslatedGraphQl
             ? ContractGuard.Written(written)
             : null;
 
-    /// <summary>The document the examples are held against; none when Microcks serves no operation of the schema.</summary>
-    internal string? Checks()
+    private static void RefuseBeyond(bool isWithinLimits)
+    {
+        if (!isWithinLimits)
+        {
+            throw new GraphQlSchemaTooLargeException(ReadingLimits.Characters);
+        }
+    }
+
+    private string? Checked()
     {
         var components = new GraphQlComponents(types);
         var served = calls.Where(call => call.Path is not null).ToList();
@@ -115,10 +144,13 @@ internal sealed class TranslatedGraphQl
         }
 
         var before = left;
-        var (sent, _) = Deepest(walk => (field.Arguments.Select(argument => (Argument: argument, Schema: walk.Sent(argument))).Where(argument => argument.Schema is not null).ToList(), 0));
-        var ((answer, asked), fragments) = Deepest(walk => (walk.Answer(GraphQlTypeName.Of(field.Type)) ?? default, walk.Fragments));
+        var share = left / awaiting--;
+        var (sent, _) = Deepest(share, walk => (field.Arguments.Select(argument => (Argument: argument, Schema: walk.Sent(argument))).Where(argument => argument.Schema is not null).ToList(), 0));
+        var ((answer, asked), fragments) = Deepest(share - (before - left), walk => (walk.Answer(GraphQlTypeName.Of(field.Type)) ?? default, walk.Fragments));
         if (left < 0 || before - left > PartsOfOperation)
         {
+            // One too wide takes no more than another could: those after it keep their examples.
+            left = Math.Max(left, before - PartsOfOperation);
             return new TranslatedCall(signature, field) { Unserved = GapReason.TooManyExamples };
         }
 
@@ -137,7 +169,7 @@ internal sealed class TranslatedGraphQl
                 field.Arguments.Count == 0 ? null : new JsonObject
                 {
                     ["type"] = "object",
-                    ["required"] = GraphQlWalk.Names(sent.Where(argument => GraphQlWalk.IsRequired(argument.Argument)).Select(argument => argument.Argument.Name)),
+                    ["required"] = GraphQlWalk.Names(field.Arguments.Where(GraphQlWalk.IsRequired).Select(argument => argument.Name)),
                     ["properties"] = new JsonObject(sent.Select(argument => KeyValuePair.Create(argument.Argument.Name, (JsonNode?)argument.Schema))),
                 },
                 named ? One(field.Name, answer) : answer,
@@ -153,12 +185,12 @@ internal sealed class TranslatedGraphQl
         _ => null,
     };
 
-    /// <summary>What a walk reads of the schema, as deep as it stays small; its first level whatever it holds, within what is left for the whole schema.</summary>
-    private (TRead Read, TMore More) Deepest<TRead, TMore>(Func<GraphQlWalk, (TRead Read, TMore More)> read)
+    /// <summary>What a walk reads of the schema, as deep as it stays small and within its share; its first level whatever it holds, within what is left for the whole schema.</summary>
+    private (TRead Read, TMore More) Deepest<TRead, TMore>(int share, Func<GraphQlWalk, (TRead Read, TMore More)> read)
     {
         for (var levels = Levels; levels > 1; levels--)
         {
-            var walk = new GraphQlWalk(types, levels, Math.Min(PartsOfOne, left));
+            var walk = new GraphQlWalk(types, levels, Math.Min(PartsOfOne, share));
             var whole = read(walk);
             if (!walk.Exceeded)
             {

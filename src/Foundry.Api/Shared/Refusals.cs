@@ -422,6 +422,7 @@ internal static class Refusals
             [refusal.Location.Path.Value, refusal.Location.Branch.Branch.Value, refusal.Location.Branch.Repository.Value]),
         RepositoryUnavailableException refusal => (503, RepositoryUnavailableException.Reason, [refusal.Forge.DisplayName]),
         RepositoryFilesUnavailableException refusal => (503, RepositoryFilesUnavailableException.Reason, [refusal.Forge.DisplayName]),
+        GraphQlSchemaTooLargeException refusal => (422, GraphQlSchemaTooLargeException.Reason, [refusal.Characters]),
         GraphQlSchemaUnnamedException => (422, GraphQlSchemaUnnamedException.Reason, []),
         TechniqueNotForGraphQlException refusal => (422, TechniqueNotForGraphQlException.Reason, [refusal.Technique]),
         TechniqueNotForEventsException refusal => (422, TechniqueNotForEventsException.Reason, [refusal.Technique]),

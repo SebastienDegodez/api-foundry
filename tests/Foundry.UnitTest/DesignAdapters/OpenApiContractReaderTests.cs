@@ -144,6 +144,15 @@ public sealed class OpenApiContractReaderTests
         Assert.Equal("email", text.Format);
     }
 
+    // PRD E1.2 — a contract of REST with such lengths stopped the generation on an error.
+    [Theory]
+    [InlineData("minLength: 2000000000")]
+    [InlineData("maxLength: 2147483647")]
+    [InlineData("minLength: -1")]
+    [InlineData("maxLength: -1")]
+    public async Task ALengthNoTextHasGivesNoBoundaryValue(string rule) =>
+        Assert.Empty(new BoundaryValuesV1().Values(await Property("3.0.3", "{type: string, " + rule + "}")));
+
     [Fact]
     public async Task TheConstraintsOf31AreReadAndItsExamplesStandForTheExample()
     {

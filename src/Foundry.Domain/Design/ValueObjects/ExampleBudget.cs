@@ -25,6 +25,12 @@ internal sealed class ExampleBudget
 
     internal static ExampleBudget OfOneTechniqueAmong(int techniques) => new(new Quota(Examples, Characters / techniques));
 
+    /// <summary>
+    /// The budget of the nominal examples of a GraphQL API, which may take the whole generation: each operation gets its own before
+    /// any gets a second one, as those of the other techniques are left out first (<see cref="GraphQlCalls"/>).
+    /// </summary>
+    internal static ExampleBudget OfEveryOperation() => new(new Quota(int.MaxValue, Characters));
+
     /// <summary>The budget of a design whose examples something else bounds: the scenarios of a file, the steps of a workflow.</summary>
     internal static ExampleBudget Unbounded() => new(new Quota(int.MaxValue, long.MaxValue));
 

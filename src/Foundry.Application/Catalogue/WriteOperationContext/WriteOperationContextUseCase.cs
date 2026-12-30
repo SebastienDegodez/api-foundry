@@ -25,11 +25,11 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
         return Written(Say, query, new(exchanges, inFull)).Text();
     }
 
-    /// <summary>What an answer too long leaves out: the exchanges of the examples an agent may read, after the fields of the types for a GraphQL API.</summary>
+    /// <summary>What an answer too long leaves out: the exchanges of the examples an agent may read; none for a GraphQL API, whose page is bounded where it is written (<see cref="GraphQlRoom"/>).</summary>
     private static IReadOnlyList<OperationContextMarkdown> PartsOf(Func<Phrase, string> say, WriteOperationContextQuery query) => query switch
     {
         { Channel: { } channel } => EventMockMarkdown.ReadableOf(say, channel),
-        { GraphQl: { } graphQl } => GraphQlMarkdown.PartsOf(say, graphQl),
+        { GraphQl: not null } => [],
         _ => [.. (query.Page.Operation?.Examples.Reviewed ?? []).Where(IsReadable).Select(example => Exchange(say, example.Exchange!))],
     };
 
@@ -70,7 +70,7 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
         }
         else if (query.GraphQl is { } graphQl)
         {
-            GraphQlMarkdown.Write(context, say, page, graphQl, exchanges);
+            GraphQlMarkdown.Write(context, say, page, graphQl);
         }
         else if (page is { Operation: { } method } && page.ServesGrpc())
         {
