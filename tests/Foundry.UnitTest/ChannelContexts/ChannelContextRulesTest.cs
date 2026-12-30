@@ -67,7 +67,7 @@ public sealed class ChannelContextRulesTest
         var searched = Assert.Single(new[] { new CatalogueOperation("SEND a", null, "ventes", []) }.Searchable(channels));
 
         Assert.Equal(["region", "id", "trace"], searched.Carried.Fields);
-        Assert.Equal(["Paid", "Payée"], searched.Carried.Messages);
+        Assert.Equal(["Paid", "Payée"], searched.Carried.Words);
         Assert.Equal(new OperationLabel("SEND a", "ventes"), searched.Label);
     }
 
@@ -76,7 +76,7 @@ public sealed class ChannelContextRulesTest
     {
         CatalogueOperation[] operations = [new("SEND a", null, null, [])];
 
-        Assert.All([Assert.Single(operations.Searchable(null)), Assert.Single(operations.Searchable(CatalogueChannels.Unreadable))], searched => Assert.Equal((0, 0), (searched.Carried.Fields.Count, searched.Carried.Messages.Count)));
+        Assert.All([Assert.Single(operations.Searchable(null)), Assert.Single(operations.Searchable(CatalogueChannels.Unreadable))], searched => Assert.Equal((0, 0), (searched.Carried.Fields.Count, searched.Carried.Words.Count)));
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public sealed class ChannelContextRulesTest
 
         var written = Context(page, [.. channels.Channels.Select(channel => new EventChannelViewModel(Orders, "SEND a", ChannelReading.Read, channel, []))]);
 
-        Assert.Equal(["Premier"], Assert.Single(new[] { new CatalogueOperation("SEND a", null, null, []) }.Searchable(channels)).Carried.Messages);
+        Assert.Equal(["Premier"], Assert.Single(new[] { new CatalogueOperation("SEND a", null, null, []) }.Searchable(channels)).Carried.Words);
         Assert.Equal("Premier", Assert.Single(EventChannelViewModel.Of(Orders, "SEND a", channels).Channel!.Messages).Name);
         Assert.Contains("ui.channels.message; Premier", written, StringComparison.Ordinal);
         Assert.DoesNotContain("Second", written, StringComparison.Ordinal);

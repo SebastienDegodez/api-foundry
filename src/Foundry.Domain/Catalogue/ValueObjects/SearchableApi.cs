@@ -28,7 +28,7 @@ public sealed record SearchableApi(ApiLabel Label, SearchableContents Contents)
 
     /// <summary>
     /// The names a search can find in this API, once each: the API, also found by the teams its view says own it; each
-    /// operation, also found by its group and its messages; each field of each operation; each skill of its agent, also found by what it does and its keywords.
+    /// operation, also found by its group and the words it carries; each field of each operation; each skill of its agent, also found by what it does and its keywords.
     /// </summary>
     internal IEnumerable<IndexedName> Names() =>
         ((IEnumerable<IndexedName>)[
@@ -55,7 +55,7 @@ public sealed record SearchableContents(ValueList<SearchableOperation> Operation
 /// </summary>
 public sealed record SearchableOperation(OperationLabel Label, SearchedNames Carried)
 {
-    /// <summary>An operation that carries no message, with the fields of its request.</summary>
+    /// <summary>An operation found by its name and its group alone, with the fields of its request.</summary>
     public SearchableOperation(OperationLabel label, ValueList<string> fields)
         : this(label, new SearchedNames(fields, []))
     {
@@ -72,13 +72,16 @@ public sealed record SearchableOperation(OperationLabel Label, SearchedNames Car
 
     internal IEnumerable<IndexedName> Names(ApiIdentity api) =>
         [
-            IndexedName.Of(new SearchHit(api, new OperationHit(Name)), Label.Groups().Concat(Carried.Messages)),
+            IndexedName.Of(new SearchHit(api, new OperationHit(Name)), Label.Groups().Concat(Carried.Words)),
             .. Carried.Fields.Select(field => IndexedName.Of(new SearchHit(api, new FieldHit(Name, field)), [])),
         ];
 }
 
-/// <summary>The names an operation carries: those of its fields, each found by itself, and those of its messages, by which the operation is found.</summary>
-public sealed record SearchedNames(ValueList<string> Fields, ValueList<string> Messages);
+/// <summary>
+/// What an operation carries: the names of its fields, each found by itself, and the words by which the operation is found, the names of its messages
+/// for an Events API, those of its types and its description for a GraphQL one.
+/// </summary>
+public sealed record SearchedNames(ValueList<string> Fields, ValueList<string> Words);
 
 /// <summary>How the page of an operation names it, and its group (its first tag), none when the contract gives none.</summary>
 public sealed record OperationLabel(string Name, string? Group)

@@ -10,4 +10,7 @@ public interface ISearchedApisSources
 
     /// <summary>The channels kept for this version of an Events API; none when none were, or when its operations were kept before the channels were.</summary>
     Task<CatalogueChannels?> ChannelsOfAsync(ApiIdentity api, CancellationToken cancellationToken);
+
+    /// <summary>The schema kept for this version of a GraphQL API; none when none was, or when its operations were kept before the schemas were.</summary>
+    Task<CatalogueGraphQl?> GraphQlOfAsync(ApiIdentity api, CancellationToken cancellationToken);
 }

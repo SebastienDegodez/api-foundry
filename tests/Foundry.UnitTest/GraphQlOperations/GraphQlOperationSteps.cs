@@ -14,7 +14,6 @@ using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractCompatibility;
-using Foundry.Infrastructure.Messages;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
@@ -315,16 +314,6 @@ public sealed class GraphQlOperationSteps : IDisposable, IKeptCatalogueGateway, 
         Assert.Contains("QUERY film", views, StringComparison.Ordinal);
         Assert.All(["filmId", "rating", "ReviewInput", "par son identifiant", "Un film de", "reviewAdded"], secret => Assert.DoesNotContain(secret, views, StringComparison.Ordinal));
         Assert.DoesNotContain("SchemaHeld", views, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Then("^le contexte de cette opération renvoie au schéma à télécharger$")]
-    public async Task TheContext()
-    {
-        var context = new WriteOperationContextUseCase(new MessagesOperationContextWording()).Handle(new WriteOperationContextQuery(await ApiPageAsync(Page.Operation), Language.French));
-        Assert.Contains("QUERY film", context, StringComparison.Ordinal);
-        Assert.Contains("lisez-le dans le schéma de l'API", context, StringComparison.Ordinal);
-        Assert.Contains("/films-graph/contract)", context, StringComparison.Ordinal);
-        Assert.DoesNotContain("## Champs", context, StringComparison.Ordinal);
     }
 
     Task<InternalCatalogue?> IKeptCatalogueGateway.ReadAsync(CancellationToken cancellationToken) => Task.FromResult<InternalCatalogue?>(Catalogue());

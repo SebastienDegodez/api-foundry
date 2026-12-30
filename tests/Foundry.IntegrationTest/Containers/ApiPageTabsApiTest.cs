@@ -144,7 +144,19 @@ public sealed class ApiPageTabsApiTest(SharedInfrastructure infrastructure) : IC
         Assert.Equal(("application/graphql", "films-graph-1.0.0.graphql"), (download.Content.Headers.ContentType?.MediaType, download.Content.Headers.ContentDisposition?.FileName?.Trim('"')));
         Assert.Equal(await File.ReadAllTextAsync(schema, token), await download.Content.ReadAsStringAsync(token));
         var context = await Markdown(client, "/api/portal/apis/films-graph/operations/QUERY%20film/context.md", token);
-        Assert.Contains("(/api/portal/apis/films-graph/contract)", context, StringComparison.Ordinal);
+        Assert.All(
+            ["(/api/portal/apis/films-graph/contract)", "\n" + page.GetProperty("mockUrl").GetString() + "\n", "id · String · ", "director.name · String · ", "\nun film\n", "\n" + call.GetProperty("curl").GetString() + "\n"],
+            told => Assert.Contains(told, context, StringComparison.Ordinal));
+        Assert.Equal(context, await Markdown(client, "/api/portal/apis/films-graph/context.md?operation=QUERY%20film", token));
+
+        // The agent of Karim finds them by a field, then reads the queries and the mutations of the API with their addresses.
+        var (_, byField) = await Read(client, "/api/portal/search?q=director%20name", token);
+        Assert.Contains(("films-graph", "QUERY film", "director.name"), byField.GetProperty("results").EnumerateArray()
+            .Select(result => (result.GetProperty("api").GetString(), result.GetProperty("operation").GetString(), result.GetProperty("field").GetString())));
+        var api = await Markdown(client, "/api/portal/apis/films-graph/context.md", token);
+        Assert.All(
+            ["Un film, par son identifiant", "(/api/portal/apis/films-graph/operations/QUERY%20film/context.md)", "(/api/portal/apis/films-graph/operations/MUTATION%20addReview/context.md)", "\nreviewAdded\n"],
+            told => Assert.Contains(told, api, StringComparison.Ordinal));
     }
 
     /// <summary>What the mock answers to the query and the variables of this call.</summary>

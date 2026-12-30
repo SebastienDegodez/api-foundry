@@ -17,6 +17,9 @@ public sealed class GraphQlTypes
             .ToDictionary(named => named.Key, named => named.Last(), StringComparer.Ordinal);
     }
 
+    /// <summary>Whether every schema knows the type of that name: it says nothing of this one.</summary>
+    public static bool IsBuiltIn(string name) => BuiltIn.Contains(name);
+
     /// <summary>The type of that name; none when the schema declares none.</summary>
     public GraphQlType? Named(string name) => types.GetValueOrDefault(name);
 

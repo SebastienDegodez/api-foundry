@@ -279,11 +279,6 @@ Feature: Karim ouvre une requête ou une modification d'une API GraphQL et lit c
     Then elle est refusée
     And ni la page de Léa ni la page publique ne disent un argument, un champ ou une description du schéma
 
-  @edge
-  Scenario: S23_Le contexte pour un agent renvoie au schéma, sans dire que l'opération n'a pas de champ
-    When Karim ouvre la requête film
-    Then le contexte de cette opération renvoie au schéma à télécharger
-
   @AC-05 @AC-06 @edge
   Scenario Outline: S24_Un schéma dont Microcks ne sert aucune opération le dit, et se télécharge
     Given le schéma de films-graph <schéma>

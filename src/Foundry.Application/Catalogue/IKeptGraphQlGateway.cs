@@ -3,8 +3,8 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
-/// Port: the schema of a GraphQL API the last pass of the projection kept beside its operations, and apart from them: the pages of the
-/// internal portal read it, never a view written for the partners or the public.
+/// Port: the schema of a GraphQL API the last pass of the projection kept beside its operations, and apart from them: the pages, the search and the Markdown of
+/// the internal portal read it, never a view written for the partners or the public.
 /// </summary>
 public interface IKeptGraphQlGateway
 {
