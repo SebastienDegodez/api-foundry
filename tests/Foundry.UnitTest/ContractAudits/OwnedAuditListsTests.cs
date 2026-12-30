@@ -95,6 +95,20 @@ public sealed class OwnedAuditListsTests
         Assert.Equal("microcks:Payment API-2.1.yaml", refusedSecondary.Primary);
     }
 
+    [Fact]
+    public async Task TheRulesFoundAreThoseTheAuditsTheTeamSeesCiteOnceEachForAnApi()
+    {
+        var owned = OwnedWithKeptAudits();
+        ContractAudited AuditedWithoutError(ApiIdentity api, string artifact) => Audited(SourceKind.Microcks, artifact, api, ContractFixtures.WithoutError(api));
+        sources.Replace(Payments, SourceKind.Microcks, null,
+            [AuditedWithoutError(PaymentApi, "payment.yaml"), Audited(SourceKind.Microcks, "payment-again.yaml", PaymentApi), AuditedWithoutError(OrderApi, "order.yaml")]);
+
+        var found = await new AuditedRules(owned).FoundInAsync(Payments, TestContext.Current.CancellationToken);
+
+        Assert.Equal([PaymentApi], found.Keys);
+        Assert.Equal(["audit.error-responses"], found[PaymentApi]);
+    }
+
     private IOwnedAuditSources OwnedWithKeptAudits()
     {
         sources.Bind(Payments, new RepositoryScope(Forge.GitHub, "payments/*"));
@@ -128,9 +142,9 @@ public sealed class OwnedAuditListsTests
         return (audit, owned);
     }
 
-    private static ContractAudited Audited(SourceKind source, string artifact, ApiIdentity api)
+    private static ContractAudited Audited(SourceKind source, string artifact, ApiIdentity api, ContractOutline? outline = null)
     {
-        var audit = new AuditContractUseCase(new Outlined(ContractFixtures.Empty(api.Name.Value, api.Version.Value)), Ruleset.Foundry())
+        var audit = new AuditContractUseCase(new Outlined(outline ?? ContractFixtures.Empty(api.Name.Value, api.Version.Value)), Ruleset.Foundry())
             .Audit(new ContractOrigin(source, artifact), "contract");
         return new ContractAudited(audit, DateTimeOffset.UnixEpoch);
     }
