@@ -76,6 +76,43 @@ public sealed class ApiOperationsProjectionTest
         Assert.Equal(["refunds.create"], (await kept.ReadAsync(ApiIdentity.Of("ledger-export", "2.3.0"), TestContext.Current.CancellationToken))?.Operations.Select(operation => operation.Name));
     }
 
+    // One team's text Foundry cannot read, whatever the reason, never leaves the APIs of the others without their operations.
+    [Fact]
+    public async Task Whatever_fails_for_one_API_the_others_are_kept_and_the_failure_names_it()
+    {
+        var stop = TestContext.Current.CancellationToken;
+        CatalogueEntry Entry(string name, ApiProtocol protocol) =>
+            new(new ServedApi(ApiIdentity.Of(name, "1.0.0"), protocol), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null)));
+        var catalogue = new KeptCatalogue(InternalCatalogue.Of(
+            [Entry("a-broken", ApiProtocol.Rest), Entry("b-events", ApiProtocol.Events), Entry("c-broken", ApiProtocol.GraphQl), Entry("d-graph", ApiProtocol.GraphQl), Entry("e-grpc", new ApiProtocol("GRPC"))], PassedAt));
+
+        var failures = await Assert.ThrowsAsync<AggregateException>(() =>
+            new ProjectApiOperationsUseCase(catalogue, new BrokenTexts(), kept, kept, NoExampleRequests.Instance).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), stop));
+
+        Assert.Equal(["The operations of a-broken could not be kept", "The operations of c-broken could not be kept"], failures.InnerExceptions.Select(failure => failure.Message).Order(StringComparer.Ordinal));
+        Assert.All(failures.InnerExceptions, failure => Assert.IsType<InvalidOperationException>(Assert.IsType<OperationsNotKeptException>(failure).InnerException));
+        Assert.Equal("SUBSCRIBE b-events", (await kept.ReadAsync(ApiIdentity.Of("b-events", "1.0.0"), stop))!.Operations.Single().Key);
+        Assert.Equal("QUERY d-graph", (await kept.ReadAsync(ApiIdentity.Of("d-graph", "1.0.0"), stop))!.Operations.Single().Key);
+        Assert.Null(await kept.ReadAsync(ApiIdentity.Of("c-broken", "1.0.0"), stop));
+        Assert.Null(await kept.ReadAsync(ApiIdentity.Of("e-grpc", "1.0.0"), stop));
+    }
+
+    /// <summary>Texts whose reading fails for any API named broken.</summary>
+    private sealed class BrokenTexts : IApiContractTextsGateway
+    {
+        public ValueTask<ImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) => throw new InvalidOperationException(api.Name.Value);
+
+        public ValueTask<CatalogueOperationDescription?> OperationsAsync(string content, CancellationToken cancellationToken) => throw new InvalidOperationException(content);
+
+        public ValueTask<CatalogueOperationDescription?> EventOperationsAsync(ApiIdentity api, CancellationToken cancellationToken) => Served("SUBSCRIBE", api);
+
+        public ValueTask<CatalogueOperationDescription?> GraphQlOperationsAsync(ApiIdentity api, CancellationToken cancellationToken) => Served("QUERY", api);
+
+        private static ValueTask<CatalogueOperationDescription?> Served(string verb, ApiIdentity api) => api.Name.Value.EndsWith("broken", StringComparison.Ordinal)
+            ? throw new InvalidOperationException(api.Name.Value)
+            : ValueTask.FromResult<CatalogueOperationDescription?>(new CatalogueOperationDescription([new CatalogueOperation(verb + " " + api.Name.Value, null, null, [])]));
+    }
+
     // EP-001-S24: an Events API keeps the operations Microcks serves for it; Microcks not answering, it keeps those of before.
     [Fact]
     public async Task An_Events_API_keeps_the_operations_Microcks_serves_and_those_of_before_when_Microcks_does_not_answer()
