@@ -32,7 +32,7 @@ import type {
   CatalogueFilter,
   CatalogueSearch,
   Conformance,
-  ApiScore,
+  AgentFinding, ApiScore,
   ContractScore,
   Scoring,
   Contribution,
@@ -273,6 +273,8 @@ export interface FoundryApi {
   contribution(name: string): Promise<Contribution | null>;
   // The status of every API whose points the person may read.
   contractScores(): Promise<ApiScore[]>;
+  // What the contracts of the team space lack for an agent, that their audit does not tell.
+  agentFindings(): Promise<AgentFinding[]>;
   // Who may read an API (A5.2): its visibility and the journal of its decisions; the choice of its owner team, answering
   // the visibility as it now is.
   apiVisibility(name: string): Promise<ApiVisibility>;

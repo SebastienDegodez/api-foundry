@@ -5,7 +5,7 @@
 // version of that contract as a minimal patch (E1.9, E1.15), previewed before its pull request. Every figure and every
 // type comes from the HTTP resources.
 //
-// The findings another part of Foundry lists (the divergences of the traffic) are read with those of the audit: they count
+// The findings another part of Foundry lists (the divergences of the traffic, what a contract lacks for an agent) are read with those of the audit: they count
 // in every figure, and « Examine » opens the screen that decides about one.
 //
 // The list and the contract stand side by side; on a narrow screen one replaces the other, and the focus follows.
@@ -62,8 +62,8 @@ export type FindingRow = {
   notes: { key: string; text: string }[];
   rule: string;
   node: FocusNode;
-  // Opens the screen where the person decides about it; null for a finding of the audit.
-  examine: { text: string; ariaLabel: string; open: () => void } | null;
+  // Opens the screen where the person decides about it, or reads more; null for a finding of the audit.
+  action: { text: string; ariaLabel: string; open: () => void } | null;
 };
 
 export type FindingGroupView = { key: string; title: string; count: number; findings: FindingRow[] };
@@ -343,7 +343,7 @@ export const useAuditViewModel = ({ api, labels, opening, others = NO_OTHERS, no
     notes: [],
     rule: ruleText(label, finding),
     node: nodeOf(lineOf(key)),
-    examine: null
+    action: null
   });
   const otherRow = (finding: OtherFinding): FindingRow => ({
     key: finding.key,
@@ -351,16 +351,18 @@ export const useAuditViewModel = ({ api, labels, opening, others = NO_OTHERS, no
     where: { text: finding.where, code: true },
     level: levelOf(finding.level),
     why: finding.why,
-    places: [],
+    places: (finding.places ?? []).map(site => ({ key: site, site })),
     notes: finding.notes.map((text, at) => ({ key: `${at}`, text })),
     rule: finding.rule,
     node: nodeOf(lineOf(finding.key)),
-    examine: {
-      text: label('ui.audit.examine'),
-      ariaLabel: label('ui.audit.examineOf', finding.message),
-      open: () => !busy.current && setExamining(finding.key)
-    }
+    action: actionOf(finding)
   });
+  function actionOf({ key, message, more }: OtherFinding): FindingRow['action'] {
+    if (more === undefined) {
+      return { text: label('ui.audit.examine'), ariaLabel: label('ui.audit.actionOf', label('ui.audit.examine'), message), open: () => !busy.current && setExamining(key) };
+    }
+    return more && { text: more.text, ariaLabel: label('ui.audit.actionOf', more.text, message), open: more.open };
+  }
 
   // The findings of a contract the filter leaves, each group under the name of its type.
   function groupsShown(contract: FoundContract, found: ContractAudit | null): FindingGroupView[] {

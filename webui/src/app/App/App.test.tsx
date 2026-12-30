@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Profiler } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AgentFinding } from '../../shared/kernel/foundry';
 import { aContractAudit, aCorrection, aDivergenceFollowUps, aDivergenceList, aPreview, aProposal, anApiPage, anAuditOverview, anItem } from '../../testing/fakeFoundryApi';
 import { App } from './App';
 
@@ -44,6 +45,7 @@ let decided = false;
 let audits: () => { status: number; body: unknown } = () => ({ status: 200, body: anAuditOverview() });
 // Holds the answer of the first GET /api/audits until the test releases it.
 let auditsGate: Promise<void> | null = null;
+let agentFindings: AgentFinding[] = [];
 let divergences: () => { status: number; body: unknown } = () => ({ status: 200, body: aDivergenceList() });
 let teamFolder: () => { status: number; body: unknown } = () => ({ status: 200, body: { dictionaries: [], confidenceThreshold: '0.80', confidenceThresholdValid: true, repositories: [{ forge: 'github', name: 'acme/payments' }] } });
 let administrator: () => { status: number; body: unknown } = () => ({ status: 200, body: { providers: [] } });
@@ -146,6 +148,7 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (url.endsWith('/api/microcks/connection')) return { status: 200, body: { configured: true, url: 'https://microcks.acme.test', serviceAccount: 'foundry-reader', reachable: true } };
   if (url.endsWith('/api/traffic/divergences/follow-ups')) return { status: 200, body: aDivergenceFollowUps() };
   if (url.endsWith('/api/traffic/divergences')) return divergences();
+  if (url.endsWith('/api/agent-findings')) return { status: 200, body: { findings: agentFindings } };
   if (url.endsWith('/api/algorithms')) return { status: 200, body: { algorithms: [{ algorithm: 'boundary.values', version: 1, state: 'ON' }], ignored: [] } };
   if (url.endsWith('/api/audits')) return method === 'POST' ? { status: 200, body: anAuditOverview({ contracts: [anAuditOverview().contracts[1]!] }) } : audits();
   if (method === 'GET' && url.includes('/api/audits/findings')) return { status: 200, body: aContractAudit() };
@@ -189,6 +192,7 @@ beforeEach(() => {
   audits = () => ({ status: 200, body: anAuditOverview() });
   auditsGate = null;
   divergences = () => ({ status: 200, body: aDivergenceList() });
+  agentFindings = [];
   teamFolder = () => ({ status: 200, body: { dictionaries: [], confidenceThreshold: '0.80', confidenceThresholdValid: true, repositories: [{ forge: 'github', name: 'acme/payments' }] } });
   administrator = () => ({ status: 200, body: { providers: [] } });
   teamSpace = () => ({ status: 200, body: { teamSpace: 'acme-payments', seed: 'seed-1' } });
@@ -879,9 +883,10 @@ describe('App', () => {
     expect(container.querySelector('#settings-title')).not.toBeNull();
   });
 
-  it('opens « Quality » from the navigation, with the findings of the audit and the divergences counted beside its entry, and leaves them when another screen opens', async () => {
+  it('opens « Quality » from the navigation, with what it lists counted beside its entry, and leaves them when another screen opens', async () => {
+    agentFindings = [{ apiName: 'Payments API', apiVersion: '1.0.0', criterion: 'dry-run', count: 1, places: [] }];
     const { container } = await mount();
-    await waitFor(() => expect(tab('Quality').querySelector('.count')?.textContent).toBe('6'));
+    await waitFor(() => expect(tab('Quality').querySelector('.count')?.textContent).toBe('7'));
     expect(tab('Quality').getAttribute('aria-current')).toBeNull();
     fireEvent.click(tab('Quality'));
     expect(tab('Quality').getAttribute('aria-current')).toBe('page');

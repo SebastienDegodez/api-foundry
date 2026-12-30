@@ -1,4 +1,4 @@
-// The findings another part of Foundry lists about a contract (the divergences of its traffic), beside those of its audit:
+// The findings another part of Foundry lists about a contract (the divergences of its traffic, what it lacks for an agent), beside those of its audit:
 // the screen reads them together, under a type of their own. They come already written, and the audit judges none of them.
 import type { AuditSummary, TypeTally } from '../../shared/kernel/foundry';
 
@@ -10,8 +10,12 @@ export type OtherFinding = {
   message: string;
   where: string;
   why: string;
+  // Each place, when it has several to tell.
+  places?: string[];
   notes: string[];
   rule: string;
+  // Where the person reads more about it; without it, « Examine » opens the screen that decides about it.
+  more?: { text: string; open: () => void } | null;
   // Decided by the team not to be followed: read apart, and counted nowhere.
   settled: boolean;
 };
