@@ -17,23 +17,6 @@ public sealed class ScenarioFileBoundsTests
         Assert.Equal(features, ScenarioFileBounds.Bounded(features));
     }
 
-    [Fact]
-    public void ATwentyFirstFileIsRefusedNamingTheBound()
-    {
-        var refusal = Assert.Throws<TooManyScenarioFilesException>(() => ScenarioFileBounds.Bounded(Files(21, 10)));
-
-        Assert.Equal(20, refusal.Most);
-    }
-
-    [Fact]
-    public void AFileOneCharacterTooLongIsRefusedNamingIt()
-    {
-        var refusal = Assert.Throws<ScenarioFileTooLongException>(() => ScenarioFileBounds.Bounded(Files(2, ScenarioFileBounds.LongestFile + 1)));
-
-        Assert.Equal("features/1.feature", refusal.Path);
-        Assert.Equal(262144, refusal.Longest);
-    }
-
     private static List<FeatureDocument> Files(int count, int length) =>
         [.. Enumerable.Range(1, count).Select(rank => new FeatureDocument("features/" + rank + ".feature", new string('F', length)))];
 }

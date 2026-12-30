@@ -36,21 +36,6 @@ public sealed class ListAiUsageTests
     }
 
     [Fact]
-    public async Task ListsAtMostFiftyCallsButCountsThemAll()
-    {
-        foreach (var minute in Enumerable.Range(0, 60))
-        {
-            journal.Keep(Payments, Since.AddSeconds(60L * minute), Openai);
-        }
-
-        var usage = await new ListAiUsageUseCase(journal, SignedInUser.Administrator()).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
-
-        Assert.Equal(50, usage.Latest.Count);
-        Assert.Equal(Since.AddSeconds(60L * 59), usage.Latest[0].At);
-        Assert.Equal([new ProviderCalls(Openai, 60)], usage.Providers);
-    }
-
-    [Fact]
     public async Task ReadsEveryCallOfAHugeJournalButHoldsOnlyTheLatestFiftyAndTheCounts()
     {
         var usage = await new ListAiUsageUseCase(new Endless(200_000), SignedInUser.Administrator()).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);

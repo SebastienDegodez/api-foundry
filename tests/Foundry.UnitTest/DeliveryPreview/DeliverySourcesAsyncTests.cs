@@ -10,8 +10,8 @@ using Aggregate = Foundry.Domain.Proposal.Proposal;
 namespace Foundry.UnitTest.DeliveryPreview;
 
 /// <summary>
-/// The async twins of the delivery sources: the writer and the description read the language of the team space awaited,
-/// and say what the synchronous members say; the checks answer the report of the synchronous check.
+/// The async twins of the delivery sources: the writer reads the language of the team space awaited,
+/// and says what the synchronous member says; the checks answer the report of the synchronous check.
 /// </summary>
 public sealed class DeliverySourcesAsyncTests
 {
@@ -28,17 +28,6 @@ public sealed class DeliverySourcesAsyncTests
         var writer = await sources.WriterAsync(Payments, TestContext.Current.CancellationToken);
 
         Assert.Equal(title, writer.Write(proposal).Title.Value);
-    }
-
-    [Fact]
-    public async Task TheDescriptionIsWrittenInTheLanguageOfTheTeamSpace()
-    {
-        var sources = DeliveryGates.Sources(DeliveryGates.KeepFiles, Language.French, new ScriptedDeliveryChecks());
-        var proposal = Submitted();
-
-        var described = await sources.DescribeAsync(proposal, Payments, TestContext.Current.CancellationToken);
-
-        Assert.Equal(Language.French, described.Language);
     }
 
     [Fact]

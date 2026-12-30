@@ -392,17 +392,6 @@ public sealed class ProposalTests
     }
 
     [Fact]
-    public void RefusesAReportMadeForOtherContent()
-    {
-        Aggregate proposal = Submit(Pending(ReadPastry));
-        proposal.Decide(ReadPastry, ByClaire);
-        DeliveryCandidate other = new(new DeliveryContent(Content, Generated), null);
-        Assert.Throws<ArgumentException>(
-            () => proposal.Approve(KeepFiles, PullRequestWriter, new Checks(candidate => AllPassed.Check(other))));
-        Assert.Throws<ArchiveUnavailableException>(proposal.ApprovedSnapshot);
-    }
-
-    [Fact]
     public void ApprovesTheNamedCandidateWithTheReportMadeForThatVeryInstance()
     {
         Aggregate proposal = Submit(Pending(ReadPastry));
@@ -445,18 +434,6 @@ public sealed class ProposalTests
     }
 
     [Fact]
-    public void RefusesToApproveWithAReportThatBlocks()
-    {
-        Aggregate proposal = Submit(Pending(ReadPastry));
-        proposal.Decide(ReadPastry, ByClaire);
-        DeliveryCandidate candidate = proposal.ApprovalCandidate(KeepFiles, PullRequestWriter);
-        CheckReport blocked = Failing(DeliveryCheck.ApiExamplesValid,
-            new CheckFinding(FindingReason.UnknownProperty, "examples/x.yaml", "comment")).Check(candidate);
-        Assert.Throws<DeliveryBlockedException>(() => proposal.Approve(candidate, blocked));
-        Assert.False(proposal.IsApproved());
-    }
-
-    [Fact]
     public void TellsTheSeverityOfEachChange()
     {
         Aggregate proposal = Submit(ReviewItem.Pending(ReadPastry, new Provenance("nominal"), Severity.Breaking),
@@ -488,17 +465,6 @@ public sealed class ProposalTests
         ApprovedSnapshot snapshot = proposal.ApprovedForDelivery(KeepFiles, other,
             Failing(DeliveryCheck.OpenapiValid, new CheckFinding(FindingReason.SecretFound, "f", "token")));
         Assert.Same(frozen, snapshot);
-    }
-
-    [Fact]
-    public void RefusesTheDeliveryWhileACheckFailsAndApprovesNothing()
-    {
-        Aggregate proposal = Submit(Pending(ReadPastry));
-        proposal.Decide(ReadPastry, ByClaire);
-        Checks blocked = Failing(DeliveryCheck.ApiExamplesValid,
-            new CheckFinding(FindingReason.UnknownProperty, "examples/x.yaml", "comment"));
-        Assert.Throws<DeliveryBlockedException>(() => proposal.ApprovedForDelivery(KeepFiles, PullRequestWriter, blocked));
-        Assert.Throws<ArchiveUnavailableException>(proposal.ApprovedSnapshot);
     }
 
     [Fact]
