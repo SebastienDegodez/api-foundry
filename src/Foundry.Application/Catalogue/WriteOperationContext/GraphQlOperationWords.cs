@@ -14,25 +14,25 @@ internal static class GraphQlOperationWords
     /// <summary>Why Foundry shows nothing of the operation, or of the operations.</summary>
     internal static Phrase Unread(GraphQlReading reading) => ChannelWords.LabelOf(GraphQl + "reading.", reading);
 
-    /// <summary>What an operation gives: its type as the schema writes it and whether it may be null, then what it stands for.</summary>
-    internal static IReadOnlyList<Phrase> Result(GraphQlFieldViewModel result) => [Dotted(result.Type, Nullable(result)), .. StandsFor(result)];
+    /// <summary>What an operation gives: its type as the schema writes it and whether it may be null, then what it stands for unless <paramref name="elsewhere"/> says it.</summary>
+    internal static IReadOnlyList<Phrase> Result(GraphQlFieldViewModel result, bool elsewhere) => [Dotted(result.Type, Nullable(result)), .. StandsFor(result, elsewhere)];
 
-    /// <summary>A type to read: « Champs de Film », what the schema says of it, then its fields.</summary>
-    internal static IReadOnlyList<Phrase> Type(GraphQlTypeViewModel type) => [TypeName(type), .. Described(type.Description), .. type.Fields.Shown.SelectMany(Field)];
+    /// <summary>What stands above the fields of a type to read: « Champs de Film », then what the schema says of it.</summary>
+    internal static IReadOnlyList<Phrase> TypeHead(GraphQlTypeViewModel type) => [TypeName(type), .. Described(type.Description)];
 
     internal static Phrase TypeName(GraphQlTypeViewModel type) => ChannelWords.Label(GraphQl + "fieldsOf", type.Name);
 
     /// <summary>
     /// A field or an argument on one line of names alone (« title · String! · jamais vide »), then under it, each announced by its label, what the schema says of
-    /// it: no text of a schema is read as another field, nor as a word of Foundry on this one.
+    /// it: no text of a schema is read as another field, nor as a word of Foundry on this one. The values or the types its type stands for are named unless <paramref name="elsewhere"/> gives them.
     /// </summary>
-    internal static IReadOnlyList<Phrase> Field(GraphQlFieldViewModel field) =>
+    internal static IReadOnlyList<Phrase> Field(GraphQlFieldViewModel field, bool elsewhere) =>
     [
         Dotted([field.Name, .. field.Deprecation is null ? [] : (Phrase[])[Abandoned], field.Type, Nullable(field)]),
         .. Described(field.Description),
         .. string.IsNullOrEmpty(field.Deprecation) ? [] : (Phrase[])[Under(GraphQl + "deprecation.reason", field.Deprecation)],
         .. field.Default is { } value ? [Under("ui.operations.meaning.default", value)] : (Phrase[])[],
-        .. StandsFor(field),
+        .. StandsFor(field, elsewhere),
         .. field.Arguments.Count > 0 ? [Under(GraphQl + "arguments", string.Join(", ", field.Arguments))] : (Phrase[])[],
     ];
 
@@ -60,7 +60,9 @@ internal static class GraphQlOperationWords
         ChannelWords.Label(GraphQl + (written && mock?.Dispatch == GraphQlDispatch.Arguments ? "call.ofExamples" : "call.text"));
 
     /// <summary>What the schema says of the type of a field, the values of an enumeration with the meaning of each it describes, or the types of a union or of an interface.</summary>
-    private static IEnumerable<Phrase> StandsFor(GraphQlFieldViewModel field) =>
+    private static IEnumerable<Phrase> StandsFor(GraphQlFieldViewModel field, bool elsewhere) => elsewhere
+        ? [Under("graphql.context.type.elsewhere", new GraphQlTypeReference(field.Type).Named())]
+        :
     [
         .. field.TypeDescription is { } said ? [Under(GraphQl + "meaning", new GraphQlTypeReference(field.Type).Named(), said)] : (Phrase[])[],
         .. field.Values.Count > 0 ? [Beneath(ChannelWords.Label(GraphQl + "values", Phrase.Separated(", ", field.Values.Select(Value))))] : (Phrase[])[],
