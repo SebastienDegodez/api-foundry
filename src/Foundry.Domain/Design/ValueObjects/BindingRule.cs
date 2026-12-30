@@ -2,7 +2,7 @@ namespace Foundry.Domain.Design;
 
 /// <summary>
 /// How a flow is bound to its contract (E2.4, §14), in the order the rules are tried: by the API's own name, by its
-/// Microcks label <c>foundry-service-name</c>, by a line of the team's <c>.foundry/mappings.yaml</c>.
+/// Microcks labels (<c>foundry-service-name</c>, <c>foundry-service-host</c>, <c>foundry-service-version</c>), by a line of the team's <c>.foundry/mappings.yaml</c>.
 /// </summary>
 public enum BindingRule
 {

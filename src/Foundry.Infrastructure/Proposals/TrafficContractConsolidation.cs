@@ -24,7 +24,7 @@ internal sealed class TrafficContractConsolidation(IDesignTrafficContracts contr
         }
         catch (TrafficFlowBoundException bound)
         {
-            throw new ProposedFlowBoundException(bound.Flow, bound.Api, bound);
+            throw new ProposedFlowBoundException(bound.Flow, bound.Apis, bound);
         }
     }
 

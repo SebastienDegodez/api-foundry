@@ -327,6 +327,8 @@ public sealed partial class CatalogueIndexEntryTest
         using var request = ContractApiTest.Request(HttpMethod.Get, address, groups);
         request.Headers.Add("Accept-Language", "fr");
         using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        // One address, and what it says depends on who reads it: no cache keeps it, signed in or not.
+        Assert.True(response.Content.Headers.ContentType?.MediaType is not ("text/plain" or "text/markdown") || response.Headers.CacheControl?.NoStore == true, address);
         return (response.StatusCode, response.Content.Headers.ContentType?.MediaType, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 

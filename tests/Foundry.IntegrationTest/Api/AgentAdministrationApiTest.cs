@@ -54,9 +54,9 @@ public sealed class AgentAdministrationApiTest : IDisposable
         Assert.Equal((HttpStatusCode.OK, "private"), (hidden, visibility.GetProperty("visibility").GetString()));
         Assert.Equal(HttpStatusCode.OK, read);
         Assert.Equal((HttpStatusCode.Forbidden, "NotAnAdministrator"), (published, Proposals.Refusal(notTheInstance)));
-        Assert.Equal((HttpStatusCode.Forbidden, "VisibilityReservedToOwnerTeam"), (other, Proposals.Refusal(notGiven)));
+        Assert.Equal((HttpStatusCode.Forbidden, "AgentMayNotAdminister"), (other, Proposals.Refusal(notGiven)));
         Assert.Equal((HttpStatusCode.Forbidden, "AgentMayNotAdminister"), (members, Proposals.Refusal(notItsMembers)));
-        Assert.Equal((HttpStatusCode.Forbidden, "MembersManagementMissing"), (roles, Proposals.Refusal(notTheRoles)));
+        Assert.Equal((HttpStatusCode.Forbidden, "AgentMayNotAdminister"), (roles, Proposals.Refusal(notTheRoles)));
         Assert.Equal((HttpStatusCode.Forbidden, "AgentMayNotAdminister"), (late, Proposals.Refusal(over)));
     }
 
@@ -78,7 +78,7 @@ public sealed class AgentAdministrationApiTest : IDisposable
         Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.OK), (given, decided));
         Assert.Contains("lina@acme.example", roles.GetRawText(), StringComparison.Ordinal);
         Assert.Equal((HttpStatusCode.Forbidden, "NotATeamSpaceMember"), (elsewhere, Proposals.Refusal(notItsSpace)));
-        Assert.Equal((HttpStatusCode.Forbidden, "ApiManagementMissing"), (api, Proposals.Refusal(notTheApi)));
+        Assert.Equal((HttpStatusCode.Forbidden, "AgentMayNotAdminister"), (api, Proposals.Refusal(notTheApi)));
         Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.Forbidden, "AgentMayNotAdminister"), (withdrawn, after, Proposals.Refusal(noLonger)));
     }
 

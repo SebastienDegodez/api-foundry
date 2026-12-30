@@ -1,0 +1,29 @@
+{
+  "apiVersion": "reshapr.io/v1alpha1",
+  "kind": "CustomTools",
+  "service": {
+    "name": "API Foundry",
+    "version": "1"
+  },
+  "customTools": {
+    "get_api_calendar": {
+      "description": "Reads the calendar of the versions of an API: newVersion, the version that comes and since when it is available on the mock, and oldVersion, the one it replaces, with servedUntil, the last day it is served, null while nobody announced it. Both are null when no version replaces another. It answers only for the API the person who connected the agent gave it to administer, until the day they chose: otherwise AgentMayNotAdminister, and only the person can give that right, on the page « My agents » of API Foundry. Read only.",
+      "tool": "GET /api/portal/apis/{name}/calendar",
+      "input": {
+        "type": "object",
+        "properties": {
+          "api": {
+            "type": "string",
+            "description": "The name of the API, as search_apis gives it, e.g. acme-payments"
+          }
+        },
+        "required": [
+          "api"
+        ]
+      },
+      "arguments": {
+        "name": "${api}"
+      }
+    }
+  }
+}
