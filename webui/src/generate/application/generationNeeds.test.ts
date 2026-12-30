@@ -57,12 +57,12 @@ describe('zones 2 and 3 of Generate', () => {
       workflow: { yes: false, text: 'ui.generate.protocols.no' } });
   });
 
-  it('say that Foundry writes nothing for a gRPC service yet', () => {
+  it('say that the examples of a gRPC service come from its contract, never from the traffic, whose traces hold no message', () => {
     const table = protocolTable(label, read([api('RefundService', 'v1', 'GRPC'), api('Order Events', '1.0', 'EVENT')]), 0);
     expect(table.rows.map(row => row.protocol)).toEqual(['EVENT', 'GRPC']);
     expect(table.rows[1]).toMatchObject({ tone: 'grpc', contract: 'ui.generate.protocols.grpcProto',
-      fromContract: { yes: false, text: 'ui.generate.protocols.no', detail: 'ui.generate.protocols.detail.grpc' },
-      fromTraffic: { yes: false, text: 'ui.generate.protocols.no', detail: 'ui.generate.protocols.detail.grpcTraffic' },
+      fromContract: { yes: true, text: 'ui.generate.protocols.yes', detail: 'ui.generate.protocols.detail.grpc' },
+      fromTraffic: { yes: false, text: 'ui.generate.protocols.no', detail: 'ui.generate.protocols.detail.notInTraces' },
       workflow: { yes: false, text: 'ui.generate.protocols.no' } });
   });
 

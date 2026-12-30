@@ -20,6 +20,7 @@ public enum ContractProtocol
     Rest,
     Events,
     GraphQl,
+    Grpc,
 }
 
 internal sealed class CallsOnlyProtocols : IContractProtocols

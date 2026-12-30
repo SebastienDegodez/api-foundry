@@ -6,4 +6,5 @@ public enum ContractKind
     Rest,
     Events,
     GraphQl,
+    Grpc,
 }

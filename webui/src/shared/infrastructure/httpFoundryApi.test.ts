@@ -135,12 +135,12 @@ describe('the paths and forms of the Generate screen', () => {
       .toBe('http://foundry/api/traffic/contracts/file?flow=orders-svc&previewed=ab%26c');
   });
 
-  it('reads the APIs of Microcks, those of events and of GraphQL too when asked', async () => {
+  it('reads the APIs of Microcks, those of events, of GraphQL and of gRPC too when asked', async () => {
     const sent: Sent[] = [];
     const foundry = api(sent);
     await foundry.microcksApis();
     await foundry.microcksApis(true);
-    expect(sent.map(call => call.url)).toEqual(['http://foundry/api/microcks/apis', 'http://foundry/api/microcks/apis?events=true&graphql=true']);
+    expect(sent.map(call => call.url)).toEqual(['http://foundry/api/microcks/apis', 'http://foundry/api/microcks/apis?events=true&graphql=true&grpc=true']);
   });
 
   it('reads the contract of an API of Microcks by its name and version, or of a file uploaded', async () => {
