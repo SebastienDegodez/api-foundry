@@ -336,6 +336,12 @@ microcks:
   # Empty: the address of consoleUrl. With url alone, which names an internal host,
   # a partner is refused the generation.
   partnersUrl: ""
+  # The gRPC mocks of Microcks as people reach them: http://host:port, or
+  # https://host:port when they answer in TLS, nothing more. Microcks serves gRPC
+  # on a port of its own (9090) and does not tell its address.
+  # Empty: the page of a gRPC method says that the address is not known, and names
+  # this setting; its commands read it in the variable MOCK_GRPC.
+  grpcUrl: ""
 
 otlp:
   # The OTLP receiver's connections (PRD E2.1, §11 Innocuité). A connection that
