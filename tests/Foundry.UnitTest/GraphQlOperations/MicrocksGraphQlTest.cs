@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.Json.Nodes;
 using Foundry.Application.Design.Published;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Microcks;
@@ -25,6 +26,20 @@ public sealed class MicrocksGraphQlTest
         using var microcks = new Answers(Service, "[]");
 
         Assert.Equal(["QUERY film", "MUTATION film"], await microcks.Reader.GraphQlOperationsOfAsync(Films, Stop));
+        Assert.Equal(["QUERY film", "MUTATION film"], (await microcks.Reader.GraphQlMocksOfAsync(Films, Stop))!.Select(mock => mock.Operation));
+    }
+
+    /// <summary>An answer of 20 MB with its messages is not asked again for the operations nor for the schema.</summary>
+    [Fact]
+    public async Task The_messages_are_asked_for_the_examples_alone()
+    {
+        using var microcks = new Answers(Service, "[]");
+
+        await microcks.Reader.GraphQlOperationsOfAsync(Films, Stop);
+        await microcks.Reader.GraphQlSchemaOfAsync(Films, Stop);
+        Assert.Equal(0, microcks.MessagesAsked);
+        await microcks.Reader.GraphQlMocksOfAsync(Films, Stop);
+        Assert.Equal(1, microcks.MessagesAsked);
     }
 
     [Theory]
@@ -47,6 +62,7 @@ public sealed class MicrocksGraphQlTest
 
         Assert.Empty(await microcks.Reader.GraphQlOperationsOfAsync(Films, Stop));
         Assert.Null(await microcks.Reader.GraphQlSchemaOfAsync(Films, Stop));
+        Assert.Null(await microcks.Reader.GraphQlMocksOfAsync(Films, Stop));
     }
 
     [Fact]
@@ -54,6 +70,7 @@ public sealed class MicrocksGraphQlTest
     {
         await Assert.ThrowsAsync<MicrocksUnavailableException>(async () => await new NoMicrocks().GraphQlOperationsOfAsync(Films, Stop));
         await Assert.ThrowsAsync<MicrocksUnavailableException>(async () => await new NoMicrocks().GraphQlSchemaOfAsync(Films, Stop));
+        await Assert.ThrowsAsync<MicrocksUnavailableException>(async () => await new NoMicrocks().GraphQlMocksOfAsync(Films, Stop));
     }
 
     /// <summary>A Microcks that gives this service, <c>404 Not Found</c> when it is none, and these resources.</summary>
@@ -66,7 +83,8 @@ public sealed class MicrocksGraphQlTest
         {
             given = path => path switch
             {
-                "/api/services/films%20graph%3A1.0.0" => service,
+                "/api/services/films%20graph%3A1.0.0?messages=true" => service,
+                "/api/services/films%20graph%3A1.0.0?messages=false" => service is null ? null : JsonNode.Parse(service)!["service"]!.ToJsonString(),
                 "/api/resources/service/66%20a" => resources,
                 _ => null,
             };
@@ -75,6 +93,9 @@ public sealed class MicrocksGraphQlTest
         }
 
         public MicrocksRestGraphQl Reader { get; }
+
+        /// <summary>How many times the messages were asked for.</summary>
+        public int MessagesAsked { get; private set; }
 
         public void Dispose() => listener.Close();
 
@@ -106,7 +127,8 @@ public sealed class MicrocksGraphQlTest
                 while (true)
                 {
                     var context = await listener.GetContextAsync();
-                    var body = given(context.Request.RawUrl!.Split('?')[0]);
+                    var body = given(context.Request.RawUrl!);
+                    MessagesAsked += context.Request.RawUrl!.EndsWith("messages=true", StringComparison.Ordinal) ? 1 : 0;
                     context.Response.StatusCode = body is null ? 404 : 200;
                     context.Response.ContentType = "application/json";
                     context.Response.Close(Encoding.UTF8.GetBytes(body ?? string.Empty), willBlock: true);

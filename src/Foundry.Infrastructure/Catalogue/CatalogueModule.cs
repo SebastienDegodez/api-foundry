@@ -574,6 +574,10 @@ public static class CatalogueModule
         var examples = provider.GetRequiredService<ReadMicrocksExamplesUseCase>();
         var guides = provider.GetRequiredService<KeepApiGuidesUseCase>();
         var cards = provider.GetRequiredService<KeepAgentCardsUseCase>();
+        // The calls are counted whatever failed for the operations of one API.
+        var ofEachApi = StepsOf(
+            async (pass, stopping) => await operations.HandleAsync(new ProjectApiOperationsCommand(pass), stopping),
+            async (pass, stopping) => await calls.HandleAsync(new ProjectVersionCallsCommand(pass), stopping));
         var steps = StepsOf(
         [
             async (pass, stopping) => await examples.HandleAsync(new ReadMicrocksExamplesCommand(pass), stopping),
@@ -583,8 +587,7 @@ public static class CatalogueModule
                 await delivered.HandleAsync(new ProjectApiExamplesCommand(pass), stopping);
                 await replays.HandleAsync(new PrepareVersionReplaysCommand(pass), stopping);
                 await replayTests.HandleAsync(new ProjectReplayTestsCommand(pass), stopping);
-                await operations.HandleAsync(new ProjectApiOperationsCommand(pass), stopping);
-                await calls.HandleAsync(new ProjectVersionCallsCommand(pass), stopping);
+                await ofEachApi(pass, stopping);
             },
             async (pass, stopping) => await published.HandleAsync(new ProjectPublicCatalogueCommand(pass), stopping),
             async (pass, stopping) => await notify.HandleAsync(new NotifyConsumerTeamsCommand(pass), stopping),

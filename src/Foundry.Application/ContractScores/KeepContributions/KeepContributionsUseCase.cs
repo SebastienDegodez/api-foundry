@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.ContractScores;
 using Foundry.Domain.ContractScores.Contributions;
 using Foundry.Domain.SharedKernel;
@@ -15,7 +16,7 @@ public sealed class KeepContributionsUseCase(IScorableContracts contracts, IApis
         await EachApi.DoAsync(
             await contracts.ApisAsync(cancellationToken),
             api => KeepAsync(api.Name, cancellationToken),
-            (api, reason) => new ContributionNotCountedException(api, reason));
+            (api, reason) => new ContributionNotCountedException(api.Name, reason));
 
     private async Task KeepAsync(ApiName api, CancellationToken cancellationToken)
     {

@@ -123,6 +123,17 @@ public sealed class ApiPageTabsApiTest(SharedInfrastructure infrastructure) : IC
         Assert.True(JsonElement.DeepEquals(JsonDocument.Parse(Answer).RootElement, await AnswerOf(page, call, token)));
         Assert.True(JsonElement.DeepEquals(JsonDocument.Parse(Answer).RootElement, await ShellAnswerOf(call, token)));
 
+        // Its example, as the mock answers it, and an operation without any, whose call has no command.
+        var mock = film.GetProperty("mock");
+        var example = Assert.Single(mock.GetProperty("examples").EnumerateArray());
+        Assert.Equal(
+            ("arguments", "un film", "itself", false),
+            (mock.GetProperty("dispatch").GetString(), example.GetProperty("name").GetString(), example.GetProperty("answered").GetString(), example.GetProperty("reviewed").GetBoolean()));
+        Assert.True(JsonElement.DeepEquals(JsonDocument.Parse("""{"data":{"film":{"id":"1","title":"Le Voyage"}}}""").RootElement, await ShellAnswerOf(example, token)));
+        var (_, review) = await Read(client, "/api/portal/apis/films-graph/graphql/operation?operation=MUTATION%20addReview", token);
+        Assert.Equal(0, review.GetProperty("mock").GetProperty("examples").GetArrayLength());
+        Assert.Equal(JsonValueKind.Null, review.GetProperty("detail").GetProperty("call").GetProperty("curl").ValueKind);
+
         // A union: the fields of each of its types, asked by named fragments.
         var (_, search) = await Read(client, "/api/portal/apis/films-graph/graphql/operation?operation=QUERY%20search", token);
         Assert.Equal(["Film", "Director"], search.GetProperty("detail").GetProperty("types").GetProperty("choices").EnumerateArray().Select(type => type.GetProperty("name").GetString()));

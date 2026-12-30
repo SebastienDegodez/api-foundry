@@ -17,10 +17,10 @@ timeline
     ReadApiOperation : the page of an API, and of one of its operations, as the last pass kept them
     EventOperations : Test design, the operations Microcks serves for an Events API
     IDesignEventMocks : Test design, the examples Microcks holds for an Events API and how it sends them
-    IDesignGraphQl : Test design, the queries and mutations Microcks serves for a GraphQL API, and its schema
+    IDesignGraphQl : Test design, the queries and mutations Microcks serves for a GraphQL API, its schema and the examples of its mock
     IContractGraphQl : Contract governance, the types a GraphQL schema text describes
     ListGraphQlOperations : the queries, the mutations and the subscriptions of a GraphQL API
-    ReadGraphQlOperation : a query or a mutation of a GraphQL API, its arguments, the types of its result and its call
+    ReadGraphQlOperation : a query or a mutation of a GraphQL API, its arguments, the types of its result, its call and the examples of its mock
     DownloadContract : the contract in force of an API as a file, its text unchanged
     TryExampleOnMock : the trial of a reviewed example of an operation on the mock of its API, relayed by the server
   section Read Model
@@ -261,6 +261,26 @@ Rules:
 - **Never a field made up.** A text Foundry cannot read keeps the names of the operations alone, and the pages say the schema is unreadable.
 - **A document kept before** has no schema: the page says the next pass reads it. An older version of Foundry reads the document without it.
 
+## Keep the examples and the mock of a GraphQL API
+
+In the same pass, the examples Microcks holds for each query and mutation are kept beside the schema, with what the mock answers to the call of each.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ProjectApiOperations` (extended) | — |
+| Reads | Gateway | Test design's published `IDesignGraphQl.MocksOfAsync`, through `IMicrocksGraphQlGateway` (adapter `MicrocksRestGraphQl`, read only) | `GET /api/services/{name}:{version}?messages=true` → per operation, `GraphQlOperationMock`: its choice (`arguments`, `first`, `rule`) and its examples (`Name`, `Query`, `Variables: text?`, `OperationName: text?`, `Response`, and what the mock answers: `itself`, `another` with its name, `nothing`, `untold`) |
+| Writes | Gateway | `IApiOperationsStoreGateway.Write` (extended) | `Mocks: list of CatalogueGraphQlMock?`, last in `CatalogueGraphQl` |
+
+Rules:
+
+- **How the mock chooses** (observed on Microcks 1.16.0). When every argument of an operation is a plain scalar, Microcks writes the rule itself: it answers with the example whose arguments have the same values, and with an error 400 to any other. The same rule separated otherwise (`id, lang`) was written by a person: what it answers is not told. When an operation has no argument, or one that is an enumeration, a list or an input type, it always answers with its first example. Any other rule was set by a person in Microcks: Foundry does not read it, and says so.
+- **What it answers to an example's own call.** Foundry follows the same rule: Microcks reads the values of an example in its variables named as the arguments, and never in the text of the query. An example whose value is written in the query, whose variable has another name or whose value is absent is not recognised. Two examples of the same values: the first one answers. A response of status 400 is never given, those of any other status are, always with the status 200, and a `data` that is null is given as it is. An operation that requires a header, a cookie or a parameter beside the call gives none of its examples to a call that carries none. A query beyond what Foundry reads (100 levels of its text, about 48 of fields) is not told. A test compares each prediction with the answer of a real Microcks.
+- **Only the fields asked for.** The mock keeps, of the response of an example, the fields the query names. The page says it.
+- **A query and a mutation of the same name.** Microcks files their examples together: each example goes to the operation its query writes.
+- **Bounded.** 50 examples by operation, the others counted without being read, and 500,000 characters by API: an example beyond is left out whole, and counted.
+- **One API never stops the others.** Whatever fails for an API, the pass keeps the others, then tells the failures together, each with the name of its API.
+- **A document kept before** has no example: the page says the next pass reads them. An older version of Foundry reads the document without them, and one word it does not know is told as unknown.
+
 ## Read a query or a mutation of a GraphQL API
 
 Context: Catalogue. Trigger: a signed-in person opens the operations of a GraphQL API (`GET /api/portal/apis/{name}/graphql`), then chooses one (`GET /api/portal/apis/{name}/graphql/operation?operation=QUERY film`).
@@ -271,7 +291,7 @@ Context: Catalogue. Trigger: a signed-in person opens the operations of a GraphQ
 | Reads | Gateway | `IKeptCatalogueGateway.Read`, `IKeptApiOperationsGateway.Read` | the API as the caller sees it, and its operations |
 | Reads | Gateway | `IKeptGraphQlGateway.GraphQlOfAsync` | the schema the pass kept; none in a document kept before |
 | Outcome | Read Model | `GraphQlOperationsViewModel` | `Api`, `Reading` (`read`, `awaited`, `unreadable`, `unserved`), `Operations: list` of `Operation`, `Description`, `Deprecated`, and `Subscriptions: list of text` |
-| Outcome | Read Model | `GraphQlOperationViewModel` | `Api`, `Operation`, `Reading` (`read`, `awaited`, `unreadable`, `undescribed`, `tooLarge`), `Detail` (`Result`, `Arguments`, `Inputs`, `Types`, `Call`), `MicrocksUrl: text?` |
+| Outcome | Read Model | `GraphQlOperationViewModel` | `Api`, `Operation`, `Reading` (`read`, `awaited`, `unreadable`, `undescribed`, `tooLarge`), `Detail` (`Result`, `Arguments`, `Inputs`, `Types`, `Call`), `Mock: GraphQlMockViewModel?` (`Dispatch`, `Examples`: `Name`, `Query`, `Variables: text?`, `Response`, `Answered`, `Given: text?`, `Curl: text?`, `Reviewed`, `MicrocksUrl: text?`; `LeftOut`), `MicrocksUrl: text?` |
 
 Rules:
 
@@ -282,7 +302,10 @@ Rules:
 - **Its variables are an example.** The default value of an argument when the schema gives one, the first value of an enumeration, a plain value of its type otherwise; the page says to replace them. Microcks answers an example whose variables are the same. An optional field the schema deprecates is left out. Beyond 500 values, or lists and objects nested on more than 62 levels, there is no call, and the page says so.
 - **The same as `curl`.** The query and its variables in one JSON body, sent to the mock. The query holds names of the schema alone, and the address and the body are each one quoted word of the shell (`ShellWord`): no text of a schema leaves it.
 - **For signed-in persons only.** The views of the partners and the public view, their Markdown and their search included, name the operations and read nothing of the schema: its port is apart from theirs, as for the channels.
-- **Left out.** The examples and the trial of a GraphQL API, its changes, its score, and the Markdown an agent reads, which names its operations and links to the schema to download.
+- **The examples of the mock.** Each with its query, its variables and its response, « relu » when a person reviewed it in Foundry for this very operation (`QUERY film`, never `MUTATION film`) and the pull request that delivered it is merged, « pas relu dans Foundry » otherwise, as for the messages of an Events API. They stay readable when the schema is not.
+- **A command only when the mock answers.** The `curl` command of an example is given when the mock answers it with this example, or when a rule of the team decides; it is quoted as the call written from the schema. Otherwise the page says which example the mock gives, or that it does not recognise the call.
+- **An operation without example.** The page says that its mock has nothing to answer, and the call written from the schema has no command.
+- **Left out.** The trial of a GraphQL API by Foundry itself, the request headers of its examples, its changes, its score, and the Markdown an agent reads, which names its operations and links to the schema to download.
 
 Refusals: `ApiNotInCatalogue` (404), for an API of another protocol or private to another team too; `ApiWithoutOwner` (403); `OperationNotFound` (404).
 
@@ -377,6 +400,7 @@ Observed: `GET /api/portal/apis/acme-payments/contract` answers the text with `C
 | Describe the channels of an Events API; Read a channel of an Events API | #1132 AC-01 (what the channel announces, its direction, the fields and the headers apart), AC-02 (choose the message), AC-03 (address, protocol and authentication), AC-05 (Avro, Protobuf and an unreadable contract told, no field made up) |
 | Keep the examples and the mock of an Events API; Read a channel of an Events API | #1133 AC-01 (each example, its headers, whether it is reviewed), AC-02 (address, protocol and interval, to copy), AC-03 (not sent: said, without address), AC-04 (opened in Microcks) |
 | Download the contract in force of an API | #1132 AC-04 (the AsyncAPI document) |
+| Keep the examples and the mock of a GraphQL API; Read a query or a mutation of a GraphQL API | #1147 AC-01 (the query, the variables, the response and the review of each example), AC-02 (the command of an example, answered by the real Microcks with this example; one it does not recognise told, without command), AC-03 (an operation without example has nothing to answer) |
 | Describe the schema of a GraphQL API; Read a query or a mutation of a GraphQL API | #1146 AC-01 (two groups, each with its description), AC-02 (arguments, then the fields of the result), AC-03 (a type that holds itself, a union, an interface: the type to read is chosen), AC-04 (the query with its variables, and the same as `curl`, answered by the real Microcks), AC-06 (an unreadable schema told, no field made up) |
 | Download the contract in force of an API | #1146 AC-05 (the GraphQL schema) |
 | Read the page of an API by tabs | #675 AC-01 (header and tabs), AC-02 (« Exemples » by operation), AC-03 (« Qualité »: dated summary of the audit, its detail to the owner team, divergences by operation) |

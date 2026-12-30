@@ -13,6 +13,10 @@ public sealed record CatalogueGraphQl(bool Readable, IReadOnlyList<CatalogueGrap
     /// <summary>Microcks holds no schema of the API, or one Foundry cannot read.</summary>
     public static CatalogueGraphQl Unreadable { get; } = new(false, [], []);
 
+    /// <summary>The mock of each operation, whether the schema was read or not; none when it was kept before the examples were, or when Microcks told nothing of them.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<CatalogueGraphQlMock>? Mocks { get; init; }
+
     /// <summary>The schema of the domain; a type of a kind Foundry does not know, kept by a later version, is left out.</summary>
     internal GraphQlSchema ToSchema() => new(
         [.. Roots.Select(root => new GraphQlRoot(root.Verb, root.Type))],

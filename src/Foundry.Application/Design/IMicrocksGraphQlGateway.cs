@@ -1,3 +1,4 @@
+using Foundry.Application.Design.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -14,4 +15,8 @@ public interface IMicrocksGraphQlGateway
 
     /// <summary>The GraphQL schema Microcks imported the API from; none when it holds none.</summary>
     ValueTask<ContractDocument?> GraphQlSchemaOfAsync(ApiIdentity api, CancellationToken cancellationToken);
+
+    /// <summary>The examples Microcks holds of each operation, and how its mock chooses among them; none when it tells nothing of them.</summary>
+    ValueTask<IReadOnlyList<GraphQlOperationMock>?> GraphQlMocksOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<GraphQlOperationMock>?>(null);
 }

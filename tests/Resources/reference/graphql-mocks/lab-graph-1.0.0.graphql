@@ -1,0 +1,31 @@
+# microcksId: Lab graph : 1.0.0
+# What makes Microcks choose the answer of its mock: operations with simple arguments, with none, with an input type, two of one name, one that requires a header, and one of rules written by hand.
+type Query {
+  one(id: String, lang: String): Film
+  rated(stars: Int, score: Float, seen: Boolean): Film
+  all: [Film!]!
+  filtered(filter: Filter): Film
+  same(id: String): Film
+  ruled(id: String): Film
+  held(id: String): Film
+  listed(id: String, lang: String): Film
+}
+
+type Mutation {
+  same(id: String): Film
+}
+
+input Filter {
+  title: String
+}
+
+type Film {
+  id: ID!
+  title: String
+  actors(first: Int): [Actor!]
+  next: Film
+}
+
+type Actor {
+  name: String
+}

@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.ContractScores;
 using Foundry.Domain.SharedKernel;
 
@@ -19,7 +20,7 @@ public sealed class RunScoringsUseCase(IScorableContracts contracts, IScoringTas
         await EachApi.DoAsync(
             [.. apis.Where(api => awaited.ContainsKey(api.Name))],
             api => AdvanceAsync(api, awaited[api.Name], cancellationToken),
-            (api, reason) => new ContractNotScoredException(api, reason));
+            (api, reason) => new ContractNotScoredException(api.Name, reason));
     }
 
     /// <summary>The task as the last contract and the score kept leave it, a contract that changed since included, then an attempt when one is due.</summary>

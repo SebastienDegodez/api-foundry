@@ -1,4 +1,4 @@
-import type { EventChannelPage, GraphQlField, GraphQlOperationPage, GraphQlOperations, ClientCommands, GeneratorProof, ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations, TokenPolicy } from '../shared/kernel/foundry';
+import type { EventChannelPage, GraphQlExample, GraphQlField, GraphQlOperationPage, GraphQlOperations, ClientCommands, GeneratorProof, ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations, TokenPolicy } from '../shared/kernel/foundry';
 import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
 import { FoundryRefusal } from '../shared/kernel/foundry';
 
@@ -56,6 +56,14 @@ export function someGraphQlOperations(overrides: Partial<GraphQlOperations> = {}
   };
 }
 
+// An example of film the mock answers its own call with; each part replaceable by a test.
+export function aGraphQlExample(overrides: Partial<GraphQlExample> = {}): GraphQlExample {
+  return {
+    name: 'un film', query: 'query film($id: String) { film(id: $id) { title } }', variables: '{"id":"a"}', response: '{"data":{"film":{"title":"Un nouvel espoir"}}}',
+    answered: 'itself', given: null, curl: "curl -X POST 'https://microcks.acme.internal/graphql/films-graph/1.0.0'", reviewed: false, microcksUrl: null, ...overrides
+  };
+}
+
 export function aGraphQlOperation(overrides: Partial<GraphQlOperationPage> = {}): GraphQlOperationPage {
   return {
     api: 'films-graph', version: '1.0.0', operation: 'QUERY film', reading: 'read',
@@ -66,6 +74,7 @@ export function aGraphQlOperation(overrides: Partial<GraphQlOperationPage> = {})
       types: { choices: [{ name: 'Film', description: 'Un film de cinéma', fields: { shown: [aGraphQlField('title', 'String!')], leftOut: 0 } }], leftOut: 0 },
       call: { query: 'query film {\n  film\n}', variables: '{}', curl: "curl -X POST 'https://microcks.acme.internal/graphql/films-graph/1.0.0'" }
     },
+    mock: null,
     microcksUrl: null,
     ...overrides
   };

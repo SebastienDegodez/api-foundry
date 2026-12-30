@@ -12,6 +12,16 @@ public sealed record GraphQlOperationViewModel(ApiIdentity Api, string Operation
     /// <summary>The address of the operation in the console of Microcks; none when Foundry knows none.</summary>
     public string? MicrocksUrl { get; init; }
 
+    /// <summary>Its examples and what its mock answers; none when the last pass kept nothing of them.</summary>
+    public GraphQlMockViewModel? Mock { get; init; }
+
+    /// <summary>The same page with this mock: the call written from the schema keeps its command unless the mock has nothing to answer.</summary>
+    internal GraphQlOperationViewModel With(GraphQlMockViewModel? mock) => this with
+    {
+        Mock = mock,
+        Detail = Detail is { Call: { } call } && mock?.Answers() is false ? Detail with { Call = call with { Curl = null } } : Detail,
+    };
+
     internal static GraphQlOperationViewModel Of(ApiIdentity api, string key, CatalogueGraphQl? kept, MockAddress? mock)
     {
         if (GraphQlReadings.Of(kept) is not GraphQlReading.Read and var unread)

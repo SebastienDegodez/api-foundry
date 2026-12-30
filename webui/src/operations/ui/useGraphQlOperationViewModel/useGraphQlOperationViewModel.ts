@@ -1,10 +1,11 @@
 // The ViewModel of a query or of a modification of a GraphQL API (FR-101, FR-103, FR-105): the operation as Foundry read it, the type
-// shown, the first until the person chooses another, and what they copied of its call. An answer that arrives once another operation,
+// shown and the example shown, the first of each until the person chooses another, and what they copied. An answer that arrives once another operation,
 // API or gateway is asked, or after the end of the screen, is dropped; a refusal is shown by the shell.
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { GraphQlOperationPage } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
-import { graphQlOperationView, type CopiedText, type OperationView, type TypesView, type TypeView } from '../../application/graphQl';
+import type { CopiedText, GraphQlExampleView } from '../../application/graphQlMock';
+import { graphQlOperationView, type OperationView, type TypesView, type TypeView } from '../../application/graphQl';
 import type { OperationsGateway } from '../../application/OperationsGateway';
 
 export type GraphQlOperationViewModelInput = {
@@ -27,9 +28,12 @@ export type GraphQlOperationViewModel = {
   chooseType: (key: string) => void;
   input: TypeView | null;
   chooseInput: (key: string) => void;
+  // The example shown; none without example.
+  example: GraphQlExampleView | null;
+  chooseExample: (key: string) => void;
   copy: (text: CopiedText) => void;
   // The last text copied; none before.
-  copied: CopiedText['key'] | null;
+  copied: string | null;
 };
 
 const clipboard = (text: string) => navigator.clipboard.writeText(text);
@@ -42,8 +46,9 @@ export function useGraphQlOperationViewModel({ api, name, operation, labels, onR
   const [page, setPage] = useState<GraphQlOperationPage | null>(null);
   const [chosenType, setChosenType] = useState<string | null>(null);
   const [chosenInput, setChosenInput] = useState<string | null>(null);
-  const [copied, setCopied] = useState<CopiedText['key'] | null>(null);
-  // The reading a copy belongs to: one that ends after the person left the operation says nothing.
+  const [copied, setCopied] = useState<string | null>(null);
+  const [chosenExample, setChosenExample] = useState<string | null>(null);
+  // What a copy belongs to: one that ends after the person left the operation, or chose another example, says nothing.
   const reading = useRef(0);
 
   useEffect(() => {
@@ -51,6 +56,7 @@ export function useGraphQlOperationViewModel({ api, name, operation, labels, onR
     setPage(null);
     setChosenType(null);
     setChosenInput(null);
+    setChosenExample(null);
     setCopied(null);
     api.graphQlOperation(name, operation).then(answer => asked && setPage(answer), error => asked && reportRefusal(refusalOf(error)));
     return () => {
@@ -60,6 +66,7 @@ export function useGraphQlOperationViewModel({ api, name, operation, labels, onR
   }, [api, name, operation]);
 
   const view = useMemo(() => page && graphQlOperationView(label, page), [label, page]);
+  const examples = view?.mock?.examples ?? [];
   return {
     label,
     operation: view,
@@ -67,6 +74,12 @@ export function useGraphQlOperationViewModel({ api, name, operation, labels, onR
     chooseType: setChosenType,
     input: shown(view?.inputs, chosenInput),
     chooseInput: setChosenInput,
+    example: examples.find(one => one.key === chosenExample) ?? examples[0] ?? null,
+    chooseExample: key => {
+      reading.current++;
+      setChosenExample(key);
+      setCopied(null);
+    },
     copy: ({ key, text }) => {
       const thisReading = reading.current;
       setCopied(null);

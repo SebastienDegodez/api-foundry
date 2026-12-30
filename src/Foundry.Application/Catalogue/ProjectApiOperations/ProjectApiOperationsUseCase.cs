@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
@@ -19,7 +20,8 @@ namespace Foundry.Application.Catalogue;
 /// pre-fills the trial of the page of its operation (EP-001-S08), and each operation whether Microcks holds an example of it,
 /// whoever wrote it, so that its mock answers, and whether it holds a reviewed one, with the last comparison
 /// of the contract with its traffic and with the version before it (<see cref="ApiInPass"/>); and the text of its contract, from which the mocks of the
-/// partners are written (FR-604).
+/// partners are written (FR-604). Whatever fails for one API, the others are kept, and the failures are thrown together at the end
+/// (<see cref="OperationsNotKeptException"/>).
 /// </summary>
 public sealed class ProjectApiOperationsUseCase(
     ICatalogueStoreGateway catalogue,
@@ -36,21 +38,20 @@ public sealed class ProjectApiOperationsUseCase(
         }
 
         var counted = (await traffic.CountedUntilAsync(kept.ProjectedAt, cancellationToken)).ToDictionary(observed => observed.Api);
-        foreach (var entry in kept.Entries.Where(entry => entry.Api.HasOpenApiContract()))
-        {
-            await DescribeAsync(new ApiInPass(entry, kept.LastChangeOf(entry.Api.Identity.Name)), kept.ProjectedAt, counted.GetValueOrDefault(entry.Api.Identity), cancellationToken);
-        }
-
-        foreach (var entry in kept.Entries.Where(entry => entry.Api.ServesEvents()))
-        {
-            await ListServedAsync(entry.Api.Identity, contracts.EventOperationsAsync, kept.ProjectedAt, cancellationToken);
-        }
-
-        foreach (var entry in kept.Entries.Where(entry => entry.Api.ServesGraphQl()))
-        {
-            await ListServedAsync(entry.Api.Identity, contracts.GraphQlOperationsAsync, kept.ProjectedAt, cancellationToken);
-        }
+        await EachApi.DoAsync(
+            kept.Entries,
+            entry => KeepAsync(new ApiInPass(entry, kept.LastChangeOf(entry.Api.Identity.Name)), kept.ProjectedAt, counted.GetValueOrDefault(entry.Api.Identity), cancellationToken),
+            (entry, reason) => new OperationsNotKeptException(entry.Api.Identity.Name, reason));
     }
+
+    /// <summary>What the pass keeps of the API, by its protocol; nothing for another one.</summary>
+    private Task KeepAsync(ApiInPass read, DateTimeOffset pass, ObservedApiTraffic? observed, CancellationToken cancellationToken) => read.Entry.Api switch
+    {
+        var api when api.HasOpenApiContract() => DescribeAsync(read, pass, observed, cancellationToken),
+        var api when api.ServesEvents() => ListServedAsync(api.Identity, contracts.EventOperationsAsync, pass, cancellationToken),
+        var api when api.ServesGraphQl() => ListServedAsync(api.Identity, contracts.GraphQlOperationsAsync, pass, cancellationToken),
+        _ => Task.CompletedTask,
+    };
 
     /// <summary>
     /// The operations Microcks serves for an Events API or for a GraphQL one, kept for its version without traffic nor example (EP-001-S24); those

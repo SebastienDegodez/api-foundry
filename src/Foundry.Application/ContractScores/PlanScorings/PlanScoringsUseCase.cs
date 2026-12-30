@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.ContractScores;
 using Foundry.Domain.SharedKernel;
 
@@ -16,7 +17,7 @@ public sealed class PlanScoringsUseCase(IScorableContracts contracts, IScoringTa
         await EachApi.DoAsync(
             await contracts.ApisAsync(cancellationToken),
             api => PlanAsync(api, cancellationToken),
-            (api, reason) => new ContractNotScoredException(api, reason));
+            (api, reason) => new ContractNotScoredException(api.Name, reason));
 
     private async Task PlanAsync(ApiIdentity api, CancellationToken cancellationToken)
     {

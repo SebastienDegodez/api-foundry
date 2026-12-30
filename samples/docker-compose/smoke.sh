@@ -186,6 +186,13 @@ answered=$(curl -s --max-time 30 -X POST "$MICROCKS/graphql/Claims+graph/1.0.0" 
 if [[ "$answered" == CLM-2026-0001 ]]; then verdict=OK
 else verdict=KO; ko=$((ko + 1)); echo "KO the copied GraphQL call: the mock answered no claim" >> "$work/failures"; fi
 printf '%s\t%s\t%s\t%s\n' "copied GraphQL call" "POST /graphql/Claims+graph/1.0.0 (Microcks)" "-" "$verdict" >> "$rows"
+# The call of its example, sent the same way: the mock answers with this example.
+jq -c '.mock.examples[0] | {query, variables: (.variables | fromjson)}' "$work/body" > "$work/graphql-example" 2>/dev/null
+expected=$(jq -r '.mock.examples[0].response | fromjson | .data.claim.status' "$work/body" 2>/dev/null)
+answered=$(curl -s --max-time 30 -X POST "$MICROCKS/graphql/Claims+graph/1.0.0" -H 'Content-Type: application/json' --data-binary "@$work/graphql-example" | jq -r '.data.claim.status' 2>/dev/null)
+if [[ "$answered" == UNDER_REVIEW && "$answered" == "$expected" ]]; then verdict=OK
+else verdict=KO; ko=$((ko + 1)); echo "KO the GraphQL example: the mock did not answer with it" >> "$work/failures"; fi
+printf '%s\t%s\t%s\t%s\n' "GraphQL example" "POST /graphql/Claims+graph/1.0.0 (Microcks)" "-" "$verdict" >> "$rows"
 
 echo "== contract audits"
 call "audit rules" 200 "$NADIA" GET /api/audits/rules

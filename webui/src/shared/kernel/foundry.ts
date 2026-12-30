@@ -886,6 +886,27 @@ export type GraphQlField = {
 // Those left out are counted.
 export type GraphQlFields = { shown: GraphQlField[]; leftOut: number };
 export type GraphQlTypes = { choices: { name: string; description: string | null; fields: GraphQlFields }[]; leftOut: number };
+// An example Microcks holds of an operation (FR-104, FR-105): its call, its response, and what the mock answers to this very call.
+export type GraphQlExample = {
+  name: string;
+  query: string;
+  // As JSON; null when the call has none.
+  variables: string | null;
+  response: string;
+  answered: 'itself' | 'another' | 'nothing' | 'untold';
+  // The example the mock gives instead; null unless it is another.
+  given: string | null;
+  // Null when the mock does not answer the call with this example, or when Foundry does not know the address of Microcks.
+  curl: string | null;
+  reviewed: boolean;
+  microcksUrl: string | null;
+};
+export type GraphQlMock = {
+  // The mock chooses by the values of the arguments, always gives its first example, or follows a rule set in Microcks.
+  dispatch: 'arguments' | 'first' | 'rule';
+  examples: GraphQlExample[];
+  leftOut: number;
+};
 // One of them (FR-101, FR-103, FR-105); its detail is null unless Foundry read it, and its call when an example would be too large or too deep.
 export type GraphQlOperationPage = {
   api: string;
@@ -898,9 +919,11 @@ export type GraphQlOperationPage = {
     // The input types the arguments name without opening them.
     inputs: GraphQlTypes;
     types: GraphQlTypes;
-    // The command is null when Foundry does not know the address of Microcks.
+    // The command is null when Foundry does not know the address of Microcks, or when the mock holds no example.
     call: { query: string; variables: string; curl: string | null } | null;
   } | null;
+  // Null until a pass reads the examples of the operation.
+  mock: GraphQlMock | null;
   microcksUrl: string | null;
 };
 // The mock of the operation (FR-104, FR-105): whether Microcks sends its messages by itself, else why not; the interval and where to
