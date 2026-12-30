@@ -39,7 +39,7 @@ internal static class GraphQlOperationsMarkdown
             context.Contract([line.Operation, .. new GraphQlWords(line.Description, null).Summary() is { } said ? [OperationContextWords.Beneath(said)] : (string[])[]]);
             if (line.Deprecated)
             {
-                context.Paragraph(say(GraphQlOperationWords.Abandoned));
+                context.Paragraph(say(SetBackWords.Abandoned));
             }
 
             context.Paragraph("[" + say(Phrase.Label("api.context.operation")) + "](" + ContextAddress.Of(api, line.Operation) + ")");

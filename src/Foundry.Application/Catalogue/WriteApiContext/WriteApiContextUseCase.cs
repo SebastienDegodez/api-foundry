@@ -8,7 +8,7 @@ namespace Foundry.Application.Catalogue;
 /// the name and the card line, its protocol, the date of its last verification (« ancienne » once stale), the operations
 /// observed in the traffic counted; then its dated facts as the card says them (divergences, examples, audit, import or
 /// proposed contract, <see cref="ApiContextWords"/>); the address of its mock, except for an Events API, which has none; that of its contract in force as a file, when it can be downloaded; and each operation of the version in force,
-/// with the address of its own Markdown (<see cref="ContextAddress"/>, EP-002-S01); for an Events API, its direction and the names of its messages too; for a GraphQL API, its queries then its mutations, each with what its schema says of it (<see cref="GraphQlOperationsMarkdown"/>); then the guides of its owner team, each with the address of its own. It writes what the card and the page hold
+/// with the address of its own Markdown (<see cref="ContextAddress"/>, EP-002-S01); for an Events API, its direction and the names of its messages too; for a GraphQL API, its queries then its mutations, each with what its schema says of it (<see cref="GraphQlOperationsMarkdown"/>); for a gRPC service, what its contract says of it, then its methods, each with its streams and what this contract says of it (<see cref="GrpcMethodsMarkdown"/>); then the guides of its owner team, each with the address of its own. It writes what the card and the page hold
 /// and nothing else: nothing private to a team, no value of the traffic, nothing read elsewhere. Of an API no team owns it writes the name, the card line, the protocol and the import date, and stops there (A4.2). Each text that comes from
 /// the contract is in a block announced as such (<see cref="ContractTextBlock"/>); the hours are written in UTC.
 /// </summary>
@@ -80,6 +80,12 @@ public sealed class WriteApiContextUseCase(IOperationContextWording wording)
         if (query.GraphQl is { } graphQl)
         {
             GraphQlOperationsMarkdown.Write(context, say, graphQl);
+            return;
+        }
+
+        if (query.Grpc is { } grpc)
+        {
+            GrpcMethodsMarkdown.Write(context, say, grpc);
             return;
         }
 

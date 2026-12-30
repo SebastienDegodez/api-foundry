@@ -13,4 +13,7 @@ public interface ISearchedApisSources
 
     /// <summary>The schema kept for this version of a GraphQL API; none when none was, or when its operations were kept before the schemas were.</summary>
     Task<CatalogueGraphQl?> GraphQlOfAsync(ApiIdentity api, CancellationToken cancellationToken);
+
+    /// <summary>The contract kept for this version of a gRPC service; none when none was, or when its methods were kept before the contracts were.</summary>
+    Task<CatalogueGrpc?> GrpcOfAsync(ApiIdentity api, CancellationToken cancellationToken);
 }

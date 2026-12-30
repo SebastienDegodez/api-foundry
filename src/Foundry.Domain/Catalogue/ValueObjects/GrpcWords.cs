@@ -4,4 +4,7 @@ namespace Foundry.Domain.Catalogue;
 public sealed record GrpcWords(string? Description, bool Deprecated)
 {
     public static GrpcWords None { get; } = new(null, false);
+
+    /// <summary>Its comment; nothing when it has none.</summary>
+    internal IEnumerable<string> Said() => Description is null ? [] : [Description];
 }

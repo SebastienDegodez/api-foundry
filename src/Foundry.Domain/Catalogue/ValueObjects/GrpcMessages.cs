@@ -14,27 +14,32 @@ public sealed record GrpcMessages(ValueList<GrpcMessage> Shown, int LeftOut)
     public static GrpcMessages Of(GrpcTypes types, string type)
     {
         ArgumentNullException.ThrowIfNull(types);
-        var (seen, found) = (new HashSet<string>(StringComparer.Ordinal), new List<GrpcMessage>());
-        var waiting = new Queue<string>([type]);
-        while (waiting.TryDequeue(out var name))
-        {
-            Read(types.Message(name), found, waiting, seen);
-        }
-
+        var found = AllReached(types, type).ToList();
         return new(found.Take(Most).ToValueList(), Math.Max(0, found.Count - Most));
     }
 
-    private static void Read(GrpcMessage? message, List<GrpcMessage> found, Queue<string> waiting, HashSet<string> seen)
-    {
-        if (message is null || !seen.Add(message.Name()))
-        {
-            return;
-        }
+    /// <summary>The messages a page shows, read one after another, so that who asks for a few never waits for all.</summary>
+    internal static IEnumerable<GrpcMessage> Reached(GrpcTypes types, string type) => AllReached(types, type).Take(Most);
 
-        found.Add(message);
-        foreach (var field in message.Members.Fields.Where(field => !seen.Contains(field.Type())))
+    /// <summary>The message of that name, then those its fields name, then those these name in turn, each once.</summary>
+    private static IEnumerable<GrpcMessage> AllReached(GrpcTypes types, string type)
+    {
+        var (seen, waiting) = (new HashSet<string>(StringComparer.Ordinal), new Queue<string>([type]));
+        while (Next(types, waiting, seen) is { } message)
         {
-            waiting.Enqueue(field.Type());
+            yield return message;
+            message.Members.Fields.Select(field => field.Type()).Where(next => !seen.Contains(next)).ToList().ForEach(waiting.Enqueue);
+        }
+    }
+
+    private static GrpcMessage? Next(GrpcTypes types, Queue<string> waiting, HashSet<string> seen) =>
+        Taken(waiting).Select(types.Message).OfType<GrpcMessage>().FirstOrDefault(message => seen.Add(message.Name()));
+
+    private static IEnumerable<string> Taken(Queue<string> waiting)
+    {
+        while (waiting.TryDequeue(out var name))
+        {
+            yield return name;
         }
     }
 

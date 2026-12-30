@@ -10,7 +10,7 @@ namespace Foundry.Application.Catalogue;
 /// the operations observed in the traffic counted, the fields of its request with their type and rules and, once the
 /// operation was observed, the calls of recette traffic each appears in (EP-001-S11), the content of each of its responses, then its examples reviewed and delivered, each with its
 /// request and its response when an agent may read their values and while the whole stays under the length an agent reads
-/// (<see cref="AgentAnswerCap"/>), and, apart, those the team's rule accepted. The channel of an Events API takes the place of the request, the responses and the examples (<see cref="ChannelMarkdown"/>); what the schema of a GraphQL API says of the operation, and its mock, take it too (<see cref="GraphQlMarkdown"/>). Of a method of a gRPC service it gives the name, and where to read its messages (<see cref="GrpcMarkdown"/>). It writes what the page holds and nothing else:
+/// (<see cref="AgentAnswerCap"/>), and, apart, those the team's rule accepted. The channel of an Events API takes the place of the request, the responses and the examples (<see cref="ChannelMarkdown"/>); what the schema of a GraphQL API says of the operation, and its mock, take it too (<see cref="GraphQlMarkdown"/>); what the contract of a gRPC service says of the method, its mock and where it answers, take it too (<see cref="GrpcMarkdown"/>). It writes what the page holds and nothing else:
 /// no other operation of the API, nothing read elsewhere. Each text that comes from the contract is in a block announced as such, which no text of the contract can
 /// close (<see cref="ContractTextBlock"/>, Q3); the hours are written in UTC.
 /// </summary>
@@ -25,11 +25,11 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
         return Written(Say, query, new(exchanges, inFull)).Text();
     }
 
-    /// <summary>What an answer too long leaves out: the exchanges of the examples an agent may read; none for a GraphQL API, whose page is bounded where it is written (<see cref="GraphQlRoom"/>).</summary>
+    /// <summary>What an answer too long leaves out: the exchanges of the examples an agent may read; none for a GraphQL API nor a gRPC service, whose page is bounded where it is written (<see cref="AnswerRoom"/>).</summary>
     private static IReadOnlyList<OperationContextMarkdown> PartsOf(Func<Phrase, string> say, WriteOperationContextQuery query) => query switch
     {
         { Channel: { } channel } => EventMockMarkdown.ReadableOf(say, channel),
-        { GraphQl: not null } => [],
+        { GraphQl: not null } or { Grpc: not null } => [],
         _ => [.. (query.Page.Operation?.Examples.Reviewed ?? []).Where(IsReadable).Select(example => Exchange(say, example.Exchange!))],
     };
 
@@ -55,8 +55,7 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
         if (!page.ServesEvents())
         {
             context.Heading(2, say(Phrase.Label("ui.operations.mock")));
-            IReadOnlyList<IReadOnlyList<string>> mock = page.MockAddress is { } address ? [[address]] : [];
-            context.Contracts(mock, say(GrpcMarkdown.NoMock(page.ServesGrpc())));
+            WriteMock(context, say, page, query.Grpc);
         }
 
         if (page.MockAddress is not null && page.Operation is { Security.Count: > 0 })
@@ -72,9 +71,9 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
         {
             GraphQlMarkdown.Write(context, say, page, graphQl);
         }
-        else if (page is { Operation: { } method } && page.ServesGrpc())
+        else if (query.Grpc is { } grpc)
         {
-            GrpcMarkdown.Write(context, say, page, method.Operation);
+            GrpcMarkdown.Write(context, say, page, grpc);
         }
         else if (page.Operation is { } operation)
         {
@@ -82,6 +81,19 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
         }
 
         return context;
+    }
+
+    /// <summary>The address of the mock, or why there is none; that of a gRPC service, on a port of its own, is known with its method.</summary>
+    private static void WriteMock(OperationContextMarkdown context, Func<Phrase, string> say, ApiOperationViewModel page, GrpcMethodViewModel? grpc)
+    {
+        if (grpc is not null)
+        {
+            GrpcMarkdown.WriteAddress(context, say, grpc);
+            return;
+        }
+
+        IReadOnlyList<IReadOnlyList<string>> mock = page.MockAddress is { } address ? [[address]] : [];
+        context.Contracts(mock, say(GrpcMarkdown.NoMock(page.ServesGrpc())));
     }
 
     /// <summary>The operation (its name, its key when it differs, its group), its fields, then its examples.</summary>

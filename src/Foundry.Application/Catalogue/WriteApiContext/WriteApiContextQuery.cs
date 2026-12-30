@@ -17,4 +17,7 @@ public sealed record WriteApiContextQuery(CatalogueViewModel Catalogue, ApiOpera
 
     /// <summary>The queries and the mutations of a GraphQL API, as <see cref="ListGraphQlOperationsUseCase"/> answered them; none for another protocol.</summary>
     public GraphQlOperationsViewModel? GraphQl { get; init; }
+
+    /// <summary>The methods of a gRPC service, as <see cref="ListGrpcMethodsUseCase"/> answered them; none for another protocol.</summary>
+    public GrpcMethodsViewModel? Grpc { get; init; }
 }

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
@@ -28,6 +29,7 @@ public sealed record GrpcMockViewModel(GrpcDispatch Dispatch, IReadOnlyList<stri
             held.Compared ?? [],
             [.. held.Examples.Select(example => GrpcExampleViewModel.Of(example) with
             {
+                ReadableByAgents = entry.Examples.AreReadableByAgents(new ExampleOfOperation(key, example.Name), otherwise: false),
                 Command = example.ToCall().CommandTo(microcks.Grpc, path),
                 Reviewed = entry.Examples.HasReviewed(new ExampleOfOperation(key, example.Name)),
                 MicrocksUrl = console?.Showing(example.Name).Value,
@@ -54,6 +56,13 @@ public sealed record GrpcExampleViewModel(string Name, string Request, string Re
 
     /// <summary>Its address in the console of Microcks; none when Foundry knows none.</summary>
     public string? MicrocksUrl { get; init; }
+
+    /// <summary>
+    /// Whether an agent may read its message and its response (NFR-02): as the domain decides it for an example delivered through Foundry; never for any
+    /// other, whose origin Foundry does not know, since a <c>.proto</c> file gives no example. The Markdown follows it; the page, read by a person, does not carry it.
+    /// </summary>
+    [JsonIgnore]
+    public bool ReadableByAgents { get; init; }
 
     internal static GrpcExampleViewModel Of(CatalogueGrpcExample example) =>
         new(example.Name, example.Request, example.Response, example.Error, example.ToCall().Answered, example.Given);

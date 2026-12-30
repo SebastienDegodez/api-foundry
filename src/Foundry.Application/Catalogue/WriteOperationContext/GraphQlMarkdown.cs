@@ -13,27 +13,18 @@ internal static class GraphQlMarkdown
     /// <summary>The characters kept for the words that change with what is written: how many are named alone, and what stands above the call.</summary>
     private const int Margin = 500;
 
-    /// <summary>The characters given of the name of a type named alone.</summary>
-    private const int LongestName = 100;
-
     /// <summary>What is written in full, none in the place of what is named alone: each input type, each type to read, each example.</summary>
     private sealed record Parts(IReadOnlyList<OperationContextMarkdown?> Inputs, IReadOnlyList<OperationContextMarkdown?> Types, IReadOnlyList<OperationContextMarkdown?> Exchanges);
 
     internal static void Write(OperationContextMarkdown context, Func<Phrase, string> say, ApiOperationViewModel api, GraphQlOperationViewModel page)
     {
-        context.Heading(2, say(Phrase.Label("operation.context.operation")));
-        context.Contract([page.Operation]);
-        if (api.Downloadable)
-        {
-            context.Paragraph("[" + say(Phrase.Label("ui.api.contract.download")) + "](" + ContextAddress.OfContract(api.Api.Name) + ")");
-        }
-
-        var room = new GraphQlRoom(say, AgentAnswerCap.Most);
+        AnswerParts.WriteOperation(context, say, api, page.Operation);
+        var room = new AnswerRoom(say, AgentAnswerCap.Most);
         var frame = GraphQlFrame.Of(say, room, page.Detail, shared: false);
         if (Written(say, page, frame, NoneOf(page)).Length() > AgentAnswerCap.Most / 2)
         {
             page = page with { Mock = GraphQlFrame.Named(say, page.Mock) };
-            room = new GraphQlRoom(say, AgentAnswerCap.Most);
+            room = new AnswerRoom(say, AgentAnswerCap.Most);
             frame = GraphQlFrame.Of(say, room, page.Detail, shared: true);
         }
 
@@ -45,7 +36,7 @@ internal static class GraphQlMarkdown
         new(new OperationContextMarkdown?[TypesOf(page.Detail?.Inputs).Count], new OperationContextMarkdown?[TypesOf(page.Detail?.Types).Count], new OperationContextMarkdown?[ExamplesOf(page).Count]);
 
     /// <summary>The input types, which leave the main type half of the room when it needs it, then the main type, then the others and the examples.</summary>
-    private static Parts PartsOf(Func<Phrase, string> say, GraphQlOperationViewModel page, GraphQlRoom room)
+    private static Parts PartsOf(Func<Phrase, string> say, GraphQlOperationViewModel page, AnswerRoom room)
     {
         var types = TypesOf(page.Detail?.Types).Select(GraphQlLines.Of).ToList();
         var forInputs = room.After(Math.Max(room.Left / 2, room.Left - types.Take(1).Sum(room.LengthOf)));
@@ -69,7 +60,7 @@ internal static class GraphQlMarkdown
 
     private static OperationContextMarkdown Written(Func<Phrase, string> say, GraphQlOperationViewModel page, GraphQlFrame? frame, Parts parts)
     {
-        var context = GraphQlFrame.Part(say);
+        var context = AnswerParts.Part(say);
         if (frame is not null)
         {
             WriteDetail(context, say, page.Detail!, frame, parts);
@@ -117,7 +108,7 @@ internal static class GraphQlMarkdown
         }
 
         var named = types.Choices.Zip(parts).Where(type => type.Second is null)
-            .Select(type => say(GraphQlOperationWords.TypeName(type.First with { Name = GraphQlLines.StartOf(type.First.Name, LongestName) }))).ToList();
+            .Select(type => say(GraphQlOperationWords.TypeName(type.First with { Name = AnswerParts.ShortName(type.First.Name) }))).ToList();
         if (named.Count > 0)
         {
             context.Contract(named);
@@ -139,27 +130,7 @@ internal static class GraphQlMarkdown
             context.Paragraph(say(note));
         }
 
-        var cut = 0;
-        foreach (var (example, exchange) in (mock?.Examples ?? []).Zip(exchanges))
-        {
-            context.Add(GraphQlFrame.NameOf(say, example));
-            if (exchange is not null)
-            {
-                context.Add(exchange);
-            }
-
-            cut += example.ReadableByAgents && exchange is null ? 1 : 0;
-        }
-
-        if (cut > 0)
-        {
-            context.Paragraph(say(OperationContextWords.Cut("operation.context.example.cut", cut)));
-        }
-
-        if (EventMockWords.LeftOut("ui.channels.examples", mock?.LeftOut ?? 0) is { } leftOut)
-        {
-            context.Paragraph(say(leftOut));
-        }
+        MockExamplesMarkdown.Write(context, say, GraphQlFrame.NamesOf(mock), exchanges, mock?.LeftOut ?? 0);
     }
 
     private static void WriteCall(OperationContextMarkdown context, Func<Phrase, string> say, GraphQlCallViewModel? call, GraphQlFrame frame, Phrase note)
@@ -172,11 +143,11 @@ internal static class GraphQlMarkdown
     /// <summary>The call of an example, its response, and the same call as a command when the mock answers it with this example.</summary>
     private static OperationContextMarkdown Exchange(Func<Phrase, string> say, GraphQlExampleViewModel example)
     {
-        var context = GraphQlFrame.Part(say);
-        GraphQlFrame.WriteText(context, say, "ui.graphql.examples.query", example.Query);
-        GraphQlFrame.WriteText(context, say, "ui.graphql.examples.variables", example.Variables);
-        GraphQlFrame.WriteText(context, say, "ui.graphql.examples.response", example.Response);
-        GraphQlFrame.WriteText(context, say, "ui.graphql.examples.curl", example.Curl);
+        var context = AnswerParts.Part(say);
+        AnswerParts.WriteText(context, say, "ui.graphql.examples.query", example.Query);
+        AnswerParts.WriteText(context, say, "ui.graphql.examples.variables", example.Variables);
+        AnswerParts.WriteText(context, say, "ui.graphql.examples.response", example.Response);
+        AnswerParts.WriteText(context, say, "ui.graphql.examples.curl", example.Curl);
         return context;
     }
 }

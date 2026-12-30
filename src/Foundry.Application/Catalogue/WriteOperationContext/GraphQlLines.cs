@@ -2,11 +2,8 @@ using Foundry.Domain.Catalogue;
 
 namespace Foundry.Application.Catalogue;
 
-/// <summary>
-/// Fields of a GraphQL schema written as one block, and the ways to shorten it, in their order: without what the schema says of them, then with the start
-/// alone of their long lists, then without the last of them. Each says what it left out.
-/// </summary>
-internal sealed record GraphQlLines(IReadOnlyList<Phrase> Head, IReadOnlyList<GraphQlFieldViewModel> Fields, int LeftOut)
+/// <summary>Fields of a GraphQL schema written as one block, and the ways to shorten it (<see cref="ICutLines"/>).</summary>
+internal sealed record GraphQlLines(IReadOnlyList<Phrase> Head, IReadOnlyList<GraphQlFieldViewModel> Fields, int LeftOut) : ICutLines
 {
     /// <summary>The characters given of a long list, or of a long default value.</summary>
     internal const int StartOfAList = 500;
@@ -16,33 +13,49 @@ internal sealed record GraphQlLines(IReadOnlyList<Phrase> Head, IReadOnlyList<Gr
     /// <summary>What stands above the fields once their descriptions are left out.</summary>
     private IReadOnlyList<Phrase> BareHead { get; init; } = Head;
 
-    /// <summary>What was shortened, said under the block.</summary>
-    public IReadOnlyList<Phrase> Notes { get; private init; } = [];
+    /// <summary>What was shortened.</summary>
+    private IReadOnlyList<Phrase> Shortenings { get; init; } = [];
+
+    public int Count => Fields.Count;
+
+    public IEnumerable<string> Describes => Fields.Where(StandsForSeveral).Select(NameOf);
+
+    public IReadOnlyList<Phrase> Notes => [.. Shortenings, .. LeftOut > 0 ? (Phrase[])[Phrase.Label("ui.graphql.leftOut", OperationContextWords.Count(LeftOut))] : []];
 
     /// <summary>How a field is written, and whether what its type stands for is given elsewhere.</summary>
-    public Func<GraphQlFieldViewModel, bool, IReadOnlyList<Phrase>> Written { get; private init; } = GraphQlOperationWords.Field;
+    private Func<GraphQlFieldViewModel, bool, IReadOnlyList<Phrase>> FieldWords { get; init; } = GraphQlOperationWords.Field;
 
     internal static GraphQlLines Of(GraphQlFieldsViewModel arguments) => new([], arguments.Shown, arguments.LeftOut);
 
     internal static GraphQlLines Of(GraphQlTypeViewModel type) =>
         new(GraphQlOperationWords.TypeHead(type), type.Fields.Shown, type.Fields.LeftOut) { BareHead = [GraphQlOperationWords.TypeName(type)] };
 
-    internal static GraphQlLines OfResult(GraphQlFieldViewModel result) => new([], [result], 0) { Written = GraphQlOperationWords.Result };
+    internal static GraphQlLines OfResult(GraphQlFieldViewModel result) => new([], [result], 0) { FieldWords = GraphQlOperationWords.Result };
 
-    internal GraphQlLines WithoutDescriptions() => this with
+    public ICutLines WithoutDescriptions() => this with
     {
         Head = BareHead,
         Fields = [.. Fields.Select(Bare)],
-        Notes = Head.Count > BareHead.Count || Fields.Any(IsDescribed) ? [Phrase.Label("graphql.context.descriptions.cut")] : [],
+        Shortenings = Head.Count > BareHead.Count || Fields.Any(IsDescribed) ? [Phrase.Label("graphql.context.descriptions.cut")] : [],
     };
 
-    internal GraphQlLines WithShortLists() => this with
+    public ICutLines WithShortLists() => this with
     {
         Fields = [.. Fields.Select(Short)],
-        Notes = [.. Notes, .. Fields.Any(IsLong) ? (Phrase[])[Phrase.Label("graphql.context.lists.cut")] : []],
+        Shortenings = [.. Shortenings, .. Fields.Any(IsLong) ? (Phrase[])[Phrase.Label("graphql.context.lists.cut")] : []],
     };
 
-    internal GraphQlLines First(int count) => this with { Fields = [.. Fields.Take(count)], LeftOut = LeftOut + Fields.Count - count };
+    public ICutLines First(int count) => this with { Fields = [.. Fields.Take(count)], LeftOut = LeftOut + Fields.Count - count };
+
+    public IReadOnlyList<Phrase> Written(IReadOnlySet<string> described)
+    {
+        var known = new HashSet<string>(described, StringComparer.Ordinal);
+        return [.. Head, .. Fields.SelectMany(field => FieldWords(field, StandsForSeveral(field) && !known.Add(NameOf(field))))];
+    }
+
+    private static bool StandsForSeveral(GraphQlFieldViewModel field) => field.Values.Count + field.OneOf.Count > 0;
+
+    private static string NameOf(GraphQlFieldViewModel field) => new GraphQlTypeReference(field.Type).Named();
 
     private static bool IsDescribed(GraphQlFieldViewModel field) =>
         field.Description is not null || field.Deprecation is { Length: > 0 } || field.TypeDescription is not null || field.Values.Any(value => value.Description is not null);
@@ -64,11 +77,8 @@ internal sealed record GraphQlLines(IReadOnlyList<Phrase> Head, IReadOnlyList<Gr
         Values = Start(field.Values, value => value.Value, new(Cut, null, false)),
         OneOf = Start(field.OneOf, name => name, Cut),
         Arguments = Start(field.Arguments, argument => argument, Cut),
-        Default = field.Default is null ? null : StartOf(field.Default, StartOfAList),
+        Default = field.Default is null ? null : AnswerParts.StartOf(field.Default, StartOfAList),
     };
-
-    /// <summary>The start of a text, which says it was cut; the whole of a shorter one.</summary>
-    internal static string StartOf(string text, int most) => text.Length > most ? text[..(char.IsHighSurrogate(text[most - 1]) ? most - 1 : most)] + Cut : text;
 
     private static IReadOnlyList<T> Start<T>(IReadOnlyList<T> list, Func<T, string> text, T cut)
     {
@@ -77,9 +87,5 @@ internal sealed record GraphQlLines(IReadOnlyList<Phrase> Head, IReadOnlyList<Gr
     }
 
     /// <summary>How many of the first texts of a list hold in its start.</summary>
-    private static int InStart<T>(IReadOnlyList<T> list, Func<T, string> text)
-    {
-        var characters = 0;
-        return list.TakeWhile(one => (characters += text(one).Length) <= StartOfAList).Count();
-    }
+    private static int InStart<T>(IReadOnlyList<T> list, Func<T, string> text) => AnswerParts.Fitting(list.Select(one => text(one).Length), StartOfAList);
 }

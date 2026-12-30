@@ -5,7 +5,7 @@ namespace Foundry.Domain.Catalogue;
 /// <see cref="Most"/> characters, under the length at which agents stop reading an answer in one piece. Its parts, the
 /// exchanges of the examples of an operation or the published guides of the changes, are given in full in their order; from
 /// the first one that no longer fits, each is named without its content. A part is never cut within; a guide read alone is, after its
-/// first <see cref="Most"/> characters (<see cref="StartOf"/>). Nothing else is ever cut: a description and fields, or a list of changes, longer than the cap leave no room for a part, and stay whole; only the operation of a GraphQL API, whose schema may be far longer, is shortened to stay within it.
+/// first <see cref="Most"/> characters (<see cref="StartOf"/>). Nothing else is ever cut: a description and fields, or a list of changes, longer than the cap leave no room for a part, and stay whole; only the operation of a GraphQL API and the method of a gRPC service, whose contract may be far longer, are shortened to stay within it.
 /// </summary>
 public static class AgentAnswerCap
 {
