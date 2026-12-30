@@ -307,7 +307,7 @@ internal static class ProposedVersionPass
             return ChangedOperations.ClassifiedBy(
                 new Classification(classified.Compatibility),
                 () => classified.Changes.Select(ComparedOf),
-                [.. proposal.Identified.OfEvents ? inForceNamed.Concat(proposed) : proposed.Concat(inForceNamed), .. classified.Reached.Select(NamedOf)])
+                [.. proposal.Identified.OfEvents ? inForceNamed.Concat(proposed) : proposed.Concat(inForceNamed), .. classified.Reached.Select(NamedOf), .. classified.Changes.Select(change => new OperationKey(change.Operation)).Where(SchemaElement.IsAMethod).Distinct().Select(MethodNamed)])
                 .Beside(UncomparedPlaces.Of([.. classified.NotCompared.Select(UncomparedOf)]));
         }
 
@@ -320,6 +320,9 @@ internal static class ProposedVersionPass
             var key = new OperationKey(type.Type);
             return new(key, new OperationId(SchemaElement.Of(key)?.Name ?? type.Type) { Others = [.. type.Operations.Select(SchemaElement.CallOf)] });
         }
+
+        /// <summary>A method of a gRPC service by its name alone, as the catalogue lists it and a team subscribes to it.</summary>
+        private static NamedOperation MethodNamed(OperationKey method) => new(method, new OperationId(SchemaElement.CallOf(method.Value)));
 
         private static UncomparedPlace UncomparedOf(CatalogueUncomparedPlace place) =>
             new(new OperationKey(place.Operation), SiteOf(place.Part, place.Location, place.Kind, place.Value));

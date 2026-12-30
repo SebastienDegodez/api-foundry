@@ -246,6 +246,12 @@ public sealed record FacetKind
     /// </summary>
     public bool Holds(FacetKind other) => Holders.Contains(this) || this == Unresolved || Pairs.Contains((this, other));
 
+    /// <summary>
+    /// Whether a fact of this kind is about a number and nothing else: it holds no other fact and decides of none, and thousands may be at the
+    /// place of one message.
+    /// </summary>
+    internal bool OfANumber => this == Unreserved || this == Reused;
+
     /// <summary>Whether a fact of this kind holds what is under its place too: a required flag says nothing of the items of its list.</summary>
     public bool HoldsUnderItsPlace => this != Required;
 

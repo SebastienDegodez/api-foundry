@@ -133,6 +133,19 @@ public sealed class GrpcVersionsTest : IDisposable
         Assert.True(kept["acme.stock.v1.Stock"].Breaks());
     }
 
+    // A team subscribes to « Do »: the change of the method itself and that of a message it uses both reach it.
+    [Fact]
+    public async Task A_method_is_kept_by_the_name_a_team_subscribes_to_and_a_message_with_the_methods_that_use_it()
+    {
+        Import(V1, "v1");
+        sources.Open(Repository, 7, "a1", "pay.proto", Proto(V1, "string a = 5;").Replace("returns (In)", "returns (stream In)", StringComparison.Ordinal));
+
+        var names = Assert.Single(await PassAsync()).ChangedOperations().ToDictionary(name => name.Key.Value);
+
+        Assert.Equal("Do", names["METHOD Do"].Shown());
+        Assert.Equal(("In", "Do"), (names["MESSAGE In"].Shown(), Assert.Single(names["MESSAGE In"].Identifier!.Others)));
+    }
+
     [Fact]
     public async Task A_service_Microcks_gives_no_proto_file_of_is_not_compared()
     {

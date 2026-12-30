@@ -16,8 +16,9 @@ public sealed class ChangeIndex
 
     private ChangeIndex(ILookup<(ChangeSign Sign, FactPlace Place), ContractChange> changes) => this.changes = changes;
 
+    // Stryker disable once Linq : the numbers left aside hold no change, so that the answers are the same with them, in time that is not
     public static ChangeIndex Of(IEnumerable<ContractChange> changes) =>
-        new(changes.ToLookup(change => (change.Sign, change.Fact.Place)));
+        new(changes.Where(change => !change.Fact.Facet.Kind.OfANumber).ToLookup(change => (change.Sign, change.Fact.Place)));
 
     /// <summary>Whether a change that is listed holds this one.</summary>
     public bool Held(ContractChange change)

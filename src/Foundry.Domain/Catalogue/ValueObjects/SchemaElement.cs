@@ -31,6 +31,9 @@ public sealed record SchemaElement(string Kind, string Name)
     /// <summary>The element this key names, of either; none for the operation of a REST API or the side of a channel.</summary>
     public static SchemaElement? Of(OperationKey key) => OfGraphQl(key) ?? OfGrpc(key);
 
+    /// <summary>Whether this key names a method of a gRPC service.</summary>
+    public static bool IsAMethod(OperationKey key) => OfGrpc(key) is { Kind: "method" };
+
     /// <summary>How a person calls the operation of this key, as they subscribe to it: <c>QUERY film</c>, and <c>CreateRefund</c> for a method.</summary>
     public static string CallOf(string key) => OfGrpc(new OperationKey(key))?.Name ?? key;
 }
