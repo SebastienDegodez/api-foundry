@@ -41,6 +41,7 @@ internal static class PublishedChannels
 
     private static CatalogueServer Server(DescribedServer server) => new(server.Name, server.Address, server.Protocol)
     {
+        Unresolved = server.Unresolved,
         Description = server.Description,
         Access = Access(server.Access),
     };

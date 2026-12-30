@@ -105,6 +105,7 @@ internal sealed class ChannelWalk(EventDocument document, long budget)
         weight.Parts(1);
         return new DescribedServer(weight.Kept(name), weight.Kept(ServerLocation.WithPath(document, document.References.Target(written))), weight.Text(parts, "protocol"))
         {
+            Unresolved = document.References.IsUnresolved(written),
             Description = weight.Text(parts, "description", "summary"),
             Access = Accesses.Of(parts),
         };

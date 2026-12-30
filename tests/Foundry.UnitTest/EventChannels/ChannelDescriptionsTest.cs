@@ -163,6 +163,28 @@ public sealed class ChannelDescriptionsTest
         Assert.Equal((null, "amqp", null), (servers[1].Address, servers[1].Protocol, servers[1].Access));
     }
 
+    [Theory]
+    [InlineData("servers.yaml#/a")]
+    [InlineData("#/components/servers/gone")]
+    public void A_server_that_is_not_in_the_document_says_so(string reference)
+    {
+        var servers = new YamlChannelDescriptions().Channels("asyncapi: 3.0.0\nservers: {a: {$ref: '" + reference + "'}, b: {$ref: '#/components/servers/b'}, c: {}}\ncomponents: {servers: {b: {host: b.test}}}").Servers;
+
+        Assert.Equal([("a", null, true), ("b", "b.test", false), ("c", null, false)], servers.Select(server => (server.Name, server.Address, server.Unresolved)));
+    }
+
+    [Theory]
+    [InlineData("traits: [{title: Shared}, {$ref: 'traits.yaml#/shared'}]", false, 0)]
+    [InlineData("traits: [{$ref: '#/components/messageTraits/gone'}]", false, 0)]
+    [InlineData("headers: {type: object, properties: {id: {type: string}}}, traits: [{$ref: 'traits.yaml#/shared'}]", false, 1)]
+    [InlineData("headers: {type: object, properties: {id: {type: string}}}, traits: [{$ref: '#/components/messageTraits/here'}]", true, 1)]
+    public void The_headers_of_a_message_are_unread_when_a_trait_of_it_is_not_in_the_document(string message, bool readable, int fields)
+    {
+        var headers = Assert.Single(Assert.Single(Second("channels: {orders: {subscribe: {message: {" + message + "}}}}\ncomponents: {messageTraits: {here: {title: Here}}}")).Messages).Headers;
+
+        Assert.Equal((readable, fields), (headers!.Readable, headers.Fields.Count));
+    }
+
     [Fact]
     public void An_operation_of_the_third_version_says_what_it_asks_itself()
     {

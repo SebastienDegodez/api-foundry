@@ -11,6 +11,8 @@ import { expect, test } from './a11ylint';
 //   Scenario: S5_Karim choisit le message à lire
 //   @AC-05
 //   Scenario: S9_Un contenu que Foundry ne détaille pas est dit, sans champ
+//   @AC-03 @AC-05
+//   Scenario: S24_Un serveur écrit dans un autre fichier est dit tel, sans passer pour un serveur sans adresse
 //
 // tests/Foundry.UnitTest/ChannelMocks/event-mock.feature:
 //   @AC-01 @walking-skeleton
@@ -128,5 +130,13 @@ test.describe('the channel of an Events API', () => {
     await expect(mock.getByRole('group')).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Examples of the message' })).toContainText('annulation-client');
     await capture(page, 'event-channel-not-sent');
+  });
+
+  test('S24_Un serveur écrit dans un autre fichier est dit tel, et ceux que le contrat ne déclare pas sont nommés (AC-03, AC-05)', async ({ page }) => {
+    await open(page, 'SUB orders/stock');
+
+    const servers = page.getByRole('region', { name: 'Connect' });
+    await expect(servers.getByRole('listitem')).toHaveText([/recette.*recette\.acme\.example:9092.*kafka/s, /^relais\s*Foundry could not read this server: the contract places it in another file/]);
+    await expect(servers.getByText('The channel names servers the contract does not declare: ancien.')).toBeVisible();
   });
 });

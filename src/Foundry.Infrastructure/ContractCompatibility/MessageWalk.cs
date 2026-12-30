@@ -48,7 +48,7 @@ internal sealed class MessageWalk
             Title = weight.Text(parts, "title"),
             Description = weight.Text(parts, "description", "summary"),
             ContentType = weight.Text([.. parts, document.Root], "contentType", "defaultContentType"),
-            Headers = HeadersOf(parts),
+            Headers = HeadersOf(parts, document.HasTraitElsewhere(written)),
             ExampleNames = ExampleNamesOf(parts),
         };
     }
@@ -78,10 +78,15 @@ internal sealed class MessageWalk
             ? Content(Payload, MessageSchema.OfContent(declaring, document.References))
             : DescribedContent.None;
 
-    /// <summary>The headers the message and its traits declare, the first of a name kept.</summary>
-    private DescribedContent? HeadersOf(IReadOnlyList<JsonNode> parts)
+    /// <summary>The headers the message and its traits declare, the first of a name kept; not wholly read when a trait, which may declare some, is elsewhere.</summary>
+    private DescribedContent? HeadersOf(IReadOnlyList<JsonNode> parts, bool traitElsewhere)
     {
         List<DescribedContent> declared = [.. parts.Where(part => EventDocument.Member(part, Headers) is not null).Select(part => Content("header", MessageSchema.OfHeaders(part, document.References)))];
+        if (traitElsewhere)
+        {
+            declared.Add(Unread);
+        }
+
         return declared.Count == 0 ? null : declared[0] with
         {
             Fields = [.. declared.SelectMany(headers => headers.Fields).DistinctBy(field => field.Name)],

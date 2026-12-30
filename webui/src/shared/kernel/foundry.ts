@@ -803,7 +803,8 @@ export type OperationAnswer = { status: string; readable: boolean; type: FieldTy
 export type EventContent = { readable: boolean; type: FieldType | null; fields: OperationField[]; format?: string };
 export type EventMessage = { name: string | null; title?: string; description?: string; contentType?: string; headers?: EventContent; payload: EventContent };
 export type EventAccess = { security: string[]; securityOptional: boolean };
-export type EventServer = { name: string; address: string | null; protocol: string | null; description?: string; access?: EventAccess };
+// « unresolved »: the contract places the server in another file, or does not hold it: only its name is known.
+export type EventServer = { name: string; address: string | null; protocol: string | null; unresolved?: boolean; description?: string; access?: EventAccess };
 export type EventChannel = {
   operation: string;
   // What the API does, whatever the version of the contract; null when the contract does not say.

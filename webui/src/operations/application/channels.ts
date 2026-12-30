@@ -19,7 +19,8 @@ export type MessageView = {
   // None when the contract declares none.
   headers: ContentView | null;
 };
-export type ServerView = { name: string; address: string; protocol: string; description: string | null; access: string };
+// Its note stands for the rest of a server Foundry could not read.
+export type ServerView = { name: string; note: string | null; address: string; protocol: string; description: string | null; access: string };
 export type ChannelFact = { term: string; detail: string };
 export type ChannelView = {
   // What stands for the channel when Foundry could not read it.
@@ -28,9 +29,10 @@ export type ChannelView = {
   facts: ChannelFact[];
   parameters: AnswerRow[];
   messages: MessageView[];
-  // Why there is no message, then no server; none when there is one.
+  // Why there is no message; none when there is one.
   messagesNote: string | null;
   servers: ServerView[];
+  // Why there is no server, or those missing beside the others; none when there is nothing to say.
   serversNote: string | null;
   // None beside a channel Foundry could not read, while no pass read its mock either.
   mock: MockView | null;
@@ -64,6 +66,7 @@ function messageView(label: Label, message: EventMessage, index: number): Messag
 
 const serverView = (label: Label, server: EventServer): ServerView => ({
   name: server.name,
+  note: server.unresolved ? label('ui.channels.server.unresolved') : null,
   address: server.address ?? label('ui.channels.server.noAddress'),
   protocol: server.protocol ?? label('ui.channels.server.noProtocol'),
   description: server.description ?? null,
@@ -81,12 +84,16 @@ function factsOf(label: Label, channel: EventChannel): ChannelFact[] {
   ];
 }
 
-// Why no server is shown: the channel is elsewhere, names only servers the contract does not declare, or the contract gives none.
-function noServerText(label: Label, { unresolved, servers = [] }: EventChannel): string {
+// Why no server is shown, or not every one: the channel is elsewhere, names servers the contract does not declare, or the contract gives none.
+function serversText(label: Label, { unresolved, servers = [] }: EventChannel, declared: EventServer[]): string | null {
   if (unresolved) {
     return label('ui.channels.servers.unresolved');
   }
-  return servers.length > 0 ? label('ui.channels.servers.undeclared', servers.join(', ')) : label('ui.channels.servers.none');
+  const missing = servers.filter(name => !declared.some(server => server.name === name));
+  if (missing.length > 0) {
+    return label('ui.channels.servers.undeclared', missing.join(', '));
+  }
+  return declared.length > 0 ? null : label('ui.channels.servers.none');
 }
 
 export function channelView(label: Label, page: EventChannelPage): ChannelView {
@@ -103,7 +110,7 @@ export function channelView(label: Label, page: EventChannelPage): ChannelView {
     messages: channel.messages.map((message, index) => messageView(label, message, index)),
     messagesNote: channel.messages.length > 0 ? null : label(channel.unresolved ? 'ui.channels.message.unresolved' : 'ui.channels.message.none'),
     servers: page.servers.map(server => serverView(label, server)),
-    serversNote: page.servers.length > 0 ? null : noServerText(label, channel),
+    serversNote: serversText(label, channel, page.servers),
     mock: mockView(label, page)
   };
 }

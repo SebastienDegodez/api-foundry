@@ -75,9 +75,16 @@ describe('ChannelPanel', () => {
 
   it('shows where and how to connect', () => {
     show(channel({ servers: [
-      { name: 'production', address: 'broker:9093', protocol: 'kafka', description: 'La production', access: 'SASL' }, { name: 'recette', address: 'recette:9092', protocol: 'kafka', description: null, access: 'Aucune' }
+      { name: 'production', note: null, address: 'broker:9093', protocol: 'kafka', description: 'La production', access: 'SASL' }, { name: 'recette', note: null, address: 'recette:9092', protocol: 'kafka', description: null, access: 'Aucune' }
     ] }));
     expect(within(screen.getByRole('list', { name: 'servers' })).getAllByRole('listitem').map(item => item.textContent))
       .toEqual(['productionbroker:9093kafkaLa productionui.operations.accessSASL', 'recetterecette:9092kafkaui.operations.accessAucune']);
+  });
+
+  it('shows a server placed elsewhere by its name and why, and the servers left undeclared under the others', () => {
+    show(channel({ servers: [{ name: 'production', note: 'dans un autre fichier', address: 'adresse non précisée', protocol: 'protocole non précisé', description: null, access: 'non dite' }], serversNote: 'ancien, non déclaré' }));
+    const servers = screen.getByRole('region', { name: 'servers' });
+    expect(within(servers).getByRole('listitem').textContent).toBe('productiondans un autre fichier');
+    expect(within(servers).getByText('ancien, non déclaré')).toBeTruthy();
   });
 });
