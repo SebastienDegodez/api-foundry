@@ -25,7 +25,7 @@ public sealed record GrpcMethod(ContractOperation Operation, bool IsToldApart) :
         IReadOnlyList<Example> answered = [.. examples[false]];
         return new ExampleDesign(
             new ExampleSet(answered),
-            [.. designed.Gaps().Where(gap => gap.Reason() != GapReason.NoErrorResponse), .. examples[true].Select(Left).Distinct()],
+            [.. designed.Gaps().Where(gap => gap.Reason() != GapReason.NoErrorResponse), .. examples[true].Select(Left)],
             answered.Count > 1 && !IsToldApart ? [new DesignNotice(Key, DesignNoticeReason.MockNeedsDispatcher)] : []);
     }
 
