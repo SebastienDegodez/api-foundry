@@ -14,10 +14,7 @@ public sealed class FormatGeneratorsTests
 {
     private const int Seeds = 200;
 
-    public static TheoryData<int> SeedNumbers => [.. Enumerable.Range(0, Seeds)];
-
-    public static TheoryData<int, int> PatternCases =>
-        [.. Enumerable.Range(0, 25).SelectMany(seed => Enumerable.Range(0, GeneratedPatterns.Length).Select(pattern => (seed, pattern)))];
+    private static IEnumerable<int> SeedNumbers => Enumerable.Range(0, Seeds);
 
     public static TheoryData<string, string?, bool, string?, bool, string?> Ranges => new()
     {
@@ -32,7 +29,7 @@ public sealed class FormatGeneratorsTests
     };
 
     /// <summary>The patterns of the test, in .NET syntax (<c>(?&gt;b{2,})</c> is atomic), with a class escape inside brackets and its negation.</summary>
-    private static string[] GeneratedPatterns { get; } =
+    public static TheoryData<string> GeneratedPatterns { get; } =
     [
         "^ORD-[0-9]{6}$",
         "[A-Z]{2}\\d{3,5}",
@@ -47,102 +44,118 @@ public sealed class FormatGeneratorsTests
         "x[^\\d]{3}",
     ];
 
-    [Theory]
-    [MemberData(nameof(SeedNumbers))]
-    public void AnIbanIsFrenchWithAValidMod97KeyAndRibKey(int number)
+    [Fact]
+    public void AnIbanIsFrenchWithAValidMod97KeyAndRibKey()
     {
-        var iban = Text(SeedOf(number), ValueLanguage.French, "iban", Text()).Replace(" ", string.Empty, StringComparison.Ordinal);
-        Assert.True(Matches(iban, "FR[0-9]{25}"), iban);
-        var moved = iban[4..] + "1527" + iban[2..4];
-        Assert.True((int)(BigInteger.Parse(moved, CultureInfo.InvariantCulture) % 97) == 1, iban);
-        var bban = iban[4..];
-        var rib = (89L * Parse(bban[..5])) + (15L * Parse(bban[5..10])) + (3L * Parse(bban[10..21])) + Parse(bban[21..]);
-        Assert.Equal(0, rib % 97);
+        Assert.All(SeedNumbers, number =>
+        {
+            var iban = Text(SeedOf(number), ValueLanguage.French, "iban", Text()).Replace(" ", string.Empty, StringComparison.Ordinal);
+            Assert.True(Matches(iban, "FR[0-9]{25}"), iban);
+            var moved = iban[4..] + "1527" + iban[2..4];
+            Assert.True((int)(BigInteger.Parse(moved, CultureInfo.InvariantCulture) % 97) == 1, iban);
+            var bban = iban[4..];
+            var rib = (89L * Parse(bban[..5])) + (15L * Parse(bban[5..10])) + (3L * Parse(bban[10..21])) + Parse(bban[21..]);
+            Assert.Equal(0, rib % 97);
+        });
+    }
+
+    [Fact]
+    public void ASirenAndASiretHaveAValidLuhnKey()
+    {
+        Assert.All(SeedNumbers, number =>
+        {
+            var seed = SeedOf(number);
+            var siren = Text(seed, ValueLanguage.French, "siren", Text());
+            var siret = Text(seed, ValueLanguage.French, "company_siret", Text());
+            Assert.True(Matches(siren, "[0-9]{3} [0-9]{3} [0-9]{3}"), siren);
+            Assert.True(Matches(siret, "[0-9]{3} [0-9]{3} [0-9]{3} [0-9]{5}"), siret);
+            Assert.True(LuhnValid(siren.Replace(" ", string.Empty, StringComparison.Ordinal)), siren);
+            Assert.True(LuhnValid(siret.Replace(" ", string.Empty, StringComparison.Ordinal)), siret);
+            Assert.True(LuhnValid(siret.Replace(" ", string.Empty, StringComparison.Ordinal)[..9]), siret);
+        });
+    }
+
+    [Fact]
+    public void AnEmailIsOfTheExampleDomain()
+    {
+        Assert.All(SeedNumbers, number =>
+        {
+            var seed = SeedOf(number);
+            Assert.True(Matches(Text(seed, ValueLanguage.French, "contact", Text("email")), "[a-z]+\\.[a-z]+@example\\.com"));
+            Assert.True(Matches(Text(seed, ValueLanguage.English, "customerEmail", Text()), "[a-z]+\\.[a-z]+@example\\.com"));
+        });
+    }
+
+    [Fact]
+    public void ReservedRangesAreUsedForPhonesAndAddresses()
+    {
+        Assert.All(SeedNumbers, number =>
+        {
+            var seed = SeedOf(number);
+            Assert.True(Matches(Text(seed, ValueLanguage.French, "phone", Text()), "\\+33 1 99 00 [0-9]{2} [0-9]{2}"));
+            Assert.True(Matches(Text(seed, ValueLanguage.English, "phone_number", Text()), "\\+1 202 555 01[0-9]{2}"));
+            var ip = Text(seed, ValueLanguage.French, "host", Text("ipv4"));
+            Assert.True(Matches(ip, "192\\.0\\.2\\.[0-9]+"), ip);
+            var last = Parse(ip["192.0.2.".Length..]);
+            Assert.True(last >= 1 && last <= 254, ip);
+            Assert.True(Matches(Text(seed, ValueLanguage.French, "link", Text("uri")), "https://example\\.com/link/[0-9]{4}"));
+        });
+    }
+
+    [Fact]
+    public void APostalCodeFollowsTheLanguage()
+    {
+        Assert.All(SeedNumbers, number =>
+        {
+            var seed = SeedOf(number);
+            var french = Text(seed, ValueLanguage.French, "postal_code", Text());
+            var american = Text(seed, ValueLanguage.English, "zipCode", Text());
+            Assert.True(Matches(french, "[0-9]{5}"), french);
+            var department = Parse(french[..2]);
+            Assert.True(department >= 1 && department <= 95 && department != 20, french);
+            Assert.True(Matches(american, "[1-9][0-9]{4}"), american);
+        });
+    }
+
+    [Fact]
+    public void NamesCountryAndCurrencyFollowTheLanguage()
+    {
+        Assert.All(SeedNumbers, number =>
+        {
+            var seed = SeedOf(number);
+            Assert.Contains(Text(seed, ValueLanguage.French, "firstName", Text()), ValueLanguage.French.Names.First);
+            Assert.Contains(Text(seed, ValueLanguage.English, "last_name", Text()), ValueLanguage.English.Names.Last);
+            Assert.Equal("FR", Text(seed, ValueLanguage.French, "country", Text()));
+            Assert.Equal("USD", Text(seed, ValueLanguage.English, "currency", Text()));
+        });
+    }
+
+    [Fact]
+    public void AUuidIsOfVersion4AndDatesFallInTheWindow()
+    {
+        Assert.All(SeedNumbers, number =>
+        {
+            var seed = SeedOf(number);
+            var uuid = Text(seed, ValueLanguage.French, "id", Text("uuid"));
+            var date = Text(seed, ValueLanguage.French, "day", Text("date"));
+            var dateTime = Text(seed, ValueLanguage.French, "at", Text("date-time"));
+            Assert.True(Guid.TryParseExact(uuid, "D", out _), uuid);
+            Assert.Equal('4', uuid[14]);
+            Assert.Contains(uuid[19], "89ab");
+            Assert.True(Matches(date, "2026-[0-9]{2}-[0-9]{2}"), date);
+            Assert.True(Matches(dateTime, "2026-[0-9]{2}-[0-9]{2}T(0[89]|1[0-7]):(00|15|30|45):00Z"), dateTime);
+        });
     }
 
     [Theory]
-    [MemberData(nameof(SeedNumbers))]
-    public void ASirenAndASiretHaveAValidLuhnKey(int number)
+    [MemberData(nameof(GeneratedPatterns))]
+    public void ATextMatchesItsPattern(string pattern)
     {
-        var seed = SeedOf(number);
-        var siren = Text(seed, ValueLanguage.French, "siren", Text());
-        var siret = Text(seed, ValueLanguage.French, "company_siret", Text());
-        Assert.True(Matches(siren, "[0-9]{3} [0-9]{3} [0-9]{3}"), siren);
-        Assert.True(Matches(siret, "[0-9]{3} [0-9]{3} [0-9]{3} [0-9]{5}"), siret);
-        Assert.True(LuhnValid(siren.Replace(" ", string.Empty, StringComparison.Ordinal)), siren);
-        Assert.True(LuhnValid(siret.Replace(" ", string.Empty, StringComparison.Ordinal)), siret);
-        Assert.True(LuhnValid(siret.Replace(" ", string.Empty, StringComparison.Ordinal)[..9]), siret);
-    }
-
-    [Theory]
-    [MemberData(nameof(SeedNumbers))]
-    public void AnEmailIsOfTheExampleDomain(int number)
-    {
-        var seed = SeedOf(number);
-        Assert.True(Matches(Text(seed, ValueLanguage.French, "contact", Text("email")), "[a-z]+\\.[a-z]+@example\\.com"));
-        Assert.True(Matches(Text(seed, ValueLanguage.English, "customerEmail", Text()), "[a-z]+\\.[a-z]+@example\\.com"));
-    }
-
-    [Theory]
-    [MemberData(nameof(SeedNumbers))]
-    public void ReservedRangesAreUsedForPhonesAndAddresses(int number)
-    {
-        var seed = SeedOf(number);
-        Assert.True(Matches(Text(seed, ValueLanguage.French, "phone", Text()), "\\+33 1 99 00 [0-9]{2} [0-9]{2}"));
-        Assert.True(Matches(Text(seed, ValueLanguage.English, "phone_number", Text()), "\\+1 202 555 01[0-9]{2}"));
-        var ip = Text(seed, ValueLanguage.French, "host", Text("ipv4"));
-        Assert.True(Matches(ip, "192\\.0\\.2\\.[0-9]+"), ip);
-        var last = Parse(ip["192.0.2.".Length..]);
-        Assert.True(last >= 1 && last <= 254, ip);
-        Assert.True(Matches(Text(seed, ValueLanguage.French, "link", Text("uri")), "https://example\\.com/link/[0-9]{4}"));
-    }
-
-    [Theory]
-    [MemberData(nameof(SeedNumbers))]
-    public void APostalCodeFollowsTheLanguage(int number)
-    {
-        var seed = SeedOf(number);
-        var french = Text(seed, ValueLanguage.French, "postal_code", Text());
-        var american = Text(seed, ValueLanguage.English, "zipCode", Text());
-        Assert.True(Matches(french, "[0-9]{5}"), french);
-        var department = Parse(french[..2]);
-        Assert.True(department >= 1 && department <= 95 && department != 20, french);
-        Assert.True(Matches(american, "[1-9][0-9]{4}"), american);
-    }
-
-    [Theory]
-    [MemberData(nameof(SeedNumbers))]
-    public void NamesCountryAndCurrencyFollowTheLanguage(int number)
-    {
-        var seed = SeedOf(number);
-        Assert.Contains(Text(seed, ValueLanguage.French, "firstName", Text()), ValueLanguage.French.Names.First);
-        Assert.Contains(Text(seed, ValueLanguage.English, "last_name", Text()), ValueLanguage.English.Names.Last);
-        Assert.Equal("FR", Text(seed, ValueLanguage.French, "country", Text()));
-        Assert.Equal("USD", Text(seed, ValueLanguage.English, "currency", Text()));
-    }
-
-    [Theory]
-    [MemberData(nameof(SeedNumbers))]
-    public void AUuidIsOfVersion4AndDatesFallInTheWindow(int number)
-    {
-        var seed = SeedOf(number);
-        var uuid = Text(seed, ValueLanguage.French, "id", Text("uuid"));
-        var date = Text(seed, ValueLanguage.French, "day", Text("date"));
-        var dateTime = Text(seed, ValueLanguage.French, "at", Text("date-time"));
-        Assert.True(Guid.TryParseExact(uuid, "D", out _), uuid);
-        Assert.Equal('4', uuid[14]);
-        Assert.Contains(uuid[19], "89ab");
-        Assert.True(Matches(date, "2026-[0-9]{2}-[0-9]{2}"), date);
-        Assert.True(Matches(dateTime, "2026-[0-9]{2}-[0-9]{2}T(0[89]|1[0-7]):(00|15|30|45):00Z"), dateTime);
-    }
-
-    [Theory]
-    [MemberData(nameof(PatternCases))]
-    public void ATextMatchesItsPattern(int number, int patternIndex)
-    {
-        var pattern = GeneratedPatterns[patternIndex];
-        var value = Text(SeedOf(number), ValueLanguage.French, "reference", WithPattern(pattern));
-        Assert.True(UserPattern.Compile(pattern)!.Finds(value), pattern + " " + value);
+        Assert.All(Enumerable.Range(0, 25), number =>
+        {
+            var value = Text(SeedOf(number), ValueLanguage.French, "reference", WithPattern(pattern));
+            Assert.True(UserPattern.Compile(pattern)!.Finds(value), pattern + " " + value);
+        });
     }
 
     [Fact]

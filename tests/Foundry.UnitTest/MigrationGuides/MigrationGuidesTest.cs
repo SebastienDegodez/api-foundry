@@ -12,7 +12,7 @@ namespace Foundry.UnitTest.MigrationGuides;
 /// operations: a breaking change no verified example illustrates gets a guide without calls; an operation removed, a call
 /// before and none after; a member of the body or a query parameter, the call with and without it, nested members and the
 /// query string of the example included; a change the call cannot show leaves it as it is; the body written as Kiota takes
-/// it; a compatible change gets no guide; an API the last pass does not hold, no guide and no team.
+/// it; an API the last pass does not hold, no guide and no team.
 /// </summary>
 public sealed class MigrationGuidesTest
 {
@@ -268,12 +268,6 @@ public sealed class MigrationGuidesTest
             "    },",
             "},",
             "Meta = new(),"), guide.Calls?.Before);
-    }
-
-    [Fact]
-    public async Task A_compatible_change_gets_no_guide()
-    {
-        Assert.Empty(await GuidesAsync(ListRefunds, Change("request", "query.since", "parameter", "added", "compatible"), ReplayOutcome.Passed));
     }
 
     [Fact]

@@ -41,7 +41,7 @@ public sealed class OfferedLanguagesTests : IDisposable
     public async Task The_command_line_refuses_a_language_the_instance_does_not_offer_and_writes_nothing()
     {
         using var host = new LanguagesHost("csharp, typescript");
-        host.UseKestrel(0);
+        host.UseKestrel();
         host.StartServer();
 
         var run = await CliRun.In(repository.FullName, new Dictionary<string, string> { ["LANG"] = "fr_FR.UTF-8", ["FOUNDRY_URL"] = host.ClientOptions.BaseAddress.ToString() },

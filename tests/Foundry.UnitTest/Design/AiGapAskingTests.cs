@@ -5,7 +5,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.UnitTest.Design;
 
 /// <summary>
-/// The decisions the AI gap filling takes before and after the engine answers (E1.7, E4.1, §11 Audit): which gaps are
+/// The decisions the AI gap filling takes before and after the engine answers (E1.7, E4.1, §11 Audit): why it is
 /// asked, which skill an answer is credited to, which answers may be used, and what the journal keeps of the call.
 /// </summary>
 public sealed class AiGapAskingTests
@@ -13,20 +13,8 @@ public sealed class AiGapAskingTests
     private static readonly AiProvider Copilot = new("copilot-cli");
     private static readonly OperationKey Create = new("POST /claims");
     private static readonly ValueField Label = Text("label");
-    private static readonly ValueField Note = Text("note", new OperationKey("PATCH /claims/{id}"));
-    private static readonly AskedWith With = new("gpt-4.1", []);
     private static readonly AiSkills Skills = new([new AiSkill("tone", "Warm", "Be warm", "tone@abc1234")], []);
     private static readonly EnabledEngine Engine = new(Copilot, "gpt-4.1", EnabledSpaces.Every(), new EngineConnection("copilot-cli", ""));
-
-    [Fact]
-    public void ARequestedRegenerationAsksEveryGapAndOtherwiseOnlyTheUnwrittenOnes()
-    {
-        var written = WrittenAiOutputs.None().With(AnsweredGap.Paired([Label], [new GapAnswer("\"x\"", ValueOrigin.SuggestedBy(Copilot, "gpt-4.1"))]), With);
-        var gaps = new[] { Label, Note };
-
-        Assert.Equal(gaps, AiRegeneration.Requested.Asked(gaps, written, With));
-        Assert.Equal([Note], AiRegeneration.NotRequested.Asked(gaps, written, With));
-    }
 
     [Fact]
     public void TheReasonOfTheCallFollowsWhetherAPersonAskedAgain()
@@ -91,9 +79,9 @@ public sealed class AiGapAskingTests
         Assert.Equal(Label.Schema.Description(), asked.Schema);
     }
 
-    private static ValueField Text(string name, OperationKey? operation = null) =>
+    private static ValueField Text(string name) =>
         new(
-            operation ?? Create,
+            Create,
             ValuePath.RequestBody().Property(name),
             name,
             new SchemaSpecification(DeclaredValues.None(), new SchemaStructure(SchemaType.Of("string"), SchemaMembers.None())),

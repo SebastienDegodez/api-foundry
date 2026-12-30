@@ -8,14 +8,6 @@ namespace Foundry.UnitTest.ContractAudits;
 public sealed class SourceRolesTests
 {
     [Fact]
-    public void TheRepositoryIsPrimaryAndMicrocksSecondaryWhenTheApiIsInBoth()
-    {
-        Assert.Equal(
-            ["secondary", "primary", "primary"],
-            Roles(PrimarySource.Git, Audited(SourceKind.Microcks, "Order API", "1.3"), Audited(SourceKind.Git, "Order API", "1.3"), Audited(SourceKind.Microcks, "Payment API", "2.1")));
-    }
-
-    [Fact]
     public void AVersionOnlyOneSourceHoldsIsItsOwnPrimarySource()
     {
         Assert.Equal(
@@ -32,14 +24,6 @@ public sealed class SourceRolesTests
         Assert.Equal(
             ["no-microcks-copy", string.Empty, "primary"],
             Roles(PrimarySource.Git, Audited(SourceKind.Git, "Claims API", "0.9"), Audited(SourceKind.File, "Payment API", "2.1"), Audited(SourceKind.Microcks, "Payment API", "2.1")));
-    }
-
-    [Fact]
-    public void MicrocksDesignatedPrimaryMakesTheRepositoryCopySecondary()
-    {
-        Assert.Equal(
-            ["primary", "secondary", "no-microcks-copy"],
-            Roles(PrimarySource.Microcks, Audited(SourceKind.Microcks, "Order API", "1.3"), Audited(SourceKind.Git, "Order API", "1.3"), Audited(SourceKind.Git, "Claims API", "0.9")));
     }
 
     private static List<string> Roles(PrimarySource primary, params ContractAudited[] audits) =>

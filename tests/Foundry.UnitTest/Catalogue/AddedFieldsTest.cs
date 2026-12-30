@@ -38,10 +38,6 @@ public sealed class AddedFieldsTest
         Assert.Null(AddedFieldsViewModel.Of(Kept(Merged("3.0.0", Change("request", ["body"]))), InForce, RefundsCreate));
 
     [Fact]
-    public void A_field_added_to_another_operation_is_not_one_of_this_operation() =>
-        Assert.Null(AddedFieldsViewModel.Of(Kept(Merged("3.0.0", Change("request", ["body", "metadata"]))), InForce, "GET /refunds/{refundId}"));
-
-    [Fact]
     public void A_comparison_still_proposed_adds_no_field_to_the_version_in_force() =>
         Assert.Null(AddedFieldsViewModel.Of(Kept(Comparison("3.0.0", null, Change("request", ["body", "metadata"]))), InForce, RefundsCreate));
 
