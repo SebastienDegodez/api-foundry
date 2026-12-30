@@ -1,8 +1,8 @@
-import type { DivergencesViewModel } from '../useDivergencesViewModel';
+import type { DivergenceReviewViewModel } from '../useDivergenceReviewViewModel';
 
 export type FieldDifferencesProps = {
-  label: DivergencesViewModel['label'];
-  differences: NonNullable<DivergencesViewModel['detail']>['differences'];
+  label: DivergenceReviewViewModel['label'];
+  differences: DivergenceReviewViewModel['differences'];
 };
 
 // The field-level differences of the operation: the contract and the traffic side by side, with impact, level, rule and

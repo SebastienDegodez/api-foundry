@@ -2,12 +2,12 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useTutorialLauncherViewModel } from './useTutorialLauncherViewModel';
 
-const labels = { 'ui.tutorial.page.audit': 'Tour of the Audit', 'ui.tutorial.steps': '{0} steps', 'ui.tutorial.journey.deliver.title': 'Deliver examples' };
+const labels = { 'ui.tutorial.page.audit': 'Tour of Quality', 'ui.tutorial.steps': '{0} steps', 'ui.tutorial.journey.deliver.title': 'Deliver examples' };
 
 describe('useTutorialLauncherViewModel', () => {
   it('offers the tour of the page open, then the main journeys', () => {
     const { result } = renderHook(() => useTutorialLauncherViewModel({ labels, screen: 'audit', standalone: true, onStart: vi.fn() }));
-    expect(result.current.page).toMatchObject({ id: 'page:audit', title: 'Tour of the Audit', steps: '7 steps' });
+    expect(result.current.page).toMatchObject({ id: 'page:audit', title: 'Tour of Quality', steps: '16 steps' });
     expect(result.current.journeys.map(choice => choice.id)).toEqual(['discover', 'portal', 'deliver', 'traffic', 'fromTraffic', 'audit', 'workflows', 'setup']);
     expect(result.current.journeys[2]?.title).toBe('Deliver examples');
   });

@@ -1,0 +1,11 @@
+@scope (#audit .level-counts) {
+  strong {
+    font-weight: 600;
+  }
+  .error {
+    color: var(--rejected);
+  }
+  .warning {
+    color: var(--warning);
+  }
+}

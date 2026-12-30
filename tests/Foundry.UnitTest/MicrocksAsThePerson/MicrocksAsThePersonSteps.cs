@@ -146,7 +146,7 @@ public sealed class MicrocksAsThePersonSteps : IDisposable
             {
                 await AnswerAsync(await listener.GetContextAsync());
             }
-            catch (Exception closed) when (closed is HttpListenerException or ObjectDisposedException or InvalidOperationException)
+            catch (Exception closed) when (closed is HttpListenerException or InvalidOperationException)
             {
                 return;
             }

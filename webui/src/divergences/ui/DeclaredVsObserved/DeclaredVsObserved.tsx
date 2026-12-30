@@ -1,9 +1,9 @@
-import type { DivergencesViewModel } from '../useDivergencesViewModel';
+import type { DivergenceReviewViewModel } from '../useDivergenceReviewViewModel';
 
-type Detail = NonNullable<DivergencesViewModel['detail']>;
+type Detail = DivergenceReviewViewModel;
 
 export type DeclaredVsObservedProps = {
-  label: DivergencesViewModel['label'];
+  label: DivergenceReviewViewModel['label'];
   declared: Detail['declared'];
   observed: Detail['observed'];
 };

@@ -6,7 +6,7 @@ import { auditCount } from '../audit/application/audit';
 export type AuditCount = {
   // The figure beside the Audit entry; undefined while no audited contract is known.
   count: number | undefined;
-  // What the Audit screen read since: it replaces the first reading.
+  // What the Quality screen read since: it replaces the first reading.
   audited: (read: AuditOverview) => void;
 };
 

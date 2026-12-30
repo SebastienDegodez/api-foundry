@@ -1,5 +1,5 @@
 import './ContributionView.css';
-import { Chevron } from '../Chevron/Chevron';
+import { Chevron } from '../../../shared/Chevron/Chevron';
 import type { ContributionViewModel } from '../useContributionViewModel/useContributionViewModel';
 
 // What Foundry and Microcks add to an API, apart from the points of its contract: the total, then the points of each need for

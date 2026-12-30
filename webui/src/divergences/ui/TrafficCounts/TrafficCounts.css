@@ -24,6 +24,7 @@
     color: var(--muted);
   }
   .scroll {
+    position: relative;
     overflow-x: auto;
   }
   table {
