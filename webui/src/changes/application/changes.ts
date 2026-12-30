@@ -1,8 +1,9 @@
 // The « Changements » page of an API (FR-301, NFR-03) as pure functions: each version proposed before its merge, compared
 // with the version in force, its changes by operation. Every rule (which pull requests, which versions, which verdict) is
 // Foundry's and diff.classifier v1's: the page only writes their answers, it classifies and reclassifies nothing.
-import { changeText } from '../../shared/kernel/changes';
+import { changeText, versionsText } from '../../shared/kernel/changes';
 import { directionText, notComparedLines } from '../../shared/kernel/eventChanges';
+import { elementText } from '../../shared/kernel/graphQlChanges';
 import type { ApiChange, ApiChanges, ApiSubscriptions, OperationChanges, OperationSubscribers, ReplayedImpact, TrafficSamples, VersionComparison, VersionReplay } from '../../shared/kernel/foundry';
 import type { ApiChangesGateway } from './ApiChangesGateway';
 import { labelOf, type Labels } from '../../shared/kernel/labels';
@@ -36,7 +37,8 @@ export type OperationBlock = {
   key: string;
   operation: string;
   path: string | null;
-  // « l'API envoie », « l'API reçoit », of a channel; its operation is then its address.
+  // « l'API envoie », « l'API reçoit », of a channel; its operation is then its address. « requête », « type · utilisé par QUERY film »,
+  // of a GraphQL API; its operation is then its name.
   direction: string | null;
   rows: ChangeRow[];
   consumers: string;
@@ -58,13 +60,14 @@ export type MigrationBlock =
 export type MigrationCopy = 'list' | 'apply';
 export type ComparisonBlock = {
   key: string;
+  // « v2.4.1 → v3.0.0 », or « v1.0.0, même version ».
   versions: string;
   merged: boolean;
   // The sentence of its state, the text of the link: the pull request that proposes it, or « fusionnée le … ».
   stateText: string;
   address: string;
   compared: string;
-  // Why no change is listed: the classification was unavailable, or nothing changes but the version.
+  // Why no change is listed: the classification was unavailable, or nothing changes, the version apart when it does.
   note: string | null;
   // What was not compared, one line a place; never told as unchanged.
   notCompared: string[];
@@ -112,11 +115,12 @@ function consumersOf(labels: Labels, operation: OperationChanges, subscribers: O
 function operationBlock(labels: Labels, operation: OperationChanges, comparison: VersionComparison, subscriptions: ApiSubscriptions | null): OperationBlock {
   const consumers = consumersOf(labels, operation, subscriptions?.operations.find(subscribers => subscribers.key === operation.key));
   const channel = operation.channel ?? null;
+  const element = operation.graphQl ?? null;
   return {
     key: operation.key,
-    operation: channel?.address ?? operation.operation,
-    path: channel || operation.operation === operation.key ? null : operation.key,
-    direction: channel && directionText(labels, channel),
+    operation: channel?.address ?? element?.name ?? operation.operation,
+    path: channel || element || operation.operation === operation.key ? null : operation.key,
+    direction: channel ? directionText(labels, channel) : element && elementText(labels, element),
     rows: operation.changes.map((change, rank) => ({
       key: `${rank}`,
       text: changeText(labels, change),
@@ -125,7 +129,7 @@ function operationBlock(labels: Labels, operation: OperationChanges, comparison:
       guide: guideBlock(labels, change, comparison),
       unpublished: change.guide && !change.guide.published ? labelOf(labels, 'ui.migrationGuides.unpublished') : null
     })),
-    consumers: consumers.length > 0 ? consumers.join(', ') : labelOf(labels, channel ? 'ui.changes.event.consumers.none' : 'ui.changes.consumers.none'),
+    consumers: consumers.length > 0 ? consumers.join(', ') : labelOf(labels, channel || element ? 'ui.changes.event.consumers.none' : 'ui.changes.consumers.none'),
     seen: consumers.length > 0,
     samples: samplesText(labels, operation.samples ?? null),
     impact: impactText(labels, operation.replayed ?? null, comparison.replay)
@@ -186,11 +190,12 @@ function stateText(labels: Labels, comparison: VersionComparison): string {
     : labelOf(labels, 'ui.changes.proposedBy', comparison.pullRequest.number, comparison.pullRequest.repository);
 }
 
-function noteOf(labels: Labels, comparison: VersionComparison, events: boolean): string | null {
+function noteOf(labels: Labels, comparison: VersionComparison, inPart: boolean): string | null {
   if (comparison.unavailable) {
     return labelOf(labels, 'ui.changes.unavailable');
   }
-  return comparison.operations.length === 0 ? labelOf(labels, events ? 'ui.changes.event.noChange' : 'ui.changes.noChange') : null;
+  const kept = comparison.currentVersion === comparison.proposedVersion ? '.same' : '';
+  return comparison.operations.length === 0 ? labelOf(labels, (inPart ? 'ui.changes.event.noChange' : 'ui.changes.noChange') + kept) : null;
 }
 
 function counted(labels: Labels, key: string, count: number, ...parameters: unknown[]): string {
@@ -227,10 +232,10 @@ const resultShape = (labels: Labels) => [
 ].join('\n');
 
 // The one place that decides when the panel shows, and when it gives the command: a change of version that breaks something,
-// once merged. A version whose changes could not be classified lists none, so it has no panel; nor has an Events API, for which
-// Foundry generates no client.
-export function migrationBlock(labels: Labels, api: string, comparison: VersionComparison, events = false): MigrationBlock | null {
-  if (events || !isBreaking(comparison)) {
+// once merged. A version whose changes could not be classified lists none, so it has no panel; nor has an Events API or a
+// GraphQL one, for which Foundry generates no client: those it compares in part, and says so.
+export function migrationBlock(labels: Labels, api: string, comparison: VersionComparison, inPart = false): MigrationBlock | null {
+  if (inPart || !isBreaking(comparison)) {
     return null;
   }
   if (comparison.state !== 'merged') {
@@ -253,34 +258,37 @@ export function migrationBlock(labels: Labels, api: string, comparison: VersionC
 // Each comparison in the order Foundry gave (the most recent first): « v2.4.1 → v3.0.0 », its state, « comparée le
 // 2026-12-09 à 09:50 », and its changes under their operation, in the order of the classification, each with its consumers,
 // those subscribed by declaration once their subscriptions are read.
-export function comparisonBlocks(labels: Labels, api: string, comparisons: VersionComparison[], subscriptions: ApiSubscriptions | null = null, events = false): ComparisonBlock[] {
+export function comparisonBlocks(labels: Labels, api: string, comparisons: VersionComparison[], subscriptions: ApiSubscriptions | null = null, inPart = false): ComparisonBlock[] {
   return comparisons.map(comparison => ({
     key: `${comparison.pullRequest.repository} ${comparison.pullRequest.number}`,
-    versions: labelOf(labels, 'ui.changes.versions', versionText(comparison.currentVersion), versionText(comparison.proposedVersion)),
+    versions: versionsText(labels, comparison),
     merged: comparison.state === 'merged',
     stateText: stateText(labels, comparison),
     address: comparison.pullRequest.url,
     compared: labelOf(labels, 'ui.changes.compared', ...(dayAndTime(comparison.comparedAt) ?? ['', ''])),
-    note: noteOf(labels, comparison, events),
+    note: noteOf(labels, comparison, inPart),
     notCompared: comparison.notCompared ? [...new Set(notComparedLines(labels, comparison.notCompared))] : [],
     operations: comparison.operations.map(operation => operationBlock(labels, operation, comparison, subscriptions)),
     replay: replayBlock(labels, comparison.proposedVersion, comparison.replay),
-    migration: migrationBlock(labels, api, comparison, events)
+    migration: migrationBlock(labels, api, comparison, inPart)
   }));
 }
 
 // The subscription of the caller's team (FR-303, NFR-03): each one it declared, « refunds.create · déclaré le 2026-12-10 »
 // or « toute l'API · déclaré le … », with its operation to withdraw it; and what it may subscribe to: the whole API (null),
-// then each operation the comparisons change, in their order, those already subscribed left out.
+// then each operation the comparisons change, in their order, those already subscribed left out; in place of a type of a GraphQL API,
+// the operations that lead to it: nobody calls a type.
 // withdraw: the accessible name of its button, « Retirer l'abonnement — refunds.create · déclaré le 2026-12-10 ».
 export type SubscriptionLine = { key: string; operation: string | null; text: string; withdraw: string };
 export type SubscriptionChoice = { value: string; operation: string | null; label: string };
 export type SubscriptionBlock = { mine: SubscriptionLine[]; choices: SubscriptionChoice[] };
 
+const subscribable = ({ operation, graphQl }: OperationChanges) => graphQl?.kind === 'type' ? graphQl.calls : [operation];
+
 export function subscriptionBlock(labels: Labels, subscriptions: ApiSubscriptions, comparisons: VersionComparison[]): SubscriptionBlock {
   const subjectOf = (operation: string | null) => operation ?? labelOf(labels, 'ui.changes.subscription.wholeApi');
   const taken = new Set(subscriptions.mine.map(mine => mine.operation));
-  const operations = [...new Set(comparisons.flatMap(comparison => comparison.operations.map(operation => operation.operation)))];
+  const operations = [...new Set(comparisons.flatMap(comparison => comparison.operations.flatMap(subscribable)))];
   return {
     mine: subscriptions.mine.map(mine => {
       const text = labelOf(labels, 'ui.changes.subscription.mine', subjectOf(mine.operation), dayAndTime(mine.declaredAt)?.[0] ?? '');

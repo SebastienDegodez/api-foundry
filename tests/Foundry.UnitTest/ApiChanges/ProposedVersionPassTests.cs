@@ -199,6 +199,83 @@ public sealed class ProposedVersionPassTests
         Assert.Equal(FirstPass, Assert.Single((await PageOf(PaymentsApi)).Comparisons).ComparedAt);
     }
 
+    // One pull request never stops the projection of the other APIs: a contract too heavy for the memory included.
+    [Fact]
+    public async Task Whatever_fails_for_one_API_the_versions_of_the_others_are_compared_and_the_failure_is_told_once_the_catalogue_is_written()
+    {
+        Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
+        Import(GeoApi, "2.4.1", OfGeo("2.4.1"));
+        sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
+        await Pass(FirstPass);
+        var before = Assert.Single((await KeptAsync()).Comparisons);
+        // Imported again otherwise, its version in force is compared again.
+        Import(PaymentsApi, "2.4.1", Refunds("2.4.1", RefundsGet));
+        sources.AlsoChange(42, "geo-referential.yaml", OfGeo("3.0.0"));
+        var heavy = new InsufficientMemoryException();
+        sources.Failing = proposed => proposed.Contains(PaymentsApi, StringComparison.Ordinal) ? heavy : null;
+
+        var told = await Assert.ThrowsAsync<VersionsNotComparedException>(() => Pass(NextPass));
+
+        var failure = Assert.IsType<VersionNotComparedException>(Assert.Single(told.InnerExceptions));
+        Assert.Same(heavy, failure.InnerException);
+        Assert.Equal("A version proposed by the pull request 42 of acme/payments-contracts could not be compared", failure.Message);
+        Assert.StartsWith("Some proposed versions could not be compared", told.Message, StringComparison.Ordinal);
+        var kept = await KeptAsync();
+        Assert.Equal(NextPass, kept.ProjectedAt);
+        Assert.Equal([before], kept.Comparisons.Of(new ApiName(PaymentsApi)));
+        Assert.Equal(NextPass, Assert.Single(kept.Comparisons.Of(new ApiName(GeoApi))).ComparedAt());
+    }
+
+    [Fact]
+    public async Task A_pull_request_that_cannot_be_read_for_another_reason_than_its_forge_keeps_its_comparisons_and_the_others_are_compared()
+    {
+        Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
+        Import(GeoApi, "2.4.1", OfGeo("2.4.1"));
+        sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
+        await Pass(FirstPass);
+        var before = Assert.Single((await KeptAsync()).Comparisons);
+        Import(PaymentsApi, "2.4.1", Refunds("2.4.1", RefundsGet));
+        sources.Open(PaymentsContracts, 43, "c7d8e9f", "geo-referential.yaml", OfGeo("3.0.0"));
+        var malformed = new FormatException();
+        sources.FailingRead = number => number == 42 ? malformed : null;
+
+        var told = await Assert.ThrowsAsync<VersionsNotComparedException>(() => Pass(NextPass));
+
+        Assert.Same(malformed, Assert.Single(told.InnerExceptions).InnerException);
+        Assert.Equal([before], (await KeptAsync()).Comparisons.Of(new ApiName(PaymentsApi)));
+        Assert.Single((await KeptAsync()).Comparisons.Of(new ApiName(GeoApi)));
+    }
+
+    [Fact]
+    public async Task What_reads_the_catalogue_runs_though_a_version_could_not_be_compared_and_not_when_the_projection_failed()
+    {
+        var ran = 0;
+        Task Following(PassId pass, CancellationToken stopping) => Task.FromResult(++ran);
+        var uncompared = new VersionsNotComparedException([]);
+
+        var told = await Assert.ThrowsAsync<AggregateException>(() =>
+            CatalogueModule.ThenWhateverIsUncompared((_, _) => throw uncompared, Following)(PassId.New(), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            CatalogueModule.ThenWhateverIsUncompared((_, _) => throw new InvalidOperationException(), Following)(PassId.New(), TestContext.Current.CancellationToken));
+
+        Assert.Same(uncompared, Assert.Single(told.InnerExceptions));
+        Assert.Equal(1, ran);
+        await CatalogueModule.ThenWhateverIsUncompared((_, _) => Task.CompletedTask, Following)(PassId.New(), TestContext.Current.CancellationToken);
+        Assert.Equal(2, ran);
+    }
+
+    [Fact]
+    public async Task A_stop_of_the_host_during_a_comparison_ends_the_pass_and_writes_nothing()
+    {
+        Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
+        sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
+        sources.Failing = _ => new OperationCanceledException();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => Pass(FirstPass));
+
+        Assert.Null(await sources.ReadAsync(TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public async Task An_API_whose_version_in_force_Microcks_holds_no_contract_of_has_no_comparison_and_the_pass_goes_on()
     {
@@ -291,9 +368,9 @@ public sealed class ProposedVersionPassTests
     }
 
     [Theory]
-    [InlineData(ImportedApiProtocol.Events, 1)]
-    [InlineData(ImportedApiProtocol.GraphQl, 0)]
-    public async Task An_Events_or_GraphQL_API_is_never_compared_with_an_OpenAPI_contract_and_the_forge_of_a_GraphQL_one_is_not_read(ImportedApiProtocol protocol, int reads)
+    [InlineData(ImportedApiProtocol.Events)]
+    [InlineData(ImportedApiProtocol.GraphQl)]
+    public async Task An_Events_or_GraphQL_API_is_never_compared_with_an_OpenAPI_contract(ImportedApiProtocol protocol)
     {
         sources.Import(
             new ImportedApi(ApiIdentity.Of(PaymentsApi, "2.4.1"), [PaymentsContracts], []) { ImportedAt = FirstPass, Protocol = protocol },
@@ -302,8 +379,8 @@ public sealed class ProposedVersionPassTests
 
         await Pass(FirstPass);
 
-        Assert.Equal(reads, sources.PullRequestListings);
-        Assert.Equal(reads, sources.ContractReads);
+        Assert.Equal(1, sources.PullRequestListings);
+        Assert.Equal(1, sources.ContractReads);
         Assert.Empty((await PageOf(PaymentsApi)).Comparisons);
     }
 
@@ -356,6 +433,8 @@ public sealed class ProposedVersionPassTests
         paths:
         {paths}
         """;
+
+    private static string OfGeo(string version) => Reference(PaymentsApi, version).Replace(PaymentsApi, GeoApi, StringComparison.Ordinal);
 
     private void Import(string name, string version, string contract) =>
         sources.Import(new ImportedApi(ApiIdentity.Of(name, version), [PaymentsContracts], []) { ImportedAt = FirstPass }, contract);

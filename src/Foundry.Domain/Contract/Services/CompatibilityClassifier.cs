@@ -11,7 +11,9 @@ namespace Foundry.Domain.Contract;
 /// that may hold one are looked up by place (<see cref="ChangeIndex"/>), so a large contract is classified in time
 /// proportional to its changes. The shapes of an Events API are compared alike, a message the API receives as a request, one
 /// it sends as a response, once their messages bear the same names (<see cref="MessageNames"/>) and the direction of each channel is known in both (<see cref="ChannelSides"/>); what a contract writes in a
-/// way Foundry does not compare is reported as such, never as unchanged (<see cref="BlindSpots"/>). Pure and deterministic.
+/// way Foundry does not compare is reported as such, never as unchanged (<see cref="BlindSpots"/>). The operations and the types of a GraphQL
+/// schema are compared alike, each type once (<see cref="SharedTypes"/>), what a client sends as a request, what it reads as a response; the
+/// operations that lead to a type that changes are told with it (<see cref="SchemaLinks"/>). Pure and deterministic.
 /// </summary>
 public static class CompatibilityClassifier
 {
@@ -22,9 +24,14 @@ public static class CompatibilityClassifier
     {
         var names = MessageNames.Of(current.Facts, proposed.Facts);
         var (before, after) = ChannelSides.Known(names.OfCurrent(current.Facts), names.OfProposed(proposed.Facts));
-        var seen = BlindSpots.Of(before, after);
-        return new CompatibilityReport(Classified(seen), current.Version);
+        var (used, proposedUse) = SharedTypes.Known(before, after);
+        var changes = Classified(BlindSpots.Of(used, proposedUse));
+        return new CompatibilityReport(new ReachingChanges(changes, Reached(changes, SchemaLinks.Of(current.Facts, proposed.Facts))), current.Version);
     }
+
+    /// <summary>Each type of a GraphQL schema that changes, with the operations that lead to it in either version.</summary>
+    private static ValueList<ReachedType> Reached(ClassifiedChanges changes, SchemaLinks links) =>
+        [.. changes.Values.Select(classified => classified.Change.Fact.Place).Where(place => place.IsOfAType()).Select(place => place.Whole()).Distinct().Select(links.Reached)];
 
     private static ClassifiedChanges Classified(BlindSpots seen)
     {

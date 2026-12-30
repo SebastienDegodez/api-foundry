@@ -40,6 +40,9 @@ public sealed record DescribedGraphQlType(string Name, DescribedGraphQlKind Kind
     public IReadOnlyList<DescribedGraphQlField> Fields { get; init; } = [];
 
     public IReadOnlyList<DescribedGraphQlName> Names { get; init; } = [];
+
+    /// <summary>The interfaces an object type or an interface implements, declared or not.</summary>
+    public IReadOnlyList<string> Interfaces { get; init; } = [];
 }
 
 /// <summary>A value of an enumeration or an object type, and why it is deprecated, none unless it is.</summary>
@@ -60,6 +63,9 @@ public sealed record DescribedGraphQlField(string Name, string Type)
 
     /// <summary>Its default value as GraphQL writes it, its texts as JSON does; none when the schema gives none.</summary>
     public string? Default { get; init; }
+
+    /// <summary>The default value as it is kept and shown, a long one cut.</summary>
+    public string? ShownDefault { get; init; }
 
     /// <summary>The arguments it takes; none for an argument.</summary>
     public IReadOnlyList<DescribedGraphQlField> Arguments { get; init; } = [];

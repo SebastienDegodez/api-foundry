@@ -20,5 +20,6 @@ internal sealed class ContractGovernanceVersions(IContractIdentities versions) :
         [.. identified.Operations.Select(operation => new ProposedVersionOperation(operation.Key, operation.Id))])
     {
         OfEvents = identified.OfEvents,
+        OfGraphQl = identified.OfGraphQl,
     };
 }

@@ -35,7 +35,8 @@ public sealed class ChangeIndex
     /// <summary>
     /// Its verdict: its own, or the one of the fact it holds at its own place that decides it (a type added where there
     /// was none constrains a request, one more widens it), then the worst of that and of the required flag it holds at
-    /// its own place: a property added as required to a request breaks its clients, the type of a new property does not.
+    /// its own place: a property added as required to a request breaks its clients, the type of a new property does not. A type
+    /// widened to one that takes the values sent is risky, not breaking.
     /// </summary>
     public ChangeVerdict Verdict(ContractChange change)
     {
@@ -43,12 +44,15 @@ public sealed class ChangeIndex
         var own = heldHere
             .Where(fact => change.Fact.Facet.Kind.DecidedBy(fact.Fact.Facet.Kind))
             .Select(fact => (ChangeVerdict?)fact.Verdict)
-            .FirstOrDefault() ?? change.Verdict;
+            .FirstOrDefault() ?? Coerced(change) ?? change.Verdict;
         return heldHere
             .Where(fact => fact.Fact.Facet.Kind == FacetKind.Required)
             .Select(fact => fact.Verdict)
             .Aggregate(own, ChangeVerdictExtensions.Worst);
     }
+
+    private ChangeVerdict? Coerced(ContractChange change) =>
+        At(ChangeSign.Added, change.Fact.Place).Any(change.IsCoercedBy) ? ChangeVerdict.Risky : null;
 
     private IEnumerable<ContractChange> Holders(ContractChange change) =>
         change.Fact.Place.Enclosing().SelectMany(place => Signs.SelectMany(sign => At(sign, place)));

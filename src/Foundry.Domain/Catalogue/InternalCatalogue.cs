@@ -35,8 +35,11 @@ public sealed class InternalCatalogue
     /// <summary>The versions the passes saw in force (FR-405).</summary>
     public VersionsInForce InForce => pass.InForce;
 
-    /// <summary>The most recent comparison of this API; none while no pull request proposes a version of it (FR-301).</summary>
-    public VersionComparison? LatestComparisonOf(ApiName api) => Comparisons.Of(api).FirstOrDefault();
+    /// <summary>
+    /// The most recent comparison of this API with another version; none while no pull request proposes one (FR-301): a change that keeps
+    /// the version, as a GraphQL API often makes, has no old version to leave.
+    /// </summary>
+    public VersionComparison? LatestComparisonOf(ApiName api) => Comparisons.Of(api).Latest().FirstOrDefault();
 
     /// <summary>Since when the version this comparison proposes is available on the mock; none while Microcks does not hold it (FR-305).</summary>
     public DateTimeOffset? AvailableSince(VersionComparison comparison) => Availabilities.Since(comparison.Replayed());

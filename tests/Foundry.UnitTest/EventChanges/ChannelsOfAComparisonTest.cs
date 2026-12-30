@@ -123,11 +123,12 @@ public sealed class ChannelsOfAComparisonTest
         Assert.Equal(new ClassifiedChanges([]) { NotCompared = mark }, new ClassifiedChanges([]) { NotCompared = mark });
     }
 
-    /// <summary>No mask hides a field of a message from a partner, so none reads the changes of an Events API.</summary>
+    /// <summary>No mask hides a field of a message from a partner, so none reads the changes of an Events API; nor those of a GraphQL one, which is open to none.</summary>
     [Theory]
     [InlineData("REST", 1)]
     [InlineData("EVENT", 0)]
-    public async Task The_published_guides_of_an_Events_API_are_not_told_to_the_partners(string protocol, int told)
+    [InlineData("GRAPHQL", 0)]
+    public async Task The_published_guides_of_an_Events_or_GraphQL_API_are_not_told_to_the_partners(string protocol, int told)
     {
         var at = new DateTimeOffset(2026, 12, 9, 9, 0, 0, TimeSpan.Zero);
         var change = Removed("property");

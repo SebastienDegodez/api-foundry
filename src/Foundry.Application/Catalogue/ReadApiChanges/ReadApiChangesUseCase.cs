@@ -46,6 +46,7 @@ public sealed class ReadApiChangesUseCase(IKeptCatalogueGateway store, IKeptApiO
             Since = since is null ? null : ChangesSinceViewModel.Of(since),
             FirstVersion = comparisons.Count == 0 && entries.IsFirstVersion(query.Api),
             Events = entries.Named(query.Api)?.Api.ServesEvents() is true,
+            GraphQl = entries.Named(query.Api)?.Api.ServesGraphQl() is true,
             ImportedAt = entries.Named(query.Api)?.Import.Date.At,
             VerifiedAt = catalogue?.ProjectedAt,
             Stale = verification.IsStaleUnder(threshold) || comparisons.Any(comparison => replays.Of(comparison)?.Test?.IsStaleAt(now, threshold) is true),

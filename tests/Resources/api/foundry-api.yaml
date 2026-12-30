@@ -12038,7 +12038,7 @@ paths:
     get:
       operationId: "CatalogueResource_changes"
       summary: "List the changes of an API"
-      description: "The « Changements » page of an API, as the last pass of the projection kept it: each version a pull request proposes before its merge, compared with the version in force by diff.classifier v1, its changes by operation with the verdict of the algorithm, unchanged. The replay pull request of each version (null while none was opened), the date of the last pass and whether it is stale. The services seen calling each changed operation. The traffic samples the replay writes for each operation, counts only. Under each breaking change its migration guide, published or not. For an Events API, each operation is one side of a channel, a change breaks by the direction of its message, and each comparison names what was not compared."
+      description: "The « Changements » page of an API, as the last pass of the projection kept it: each version a pull request proposes before its merge, compared with the version in force by diff.classifier v1, its changes by operation with the verdict of the algorithm, unchanged. The replay pull request of each version (null while none was opened), the date of the last pass and whether it is stale. The services seen calling each changed operation. The traffic samples the replay writes for each operation, counts only. Under each breaking change its migration guide, published or not. For an Events API, each operation is one side of a channel, a change breaks by the direction of its message, and each comparison names what was not compared. For a GraphQL API, each operation is one of its schema or a type its operations use, a change breaks by whether the client sends or reads the value, and each comparison names the types the schema does not declare."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -12059,7 +12059,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["comparisons", "firstVersion", "importedAt", "verifiedAt", "stale", "events", "page"]
+                required: ["comparisons", "firstVersion", "importedAt", "verifiedAt", "stale", "events", "graphQl", "page"]
                 properties:
                   page:
                     $ref: "#/components/schemas/PageOfList"
@@ -12080,6 +12080,9 @@ paths:
                   events:
                     type: "boolean"
                     description: "Whether it is an Events API: its operations are the sides of its channels"
+                  graphQl:
+                    type: "boolean"
+                    description: "Whether it is a GraphQL API: its operations are those of its schema, and the types they use"
                   comparisons:
                     type: "array"
                     items:
@@ -12088,7 +12091,7 @@ paths:
                       properties:
                         notCompared:
                           type: "object"
-                          description: "What Foundry did not compare in the contract of an Events API, and cannot tell unchanged; empty when it compared everything, and for a REST API"
+                          description: "What Foundry did not compare in the contract of an Events API or in the schema of a GraphQL API, and cannot tell unchanged; empty when it compared everything, and for a REST API"
                           required: ["places", "others"]
                           properties:
                             places:
@@ -12105,11 +12108,11 @@ paths:
                                     type: "array"
                                     items:
                                       type: "string"
-                                    description: "The message, then payload or header, then the field, name by name; empty for the channel itself"
+                                    description: "The message, then payload or header, then the field, name by name; empty for the channel itself; the name of the type for a GraphQL API"
                                   kind:
                                     type: "string"
-                                    enum: ["format", "elsewhere", "unsaid"]
-                                    description: "Why it was not compared: written in a language Foundry does not compare, in a part the contract does not hold, or on a channel whose direction it does not say"
+                                    enum: ["format", "elsewhere", "unsaid", "undeclared"]
+                                    description: "Why it was not compared: written in a language Foundry does not compare, in a part the contract does not hold, on a channel whose direction it does not say, or a type the schema does not declare"
                                   value:
                                     type: "string"
                                     description: "The language, or the reference; empty when there is none to name"
@@ -12191,10 +12194,32 @@ paths:
                           type: "array"
                           items:
                             type: "object"
-                            required: ["operation", "key", "changes", "consumers", "samples", "replayed", "channel"]
+                            required: ["operation", "key", "changes", "consumers", "samples", "replayed", "channel", "graphQl"]
                             properties:
                               channel:
                                 $ref: "#/components/schemas/ChannelSide"
+                              graphQl:
+                                type: ["object", "null"]
+                                description: "What of the schema of a GraphQL API it is; null for the operation of another API"
+                                required: ["kind", "name", "calls", "otherCalls"]
+                                properties:
+                                  kind:
+                                    type: "string"
+                                    enum: ["query", "mutation", "subscription", "type"]
+                                    description: "Whether it is an operation of the schema, and which, or a type"
+                                  name:
+                                    type: "string"
+                                    description: "Its name in the schema"
+                                  calls:
+                                    type: "array"
+                                    maxItems: 20
+                                    items:
+                                      type: "string"
+                                    description: "The first operations that lead to the type, by name, QUERY film; empty for an operation"
+                                  otherCalls:
+                                    type: "integer"
+                                    format: "int32"
+                                    description: "How many other operations lead to it"
                               replayed:
                                 type: ["object", "null"]
                                 description: "What the last replay test found for the operation, counts only: the examples replayed and failing, the traffic samples replayed and refused, and the calls the refused ones represent. Null while it replayed nothing of the operation: « pas encore rejoué »."
@@ -12222,10 +12247,10 @@ paths:
                                     description: "How many calls the refused samples stand for"
                               operation:
                                 type: "string"
-                                description: "The operation, by its operationId, else by its verb and its path; for a channel, the name Microcks gives its operation in the version in force"
+                                description: "The operation, by its operationId, else by its verb and its path; for a channel, the name Microcks gives its operation in the version in force; for a type of a GraphQL API, its name"
                               key:
                                 type: "string"
-                                description: "The verb and the path of the operation; for a channel, SEND, RECEIVE or CHANNEL and its address"
+                                description: "The verb and the path of the operation; for a channel, SEND, RECEIVE or CHANNEL and its address; for a GraphQL API, QUERY, MUTATION, SUBSCRIPTION or TYPE and its name"
                                 pattern: "^[A-Z]+ .+$"
                               consumers:
                                 type: "array"
@@ -12257,12 +12282,12 @@ paths:
                                   properties:
                                     part:
                                       type: "string"
-                                      description: "Where the change is: in the request, or in the response of this status; sends or receives in a message of an Events API; empty for the operation or the channel itself"
+                                      description: "Where the change is: in the request, or in the response of this status; sends or receives in a message of an Events API; input or output for what the client of a GraphQL API sends or reads; empty for the operation or the channel itself"
                                     location:
                                       type: "array"
                                       items:
                                         type: "string"
-                                      description: "The place of the change in that part, name by name; for an Events API, the message, then payload or header, then the field"
+                                      description: "The place of the change in that part, name by name; for an Events API, the message, then payload or header, then the field; for a GraphQL API, the fields of the type, () before the name of an argument, [] for the items of a list"
                                     kind:
                                       type: "string"
                                       description: "What changed, as the classifier of Foundry names it"
@@ -12353,6 +12378,7 @@ paths:
                           refusedSamples: 4
                           refusedCalls: 1530
                         channel: null
+                        graphQl: null
                         changes:
                           - part: "request"
                             location: ["body", "reason"]
@@ -12372,6 +12398,7 @@ paths:
                 verifiedAt: "2026-12-11T11:00:00Z"
                 stale: false
                 events: false
+                graphQl: false
                 page:
                   number: 1
                   size: 30

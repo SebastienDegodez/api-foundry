@@ -771,6 +771,7 @@ paths:
                       "ui.changes.event.message.added": "message {2} added",
                       "ui.changes.event.message.removed": "message {2} removed",
                       "ui.changes.event.noChange": "No change in what Foundry compares, but the version.",
+                      "ui.changes.event.noChange.same": "No change in what Foundry compares.",
                       "ui.changes.event.notCompared": "Foundry did not compare these parts of the contract, and cannot tell whether they change:",
                       "ui.changes.event.notCompared.elsewhere": "a part is written in another file",
                       "ui.changes.event.notCompared.elsewhere.named": "refers to {0}, which this contract does not hold",
@@ -778,6 +779,7 @@ paths:
                       "ui.changes.event.notCompared.others.many": "and {0} other parts",
                       "ui.changes.event.notCompared.others.one": "and {0} other part",
                       "ui.changes.event.notCompared.place": "{0}: {1}",
+                      "ui.changes.event.notCompared.undeclared": "the contract does not tell what this type is",
                       "ui.changes.event.notCompared.unsaid": "the contract does not tell whether the API sends or receives",
                       "ui.changes.event.nullable.added": "{0} can now be null",
                       "ui.changes.event.nullable.removed": "{0} can no longer be null",
@@ -795,6 +797,58 @@ paths:
                       "ui.changes.event.typed.added": "{0} is now constrained by a type",
                       "ui.changes.event.typed.removed": "{0} is no longer constrained by a type",
                       "ui.changes.firstVersion": "first version, nothing to compare · {0}",
+                      "ui.changes.graphql.argument": "argument {0}",
+                      "ui.changes.graphql.argumentOf": "argument {0} of {1}",
+                      "ui.changes.graphql.default.added": "{0}: default value {1} added",
+                      "ui.changes.graphql.default.removed": "{0}: default value {1} removed",
+                      "ui.changes.graphql.deprecated.added": "{0}: announced as deprecated (@deprecated)",
+                      "ui.changes.graphql.deprecated.removed": "{0}: no longer announced as deprecated",
+                      "ui.changes.graphql.element": "Operation or type",
+                      "ui.changes.graphql.enum-value.added.input": "value {1} added to those the client sends",
+                      "ui.changes.graphql.enum-value.added.output": "value {1} added to those the client receives",
+                      "ui.changes.graphql.enum-value.removed.input": "value {1} removed from those the client sends",
+                      "ui.changes.graphql.enum-value.removed.output": "value {1} removed from those the client receives",
+                      "ui.changes.graphql.field": "field {0}",
+                      "ui.changes.graphql.implements.added": "now implements {1}",
+                      "ui.changes.graphql.implements.removed": "no longer implements {1}",
+                      "ui.changes.graphql.items": "item of the result",
+                      "ui.changes.graphql.kind.mutation": "mutation",
+                      "ui.changes.graphql.kind.query": "query",
+                      "ui.changes.graphql.kind.subscription": "subscription",
+                      "ui.changes.graphql.kind.type": "type",
+                      "ui.changes.graphql.member.added": "{1} added to the possible types",
+                      "ui.changes.graphql.member.removed": "{1} removed from the possible types",
+                      "ui.changes.graphql.nature.added": "becomes {1}",
+                      "ui.changes.graphql.nature.enum": "an enumeration",
+                      "ui.changes.graphql.nature.input": "an input type",
+                      "ui.changes.graphql.nature.interface": "an interface",
+                      "ui.changes.graphql.nature.object": "an object",
+                      "ui.changes.graphql.nature.removed": "is no longer {1}",
+                      "ui.changes.graphql.nature.scalar": "a scalar",
+                      "ui.changes.graphql.nature.union": "a union",
+                      "ui.changes.graphql.non-null.added.input": "{0} no longer accepts null",
+                      "ui.changes.graphql.non-null.added.output": "{0} may no longer be null",
+                      "ui.changes.graphql.non-null.removed.input": "{0} now accepts null",
+                      "ui.changes.graphql.non-null.removed.output": "{0} may now be null",
+                      "ui.changes.graphql.only-one.added": "now asks for exactly one field (@oneOf)",
+                      "ui.changes.graphql.only-one.removed": "no longer asks for exactly one field (@oneOf)",
+                      "ui.changes.graphql.operation": "operation",
+                      "ui.changes.graphql.others.many": "and {0} other operations",
+                      "ui.changes.graphql.others.one": "and {0} other operation",
+                      "ui.changes.graphql.parameter.added": "{0} added",
+                      "ui.changes.graphql.parameter.added.breaking": "{0} added, required",
+                      "ui.changes.graphql.parameter.removed": "{0} removed",
+                      "ui.changes.graphql.property.added": "{0} added",
+                      "ui.changes.graphql.property.added.breaking": "{0} added, required",
+                      "ui.changes.graphql.property.removed": "{0} removed",
+                      "ui.changes.graphql.required.added": "{0} becomes required",
+                      "ui.changes.graphql.required.removed": "{0} is no longer required",
+                      "ui.changes.graphql.result": "result",
+                      "ui.changes.graphql.scope": "Foundry compares the queries, the mutations and the subscriptions, then the types they use: their fields, their arguments, their types, what may be null, the default values, the values of an enumeration, the types of a union, the interfaces, what is announced as deprecated (@deprecated) and @oneOf. A type is compared apart for what the client sends and for what it receives. It does not compare the descriptions, the reasons of a deprecation, the other directives, the rules of a scalar (@specifiedBy), nor the types no operation uses; nor what the schema does not tell, such as the limits of the server: check them in the contract. It does not see who calls a GraphQL API: only the subscribed teams are shown and told.",
+                      "ui.changes.graphql.type.added": "{0} becomes of type {1}",
+                      "ui.changes.graphql.type.removed": "{0} is no longer of type {1}",
+                      "ui.changes.graphql.usedBy": "used by {0}",
+                      "ui.changes.graphql.value": "value {0}",
                       "ui.changes.guide.stale": "old",
                       "ui.changes.guide.title": "Migration guide: {0}",
                       "ui.changes.impact.at": "{0} {1}",
@@ -827,6 +881,7 @@ paths:
                       "ui.changes.migration.result.unfixed": "{0} coupon removed · orders.create, request",
                       "ui.changes.migration.title": "Migrate from your machine",
                       "ui.changes.noChange": "Nothing changes for the consumers but the version.",
+                      "ui.changes.noChange.same": "Nothing changes for the consumers.",
                       "ui.changes.none": "No proposed version of this API is being compared.",
                       "ui.changes.operation": "Operation",
                       "ui.changes.proposedBy": "proposed by pull request #{0} of {1}",
@@ -861,6 +916,7 @@ paths:
                       "ui.changes.verdict.risky": "risky for clients",
                       "ui.changes.verified": "verified on {0} at {1}",
                       "ui.changes.versions": "{0} → {1}",
+                      "ui.changes.versions.same": "{0}, same version",
                       "ui.channels.access.unsaid": "The contract says nothing of it.",
                       "ui.channels.address": "Channel",
                       "ui.channels.content": "Content",
@@ -1789,6 +1845,9 @@ paths:
                       "ui.migrationGuides.event.proposedExplanation": "{0} ({1}): adapt your code before moving to {2}.",
                       "ui.migrationGuides.example": "drawn from the verified example \"{0}\"",
                       "ui.migrationGuides.explanation": "Explanation",
+                      "ui.migrationGuides.graphql.example": "without a code example: Foundry writes none for a GraphQL API",
+                      "ui.migrationGuides.graphql.intro": "A guide is proposed for each breaking change. Foundry writes no code for a GraphQL API: say in the explanation what each team has to change. Nothing is published without the agreement of {0}. An accepted guide is not reviewed again as long as the proposed change stays the same.",
+                      "ui.migrationGuides.graphql.proposedExplanation": "{0} ({1}): adapt your code before this change is in service.",
                       "ui.migrationGuides.intro": "A guide is proposed for each breaking change, drawn from the diff and the verified examples only, never from traffic. Nothing is published without the agreement of {0}. A guide accepted cannot be reviewed again while the change proposed stays the same, and the partner companies the API is open to read it too: a text that names a team, a service, a repository, another company or an API not open to them is not shown to them.",
                       "ui.migrationGuides.noExample": "no verified example to illustrate this change",
                       "ui.migrationGuides.proposedExplanation": "{0}: adapt each call of {1} as below.",
@@ -9351,7 +9410,7 @@ paths:
   /api/portal/apis/{name}/changes:
     get:
       operationId: apiChanges
-      summary: 'The « Changements » page of an API (EP-003-S02, FR-301, NFR-03): each version a pull request proposes, compared with the version in force, its changes by operation with the verdict of diff.classifier v1, and the services seen calling each changed operation in the traffic (EP-003-S06, FR-303). Two examples, dispatched on the name: acme-payments v2.4.1 → v3.0.0 proposed by the pull request n°42, « reason » now required in refunds.create called by checkout-service and billing-service, refunds.cancel removed and refunds.list given a compatible parameter, both called by no service; the migration guides of #556 review the two breaking changes, neither published yet (EP-003-S09: « guide de migration non publié » under each); orders-events v1.2.0 → v2.0.0, an Events API, amount removed from OrderCreated that the API sends, reason now required in CancelOrder that it receives, both breaking, an optional loyaltyId added, and a content in Avro nobody compared (#1135).'
+      summary: 'The « Changements » page of an API (EP-003-S02, FR-301, NFR-03): each version a pull request proposes, compared with the version in force, its changes by operation with the verdict of diff.classifier v1, and the services seen calling each changed operation in the traffic (EP-003-S06, FR-303). Two examples, dispatched on the name: acme-payments v2.4.1 → v3.0.0 proposed by the pull request n°42, « reason » now required in refunds.create called by checkout-service and billing-service, refunds.cancel removed and refunds.list given a compatible parameter, both called by no service; the migration guides of #556 review the two breaking changes, neither published yet (EP-003-S09: « guide de migration non publié » under each); orders-events v1.2.0 → v2.0.0, an Events API, amount removed from OrderCreated that the API sends, reason now required in CancelOrder that it receives, both breaking, an optional loyaltyId added, and a content in Avro nobody compared (#1135). And films-graph, a GraphQL API that keeps its version 1.0.0: a field of Film removed, an argument now required, a field announced as deprecated, a value added to an enumeration read and sent, a query removed, and a type the schema does not declare.'
       parameters:
         - name: name
           in: path
@@ -9360,6 +9419,7 @@ paths:
           examples:
             payments: {value: acme-payments}
             events: {value: orders-events}
+            films: {value: films-graph}
       responses:
         '200':
           description: The page
@@ -9412,10 +9472,28 @@ paths:
                       ],
                       "firstVersion": false, "importedAt": "2026-12-01T08:00:00Z", "verifiedAt": "2026-12-09T11:10:00Z", "stale": false, "events": true
                     }
+                films:
+                  value:
+                    {
+                      "comparisons": [
+                        {"currentVersion": "1.0.0", "proposedVersion": "1.0.0", "state": "proposed", "mergedAt": null,
+                         "pullRequest": {"repository": "acme/films-contracts", "number": 12, "url": "https://github.com/acme/films-contracts/pull/12", "head": "f11e5ab"},
+                         "comparedAt": "2026-12-30T09:00:00Z", "unavailable": false, "replay": null,
+                         "notCompared": {"places": [{"channel": null, "location": ["Place"], "kind": "undeclared", "value": ""}], "others": 0},
+                         "operations": [
+                           {"operation": "QUERY film", "key": "QUERY film", "graphQl": {"kind": "query", "name": "film", "calls": [], "otherCalls": 0}, "consumers": [], "samples": null, "replayed": null, "changes": [{"part": "input", "location": ["()", "locale"], "kind": "parameter", "value": "", "sign": "added", "verdict": "compatible", "guide": null}]},
+                           {"operation": "QUERY legacyStats", "key": "QUERY legacyStats", "graphQl": {"kind": "query", "name": "legacyStats", "calls": [], "otherCalls": 0}, "consumers": [], "samples": null, "replayed": null, "changes": [{"part": "", "location": [], "kind": "operation", "value": "", "sign": "removed", "verdict": "breaking", "guide": {"published": false, "explanation": null, "calls": null, "reviewedBy": null, "reviewedAt": null, "stale": false}}]},
+                           {"operation": "Film", "key": "TYPE Film", "graphQl": {"kind": "type", "name": "Film", "calls": ["QUERY allFilms", "QUERY film", "QUERY node", "QUERY search"], "otherCalls": 0}, "consumers": [], "samples": null, "replayed": null, "changes": [{"part": "output", "location": ["rating"], "kind": "property", "value": "", "sign": "removed", "verdict": "breaking", "guide": {"published": true, "explanation": "Read the average of reviews instead of rating.", "calls": null, "reviewedBy": "movies-team", "reviewedAt": "2026-12-30T09:30:00Z", "stale": false}}, {"part": "output", "location": ["kind"], "kind": "deprecated", "value": "", "sign": "added", "verdict": "compatible", "guide": null}, {"part": "output", "location": ["reviews", "()", "first"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking", "guide": {"published": false, "explanation": null, "calls": null, "reviewedBy": null, "reviewedAt": null, "stale": false}}]},
+                           {"operation": "Kind", "key": "TYPE Kind", "graphQl": {"kind": "type", "name": "Kind", "calls": ["QUERY allFilms", "QUERY film", "QUERY node", "QUERY search"], "otherCalls": 0}, "consumers": [], "samples": null, "replayed": null, "changes": [{"part": "output", "location": ["EPISODE"], "kind": "enum-value", "value": "EPISODE", "sign": "added", "verdict": "risky", "guide": null}, {"part": "input", "location": ["EPISODE"], "kind": "enum-value", "value": "EPISODE", "sign": "added", "verdict": "compatible", "guide": null}]},
+                           {"operation": "ReviewInput", "key": "TYPE ReviewInput", "graphQl": {"kind": "type", "name": "ReviewInput", "calls": ["MUTATION addReview"], "otherCalls": 0}, "consumers": [], "samples": null, "replayed": null, "changes": [{"part": "input", "location": ["comment"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking", "guide": {"published": false, "explanation": null, "calls": null, "reviewedBy": null, "reviewedAt": null, "stale": false}}]}
+                         ]}
+                      ],
+                      "firstVersion": false, "importedAt": "2026-12-30T08:30:00Z", "verifiedAt": "2026-12-30T09:00:00Z", "stale": false, "events": false, "graphQl": true
+                    }
   /api/portal/apis/{name}/subscriptions:
     get:
       operationId: apiSubscriptions
-      summary: 'The subscriptions of the teams to an API (EP-003-S07, FR-303, NFR-03): beside each changed operation the teams subscribed the traffic does not show, dated, and the services seen whose team is subscribed; then those of the caller''s team. One example: acme-payments, facturation subscribed to the whole API on 2026-12-11 beside refunds.create, checkout-service seen and its team subscribed; checkout-team subscribed to nothing yet; then orders-events, facturation subscribed to orders/created (#1135).'
+      summary: 'The subscriptions of the teams to an API (EP-003-S07, FR-303, NFR-03): beside each changed operation the teams subscribed the traffic does not show, dated, and the services seen whose team is subscribed; then those of the caller''s team. One example: acme-payments, facturation subscribed to the whole API on 2026-12-11 beside refunds.create, checkout-service seen and its team subscribed; checkout-team subscribed to nothing yet; then orders-events, facturation subscribed to orders/created (#1135). And films-graph, cinema-team subscribed to QUERY film.'
       parameters:
         - name: name
           in: path
@@ -9424,6 +9502,7 @@ paths:
           examples:
             payments: {value: acme-payments}
             events: {value: orders-events}
+            films: {value: films-graph}
       responses:
         '200':
           description: The subscriptions
@@ -9464,6 +9543,8 @@ paths:
                 events:
                   value:
                     {"operations": [{"key": "SEND orders/created", "declared": [{"team": "facturation", "declaredAt": "2026-12-05T08:00:00Z"}], "subscribed": []}], "mine": []}
+                films:
+                  value: {"operations": [{"key": "QUERY film", "declared": [{"team": "cinema-team", "declaredAt": "2026-12-29T09:00:00Z"}], "subscribed": []}, {"key": "TYPE Film", "declared": [{"team": "cinema-team", "declaredAt": "2026-12-29T09:00:00Z"}], "subscribed": []}, {"key": "TYPE Kind", "declared": [{"team": "cinema-team", "declaredAt": "2026-12-29T09:00:00Z"}], "subscribed": []}], "mine": []}
     post:
       operationId: declareSubscription
       summary: 'Declare the subscription of the caller''s team to the API or one operation (EP-003-S07, FR-303): one example, checkout-team subscribing to refunds.cancel on 2026-12-12, then named beside it.'
@@ -9610,7 +9691,7 @@ paths:
   /api/portal/apis/{name}/migration-guides/review:
     get:
       operationId: migrationGuideReview
-      summary: 'The review of the migration guides of an API by its owner team (EP-003-S08, FR-304, FR-410, NFR-02): one example, acme-payments for payments-team, the guide of « reason » now required in refunds.create, its calls drawn from the verified example « remboursement partiel », and the guide of refunds.cancel removed, illustrated by no verified example; both proposed. And orders-events for logistics-team, the guide of a channel, without a call.'
+      summary: 'The review of the migration guides of an API by its owner team (EP-003-S08, FR-304, FR-410, NFR-02): one example, acme-payments for payments-team, the guide of « reason » now required in refunds.create, its calls drawn from the verified example « remboursement partiel », and the guide of refunds.cancel removed, illustrated by no verified example; both proposed. And orders-events for logistics-team, the guide of a channel, without a call. And films-graph for movies-team, the guide of a type of a GraphQL API, without a call.'
       parameters:
         - name: name
           in: path
@@ -9619,6 +9700,7 @@ paths:
           examples:
             payments: {value: acme-payments}
             events: {value: orders-events}
+            films: {value: films-graph}
       responses:
         '200':
           description: The review
@@ -9631,6 +9713,8 @@ paths:
                   value: {"team": "payments-team", "guides": [{"id": "3f9c2a71b04e8d15", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "operation": "refunds.create", "key": "POST /payments/{paymentId}/refunds", "change": {"part": "request", "location": ["body", "reason"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking"}, "calls": {"example": "remboursement partiel", "before": "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    Currency = \"EUR\",\n    MerchantReference = \"CHK-20931\",\n});", "after": "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    Currency = \"EUR\",\n    MerchantReference = \"CHK-20931\",\n    Reason = \"duplicate\",\n});"}, "state": "proposed", "explanation": null, "reviewedBy": null, "reviewedAt": null}, {"id": "9d41e07a6c2b53f8", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "operation": "refunds.cancel", "key": "POST /payments/{paymentId}/refunds/{refundId}/cancel", "change": {"part": "operation", "location": [], "kind": "operation", "value": "", "sign": "removed", "verdict": "breaking"}, "calls": null, "state": "proposed", "explanation": null, "reviewedBy": null, "reviewedAt": null}]}
                 events:
                   value: {"team": "logistics-team", "guides": [{"id": "5b7de2140c9fa638", "currentVersion": "1.2.0", "proposedVersion": "2.0.0", "operation": "PUBLISH orders/cancel", "key": "RECEIVE orders/cancel", "change": {"part": "receives", "location": ["CancelOrder", "payload", "reason"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking"}, "calls": null, "state": "proposed", "explanation": null, "reviewedBy": null, "reviewedAt": null}]}
+                films:
+                  value: {"team": "movies-team", "guides": [{"id": "7c3ae91f20b4d586", "currentVersion": "1.0.0", "proposedVersion": "1.0.0", "operation": "ReviewInput", "key": "TYPE ReviewInput", "change": {"part": "input", "location": ["comment"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking"}, "calls": null, "state": "proposed", "explanation": null, "reviewedBy": null, "reviewedAt": null}]}
   /api/portal/apis/{name}/migration-guides/{guide}/accept:
     post:
       operationId: acceptMigrationGuide
@@ -10349,7 +10433,7 @@ paths:
   /api/portal/apis/{name}/calendar:
     get:
       operationId: apiCalendar
-      summary: 'The « Calendrier » panel of the « Changements » page of an API (EP-003-S10, NFR-03). One example: acme-payments for payments-team, v3.0.0 proposed by the pull request n°42 and not yet on the mock, v2.4.1 served until 2027-07-31 as payments-team moved it on 2027-03-02, verified that day at 09:00. And orders-events, whose v2.0.0 is proposed.'
+      summary: 'The « Calendrier » panel of the « Changements » page of an API (EP-003-S10, NFR-03). One example: acme-payments for payments-team, v3.0.0 proposed by the pull request n°42 and not yet on the mock, v2.4.1 served until 2027-07-31 as payments-team moved it on 2027-03-02, verified that day at 09:00. And orders-events, whose v2.0.0 is proposed. And films-graph, whose schema changes under the same version: no old version to leave.'
       parameters:
         - name: name
           in: path
@@ -10358,6 +10442,7 @@ paths:
           examples:
             payments: {value: acme-payments}
             events: {value: orders-events}
+            films: {value: films-graph}
       responses:
         '200':
           description: The panel
@@ -10370,6 +10455,8 @@ paths:
                   value: {"team": "payments-team", "missingRightIn": null, "newVersion": {"version": "3.0.0", "availableSince": null}, "oldVersion": {"version": "2.4.1", "servedUntil": "2027-07-31", "changedBy": "payments-team", "changedAt": "2027-03-02T09:00:00Z"}, "verifiedAt": "2027-03-02T09:00:00Z", "stale": false}
                 events:
                   value: {"team": "logistics-team", "missingRightIn": null, "newVersion": {"version": "2.0.0", "availableSince": null}, "oldVersion": {"version": "1.2.0", "servedUntil": null, "changedBy": null, "changedAt": null}, "verifiedAt": "2026-12-09T11:10:00Z", "stale": false}
+                films:
+                  value: {"team": "movies-team", "missingRightIn": null, "newVersion": null, "oldVersion": null, "verifiedAt": "2026-12-30T09:00:00Z", "stale": false}
   /api/portal/apis/{name}/calendar/service-end:
     post:
       operationId: announceServiceEnd
@@ -10407,7 +10494,7 @@ paths:
   /api/portal/apis/{name}/calendar/migrations:
     get:
       operationId: teamMigrations
-      summary: 'The teams migrated to the new version of an API, in its « Calendrier » panel (EP-003-S11). One example: acme-payments as payments-team, its owner, reads it, 2 of 5 teams migrated to v3.0.0, counted on 2026-12-09 at 10:20, billing-team still on v2.4.1, fraud-team on both versions, qa-team subscribed without traffic. And orders-events, of which no traffic is seen: one team subscribed.'
+      summary: 'The teams migrated to the new version of an API, in its « Calendrier » panel (EP-003-S11). One example: acme-payments as payments-team, its owner, reads it, 2 of 5 teams migrated to v3.0.0, counted on 2026-12-09 at 10:20, billing-team still on v2.4.1, fraud-team on both versions, qa-team subscribed without traffic. And orders-events, of which no traffic is seen: one team subscribed. And films-graph, which has no version to migrate to.'
       parameters:
         - name: name
           in: path
@@ -10416,6 +10503,7 @@ paths:
           examples:
             payments: {value: acme-payments}
             events: {value: orders-events}
+            films: {value: films-graph}
       responses:
         '200':
           description: The teams migrated
@@ -10454,6 +10542,8 @@ paths:
                   value: {"oldVersion": "2.4.1", "newVersion": "3.0.0", "migrated": 2, "total": 5, "verifiedAt": "2026-12-09T10:20:00Z", "silent": 1, "remaining": [{"team": "billing-team", "services": [{"service": "billing-service", "oldCalls": 870, "newCalls": 0}]}, {"team": "loyalty-team", "services": [{"service": "loyalty-batch", "oldCalls": 95, "newCalls": 0}]}, {"team": "fraud-team", "services": [{"service": "fraud-service", "oldCalls": 12, "newCalls": 30}]}], "silentTeams": ["qa-team"]}
                 events:
                   value: {"oldVersion": "1.2.0", "newVersion": "2.0.0", "migrated": 0, "total": 0, "verifiedAt": "2026-12-09T11:10:00Z", "silent": 1, "remaining": null, "silentTeams": null}
+                films:
+                  value: {"oldVersion": null, "newVersion": null, "migrated": 0, "total": 0, "verifiedAt": null, "silent": 0, "remaining": null, "silentTeams": null}
   /api/portal/apis/{name}/operations:
     get:
       operationId: apiPage

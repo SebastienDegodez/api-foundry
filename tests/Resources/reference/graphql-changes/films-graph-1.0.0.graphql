@@ -1,0 +1,56 @@
+# microcksId: films-graph : 1.0.0
+"Le catalogue des films, lu et enrichi par les applications."
+type Query {
+  "Un film, par son identifiant"
+  film(id: String!): Film
+  search(text: String!, genre: Genre): [SearchResult!]!
+  "La boutique : aucun film"
+  shop: Shop
+}
+
+type Mutation {
+  addReview(filmId: String!, review: ReviewInput!): Review
+}
+
+type Subscription {
+  reviewAdded(filmId: String): Review
+}
+
+interface Node {
+  id: ID!
+}
+
+type Film implements Node {
+  id: ID!
+  title: String
+  rating: Float
+  genre: Genre
+  director: Director
+  similar(first: Int = 10): [Film!]
+}
+
+type Director implements Node {
+  id: ID!
+  name: String!
+}
+
+type Shop {
+  city: String!
+}
+
+type Review {
+  stars: Int!
+  comment: String
+}
+
+input ReviewInput {
+  stars: Int!
+  comment: String = "sans commentaire"
+}
+
+enum Genre {
+  COMEDY
+  DRAMA
+}
+
+union SearchResult = Film | Director

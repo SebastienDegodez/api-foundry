@@ -6,7 +6,7 @@
 // under the table, « Migrer depuis votre poste » when something breaks (FR-505);
 // under the link, the subscription of the caller's team (FR-303): each one with « Retirer l'abonnement », and « Déclarer un
 // abonnement » to the whole API or one operation. For an Events API, what Foundry compares is said first, each channel stands for an
-// operation with its direction, what was not compared is listed, and nothing is replayed. Every expression is a row of the ViewModel: the view classifies and
+// operation with its direction, what was not compared is listed, and nothing is replayed; for a GraphQL API alike, with the types its operations use. Every expression is a row of the ViewModel: the view classifies and
 // reclassifies nothing.
 import { ChangeButton } from '../../../shared/ChangeButton/ChangeButton';
 import { MigrationPanel } from '../MigrationPanel/MigrationPanel';
