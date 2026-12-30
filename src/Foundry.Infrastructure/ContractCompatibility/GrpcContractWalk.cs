@@ -4,8 +4,8 @@ using Foundry.Domain.Contract;
 namespace Foundry.Infrastructure.ContractCompatibility;
 
 /// <summary>
-/// One reading of the shape of a gRPC service: each of its methods, then each message and each enumeration they use, once, among those the
-/// client receives when it receives any, else among those it sends; never unrolled in each method, so that messages that hold one another
+/// One reading of the shape of a gRPC service: each of its methods, then each message and each enumeration they use, once, as what the
+/// client sends, receives, or both; never unrolled in each method, so that messages that hold one another
 /// are read in time proportional to their text. A type is named as a file of the package of the service writes it, so that a package of the
 /// next version names it alike. One no file declares is a fact of its own; one no method uses is not read.
 /// </summary>
@@ -14,20 +14,19 @@ internal sealed class GrpcContractWalk(string package, GrpcFileTypes types, Shap
     private const string Google = "google.protobuf.";
 
     private readonly HashSet<string> received = new(StringComparer.Ordinal);
-    private readonly HashSet<string> met = new(StringComparer.Ordinal);
+    private readonly HashSet<string> sent = new(StringComparer.Ordinal);
     private readonly Queue<string> next = new();
 
     internal IReadOnlyList<ShapeFact> Facts(ProtoService service)
     {
-        Follow(service.Methods.Select(method => method.Received.Type));
-        received.UnionWith(met);
-        Follow(service.Methods.Select(method => method.Sent.Type));
+        Follow(service.Methods.Select(method => method.Received.Type), received);
+        Follow(service.Methods.Select(method => method.Sent.Type), sent);
         foreach (var method in service.Methods)
         {
             Method(method);
         }
 
-        foreach (var type in met)
+        foreach (var type in received.Union(sent, StringComparer.Ordinal))
         {
             Type(type);
         }
@@ -36,23 +35,23 @@ internal sealed class GrpcContractWalk(string package, GrpcFileTypes types, Shap
     }
 
     /// <summary>Meets the types these names lead to, however far.</summary>
-    private void Follow(IEnumerable<string> names)
+    private void Follow(IEnumerable<string> names, HashSet<string> met)
     {
         foreach (var name in names)
         {
-            Meet(package, name);
+            Meet(package, name, met);
         }
 
         while (next.TryDequeue(out var type))
         {
             foreach (var field in types.Message(type)?.Fields ?? [])
             {
-                Meet(type, field.Type);
+                Meet(type, field.Type, met);
             }
         }
     }
 
-    private void Meet(string scope, string name)
+    private void Meet(string scope, string name, HashSet<string> met)
     {
         if (!GrpcFileTypes.IsScalar(name) && Known(scope, name) is var type && !type.StartsWith(Google, StringComparison.Ordinal) && met.Add(type))
         {
@@ -123,7 +122,15 @@ internal sealed class GrpcContractWalk(string package, GrpcFileTypes types, Shap
         }
     }
 
-    private FactPlace Sided(FactPlace type, string name) => received.Contains(name) ? type.Answered() : type.Asked();
+    private FactPlace Sided(FactPlace type, string name)
+    {
+        if (!received.Contains(name))
+        {
+            return type.Asked();
+        }
+
+        return sent.Contains(name) ? type.AskedAndAnswered() : type.Answered();
+    }
 
     private void Remarks(FactPlace place, ProtoRemarks remarks)
     {

@@ -11,7 +11,7 @@ internal static class GrpcChangeWords
     public static Phrase Scope { get; } = Label("scope");
 
     /// <summary>Whether this change is one of a gRPC service; a method removed or added is written as the operation of a REST API.</summary>
-    public static bool IsOfAService(ApiChangeViewModel change) => change is { Kind: "obsolete" } or { Part: "sent" or "received" };
+    public static bool IsOfAService(ApiChangeViewModel change) => change is { Kind: "obsolete" } or { Part: "sent" or "received" or "both" };
 
     /// <summary>
     /// The words of a change, by its side or its verdict when they have one for it (a field added that the client must send breaks it), else by
