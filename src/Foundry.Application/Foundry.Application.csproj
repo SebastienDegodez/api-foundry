@@ -5,7 +5,6 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Foundry.UnitTest" />
-    <InternalsVisibleTo Include="Foundry.AotCheck" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Foundry.Domain/Foundry.Domain.csproj" />
