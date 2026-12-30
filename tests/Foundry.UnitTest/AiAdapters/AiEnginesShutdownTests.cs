@@ -218,7 +218,7 @@ public sealed class AiEnginesShutdownTests : IDisposable
                 await context.Response.OutputStream.WriteAsync(body).ConfigureAwait(false);
                 context.Response.Close();
             }
-            catch (Exception gone) when (gone is HttpListenerException or ObjectDisposedException or IOException)
+            catch (Exception gone) when (gone is HttpListenerException or InvalidOperationException or IOException)
             {
                 // The caller went away.
             }

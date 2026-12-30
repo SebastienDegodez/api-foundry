@@ -211,6 +211,25 @@ public sealed class ContractAuditSteps
         Assert.Equal((errors, warnings, InMemorySources.Now), (summary.Errors, summary.Warnings, summary.AuditedAt));
     }
 
+    [Then(@"la liste des contrats audités donne à chaque API ses constats par type :")]
+    public async Task TheListCountsTheFindingsByType(Reqnroll.DataTable table)
+    {
+        var listed = await listContractAudits.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken);
+        var actual = listed.Contracts.SelectMany(contract => contract.Types.Select(tally => $"{contract.ApiName} {contract.ApiVersion}, {tally.Type}, {tally.Errors}, {tally.Warnings}"));
+        Assert.Equal(table.Rows.Select(row => $"{row["API"]}, {TypeNamed(row["type"])}, {row["erreurs"]}, {row["avertissements"]}").Order(StringComparer.Ordinal), actual.Order(StringComparer.Ordinal));
+    }
+
+    [Then(@"la liste des contrats audités compte (\d+) constats de sécurité puis (\d+) de conception, toutes API confondues")]
+    public async Task TheListCountsEveryFindingByType(int security, int design)
+    {
+        var types = (await listContractAudits.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken)).Types;
+        Assert.Equal([("security", security), ("design", design)], types.Select(tally => (tally.Type, (int)(tally.Errors + tally.Warnings))));
+    }
+
+    [Then(@"la liste des contrats audités ne donne aucun type à Payment API 2.1")]
+    public async Task ACleanContractHasNoType() =>
+        Assert.Empty(Assert.Single((await listContractAudits.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken)).Contracts).Types);
+
     [Then(@"la liste des contrats audités donne à chaque source sa part :")]
     public async Task EachSourcePlaysItsPart(Reqnroll.DataTable table)
     {
@@ -484,4 +503,11 @@ public sealed class ContractAuditSteps
 
         public PrimarySource PrimarySource(TeamSpaceId teamSpaceId) => Foundry.Domain.SharedKernel.PrimarySource.Git;
     }
+
+    private static string TypeNamed(string written) => written switch
+    {
+        "sécurité" => "security",
+        "conception" => "design",
+        _ => throw new ArgumentOutOfRangeException(nameof(written), written, null),
+    };
 }

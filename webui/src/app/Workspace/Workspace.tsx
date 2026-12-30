@@ -22,6 +22,8 @@ import { MyAgentsScreen } from '../../myAgents/ui/MyAgentsScreen/MyAgentsScreen'
 import { TokensScreen } from '../../tokens/ui/TokensScreen/TokensScreen';
 import { SourcesScreen } from '../../sources/ui/SourcesScreen';
 import { WorkflowsScreen } from '../../workflows/ui/WorkflowsScreen';
+import { useDivergences } from '../../divergences/ui/useDivergences';
+import { openCount } from '../../divergences/application/followUp';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import type { Regeneration } from '../../shared/application/aiRegeneration';
 import { labelOf, refusalText, type Refusal } from '../../shared/kernel/labels';
@@ -29,19 +31,17 @@ import { HOME, linkedChanges, linkedScreen, openingScreen, portalEntries, portal
 import { spaceText } from '../../shared/kernel/spaces';
 import { clamped, holderOf, reachable, tourOf } from '../../tutorial/application/tutorial';
 import { showsWithoutMicrocks } from '../../onboarding/application/setup';
-import { AuditWithCorrection } from '../AuditWithCorrection/AuditWithCorrection';
 import { CatalogueWithChanges } from '../CatalogueWithChanges/CatalogueWithChanges';
-import { DivergencesWithCorrection } from '../DivergencesWithCorrection/DivergencesWithCorrection';
 import { JoinSpaceButton } from '../JoinSpaceButton/JoinSpaceButton';
 import { NoSpaceNotice } from '../NoSpaceNotice/NoSpaceNotice';
 import { PortalNavigation } from '../PortalNavigation/PortalNavigation';
+import { QualityScreen } from '../QualityScreen/QualityScreen';
 import { ReaderNotice } from '../ReaderNotice/ReaderNotice';
 import { SpacePicker } from '../SpacePicker/SpacePicker';
 import { TeamSpaceLine } from '../TeamSpaceLine/TeamSpaceLine';
 import { TopBar } from '../TopBar/TopBar';
 import { useAuditCount } from '../useAuditCount';
 import { useConnections } from '../useConnections';
-import { useDivergenceCount } from '../useDivergenceCount';
 import { useDownloadLinks } from '../useDownloadLinks';
 import { useMessages } from '../useMessages';
 import { useOpenProposals } from '../useOpenProposals';
@@ -70,7 +70,7 @@ export type WorkspaceProps = {
 };
 
 // The workspace of a person of the company: loads the labels and the team space, holds the screen shown (the catalogue,
-// the page for agents, the one of the command line, the Overview, Generate, the Review or its Preview, the Workflows, the Contract vs traffic, the Audit,
+// the page for agents, the one of the command line, the Overview, Generate, the Review or its Preview, the Workflows, « Quality »,
 // the Sources, the Context, the Settings, the Administration) and the proposal under review, which Generate creates.
 export const Workspace = ({ api, host, language, session, administration, space }: WorkspaceProps) => {
   const speech = useMessages(api, language);
@@ -152,10 +152,12 @@ export const Workspace = ({ api, host, language, session, administration, space 
     setVisit(last => last + 1);
     setScreen(page);
   };
-  // The figures beside the Audit and, standalone, the Contract vs traffic entries, then what waits for a decision in the
+  // The figure beside « Quality », the findings of the audit and the divergences still to follow, then what waits for a decision in the
   // team space, beside the Review.
   const audits = useAuditCount(api, administration || outside);
-  const divergenceCount = useDivergenceCount(api, standalone && !administration && !outside, connections.round);
+  const divergences = useDivergences(api, !administration && !outside, connections.round);
+  const openDivergences = openCount(divergences.list, divergences.followUps);
+  const quality = audits.count === undefined && openDivergences === 0 ? undefined : (audits.count ?? 0) + openDivergences;
   const { open, refreshOpen } = useOpenProposals(api, administration || outside);
   const summarize = useCallback((own: number) => {
     setPending(own);
@@ -262,8 +264,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
             onConnect={() => setScreen('onboarding')}
             counts={{
               ...(proposalId || open ? { review: open?.pendingItems ?? pending ?? 0 } : {}),
-              ...(audits.count !== undefined ? { audit: audits.count } : {}),
-              ...(divergenceCount ? { divergences: divergenceCount } : {})
+              ...(quality !== undefined ? { audit: quality } : {})
             }}
           />
         </div>
@@ -358,10 +359,9 @@ export const Workspace = ({ api, host, language, session, administration, space 
             onRefusal={setRefusal}
           />
         ) : null}
-        {screen === 'divergences' ? (
-          <DivergencesWithCorrection api={api} saveFile={saveText} labels={speech.labels} onRefusal={setRefusal} />
+        {screen === 'audit' ? (
+          <QualityScreen api={api} saveFile={saveText} labels={speech.labels} opening={auditOf} divergences={divergences} onAudited={audits.audited} onRefusal={setRefusal} />
         ) : null}
-        {screen === 'audit' ? <AuditWithCorrection api={api} saveFile={saveText} labels={speech.labels} opening={auditOf} onAudited={audits.audited} onRefusal={setRefusal} /> : null}
         {screen === 'sources' ? (
           <SourcesScreen
             api={api}
@@ -433,7 +433,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
             language={speech.language}
             proposalId={proposalId}
             onRefusal={setRefusal}
-            onDivergences={() => setScreen('divergences')}
+            onDivergences={() => setScreen('audit')}
             onAudit={() => setScreen('audit')}
             onGenerate={() => setScreen('generate')}
             onChanges={name => {

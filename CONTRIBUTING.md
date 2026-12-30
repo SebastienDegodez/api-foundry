@@ -236,7 +236,7 @@ The built-in design-technique algorithms implement `Foundry.Domain.Design.IDesig
 
 ## Skraft
 
-`skraft-config.json` (Skraft V2 format) defines the repository's component, its gate commands and publication consent.
+`skraft-config.json` (Skraft V2 format) defines the repository's two components (`foundry` for .NET, `webui` for the React interface), their gate commands and publication consent.
 Agent models use the plugin's standard tiers, except review lenses: the `reviewer` role runs on the `standard`
 tier because economy-tier lenses repeatedly produced unreadable verdicts. The ignored `skraft-config.local.json` records local configuration
 confirmation; each new working copy settles its own confirmation. External dependencies are mocked with Microcks by default.

@@ -32,6 +32,9 @@ public sealed class ContractAuditApiTest
         var microcks = Contract(overview, "microcks");
         Assert.Equal("microcks:Order API-1.3.yaml", microcks.GetProperty("key").GetString());
         Assert.Equal("secondary", microcks.GetProperty("role").GetString());
+        var design = Assert.Single(microcks.GetProperty("types").EnumerateArray());
+        Assert.Equal(("design", 2, 2), (design.GetProperty("type").GetString(), design.GetProperty("errors").GetInt64(), design.GetProperty("warnings").GetInt64()));
+        Assert.Equal(["design"], overview.GetProperty("types").Strings("type"));
         Assert.Equal("primary", Contract(overview, "git").GetProperty("role").GetString());
         Assert.EndsWith("Z", microcks.GetProperty("auditedAt").GetString(), StringComparison.Ordinal);
 
@@ -40,6 +43,7 @@ public sealed class ContractAuditApiTest
         Assert.Equal(["audit.references v1", "audit.error-responses v1", "audit.examples v1", "audit.naming v1"], findings.GetProperty("findings").Strings("citation"));
         Assert.Equal(["validity", "error-responses", "examples", "naming"], findings.GetProperty("findings").Strings("family"));
         Assert.Equal(["error", "error", "warning", "warning"], findings.GetProperty("findings").Strings("level"));
+        Assert.Equal(["design", "design", "design", "design"], findings.GetProperty("findings").Strings("type"));
         var first = findings.GetProperty("findings")[0];
         Assert.Equal(["#/components/schemas/Adress"], first.GetProperty("arguments").Strings());
         Assert.Equal("POST /orders", first.GetProperty("places")[0].GetProperty("site").GetString());
@@ -48,6 +52,7 @@ public sealed class ContractAuditApiTest
         Assert.Equal(1, first.GetProperty("version").GetInt32());
 
         var listed = await (await host.SendAsync(HttpMethod.Get, "/api/audits", Groups, team: "audit-team")).JsonAsync();
+        Assert.Equal(["design"], listed.GetProperty("types").Strings("type"));
         Assert.Equal(overview.GetProperty("contracts").GetArrayLength(), listed.GetProperty("contracts").GetArrayLength());
     }
 
