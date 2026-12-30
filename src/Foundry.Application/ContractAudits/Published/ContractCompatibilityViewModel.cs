@@ -15,4 +15,7 @@ public sealed record ContractCompatibilityViewModel(
 {
     /// <summary>The compatibility of a contract whose shape cannot be read, or would be too large to compare: never a guess, never a refusal of what shows it.</summary>
     public const string Unavailable = "unavailable";
+
+    /// <summary>What was not compared, in an Events contract: the compatibility says nothing of it.</summary>
+    public IReadOnlyList<UncomparedPlaceViewModel> NotCompared { get; init; } = [];
 }

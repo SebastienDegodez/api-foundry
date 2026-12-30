@@ -9,7 +9,9 @@ namespace Foundry.Domain.Contract;
 /// a property removed or added holds the facts under it: they are not listed again, and the verdict of the change is the
 /// worst of its own and of its required flag (a property added as required to a request breaks its clients). The changes
 /// that may hold one are looked up by place (<see cref="ChangeIndex"/>), so a large contract is classified in time
-/// proportional to its changes. Pure and deterministic.
+/// proportional to its changes. The shapes of an Events API are compared alike, a message the API receives as a request, one
+/// it sends as a response, once their messages bear the same names (<see cref="MessageNames"/>); what a contract writes in a
+/// way Foundry does not compare is reported as such, never as unchanged (<see cref="BlindSpots"/>). Pure and deterministic.
 /// </summary>
 public static class CompatibilityClassifier
 {
@@ -18,13 +20,22 @@ public static class CompatibilityClassifier
 
     public static CompatibilityReport Classify(ContractShape current, ContractShape proposed)
     {
-        var before = new ImplicitAlternatives(proposed.Facts).Aligned(current.Facts);
-        var after = new ImplicitAlternatives(current.Facts).Aligned(proposed.Facts);
+        var names = MessageNames.Of(current.Facts, proposed.Facts);
+        var seen = BlindSpots.Of(names.OfCurrent(current.Facts), names.OfProposed(proposed.Facts));
+        return new CompatibilityReport(Classified(seen), current.Version);
+    }
+
+    private static ClassifiedChanges Classified(BlindSpots seen)
+    {
+        var (current, proposed) = seen.Compared;
+        var before = new ImplicitAlternatives(proposed).Aligned(current);
+        var after = new ImplicitAlternatives(current).Aligned(proposed);
         var changes = Changes(before.MissingFrom(after), ChangeSign.Removed).Concat(Changes(after.MissingFrom(before), ChangeSign.Added)).ToList();
         var index = ChangeIndex.Of(changes);
-        return new CompatibilityReport(
-            new ClassifiedChanges(changes.Where(change => !index.Held(change)).Select(change => new ClassifiedChange(change, index.Verdict(change)))),
-            current.Version);
+        return new ClassifiedChanges(changes.Where(change => !index.Held(change)).Select(change => new ClassifiedChange(change, index.Verdict(change))))
+        {
+            NotCompared = seen.NotHeldBy(changes),
+        };
     }
 
     private static IEnumerable<ContractChange> Changes(IEnumerable<ShapeFact> facts, ChangeSign sign) =>

@@ -1,0 +1,96 @@
+asyncapi: 3.0.0
+info:
+  title: orders-events
+  version: 1.4.0
+channels:
+  ordersCreated:
+    address: orders/created
+    messages:
+      OrderCreated:
+        $ref: '#/components/messages/OrderCreated'
+  ordersCancelled:
+    address: orders/cancelled
+    messages:
+      OrderCancelled:
+        $ref: '#/components/messages/OrderCancelled'
+  ordersLegacy:
+    address: orders/legacy
+    messages:
+      LegacyOrder:
+        $ref: '#/components/messages/LegacyOrder'
+  ordersCancel:
+    address: orders/cancel
+    messages:
+      CancelOrder:
+        $ref: '#/components/messages/CancelOrder'
+operations:
+  sendOrderCreated:
+    action: send
+    channel:
+      $ref: '#/channels/ordersCreated'
+    messages:
+    - $ref: '#/channels/ordersCreated/messages/OrderCreated'
+  sendOrderCancelled:
+    action: send
+    channel:
+      $ref: '#/channels/ordersCancelled'
+    messages:
+    - $ref: '#/channels/ordersCancelled/messages/OrderCancelled'
+  sendLegacyOrder:
+    action: send
+    channel:
+      $ref: '#/channels/ordersLegacy'
+    messages:
+    - $ref: '#/channels/ordersLegacy/messages/LegacyOrder'
+  receiveCancelOrder:
+    action: receive
+    channel:
+      $ref: '#/channels/ordersCancel'
+    messages:
+    - $ref: '#/channels/ordersCancel/messages/CancelOrder'
+components:
+  messages:
+    OrderCreated:
+      payload:
+        $ref: '#/components/schemas/Order'
+    OrderCancelled:
+      payload:
+        type: object
+        required:
+        - orderId
+        properties:
+          orderId:
+            type: string
+          reason:
+            type: string
+    LegacyOrder:
+      payload:
+        type: object
+        properties:
+          orderId:
+            type: string
+    CancelOrder:
+      headers:
+        type: object
+        properties:
+          correlationId:
+            type: string
+      payload:
+        type: object
+        required:
+        - orderId
+        properties:
+          orderId:
+            type: string
+          reason:
+            type: string
+  schemas:
+    Order:
+      type: object
+      required:
+      - orderId
+      properties:
+        orderId:
+          type: string
+        amount:
+          type: number

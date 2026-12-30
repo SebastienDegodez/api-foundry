@@ -36,6 +36,11 @@ export type ApiChangesViewModel = {
   // When the page is read and lists no comparison: « première version, rien à comparer · importée le … », or none being
   // compared.
   empty: string | null;
+  // What Foundry compares of an Events API, and whom it knows to listen; none for a REST API.
+  scope: string | null;
+  // The heads of the table of changes: « Canal » and no replayed impact for an Events API.
+  operationHead: string;
+  impactHead: string | null;
   // « vérifiée le … » and « ancienne » beyond the threshold (NFR-03); none before the page is read or the first pass.
   verification: VerificationBlock | null;
   // The address of this page in Markdown for an agent (FR-201).
@@ -114,10 +119,15 @@ export function useApiChangesViewModel({ api, name, labels, onRefusal, onBack, c
   };
   const subscription = changes && subscriptions && subscriptionBlock(labels, subscriptions, changes.comparisons);
 
+  const events = changes?.events ?? false;
+
   return {
     label,
     name,
-    comparisons: changes && comparisonBlocks(labels, name, changes.comparisons, subscriptions),
+    scope: events ? label('ui.changes.event.scope') : null,
+    operationHead: label(events ? 'ui.changes.event.channel' : 'ui.changes.operation'),
+    impactHead: events ? null : label('ui.changes.impact.column'),
+    comparisons: changes && comparisonBlocks(labels, name, changes.comparisons, subscriptions, events),
     empty: changes && withoutComparison(labels, changes),
     verification: changes && verificationText(labels, changes),
     contextUrl: changesContextUrl(api, name),

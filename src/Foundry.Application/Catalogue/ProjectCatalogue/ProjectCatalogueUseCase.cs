@@ -10,8 +10,8 @@ namespace Foundry.Application.Catalogue;
 /// answer, the pass fails and writes nothing, so the last catalogue stays. Each REST entry kept is measured by
 /// <see cref="RestApiIndicators"/>: audited when its contract changed (EP-001-S03), dated by the pass: the internal view
 /// keeps its dated summary, or the date of its failure beside its last successful summary, and nothing else of it; an
-/// Events or GraphQL entry is never audited, never compared and keeps no divergence, since Microcks holds no OpenAPI
-/// contract of it (EP-001-S16, Q1). Each
+/// Events or GraphQL entry is never audited and keeps no divergence, since Microcks holds no OpenAPI contract of it
+/// (EP-001-S16, Q1), and a GraphQL one is never compared. Each
 /// version a pull request open on a repository bound to the API's team proposes is compared with the version in force by
 /// <c>diff.classifier v1</c> (<see cref="ProposedVersionPass"/>), dated by the pass (FR-301, NFR-03), starting from the
 /// comparisons the previous pass kept; the replays the previous pass kept stay as long as a comparison of their version stays

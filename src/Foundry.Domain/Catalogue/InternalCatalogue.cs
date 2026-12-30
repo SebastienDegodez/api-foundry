@@ -152,13 +152,14 @@ public sealed class InternalCatalogue
 
     /// <summary>
     /// What the replays write from: the most recent comparison of each version proposed, its pull request still open, of an
-    /// API this catalogue holds, whose version in force has a verified example of an operation the new version keeps.
+    /// REST API this catalogue holds, whose version in force has a verified example of an operation the new version keeps: a
+    /// replay sends requests, which an Events API does not receive.
     /// </summary>
     private IEnumerable<ReplaySource> Sources() =>
         Comparisons
             .Where(comparison => !comparison.IsMerged())
             .DistinctBy(comparison => comparison.Replayed())
-            .Select(comparison => Entries.Named(comparison.Api()) is { } entry ? new ReplaySource(comparison, entry) : null)
+            .Select(comparison => Entries.Named(comparison.Api()) is { } entry && entry.Api.HasOpenApiContract() ? new ReplaySource(comparison, entry) : null)
             .OfType<ReplaySource>()
             .Where(source => !source.Selection().IsEmpty());
 

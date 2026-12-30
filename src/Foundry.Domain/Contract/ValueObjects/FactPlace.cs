@@ -5,19 +5,29 @@ namespace Foundry.Domain.Contract;
 /// <summary>
 /// Where a fact of a contract's shape sits (E1.14): the operation (<c>POST /orders</c>), then <c>request</c> or the
 /// response status (<c>201</c>), then the place and name of a parameter (<c>query</c>, <c>limit</c>) or <c>body</c> and
-/// the names of the properties, <c>[]</c> for the items of an array.
+/// the names of the properties, <c>[]</c> for the items of an array. For an Events API: the side of a channel
+/// (<c>SEND orders/created</c>, <c>RECEIVE orders/cancel</c>), then <c>sends</c> or <c>receives</c>, the message, and
+/// <c>payload</c> or <c>header</c> with the names of the fields.
 /// </summary>
 public sealed record FactPlace
 {
     private const string RequestSegment = "request";
+    private const string SendsSegment = "sends";
+    private const string ReceivesSegment = "receives";
+    private const string SendsKey = "SEND ";
+    private const string ReceivesKey = "RECEIVE ";
+    private const string UnsaidKey = "CHANNEL ";
     private const char Between = '\u0000';
 
     public FactPlace(IEnumerable<string> segments) => Segments = [.. segments];
 
     public IReadOnlyList<string> Segments { get; }
 
-    /// <summary>A response from its status on; a request otherwise, the operation itself included.</summary>
-    public MessageFlow Flow => Segments.Count < 2 || Segments[1] == RequestSegment ? MessageFlow.Request : MessageFlow.Response;
+    /// <summary>
+    /// A response from its status on, and a message the API sends; a request otherwise, a message the API receives and the
+    /// operation itself included.
+    /// </summary>
+    public MessageFlow Flow => Segments.Count < 2 || Segments[1] is RequestSegment or ReceivesSegment ? MessageFlow.Request : MessageFlow.Response;
 
     /// <summary>The operation, written <c>VERB /path</c>.</summary>
     public string Operation => Segments[0];
@@ -33,6 +43,19 @@ public sealed record FactPlace
 
     /// <summary>The place of an operation.</summary>
     public static FactPlace Of(OperationKey operation) => new([operation.Value]);
+
+    /// <summary>The place of a channel on the side the API sends on.</summary>
+    public static FactPlace OfSent(string address) => new([SendsKey + address]);
+
+    /// <summary>The place of a channel on the side the API receives on.</summary>
+    public static FactPlace OfReceived(string address) => new([ReceivesKey + address]);
+
+    /// <summary>The place of a channel whose direction the contract does not say.</summary>
+    public static FactPlace OfUnsaid(string address) => new([UnsaidKey + address]);
+
+    /// <summary>The place of a message of this side of a channel.</summary>
+    public FactPlace Message(string name) =>
+        Then(Operation.StartsWith(ReceivesKey, StringComparison.Ordinal) ? ReceivesSegment : SendsSegment).Then(name);
 
     /// <summary>The request of this operation's place.</summary>
     public FactPlace Request() => Then(RequestSegment);

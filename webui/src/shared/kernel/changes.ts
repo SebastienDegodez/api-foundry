@@ -1,5 +1,6 @@
 // How the portal writes one change of a contract, the same on the « Changements » page of an API and in its migration
 // guides (FR-301, FR-304): the words follow the verdict of diff.classifier v1, never reclassified.
+import { eventChangeText, isOfAChannel } from './eventChanges';
 import type { ApiChange } from './foundry';
 import { labelOf, type Labels } from './labels';
 
@@ -11,6 +12,9 @@ const WORDED_BY_VERDICT = ['compatible', 'breaking'];
 // requête », « PARTIALLY_REFUNDED ajoutée à l'énumération status de la réponse »; a change of another kind is written as
 // the compatibility of a correction writes it.
 export function changeText(labels: Labels, change: ApiChange): string {
+  if (isOfAChannel(change)) {
+    return eventChangeText(labels, change);
+  }
   const field = change.location[change.location.length - 1] ?? '';
   const side = change.part === 'request' ? 'request' : 'response';
   const worded = `ui.changes.change.${change.kind}.${side}.${change.sign}`;

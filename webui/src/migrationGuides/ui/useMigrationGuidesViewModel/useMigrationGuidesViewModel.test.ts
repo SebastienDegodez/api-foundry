@@ -13,6 +13,10 @@ const labels = {
   'ui.migrationGuides.title': 'Guides de migration à relire',
   'ui.migrationGuides.intro': 'Rien n\'est publié sans l\'accord de {0}.',
   'ui.migrationGuides.proposedExplanation': '{0} : adaptez chaque appel de {1} comme ci-dessous.',
+  'ui.changes.event.channel.removed': 'canal retiré',
+  'ui.migrationGuides.event.intro': 'Aucun code pour un canal, rien sans {0}.',
+  'ui.migrationGuides.event.example': 'sans exemple de code',
+  'ui.migrationGuides.event.proposedExplanation': '{0} ({1}) : adaptez votre code avant de passer à {2}.',
   'ui.migrationGuides.reviewed': 'relu par {0} le {1}',
   'ui.migrationGuides.published': 'publié'
 };
@@ -43,6 +47,18 @@ describe('useMigrationGuidesViewModel', () => {
     expect([guide?.draft, guide?.canAccept]).toEqual(['body.reason devient requis : adaptez chaque appel de refunds.create comme ci-dessous.', true]);
     act(() => hook.result.current.edit(guide!.id, '   '));
     expect(hook.result.current.guides[0]?.canAccept).toBe(false);
+  });
+
+  it('asks no call of the guide of a channel: its explanation says what to change', async () => {
+    const channel = aMigrationGuide({
+      operation: 'SUBSCRIBE orders/legacy', key: 'SEND orders/legacy', proposedVersion: '2.0.0', calls: null,
+      change: { part: '', location: [], kind: 'channel', value: '', sign: 'removed', verdict: 'breaking' }
+    });
+    const hook = setup({ migrationGuideReview: async () => ({ team: 'orders-team', guides: [channel] }) });
+    await waitFor(() => expect(hook.result.current.shown).toBe(true));
+    const [guide] = hook.result.current.guides;
+    expect([hook.result.current.intro, guide?.example, guide?.path, guide?.draft]).toEqual([
+      'Aucun code pour un canal, rien sans orders-team.', 'sans exemple de code', null, 'canal retiré (SUBSCRIBE orders/legacy) : adaptez votre code avant de passer à v2.0.0.']);
   });
 
   it('accepts a guide with the explanation as corrected, and shows the review Foundry answers', async () => {

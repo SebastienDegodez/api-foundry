@@ -11,13 +11,14 @@ const comparison = {
   address: 'https://github.com/acme/payments-contracts/pull/42',
   compared: 'comparée le 2026-12-09 à 09:50',
   note: null,
+  notCompared: [],
   operations: [
-    { key: 'POST /refunds', operation: 'refunds.create', path: 'POST /refunds', rows: [
+    { key: 'POST /refunds', operation: 'refunds.create', path: 'POST /refunds', direction: null, rows: [
       { key: '0', text: 'champ reason retiré de la réponse', verdict: 'breaking', label: 'cassant', guide: null, unpublished: null },
       { key: '1', text: 'champ facultatif metadata ajouté à la requête', verdict: 'compatible', label: 'compatible', guide: null, unpublished: null }],
       consumers: 'billing-service, checkout-service', seen: true, samples: '5 échantillons de trafic · 1 240 appels représentés · le 2026-12-09',
       impact: '17 exemples sur 61 échouent · 2026-12-11 10:42' },
-    { key: 'GET /refunds/{id}', operation: 'refunds.get', path: 'GET /refunds/{id}', rows: [
+    { key: 'GET /refunds/{id}', operation: 'refunds.get', path: 'GET /refunds/{id}', direction: null, rows: [
       { key: '0', text: 'PARTIALLY_REFUNDED ajoutée à l\'énumération status de la réponse', verdict: 'risky', label: 'risqué pour les clients', guide: null, unpublished: null }],
       consumers: 'aucun consommateur vu dans le trafic', seen: false, samples: 'pas de trafic observé', impact: 'compatible · 2026-12-11 10:42' }
   ],
@@ -35,6 +36,9 @@ const viewModel = (overrides: Partial<ApiChangesViewModel> = {}): ApiChangesView
   name: 'acme-payments',
   comparisons: [comparison],
   empty: null,
+  scope: null,
+  operationHead: '[ui.changes.operation]',
+  impactHead: '[ui.changes.impact.column]',
   verification: null,
   contextUrl: 'http://foundry/api/portal/apis/acme-payments/changes.md',
   subscription: null,
@@ -63,7 +67,7 @@ const ordersComparison = (stale: string | null = null) => ({
   ...comparison,
   key: 'acme/orders-contracts 7',
   operations: [
-    { key: 'GET /orders/{id}', operation: 'getOrder', path: 'GET /orders/{id}', consumers: 'aucun consommateur vu dans le trafic', seen: false, samples: null, impact: 'pas encore rejoué', rows: [
+    { key: 'GET /orders/{id}', operation: 'getOrder', path: 'GET /orders/{id}', direction: null, consumers: 'aucun consommateur vu dans le trafic', seen: false, samples: null, impact: 'pas encore rejoué', rows: [
       { key: '0', text: 'PENDING retirée de l\'énumération status de la réponse', verdict: 'breaking', label: 'cassant', unpublished: null, guide: {
         title: 'Guide de migration : status sans PENDING',
         before: { title: 'Avant (v2.4.1)', code: BEFORE },
@@ -72,9 +76,9 @@ const ordersComparison = (stale: string | null = null) => ({
         example: 'tiré de l\'exemple vérifié « commande en attente »',
         reviewed: stale ? 'relu par orders-team le 2026-10-01' : 'relu par orders-team le 2026-12-08',
         stale } }] },
-    { key: 'POST /orders', operation: 'createOrder', path: 'POST /orders', consumers: 'aucun consommateur vu dans le trafic', seen: false, samples: null, impact: 'pas encore rejoué', rows: [
+    { key: 'POST /orders', operation: 'createOrder', path: 'POST /orders', direction: null, consumers: 'aucun consommateur vu dans le trafic', seen: false, samples: null, impact: 'pas encore rejoué', rows: [
       { key: '0', text: 'body.customerId devient requis', verdict: 'breaking', label: 'cassant', guide: null, unpublished: 'guide de migration non publié' }] },
-    { key: 'GET /orders/{id}/tracking', operation: 'getOrderTracking', path: 'GET /orders/{id}/tracking', consumers: 'aucun consommateur vu dans le trafic', seen: false, samples: null, impact: 'pas encore rejoué', rows: [
+    { key: 'GET /orders/{id}/tracking', operation: 'getOrderTracking', path: 'GET /orders/{id}/tracking', direction: null, consumers: 'aucun consommateur vu dans le trafic', seen: false, samples: null, impact: 'pas encore rejoué', rows: [
       { key: '0', text: 'opération ajoutée', verdict: 'compatible', label: 'compatible', guide: null, unpublished: null }] }
   ]
 });
@@ -196,7 +200,7 @@ describe('ApiChangesView', () => {
   });
 
   it('shows beside each operation, in the column « Impact rejoué », what the replay test found, dated (AC-01, AC-03)', () => {
-    render(<ApiChangesView viewModel={viewModel({ label: key => (key === 'ui.changes.impact.column' ? 'Impact rejoué' : `[${key}]`) })} />);
+    render(<ApiChangesView viewModel={viewModel({ impactHead: 'Impact rejoué' })} />);
     expect(screen.getByRole('columnheader', { name: 'Impact rejoué' })).toBeTruthy();
     expect(screen.getByRole('cell', { name: '17 exemples sur 61 échouent · 2026-12-11 10:42' })).toBeTruthy();
     expect(screen.getByRole('cell', { name: 'compatible · 2026-12-11 10:42' })).toBeTruthy();
@@ -255,5 +259,20 @@ describe('ApiChangesView', () => {
   it('links the page in Markdown for an agent', () => {
     render(<ApiChangesView viewModel={viewModel()} />);
     expect(screen.getByRole('link', { name: '[ui.changes.context]' }).getAttribute('href')).toBe('http://foundry/api/portal/apis/acme-payments/changes.md');
+  });
+
+  it('shows, of an Events API, what Foundry compares, each channel with its direction, what was not compared, and no replayed impact', () => {
+    const events = {
+      ...comparison,
+      notCompared: ['orders/created (l\'API envoie) · OrderCreated · contenu : écrit en Avro'],
+      operations: [{ key: 'SEND orders/legacy', operation: 'orders/legacy', path: null, direction: 'l\'API envoie', consumers: 'aucune équipe abonnée', seen: false, samples: null, impact: '',
+        rows: [{ key: '0', text: 'canal retiré', verdict: 'breaking', label: 'cassant', guide: null, unpublished: null }] }]
+    };
+    render(<ApiChangesView viewModel={viewModel({ comparisons: [events], scope: 'Foundry compare les canaux.', operationHead: 'Canal', impactHead: null })} />);
+    expect(screen.getByText('Foundry compare les canaux.')).toBeDefined();
+    expect(within(screen.getByRole('region', { name: '[ui.changes.event.notCompared]' })).getByRole('listitem').textContent).toContain('écrit en Avro');
+    expect(screen.getAllByRole('columnheader').map(head => head.textContent)).toEqual(['Canal', '[ui.changes.change]', '[ui.changes.verdict]', '[ui.changes.consumers.column]']);
+    expect(screen.getByRole('rowheader').textContent).toBe('orders/legacyl\'API envoie');
+    expect(screen.getAllByRole('cell').map(cell => cell.textContent)).toEqual(['canal retiré', 'cassant', 'aucune équipe abonnée']);
   });
 });

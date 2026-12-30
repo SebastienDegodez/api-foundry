@@ -8,8 +8,8 @@ namespace Foundry.Application.Catalogue;
 /// of each contract that changed (<see cref="IProposedVersionSources.AuditOfAsync"/>, EP-001-S03), dated by the pass, the contract / traffic
 /// divergences counted in the window of traffic that ends at the pass (<see cref="IProposedVersionSources.CountedUntilAsync"/>,
 /// EP-001-S10), and the comparison of the versions the pull requests of their bound repositories propose
-/// (<see cref="ProposedVersionPass"/>, FR-301). An Events or GraphQL API, of which Microcks holds no OpenAPI contract,
-/// is never audited, never compared and keeps no divergence (EP-001-S16, Q1). Holds no port field: it reads through the one
+/// (<see cref="ProposedVersionPass"/>, FR-301). An Events API is compared too, by its AsyncAPI contract; of which Microcks holds no
+/// OpenAPI contract, as a GraphQL one, it is never audited and keeps no divergence (EP-001-S16, Q1). Holds no port field: it reads through the one
 /// sources port its caller gives it as an argument.
 /// </summary>
 internal static class RestApiIndicators
@@ -32,7 +32,7 @@ internal static class RestApiIndicators
     }
 
     /// <summary>
-    /// The comparisons of the versions proposed for the REST entries at this pass, starting from those <paramref name="last"/>
+    /// The comparisons of the versions proposed for the REST and Events entries at this pass, starting from those <paramref name="last"/>
     /// kept, each API with the bound repositories of every version of its name.
     /// </summary>
     public static Task<VersionComparisons> ComparedAsync(
@@ -40,8 +40,8 @@ internal static class RestApiIndicators
         ProposedVersionPass.CompareAsync(
             sources,
             [.. entries
-                .Where(entry => entry.Api.HasOpenApiContract())
-                .Select(entry => new BoundApi(entry.Api.Identity, BoundRepositoriesOf(owned, entry.Api.Identity.Name)))],
+                .Where(entry => entry.Api.HasOpenApiContract() || entry.Api.ServesEvents())
+                .Select(entry => new BoundApi(entry.Api.Identity, BoundRepositoriesOf(owned, entry.Api.Identity.Name)) { ServesEvents = entry.Api.ServesEvents() })],
             last?.Comparisons ?? VersionComparisons.None,
             now,
             cancellationToken);

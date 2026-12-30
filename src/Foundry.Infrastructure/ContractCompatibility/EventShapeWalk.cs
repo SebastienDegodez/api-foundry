@@ -1,0 +1,173 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
+using Foundry.Application.ContractAudits.Published;
+using Foundry.Domain.Contract;
+using Foundry.Infrastructure.AsyncApi;
+using Foundry.Infrastructure.ContractAudits;
+
+namespace Foundry.Infrastructure.ContractCompatibility;
+
+/// <summary>
+/// One reading of the shape of an AsyncAPI document, the same for both versions of AsyncAPI: each side of each channel, its messages, the
+/// fields of their content and their headers, each read as a schema of an OpenAPI contract is (<see cref="SchemaShape"/>). What Foundry does
+/// not compare is a fact of its own: a content in another language than JSON Schema, a part another file holds or no part holds, a
+/// channel without direction.
+/// </summary>
+internal sealed class EventShapeWalk
+{
+    private const string Payload = "payload";
+    private const string Header = "header";
+
+    private readonly EventDocument document;
+    private readonly ShapeSheet facts;
+    private readonly SchemaNodes nodes;
+    private readonly SchemaShape schemas;
+    private readonly EventMessageNames names;
+    private readonly HashSet<FactPlace> headers = [];
+    private readonly ToldOnce<JsonNode, string?> digests = new(DigestOf);
+
+    internal EventShapeWalk(EventDocument document, ShapeBudget budget)
+    {
+        this.document = document;
+        facts = new ShapeSheet(budget);
+        nodes = new SchemaNodes(document.References);
+        names = new EventMessageNames(document);
+        var targets = new Dictionary<string, YamlNode?>(StringComparer.Ordinal);
+        schemas = new SchemaShape(new ShapeNodes(), facts, new SchemaReferences(
+            schema => ShapeNodes.Text((schema as YamlMapping)?.Value("$ref")),
+            reference => targets.TryGetValue(reference, out var known) ? known : targets[reference] = nodes.Of(document.References.At(reference)),
+            reference => new Facet(FacetKind.Elsewhere, reference)));
+    }
+
+    /// <summary>The place of the side of the channel an operation is on, the same in both versions of AsyncAPI.</summary>
+    internal static FactPlace SideOf(EventOperation operation)
+    {
+        var address = operation.Address ?? operation.ChannelName;
+        return operation.Direction switch
+        {
+            ChannelDirection.Sends => FactPlace.OfSent(address),
+            ChannelDirection.Receives => FactPlace.OfReceived(address),
+            _ => FactPlace.OfUnsaid(address),
+        };
+    }
+
+    internal ShapeFacts Facts()
+    {
+        var operations = new EventOperations(document);
+        foreach (var operation in operations.All())
+        {
+            Operation(SideOf(operation), operation);
+        }
+
+        foreach (var address in operations.ChannelsWithoutOperation())
+        {
+            facts.Add(FactPlace.OfUnsaid(address), FacetKind.Unsaid);
+        }
+
+        // The headers are a list of fields: whether they are declared at all, or as an object, changes nothing for anyone.
+        return new ShapeFacts(facts.Facts.Where(fact => fact.Facet.Kind.NotCompared || !headers.Contains(fact.Place)));
+    }
+
+    private void Operation(FactPlace side, EventOperation operation)
+    {
+        if (operation.Direction is ChannelDirection.Unsaid)
+        {
+            facts.Add(side, FacetKind.Unsaid);
+            return;
+        }
+
+        facts.Add(side, FacetKind.Channel);
+        if (operation.Unresolved)
+        {
+            facts.Add(side, FacetKind.Elsewhere);
+            return;
+        }
+
+        foreach (var (written, place) in operation.Messages())
+        {
+            facts.Step(1);
+            Message(names.Place(side, written, place), written);
+        }
+    }
+
+    private void Message(FactPlace? place, JsonNode? written)
+    {
+        if (place is null)
+        {
+            return;
+        }
+
+        facts.Add(place, FacetKind.Message);
+        if (document.References.IsUnresolved(written))
+        {
+            facts.Add(new ShapeFact(place, new Facet(FacetKind.Elsewhere, EventReferences.Of(written)!)));
+            return;
+        }
+
+        var parts = document.WithTraits(written);
+        facts.Step(parts.Count);
+        if (parts.FirstOrDefault(part => EventDocument.Member(part, Payload) is not null) is { } declaring)
+        {
+            Content(place.Then(Payload), MessageSchema.OfContent(declaring, document.References), EventDocument.Member(declaring, Payload)!);
+        }
+
+        Headers(place.Then(Header), parts, document.HasTraitElsewhere(written));
+    }
+
+    /// <summary>The content of a message: required, since one cannot send the message without it.</summary>
+    private void Content(FactPlace place, MessageSchema schema, JsonNode written)
+    {
+        facts.Add(place, FacetKind.Body);
+        facts.Add(place, FacetKind.Required);
+        Schema(place, schema, written);
+    }
+
+    /// <summary>The headers the message and its traits declare; a trait of another document may declare others.</summary>
+    private void Headers(FactPlace place, IReadOnlyList<JsonNode> parts, bool traitElsewhere)
+    {
+        headers.Add(place);
+        foreach (var part in parts.Where(part => EventDocument.Member(part, "headers") is not null))
+        {
+            Schema(place, MessageSchema.OfHeaders(part, document.References), EventDocument.Member(part, "headers")!);
+        }
+
+        if (traitElsewhere)
+        {
+            facts.Add(place, FacetKind.Elsewhere);
+        }
+    }
+
+    private void Schema(FactPlace place, MessageSchema schema, JsonNode written)
+    {
+        if (document.References.IsUnresolved(written))
+        {
+            facts.Add(new ShapeFact(place, new Facet(FacetKind.Elsewhere, EventReferences.Of(written)!)));
+            return;
+        }
+
+        if (schema.Language is SchemaLanguage.Json)
+        {
+            // The reference is kept as written, so that a schema wrapped in a oneOf is known by its name.
+            schemas.Describe(place, nodes.Of(ReferenceEquals(document.References.Target(written), schema.Node) ? written : schema.Node));
+            return;
+        }
+
+        facts.Add(new ShapeFact(place, new Facet(FacetKind.Format, MessageWalk.LanguageOf(schema))));
+        if (schema.Node is { } node && digests.Of(node) is { } digest)
+        {
+            facts.Add(new ShapeFact(place, new Facet(FacetKind.Written, digest)));
+        }
+    }
+
+    /// <summary>The digest of a content written whole in the contract; none when it refers to something else, which may change alone.</summary>
+    private static string? DigestOf(JsonNode node) =>
+        Refers(node) ? null : Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(node.ToJsonString())));
+
+    private static bool Refers(JsonNode? node) => node switch
+    {
+        JsonObject members => members.Any(member => member.Key is "$ref" || Refers(member.Value)),
+        JsonArray items => items.Any(Refers),
+        _ => false,
+    };
+}

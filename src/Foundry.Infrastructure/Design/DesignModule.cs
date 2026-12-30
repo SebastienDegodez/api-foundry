@@ -229,7 +229,7 @@ public static class DesignModule
         services.TryAddSingleton<IGeneratedDocumentWriterGateway, YamlGeneratedDocuments>();
         services.TryAddSingleton<IContractServers, OpenApiServerHosts>();
         services.TryAddSingleton<IContractEditor, YamlContractEditor>();
-        services.TryAddSingleton<IContractShapes>(_ => YamlContractShapes.From(configuration));
+        services.TryAddSingleton<IContractShapes>(_ => ContractShapesByKind.From(configuration));
         services.TryAddSingleton<IRecordingReaderGateway>(_ =>
         {
             var limits = HarLimits.From(configuration);

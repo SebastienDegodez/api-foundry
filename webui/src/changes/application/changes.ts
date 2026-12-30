@@ -2,6 +2,7 @@
 // with the version in force, its changes by operation. Every rule (which pull requests, which versions, which verdict) is
 // Foundry's and diff.classifier v1's: the page only writes their answers, it classifies and reclassifies nothing.
 import { changeText } from '../../shared/kernel/changes';
+import { directionText, notComparedLines } from '../../shared/kernel/eventChanges';
 import type { ApiChange, ApiChanges, ApiSubscriptions, OperationChanges, OperationSubscribers, ReplayedImpact, TrafficSamples, VersionComparison, VersionReplay } from '../../shared/kernel/foundry';
 import type { ApiChangesGateway } from './ApiChangesGateway';
 import { labelOf, type Labels } from '../../shared/kernel/labels';
@@ -35,6 +36,8 @@ export type OperationBlock = {
   key: string;
   operation: string;
   path: string | null;
+  // « l'API envoie », « l'API reçoit », of a channel; its operation is then its address.
+  direction: string | null;
   rows: ChangeRow[];
   consumers: string;
   seen: boolean;
@@ -63,6 +66,8 @@ export type ComparisonBlock = {
   compared: string;
   // Why no change is listed: the classification was unavailable, or nothing changes but the version.
   note: string | null;
+  // What was not compared, one line a place; never told as unchanged.
+  notCompared: string[];
   operations: OperationBlock[];
   // Null while no replay pull request was opened for the version.
   replay: ReplayBlock | null;
@@ -106,10 +111,12 @@ function consumersOf(labels: Labels, operation: OperationChanges, subscribers: O
 
 function operationBlock(labels: Labels, operation: OperationChanges, comparison: VersionComparison, subscriptions: ApiSubscriptions | null): OperationBlock {
   const consumers = consumersOf(labels, operation, subscriptions?.operations.find(subscribers => subscribers.key === operation.key));
+  const channel = operation.channel ?? null;
   return {
     key: operation.key,
-    operation: operation.operation,
-    path: operation.operation === operation.key ? null : operation.key,
+    operation: channel?.address ?? operation.operation,
+    path: channel || operation.operation === operation.key ? null : operation.key,
+    direction: channel && directionText(labels, channel),
     rows: operation.changes.map((change, rank) => ({
       key: `${rank}`,
       text: changeText(labels, change),
@@ -118,7 +125,7 @@ function operationBlock(labels: Labels, operation: OperationChanges, comparison:
       guide: guideBlock(labels, change, comparison),
       unpublished: change.guide && !change.guide.published ? labelOf(labels, 'ui.migrationGuides.unpublished') : null
     })),
-    consumers: consumers.length > 0 ? consumers.join(', ') : labelOf(labels, 'ui.changes.consumers.none'),
+    consumers: consumers.length > 0 ? consumers.join(', ') : labelOf(labels, channel ? 'ui.changes.event.consumers.none' : 'ui.changes.consumers.none'),
     seen: consumers.length > 0,
     samples: samplesText(labels, operation.samples ?? null),
     impact: impactText(labels, operation.replayed ?? null, comparison.replay)
@@ -179,11 +186,11 @@ function stateText(labels: Labels, comparison: VersionComparison): string {
     : labelOf(labels, 'ui.changes.proposedBy', comparison.pullRequest.number, comparison.pullRequest.repository);
 }
 
-function noteOf(labels: Labels, comparison: VersionComparison): string | null {
+function noteOf(labels: Labels, comparison: VersionComparison, events: boolean): string | null {
   if (comparison.unavailable) {
     return labelOf(labels, 'ui.changes.unavailable');
   }
-  return comparison.operations.length === 0 ? labelOf(labels, 'ui.changes.noChange') : null;
+  return comparison.operations.length === 0 ? labelOf(labels, events ? 'ui.changes.event.noChange' : 'ui.changes.noChange') : null;
 }
 
 function counted(labels: Labels, key: string, count: number, ...parameters: unknown[]): string {
@@ -220,9 +227,10 @@ const resultShape = (labels: Labels) => [
 ].join('\n');
 
 // The one place that decides when the panel shows, and when it gives the command: a change of version that breaks something,
-// once merged. A version whose changes could not be classified lists none, so it has no panel.
-export function migrationBlock(labels: Labels, api: string, comparison: VersionComparison): MigrationBlock | null {
-  if (!isBreaking(comparison)) {
+// once merged. A version whose changes could not be classified lists none, so it has no panel; nor has an Events API, for which
+// Foundry generates no client.
+export function migrationBlock(labels: Labels, api: string, comparison: VersionComparison, events = false): MigrationBlock | null {
+  if (events || !isBreaking(comparison)) {
     return null;
   }
   if (comparison.state !== 'merged') {
@@ -245,7 +253,7 @@ export function migrationBlock(labels: Labels, api: string, comparison: VersionC
 // Each comparison in the order Foundry gave (the most recent first): « v2.4.1 → v3.0.0 », its state, « comparée le
 // 2026-12-09 à 09:50 », and its changes under their operation, in the order of the classification, each with its consumers,
 // those subscribed by declaration once their subscriptions are read.
-export function comparisonBlocks(labels: Labels, api: string, comparisons: VersionComparison[], subscriptions: ApiSubscriptions | null = null): ComparisonBlock[] {
+export function comparisonBlocks(labels: Labels, api: string, comparisons: VersionComparison[], subscriptions: ApiSubscriptions | null = null, events = false): ComparisonBlock[] {
   return comparisons.map(comparison => ({
     key: `${comparison.pullRequest.repository} ${comparison.pullRequest.number}`,
     versions: labelOf(labels, 'ui.changes.versions', versionText(comparison.currentVersion), versionText(comparison.proposedVersion)),
@@ -253,10 +261,11 @@ export function comparisonBlocks(labels: Labels, api: string, comparisons: Versi
     stateText: stateText(labels, comparison),
     address: comparison.pullRequest.url,
     compared: labelOf(labels, 'ui.changes.compared', ...(dayAndTime(comparison.comparedAt) ?? ['', ''])),
-    note: noteOf(labels, comparison),
+    note: noteOf(labels, comparison, events),
+    notCompared: comparison.notCompared ? [...new Set(notComparedLines(labels, comparison.notCompared))] : [],
     operations: comparison.operations.map(operation => operationBlock(labels, operation, comparison, subscriptions)),
     replay: replayBlock(labels, comparison.proposedVersion, comparison.replay),
-    migration: migrationBlock(labels, api, comparison)
+    migration: migrationBlock(labels, api, comparison, events)
   }));
 }
 

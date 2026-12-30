@@ -17,5 +17,8 @@ internal sealed class ContractGovernanceVersions(IContractIdentities versions) :
         identified.Name,
         identified.Version,
         identified.Print,
-        [.. identified.Operations.Select(operation => new ProposedVersionOperation(operation.Key, operation.Id))]);
+        [.. identified.Operations.Select(operation => new ProposedVersionOperation(operation.Key, operation.Id))])
+    {
+        OfEvents = identified.OfEvents,
+    };
 }

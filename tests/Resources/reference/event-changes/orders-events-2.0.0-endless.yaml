@@ -1,0 +1,349 @@
+asyncapi: 2.6.0
+info:
+  title: orders-events
+  version: 2.0.0
+channels:
+  orders/created:
+    subscribe:
+      message:
+        $ref: '#/components/messages/OrderCreated'
+  orders/cancelled:
+    subscribe:
+      message:
+        $ref: '#/components/messages/OrderCancelled'
+  orders/legacy:
+    subscribe:
+      message:
+        $ref: '#/components/messages/LegacyOrder'
+  orders/cancel:
+    publish:
+      message:
+        $ref: '#/components/messages/CancelOrder'
+components:
+  messages:
+    OrderCreated:
+      payload:
+        $ref: '#/components/schemas/Order'
+    OrderCancelled:
+      payload:
+        type: object
+        required:
+        - orderId
+        properties:
+          orderId:
+            type: string
+          reason:
+            type: string
+    LegacyOrder:
+      payload:
+        type: object
+        properties:
+          orderId:
+            type: string
+    CancelOrder:
+      headers:
+        type: object
+        properties:
+          correlationId:
+            type: string
+      payload:
+        type: object
+        required:
+        - orderId
+        properties:
+          orderId:
+            type: string
+          reason:
+            type: string
+  schemas:
+    Order:
+      type: object
+      required:
+      - orderId
+      properties:
+        orderId:
+          type: string
+        amount:
+          $ref: '#/components/schemas/Deep0'
+    Deep0:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep1'
+        right:
+          $ref: '#/components/schemas/Deep1'
+    Deep1:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep2'
+        right:
+          $ref: '#/components/schemas/Deep2'
+    Deep2:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep3'
+        right:
+          $ref: '#/components/schemas/Deep3'
+    Deep3:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep4'
+        right:
+          $ref: '#/components/schemas/Deep4'
+    Deep4:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep5'
+        right:
+          $ref: '#/components/schemas/Deep5'
+    Deep5:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep6'
+        right:
+          $ref: '#/components/schemas/Deep6'
+    Deep6:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep7'
+        right:
+          $ref: '#/components/schemas/Deep7'
+    Deep7:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep8'
+        right:
+          $ref: '#/components/schemas/Deep8'
+    Deep8:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep9'
+        right:
+          $ref: '#/components/schemas/Deep9'
+    Deep9:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep10'
+        right:
+          $ref: '#/components/schemas/Deep10'
+    Deep10:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep11'
+        right:
+          $ref: '#/components/schemas/Deep11'
+    Deep11:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep12'
+        right:
+          $ref: '#/components/schemas/Deep12'
+    Deep12:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep13'
+        right:
+          $ref: '#/components/schemas/Deep13'
+    Deep13:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep14'
+        right:
+          $ref: '#/components/schemas/Deep14'
+    Deep14:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep15'
+        right:
+          $ref: '#/components/schemas/Deep15'
+    Deep15:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep16'
+        right:
+          $ref: '#/components/schemas/Deep16'
+    Deep16:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep17'
+        right:
+          $ref: '#/components/schemas/Deep17'
+    Deep17:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep18'
+        right:
+          $ref: '#/components/schemas/Deep18'
+    Deep18:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep19'
+        right:
+          $ref: '#/components/schemas/Deep19'
+    Deep19:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep20'
+        right:
+          $ref: '#/components/schemas/Deep20'
+    Deep20:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep21'
+        right:
+          $ref: '#/components/schemas/Deep21'
+    Deep21:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep22'
+        right:
+          $ref: '#/components/schemas/Deep22'
+    Deep22:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep23'
+        right:
+          $ref: '#/components/schemas/Deep23'
+    Deep23:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep24'
+        right:
+          $ref: '#/components/schemas/Deep24'
+    Deep24:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep25'
+        right:
+          $ref: '#/components/schemas/Deep25'
+    Deep25:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep26'
+        right:
+          $ref: '#/components/schemas/Deep26'
+    Deep26:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep27'
+        right:
+          $ref: '#/components/schemas/Deep27'
+    Deep27:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep28'
+        right:
+          $ref: '#/components/schemas/Deep28'
+    Deep28:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep29'
+        right:
+          $ref: '#/components/schemas/Deep29'
+    Deep29:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep30'
+        right:
+          $ref: '#/components/schemas/Deep30'
+    Deep30:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep31'
+        right:
+          $ref: '#/components/schemas/Deep31'
+    Deep31:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep32'
+        right:
+          $ref: '#/components/schemas/Deep32'
+    Deep32:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep33'
+        right:
+          $ref: '#/components/schemas/Deep33'
+    Deep33:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep34'
+        right:
+          $ref: '#/components/schemas/Deep34'
+    Deep34:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep35'
+        right:
+          $ref: '#/components/schemas/Deep35'
+    Deep35:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep36'
+        right:
+          $ref: '#/components/schemas/Deep36'
+    Deep36:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep37'
+        right:
+          $ref: '#/components/schemas/Deep37'
+    Deep37:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep38'
+        right:
+          $ref: '#/components/schemas/Deep38'
+    Deep38:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep39'
+        right:
+          $ref: '#/components/schemas/Deep39'
+    Deep39:
+      type: object
+      properties:
+        left:
+          $ref: '#/components/schemas/Deep40'
+        right:
+          $ref: '#/components/schemas/Deep40'
+    Deep40:
+      type: string

@@ -5,7 +5,8 @@
 // each breaking change its migration guide published, with its calls and « relu par … le … », or « guide de migration non publié » (FR-304);
 // under the table, « Migrer depuis votre poste » when something breaks (FR-505);
 // under the link, the subscription of the caller's team (FR-303): each one with « Retirer l'abonnement », and « Déclarer un
-// abonnement » to the whole API or one operation. Every expression is a row of the ViewModel: the view classifies and
+// abonnement » to the whole API or one operation. For an Events API, what Foundry compares is said first, each channel stands for an
+// operation with its direction, what was not compared is listed, and nothing is replayed. Every expression is a row of the ViewModel: the view classifies and
 // reclassifies nothing.
 import { ChangeButton } from '../../../shared/ChangeButton/ChangeButton';
 import { MigrationPanel } from '../MigrationPanel/MigrationPanel';
@@ -54,6 +55,7 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
           ) : null}
         </section>
       ) : null}
+      {vm.scope ? <p className="scope">{vm.scope}</p> : null}
       {vm.empty ? <p className="empty">{vm.empty}</p> : null}
       {vm.comparisons?.map((comparison, index) => (
         <article key={comparison.key} className="comparison">
@@ -73,15 +75,23 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
             </p>
           ) : null}
           {comparison.note ? <p className="note">{comparison.note}</p> : null}
+          {comparison.notCompared.length > 0 ? (
+            <section className="not-compared" aria-labelledby={`changes-not-compared-${index}`}>
+              <h4 id={`changes-not-compared-${index}`}>{label('ui.changes.event.notCompared')}</h4>
+              <ul>
+                {comparison.notCompared.map(line => <li key={line}>{line}</li>)}
+              </ul>
+            </section>
+          ) : null}
           {comparison.operations.length > 0 ? (
             <table>
               <thead>
                 <tr>
-                  <th scope="col">{label('ui.changes.operation')}</th>
+                  <th scope="col">{vm.operationHead}</th>
                   <th scope="col">{label('ui.changes.change')}</th>
                   <th scope="col">{label('ui.changes.verdict')}</th>
                   <th scope="col">{label('ui.changes.consumers.column')}</th>
-                  <th scope="col" id={`changes-impact-${index}`}>{label('ui.changes.impact.column')}</th>
+                  {vm.impactHead ? <th scope="col" id={`changes-impact-${index}`}>{vm.impactHead}</th> : null}
                 </tr>
               </thead>
               {comparison.operations.map(operation => (
@@ -92,6 +102,7 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
                         <th scope="rowgroup" rowSpan={operation.rows.length}>
                           {operation.operation}
                           {operation.path ? <code>{operation.path}</code> : null}
+                          {operation.direction ? <p className="direction">{operation.direction}</p> : null}
                           {operation.samples ? <p className="samples">{operation.samples}</p> : null}
                         </th>
                       ) : null}
@@ -126,7 +137,7 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
                       {rank === 0 ? (
                         <td className={operation.seen ? 'consumers' : 'consumers none'} rowSpan={operation.rows.length}>{operation.consumers}</td>
                       ) : null}
-                      {rank === 0 ? <td className="impact" rowSpan={operation.rows.length}>{operation.impact}</td> : null}
+                      {rank === 0 && vm.impactHead ? <td className="impact" rowSpan={operation.rows.length}>{operation.impact}</td> : null}
                     </tr>
                   ))}
                 </tbody>

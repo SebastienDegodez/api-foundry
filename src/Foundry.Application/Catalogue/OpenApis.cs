@@ -9,7 +9,7 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 internal static class OpenApis
 {
-    /// <summary>This API of the catalogue the partners may be told of, but what these masks hide. Dated by the pass that wrote this catalogue.</summary>
+    /// <summary>This API of the catalogue the partners may be told of, but what these masks hide. Dated by the pass that wrote this catalogue. The changes of an Events API are not told: no mask hides a field of a message.</summary>
     internal static async Task<OpenApi> ReadAsync(
         IPartnerContentSources sources, InternalCatalogue kept, ApiName name, PartnerMasks masks, CancellationToken cancellationToken)
     {
@@ -19,7 +19,7 @@ internal static class OpenApis
         var reviews = await sources.GuideReviewsOfAsync(name, cancellationToken);
         var ends = await sources.ServiceEndsOfAsync(name, cancellationToken);
         return new OpenApi(open, new PartnerApiContent(name, open.Shown(), open.Shown(PartnerExamples.VerifiedIn(entry.Examples))),
-            [.. kept.Comparisons.ToldOf(name, ends, DateOnly.FromDateTime(kept.ProjectedAt.UtcDateTime)).Select(comparison => reviews.PublishedFor(comparison, ends)).Where(version => version.Changes.Count > 0)]);
+            [.. (entry.Api.HasOpenApiContract() ? kept.Comparisons : VersionComparisons.None).ToldOf(name, ends, DateOnly.FromDateTime(kept.ProjectedAt.UtcDateTime)).Select(comparison => reviews.PublishedFor(comparison, ends)).Where(version => version.Changes.Count > 0)]);
     }
 
     /// <summary>

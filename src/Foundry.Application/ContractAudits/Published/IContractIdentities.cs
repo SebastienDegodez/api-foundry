@@ -7,6 +7,9 @@ namespace Foundry.Application.ContractAudits.Published;
 /// </summary>
 public interface IContractIdentities
 {
-    /// <summary>None when the text is not an OpenAPI 3.x document or is beyond the bounds of the shape.</summary>
+    /// <summary>
+    /// None when the text is neither an OpenAPI 3.x nor an AsyncAPI document, or is an OpenAPI one beyond the bounds of the shape. An
+    /// AsyncAPI one beyond them is known by the print of its text: its comparison is then unavailable, and said so.
+    /// </summary>
     IdentifiedContract? Identify(string content);
 }
