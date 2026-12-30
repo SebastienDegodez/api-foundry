@@ -107,7 +107,7 @@ public sealed class EventChannelSteps : IDisposable, IKeptCatalogueGateway, IDes
     public async Task KarimDownloads()
     {
         await PassAsync();
-        file = await new DownloadContractUseCase(this, texts, new EventContractTexts(new EventContractsOfDesign(this)), Karim).HandleAsync(new DownloadContractQuery(Orders.Name), Stop);
+        file = await new DownloadContractUseCase(this, texts, new EventContractTexts(new EventContractsOfDesign(this)), new NoOtherContractTexts(), Karim).HandleAsync(new DownloadContractQuery(Orders.Name), Stop);
     }
 
     [Then("^le canal (\\S+) (annonce « .+ »|n'annonce rien), et l'API (envoie|reçoit)$")]

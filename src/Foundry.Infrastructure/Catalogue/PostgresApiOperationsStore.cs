@@ -13,7 +13,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// the file mode writes (<see cref="FileApiOperationsStore"/>) as <c>text</c>, the text of the contract in a column of its own, replaced by each pass in one statement. A
 /// document it cannot read (written by a later version) counts as none and is reported to <c>skipped</c>.
 /// </summary>
-internal sealed class PostgresApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway, IKeptContractTextsGateway, IKeptEventChannelsGateway
+internal sealed class PostgresApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway, IKeptContractTextsGateway, IKeptEventChannelsGateway, IKeptGraphQlGateway
 {
     /// <summary>One statement, so one transaction: the contract described takes the place of the one that could not be.</summary>
     private const string WriteQuery =
@@ -82,6 +82,10 @@ internal sealed class PostgresApiOperationsStore : IApiOperationsStoreGateway, I
     /// <summary>The channels kept for this version of the API, read apart from its operations; none when none, or when they were kept before the channels were.</summary>
     public async Task<CatalogueChannels?> ChannelsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await KeptAsync(api, StoredOperationsJson.Default.StoredChannels, cancellationToken).ConfigureAwait(false))?.Channels;
+
+    /// <summary>The GraphQL schema kept for this version of the API, read apart from its operations; none when none, or when they were kept before the schemas were.</summary>
+    public async Task<CatalogueGraphQl?> GraphQlOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        (await KeptAsync(api, StoredOperationsJson.Default.StoredGraphQl, cancellationToken).ConfigureAwait(false))?.GraphQl;
 
     /// <summary>The text of the contract kept for this version of the API, read apart from its operations; none when none, or when they were kept before the texts were.</summary>
     public Task<string?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) => ContractAsync(TextQuery, api, cancellationToken);

@@ -9,10 +9,10 @@ namespace Foundry.Application.Catalogue;
 /// signed in, reads it. Refused with <see cref="ApiNotInCatalogueException"/> for an API the catalogue does not hold or that is private
 /// to a team of which the caller is not, with <see cref="ApiWithoutOwnerException"/> for one no team owns, with
 /// <see cref="ContractOnlyProposedException"/> for one whose contract is only proposed, from its traffic or by a pull request nobody merged, and with
-/// <see cref="CatalogueContractUnavailableException"/> when Microcks holds no readable OpenAPI text of it, or no AsyncAPI text of an Events API.
+/// <see cref="CatalogueContractUnavailableException"/> when Microcks holds no readable OpenAPI text of it, no AsyncAPI text of an Events API, or no schema of a GraphQL one.
 /// </summary>
 public sealed class DownloadContractUseCase(
-    IKeptCatalogueGateway catalogue, IApiContractTextsGateway texts, IEventContractTextsGateway events, IUserAuthorization authorization)
+    IKeptCatalogueGateway catalogue, IApiContractTextsGateway texts, IEventContractTextsGateway events, IGraphQlSchemaTextsGateway schemas, IUserAuthorization authorization)
 {
     public async Task<DownloadedContract> HandleAsync(DownloadContractQuery query, CancellationToken cancellationToken)
     {
@@ -24,6 +24,12 @@ public sealed class DownloadContractUseCase(
 
         seen.RequireOwned(query.Api);
         var inForce = entry.Api.Identity with { Version = seen.LastVersionInForceOf(query.Api) ?? throw new ContractOnlyProposedException(query.Api) };
+        if (entry.Api.ServesGraphQl())
+        {
+            var schema = await schemas.SchemaOfAsync(inForce, cancellationToken) ?? throw new CatalogueContractUnavailableException();
+            return DownloadedContract.OfGraphQl(inForce, schema.Content);
+        }
+
         var text = await (entry.Api.ServesEvents() ? events.EventContractOfAsync(inForce, cancellationToken) : texts.TextOfAsync(inForce, cancellationToken)) ?? throw new CatalogueContractUnavailableException();
         return DownloadedContract.Of(inForce, text.Content);
     }

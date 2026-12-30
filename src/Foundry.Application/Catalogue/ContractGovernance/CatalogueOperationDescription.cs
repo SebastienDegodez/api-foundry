@@ -53,6 +53,17 @@ public sealed record CatalogueOperationDescription(IReadOnlyList<CatalogueOperat
     public CatalogueChannels? Channels { get; init; }
 
     /// <summary>
+    /// The schema of a GraphQL API, kept apart too: only the internal portal reads it (<see cref="IKeptGraphQlGateway"/>); none for an API
+    /// of another protocol.
+    /// </summary>
+    [JsonIgnore]
+    public CatalogueGraphQl? GraphQl { get; init; }
+
+    /// <summary>Whether Microcks held the GraphQL schema of these operations at the last pass, so that it can be downloaded; not said for another protocol.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool GraphQlSchemaHeld { get; init; }
+
+    /// <summary>
     /// Whether Microcks held the AsyncAPI contract of these operations at the last pass, so that it can be downloaded; not said for an
     /// OpenAPI contract, without which nothing is kept, nor by a document kept before it was.
     /// </summary>

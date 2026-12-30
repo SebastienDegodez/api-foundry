@@ -10,7 +10,7 @@ namespace Foundry.Application.Catalogue;
 /// the operations observed in the traffic counted, the fields of its request with their type and rules and, once the
 /// operation was observed, the calls of recette traffic each appears in (EP-001-S11), the content of each of its responses, then its examples reviewed and delivered, each with its
 /// request and its response when an agent may read their values and while the whole stays under the length an agent reads
-/// (<see cref="AgentAnswerCap"/>), and, apart, those the team's rule accepted. The channel of an Events API takes the place of the request, the responses and the examples (<see cref="ChannelMarkdown"/>). It writes what the page holds and nothing else:
+/// (<see cref="AgentAnswerCap"/>), and, apart, those the team's rule accepted. The channel of an Events API takes the place of the request, the responses and the examples (<see cref="ChannelMarkdown"/>); that of a GraphQL API sends to its schema. It writes what the page holds and nothing else:
 /// no other operation of the API, nothing read elsewhere. Each text that comes from the contract is in a block announced as such, which no text of the contract can
 /// close (<see cref="ContractTextBlock"/>, Q3); the hours are written in UTC.
 /// </summary>
@@ -62,12 +62,28 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
         {
             ChannelMarkdown.Write(context, say, channel, exchanges);
         }
+        else if (page is { Operation: { } asked } && page.ServesGraphQl())
+        {
+            WriteGraphQl(context, say, page, asked);
+        }
         else if (page.Operation is { } operation)
         {
             WriteOperation(context, say, operation, exchanges);
         }
 
         return context;
+    }
+
+    /// <summary>An operation of a GraphQL API by its name, and that its schema, to download when Microcks holds it, says what it takes and gives: never that it has no field.</summary>
+    private static void WriteGraphQl(OperationContextMarkdown context, Func<Phrase, string> say, ApiOperationViewModel page, OperationPageViewModel operation)
+    {
+        context.Heading(2, say(Phrase.Label("operation.context.operation")));
+        context.Contract([operation.Operation]);
+        context.Paragraph(say(Phrase.Label("operation.context.graphql")));
+        if (page.Downloadable)
+        {
+            context.Paragraph("[" + say(Phrase.Label("ui.api.contract.download")) + "](" + ContextAddress.OfContract(page.Api.Name) + ")");
+        }
     }
 
     /// <summary>The operation (its name, its key when it differs, its group), its fields, then its examples.</summary>
