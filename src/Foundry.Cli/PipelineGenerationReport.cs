@@ -15,8 +15,8 @@ internal sealed record PipelineGenerationReport(ContractOverviewViewModel Overvi
     /// <summary>The error responses the contract is expected to declare and does not, none of them generated (E1.2, E1.9).</summary>
     public IReadOnlyList<UndeclaredErrorViewModel> UndeclaredErrors { get; init; } = [];
 
-    /// <summary>Why a message of an API of events has no example, or not every one asked for (E1.11); none for a REST API, whose review tells it.</summary>
-    public IReadOnlyList<CoverageGapDraft> UnsentMessages { get; init; } = [];
+    /// <summary>Why a message of an API of events has no example, or not every one asked for (E1.11); for a REST API, the examples left out past the bound of a generation, the rest told by its review.</summary>
+    public IReadOnlyList<CoverageGapDraft> LeftOut { get; init; } = [];
 
     /// <summary>What the generation did with the dispatchers of the API (#626): the entry point takes it from the generation.</summary>
     public DispatchersViewModel Dispatchers { get; init; } = DispatchersViewModel.None;

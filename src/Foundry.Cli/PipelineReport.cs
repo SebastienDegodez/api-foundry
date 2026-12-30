@@ -24,8 +24,8 @@ internal sealed class PipelineReport(MessageBundle messages, TextWriter output, 
         Out(overview.Kind == ContractKind.Events
             ? messages.Text("coverage.messages", coverage.WithNominal(), coverage.OperationCount())
             : messages.Text("coverage.summary", coverage.WithNominal(), coverage.OperationCount(), coverage.WithError()));
-        result.UnsentMessages.ToList().ForEach(gap => Out(messages.Text(
-            "report.unsent-message", gap.Field.Length == 0 ? gap.Operation.Value : gap.Operation.Value + " " + gap.Field, messages.Required("gap." + gap.Reason))));
+        result.LeftOut.ToList().ForEach(gap => Out(messages.Text(
+            "report.left-out", gap.Field.Length == 0 ? gap.Operation.Value : gap.Operation.Value + " " + gap.Field, messages.Required("gap." + gap.Reason))));
         result.UndeclaredErrors.ToList().ForEach(error => Out(messages.Text("report.undeclared-error", error.Operation, error.Status)));
         Out(messages.Text("checks.heading"));
         result.Verdict.Checks.ToList().ForEach(Print);

@@ -11,6 +11,9 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public interface IExampleTechnique
 {
+    /// <summary>What its examples and what it could not cover cite.</summary>
+    ExampleLabel Label { get; }
+
     ExampleDesign Design(ContractOperation operation, ValueResolution resolution);
 
     /// <summary>What the technique designs for each operation, in contract order.</summary>

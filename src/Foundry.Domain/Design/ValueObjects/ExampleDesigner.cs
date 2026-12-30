@@ -4,7 +4,8 @@ namespace Foundry.Domain.Design;
 /// Designs the examples of a contract with an ordered list of techniques (E1.2): for each operation in contract
 /// order, each technique in list order adds its examples, its coverage gaps and its notices, except an example asking
 /// for a stream the operation does not describe (E1.4); such an operation is reported <c>StreamingNotDescribed</c>.
-/// Pure and deterministic.
+/// Each technique stops at its bound (<see cref="ExampleBudget"/>), reported <c>too-many-examples</c> on each operation it leaves
+/// out. Pure and deterministic.
 /// </summary>
 public sealed class ExampleDesigner
 {
@@ -29,8 +30,7 @@ public sealed class ExampleDesigner
     public ExampleDesign Design(IExampleContract contract, ValueResolution resolution)
     {
         ValueResolution design = resolution.Renewed();
-        return contract.Design(operation => operation.WithoutUndescribedStream(techniques
-            .Select(technique => technique.Design(operation, design))
-            .Aggregate(ExampleDesign.None(), (designed, other) => designed.Plus(other))));
+        IReadOnlyList<BoundedTechnique> bounded = [.. techniques.Select(technique => new BoundedTechnique(technique, design.Within(ExampleBudget.OfOneTechniqueAmong(techniques.Count))))];
+        return contract.Design(operation => operation.WithoutUndescribedStream(ExampleDesign.Joined(bounded.Select(technique => technique.Design(operation)))));
     }
 }

@@ -373,7 +373,7 @@ public sealed partial class StateStorageSteps : IDisposable
             new ListProposedContractsUseCase(proposedContracts, Contributor.OfTheTeam),
             new ListDecisionsUseCase(journal, proposals, Contributor.OfTheTeam),
             new ForgetExpiredProposalsUseCase(retentions, provider.GetRequiredService<IKeptProposalsGateway>(), clock),
-            RetrieveProposalUseCase.WithAcceptance(proposals, ITeamAcceptanceRules.Denied, Contributor.OfTheTeam));
+            RetrieveProposalUseCase.WithAcceptance(proposals, ITeamAcceptanceRules.Denied, Contributor.OfTheTeam, IContractProtocols.CallsOnly));
     }
 
     /// <summary>The contract proposed from the traffic of that flow, kept: its id is the digest of its document.</summary>

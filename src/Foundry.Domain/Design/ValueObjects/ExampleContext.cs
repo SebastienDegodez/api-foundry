@@ -19,10 +19,10 @@ internal sealed record ExampleContext(OperationKey Operation, ValueResolution Re
     internal Example? DesignedApart(Func<ExampleValues, Example?> design) =>
         Sent(design) is { Distinct: true } sent ? sent.Example : null;
 
-    /// <summary>The example, its request kept, and whether no earlier example of the operation sends the same one.</summary>
+    /// <summary>The example, its request kept, and whether no earlier example of the operation sends the same one; none past the budget of the generation.</summary>
     private (Example Example, bool Distinct)? Sent(Func<ExampleValues, Example?> design)
     {
-        if (design(new ExampleValues(Operation, Resolution)) is not { } example)
+        if (Resolution.Budget().HasRefused() || design(new ExampleValues(Operation, Resolution)) is not { } example || !Resolution.Budget().Takes(example.Exchange()))
         {
             return null;
         }

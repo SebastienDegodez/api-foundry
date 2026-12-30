@@ -22,6 +22,9 @@ public sealed record ProposalReviewViewModel(
     bool ThresholdInvalid,
     bool AutomaticAcceptance)
 {
+    /// <summary>Whether its examples are of messages (AsyncAPI) instead of calls (E1.11).</summary>
+    public bool Events { get; init; }
+
     /// <summary>
     /// One review item: its key, the technique and versioned algorithm that produced it, its decision, its values with
     /// their origins and what its producer reports about them, the scenario it comes from, if any (E1.3), and the

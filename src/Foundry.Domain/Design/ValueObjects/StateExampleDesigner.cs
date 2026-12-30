@@ -7,7 +7,7 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public sealed record StateExampleDesigner : IExampleTechnique
 {
-    private static readonly ExampleLabel Label = ExampleLabel.Of(Technique.StateTransitions);
+    public ExampleLabel Label => ExampleLabel.Of(Technique.StateTransitions);
 
     public ExampleDesign Design(ContractOperation operation, ValueResolution resolution) =>
         ExampleDesign.Of([.. operation.StateExamples(Label, resolution)]);

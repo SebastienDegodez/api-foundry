@@ -19,8 +19,30 @@ public sealed class MessageChecksTest
     [Fact]
     public void The_fields_the_contract_refuses_are_named_as_those_of_the_message() =>
         Assert.Equal(
-            [new CheckFinding(FindingReason.BodyOffContract, Created + " OrderCreated nominal", "payload.currency, payload.amount")],
+            [new CheckFinding(FindingReason.BodyOffContract, Created + " OrderCreated nominal", "payload.currency, payload.amount, headers.correlationId")],
             Findings(DeliveryCheck.BodiesConform, Created, "OrderCreated nominal", "payload: {orderId: ORD-000001, amount: 5000, channel: web}"));
+
+    [Theory]
+    [InlineData("CORRELATIONID: 0b9d2f5e-3c0c-4d53-9a34-6d0e5d5b7a10", "")]
+    [InlineData("correlationId: not-a-uuid", "headers.correlationId")]
+    [InlineData("other: 1", "headers.correlationId")]
+    public void A_header_is_held_against_its_schema_whatever_its_case(string headers, string refused) =>
+        Assert.Equal(refused, string.Join(", ", Findings(DeliveryCheck.BodiesConform, Created, "OrderCreated nominal",
+            "headers: {" + headers + "}, payload: {orderId: ORD-000001, amount: 5, currency: EUR, channel: web}").Select(finding => finding.Detail())));
+
+    [Theory]
+    [InlineData("payload: {text: 'see {{ now() }}'}", "payload")]
+    [InlineData("payload: 'request.body'", "payload")]
+    [InlineData("payload: {text: 'response.code'}", "payload")]
+    [InlineData("headers: {a: '{{ uuid() }}', b: 'x,y', c: request.id}, payload: {a: 'x,y'}", "headers.a, headers.b")]
+    public void What_Microcks_would_not_send_as_written_blocks_the_delivery_whatever_message_it_is_of(string message, string places)
+    {
+        var report = Check(Created, "elsewhere", message);
+
+        Assert.Equal([new CheckFinding(FindingReason.NotSentAsWritten, Created + " elsewhere", places)],
+            report.Results().Single(result => result.Check == DeliveryCheck.BodiesConform).Findings);
+        Assert.True(FindingReason.NotSentAsWritten.Fails());
+    }
 
     [Fact]
     public void An_operation_the_contract_does_not_declare_is_named() =>

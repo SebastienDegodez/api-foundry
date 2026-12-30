@@ -217,7 +217,8 @@ public static class ProposalModule
     private static void AddReview(IServiceCollection services)
     {
         services.TryAddSingleton(provider => RetrieveProposalUseCase.WithAcceptance(
-            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<ITeamAcceptanceRules>(), provider.GetRequiredService<IUserAuthorization>()));
+            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<ITeamAcceptanceRules>(), provider.GetRequiredService<IUserAuthorization>(),
+            new ParsedContractProtocols()));
         services.TryAddSingleton(provider => new SummarizeOpenProposalsUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IConfidenceThresholds>(), provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton<IProposalAccess, ProposalAccess>();

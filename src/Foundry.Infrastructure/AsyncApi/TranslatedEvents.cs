@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Foundry.Domain.Design;
@@ -48,13 +49,18 @@ internal sealed class TranslatedEvents
     {
         try
         {
-            return content.Contains(Marker, StringComparison.Ordinal) && EventDocument.Of(content) is { } document ? new TranslatedEvents(document) : null;
+            return DocumentOf(content) is { } document ? new TranslatedEvents(document) : null;
         }
         catch (EventSchemas.TooManyPartsException)
         {
             return null;
         }
     }
+
+    /// <summary>Whether this text is an AsyncAPI 2.x or 3.x document.</summary>
+    internal static bool IsWrittenIn(string content) => DocumentOf(content) is not null;
+
+    private static EventDocument? DocumentOf(string content) => content.Contains(Marker, StringComparison.Ordinal) ? EventDocument.Of(content) : null;
 
     /// <summary>The name and the version the contract gives its API; none for what it does not say.</summary>
     internal (string? Name, string? Version) Info() =>
@@ -87,7 +93,19 @@ internal sealed class TranslatedEvents
     {
         var name = document.WithTraits(written).Select(part => EventDocument.Words(part, "name")).FirstOrDefault(own => own is not null)
             ?? EventReferences.NameOf(written, place ?? string.Empty);
-        return name[..Math.Min(name.Length, LongestName)].Trim();
+        return Cut(name).Trim();
+    }
+
+    /// <summary>The start of a long name, never cut inside a character a person reads as one.</summary>
+    private static string Cut(string name)
+    {
+        var end = 0;
+        while (end < name.Length && end + StringInfo.GetNextTextElementLength(name, end) is var next && next <= LongestName)
+        {
+            end = next;
+        }
+
+        return name[..end];
     }
 
     /// <summary>The name, told apart by its rank from the same one another message of the operation has.</summary>

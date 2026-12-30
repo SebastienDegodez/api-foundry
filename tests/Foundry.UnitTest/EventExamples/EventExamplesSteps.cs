@@ -57,6 +57,8 @@ public sealed class EventExamplesSteps
         ["un message d'un autre document"] = "orders/refunded: {subscribe: {message: {$ref: './shared.yaml#/OrderRefunded'}}}",
         ["un texte que Microcks prend pour un modèle"] =
             "orders/templated: {subscribe: {message: {name: OrderTemplated, payload: {type: object, required: [text], properties: {text: {type: string, example: 'see {{ request.body }}'}}}}}}",
+        ["un en-tête que Microcks prend pour un modèle"] = Header("orders/traced", "OrderTraced", "{{ uuid() }}"),
+        ["un en-tête que Microcks coupe à sa virgule"] = Header("orders/tagged", "OrderTagged", "new, urgent"),
     };
 
     private readonly InMemoryTeamFolder team = new();
@@ -83,8 +85,13 @@ public sealed class EventExamplesSteps
     public void TheVersion(string version) =>
         contract = version.StartsWith('3') ? OrdersEvents.Third() : OrdersEvents.Second();
 
-    [Given(@"^le contrat a aussi (.+)$")]
+    [Given(@"^le contrat a aussi (un .+)$")]
     public void TheContractAlsoHas(string channel) => contract = OrdersEvents.Second(Channels[channel]);
+
+    [Given(@"^le contrat a aussi (\d+) canaux dont le message a (\d+) champs entre 1 et 1000$")]
+    public void TheContractAlsoHasMany(int channels, int fields) => contract = OrdersEvents.Second(string.Join('\n', Enumerable.Range(1, channels).Select(channel =>
+        $"orders/{channel}: {{subscribe: {{message: {{name: M{channel}, payload: {{type: object, properties: {{"
+        + string.Join(", ", Enumerable.Range(1, fields).Select(field => $"f{field}: {{type: integer, minimum: 1, maximum: 1000}}")) + "}}}}}")));
 
     [When("Inès génère les exemples du contrat")]
     public async Task InesGenerates()
@@ -110,11 +117,10 @@ public sealed class EventExamplesSteps
         overview = await new InspectContractUseCase(reader).HandleAsync(new InspectContractQuery(contract), TestContext.Current.CancellationToken);
 
     [When(@"^elle corrige « amount » à (\d+) dans « ([^»]+) »$")]
-    public async Task SheCorrects(string value, string example) =>
-        await new CorrectItemUseCase(proposals.ToChange(), proposals, new InMemoryDecisionJournal(),
-                new CorrectionSourcesDouble(new FixedDecisionClock(), new ExampleEditing(new ContractValueConformance(), new YamlExampleCorrector())), new CorrectionEvents())
-            .HandleAsync(new CorrectItemCommand(Proposal, Payments, Key(example), Ines,
-                new Correction("eventMessage.payload.amount", value)), TestContext.Current.CancellationToken);
+    public Task SheCorrects(string value, string example) => CorrectAsync("eventMessage.payload.amount", value, example);
+
+    [When(@"^elle corrige « ([^»]+) » en « ([^»]+) » dans « ([^»]+) »$")]
+    public Task SheWrites(string path, string value, string example) => CorrectAsync(path, value, example);
 
     [When(@"^elle vérifie la valeur (\d+) pour « amount » dans « ([^»]+) »$")]
     public async Task SheTypes(string value, string example) =>
@@ -196,6 +202,24 @@ public sealed class EventExamplesSteps
         Assert.All(verdict.Checks, check => Assert.Empty(check.Findings));
     }
 
+    [Then(@"^la livraison est bloquée car Microcks n'enverrait pas « ([^»]+) » de « ([^»]+) » tel quel$")]
+    public async Task TheDeliveryIsBlocked(string place, string example)
+    {
+        var verdict = await new CheckDeliveryUseCase(proposals, deliveries, Contributor.OfTheTeam).HandleAsync(new CheckDeliveryQuery(Proposal.Value, Payments), TestContext.Current.CancellationToken);
+        Assert.False(verdict.Deliverable);
+        Assert.Equal(["NotSentAsWritten " + Created + " " + example + ": " + place],
+            verdict.Checks.SelectMany(check => check.Findings).Select(finding => finding.Reason + " " + finding.Path + ": " + finding.Detail));
+    }
+
+    [Then(@"^(\d+) exemples aux bornes sont proposés$")]
+    public void ManyExamples(int count) => Assert.Equal(count, Generated().Items.Count(item => item.Technique == "boundary-values"));
+
+    [Then("chaque message garde son exemple nominal")]
+    public void EachMessageKeepsItsNominal() => Assert.Equal(61, Generated().Items.Count(item => item.Technique == "nominal"));
+
+    [Then("le pipeline laisse les mêmes exemples de côté")]
+    public void TheSameLeftOut() => Assert.Equal(Generated().Uncovered, piped!.Draft.Uncovered);
+
     [Then("la pull request porte un seul fichier APIExamples")]
     public void OneFile() => Assert.Equal("examples/orders-events-1.0.0.examples.yaml", Assert.Single(Delivered()).Path);
 
@@ -249,6 +273,17 @@ public sealed class EventExamplesSteps
         Assert.Equal([operation], overview.Operations.Select(key => key.Value));
     }
 
+    private async Task CorrectAsync(string path, string value, string example) =>
+        await new CorrectItemUseCase(proposals.ToChange(), proposals, new InMemoryDecisionJournal(),
+                new CorrectionSourcesDouble(new FixedDecisionClock(), new ExampleEditing(new ContractValueConformance(), new YamlExampleCorrector())), new CorrectionEvents())
+            .HandleAsync(new CorrectItemCommand(Proposal, Payments, Key(example), Ines,
+                new Correction(path, value)), TestContext.Current.CancellationToken);
+
+    [Then("la revue annonce les exemples d'une API d'événements")]
+    public async Task TheReviewIsOfEvents() => Assert.True((await RetrieveProposalUseCase
+        .WithAcceptance(proposals, ITeamAcceptanceRules.Denied, Contributor.OfTheTeam, new ParsedContractProtocols())
+        .HandleAsync(new RetrieveProposalQuery(Proposal, Payments), TestContext.Current.CancellationToken)).Events);
+
     private ValueTask<ProposedExamples> ProposedAsync(IReadOnlyList<Technique> techniques) =>
         ContractExampleProposals.Of(Settings(), reader, new YamlApiExamplesWriter(), Catalog(), new SeededDrawSource())
             .HandleAsync(new GenerateExamplesQuery(Proposal.Value, Payments, contract, techniques), TestContext.Current.CancellationToken);
@@ -258,6 +293,9 @@ public sealed class EventExamplesSteps
     private TeamGenerationSettings Settings() => new(new TeamSpaceSettings(team, new NoTeamAiChoices()));
 
     private static AlgorithmCatalog Catalog() => AlgorithmCatalog.Of(new RegisteredAlgorithmDeclarations().Declared());
+
+    private static string Header(string channel, string name, string example) =>
+        channel + ": {subscribe: {message: {name: " + name + ", headers: {type: object, required: [tags], properties: {tags: {type: string, example: '" + example + "'}}}, payload: {type: object, properties: {id: {type: integer}}}}}}";
 
     private static ReviewItemKey Key(string example) => new(new OperationKey(Created), new ItemName(example));
 

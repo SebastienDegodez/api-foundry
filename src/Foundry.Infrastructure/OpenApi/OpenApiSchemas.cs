@@ -13,7 +13,8 @@ namespace Foundry.Infrastructure.OpenApi;
 /// example value becomes JSON text. The library resolves the local references; this follows them, a schema that contains
 /// itself once, and merges <c>allOf</c> into one schema. A reference to nothing reads as an untyped schema.
 /// </summary>
-internal sealed class OpenApiSchemas(IReadOnlySet<string> credentialHeaders)
+/// <param name="otherHeaders">The headers a parameter never describes, whatever their case.</param>
+internal sealed class OpenApiSchemas(IReadOnlySet<string> otherHeaders)
 {
     private const string DeclaredExample = "example";
     private const string Path = "path";
@@ -29,9 +30,6 @@ internal sealed class OpenApiSchemas(IReadOnlySet<string> credentialHeaders)
         (JsonSchemaType.Array, "array"),
         (JsonSchemaType.Object, "object"),
     ];
-
-    /// <summary>The headers a parameter never describes: OpenAPI ignores its definition.</summary>
-    private static readonly HashSet<string> IgnoredHeaders = new(["Accept", "Content-Type", "Authorization"], StringComparer.OrdinalIgnoreCase);
 
     private static readonly JsonWriterOptions Compact = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
@@ -89,7 +87,7 @@ internal sealed class OpenApiSchemas(IReadOnlySet<string> credentialHeaders)
     {
         var byName = new OrderedDictionary<string, IOpenApiParameter>(StringComparer.OrdinalIgnoreCase);
         foreach (var header in declared.Where(parameter =>
-            parameter is { In: ParameterLocation.Header, Name: { } name } && !IgnoredHeaders.Contains(name) && !credentialHeaders.Contains(name)))
+            parameter is { In: ParameterLocation.Header, Name: { } name } && !otherHeaders.Contains(name)))
         {
             byName[header.Name!] = header;
         }

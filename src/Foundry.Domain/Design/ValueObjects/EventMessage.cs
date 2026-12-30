@@ -11,17 +11,11 @@ public sealed record EventMessage(MessageKey Key, RequestSpecification Carried) 
 {
     private const string Nothing = "null";
 
-    /// <summary>
-    /// What Microcks reads in the content of a message: a template, or an expression on a request nobody made, for which it
-    /// sends nothing.
-    /// </summary>
-    private static readonly string[] Expressions = ["{{", "request.", "response."];
-
     public IEnumerable<string> FieldNames() => Carried.FieldNames();
 
     /// <summary>
     /// What the techniques design for the message, but the examples the mock would not send as they are: one without content,
-    /// and one whose content Microcks reads as an expression; each is reported.
+    /// and one whose content or headers Microcks reads otherwise (<see cref="MessageSending"/>); each is reported.
     /// </summary>
     public ExampleDesign Design(Func<ContractOperation, ExampleDesign> techniques)
     {
@@ -38,7 +32,7 @@ public sealed record EventMessage(MessageKey Key, RequestSpecification Carried) 
             return GapReason.ContentNotDescribed;
         }
 
-        return Expressions.Any(expression => content.Json.Contains(expression, StringComparison.Ordinal)) ? GapReason.ReadByMicrocks : null;
+        return MessageSending.OfContent(content.Json) ?? example.Request().Parameters.HeaderValues().Select(MessageSending.OfHeader).FirstOrDefault(reason => reason is not null);
     }
 
     private CoverageGap? Left(Example example) =>

@@ -4,7 +4,8 @@ namespace Foundry.Domain.Design;
 /// Why a technique could not cover a field: nothing to vary, or no declared validation error response for its invalid
 /// values (E1.2). For the messages of an API of events (E1.11), why one has no example: its invalid values are never sent; its
 /// channel takes parameters, or it awaits a reply, which the mock of Microcks does not send at its interval; its content is in
-/// another document, in another language than JSON Schema, or not described; or Microcks would read it as an expression.
+/// another document, in another language than JSON Schema, or not described; Microcks would read it as an expression; or it
+/// would cut a header at its comma. For any contract, why examples are left out: the generation reached its bound (<see cref="ExampleBudget"/>).
 /// </summary>
 public enum GapReason
 {
@@ -17,6 +18,8 @@ public enum GapReason
     ContentNotJson,
     ContentNotDescribed,
     ReadByMicrocks,
+    HeaderSplit,
+    TooManyExamples,
 }
 
 /// <summary>The written form of a <see cref="GapReason"/>.</summary>
@@ -33,6 +36,8 @@ public static class GapReasonExtensions
         GapReason.ContentElsewhere => "content-elsewhere",
         GapReason.ContentNotJson => "content-not-json",
         GapReason.ContentNotDescribed => "content-not-described",
-        _ => "read-by-microcks",
+        GapReason.ReadByMicrocks => "read-by-microcks",
+        GapReason.HeaderSplit => "header-split",
+        _ => "too-many-examples",
     };
 }

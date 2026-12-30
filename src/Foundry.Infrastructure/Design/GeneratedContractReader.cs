@@ -3,12 +3,13 @@ using Foundry.Application.Design.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.AsyncApi;
+using Foundry.Infrastructure.OpenApi;
 
 namespace Foundry.Infrastructure.Design;
 
 /// <summary>
 /// The reader of the contracts examples are designed from (E1.11): an OpenAPI 3.x one as <paramref name="rest"/> reads it, and an
-/// AsyncAPI 2.x or 3.x one by its messages, told as requests (<see cref="TranslatedEvents"/>) that <paramref name="rest"/> reads too.
+/// AsyncAPI 2.x or 3.x one by its messages, told as requests (<see cref="TranslatedEvents"/>) that the same reader reads (<see cref="OpenApiContractReader.Messages"/>).
 /// Whoever needs calls (scenarios, traffic, workflows) reads a REST contract only, and is refused any other.
 /// </summary>
 internal sealed class GeneratedContractReader(IContractReaderGateway rest) : IContractReaderGateway
@@ -28,7 +29,7 @@ internal sealed class GeneratedContractReader(IContractReaderGateway rest) : ICo
         }
 
         var requests = events.Messages.Any(message => message.Request is not null)
-            ? await rest.ReadAsync(new ContractDocument(document.Name, events.OpenApi), cancellationToken)
+            ? OpenApiContractReader.Messages(new ContractDocument(document.Name, events.OpenApi))
             : null;
         return new EventContract(ApiIdentity.Of(name, version), new EventMessages([.. events.Messages.Select(message => Told(message, requests))]));
     }

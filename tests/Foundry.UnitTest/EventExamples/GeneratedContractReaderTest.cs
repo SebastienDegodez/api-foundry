@@ -61,6 +61,21 @@ public sealed class GeneratedContractReaderTest
         Assert.Equal([new string('n', 100) + " nominal"], await NamesAsync(Subscribe($"name: {new string('n', 300)}, {Anything}")));
 
     [Fact]
+    public async Task A_name_is_never_cut_inside_a_character() =>
+        Assert.Equal([new string('n', 99) + " nominal"], await NamesAsync(Subscribe($"name: {new string('n', 99)}😀😀, {Anything}")));
+
+    [Fact]
+    public async Task The_headers_OpenAPI_ignores_are_those_of_a_message_as_any_other()
+    {
+        const string Headers = "headers: {type: object, required: [Content-Type, Accept, Authorization], properties: {Content-Type: {type: string, example: application/json}, Accept: {type: string, example: request.a}, Authorization: {type: string, example: none}}}";
+
+        var design = Nominal(await ReadAsync(Subscribe("name: M, " + Headers + ", " + Anything)));
+
+        Assert.Equal(["eventMessage.headers.Content-Type", "eventMessage.headers.Accept", "eventMessage.headers.Authorization", "eventMessage.payload.id"],
+            design.Examples.Stream().Single().Values().Values.Select(trace => trace.Path.Text));
+    }
+
+    [Fact]
     public async Task In_the_third_version_a_message_is_named_by_its_place_in_its_channel() =>
         Assert.Equal(["Placed nominal"], await NamesAsync($$"""
             channels: {c: {address: a, messages: {Placed: { {{Anything}} } } } }
@@ -81,6 +96,8 @@ public sealed class GeneratedContractReaderTest
     [InlineData("a", "name: M, traits: [{$ref: './trait.yaml'}], " + Anything, "content-elsewhere")]
     [InlineData("a", "name: M, headers: {type: object, properties: {h: {$ref: './x.json'}}}, " + Anything, "content-elsewhere")]
     [InlineData("a", "name: M, payload: {type: object, required: [x], properties: {x: {type: string, example: 'response.code'}}}", "read-by-microcks")]
+    [InlineData("a", "name: M, headers: {type: object, required: [h], properties: {h: {type: string, example: '{{ uuid() }}'}}}, " + Anything, "read-by-microcks")]
+    [InlineData("a", "name: M, headers: {type: object, required: [h], properties: {h: {type: string, example: 'a,b'}}}, " + Anything, "header-split")]
     public async Task A_message_the_mock_would_not_send_or_the_contract_does_not_tell_has_no_example_and_says_why(string channel, string message, string reason)
     {
         var design = Nominal(await ReadAsync(Subscribe(message, channel)));

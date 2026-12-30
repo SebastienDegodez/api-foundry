@@ -79,7 +79,7 @@ internal sealed class GenerationPipeline
             verdict.Deliverable ? await export.HandleAsync(new ExportDeliveryQuery(proposal, folder.TeamSpace), cancellationToken) : null)
         {
             UndeclaredErrors = undeclaredErrors.List(contract.Content),
-            UnsentMessages = overview.Kind == ContractKind.Events ? [.. generated.Draft.Uncovered.Where(gap => gap.Reason != GapReason.NoConstraint.Text())] : [],
+            LeftOut = [.. generated.Draft.Uncovered.Where(gap => overview.Kind == ContractKind.Events ? gap.Reason != GapReason.NoConstraint.Text() : gap.Reason == GapReason.TooManyExamples.Text())],
             Dispatchers = generated.Dispatchers,
         }, generated.Contract);
     }

@@ -32,6 +32,13 @@ internal sealed record ValueSchema(IOpenApiSchema Schema, bool Required)
     internal static IReadOnlyList<string> RequestMediaTypes(OpenApiDocument api, string operation) =>
         [.. Operation(api, operation).Found?.RequestBody?.Content?.Keys ?? []];
 
+    /// <summary>The headers a request of the operation declares, each with its schema.</summary>
+    internal static IEnumerable<(string Name, ValueSchema Value)> Headers(OpenApiDocument api, string operation) =>
+        Operation(api, operation) is ({ } item, { } found)
+            ? Parameters(item, found).Where(parameter => parameter is { In: ParameterLocation.Header, Name: not null, Schema: not null })
+                .Select(parameter => (parameter.Name!, new ValueSchema(parameter.Schema!, parameter.Required)))
+            : [];
+
     /// <summary>The path item and the operation of <c>&lt;VERB&gt; &lt;path&gt;</c>, each none when the contract does not declare it.</summary>
     private static (IOpenApiPathItem? Item, OpenApiOperation? Found) Operation(OpenApiDocument api, string operation)
     {

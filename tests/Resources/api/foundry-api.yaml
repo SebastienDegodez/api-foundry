@@ -17456,6 +17456,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
           links:
             ReviewProposal:
               $ref: "#/components/links/ReviewProposal"
@@ -17570,6 +17571,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
           links:
             ReviewProposal:
               $ref: "#/components/links/ReviewProposal"
@@ -17726,6 +17728,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
           links:
             ReviewProposal:
               $ref: "#/components/links/ReviewProposal"
@@ -17869,6 +17872,7 @@ paths:
                   thresholdInvalid: false
                   weights: "confidence.origins v1"
                   automaticAcceptance: false
+                  protocol: "REST"
                 coverage:
                   links:
                     - scenario: "features/payments.feature#Pay an invoice"
@@ -18135,6 +18139,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
           links:
             ReadChecks:
               $ref: "#/components/links/ReadChecks"
@@ -18258,6 +18263,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
           links:
             PreviewProposal:
               $ref: "#/components/links/PreviewProposal"
@@ -18596,6 +18602,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
         "401":
@@ -18733,6 +18740,7 @@ paths:
                   thresholdInvalid: false
                   weights: "confidence.origins v1"
                   automaticAcceptance: false
+                  protocol: "REST"
                 withdrawalProposalId: null
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
@@ -18854,6 +18862,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
         "401":
@@ -18973,6 +18982,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
         "401":
@@ -21287,6 +21297,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
         "400":
           $ref: "#/components/responses/Unreadable"
         "401":
@@ -22594,6 +22605,7 @@ paths:
                   thresholdInvalid: false
                   weights: "confidence.origins v1"
                   automaticAcceptance: false
+                  protocol: "REST"
         "400":
           description: "ArazzoFileMissing: the request carries no Arazzo document. MalformedRequest: the Idempotency-Key cannot be read"
           content:
@@ -27401,7 +27413,7 @@ components:
     Proposal:
       type: "object"
       description: "A proposal of examples as its review shows it: its files, its items with their values and confidence, and what the generation could not cover."
-      required: ["proposalId", "apiName", "apiVersion", "files", "items", "uncovered", "pendingCount", "approved", "notices", "notes", "threshold", "thresholdInvalid", "weights", "automaticAcceptance"]
+      required: ["proposalId", "apiName", "apiVersion", "files", "items", "uncovered", "pendingCount", "approved", "notices", "notes", "threshold", "thresholdInvalid", "weights", "automaticAcceptance", "protocol"]
       properties:
         proposalId:
           type: "string"
@@ -27457,6 +27469,10 @@ components:
         automaticAcceptance:
           type: "boolean"
           description: "Whether the team lets its rule accept the examples whose confidence reaches the threshold"
+        protocol:
+          type: "string"
+          description: "How the API is called, as the catalogue names it: REST, or EVENT when the examples are of messages (AsyncAPI)"
+          enum: ["REST", "EVENT"]
     OpenProposals:
       type: "object"
       description: "What waits for a decision in the team space, over every proposal not approved yet."
@@ -28937,8 +28953,8 @@ components:
           pattern: "^[a-z]+\\.[a-z-]+ v[0-9]+$"
         reason:
           type: "string"
-          description: "Why it could not: the contract gives no constraint to vary, or declares no validation error; for the message of an events API, why the Microcks mock does not send it"
-          enum: ["no-constraint", "no-error-response", "invalid-not-sent", "channel-parameters", "expects-reply", "content-elsewhere", "content-not-json", "content-not-described", "read-by-microcks"]
+          description: "Why it could not: the contract gives no constraint to vary, or declares no validation error; for the message of an events API, why the Microcks mock does not send it, or not as it is written; for any contract, that the generation reached its bound"
+          enum: ["no-constraint", "no-error-response", "invalid-not-sent", "channel-parameters", "expects-reply", "content-elsewhere", "content-not-json", "content-not-described", "read-by-microcks", "header-split", "too-many-examples"]
         message:
           type: "string"
           description: "The same reason in the language asked by the request"
@@ -29857,7 +29873,7 @@ components:
         reason:
           type: "string"
           description: "The code of what was found"
-          enum: ["OpenApiInvalid", "ContractMissing", "UnknownProperty", "SchemaViolation", "UnknownOperation", "SecretFound", "AiMentionMissing", "UnrecognisedFile", "AiFile", "SecretSuspected", "BodyOffContract"]
+          enum: ["OpenApiInvalid", "ContractMissing", "UnknownProperty", "SchemaViolation", "UnknownOperation", "SecretFound", "AiMentionMissing", "UnrecognisedFile", "AiFile", "SecretSuspected", "BodyOffContract", "NotSentAsWritten"]
         path:
           type: "string"
           description: "The path of the file, empty when it is about none"
@@ -30146,7 +30162,7 @@ components:
         reason:
           type: "string"
           description: "The code of what was found"
-          enum: ["OpenApiInvalid", "ContractMissing", "UnknownProperty", "SchemaViolation", "UnknownOperation", "SecretFound", "AiMentionMissing", "UnrecognisedFile", "AiFile", "SecretSuspected", "BodyOffContract"]
+          enum: ["OpenApiInvalid", "ContractMissing", "UnknownProperty", "SchemaViolation", "UnknownOperation", "SecretFound", "AiMentionMissing", "UnrecognisedFile", "AiFile", "SecretSuspected", "BodyOffContract", "NotSentAsWritten"]
         path:
           type: "string"
           description: "The path of the file, empty when it is about none"

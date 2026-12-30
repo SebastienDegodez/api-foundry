@@ -59,6 +59,8 @@ public sealed class EventContractTest
     [InlineData(GapReason.ContentNotJson, "content-not-json")]
     [InlineData(GapReason.ContentNotDescribed, "content-not-described")]
     [InlineData(GapReason.ReadByMicrocks, "read-by-microcks")]
+    [InlineData(GapReason.HeaderSplit, "header-split")]
+    [InlineData(GapReason.TooManyExamples, "too-many-examples")]
     public void Every_reason_has_its_code(GapReason reason, string code) => Assert.Equal(code, reason.Text());
 
     [Theory]

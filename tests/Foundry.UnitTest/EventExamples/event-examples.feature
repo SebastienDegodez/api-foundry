@@ -90,8 +90,35 @@ Feature: Générer les exemples des messages d'un contrat AsyncAPI
       | un message sans contenu décrit             | SUBSCRIBE orders/opened          | content-not-described |
       | un message d'un autre document             | SUBSCRIBE orders/refunded        | content-elsewhere     |
       | un texte que Microcks prend pour un modèle | SUBSCRIBE orders/templated       | read-by-microcks      |
+      | un en-tête que Microcks prend pour un modèle | SUBSCRIBE orders/traced        | read-by-microcks      |
+      | un en-tête que Microcks coupe à sa virgule | SUBSCRIBE orders/tagged          | header-split          |
 
   @AC-05 @happy-path
   Scenario: S9_Foundry dit qu'un contrat décrit des événements
     When Inès charge le contrat
     Then Foundry annonce un contrat d'événements avec l'opération « SUBSCRIBE orders/created »
+    When Inès génère les exemples du contrat
+    Then la revue annonce les exemples d'une API d'événements
+
+  @AC-02 @error-case
+  Scenario Outline: S10_Une correction que Microcks n'enverrait pas telle quelle bloque la livraison
+    When Inès génère les exemples du contrat
+    And elle corrige « <chemin> » en « <valeur> » dans « OrderCreated nominal »
+    And elle accepte « OrderCreated nominal »
+    Then la livraison est bloquée car Microcks n'enverrait pas « <lieu> » de « OrderCreated nominal » tel quel
+
+    Examples:
+      | chemin                           | valeur             | lieu                  |
+      | eventMessage.payload.channel     | {{ request.body }} | payload               |
+      | eventMessage.payload.channel     | response.code      | payload               |
+
+  @AC-03 @edge-case
+  Scenario: S11_Une génération trop grande s'arrête à sa borne, et dit ce qu'elle laisse
+    Given le contrat a aussi 60 canaux dont le message a 50 champs entre 1 et 1000
+    When Inès génère les exemples du contrat
+    Then 2057 exemples aux bornes sont proposés
+    And chaque message garde son exemple nominal
+    And le rapport donne la raison « too-many-examples » pour « SUBSCRIBE orders/50 »
+    When le pipeline génère les exemples du même contrat
+    Then le pipeline produit les mêmes fichiers, octet pour octet
+    And le pipeline laisse les mêmes exemples de côté
