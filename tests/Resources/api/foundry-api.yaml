@@ -24843,6 +24843,11 @@ components:
           $ref: "#/components/schemas/EventContent"
         payload:
           $ref: "#/components/schemas/EventContent"
+        exampleNames:
+          type: "array"
+          items:
+            type: "string"
+          description: "Always left out: mock.examples gives the examples, each with its message"
     EventContent:
       type: "object"
       description: "The content of a message, or its headers: whether Foundry could read them in the contract, their type, null when the contract describes none, and their fields, nested ones named parent.child, those of one item when the content is a list."
