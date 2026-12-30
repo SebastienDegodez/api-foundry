@@ -13,7 +13,7 @@ internal sealed class MicrocksRelay : IDisposable
 {
     private static readonly HttpClient Forward = new(new SocketsHttpHandler { AllowAutoRedirect = false });
 
-    private readonly HttpListener listener = new();
+    private readonly HttpListener listener;
     private readonly Uri microcks;
     private readonly List<string> requests = [];
     private readonly List<string?> authorizations = [];
@@ -23,9 +23,7 @@ internal sealed class MicrocksRelay : IDisposable
     public MicrocksRelay(Uri microcks)
     {
         this.microcks = microcks;
-        Address = new Uri($"http://127.0.0.1:{FreePort()}/");
-        listener.Prefixes.Add(Address.ToString());
-        listener.Start();
+        (listener, Address) = Listening();
         relaying = Task.Run(RelayAsync);
     }
 
@@ -133,6 +131,26 @@ internal sealed class MicrocksRelay : IDisposable
         finally
         {
             context.Response.Close();
+        }
+    }
+
+    // Another process may take a port between the moment it is found free and the moment the relay listens on it: another is then tried.
+    private static (HttpListener Listener, Uri Address) Listening()
+    {
+        for (var left = 5; ; left--)
+        {
+            var address = new Uri($"http://127.0.0.1:{FreePort()}/");
+            var listener = new HttpListener();
+            listener.Prefixes.Add(address.ToString());
+            try
+            {
+                listener.Start();
+                return (listener, address);
+            }
+            catch (HttpListenerException) when (left > 1)
+            {
+                listener.Close();
+            }
         }
     }
 
