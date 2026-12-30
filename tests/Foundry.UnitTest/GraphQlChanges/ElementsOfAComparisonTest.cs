@@ -68,6 +68,37 @@ public sealed class ElementsOfAComparisonTest
         Assert.Equal(["QUERY film"], name.Identifier!.Others);
     }
 
+    // Each of its types is led to by each of its operations: kept, their names would write a catalogue of hundreds of megabytes.
+    [Fact]
+    public async Task A_schema_whose_types_are_led_to_by_too_many_operations_is_not_classified()
+    {
+        static string Woven(string field) => Heading + "type Query {" + string.Concat(Enumerable.Range(0, 500).Select(one => $" q{one}{new string('q', 60)}: T0"))
+            + " }\n" + string.Concat(Enumerable.Range(0, 500).Select(one => $"type T{one} {{ a: Int {field} next: T{(one + 1) % 500} }}\n"));
+
+        var comparison = Assert.Single((await ProposedGraphQlPass.ComparedAsync(Woven("b: Int"), Woven(string.Empty))).Comparisons);
+
+        Assert.True(comparison.Outcome.Findings.Operations.Unavailable);
+        Assert.Empty(comparison.Outcome.Findings.Operations);
+    }
+
+    [Theory]
+    [InlineData(ChangedOperations.MostNames, 1, false)]
+    [InlineData(ChangedOperations.MostNames + 1, 1, true)]
+    [InlineData(2, ChangedOperations.MostCharacters / 2, false)]
+    [InlineData(2, (ChangedOperations.MostCharacters / 2) + 1, true)]
+    public void The_names_kept_of_the_operations_that_lead_to_the_types_are_bounded_all_types_together(int names, int length, bool unavailable)
+    {
+        var name = new string('x', length);
+        NamedOperation[] named =
+        [
+            new(new OperationKey("TYPE Film"), new OperationId("Film") { Others = [.. Enumerable.Repeat(name, names - (names / 2))] }),
+            new(new OperationKey("TYPE Shop"), new OperationId("Shop") { Others = [.. Enumerable.Repeat(name, names / 2)] }),
+            new(new OperationKey("QUERY film"), null),
+        ];
+
+        Assert.Equal(unavailable, ChangedOperations.ClassifiedBy(new Classification("breaking"), () => [], named).Unavailable);
+    }
+
     [Theory]
     [InlineData("# microcksId: films-graph : 1.0.0\n", 1)]
     [InlineData("# microcksId: other-graph : 1.0.0\n", 0)]

@@ -39,4 +39,6 @@ internal sealed class HeldSchema(Func<string?> content) : IDesignGraphQl
 
     public ValueTask<PublishedImportedContractText?> SchemaOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         ValueTask.FromResult(content() is { } text ? new PublishedImportedContractText("films-graph.graphql", text) : null);
+
+    public ValueTask<IReadOnlyList<GraphQlOperationMock>?> MocksOfAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult<IReadOnlyList<GraphQlOperationMock>?>(null);
 }

@@ -35,7 +35,7 @@ internal static class RestApiIndicators
     /// The comparisons of the versions proposed for the entries of every protocol at this pass, starting from those <paramref name="last"/>
     /// kept, each API with the bound repositories of every version of its name.
     /// </summary>
-    public static Task<VersionComparisons> ComparedAsync(
+    public static Task<ComparedVersionsOfPass> ComparedAsync(
         IProposedVersionSources sources, CatalogueEntries entries, IReadOnlyList<ServedApiOwnership> owned, InternalCatalogue? last, DateTimeOffset now, CancellationToken cancellationToken) =>
         ProposedVersionPass.CompareAsync(
             sources,

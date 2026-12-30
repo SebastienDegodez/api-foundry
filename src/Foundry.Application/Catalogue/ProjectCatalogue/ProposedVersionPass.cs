@@ -16,9 +16,9 @@ internal static class ProposedVersionPass
     /// them changes, read at its head, is a proposed version of the API it names, the first by path order; it is compared
     /// with the text Microcks holds of the version in force, read once a pass, by <c>diff.classifier v1</c>, each change kept
     /// with its verdict, dated by the pass. What is kept, compared again, withdrawn or merged is the rule of
-    /// <see cref="VersionComparisons"/>.
+    /// <see cref="VersionComparisons"/>. Whatever fails for one API is told beside the comparisons, those of the others made.
     /// </summary>
-    public static Task<VersionComparisons> CompareAsync(
+    public static Task<ComparedVersionsOfPass> CompareAsync(
         IProposedVersionSources sources,
         IReadOnlyList<BoundApi> apis,
         VersionComparisons previous,
@@ -42,8 +42,9 @@ internal static class ProposedVersionPass
         Func<string, string, CancellationToken, ValueTask<CatalogueCompatibility>> classify)
     {
         private readonly Dictionary<ApiIdentity, ContractInForce?> inForce = [];
+        private readonly List<VersionNotComparedException> failures = [];
 
-        public async Task<VersionComparisons> RunAsync(
+        public async Task<ComparedVersionsOfPass> RunAsync(
             IReadOnlyList<BoundApi> apis, VersionComparisons previous, DateTimeOffset now, CancellationToken cancellationToken)
         {
             var compared = new List<VersionComparison>();
@@ -52,7 +53,24 @@ internal static class ProposedVersionPass
                 compared.AddRange(await ComparisonsOnAsync(repository, [.. apis.Where(api => api.Repositories.Contains(repository))], previous, now, cancellationToken));
             }
 
-            return VersionComparisons.KeptOf(compared, previous);
+            return new ComparedVersionsOfPass(VersionComparisons.KeptOf(compared, previous), failures);
+        }
+
+        /// <summary>
+        /// These comparisons, or those <paramref name="kept"/> before when making them fails, whatever the reason: a contract too heavy for
+        /// the memory included, its reading then given back. Only the forge that does not answer and the stop of the host go through.
+        /// </summary>
+        private async Task<IEnumerable<VersionComparison>> OrKeptAsync(PullRequestKey proposal, Func<Task<IEnumerable<VersionComparison>>> compare, VersionComparisons kept)
+        {
+            try
+            {
+                return await compare();
+            }
+            catch (Exception failed) when (failed is not (OperationCanceledException or CatalogueRepositoryUnavailableException))
+            {
+                failures.Add(new VersionNotComparedException(proposal, failed));
+                return kept;
+            }
         }
 
         private async Task<IReadOnlyList<VersionComparison>> ComparisonsOnAsync(
@@ -64,7 +82,8 @@ internal static class ProposedVersionPass
                 var compared = new List<VersionComparison>();
                 foreach (var pullRequest in open)
                 {
-                    compared.AddRange(await ProposedByAsync(repository, pullRequest, apis, previous, now, cancellationToken));
+                    var key = new PullRequestKey(repository, new PullRequestNumber(pullRequest.Number));
+                    compared.AddRange(await OrKeptAsync(key, () => ProposedByAsync(repository, pullRequest, apis, previous, now, cancellationToken), previous.ProposedBy(key)));
                 }
 
                 compared.AddRange(await NoLongerOpenOnAsync(
@@ -97,10 +116,12 @@ internal static class ProposedVersionPass
             var compared = new List<VersionComparison>();
             foreach (var api in apis)
             {
-                if (proposals.FirstOrDefault(proposal => proposal.Proposes(api)) is { } proposal
-                    && await ComparisonOfAsync(api, pullRequest, proposal, previousOfPullRequest, now, cancellationToken) is { } comparison)
+                if (proposals.FirstOrDefault(proposal => proposal.Proposes(api)) is { } proposal)
                 {
-                    compared.Add(comparison);
+                    compared.AddRange(await OrKeptAsync(
+                        key,
+                        async () => await ComparisonOfAsync(api, pullRequest, proposal, previousOfPullRequest, now, cancellationToken) is { } comparison ? [comparison] : [],
+                        previousOfPullRequest.Of(api.InForce.Name)));
                 }
             }
 

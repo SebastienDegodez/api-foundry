@@ -9,32 +9,32 @@ internal sealed class SchemaLinks
     /// <summary>The most names followed for one comparison: many times those of the largest schemas published.</summary>
     internal const int Most = 10_000_000;
 
-    private readonly ILookup<FactPlace, FactPlace> naming;
+    private readonly ILookup<string, string> naming;
     private int followed;
 
-    private SchemaLinks(ILookup<FactPlace, FactPlace> naming) => this.naming = naming;
+    private SchemaLinks(ILookup<string, string> naming) => this.naming = naming;
 
     public static SchemaLinks Of(ShapeFacts current, ShapeFacts proposed) => new(
         current.Values.Concat(proposed.Values)
             .Where(fact => fact.Facet.Kind == FacetKind.Named)
-            .Select(fact => (Named: FactPlace.OfType(fact.Facet.Value), By: fact.Place.Whole()))
+            .Select(fact => (Named: FactPlace.OfType(fact.Facet.Value).Operation, By: fact.Place.Operation))
             .Distinct()
             .ToLookup(link => link.Named, link => link.By));
 
     /// <summary>This type with the operations that lead to it, by name; refused beyond the names followed for one comparison.</summary>
     public ReachedType Reached(FactPlace type)
     {
-        HashSet<FactPlace> seen = [type];
-        var next = new Queue<FactPlace>(seen);
+        HashSet<string> seen = [type.Operation];
+        var next = new Queue<string>(seen);
         while (next.TryDequeue(out var named))
         {
             Follow([.. naming[named]], seen, next);
         }
 
-        return new ReachedType(type.Operation, [.. seen.Where(place => !place.IsOfAType()).Select(place => place.Operation).Order(StringComparer.Ordinal)]);
+        return new ReachedType(type.Operation, [.. seen.Where(name => !new FactPlace([name]).IsOfAType()).Order(StringComparer.Ordinal)]);
     }
 
-    private void Follow(IReadOnlyCollection<FactPlace> by, HashSet<FactPlace> seen, Queue<FactPlace> next)
+    private void Follow(IReadOnlyCollection<string> by, HashSet<string> seen, Queue<string> next)
     {
         followed += by.Count;
         if (followed > Most)
