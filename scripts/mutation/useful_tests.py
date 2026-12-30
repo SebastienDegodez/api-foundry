@@ -182,6 +182,7 @@ class UnitTests:
                     text = text_of(root, path)
                     self.features[path] = steps_of(text)
                     self.tags[path] = set(re.findall(r"(?<!\S)@(\S+)", text))
+        self.words = {path: set(re.findall(r"\w+", text)) for path, text in self.sources.items()}
 
     def held_by(self, text):
         namespace = re.search(r"^\s*namespace\s+([\w.]+)", text, re.MULTILINE)
@@ -215,15 +216,26 @@ class UnitTests:
     def of_scenarios(self, path):
         return self.held_by(text_of(self.root, GENERATED + path[len(UNIT):] + ".cs"))
 
+    def reaching(self, path):
+        """The tests of a file and those of every file that uses its types, directly or through another helper."""
+        reached, waiting = set(), [path]
+        while waiting:
+            path = waiting.pop()
+            if path not in reached:
+                reached.add(path)
+                types = declared(self.sources.get(path, ""))
+                waiting += [other for other, words in self.words.items() if types & words]
+        return set().union(*map(self.of_file, reached))
+
     def naming(self, types):
         """The tests of the files that name one of these types."""
-        return set().union(*(self.of_file(path) for path, text in self.sources.items() if types & set(re.findall(r"\w+", text))))
+        return set().union(*(self.of_file(path) for path, words in self.words.items() if types & words))
 
 
 def of_changed_test(path, unit):
     if path.endswith(FEATURE):
         return unit.of_scenarios(path)
-    return unit.of_file(path) or unit.naming(declared(unit.sources.get(path, "")))
+    return unit.reaching(path)
 
 
 def users_of(path, root):

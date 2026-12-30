@@ -128,6 +128,7 @@ repository="$stubs/repository"
 inside() { git -C "$repository" -c user.name=t -c user.email=t@localhost "$@"; }
 written() {
   local file="$1" text="$2"
+  mkdir -p "$(dirname "$repository/$file")"
   echo "$text" > "$repository/$file"; inside add . ; inside commit --quiet -m "$text"; inside rev-parse HEAD
 }
 git init --quiet --initial-branch=main "$repository"
@@ -160,7 +161,7 @@ expect "a conflict with main fails" "1" "$(based "$conflicting" | cut -d' ' -f1)
 
 # --- mutation-key.sh: only what decides the mutation result changes the key
 inside reset --quiet --hard # the conflict above
-mkdir -p "$repository/src/Foundry.Domain" "$repository/tests/Foundry.UnitTest" "$repository/webui"
+infrastructure=src/Foundry.Infrastructure
 inside checkout --quiet main
 written src/Foundry.Domain/A.cs 1 > /dev/null
 base="$(written tests/Foundry.UnitTest/T.cs 1)"
@@ -172,6 +173,8 @@ pushed() {
 same() { if [[ "$(key "$base")" == "$mutated" ]]; then echo same; else echo other; fi; }
 pushed main.txt; mutated="$(key "$base")"
 pushed webui/page.ts;                  expect "a push of a page keeps the key" "same" "$(same)"
+pushed $infrastructure/Resources/i18n/m; expect "a push of a text keeps the key" "same" "$(same)"
+pushed $infrastructure/S.cs;           expect "a push of an adapter changes the key" "other" "$(same)"
 pushed src/Foundry.Domain/B.cs;        expect "a push of the domain changes the key" "other" "$(same)"
 pushed tests/Foundry.UnitTest/T.cs;    expect "a push of a unit test changes the key" "other" "$(same)"
 inside checkout --quiet main; base="$(written src/Foundry.Domain/C.cs 1)"

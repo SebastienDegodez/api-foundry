@@ -151,6 +151,14 @@ class SelectionTest(unittest.TestCase):
 
         self.assertEqual(set(), self.select(report({}), UNIT + "Design/OrderSteps.cs"))
 
+    def test_keeps_the_tests_that_use_changed_steps_directly_or_through_a_helper(self):
+        self.file(UNIT + "Shared/SampleSteps.cs", 'namespace Foundry.UnitTest.Shared;\n[Binding]\n[Scope(Tag = "samples")]\npublic sealed class SampleSteps\n{\n'
+                  '    internal static string Sample() => "";\n}\n')
+        self.file(UNIT + "Shared/Samples.cs", "namespace Foundry.UnitTest.Shared;\ninternal static class Samples { string x = SampleSteps.Sample(); }\n")
+        self.file(UNIT + "Design/PriceTests.cs", "namespace Foundry.UnitTest.Design;\npublic sealed class PriceTests { Samples x; }\n")
+
+        self.assertEqual({"c"}, self.select(report({}), UNIT + "Shared/SampleSteps.cs"))
+
     def test_keeps_the_scenarios_with_the_tag_of_changed_hooks(self):
         self.file(UNIT + "Design/order.feature", "@orders\nFeature: Orders\n  Scenario: One\n    Given an order\n")
         self.file(UNIT + "Shared/Hooks.cs", 'namespace Foundry.UnitTest.Shared;\n[Binding]\n[Scope(Tag = "orders")]\npublic sealed class Hooks\n{\n'
