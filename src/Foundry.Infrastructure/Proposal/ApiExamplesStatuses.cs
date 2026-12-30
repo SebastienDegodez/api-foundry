@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.GraphQl;
 using Foundry.Infrastructure.Checks;
 
 namespace Foundry.Infrastructure.Proposal;
@@ -27,7 +28,7 @@ internal sealed class ApiExamplesStatuses : IExampleStatuses
 
     private static IEnumerable<(ReviewItemKey Key, string Status)> StatusesOf(JsonObject? tree) =>
         Members(tree?["operations"]).SelectMany(operation => Members(operation.Value)
-            .Select(example => (Key: new ReviewItemKey(new OperationKey(operation.Key), new ItemName(example.Key)), Status: StatusOf(example.Value)))
+            .Select(example => (Key: new ReviewItemKey(GraphQlFileKeys.Of(operation.Key, example.Value), new ItemName(example.Key)), Status: StatusOf(example.Value)))
             .Where(found => found.Status is not null)
             .Select(found => (found.Key, found.Status!)));
 

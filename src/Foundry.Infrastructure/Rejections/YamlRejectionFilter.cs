@@ -41,13 +41,13 @@ internal sealed class YamlRejectionFilter : IRejectionFilter
     }
 
     private static bool Holds(YamlMappingNode operations, ReviewItemKey key) =>
-        operations.Children.TryGetValue(new YamlScalarNode(key.Operation.Value), out var operation)
+        operations.Children.TryGetValue(new YamlScalarNode(key.Operation.InExamplesFile()), out var operation)
         && operation is YamlMappingNode examples
         && examples.Children.ContainsKey(new YamlScalarNode(key.ItemName.Value));
 
     private static void Remove(YamlMappingNode operations, ReviewItemKey key)
     {
-        var operationKey = new YamlScalarNode(key.Operation.Value);
+        var operationKey = new YamlScalarNode(key.Operation.InExamplesFile());
         var examples = (YamlMappingNode)operations.Children[operationKey];
         examples.Children.Remove(new YamlScalarNode(key.ItemName.Value));
         if (examples.Children.Count == 0)

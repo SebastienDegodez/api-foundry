@@ -247,7 +247,8 @@ public sealed class MicrocksReadsTests
     [Theory]
     [InlineData("EVENT", """[{"type":"ASYNC_API_SPEC","name":"extra","content":"b"},{"type":"ASYNC_API_SPEC","name":"main","content":"a","mainArtifact":true}]""", "main")]
     [InlineData("REST", """[{"type":"ASYNC_API_SPEC","name":"events","content":"b","mainArtifact":true},{"type":"OPEN_API_SPEC","name":"calls","content":"a"}]""", "calls")]
-    [InlineData("GRAPHQL", """[{"type":"OPEN_API_SPEC","name":"calls","content":"a","mainArtifact":true}]""", null)]
+    [InlineData("GRAPHQL", """[{"type":"OPEN_API_SPEC","name":"calls","content":"b","mainArtifact":true},{"type":"GRAPHQL_SCHEMA","name":"schema","content":"a"}]""", "schema")]
+    [InlineData("SOAP_HTTP", """[{"type":"OPEN_API_SPEC","name":"calls","content":"a","mainArtifact":true}]""", null)]
     public async Task The_contract_of_the_examples_is_the_one_of_the_protocol(string type, string resources, string? expected)
     {
         using var microcks = new Answers((path, _) => Json(path == "/api/resources/service/7" ? resources
@@ -272,7 +273,7 @@ public sealed class MicrocksReadsTests
     [InlineData("EVENT", """{"type":"unidirEvent","eventMessage":{"name":"OrderCreated nominal"}}""", true)]
     [InlineData("REST", """{"type":"reqRespPair","request":{"name":"OrderCreated nominal"}}""", true)]
     [InlineData("EVENT", """{"type":"unidirEvent","eventMessage":{}}""", false)]
-    [InlineData("GRAPHQL", """{"type":"reqRespPair","request":{"name":"OrderCreated nominal"}}""", false)]
+    [InlineData("SOAP_HTTP", """{"type":"reqRespPair","request":{"name":"OrderCreated nominal"}}""", false)]
     public async Task The_examples_delivered_are_found_again(string type, string held, bool found)
     {
         var service = "{\"id\":\"7\",\"name\":\"orders-events\",\"version\":\"1.0\",\"type\":\"" + type + "\"}";
@@ -283,7 +284,23 @@ public sealed class MicrocksReadsTests
         var examples = await reader.ExamplesOfAsync(ApiIdentity.Of("orders-events", "1.0"), TestContext.Current.CancellationToken);
 
         Assert.Equal(found, examples.Holds(new ReviewItemKey(new OperationKey("SUBSCRIBE orders"), new ItemName("OrderCreated nominal"))));
-        Assert.Equal(type == "GRAPHQL" ? 0 : 1, (await reader.VersionsOfAsync(new ApiName("orders-events"), TestContext.Current.CancellationToken)).Count);
+        Assert.Equal(type == "SOAP_HTTP" ? 0 : 1, (await reader.VersionsOfAsync(new ApiName("orders-events"), TestContext.Current.CancellationToken)).Count);
+    }
+
+    // Microcks files the examples and the tests of a GraphQL operation under the name of its field (E1.11): they read under its verb and
+    // its name, as reviewed, under both verbs when a query and a mutation share it.
+    [Fact]
+    public async Task The_examples_of_a_GraphQL_API_are_found_again_with_their_test()
+    {
+        using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/tests", StringComparison.Ordinal)
+            ? """[{"testDate":1700000000000,"testCaseResults":[{"operationName":"film","testStepResults":[{"requestName":"film nominal","success":true}]}]}]"""
+            : """{"service":{"id":"7","type":"GRAPHQL","operations":[{"name":"film","method":"QUERY"},{"name":"review","method":"QUERY"},{"name":"review","method":"MUTATION"},{"name":"watched","method":"SUBSCRIPTION"}]},"messagesMap":{"film":[{"request":{"name":"film nominal"}}],"review":[{"request":{"name":"review nominal"}}],"watched":[{"request":{"name":"watched nominal"}}]}}"""));
+
+        var examples = await new MicrocksRestExamples(microcks.Uri, Timeout, MicrocksServiceAccount.Anonymous())
+            .ExamplesOfAsync(ApiIdentity.Of("films-graph", "1.0.0"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(["QUERY film", "QUERY review", "MUTATION review", "watched"], examples.Imported.Select(example => example.Operation.Value));
+        Assert.NotNull(examples.LastTestOf(new ReviewItemKey(new OperationKey("QUERY film"), new ItemName("film nominal"))));
     }
 
     [Fact]

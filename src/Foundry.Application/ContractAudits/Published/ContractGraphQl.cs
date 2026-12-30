@@ -67,6 +67,9 @@ public sealed record DescribedGraphQlField(string Name, string Type)
     /// <summary>The default value as it is kept and shown, a long one cut.</summary>
     public string? ShownDefault { get; init; }
 
+    /// <summary>The rules of the directive <c>@constraint</c> on an argument or on a field of an input type, by name, as GraphQL writes them (<c>min</c>, <c>pattern</c>); none for any other field.</summary>
+    public IReadOnlyDictionary<string, string> Rules { get; init; } = System.Collections.Immutable.ImmutableDictionary<string, string>.Empty;
+
     /// <summary>The arguments it takes; none for an argument.</summary>
     public IReadOnlyList<DescribedGraphQlField> Arguments { get; init; } = [];
 }

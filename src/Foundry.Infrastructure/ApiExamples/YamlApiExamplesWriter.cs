@@ -9,7 +9,8 @@ using YamlDotNet.RepresentationModel;
 namespace Foundry.Infrastructure.ApiExamples;
 
 /// <summary>
-/// Writes examples as an APIExamples <c>v1alpha1</c> file of Microcks: block style, operations keyed <c>VERB /path</c>,
+/// Writes examples as an APIExamples <c>v1alpha1</c> file of Microcks: block style, operations keyed <c>VERB /path</c>
+/// (<c>film</c> for a query of GraphQL),
 /// <c>response.status</c> as a string, the headers a request sends (<c>Accept</c>) as text, request parameters and bodies
 /// and response bodies as the YAML of their JSON, the example of a message as its <c>eventMessage</c> (headers and payload), a
 /// number with the digits it was written with, the examples in the order they are given. A YAML node tree is built and
@@ -100,7 +101,7 @@ internal sealed class YamlApiExamplesWriter : IApiExamplesWriterGateway
         var operations = new YamlMappingNode();
         foreach (var example in examples.Stream())
         {
-            Operation(operations, example.Operation().Value).Add(Key(example.Name()), Exchange(example));
+            Operation(operations, example.Operation().InExamplesFile()).Add(Key(example.Name()), Exchange(example));
         }
 
         return ValueTask.FromResult(FileText(api, operations));

@@ -46,7 +46,7 @@ internal sealed class YamlExampleCorrector : IExampleCorrector
 
     private static YamlMappingNode? Example(YamlMappingNode? operations, ReviewItemKey key) =>
         operations is not null
-        && operations.Children.TryGetValue(new YamlScalarNode(key.Operation.Value), out var operation)
+        && operations.Children.TryGetValue(new YamlScalarNode(key.Operation.InExamplesFile()), out var operation)
         && operation is YamlMappingNode examples
         && examples.Children.TryGetValue(new YamlScalarNode(key.ItemName.Value), out var example)
             ? example as YamlMappingNode

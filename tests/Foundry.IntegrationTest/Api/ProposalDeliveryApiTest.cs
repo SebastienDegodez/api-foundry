@@ -104,6 +104,43 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
         Assert.Empty(delivery.Expected());
     }
 
+    // E1.11 — the pull request of a GraphQL API carries its examples as reviewed; a technique for calls of REST is refused before.
+    [Fact]
+    public async Task The_pull_request_of_a_graphql_api_carries_its_examples_file_as_reviewed()
+    {
+        const string Operation = "QUERY rated";
+        using var client = host.CreateClient();
+        var (refused, refusal) = await Generated(client, "state-transitions");
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "TechniqueNotForGraphQl"), (refused, refusal.GetProperty("reason").GetString()));
+
+        var (_, proposal) = await Generated(client, "nominal");
+        Assert.Equal("GRAPHQL", proposal.GetProperty("protocol").GetString());
+        var route = "/api/proposals/" + proposal.GetProperty("proposalId").GetString();
+        await Send(HttpMethod.Post, route + "/items/correct", new { operation = Operation, itemName = "nominal", path = "request.body.variables.stars", value = "5" });
+        await Send(HttpMethod.Post, route + "/items/accept", new { operation = Operation, itemName = "nominal" });
+
+        var (status, opened) = await Send(HttpMethod.Post, route + "/pull-request", new { repository = "payments/order-api", @base = "main" });
+
+        Assert.Equal(HttpStatusCode.Created, status);
+        var forge = Assert.IsType<OpeningForge>(host.Services.GetRequiredService<IPullRequestForgeGateway>());
+        var file = Assert.Single(Assert.Single(forge.Deliveries, delivery => delivery.Branch().Value == opened.GetProperty("branch").GetString()).Files());
+        Assert.Equal("examples/films-graph-1.0.0.examples.yaml", file.Path);
+        Assert.Contains("operations:\n  rated:\n    nominal:\n", file.Content, StringComparison.Ordinal);
+        Assert.Contains("          variables:\n            stars: 5\n", file.Content, StringComparison.Ordinal);
+    }
+
+    private static async Task<(HttpStatusCode Status, JsonElement Body)> Generated(HttpClient client, string technique)
+    {
+        using var form = new MultipartFormDataContent
+        {
+            { new StringContent("# microcksId: films-graph : 1.0.0\ntype Query { rated(stars: Int! = 3): Boolean! }"), "contract", "films-graph.graphql" },
+            { new StringContent(technique), "technique" },
+        };
+        using var generation = Proposals.Request(HttpMethod.Post, "/api/proposals");
+        generation.Content = form;
+        return await Proposals.SendAsync(client, generation);
+    }
+
     [Fact]
     public async Task A_repository_the_team_does_not_reach_is_not_found()
     {

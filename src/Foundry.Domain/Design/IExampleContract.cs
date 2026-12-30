@@ -3,8 +3,8 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Domain.Design;
 
 /// <summary>
-/// A contract examples are designed from (E1.11): the REST one, by request and response, or the one of an API of events, by
-/// message. The techniques work on a schema either way; the contract says what it offers them and how what they design is
+/// A contract examples are designed from (E1.11): the REST one, by request and response, the one of an API of events, by
+/// message, or the one of a GraphQL API, by query and mutation. The techniques work on a schema either way; the contract says what it offers them and how what they design is
 /// written.
 /// </summary>
 public interface IExampleContract

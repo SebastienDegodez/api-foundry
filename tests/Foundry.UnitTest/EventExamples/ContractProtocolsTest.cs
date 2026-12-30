@@ -22,6 +22,14 @@ public sealed class ContractProtocolsTest
     public async Task The_contract_tells_messages_from_calls(string contract, bool events) =>
         Assert.Equal(events, (await ReviewOfAsync(new SubmittedFile("a.yaml", contract), new ParsedContractProtocols())).Events);
 
+    [Theory]
+    [InlineData("# microcksId: films-graph : 1.0.0\ntype Query { a: Int }", ContractProtocol.GraphQl)]
+    [InlineData("type Query {", ContractProtocol.Rest)]
+    [InlineData("openapi: 3.1.0", ContractProtocol.Rest)]
+    [InlineData("asyncapi: 3.0.0", ContractProtocol.Events)]
+    public async Task The_contract_tells_its_protocol(string contract, ContractProtocol protocol) =>
+        Assert.Equal(protocol, (await ReviewOfAsync(new SubmittedFile("a.graphql", contract), new ParsedContractProtocols())).Protocol);
+
     [Fact]
     public async Task Without_contract_or_without_reading_it_the_examples_are_of_calls()
     {

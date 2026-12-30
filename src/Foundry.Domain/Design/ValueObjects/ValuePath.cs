@@ -3,7 +3,7 @@ namespace Foundry.Domain.Design;
 /// <summary>
 /// Where a value sits in an example: <c>request.parameters.name</c>, <c>request.headers.Idempotency-Key</c>,
 /// <c>request.body.customer.email</c>, <c>response.body[0].price</c>; in a message, <c>eventMessage.headers.trace</c> and
-/// <c>eventMessage.payload.customer.email</c>.
+/// <c>eventMessage.payload.customer.email</c>; in a call of GraphQL, <c>request.body.variables.id</c> and <c>response.body.data.film.title</c>.
 /// </summary>
 public sealed record ValuePath(string Text)
 {
@@ -12,7 +12,9 @@ public sealed record ValuePath(string Text)
     private const string RequestBodyPlace = "request.body";
     private const string MessageHeadersPrefix = "eventMessage.headers.";
     private const string MessageContent = "eventMessage.payload";
-    private const string ResponseBodyPrefix = "response.body.";
+    private const string ResponseBodyPlace = "response.body";
+    private const string ResponseBodyPrefix = ResponseBodyPlace + ".";
+    private const string Variables = "request.body.variables";
 
     internal static ValuePath Parameter(string name) => new(ParametersPrefix + name);
 
@@ -20,7 +22,7 @@ public sealed record ValuePath(string Text)
 
     internal static ValuePath RequestBody() => new(RequestBodyPlace);
 
-    internal static ValuePath ResponseBody() => new("response.body");
+    internal static ValuePath ResponseBody() => new(ResponseBodyPlace);
 
     internal ValuePath Property(string name) => new(Text + "." + name);
 
@@ -57,6 +59,17 @@ public sealed record ValuePath(string Text)
         Text.StartsWith(HeadersPrefix, StringComparison.Ordinal)
             ? new ValuePath(MessageHeadersPrefix + Text[HeadersPrefix.Length..])
             : new ValuePath(MessageContent + Text[RequestBodyPlace.Length..]);
+
+    /// <summary>The same place in the call of GraphQL a request and its response stand for: an argument among the variables, a field of the answer under <c>data</c>.</summary>
+    internal ValuePath InGraphQl(GraphQlQuery query)
+    {
+        if (Text.StartsWith(RequestBodyPlace, StringComparison.Ordinal))
+        {
+            return new ValuePath(Variables + Text[RequestBodyPlace.Length..]);
+        }
+
+        return new ValuePath(ResponseBodyPlace + query.DataPlace() + Text[ResponseBodyPlace.Length..]);
+    }
 
     internal ValuePath Element(int index) => new(Text + "[" + index + "]");
 }

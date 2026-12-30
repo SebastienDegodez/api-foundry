@@ -16,7 +16,11 @@ internal sealed class DesignImportedApiOwnerships(IDesignOwnedApis owned) : IImp
         try
         {
             return [.. (await AskedAsync(kinds, cancellationToken)).Select(api =>
-                new ImportedApiOwnership(api.Api, api.Owner, api.Labels) { Events = api.Protocol == PublishedApiProtocol.Events })];
+                new ImportedApiOwnership(api.Api, api.Owner, api.Labels)
+                {
+                    Events = api.Protocol == PublishedApiProtocol.Events,
+                    GraphQl = api.Protocol == PublishedApiProtocol.GraphQl,
+                })];
         }
         catch (MicrocksUnavailableException unavailable)
         {
@@ -27,5 +31,12 @@ internal sealed class DesignImportedApiOwnerships(IDesignOwnedApis owned) : IImp
     private async ValueTask<IEnumerable<PublishedOwnedApi>> AskedAsync(ImportedApiKinds kinds, CancellationToken cancellationToken) =>
         kinds == ImportedApiKinds.Rest
             ? await owned.ImportedAsync(cancellationToken)
-            : (await owned.ServedAsync(cancellationToken)).Where(api => api.Protocol is PublishedApiProtocol.Rest or PublishedApiProtocol.Events);
+            : (await owned.ServedAsync(cancellationToken)).Where(api => kinds.HasFlag(KindOf(api.Protocol)));
+
+    private static ImportedApiKinds KindOf(PublishedApiProtocol protocol) => protocol switch
+    {
+        PublishedApiProtocol.Events => ImportedApiKinds.Events,
+        PublishedApiProtocol.GraphQl => ImportedApiKinds.GraphQl,
+        _ => ImportedApiKinds.Rest,
+    };
 }

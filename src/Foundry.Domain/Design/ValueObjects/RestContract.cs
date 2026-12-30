@@ -19,6 +19,9 @@ public sealed record RestContract(ApiIdentity Api, ContractPaths Paths) : IExamp
     /// <summary>What a request of this operation carries, if the contract declares it.</summary>
     public RequestSpecification? RequestOf(OperationKey key) => Operation(key)?.Specification.Request;
 
+    /// <summary>What this operation exchanges, if the contract declares it.</summary>
+    public OperationSpecification? ExchangedBy(OperationKey key) => Operation(key)?.Specification;
+
     /// <summary>The operation of this key, if the contract declares it.</summary>
     internal ContractOperation? Operation(OperationKey key) => Paths.Operation(key);
 

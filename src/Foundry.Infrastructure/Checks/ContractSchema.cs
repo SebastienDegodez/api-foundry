@@ -134,7 +134,7 @@ internal sealed class ContractSchema
     private static string Text(JsonNode? node) => node switch
     {
         null => string.Empty,
-        JsonArray items => string.Join(", ", items.Select(Text)),
+        JsonArray items => string.Join(", ", items.Select(item => item is null ? "null" : Text(item))),
         JsonValue value when value.TryGetValue<decimal>(out var number) => number.ToString("G29", CultureInfo.InvariantCulture),
         JsonValue value => value.ToString(),
         _ => node.ToJsonString(),

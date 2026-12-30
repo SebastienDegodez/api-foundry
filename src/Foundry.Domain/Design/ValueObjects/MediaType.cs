@@ -8,4 +8,7 @@ public sealed record MediaType(string Value)
 
     /// <summary>The media type of an RFC 9457 Problem Details body.</summary>
     internal static readonly MediaType ProblemJson = new("application/problem+json");
+
+    /// <summary>The media type of an answer of GraphQL.</summary>
+    public static readonly MediaType GraphQl = new("application/graphql-response+json");
 }

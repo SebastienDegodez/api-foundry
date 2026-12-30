@@ -15,6 +15,9 @@ public sealed class EnumeratedValues
         this.values = [.. values];
     }
 
+    /// <summary>Whether each of its values is a partition of its own: a GraphQL schema has little else to vary, and no error for a value outside.</summary>
+    public bool EachApart { get; init; }
+
     public static EnumeratedValues None() => new([]);
 
     /// <summary>Its first values, in contract order, at most that many.</summary>
@@ -43,7 +46,7 @@ public sealed class EnumeratedValues
 
     /// <summary>
     /// One representative of the valid partition, its middle value (S, M, L → M), and one value outside it when one
-    /// can be told (S, M, L → XL); none for no enumeration.
+    /// can be told (S, M, L → XL); each of its values when it is <see cref="EachApart"/>; none for no enumeration.
     /// </summary>
     internal IReadOnlyList<DesignedValue> Partitions()
     {
@@ -51,6 +54,12 @@ public sealed class EnumeratedValues
         {
             return [];
         }
+
+        if (EachApart)
+        {
+            return [.. values.Select(value => DesignedValue.Of(value, true))];
+        }
+
         var representative = DesignedValue.Of(values[values.Count / 2], true);
         return Outsider() is { } outsider ? [representative, DesignedValue.Of(outsider, false)] : [representative];
     }
