@@ -20,6 +20,13 @@ internal sealed class MicrocksRestEventMocks(MicrocksReads reads) : IMicrocksEve
     /// <summary>The hosts Microcks ships as an example of its settings: nothing of the instance answers there, so the broker is not told.</summary>
     private const string ExampleHost = ".try.microcks.io";
 
+    /// <summary>The other addresses Microcks 1.16.0 ships (<c>config/features.properties</c>): it gives them whether the instance set them or not.</summary>
+    private static readonly EventMockBroker[] Shipped =
+    [
+        new("NATS", "localhost:4222"), new("WS", "localhost:8081"), new("AMQP", "localhost:5672"), new("IBMMQ", "localhost:1414"),
+        new("GOOGLEPUBSUB", "my-project"), new("SQS", "eu-west-3"), new("SNS", "eu-west-3"),
+    ];
+
     public async ValueTask<EventMocks?> MocksOfAsync(ApiIdentity api, CancellationToken cancellationToken)
     {
         var held = await reads.GetOrNoneAsync(
@@ -41,7 +48,11 @@ internal sealed class MicrocksRestEventMocks(MicrocksReads reads) : IMicrocksEve
         [.. feature.Path("frequencies").AsText(string.Empty).Split(',').Select(Seconds).OfType<int>()],
         [.. feature.Properties().Where(property => property.Key.StartsWith(Endpoint, StringComparison.Ordinal))
             .Select(property => new EventMockBroker(property.Key[Endpoint.Length..], property.Value.AsText(string.Empty).Trim()))
-            .Where(broker => broker.Address.Length > 0 && !broker.Address.Contains(ExampleHost, StringComparison.OrdinalIgnoreCase))]);
+            .Where(OfTheInstance)]);
+
+    /// <summary>Whether the instance tells this address to its readers: not one Microcks ships, nor one that carries credentials (<c>amqp://user:pass@host</c>).</summary>
+    private static bool OfTheInstance(EventMockBroker broker) =>
+        broker.Address.Length > 0 && !broker.Address.Contains('@') && !broker.Address.Contains(ExampleHost, StringComparison.OrdinalIgnoreCase) && !Shipped.Contains(broker);
 
     private static int? Seconds(string written) => int.TryParse(written, NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds) ? seconds : null;
 

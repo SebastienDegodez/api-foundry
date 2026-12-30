@@ -65,8 +65,8 @@ public sealed class SendingMicrocksTest : IAsyncLifetime
 
         Assert.True(mocks!.Component.Enabled);
         Assert.Equal([3, 10, 30], mocks.Component.Intervals);
-        Assert.Contains(new EventMockBroker("KAFKA", "kafka.acme.test:9092"), mocks.Component.Brokers);
-        Assert.DoesNotContain(mocks.Component.Brokers, broker => broker.Address.Contains("try.microcks.io", StringComparison.Ordinal));
+        // The only address this instance sets: Microcks also gives those it ships (localhost:4222, my-project, eu-west-3…).
+        Assert.Equal([new EventMockBroker("KAFKA", "kafka.acme.test:9092")], mocks.Component.Brokers);
         var declared = mocks.Operations.Single(operation => operation.Operation == "SUBSCRIBE claims/declared");
         Assert.Equal((10, "KAFKA", false), (declared.EverySeconds, Assert.Single(declared.Protocols), declared.OnRequest));
         var example = Assert.Single(declared.Examples);

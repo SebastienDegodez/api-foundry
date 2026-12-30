@@ -11,7 +11,7 @@ namespace Foundry.UnitTest.ChannelMocks;
 public sealed class MicrocksEventMocksTest
 {
     private const string Features = """
-        {"async-api":{"enabled":"true","frequencies":"3,10, 30,x","default-binding":"KAFKA","endpoint-KAFKA":" kafka.acme.test:9092 ","endpoint-WS":"localhost:8081",
+        {"async-api":{"enabled":"true","frequencies":"3,10, 30,x","default-binding":"KAFKA","endpoint-KAFKA":" kafka.acme.test:9092 ","endpoint-WS":"microcks.acme.test:8081",
           "endpoint-AMQP":"","endpoint-MQTT":"my-mqtt-broker.apps.try.microcks.io:1883"},"microcks-hub":{"enabled":"true","endpoint-NATS":"elsewhere"}}
         """;
 
@@ -39,7 +39,7 @@ public sealed class MicrocksEventMocksTest
 
         Assert.True(component.Enabled);
         Assert.Equal([3, 10, 30], component.Intervals);
-        Assert.Equal([new EventMockBroker("KAFKA", "kafka.acme.test:9092"), new EventMockBroker("WS", "localhost:8081")], component.Brokers.OrderBy(broker => broker.Protocol, StringComparer.Ordinal));
+        Assert.Equal([new EventMockBroker("KAFKA", "kafka.acme.test:9092"), new EventMockBroker("WS", "microcks.acme.test:8081")], component.Brokers.OrderBy(broker => broker.Protocol, StringComparer.Ordinal));
     }
 
     [Theory]
@@ -53,6 +53,53 @@ public sealed class MicrocksEventMocksTest
         Assert.False(component.Enabled);
         Assert.Empty(component.Intervals);
         Assert.Empty(component.Brokers);
+    }
+
+    [Theory]
+    [InlineData("KAFKA", "my-cluster-kafka-bootstrap.apps.try.microcks.io")]
+    [InlineData("MQTT", "my-mqtt-broker.apps.try.microcks.io")]
+    [InlineData("WS", "localhost:8081")]
+    [InlineData("NATS", "localhost:4222")]
+    [InlineData("AMQP", "localhost:5672")]
+    [InlineData("IBMMQ", "localhost:1414")]
+    [InlineData("GOOGLEPUBSUB", "my-project")]
+    [InlineData("SQS", "eu-west-3")]
+    [InlineData("SNS", "eu-west-3")]
+    public async Task An_address_Microcks_ships_is_not_that_of_the_instance(string protocol, string shipped) => Assert.Empty(await BrokersAsync(protocol, shipped));
+
+    [Theory]
+    [InlineData("NATS", "nats.acme.test:4222")]
+    [InlineData("KAFKA", "localhost:9092")]
+    [InlineData("AMQP", "localhost:4222")]
+    [InlineData("SQS", "eu-west-1")]
+    [InlineData("SNS", "eu-west-3 at http://aws.acme.test:4566")]
+    public async Task An_address_the_instance_sets_is_told(string protocol, string address) =>
+        Assert.Equal([new EventMockBroker(protocol, address)], await BrokersAsync(protocol, address));
+
+    [Theory]
+    [InlineData("AMQP", "amqp://user:pass@amqp.acme.test:5672")]
+    [InlineData("MQTT", "user:pass@mqtt.acme.test:1883")]
+    [InlineData("NATS", "nats://token@nats.acme.test:4222")]
+    [InlineData("SQS", "eu-west-1 at http://user:pass@aws.acme.test:4566")]
+    public async Task An_address_with_credentials_is_never_kept(string protocol, string address) => Assert.Empty(await BrokersAsync(protocol, address));
+
+    /// <summary>The values as <c>java.net.URLEncoder</c> writes them, which the senders of Microcks call (ProducerManager.replacePartPlaceholders).</summary>
+    [Theory]
+    [InlineData("a b", "a+b")]
+    [InlineData("a+b", "a%2Bb")]
+    [InlineData("a~b", "a%7Eb")]
+    [InlineData("a*b", "a*b")]
+    [InlineData("a%2Ab", "a%252Ab")]
+    [InlineData("a-b_c.d", "a-b_c.d")]
+    [InlineData("!'()", "%21%27%28%29")]
+    public async Task The_value_of_a_parameter_is_written_as_Java_does(string value, string written)
+    {
+        var service = $$$"""
+            {"service":{"type":"EVENT","operations":[{"name":"SEND announce","dispatcher":"URI_PARTS","resourcePaths":["orders/{country}"]}]},
+             "messagesMap":{"SEND announce":[{"eventMessage":{"name":"a","content":"{}","dispatchCriteria":"/country={{{value}}}"}}]}}
+            """;
+
+        Assert.Equal("orders/" + written, Assert.Single(Assert.Single((await MocksAsync(service, Features))!.Operations).Examples).Channel);
     }
 
     [Fact]
@@ -98,6 +145,9 @@ public sealed class MicrocksEventMocksTest
     [Fact]
     public async Task Without_Microcks_nothing_is_read() =>
         await Assert.ThrowsAsync<MicrocksUnavailableException>(async () => await new NoMicrocks().MocksOfAsync(ApiIdentity.Of("Two events", "1.0.0"), TestContext.Current.CancellationToken));
+
+    private static async Task<IReadOnlyList<EventMockBroker>> BrokersAsync(string protocol, string address) =>
+        (await MocksAsync(Service, $$$"""{"async-api":{"enabled":"true","endpoint-{{{protocol}}}":"{{{address}}}"}}"""))!.Component.Brokers;
 
     /// <summary>What is read of a Microcks that gives this service and these features, <c>404 Not Found</c> for one that is none.</summary>
     private static async Task<EventMocks?> MocksAsync(string? service, string? features)

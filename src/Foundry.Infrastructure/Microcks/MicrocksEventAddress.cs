@@ -32,7 +32,11 @@ internal sealed class MicrocksEventAddress
     internal string? With(string parts)
     {
         var address = parts.Split('/', StringSplitOptions.RemoveEmptyEntries).Select(part => part.Split('=')).Where(part => part.Length > 1)
-            .Aggregate(written, (channel, part) => channel.Replace("{" + part[0] + "}", Uri.EscapeDataString(part[1]).Replace("%20", "+", StringComparison.Ordinal), StringComparison.Ordinal));
+            .Aggregate(written, (channel, part) => channel.Replace("{" + part[0] + "}", Encoded(part[1]), StringComparison.Ordinal));
         return address.Contains('{') ? null : address;
     }
+
+    /// <summary>The value as <c>java.net.URLEncoder</c>, which the senders of Microcks call, writes it: it differs from .NET on the space, <c>*</c> and <c>~</c>.</summary>
+    private static string Encoded(string value) => Uri.EscapeDataString(value)
+        .Replace("%20", "+", StringComparison.Ordinal).Replace("%2A", "*", StringComparison.Ordinal).Replace("~", "%7E", StringComparison.Ordinal);
 }
