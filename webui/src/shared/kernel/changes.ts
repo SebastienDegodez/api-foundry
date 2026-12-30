@@ -2,6 +2,7 @@
 // guides (FR-301, FR-304): the words follow the verdict of diff.classifier v1, never reclassified.
 import { eventChangeText, isOfAChannel } from './eventChanges';
 import type { ApiChange } from './foundry';
+import { isOfASchema, schemaChangeText } from './graphQlChanges';
 import { labelOf, type Labels } from './labels';
 
 // A property added to a request is optional when diff.classifier v1 finds it compatible, and required when it finds it
@@ -14,6 +15,9 @@ const WORDED_BY_VERDICT = ['compatible', 'breaking'];
 export function changeText(labels: Labels, change: ApiChange): string {
   if (isOfAChannel(change)) {
     return eventChangeText(labels, change);
+  }
+  if (isOfASchema(change)) {
+    return schemaChangeText(labels, change);
   }
   const field = change.location[change.location.length - 1] ?? '';
   const side = change.part === 'request' ? 'request' : 'response';

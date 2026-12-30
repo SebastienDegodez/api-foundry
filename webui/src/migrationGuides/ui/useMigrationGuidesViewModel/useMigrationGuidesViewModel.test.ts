@@ -17,6 +17,11 @@ const labels = {
   'ui.migrationGuides.event.intro': 'Aucun code pour un canal, rien sans {0}.',
   'ui.migrationGuides.event.example': 'sans exemple de code',
   'ui.migrationGuides.event.proposedExplanation': '{0} ({1}) : adaptez votre code avant de passer à {2}.',
+  'ui.changes.graphql.property.removed': '{0} retiré',
+  'ui.changes.graphql.field': 'champ {0}',
+  'ui.migrationGuides.graphql.intro': 'Aucun code pour GraphQL, rien sans {0}.',
+  'ui.migrationGuides.graphql.example': 'sans exemple GraphQL',
+  'ui.migrationGuides.graphql.proposedExplanation': '{0} ({1}) : adaptez votre code avant ce changement.',
   'ui.migrationGuides.reviewed': 'relu par {0} le {1}',
   'ui.migrationGuides.published': 'publié'
 };
@@ -59,6 +64,18 @@ describe('useMigrationGuidesViewModel', () => {
     const [guide] = hook.result.current.guides;
     expect([hook.result.current.intro, guide?.example, guide?.path, guide?.draft]).toEqual([
       'Aucun code pour un canal, rien sans orders-team.', 'sans exemple de code', null, 'canal retiré (SUBSCRIBE orders/legacy) : adaptez votre code avant de passer à v2.0.0.']);
+  });
+
+  it('asks no call of the guide of a type of a GraphQL API either', async () => {
+    const type = aMigrationGuide({
+      operation: 'Film', key: 'TYPE Film', proposedVersion: '1.0.0', calls: null,
+      change: { part: 'output', location: ['rating'], kind: 'property', value: '', sign: 'removed', verdict: 'breaking' }
+    });
+    const hook = setup({ migrationGuideReview: async () => ({ team: 'films-team', guides: [type] }) });
+    await waitFor(() => expect(hook.result.current.shown).toBe(true));
+    const [guide] = hook.result.current.guides;
+    expect([hook.result.current.intro, guide?.example, guide?.path, guide?.draft]).toEqual([
+      'Aucun code pour GraphQL, rien sans films-team.', 'sans exemple GraphQL', null, 'champ rating retiré (Film) : adaptez votre code avant ce changement.']);
   });
 
   it('accepts a guide with the explanation as corrected, and shows the review Foundry answers', async () => {

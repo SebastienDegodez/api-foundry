@@ -36,9 +36,9 @@ export type ApiChangesViewModel = {
   // When the page is read and lists no comparison: « première version, rien à comparer · importée le … », or none being
   // compared.
   empty: string | null;
-  // What Foundry compares of an Events API, and whom it knows to listen; none for a REST API.
+  // What Foundry compares of an Events API or of a GraphQL one, and whom it knows to use it; none for a REST API.
   scope: string | null;
-  // The heads of the table of changes: « Canal » and no replayed impact for an Events API.
+  // The heads of the table of changes: « Canal », « Opération ou type », and no replayed impact for an Events API nor a GraphQL one.
   operationHead: string;
   impactHead: string | null;
   // « vérifiée le … » and « ancienne » beyond the threshold (NFR-03); none before the page is read or the first pass.
@@ -61,6 +61,15 @@ export type ApiChangesViewModel = {
   copied: { key: string; which: MigrationCopy } | null;
   back: () => void;
 };
+
+const OPERATION_HEADS = { rest: 'ui.changes.operation', event: 'ui.changes.event.channel', graphql: 'ui.changes.graphql.element' } as const;
+
+function protocolOf(changes: ApiChanges | null): keyof typeof OPERATION_HEADS {
+  if (changes?.graphQl) {
+    return 'graphql';
+  }
+  return changes?.events ? 'event' : 'rest';
+}
 
 const clipboard = (text: string) => navigator.clipboard.writeText(text);
 
@@ -119,15 +128,15 @@ export function useApiChangesViewModel({ api, name, labels, onRefusal, onBack, c
   };
   const subscription = changes && subscriptions && subscriptionBlock(labels, subscriptions, changes.comparisons);
 
-  const events = changes?.events ?? false;
+  const protocol = protocolOf(changes);
 
   return {
     label,
     name,
-    scope: events ? label('ui.changes.event.scope') : null,
-    operationHead: label(events ? 'ui.changes.event.channel' : 'ui.changes.operation'),
-    impactHead: events ? null : label('ui.changes.impact.column'),
-    comparisons: changes && comparisonBlocks(labels, name, changes.comparisons, subscriptions, events),
+    scope: protocol === 'rest' ? null : label(`ui.changes.${protocol}.scope`),
+    operationHead: label(OPERATION_HEADS[protocol]),
+    impactHead: protocol === 'rest' ? label('ui.changes.impact.column') : null,
+    comparisons: changes && comparisonBlocks(labels, name, changes.comparisons, subscriptions, protocol !== 'rest'),
     empty: changes && withoutComparison(labels, changes),
     verification: changes && verificationText(labels, changes),
     contextUrl: changesContextUrl(api, name),

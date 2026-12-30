@@ -595,9 +595,13 @@ export type ReplayedImpact = { examples: number; failedExamples: number; samples
 // One side of a channel of an Events API: its address, and whether the API sends or receives there, as far as the contract says.
 export type ChannelSide = { address: string; direction: string };
 // What was not compared of an Events contract, and why: a content in a language Foundry does not read (« format », « Avro »), a
-// part the contract does not hold (« elsewhere », its reference), a channel without direction (« unsaid »).
+// part the contract does not hold (« elsewhere », its reference), a channel without direction (« unsaid »); of a GraphQL schema, a
+// type it names without declaring it (« undeclared »).
 export type UncomparedPlace = { channel: ChannelSide | null; location: string[]; kind: string; value: string };
 export type UncomparedPlaces = { places: UncomparedPlace[]; others: number };
+// What of a GraphQL schema changes: a « query », a « mutation », a « subscription » or a « type », its name; for a type, the first
+// operations that lead to it (« QUERY film »), and how many others.
+export type GraphQlElement = { kind: string; name: string; calls: string[]; otherCalls: number };
 export type OperationChanges = {
   operation: string;
   key: string;
@@ -607,6 +611,8 @@ export type OperationChanges = {
   replayed?: ReplayedImpact | null;
   // The side of the channel the operation is, of an Events API.
   channel?: ChannelSide | null;
+  // What of the schema it is, of a GraphQL API.
+  graphQl?: GraphQlElement | null;
 };
 export type ProposingPullRequest = { repository: string; number: number; url: string; head: string };
 export type VersionComparison = {
@@ -635,6 +641,8 @@ export type ApiChanges = {
   stale: boolean;
   // Whether it is an Events API, whose operations are the sides of its channels.
   events?: boolean;
+  // Whether it is a GraphQL API, whose operations are those of its schema and the types they use.
+  graphQl?: boolean;
 };
 // GET /api/consumer-notices (FR-303, NFR-02): the notices kept in the team space, the most recent first: a version a pull
 // request still open proposes that breaks an operation a service of the team calls, dated by its comparison, with each
