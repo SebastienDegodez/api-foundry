@@ -6,8 +6,10 @@
     }
   },
   "publish": {
+    "visuals": true,
     "pullRequest": true,
     "questionVersions": {
+      "visuals": 2,
       "pullRequest": 2
     }
   },
