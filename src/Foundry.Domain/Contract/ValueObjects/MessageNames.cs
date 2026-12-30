@@ -1,9 +1,11 @@
 namespace Foundry.Domain.Contract;
 
 /// <summary>
-/// The names of the messages of two shapes of an Events API, side of a channel by side: a contract written again in another
+/// The names of the messages of two shapes of an Events API, side of a channel by side. A contract written again in another
 /// version of AsyncAPI may write <c>orderCreated</c> where the other writes <c>OrderCreated</c>, or give no name to a message
 /// the other names. Such a message is the same one: it takes one name in both shapes, so that only what it says is compared.
+/// A name written otherwise in the same version of AsyncAPI, or that both messages give themselves, is another name: those who
+/// receive the message may tell it by that very name.
 /// </summary>
 internal sealed class MessageNames
 {
@@ -17,9 +19,10 @@ internal sealed class MessageNames
     {
         var names = new MessageNames();
         var after = MessagesOf(proposed);
+        var writing = new MessageWriting(current, proposed);
         foreach (var side in MessagesOf(current))
         {
-            names.Pair([.. side], [.. after[side.Key]]);
+            names.Pair([.. side], [.. after[side.Key]], writing);
         }
 
         return names;
@@ -30,36 +33,30 @@ internal sealed class MessageNames
     public ShapeFacts OfProposed(ShapeFacts facts) => Renamed(facts, proposed);
 
     /// <summary>Pairs the messages of one side: by their very name first, then by a name written otherwise, then those one of the contracts does not name, by rank.</summary>
-    private void Pair(List<FactPlace> before, List<FactPlace> after)
+    private void Pair(IReadOnlyList<FactPlace> before, IReadOnlyList<FactPlace> after, MessageWriting writing)
     {
-        var known = before.ToHashSet();
-        known.IntersectWith(after);
-        before.RemoveAll(known.Contains);
-        after.RemoveAll(known.Contains);
-        PairByWriting(before, after);
-        PairByRank(before, after);
-    }
-
-    private void PairByWriting(List<FactPlace> before, List<FactPlace> after)
-    {
-        var written = before.ToLookup(Plain);
-        foreach (var place in after.Where(place => Plain(place).Length > 0 && !IsUnnamed(place)).DistinctBy(Plain).ToList())
+        var paired = before.ToHashSet();
+        paired.IntersectWith(after);
+        foreach (var (was, becomes) in WrittenOtherwise(Without(before, paired), Without(after, paired), writing))
         {
-            var same = written[Plain(place)].FirstOrDefault(other => !IsUnnamed(other));
-            Same(same, place, before, after);
-        }
-    }
-
-    private void Same(FactPlace? before, FactPlace after, List<FactPlace> left, List<FactPlace> right)
-    {
-        if (before is null)
-        {
-            return;
+            proposed[becomes] = was;
+            paired.UnionWith([was, becomes]);
         }
 
-        proposed[after] = before;
-        left.Remove(before);
-        right.Remove(after);
+        PairByRank(Without(before, paired), Without(after, paired));
+    }
+
+    /// <summary>Each message with the one whose name has the same letters and digits, the first of them on each side.</summary>
+    private static List<(FactPlace Was, FactPlace Becomes)> WrittenOtherwise(IReadOnlyList<FactPlace> before, IReadOnlyList<FactPlace> after, MessageWriting writing)
+    {
+        var written = before.Where(IsWritten).ToLookup(Plain);
+        return
+        [
+            .. from becomes in after.Where(IsWritten).DistinctBy(Plain)
+               from was in written[Plain(becomes)].Take(1)
+               where writing.MayDiffer(was, becomes)
+               select (was, becomes),
+        ];
     }
 
     private void PairByRank(IReadOnlyList<FactPlace> before, IReadOnlyList<FactPlace> after)
@@ -85,8 +82,13 @@ internal sealed class MessageNames
         }
     }
 
+    private static List<FactPlace> Without(IReadOnlyList<FactPlace> places, HashSet<FactPlace> known) => [.. places.Where(place => !known.Contains(place))];
+
     private static ILookup<string, FactPlace> MessagesOf(ShapeFacts facts) =>
         facts.Values.Where(fact => fact.Facet.Kind == FacetKind.Message).ToLookup(fact => fact.Place.Operation, fact => fact.Place);
+
+    /// <summary>Whether a message has a name with letters or digits, which may be written otherwise.</summary>
+    private static bool IsWritten(FactPlace message) => !IsUnnamed(message) && Plain(message).Length > 0;
 
     private static bool IsUnnamed(FactPlace message) => NameOf(message).StartsWith(Unnamed);
 

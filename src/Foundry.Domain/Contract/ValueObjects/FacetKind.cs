@@ -52,7 +52,7 @@ public sealed record FacetKind
     // Stryker disable once String : internal name, never shown: a name is never compared, so never a change
     public static FacetKind Named => NeverCompared("named");
 
-    /// <summary>One side of a channel of an Events API: a channel removed breaks those who listen to it or write to it.</summary>
+    /// <summary>One side of a channel of an Events API, or a channel whose direction is not said: removed, it breaks those who listen to it or write to it.</summary>
     public static FacetKind Channel => Of("channel", Breaking(Compatible), Breaking(Compatible));
 
     /// <summary>
@@ -67,11 +67,19 @@ public sealed record FacetKind
     /// <summary>What is written there refers to another file, or to nothing the contract holds.</summary>
     public static FacetKind Elsewhere => NeverCompared("elsewhere");
 
-    /// <summary>A channel whose direction the contract does not say: nothing tells what breaks.</summary>
+    /// <summary>A channel whose direction the contract does not say: nothing tells what a change of it breaks, but its removal.</summary>
     public static FacetKind Unsaid => NeverCompared("unsaid");
 
     /// <summary>The digest of what is written whole in a language Foundry does not compare: the same one is the same content.</summary>
     public static FacetKind Written => NeverCompared("written");
+
+    /// <summary>The major version of AsyncAPI a message is written in: never compared, it tells whether its name may be written otherwise.</summary>
+    // Stryker disable once String : internal name, never shown: it is never compared, so never a change
+    public static FacetKind Edition => NeverCompared("edition");
+
+    /// <summary>A message gives itself its name, rather than takes that of its place: never compared, those who receive it may tell it by this very name.</summary>
+    // Stryker disable once String : internal name, never shown: it is never compared, so never a change
+    public static FacetKind OwnName => NeverCompared("own-name");
 
     /// <summary>
     /// The kinds a place holds for its owner (the operation, the response, the parameter, the body, the property and
@@ -84,6 +92,9 @@ public sealed record FacetKind
 
     /// <summary>The kinds that tell what Foundry does not compare at their place.</summary>
     private static readonly HashSet<FacetKind> Marks = [Format, Elsewhere, Unsaid];
+
+    /// <summary>The kinds that help the comparison and are no change themselves.</summary>
+    private static readonly HashSet<FacetKind> Aids = [Named, Written, Edition, OwnName];
 
     private readonly FlowVerdicts verdicts;
 
@@ -100,7 +111,7 @@ public sealed record FacetKind
     public bool HoldsEitherSign => this == Unresolved;
 
     /// <summary>Whether a change of a fact of this kind is classified: a name is not, nor what Foundry does not compare.</summary>
-    public bool Compared => this != Named && this != Written && !NotCompared;
+    public bool Compared => !Aids.Contains(this) && !NotCompared;
 
     /// <summary>Whether a fact of this kind tells that Foundry does not compare what is at its place.</summary>
     public bool NotCompared => Marks.Contains(this);

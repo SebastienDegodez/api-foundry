@@ -60,6 +60,16 @@ public sealed class HostileEventContractsTest
     }
 
     [Fact]
+    public void A_content_in_another_language_that_doubles_at_each_reference_is_digested_once_a_part_and_one_too_deep_refused()
+    {
+        static string Doubling(int levels) => "asyncapi: 2.6.0\nchannels: {orders: {subscribe: {message: {schemaFormat: application/vnd.apache.avro, payload: {$ref: '#/components/schemas/S0'}}}}}\ncomponents:\n  schemas:\n"
+            + string.Concat(Enumerable.Range(0, levels).Select(level => Invariant($"    S{level}: [{{$ref: '#/components/schemas/S{level + 1}'}}, {{$ref: '#/components/schemas/S{level + 1}'}}]\n"))) + Invariant($"    S{levels}: string\n");
+
+        Assert.Contains(Read(Doubling(40)).Facts.Values, fact => fact.Facet.Kind == FacetKind.Written);
+        AssertRefused(Doubling(1000));
+    }
+
+    [Fact]
     public void Many_operations_with_many_messages_are_refused()
     {
         var text = new StringBuilder("asyncapi: 3.0.0\nchannels: {all: {messages: {");

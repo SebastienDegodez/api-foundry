@@ -109,13 +109,13 @@ public sealed class WriteChangesContextUseCase(IOperationContextWording wording)
         }
     }
 
-    /// <summary>The operation and its consumers; one side of a channel by its address, its operation and its direction: nobody sees who listens to it.</summary>
+    /// <summary>The operation and its consumers; one side of a channel by its address, its operation when it has one and its direction: nobody sees who listens to it.</summary>
     private static void WriteOperation(OperationContextMarkdown context, Func<Phrase, string> say, OperationChangesViewModel operation)
     {
         if (operation.Channel is { } channel)
         {
             context.Heading(3, say(Phrase.Label("ui.changes.event.channel")));
-            context.Contract([channel.Address, operation.Operation]);
+            context.Contract(operation.Key == operation.Operation ? [channel.Address] : [channel.Address, operation.Operation]);
             context.Paragraph(say(EventChangeWords.Direction(channel)));
             return;
         }

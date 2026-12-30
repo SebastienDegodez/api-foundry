@@ -10,7 +10,7 @@ namespace Foundry.Domain.Contract;
 /// worst of its own and of its required flag (a property added as required to a request breaks its clients). The changes
 /// that may hold one are looked up by place (<see cref="ChangeIndex"/>), so a large contract is classified in time
 /// proportional to its changes. The shapes of an Events API are compared alike, a message the API receives as a request, one
-/// it sends as a response, once their messages bear the same names (<see cref="MessageNames"/>); what a contract writes in a
+/// it sends as a response, once their messages bear the same names (<see cref="MessageNames"/>) and the direction of each channel is known in both (<see cref="ChannelSides"/>); what a contract writes in a
 /// way Foundry does not compare is reported as such, never as unchanged (<see cref="BlindSpots"/>). Pure and deterministic.
 /// </summary>
 public static class CompatibilityClassifier
@@ -21,7 +21,8 @@ public static class CompatibilityClassifier
     public static CompatibilityReport Classify(ContractShape current, ContractShape proposed)
     {
         var names = MessageNames.Of(current.Facts, proposed.Facts);
-        var seen = BlindSpots.Of(names.OfCurrent(current.Facts), names.OfProposed(proposed.Facts));
+        var (before, after) = ChannelSides.Known(names.OfCurrent(current.Facts), names.OfProposed(proposed.Facts));
+        var seen = BlindSpots.Of(before, after);
         return new CompatibilityReport(Classified(seen), current.Version);
     }
 

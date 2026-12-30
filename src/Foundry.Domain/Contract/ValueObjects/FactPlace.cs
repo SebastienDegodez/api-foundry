@@ -53,6 +53,11 @@ public sealed record FactPlace
     /// <summary>The place of a channel whose direction the contract does not say.</summary>
     public static FactPlace OfUnsaid(string address) => new([UnsaidKey + address]);
 
+    /// <summary>The two sides a channel whose direction the contract does not say may be; none for any other place.</summary>
+    public IReadOnlyList<FactPlace> Sides() => Operation.StartsWith(UnsaidKey, StringComparison.Ordinal)
+        ? [OfSent(Operation[UnsaidKey.Length..]), OfReceived(Operation[UnsaidKey.Length..])]
+        : [];
+
     /// <summary>The place of a message of this side of a channel.</summary>
     public FactPlace Message(string name) =>
         Then(Operation.StartsWith(ReceivesKey, StringComparison.Ordinal) ? ReceivesSegment : SendsSegment).Then(name);

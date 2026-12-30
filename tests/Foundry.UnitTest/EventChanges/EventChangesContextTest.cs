@@ -41,6 +41,28 @@ public sealed class EventChangesContextTest
         Assert.DoesNotContain("Consommateurs vus", written, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void A_channel_no_operation_uses_is_written_by_its_address_alone()
+    {
+        var page = new ApiChangesViewModel([Comparison([new OperationChangesViewModel("CHANNEL orders/legacy", "CHANNEL orders/legacy", [Change("", "channel", "removed", "breaking")])
+        {
+            Channel = new ChannelSideViewModel("orders/legacy", "unsaid"),
+        }])])
+        { Events = true };
+
+        Assert.Contains("```text\norders/legacy\n```\n\nsens non dit par le contrat\n", Written(page), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("fr", "serveurs|paramètres d'adresse|sécurité|réglages de protocole|réponses attendues|types de contenu|identifiant de corrélation|longueur|motif|bornes|nombre d'éléments|tuples")]
+    [InlineData("en", "servers|address parameters|security|protocol settings|expected replies|content types|correlation identifier|length|pattern|bounds|number of items|tuples")]
+    public void All_that_Foundry_does_not_compare_is_said(string language, string parts)
+    {
+        var scope = Written(Page(), language == "fr" ? Language.French : Language.English);
+
+        Assert.All((string[])[.. parts.Split('|'), "(const)", "format", "additionalProperties", "patternProperties", "if/then/else", "not"], part => Assert.Contains(part, scope, StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("", "channel", "removed", "breaking", "", "canal retiré")]
     [InlineData("", "channel", "added", "compatible", "", "canal ajouté")]
@@ -117,6 +139,6 @@ public sealed class EventChangesContextTest
             new ProposingPullRequestViewModel("acme/orders-contracts", 7, new Uri("https://github.com/acme/orders-contracts/pull/7"), "c0ffee1"),
             Compared, false, operations);
 
-    private static string Written(ApiChangesViewModel page) =>
-        new WriteChangesContextUseCase(new MessagesOperationContextWording()).Handle(new WriteChangesContextQuery(new ApiName("orders-events"), page, Language.French));
+    private static string Written(ApiChangesViewModel page, Language? language = null) =>
+        new WriteChangesContextUseCase(new MessagesOperationContextWording()).Handle(new WriteChangesContextQuery(new ApiName("orders-events"), page, language ?? Language.French));
 }

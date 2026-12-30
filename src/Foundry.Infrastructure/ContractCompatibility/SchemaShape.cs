@@ -16,6 +16,7 @@ internal sealed class SchemaShape(ShapeNodes nodes, ShapeSheet facts, SchemaRefe
     private const string Null = "null";
 
     private readonly List<string> following = [];
+    private readonly Dictionary<YamlNode, HashSet<string>> requiredOf = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>The facts of a schema at its place; none for no schema.</summary>
     internal void Describe(FactPlace place, YamlNode? schema) => Schema(place, schema, new HashSet<string>());
@@ -104,18 +105,32 @@ internal sealed class SchemaShape(ShapeNodes nodes, ShapeSheet facts, SchemaRefe
     }
 
     private HashSet<string> RequiredHere(YamlNode schema, IReadOnlySet<string> required) =>
-    [
-        .. required,
-        .. ShapeNodes.Items(nodes.Child(schema, "required")).Select(ShapeNodes.Text).OfType<string>(),
-        .. ShapeNodes.Items(nodes.Child(schema, "allOf")).SelectMany(RequiredOf),
-    ];
+        [.. required, .. requiredOf.TryGetValue(schema, out var known) ? known : requiredOf[schema] = RequiredOf(schema)];
 
-    /// <summary>The properties a member of <c>allOf</c> requires, through its reference too.</summary>
-    private IEnumerable<string> RequiredOf(YamlNode member)
+    /// <summary>The properties a schema requires, itself or by the members of its <c>allOf</c>, theirs included and through their references too; one several combine, or that holds itself, is read once.</summary>
+    private HashSet<string> RequiredOf(YamlNode schema)
     {
-        var reference = references.Of(member);
-        var resolved = reference is null ? null : references.Target(reference);
-        return ShapeNodes.Items(nodes.Child(resolved ?? member, "required")).Select(ShapeNodes.Text).OfType<string>();
+        var names = new HashSet<string>();
+        var seen = new HashSet<YamlNode>(ReferenceEqualityComparer.Instance);
+        var parts = new Queue<YamlNode>([schema]);
+        while (parts.TryDequeue(out var part))
+        {
+            if (!seen.Add(part))
+            {
+                continue;
+            }
+
+            if (references.Of(part) is { } reference && references.Target(reference) is { } target)
+            {
+                parts.Enqueue(target);
+                continue;
+            }
+
+            names.UnionWith(ShapeNodes.Items(nodes.Child(part, "required")).Select(ShapeNodes.Text).OfType<string>());
+            ShapeNodes.Items(nodes.Child(part, "allOf")).ToList().ForEach(parts.Enqueue);
+        }
+
+        return names;
     }
 
     private void Referenced(FactPlace place, string reference, IReadOnlySet<string> required)

@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json.Nodes;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Domain.Contract;
@@ -12,7 +10,7 @@ namespace Foundry.Infrastructure.ContractCompatibility;
 /// One reading of the shape of an AsyncAPI document, the same for both versions of AsyncAPI: each side of each channel, its messages, the
 /// fields of their content and their headers, each read as a schema of an OpenAPI contract is (<see cref="SchemaShape"/>). What Foundry does
 /// not compare is a fact of its own: a content in another language than JSON Schema, a part another file holds or no part holds, a
-/// channel without direction.
+/// channel without direction. A channel is a fact whether its direction is said or not: removed, it breaks either side.
 /// </summary>
 internal sealed class EventShapeWalk
 {
@@ -25,7 +23,7 @@ internal sealed class EventShapeWalk
     private readonly SchemaShape schemas;
     private readonly EventMessageNames names;
     private readonly HashSet<FactPlace> headers = [];
-    private readonly ToldOnce<JsonNode, string?> digests = new(DigestOf);
+    private readonly ToldOnce<JsonNode, string?> digests;
 
     internal EventShapeWalk(EventDocument document, ShapeBudget budget)
     {
@@ -33,6 +31,7 @@ internal sealed class EventShapeWalk
         facts = new ShapeSheet(budget);
         nodes = new SchemaNodes(document.References);
         names = new EventMessageNames(document);
+        digests = new ToldOnce<JsonNode, string?>(content => new ContentDigest(document.References, facts.Step).Of(content));
         var targets = new Dictionary<string, YamlNode?>(StringComparer.Ordinal);
         schemas = new SchemaShape(new ShapeNodes(), facts, new SchemaReferences(
             schema => ShapeNodes.Text((schema as YamlMapping)?.Value("$ref")),
@@ -44,12 +43,12 @@ internal sealed class EventShapeWalk
     internal static FactPlace SideOf(EventOperation operation)
     {
         var address = operation.Address ?? operation.ChannelName;
-        return operation.Direction switch
+        if (!operation.IsSaid)
         {
-            ChannelDirection.Sends => FactPlace.OfSent(address),
-            ChannelDirection.Receives => FactPlace.OfReceived(address),
-            _ => FactPlace.OfUnsaid(address),
-        };
+            return FactPlace.OfUnsaid(address);
+        }
+
+        return operation.Direction is ChannelDirection.Sends ? FactPlace.OfSent(address) : FactPlace.OfReceived(address);
     }
 
     internal ShapeFacts Facts()
@@ -62,7 +61,7 @@ internal sealed class EventShapeWalk
 
         foreach (var address in operations.ChannelsWithoutOperation())
         {
-            facts.Add(FactPlace.OfUnsaid(address), FacetKind.Unsaid);
+            Unsaid(FactPlace.OfUnsaid(address));
         }
 
         // The headers are a list of fields: whether they are declared at all, or as an object, changes nothing for anyone.
@@ -73,7 +72,7 @@ internal sealed class EventShapeWalk
     {
         if (operation.Direction is ChannelDirection.Unsaid)
         {
-            facts.Add(side, FacetKind.Unsaid);
+            Unsaid(side);
             return;
         }
 
@@ -91,6 +90,13 @@ internal sealed class EventShapeWalk
         }
     }
 
+    /// <summary>A channel the contract holds without saying whether the API sends or receives there.</summary>
+    private void Unsaid(FactPlace channel)
+    {
+        facts.Add(channel, FacetKind.Channel);
+        facts.Add(channel, FacetKind.Unsaid);
+    }
+
     private void Message(FactPlace? place, JsonNode? written)
     {
         if (place is null)
@@ -99,6 +105,12 @@ internal sealed class EventShapeWalk
         }
 
         facts.Add(place, FacetKind.Message);
+        facts.Add(new ShapeFact(place, new Facet(FacetKind.Edition, document.IsThird ? "3" : "2")));
+        if (names.IsNamedByItself(written))
+        {
+            facts.Add(place, FacetKind.OwnName);
+        }
+
         if (document.References.IsUnresolved(written))
         {
             facts.Add(new ShapeFact(place, new Facet(FacetKind.Elsewhere, EventReferences.Of(written)!)));
@@ -154,20 +166,9 @@ internal sealed class EventShapeWalk
         }
 
         facts.Add(new ShapeFact(place, new Facet(FacetKind.Format, MessageWalk.LanguageOf(schema))));
-        if (schema.Node is { } node && digests.Of(node) is { } digest)
+        if (document.References.Target(schema.Node) is { } content && digests.Of(content) is { } digest)
         {
             facts.Add(new ShapeFact(place, new Facet(FacetKind.Written, digest)));
         }
     }
-
-    /// <summary>The digest of a content written whole in the contract; none when it refers to something else, which may change alone.</summary>
-    private static string? DigestOf(JsonNode node) =>
-        Refers(node) ? null : Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(node.ToJsonString())));
-
-    private static bool Refers(JsonNode? node) => node switch
-    {
-        JsonObject members => members.Any(member => member.Key is "$ref" || Refers(member.Value)),
-        JsonArray items => items.Any(Refers),
-        _ => false,
-    };
 }

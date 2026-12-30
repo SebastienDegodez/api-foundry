@@ -29,6 +29,9 @@ internal sealed class EventMessageNames(EventDocument document)
         return name is null ? side.Message("#" + Taken(side)) : Named(side, name);
     }
 
+    /// <summary>Whether a message gives itself its name, or takes it from its traits.</summary>
+    internal bool IsNamedByItself(JsonNode? written) => OwnNameOf(written) is not null;
+
     private FactPlace Named(FactPlace side, string name)
     {
         var place = side.Message(name);
@@ -39,10 +42,13 @@ internal sealed class EventMessageNames(EventDocument document)
     private int Taken(FactPlace place) => taken[place] = taken.GetValueOrDefault(place) + 1;
 
     private string? NameOf(JsonNode? written) =>
-        document.WithTraits(written).Select(part => EventDocument.Words(part, "name")).FirstOrDefault(name => name is not null)
+        OwnNameOf(written)
         ?? SharedNameOf(written)
         ?? EventDocument.Words(document.References.Target(written), "messageId")
         ?? (EventReferences.Of(written) is null ? null : EventReferences.NameOf(written, string.Empty) is { Length: > 0 } last ? last : null);
+
+    private string? OwnNameOf(JsonNode? written) =>
+        document.WithTraits(written).Select(part => EventDocument.Words(part, "name")).FirstOrDefault(name => name is not null);
 
     /// <summary>The name of the last shared message the references of this one go through.</summary>
     private string? SharedNameOf(JsonNode? written)

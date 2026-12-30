@@ -48,6 +48,10 @@ public sealed class EventChangesSteps : IDisposable
         ["le canal orders/legacy est retiré"] = "legacy-removed",
         ["le contrat est réécrit en AsyncAPI 3"] = "asyncapi-3",
         ["le contenu Avro d'OrderCreated change"] = "avro",
+        ["OrderCreated devient order.created"] = "created-renamed",
+        ["ce canal sans opération est retiré"] = "unused-removed",
+        ["ce schéma Avro partagé change"] = "avro-shared",
+        ["ce schéma Avro partagé reste le même"] = "avro-shared-same",
         ["le contenu d'OrderCreated se déplie sans fin"] = "endless",
     };
 
@@ -76,6 +80,12 @@ public sealed class EventChangesSteps : IDisposable
 
     [Given(@"^orders-events v1\.4\.0 dont le contenu d'OrderCreated est écrit en Avro$")]
     public void TheApiInForceInAvro() => held = Reference("1.4.0-avro");
+
+    [Given(@"^orders-events v1\.4\.0 dont le contenu Avro d'OrderCreated renvoie à un schéma partagé$")]
+    public void TheApiInForceInSharedAvro() => held = Reference("1.4.0-avro-shared");
+
+    [Given(@"^orders-events v1\.4\.0 dont aucune opération n'utilise le canal orders/legacy$")]
+    public void TheApiInForceWithAnUnusedChannel() => held = Reference("1.4.0-legacy-unused");
 
     [Given(@"^checkout-team abonnée à toute l'API orders-events$")]
     public Task SubscribedToTheWholeApi() => SubscribeAsync("checkout-team", null);
@@ -154,6 +164,9 @@ public sealed class EventChangesSteps : IDisposable
         Assert.Equal(("format", "Avro"), (place.Kind, place.Value));
     }
 
+    [Then(@"^la page ne dit d'aucune partie qu'elle n'a pas été comparée$")]
+    public void ThePageSaysEverythingWasCompared() => Assert.Empty(Comparison().NotCompared.Places);
+
     [Then(@"^la page dit que Foundry n'a pas pu classer les changements$")]
     public void ThePageSaysItCouldNotCompare() => Assert.True(Comparison().Unavailable);
 
@@ -189,13 +202,25 @@ public sealed class EventChangesSteps : IDisposable
 
     private VersionComparisonViewModel Comparison() => Assert.Single(opened!.Comparisons);
 
-    private static string Direction(ChannelSideViewModel channel) => channel.Direction == "sends" ? "envoyé par l'API" : "reçu par l'API";
+    private static string Direction(ChannelSideViewModel channel) => channel.Direction switch
+    {
+        "sends" => "envoyé par l'API",
+        "receives" => "reçu par l'API",
+        _ => "non dit",
+    };
 
-    private static string Verdict(ApiChangeViewModel change) => change.Verdict == "breaking" ? "cassant" : change.Verdict;
+    private static string Verdict(ApiChangeViewModel change) => change.Verdict switch
+    {
+        "breaking" => "cassant",
+        "risky" => "risqué",
+        _ => change.Verdict,
+    };
 
     private static string Described(ApiChangeViewModel change) => (change.Kind, change.Sign) switch
     {
         ("channel", "removed") => "canal retiré",
+        ("message", "removed") => "message retiré",
+        ("message", "added") => "message ajouté",
         ("property", "removed") => $"champ {change.Location[^1]} retiré",
         ("property", "added") => $"champ {change.Location[^1]} ajouté",
         ("required", "added") => $"champ {change.Location[^1]} devenu obligatoire",

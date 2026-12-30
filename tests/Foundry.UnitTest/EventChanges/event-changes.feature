@@ -99,3 +99,37 @@ Feature: Karim voit, avant sa fusion, ce qu'une nouvelle version d'une API d'év
     Given une PR qui propose orders-events v2.0.0, où le contenu d'OrderCreated se déplie sans fin
     When Karim ouvre la page « Changements » d'orders-events
     Then la page dit que Foundry n'a pas pu classer les changements
+
+  @AC-01 @AC-04 @edge-case
+  Scenario: S11_Karim voit qu'un message renommé est cassant : son service le reconnaît à ce nom
+    Given une PR qui propose orders-events v2.0.0, où OrderCreated devient order.created
+    When Karim ouvre la page « Changements » d'orders-events
+    Then la page montre ces changements :
+      | canal          | sens             | message       | changement     | classement |
+      | orders/created | envoyé par l'API | OrderCreated  | message retiré | cassant    |
+      | orders/created | envoyé par l'API | order.created | message ajouté | risqué     |
+
+  @AC-01 @edge-case
+  Scenario: S12_Karim voit que retirer un canal qu'aucune opération n'utilise est cassant
+    Given orders-events v1.4.0 dont aucune opération n'utilise le canal orders/legacy
+    And une PR qui propose orders-events v2.0.0, où ce canal sans opération est retiré
+    When Karim ouvre la page « Changements » d'orders-events
+    Then la page montre ces changements :
+      | canal         | sens    | message | changement   | classement |
+      | orders/legacy | non dit |         | canal retiré | cassant    |
+
+  @AC-01 @edge-case
+  Scenario: S13_Karim lit qu'un contenu Avro partagé, changé là où il est écrit, n'a pas été comparé
+    Given orders-events v1.4.0 dont le contenu Avro d'OrderCreated renvoie à un schéma partagé
+    And une PR qui propose orders-events v2.0.0, où ce schéma Avro partagé change
+    When Karim ouvre la page « Changements » d'orders-events
+    Then la page n'annonce aucun changement
+    And la page dit que Foundry n'a pas comparé le contenu Avro d'OrderCreated sur orders/created
+
+  @AC-01 @edge-case
+  Scenario: S14_Karim ne lit aucune réserve quand le contenu Avro partagé est resté le même
+    Given orders-events v1.4.0 dont le contenu Avro d'OrderCreated renvoie à un schéma partagé
+    And une PR qui propose orders-events v2.0.0, où ce schéma Avro partagé reste le même
+    When Karim ouvre la page « Changements » d'orders-events
+    Then la page n'annonce aucun changement
+    And la page ne dit d'aucune partie qu'elle n'a pas été comparée

@@ -1,5 +1,6 @@
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
+using Foundry.Domain.Contract;
 using Foundry.Infrastructure.ContractCompatibility;
 using static Foundry.UnitTest.EventChanges.EventContracts;
 
@@ -91,13 +92,11 @@ public sealed class EventContractComparisonTest
     }
 
     [Theory]
-    [InlineData("{ name: orderCreated }", "OrderCreated")]
-    [InlineData("{ name: order-created }", "OrderCreated")]
     [InlineData("{ messageId: OrderCreated }", "OrderCreated")]
     [InlineData("{ $ref: '#/components/messages/OrderCreated' }", "OrderCreated")]
     [InlineData("{ $ref: '#/components/messages/Titled' }", "acme.order")]
     [InlineData("{ payload: { type: object } }", "whatever")]
-    public void A_message_is_the_same_when_only_the_writing_of_its_name_differs_or_when_one_contract_gives_none(string written, string named)
+    public void A_message_is_the_same_whatever_gives_it_its_name_or_when_one_contract_gives_none(string written, string named)
     {
         const string Shared = "components: { messages: { OrderCreated: { summary: created }, Titled: { name: acme.order } } }\n";
         var compared = Compared(Second("subscribe", written) + Shared, Second("subscribe", $"{{ name: {named}, payload: {{ type: object }} }}"));
@@ -112,11 +111,81 @@ public sealed class EventContractComparisonTest
             ["SEND orders/created · sends OrderCreated · message removed · breaking", "SEND orders/created · sends OrderPlaced · message added · risky"],
             Changes(Second("subscribe", Message("OrderCreated", "id")), Second("subscribe", Message("OrderPlaced", "id"))));
 
+    [Theory]
+    [InlineData("OrderCreated", "order.created")]
+    [InlineData("OrderCreated", "orderCreated")]
+    public void A_name_written_otherwise_in_the_same_version_of_AsyncAPI_is_another_message(string was, string becomes)
+    {
+        IReadOnlyList<string> renamed = [$"SEND orders/created · sends {was} · message removed · breaking", $"SEND orders/created · sends {becomes} · message added · risky"];
+
+        Assert.Equal(renamed, Changes(Second("subscribe", Message(was, "id")), Second("subscribe", Message(becomes, "id"))));
+        Assert.Equal(renamed, Changes(Third("send", Placed(was)), Third("send", Placed(becomes))));
+    }
+
+    [Fact]
+    public void A_name_both_versions_of_AsyncAPI_give_themselves_is_compared_as_it_is_written()
+    {
+        var second = Second("subscribe", Message("OrderCreated", "id"));
+
+        Assert.Equal(
+            ["SEND orders/created · sends OrderCreated · message removed · breaking", "SEND orders/created · sends order.created · message added · risky"],
+            Changes(second, Third("send", "messages: { OrderCreated: " + Message("order.created", "id") + " }")));
+        Assert.Empty(Changes(second, Third("send", "messages: { created: " + Message("OrderCreated", "id") + " }")));
+    }
+
+    [Theory]
+    [InlineData("OrderCreated", "orderCreated")]
+    [InlineData("OrderCreated", "order-created")]
+    public void A_message_written_again_in_the_other_version_of_AsyncAPI_is_the_same_when_one_of_them_takes_the_name_of_its_place(string named, string placed)
+    {
+        var (second, third) = (Second("subscribe", Message(named, "id")), Third("send", Placed(placed)));
+
+        Assert.Empty(Changes(second, third));
+        Assert.Empty(Changes(third, second));
+    }
+
     [Fact]
     public void What_changes_in_a_message_known_under_another_name_is_placed_under_the_name_in_force() =>
         Assert.Equal(
             ["SEND orders/created · sends OrderCreated payload amount · property removed · breaking"],
-            Changes(Second("subscribe", Message("OrderCreated", "id", "amount")), Second("subscribe", Message("order_created", "id"))));
+            Changes(Second("subscribe", Message("OrderCreated", "id", "amount")), Third("send", Placed("order_created"))));
+
+    [Fact]
+    public void Of_several_names_written_alike_in_the_other_version_the_first_is_the_same_message_and_the_others_are_added()
+    {
+        var third = Third("send", "messages: { orderCreated: { payload: { type: object } }, order-created: { payload: { type: object } }, '--': {}, orderPaid: { payload: { type: object } } }");
+        var second = Second("subscribe", OneOf("{ name: OrderPaid, payload: { type: object } }", "{ name: OrderCreated, payload: { type: object } }", "{ name: '++' }"));
+
+        Assert.Equal(
+            ["SEND orders/created · sends ++ · message removed · breaking", "SEND orders/created · sends -- · message added · risky", "SEND orders/created · sends order-created · message added · risky"],
+            Changes(second, third).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void Messages_the_other_version_names_otherwise_are_no_longer_paired_by_rank()
+    {
+        var second = Second("subscribe", OneOf(Message("OrderCreated", "id"), "{ payload: { type: string } }"));
+        var third = Third("send", "messages: { orderCreated: " + Payload + ", OrderPaid: { payload: { type: string } } }");
+
+        Assert.Empty(Changes(second, third));
+        Assert.Empty(Changes(third, second));
+    }
+
+    [Fact]
+    public void Forty_thousand_messages_named_otherwise_are_paired_in_a_few_seconds()
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        ShapeFacts Messages(string edition, string name, IEnumerable<int> ranks) => new(ranks.SelectMany(rank =>
+        {
+            var place = FactPlace.OfSent("orders").Message(name + rank);
+            return (ShapeFact[])[new(place, Facet.Of(FacetKind.Message)), new(place, new Facet(FacetKind.Edition, edition))];
+        }));
+
+        var report = CompatibilityClassifier.Classify(new ContractShape(new ContractVersion("1.0.0"), Messages("2", "Order", Enumerable.Range(0, 40_000))), new ContractShape(new ContractVersion("1.0.0"), Messages("3", "order-", Enumerable.Range(0, 40_000).Reverse())));
+
+        Assert.Empty(report.Changes.Values);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), $"The pairing took {watch.Elapsed}.");
+    }
 
     [Fact]
     public void A_message_the_version_in_force_does_not_name_is_placed_under_the_name_the_proposed_one_gives()
@@ -182,6 +251,29 @@ public sealed class EventContractComparisonTest
         Assert.Empty(NotCompared(Compared(before, before)));
     }
 
+    [Fact]
+    public void A_content_Foundry_does_not_read_is_followed_through_the_references_of_the_contract()
+    {
+        static string Shared(string type) => $"components: {{ schemas: {{ Id: {type}, Order: {{ type: record, name: Order, fields: [ {{ name: id, type: {{ $ref: '#/components/schemas/Id' }} }}, {{ name: next, type: {{ $ref: '#/components/schemas/Order' }} }} ] }} }} }}\n";
+        const string Multi = "messages: { OrderCreated: { payload: { schemaFormat: 'application/vnd.apache.avro;version=1.9.0', schema: { $ref: '#/components/schemas/Order' } } } }";
+        const string Uncompared = "SEND orders/created · sends OrderCreated payload · format Avro";
+        var (second, third) = (Avro("{ $ref: '#/components/schemas/Order' }"), Third("send", Multi));
+
+        Assert.Empty(NotCompared(Compared(second + Shared("{ type: string }"), second + Shared("{ type: string }"))));
+        Assert.Empty(NotCompared(Compared(second + Shared("{ type: string }"), third + Shared("{ type: string }"))));
+        Assert.Equal([Uncompared], NotCompared(Compared(second + Shared("{ type: string }"), second + Shared("{ type: long }"))));
+        Assert.Equal([Uncompared], NotCompared(Compared(third + Shared("{ type: string }"), third + Shared("{ type: long }"))));
+        Assert.NotEqual(ShapePrint.Of(Shapes.Shape(third + Shared("{ type: string }"))), ShapePrint.Of(Shapes.Shape(third + Shared("{ type: long }"))));
+    }
+
+    [Fact]
+    public void A_content_written_in_place_is_the_same_as_one_the_contract_refers_to()
+    {
+        var shared = Avro("{ type: record, name: Order, fields: [ { name: id, type: { $ref: '#/components/schemas/Id' } }, { name: ref, type: { $ref: '#/components/schemas/Id' } } ] }") + "components: { schemas: { Id: { type: string } } }\n";
+
+        Assert.Empty(NotCompared(Compared(shared, Avro("{ type: record, name: Order, fields: [ { name: id, type: { type: string } }, { name: ref, type: { type: string } } ] }"))));
+    }
+
     [Theory]
     [InlineData("{ type: record, name: Order, fields: [ { name: id, type: { $ref: './id.avsc' } } ] }")]
     [InlineData("{ $ref: './order.avsc' }")]
@@ -231,7 +323,7 @@ public sealed class EventContractComparisonTest
         var channel = Header("2.6.0") + "channels: { orders/created: { $ref: './channels.yaml#/orders' } }\n";
 
         Assert.Equal(["SEND orders/created · sends #1 · elsewhere ./messages.yaml#/OrderCreated"], NotCompared(Compared(message, message)));
-        Assert.Equal(["SEND orders/created ·  · elsewhere", "RECEIVE orders/created ·  · elsewhere"], NotCompared(Compared(channel, channel)));
+        Assert.Equal(["CHANNEL orders/created ·  · elsewhere"], NotCompared(Compared(channel, channel)));
         Assert.DoesNotContain(Compared(Second("subscribe", Message("OrderCreated", "id")), channel).Changes, change => change.Sign == "removed");
     }
 
@@ -246,6 +338,69 @@ public sealed class EventContractComparisonTest
 
         Assert.Empty(compared.Changes);
         Assert.Equal(["CHANNEL orders/created ·  · unsaid"], NotCompared(compared));
+    }
+
+    [Fact]
+    public void A_channel_no_operation_uses_breaks_once_removed_and_breaks_nothing_once_added()
+    {
+        var none = Header("3.0.0") + "channels: {}\n";
+
+        Assert.Equal(["CHANNEL orders/created ·  · channel removed · breaking"], Changes(Unused, none));
+        Assert.Empty(Compared(Unused, none).NotCompared);
+        Assert.Equal(["CHANNEL orders/created ·  · channel added · compatible"], Changes(none, Unused));
+    }
+
+    [Fact]
+    public void A_channel_whose_direction_only_one_contract_says_is_neither_removed_nor_added()
+    {
+        var used = Third("send", "messages: { OrderCreated: { payload: { type: object } } }");
+
+        Assert.Equal(["SEND orders/created ·  · channel added · compatible"], Changes(Unused, used));
+        Assert.Equal(["SEND orders/created ·  · channel removed · breaking"], Changes(used, Unused));
+        Assert.Equal(["CHANNEL orders/created ·  · unsaid"], NotCompared(Compared(used, Unused)));
+        Assert.Equal(["RECEIVE orders/created ·  · channel removed · breaking"], Changes(Third("receive", "messages: {}"), Unused));
+    }
+
+    [Theory]
+    [InlineData("subscribe")]
+    [InlineData("publish")]
+    public void A_channel_moved_to_or_from_another_file_is_told_not_compared_whatever_its_direction(string way)
+    {
+        const string Moved = "orders/created: { $ref: './channels.yaml#/orders' }";
+        const string Kept = "orders/kept: { subscribe: { message: { name: Kept, payload: { type: object, properties: { id: { type: string } } } } } }";
+        string here = Header("2.6.0") + $"channels: {{ orders/created: {{ {way}: {{ message: {Message("OrderCreated", "id")} }} }}, {Kept} }}\n";
+        string elsewhere = Header("2.6.0") + $"channels: {{ {Moved}, {Kept.Replace("properties: { id: { type: string } }", "properties: {}", StringComparison.Ordinal)} }}\n";
+
+        foreach (var (compared, sign, verdict) in new[] { (Compared(here, elsewhere), "removed", "breaking"), (Compared(elsewhere, here), "added", "compatible") })
+        {
+            Assert.Equal([$"SEND orders/kept · sends Kept payload id · property {sign} · {verdict}"], Described(compared));
+            Assert.Equal(["CHANNEL orders/created ·  · elsewhere"], NotCompared(compared));
+        }
+    }
+
+    [Fact]
+    public void A_channel_of_another_file_breaks_once_removed_under_every_name_Microcks_may_give_it()
+    {
+        var elsewhere = Header("2.6.0") + "channels: { orders/created: { $ref: './channels.yaml#/orders' } }\n";
+
+        Assert.Equal(["CHANNEL orders/created ·  · channel removed · breaking"], Changes(elsewhere, Header("2.6.0") + "channels: {}\n"));
+        Assert.Equal(
+            [new IdentifiedOperation("CHANNEL orders/created", "SUBSCRIBE orders/created"), new IdentifiedOperation("CHANNEL orders/created", "PUBLISH orders/created")],
+            Shapes.Names(elsewhere).Operations);
+    }
+
+    [Theory]
+    [InlineData("{ type: object, properties: { id: { type: string } }, allOf: [ { allOf: [ { required: [id] } ] } ] }")]
+    [InlineData("{ allOf: [ { type: object, properties: { id: { type: string } } }, { allOf: [ { $ref: '#/components/schemas/Asked' } ] } ] }")]
+    [InlineData("{ type: object, properties: { id: { type: string } }, allOf: [ { $ref: '#/components/schemas/Asked' } ] }")]
+    [InlineData("{ type: object, properties: { id: { type: string } }, allOf: [ { $ref: '#/components/schemas/Loop' } ] }")]
+    public void A_field_required_however_deep_in_allOf_is_required(string schema)
+    {
+        const string Schemas = "components: { schemas: { Asked: { allOf: [ { required: [id] } ] }, Loop: { allOf: [ { $ref: '#/components/schemas/Loop' }, { required: [id] } ] } } }\n";
+        var free = Second("publish", "{ name: CancelOrder, payload: { type: object, properties: { id: { type: string } } } }");
+
+        Assert.Equal(["RECEIVE orders/created · receives CancelOrder payload id · required added · breaking"],
+            Changes(free, Second("publish", $"{{ name: CancelOrder, payload: {schema} }}") + Schemas));
     }
 
     [Fact]
@@ -278,6 +433,14 @@ public sealed class EventContractComparisonTest
         Assert.Equal([new IdentifiedOperation("SEND orders/created", "SUBSCRIBE orders/created")], names.Operations);
         Assert.Equal([new IdentifiedOperation("RECEIVE orders/created", "RECEIVE onOrder")], third.Operations);
     }
+
+    private const string Payload = "{ payload: { type: object, required: [id], properties: { id: { type: string } } } }";
+
+    /// <summary>A channel of the third version no operation uses.</summary>
+    private static readonly string Unused = Header("3.0.0") + "channels: { orders: { address: orders/created, messages: {} } }\n";
+
+    /// <summary>A message of the third version that takes the name of its place, of one required field.</summary>
+    private static string Placed(string name) => $"messages: {{ {name}: {Payload} }}";
 
     private static ContractShapesByKind Shapes => new(new YamlContractShapes(), new EventContractShapes());
 

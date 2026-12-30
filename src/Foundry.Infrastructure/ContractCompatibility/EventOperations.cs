@@ -79,6 +79,9 @@ internal sealed record EventOperation(string Name, ChannelDirection Direction, s
     /// <summary>Whether its channel is in another document, or nowhere.</summary>
     internal bool Unresolved { get; init; }
 
+    /// <summary>Whether the contract says its direction: not when it stands for one a channel of another document may have.</summary>
+    internal bool IsSaid => Direction is not ChannelDirection.Unsaid && !(Unresolved && Operation is null);
+
     /// <summary>The messages it carries, each as written, with the name of its place when that names it.</summary>
     internal required Func<IEnumerable<(JsonNode? Written, string? Place)>> Messages { get; init; }
 }
