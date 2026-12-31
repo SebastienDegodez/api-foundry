@@ -80,10 +80,12 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
         const string Events = "asyncapi: 2.6.0\ninfo: {title: orders-events, version: 1.0.0}\nchannels:\n  orders/created:\n"
             + "    subscribe: {message: {name: OrderCreated, payload: {type: object, required: [amount], properties: {amount: {type: integer, minimum: 1, maximum: 1000}}}}}\n";
         const string Operation = "SUBSCRIBE orders/created";
+        using var client = host.CreateClient();
+        var (refused, refusal) = await Generated(client, "orders-events.yaml", Events, "state-transitions");
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "TechniqueNotForEvents"), (refused, refusal.GetProperty("reason").GetString()));
         using var form = new MultipartFormDataContent { { new StringContent(Events), "contract", "orders-events.yaml" } };
         using var generation = Proposals.Request(HttpMethod.Post, "/api/proposals");
         generation.Content = form;
-        using var client = host.CreateClient();
         var (_, proposal) = await Proposals.SendAsync(client, generation);
         var route = "/api/proposals/" + proposal.GetProperty("proposalId").GetString();
         await Send(HttpMethod.Post, route + "/items/correct", new { operation = Operation, itemName = "OrderCreated nominal", path = "eventMessage.payload.amount", value = "250" });

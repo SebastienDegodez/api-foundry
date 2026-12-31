@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiPage } from '../../../shared/kernel/foundry';
-import { aGraphQlOperation, aGrpcMethod, anApiPage, fakeFoundryApi, someGraphQlOperations } from '../../../testing/fakeFoundryApi';
+import { aGraphQlOperation, aGrpcMethod, anApiPage, anEventChannel, fakeFoundryApi, someGraphQlOperations } from '../../../testing/fakeFoundryApi';
 import { OperationPageScreen } from './OperationPageScreen';
 
 afterEach(cleanup);
@@ -40,5 +40,19 @@ describe('OperationPageScreen', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'film' })[0]!);
     expect(await screen.findByRole('region', { name: 'ui.graphql.received' })).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'ui.graphql.queries' })).toBeNull();
+  });
+
+  it('shows the channel of the operation chosen of an events API', async () => {
+    const name = 'SUBSCRIBE orders/created';
+    const page: ApiPage = { ...anApiPage(), name: 'orders-events', protocol: 'EVENT', mockUrl: null, operations: [{ operation: name, key: name, group: null }], operation: null };
+    const eventChannel = vi.fn(async () => anEventChannel());
+    const api = fakeFoundryApi({
+      apiPage: async () => page,
+      operationPage: async () => ({ ...page, operation: { operation: name, key: name, group: null, fields: [], examples: { reviewed: [], automatic: [], allVerified: false } } }) as unknown as ApiPage,
+      eventChannel
+    });
+    render(<OperationPageScreen api={api} name="orders-events" operation={name} labels={{}} onRefusal={vi.fn()} onBack={vi.fn()} />);
+    expect(await screen.findByText('Une commande vient d’être créée.')).toBeTruthy();
+    expect(eventChannel).toHaveBeenCalledWith('orders-events', name);
   });
 });

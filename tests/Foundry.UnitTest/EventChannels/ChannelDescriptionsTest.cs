@@ -70,6 +70,13 @@ public sealed class ChannelDescriptionsTest
     }
 
     [Theory]
+    [InlineData("42", "42")]
+    [InlineData("4.20", "4.20")]
+    [InlineData("'  '", null)]
+    public void A_title_is_told_when_it_is_written_as_a_number_and_not_when_it_is_blank(string written, string? told) =>
+        Assert.Equal(told, Assert.Single(Assert.Single(Second($"channels: {{orders: {{subscribe: {{message: {{title: {written}}}}}}}}}")).Messages).Title);
+
+    [Theory]
     [InlineData("{$ref: 'https://acme.test/orders.yaml#/Order'}")]
     [InlineData("{$ref: '#/components/schemas/Missing'}")]
     [InlineData("{allOf: [{$ref: 'orders.yaml#/Order'}]}")]

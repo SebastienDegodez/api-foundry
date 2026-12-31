@@ -58,6 +58,16 @@ describe('useChannelViewModel', () => {
     expect(result.current.example).toBeNull();
   });
 
+  it('copies into the clipboard of the browser when the shell gives no other way', async () => {
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const api = fakeFoundryApi({ eventChannel: async () => mocked });
+    const { result } = renderHook(() => useChannelViewModel({ api, name: 'orders-events', operation: 'X', labels, onRefusal: vi.fn() }));
+    await act(async () => result.current.copy('kafka.test:9092'));
+    expect(writeText).toHaveBeenCalledWith('kafka.test:9092');
+    vi.unstubAllGlobals();
+  });
+
   it('says a value is copied once it is, and gives the refusal of the browser to the shell', async () => {
     const copyText = vi.fn(async (value: string) => { if (value === 'no') throw new Error('refused'); });
     const onRefusal = vi.fn();

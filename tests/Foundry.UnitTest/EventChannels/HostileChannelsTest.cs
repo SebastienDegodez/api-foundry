@@ -29,6 +29,27 @@ public sealed class HostileChannelsTest
         Assert.Empty(payload.Fields);
     }
 
+    /// <summary>
+    /// Each field of this schema looks at the 5 001 schemas it combines: a thousand fields pass the five million looked at. The schema
+    /// says itself all a field is read for, so that none is searched for in those it combines.
+    /// </summary>
+    [Theory]
+    [InlineData(900, true)]
+    [InlineData(1000, false)]
+    public void Fields_that_each_combine_thousands_of_schemas_leave_the_content_unread(int fields, bool readable)
+    {
+        var text = new StringBuilder("asyncapi: 2.6.0\nchannels: {orders: {subscribe: {message: {payload: {$ref: '#/components/schemas/Order'}}}}}\ncomponents:\n  schemas:\n    Many: {allOf: [");
+        text.AppendJoin(", ", Enumerable.Repeat("{}", 5000))
+            .Append("], type: string, format: a, x-unit: a, enum: [a], minimum: 1, exclusiveMinimum: false, maximum: 2, exclusiveMaximum: false, minLength: 1, maxLength: 2, ")
+            .Append("pattern: a, minItems: 1, maxItems: 2, description: a, default: a, example: a, examples: [a], deprecated: false}\n    Order:\n      properties:\n");
+        for (var field = 0; field < fields; field++)
+        {
+            text.Append(Invariant($"        f{field}: {{$ref: '#/components/schemas/Many'}}\n"));
+        }
+
+        Assert.Equal(readable, Assert.Single(Assert.Single(Read(text.ToString()).Channels).Messages).Payload.Readable);
+    }
+
     [Fact]
     public void One_long_text_told_by_many_channels_ends_with_channels_left_out()
     {

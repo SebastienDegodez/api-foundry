@@ -31,6 +31,15 @@ describe('channelView', () => {
     expect(channelView(label, { ...page, reading, channel: null, servers: [] })).toEqual({ note: `reading.${reading}`, description: null, facts: [], parameters: [], messages: [], messagesNote: null, servers: [], serversNote: null, mock: null });
   });
 
+  it('gives the mock beside a channel it cannot read', () => {
+    const mock = { standing: 'noExample' as const, everySeconds: null, targets: [], destinationsLeftOut: 0, leftOut: 0, examples: [] };
+    expect(channelView(label, { ...page, reading: 'unreadable', channel: null, servers: [], mock }).mock).toMatchObject({ standing: 'mock.noExample', known: true });
+  });
+
+  it('has no description when the contract says nothing of the channel', () => {
+    expect(viewOf({ description: undefined }).description).toBeNull();
+  });
+
   it('says why there is no message or no server, and nothing when there is one', () => {
     const notes = ({ messagesNote, serversNote }: ReturnType<typeof viewOf>) => [messagesNote, serversNote];
     expect(notes(viewOf({ messages: [] }))).toEqual(['message.none', 'servers.none']);

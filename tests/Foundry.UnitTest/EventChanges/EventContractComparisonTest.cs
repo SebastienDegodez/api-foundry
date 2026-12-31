@@ -274,6 +274,15 @@ public sealed class EventContractComparisonTest
         Assert.Empty(NotCompared(Compared(shared, Avro("{ type: record, name: Order, fields: [ { name: id, type: { type: string } }, { name: ref, type: { type: string } } ] }"))));
     }
 
+    [Fact]
+    public void A_content_Foundry_does_not_read_may_hold_an_empty_value()
+    {
+        static string Defaulting(string value) => Avro($"{{ type: record, name: Order, fields: [ {{ name: id, type: [ 'null', string ], default: {value} }} ] }}");
+
+        Assert.Empty(NotCompared(Compared(Defaulting("null"), Defaulting("~"))));
+        Assert.Single(NotCompared(Compared(Defaulting("null"), Defaulting("none"))));
+    }
+
     [Theory]
     [InlineData("{ type: record, name: Order, fields: [ { name: id, type: { $ref: './id.avsc' } } ] }")]
     [InlineData("{ $ref: './order.avsc' }")]

@@ -68,6 +68,19 @@ public sealed class YamlExampleCorrectorTests
     }
 
     [Theory]
+    [InlineData("42", "payload: \"42\"")]
+    [InlineData("bonjour", "payload: \"\\\"bonjour\\\"\"")]
+    public void TheWholeContentOfAMessageIsWrittenAsTheTextOfItsJson(string typed, string written)
+    {
+        const string Message = "operations:\n  SUBSCRIBE orders:\n    nominal:\n      eventMessage:\n        payload: \"1\"\n";
+
+        var corrected = corrector.Corrected(new ProposedFiles([new ProposedFile(Path, Message)]),
+            new ReviewItemKey(new OperationKey("SUBSCRIBE orders"), new ItemName("nominal")), new Correction("eventMessage.payload", typed));
+
+        Assert.Contains(written, Assert.Single(corrected).Content, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("12 monkeys", "\"12 monkeys\"")]
     [InlineData("0.10 0.20", "\"0.10 0.20\"")]
     [InlineData("{} x", "\"{} x\"")]
