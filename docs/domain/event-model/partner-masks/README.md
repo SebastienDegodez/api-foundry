@@ -42,6 +42,7 @@ of an API (`PUT /api/portal/apis/{name}/partner-masks`, `{ operation, field: { p
 | Reads | Clock | `TimeProvider` | the instant of the decision |
 | State change | Journal | `IPartnerDecisionJournalGateway.Record` | `PartnerMaskDecision`: the move, the mask (`PartnerMask`: the part and the `operationId` of its operation) and its `PartnerDecisionTrace`; one line `masking` or `lifting` beside the lines `opening` and `closing`, in the same file or the same table |
 | Refusal | Exception | `PartnerOpeningReservedToOwnerTeam` (403) | `[api]`, as for an opening |
+| Refusal | Exception | `ApiNotInCatalogue` (404) | `[api]`, as for an opening |
 | Refusal | Exception | `PartnersManagementMissing` (403, new) | `[team]`: a member of the owner team without the right « Partners: Manage », as for an opening |
 | Refusal | Exception | `PartnerMaskTargetUnknown` (404) | `[operation]`: the contract in force holds no such operation, field or example |
 | Refusal | Exception | `PartnerMaskRequiredField` (422) | `[field, operation]`: a request requires the field |
@@ -84,6 +85,7 @@ fields, and the tab, given again at each mask, holds the names of its operations
 | Reads | Gateway | `IKeptCatalogueGateway.Read`, `IKeptApiOperationsGateway.Read` and `AnswersOf`, `IKeptPartnerDecisionsGateway.ReadMasks` | the contract in force and its masks |
 | Outcome | Read Model | `MaskablePartsViewModel` | `Operation`, `Fields` (each with whether a request requires it), `Examples`: those no mask hides yet |
 | Refusal | Exception | `PartnerOpeningReservedToOwnerTeam` (403) | `[api]` |
+| Refusal | Exception | `ApiNotInCatalogue` (404) | `[api]`, as for an opening |
 | Refusal | Exception | `PartnerMaskTargetUnknown` (404) | `[operation]`: the contract holds no such operation, or it is masked whole |
 
 ## Write the views without what is masked

@@ -5,7 +5,8 @@ namespace Foundry.Application.ClientGeneration;
 
 /// <summary>
 /// Handles <see cref="GiveSdkRepositoryCommand"/> (EP-007 AC-01 to AC-04, Q1): only an administrator gives a repository
-/// (<see cref="IUserAuthorization.RequireAdministrator"/>). The repository is the one its forge names, whatever the way it is
+/// (<see cref="IUserAuthorization.RequireAdministrator"/>), for an API with a contract in the catalogue (<see cref="SdkApiUnknownException"/>), a
+/// private one included: they give what its team asked of them. The repository is the one its forge names, whatever the way it is
 /// written, and is recorded under that name. The repositories already given decide first
 /// (<c>SdkRepositories.Admits</c>): one repository serves one API in one language, the same gift made again
 /// records nothing, unless the pipeline of the repository was revoked: it is then trusted again, whatever the repository holds by now, with who gave it again and when.
@@ -22,6 +23,11 @@ public sealed class GiveSdkRepositoryUseCase(IUserAuthorization authorization, I
     {
         authorization.RequireAdministrator();
         command.Repository.RequireLanguageOnForge();
+        if (!await sources.HasContractAsync(command.Repository.Target.Api, cancellationToken))
+        {
+            throw new SdkApiUnknownException(command.Repository.Target.Api);
+        }
+
         var written = command.Repository.Repository;
         var named = await forges.NameOfAsync(written, cancellationToken) ?? throw new SdkRepositoryNotReachableException(written);
         var gift = new SdkRepository(command.Repository.Target, named).GivenBy(new SdkGift(command.Person, clock.GetUtcNow()));

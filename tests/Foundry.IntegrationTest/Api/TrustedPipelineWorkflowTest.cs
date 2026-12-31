@@ -51,7 +51,7 @@ public sealed class TrustedPipelineWorkflowTest : IAsyncLifetime
         await foundry.AsAsync("ines", HttpMethod.Post, "/api/portal/apis/" + Uri.EscapeDataString(api) + "/trusted-pipelines", new { repository = EnterpriseServer.SdkRepository });
         var accepted = await RunAsync(named);
 
-        Assert.True(refused.ExitCode == 1 && refused.Output.Contains("::error title=Read the contract::API Foundry answered 403: ", StringComparison.Ordinal), refused.Output);
+        Assert.True(refused.ExitCode == 1 && refused.Output.Contains("::error title=Read the contract::API Foundry answered 404: ", StringComparison.Ordinal), refused.Output);
         Assert.False(kept);
         Assert.True(accepted.ExitCode == 0, accepted.Output);
         Assert.Contains("title: " + api, await File.ReadAllTextAsync(read, TestContext.Current.CancellationToken), StringComparison.Ordinal);

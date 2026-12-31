@@ -1717,7 +1717,7 @@ paths:
     put:
       operationId: "SdkRepositoryResource_give"
       summary: "Give Foundry the repository of an SDK"
-      description: "An administrator gives Foundry the repository they created on their forge (forge github when none, repository owner/name; or azure-devops, repository organization/project/name), to hold the SDK of the API in the language; answered with every SDK repository given. The same repository given again changes nothing, unless its pipeline was revoked: it is then trusted again, whatever the repository holds. Foundry never creates a repository: 422 SdkRepositoryNotReachable when its application is not installed there, SdkRepositoryNotVisible when its identity does not see it on Azure DevOps, SdkRepositoryRightMissing naming each right missing (contents, pull_requests, workflows in writing; on Azure DevOps, read code, write code, contribute to pull requests, create a pipeline, run a build, in the language of the request), SdkRepositoryNotEmpty naming what the repository holds beyond README, LICENSE and .gitignore, SdkRepositoryForgeNotServed on a forge Foundry does not read SDK repositories on, an Azure DevOps Server included, SdkForgeTokenRefused when Azure DevOps no longer takes the token of Foundry; an Azure DevOps repository is recorded under the names Azure DevOps answers; 409 SdkRepositoryAlreadyGiven, SdkTargetAlreadyServed, ClientLanguageNotOffered (a language the instance does not offer); 400 ClientLanguageNotAvailable, RepositoryLocationInvalid; 403 NotAnAdministrator; 503 SdkRepositoryForgeUnavailable."
+      description: "An administrator gives Foundry the repository they created on their forge (forge github when none, repository owner/name; or azure-devops, repository organization/project/name), to hold the SDK of the API in the language; answered with every SDK repository given. The same repository given again changes nothing, unless its pipeline was revoked: it is then trusted again, whatever the repository holds. Foundry never creates a repository: 422 SdkRepositoryNotReachable when its application is not installed there, SdkRepositoryNotVisible when its identity does not see it on Azure DevOps, SdkRepositoryRightMissing naming each right missing (contents, pull_requests, workflows in writing; on Azure DevOps, read code, write code, contribute to pull requests, create a pipeline, run a build, in the language of the request), SdkRepositoryNotEmpty naming what the repository holds beyond README, LICENSE and .gitignore, SdkRepositoryForgeNotServed on a forge Foundry does not read SDK repositories on, an Azure DevOps Server included, SdkForgeTokenRefused when Azure DevOps no longer takes the token of Foundry; an Azure DevOps repository is recorded under the names Azure DevOps answers; 409 SdkRepositoryAlreadyGiven, SdkTargetAlreadyServed, ClientLanguageNotOffered (a language the instance does not offer); 400 ClientLanguageNotAvailable, RepositoryLocationInvalid; 403 NotAnAdministrator; 404 ApiNotInCatalogue when the catalogue holds no contract of this API, a private one counting as held; 503 SdkRepositoryForgeUnavailable."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -1785,6 +1785,20 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAnAdministrator"
+        "404":
+          description: "ApiNotInCatalogue: the catalogue holds no contract of an API of this name, the contract being only proposed included. A private API is found, whatever its team"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotInCatalogue"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
         "409":
           description: "SdkRepositoryAlreadyGiven: the repository serves another API or language. SdkTargetAlreadyServed: the API has another repository in that language. ClientLanguageNotOffered: the instance does not offer the language"
           content:
@@ -6523,7 +6537,7 @@ paths:
     get:
       operationId: "SpaceRoleResource_list"
       summary: "List the roles in a team space"
-      description: "The roles of the team space, each group and each person that has one (the group the space takes its name from is contributor until a decision says otherwise), and the journal of the decisions, the most recent first. 403 NotATeamSpaceMember for a team space the caller has no role in, whether it exists or not."
+      description: "The roles of the team space, each group and each person that has one (the group the space takes its name from is contributor until a decision says otherwise), and the journal of the decisions, the most recent first. 403 NotATeamSpaceMember for a team space the caller has no role in, whether it exists or not; 404 SpaceUnknown, for an administrator of the instance, when Foundry does not know it."
       parameters:
         - name: "space"
           description: "The identifier of the team space"
@@ -6599,8 +6613,12 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are not a member of team space one", reason: "NotATeamSpaceMember", parameters: ["one"]}
+        "404":
+          $ref: "#/components/responses/TeamSpaceUnknown"
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/TeamSpacesUnreadable"
         default:
           description: "Error answered by the host"
       tags:
@@ -6608,7 +6626,7 @@ paths:
     put:
       operationId: "SpaceRoleResource_give"
       summary: "Give a role in a team space"
-      description: "Who manages the members of the team space, an administrator of it or of the instance, gives a group, named as the identity provider names it, or a person, named by the e-mail address it verified, a role in the team space, by a decision traced with the name of the caller and when; answered with the roles as they now are. 400 MalformedRequest for a space, a kind, a name or a role that cannot be read; 403 MembersManagementMissing or NotATeamSpaceMember. 409 SpaceArchived: nothing changes in an archived team space until it is restored."
+      description: "Who manages the members of the team space, an administrator of it or of the instance, gives a group, named as the identity provider names it, or a person, named by the e-mail address it verified, a role in the team space, by a decision traced with the name of the caller and when; answered with the roles as they now are. 400 MalformedRequest for a space, a kind, a name or a role that cannot be read; 403 MembersManagementMissing or NotATeamSpaceMember; 404 SpaceUnknown for a team space Foundry does not know: create it first. 409 SpaceArchived: nothing changes in an archived team space until it is restored."
       parameters:
         - name: "space"
           description: "The identifier of the team space"
@@ -6713,6 +6731,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the members of payments-team: the right « Members: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "MembersManagementMissing", parameters: ["payments-team"]}
+        "404":
+          $ref: "#/components/responses/TeamSpaceUnknown"
         "409":
           description: "SpaceArchived"
           content:
@@ -6731,6 +6751,8 @@ paths:
           $ref: "#/components/responses/OtherContentType"
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/TeamSpacesUnreadable"
         default:
           description: "Error answered by the host"
       tags:
@@ -6738,7 +6760,7 @@ paths:
     delete:
       operationId: "SpaceRoleResource_withdraw"
       summary: "Withdraw a role in a team space"
-      description: "Who manages the members of the team space, an administrator of it or of the instance, withdraws the role of a group in the team space, by a decision traced as the one that gave it; answered with the roles as they now are. The group is in the query, since its name may hold a slash. 400 MalformedRequest, 403 MembersManagementMissing or NotATeamSpaceMember. 409 SpaceArchived: nothing changes in an archived team space until it is restored."
+      description: "Who manages the members of the team space, an administrator of it or of the instance, withdraws the role of a group in the team space, by a decision traced as the one that gave it; answered with the roles as they now are. The group is in the query, since its name may hold a slash. 400 MalformedRequest, 403 MembersManagementMissing or NotATeamSpaceMember, 404 SpaceUnknown. 409 SpaceArchived: nothing changes in an archived team space until it is restored."
       parameters:
         - name: "space"
           description: "The identifier of the team space"
@@ -6824,6 +6846,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the members of payments-team: the right « Members: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "MembersManagementMissing", parameters: ["payments-team"]}
+        "404":
+          $ref: "#/components/responses/TeamSpaceUnknown"
         "409":
           description: "SpaceArchived"
           content:
@@ -6840,6 +6864,8 @@ paths:
               example: {title: "Conflict", status: 409, detail: "space paiements is archived: nothing changes in it until it is restored", reason: "SpaceArchived", parameters: ["paiements"]}
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/TeamSpacesUnreadable"
         default:
           description: "Error answered by the host"
       tags:
@@ -6848,7 +6874,7 @@ paths:
     get:
       operationId: "PersonalTokenResource_listOfSpace"
       summary: "List the personal tokens of a team space"
-      description: "The personal tokens of the team space and whose each is, the most recent first, never a token nor its fingerprint, for who manages its members, an administrator of it or of the instance, signed in to the web page; the tokens the same people have in other team spaces are not told. Never kept by a cache (Cache-Control: no-store). 403 MembersManagementMissing or NotATeamSpaceMember; 403 WebSignInRequired for an agent or an identity that does not come from the web page; 503 PersonalTokensUnreadable while their storage cannot be read."
+      description: "The personal tokens of the team space and whose each is, the most recent first, never a token nor its fingerprint, for who manages its members, an administrator of it or of the instance, signed in to the web page; the tokens the same people have in other team spaces are not told. Never kept by a cache (Cache-Control: no-store). 403 MembersManagementMissing or NotATeamSpaceMember; 403 WebSignInRequired for an agent or an identity that does not come from the web page; 404 SpaceUnknown; 503 PersonalTokensUnreadable while their storage cannot be read."
       parameters:
         - name: "space"
           description: "The identifier of the team space"
@@ -6931,8 +6957,10 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are not a member of team space one", reason: "NotATeamSpaceMember", parameters: ["one"]}
+        "404":
+          $ref: "#/components/responses/TeamSpaceUnknown"
         "503":
-          description: "PersonalTokensUnreadable"
+          description: "ApiAssignmentsUnreadable, PersonalTokensUnreadable, TeamRepositoriesUnreadable"
           headers:
             "Retry-After":
               $ref: "#/components/headers/RetryAfter"
@@ -6944,7 +6972,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PersonalTokensUnreadable"]
+                        enum: ["ApiAssignmentsUnreadable", "PersonalTokensUnreadable", "TeamRepositoriesUnreadable"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Service Unavailable", status: 503, detail: "Foundry cannot read the personal tokens: it accepts none and creates none. An operator must restore their storage", reason: "PersonalTokensUnreadable", parameters: []}
@@ -6956,7 +6984,7 @@ paths:
     get:
       operationId: "ApiRightResource_list"
       summary: "List the rights given on single APIs"
-      description: "The rights given on single APIs of the team space, beside the roles: the APIs the space owns that the caller sees, the rights in force by API, and the journal of the decisions, the most recent first. 403 NotATeamSpaceMember for a team space the caller has no role in, whether it exists or not."
+      description: "The rights given on single APIs of the team space, beside the roles: the APIs the space owns that the caller sees, the rights in force by API, and the journal of the decisions, the most recent first. 403 NotATeamSpaceMember for a team space the caller has no role in, whether it exists or not; 404 SpaceUnknown, for an administrator of the instance, when Foundry does not know it."
       parameters:
         - name: "space"
           description: "The identifier of the team space"
@@ -7024,14 +7052,18 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are not a member of team space one", reason: "NotATeamSpaceMember", parameters: ["one"]}
+        "503":
+          $ref: "#/components/responses/TeamSpacesUnreadable"
         default:
           description: "Error answered by the host"
+        "404":
+          $ref: "#/components/responses/TeamSpaceUnknown"
       tags:
         - "access"
     put:
       operationId: "ApiRightResource_give"
       summary: "Give a right on a single API"
-      description: "Who manages the members of the team space, an administrator of it or of the instance, gives a group or a person a right on a single API of the team space, every version included, by a decision traced with the name of the caller and when; answered with the rights as they now are. It adds to the role and never takes a right away. 400 MalformedRequest for what cannot be read; 403 MembersManagementMissing or NotATeamSpaceMember; 404 ApiNotOwnedBySpace for an API the space does not own, or that the caller does not see. 409 SpaceArchived: nothing changes in an archived team space until it is restored."
+      description: "Who manages the members of the team space, an administrator of it or of the instance, gives a group or a person a right on a single API of the team space, every version included, by a decision traced with the name of the caller and when; answered with the rights as they now are. It adds to the role and never takes a right away. 400 MalformedRequest for what cannot be read; 403 MembersManagementMissing or NotATeamSpaceMember; 404 ApiNotOwnedBySpace for an API the space does not own, or that the caller does not see, SpaceUnknown for a team space Foundry does not know. 409 SpaceArchived: nothing changes in an archived team space until it is restored."
       parameters:
         - name: "space"
           description: "The identifier of the team space"
@@ -7145,7 +7177,7 @@ paths:
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the members of payments-team: the right « Members: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "MembersManagementMissing", parameters: ["payments-team"]}
         "404":
-          description: "ApiNotOwnedBySpace"
+          description: "ApiNotOwnedBySpace, SpaceUnknown"
           content:
             application/problem+json:
               schema:
@@ -7154,7 +7186,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiNotOwnedBySpace"]
+                        enum: ["ApiNotOwnedBySpace", "SpaceUnknown"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "acme-payments is not an API of payments-team, or Foundry does not know it: a right on a single API is given in the team space that owns it", reason: "ApiNotOwnedBySpace", parameters: ["acme-payments", "payments-team"]}
@@ -7176,6 +7208,8 @@ paths:
           $ref: "#/components/responses/OtherContentType"
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/TeamSpacesUnreadable"
         default:
           description: "Error answered by the host"
       tags:
@@ -7183,7 +7217,7 @@ paths:
     delete:
       operationId: "ApiRightResource_withdraw"
       summary: "Withdraw a right on a single API"
-      description: "Who manages the members of the team space, an administrator of it or of the instance, withdraws the right given on a single API, whatever became of the API, by a decision traced as the one that gave it; answered with the rights as they now are. 400 MalformedRequest, 403 MembersManagementMissing or NotATeamSpaceMember. 409 SpaceArchived: nothing changes in an archived team space until it is restored."
+      description: "Who manages the members of the team space, an administrator of it or of the instance, withdraws the right given on a single API, whatever became of the API, by a decision traced as the one that gave it; answered with the rights as they now are. 400 MalformedRequest, 403 MembersManagementMissing or NotATeamSpaceMember, 404 SpaceUnknown. 409 SpaceArchived: nothing changes in an archived team space until it is restored."
       parameters:
         - name: "space"
           description: "The identifier of the team space"
@@ -7271,6 +7305,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the members of payments-team: the right « Members: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "MembersManagementMissing", parameters: ["payments-team"]}
+        "404":
+          $ref: "#/components/responses/TeamSpaceUnknown"
         "409":
           description: "SpaceArchived"
           content:
@@ -7287,6 +7323,8 @@ paths:
               example: {title: "Conflict", status: 409, detail: "space paiements is archived: nothing changes in it until it is restored", reason: "SpaceArchived", parameters: ["paiements"]}
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/TeamSpacesUnreadable"
         default:
           description: "Error answered by the host"
       tags:
@@ -7295,7 +7333,7 @@ paths:
     get:
       operationId: "ApiRightResource_explain"
       summary: "Explain who has a right on an API"
-      description: "Why each group and each person has a right on an API of the team space: their role, or the decision that gave them more on this API. A group is explained, never its members, whom Foundry does not know. 403 NotATeamSpaceMember, 404 ApiNotOwnedBySpace."
+      description: "Why each group and each person has a right on an API of the team space: their role, or the decision that gave them more on this API. A group is explained, never its members, whom Foundry does not know. 403 NotATeamSpaceMember, 404 ApiNotOwnedBySpace or SpaceUnknown."
       parameters:
         - name: "space"
           description: "The identifier of the team space"
@@ -7373,7 +7411,7 @@ paths:
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are not a member of team space payments-team", reason: "NotATeamSpaceMember", parameters: ["payments-team"]}
         "404":
-          description: "ApiNotOwnedBySpace"
+          description: "ApiNotOwnedBySpace, SpaceUnknown"
           content:
             application/problem+json:
               schema:
@@ -7382,10 +7420,12 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiNotOwnedBySpace"]
+                        enum: ["ApiNotOwnedBySpace", "SpaceUnknown"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "acme-payments is not an API of payments-team, or Foundry does not know it: a right on a single API is given in the team space that owns it", reason: "ApiNotOwnedBySpace", parameters: ["acme-payments", "payments-team"]}
+        "503":
+          $ref: "#/components/responses/TeamSpacesUnreadable"
         default:
           description: "Error answered by the host"
       tags:
@@ -8054,7 +8094,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ContractAuditNotFound"
           content:
@@ -8123,7 +8163,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "ReaderMayNotChange, NotATeamSpaceMember, ReviewNeedsAPerson"
+          description: "ReaderMayNotChange, NotATeamSpaceMember, ReviewNeedsAPerson, ApiWithoutOwner"
           content:
             application/problem+json:
               schema:
@@ -8132,7 +8172,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotPropose, ReviewNeedsAPerson, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
+                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", ApiWithoutOwner, PersonalTokensClosed, TokenMayNotPropose, ReviewNeedsAPerson, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
@@ -8303,7 +8343,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ContractAuditNotFound"
           content:
@@ -8521,7 +8561,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ContractAuditNotFound"
           content:
@@ -10628,13 +10668,15 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "404":
+          $ref: "#/components/responses/ApiUnknown"
       tags:
         - "client-generation"
   /api/portal/apis/{name}/sdk-repositories/{language}/initialisation:
     post:
       operationId: "SdkRepositoryResource_initialise"
       summary: "Initialise the SDK of an API"
-      description: "A member of the owner team initialises the SDK repository of the API in the language: Foundry runs Kiota at the version it pins, writes the project, its tests, its CI and its manifest, and opens one pull request from foundry/init-sdk-<stack>, on Azure DevOps after it created and ran its pipeline on that branch; answered with the SDK repositories of the API, the link to the pull request included. A second click while it is open opens none. 403 SdkInitialisationReservedToOwnerTeam, NotAnInternalUser; 404 SdkRepositoryNotGiven; 409 ClientLanguageNotOffered, SdkRepositoryAlreadyInitialised, SdkContractNotInForce, SdkInitialisationOvertaken (its branch changed meanwhile, by another click most often); 400 ClientLanguageNotAvailable; 422 SdkRepositoryRightMissing, SdkForgeTokenRefused, SdkRepositoryNotReachable, SdkRepositoryNotVisible, SdkPipelineRefused (Azure DevOps did not take or run its pipeline: no pull request is opened), SdkRepositoryForgeNotServed, ClientGenerationFailed, ClientWrittenOutsideItsFolder, ClientFolderLinked; 503 ClientGeneratorMissing, SdkRepositoryForgeUnavailable, SdkRepositoryStateUnknown, SdkContractUnreadable."
+      description: "A member of the owner team initialises the SDK repository of the API in the language: Foundry runs Kiota at the version it pins, writes the project, its tests, its CI and its manifest, and opens one pull request from foundry/init-sdk-<stack>, on Azure DevOps after it created and ran its pipeline on that branch; answered with the SDK repositories of the API, the link to the pull request included. A second click while it is open opens none. 403 SdkInitialisationReservedToOwnerTeam, NotAnInternalUser; 404 ApiNotInCatalogue, SdkRepositoryNotGiven; 409 ClientLanguageNotOffered, SdkRepositoryAlreadyInitialised, SdkContractNotInForce, SdkInitialisationOvertaken (its branch changed meanwhile, by another click most often); 400 ClientLanguageNotAvailable; 422 SdkRepositoryRightMissing, SdkForgeTokenRefused, SdkRepositoryNotReachable, SdkRepositoryNotVisible, SdkPipelineRefused (Azure DevOps did not take or run its pipeline: no pull request is opened), SdkRepositoryForgeNotServed, ClientGenerationFailed, ClientWrittenOutsideItsFolder, ClientFolderLinked; 503 ClientGeneratorMissing, SdkRepositoryForgeUnavailable, SdkRepositoryStateUnknown, SdkContractUnreadable."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -10694,11 +10736,18 @@ paths:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only a member of the team that owns acme-payments initialises its SDK repository", reason: "SdkInitialisationReservedToOwnerTeam", parameters: ["acme-payments"]}
         "404":
-          description: "SdkRepositoryNotGiven: no repository was given to Foundry for this API in this language"
+          description: "ApiNotInCatalogue: the catalogue holds no API of this name, or one the caller does not see. SdkRepositoryNotGiven: no repository was given to Foundry for this API in this language"
           content:
             application/problem+json:
               schema:
-                $ref: "#/components/schemas/Problem"
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotInCatalogue", "SdkRepositoryNotGiven"]
+                        type: string
+                        description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "acme-payments has no .NET SDK repository: an administrator gives it to Foundry first", reason: "SdkRepositoryNotGiven", parameters: ["acme-payments", ".NET"]}
         "409":
           description: "SdkRepositoryAlreadyInitialised, ClientLanguageNotOffered, SdkContractNotInForce, or SdkInitialisationOvertaken when the repository changed meanwhile"
@@ -10978,7 +11027,7 @@ paths:
     get:
       operationId: "TrustedPipelineResource_ofApi"
       summary: "List the pipelines trusted for an API"
-      description: "The pipelines trusted to read the contract of this API, the SDK repositories given for it included, and the decisions about them, the most recent first. For a member of the team that owns the API, whatever their role, and an administrator of the instance; anyone else reads readable false and nothing more, whether the API exists or not. manageable tells whether the caller may authorise and revoke."
+      description: "The pipelines trusted to read the contract of this API, the SDK repositories given for it included, and the decisions about them, the most recent first. For a member of the team that owns the API, whatever their role, and an administrator of the instance; anyone else reads readable false and nothing more. 404 ApiNotInCatalogue for an API that does not exist or that the caller does not see. manageable tells whether the caller may authorise and revoke."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -11024,6 +11073,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "A personal token does not open this: do it on the web page of Foundry", reason: "PersonalTokenNotAccepted", parameters: []}
+        "404":
+          $ref: "#/components/responses/ApiUnknown"
         "503":
           description: "TrustedPipelinesUnreadable"
           headers:
@@ -11048,7 +11099,7 @@ paths:
     post:
       operationId: "TrustedPipelineResource_authorise"
       summary: "Trust a pipeline with the contract of an API"
-      description: "A person who manages this API in the team that owns it, or an administrator of the instance, signed in to the web page, authorises the pipeline of a repository of GitHub to read the contract of this API, and of it alone; answered with the pipelines of the API as they now are. No secret is created. Refused in this order, so that nothing is told of an API nor of a repository the caller may not see: 403 for whoever does not manage the API, whether it exists or not; 422 PipelineRepositoryNotBound when the repository is not attached to the team space that owns the API, by the name GitHub gives it now when it was renamed; 422 PipelineRepositoryNotReadable when the GitHub App of Foundry does not read it; 409 PipelineAlreadyAuthorised. A refusal keeps nothing."
+      description: "A person who manages this API in the team that owns it, or an administrator of the instance, signed in to the web page, authorises the pipeline of a repository of GitHub to read the contract of this API, and of it alone; answered with the pipelines of the API as they now are. No secret is created. Refused in this order, so that nothing is told of an API nor of a repository the caller may not see: 404 ApiNotInCatalogue for an API that does not exist or that the caller does not see; 403 for whoever does not manage the API; 422 PipelineRepositoryNotBound when the repository is not attached to the team space that owns the API, by the name GitHub gives it now when it was renamed; 422 PipelineRepositoryNotReadable when the GitHub App of Foundry does not read it; 409 PipelineAlreadyAuthorised. A refusal keeps nothing."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -11135,6 +11186,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the APIs of payments-team: the right « API: Manage » is missing, an administrator can give it to you", reason: "ApiManagementMissing", parameters: ["payments-team"]}
+        "404":
+          $ref: "#/components/responses/ApiUnknown"
         "409":
           description: "PipelineAlreadyAuthorised"
           content:
@@ -11432,7 +11485,7 @@ paths:
     get:
       operationId: "TrustedPipelineResource_contract"
       summary: "Read the contract of an API from a pipeline"
-      description: "The contract in force of the API, in YAML, its only server the mock of the API, for the pipeline of a repository authorised for it, by the OIDC token GitHub signs for this Foundry (signature, issuer, audience, time). Read again at each call: the identifier of the repository and of its account, its default branch, the event (push, schedule, workflow_dispatch, repository_dispatch), and whether the team that authorised it still has the API and the repository. 403 PipelineNotTrusted for anything else, a person included, whatever the API; 409 PipelineContractNotInForce, a version only proposed by a pull request not being in force; 503 IdentityProviderUnavailable, PipelineContractUnreadable, PipelineForgeUnavailable, TrustedPipelinesUnreadable."
+      description: "The contract in force of the API, in YAML, its only server the mock of the API, for the pipeline of a repository authorised for it, by the OIDC token GitHub signs for this Foundry (signature, issuer, audience, time). Read again at each call: the identifier of the repository and of its account, its default branch, the event (push, schedule, workflow_dispatch, repository_dispatch), and whether the team that authorised it still has the API and the repository. 404 PipelineNotTrusted for anything else, a person included, whether the API exists or not; 409 PipelineContractNotInForce, a version only proposed by a pull request not being in force; 503 IdentityProviderUnavailable, PipelineContractUnreadable, PipelineForgeUnavailable, TrustedPipelinesUnreadable."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -11472,7 +11525,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "PipelineNotTrusted"
+          description: "PersonalTokenNotAccepted, PersonalTokensClosed: no personal token reads it. AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised: no agent does"
           content:
             application/problem+json:
               schema:
@@ -11481,10 +11534,24 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PipelineNotTrusted", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
+                        enum: [PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
-              example: {title: "Forbidden", status: 403, detail: "this pipeline may not read the contract of unknown-api: the repository of the workflow must be authorised for unknown-api by the people who manage it, and the workflow must run on its default branch, on a push, a schedule or a start by hand, never on a pull request", reason: "PipelineNotTrusted", parameters: ["unknown-api"]}
+              example: {title: "Forbidden", status: 403, detail: "A personal token does not open this: do it on the web page of Foundry", reason: "PersonalTokenNotAccepted", parameters: []}
+        "404":
+          description: "PipelineNotTrusted: this run may not read the contract of this API, or the API does not exist: the answer does not tell which"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PipelineNotTrusted"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Not Found", status: 404, detail: "this pipeline may not read the contract of unknown-api: the repository of the workflow must be authorised for unknown-api by the people who manage it, and the workflow must run on its default branch, on a push, a schedule or a start by hand, never on a pull request", reason: "PipelineNotTrusted", parameters: ["unknown-api"]}
         "409":
           description: "PipelineContractNotInForce"
           content:
@@ -11642,7 +11709,7 @@ paths:
     get:
       operationId: "CatalogueResource_proposedContract"
       summary: "Read the contract proposed for an API without one"
-      description: "The proposed contract of an API without contract, as the last pass of the projection kept it, proposed and not verified: its version, its owner, the dated review and its shape (operations, fields, types), never a value of the traffic, the reason of a decision nor who decided. Name and version null, owner and review left out, and no operation, for a name the catalogue does not hold without contract."
+      description: "The proposed contract of an API without contract, as the last pass of the projection kept it, proposed and not verified: its version, its owner, the dated review and its shape (operations, fields, types), never a value of the traffic, the reason of a decision nor who decided. Name and version null, owner and review left out, and no operation, for an API that has a contract. 404 ApiNotInCatalogue for a name the catalogue does not hold."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -11671,7 +11738,7 @@ paths:
                     type: ["string", "null"]
                     description: "The version of the proposed contract, null when there is none"
                   owner:
-                    description: "Left out for a name the catalogue does not hold without contract."
+                    description: "Left out for an API that has a contract."
                     type: "object"
                     required: ["kind", "teams"]
                     properties:
@@ -11686,7 +11753,7 @@ paths:
                           pattern: "^[a-z0-9][a-z0-9-]*$"
                         description: "The team spaces that own the API, empty without owner"
                   proposedContract:
-                    description: "Left out for a name the catalogue does not hold without contract."
+                    description: "Left out for an API that has a contract."
                     type: "object"
                     required: ["state", "at"]
                     properties:
@@ -11776,6 +11843,8 @@ paths:
           $ref: "#/components/responses/NotAllowed"
         default:
           description: "Error answered by the host"
+        "404":
+          $ref: "#/components/responses/ApiUnknown"
       tags:
         - "catalogue"
   /api/portal/agents:
@@ -12815,6 +12884,8 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowedOnTheApi"
+        "404":
+          $ref: "#/components/responses/ApiUnknown"
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -13004,6 +13075,8 @@ paths:
           $ref: "#/components/responses/NotAllowedOnTheApi"
         default:
           description: "Error answered by the host"
+        "404":
+          $ref: "#/components/responses/ApiUnknown"
       tags:
         - "catalogue"
     post:
@@ -13108,6 +13181,8 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowedToSubscribe"
+        "404":
+          $ref: "#/components/responses/ApiUnknown"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -13133,7 +13208,7 @@ paths:
     delete:
       operationId: "CatalogueResource_withdrawSubscription"
       summary: "End the subscription of the team to an API"
-      description: "A member withdraws a subscription of their team, at any time: the operation named, or the whole API without one. Answers the subscriptions as GET does; 422 TeamFolderUnreadable when the file of the team space does not read."
+      description: "A member withdraws a subscription of their team, at any time but while no team owns the API (403 ApiWithoutOwner), an API that left the catalogue or their sight included (404 ApiNotInCatalogue for one the team does not follow either): the operation named, or the whole API without one. Answers the subscriptions as GET does; 422 TeamFolderUnreadable when the file of the team space does not read."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -13219,6 +13294,8 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowedToSubscribe"
+        "404":
+          $ref: "#/components/responses/ApiUnknown"
         "422":
           description: "TeamFolderUnreadable: the .foundry/subscriptions.yaml of the caller's team space is present but does not read; it is never overwritten."
           content:
@@ -13320,6 +13397,8 @@ paths:
           $ref: "#/components/responses/NotAllowedOnTheApi"
         default:
           description: "Error answered by the host"
+        "404":
+          $ref: "#/components/responses/ApiUnknown"
       tags:
         - "catalogue"
   /api/portal/apis/{name}/migration-guides/review:
@@ -13416,6 +13495,8 @@ paths:
           $ref: "#/components/responses/NotAllowedOnTheApi"
         default:
           description: "Error answered by the host"
+        "404":
+          $ref: "#/components/responses/ApiUnknown"
       tags:
         - "catalogue"
   /api/portal/apis/{name}/migration-guides/{guide}/accept:
@@ -13722,6 +13803,8 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowedOnTheApi"
+        "404":
+          $ref: "#/components/responses/ApiUnknown"
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -13794,6 +13877,8 @@ paths:
           $ref: "#/components/responses/NotAllowedOnTheApi"
         default:
           description: "Error answered by the host"
+        "404":
+          $ref: "#/components/responses/ApiUnknown"
       tags:
         - "catalogue"
   /api/portal/apis/{name}/calendar/service-end:
@@ -14313,7 +14398,7 @@ paths:
     get:
       operationId: "CatalogueResource_contribution"
       summary: "Read what Foundry and Microcks add to an API"
-      description: "What Foundry and Microcks add to an API, apart from the points of its contract: the total, and the points of each need (mock, reviewed-examples, compared-traffic, told-changes, owner, typed-client; told-changes is absent of an API whose previous version is not known) for its owner team alone, null for anyone else. 204 without body when there is none to read: an API without an OpenAPI contract, without owner, or that the caller does not see, or a part of it no pass could read yet."
+      description: "What Foundry and Microcks add to an API, apart from the points of its contract: the total, and the points of each need (mock, reviewed-examples, compared-traffic, told-changes, owner, typed-client; told-changes is absent of an API whose previous version is not known) for its owner team alone, null for anyone else. 204 without body when there is none to read: an API without an OpenAPI contract, without owner, or a part of it no pass could read yet. 404 ApiNotInCatalogue for an API the caller does not see."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -14366,13 +14451,15 @@ paths:
           $ref: "#/components/responses/NotAllowed"
         default:
           description: "Error answered by the host"
+        "404":
+          $ref: "#/components/responses/ApiUnknown"
       tags:
         - "catalogue"
   /api/portal/apis/{name}/score:
     get:
       operationId: "CatalogueResource_score"
       summary: "Read the score of an API"
-      description: "The points of the contract of an API, counted by the same grid for every API: the version scored, when, and its points for the agents and for the humans. The points of each criterion and how to earn more are for its owner team alone, null for anyone else. 204 without body when there is none to read: an API without an OpenAPI contract, without owner, not scored yet, or that the caller does not see."
+      description: "The points of the contract of an API, counted by the same grid for every API: the version scored, when, and its points for the agents and for the humans. The points of each criterion and how to earn more are for its owner team alone, null for anyone else. 204 without body when there is none to read: an API without an OpenAPI contract, without owner, or not scored yet. 404 ApiNotInCatalogue for an API the caller does not see."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -14505,13 +14592,15 @@ paths:
           $ref: "#/components/responses/NotAllowed"
         default:
           description: "Error answered by the host"
+        "404":
+          $ref: "#/components/responses/ApiUnknown"
       tags:
         - "catalogue"
   /api/portal/apis/{name}/scoring:
     get:
       operationId: "CatalogueResource_scoring"
       summary: "Read whether a score is up to date"
-      description: "Whether the points of an API are those of its last contract: the version of this contract, where its scoring stands and whether the caller, of the owner team, may have it tried again. 204 without body when there is nothing to tell: an API without a contract to score or without owner, not seen by the catalogue yet, or that the caller does not see."
+      description: "Whether the points of an API are those of its last contract: the version of this contract, where its scoring stands and whether the caller, of the owner team, may have it tried again. 204 without body when there is nothing to tell: an API without a contract to score or without owner. 404 ApiNotInCatalogue for an API the catalogue does not hold yet, or that the caller does not see."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -14541,13 +14630,15 @@ paths:
           $ref: "#/components/responses/NotAllowed"
         default:
           description: "Error answered by the host"
+        "404":
+          $ref: "#/components/responses/ApiUnknown"
       tags:
         - "catalogue"
   /api/portal/apis/{name}/scoring/restart:
     post:
       operationId: "CatalogueResource_restartScoring"
       summary: "Try a failed scoring again"
-      description: "Has a scoring that failed tried again, five times at most, the first within a minute. For the owner team alone: 204 whatever it changed, and nothing changes for anyone else, nor for a scoring that did not fail."
+      description: "Has a scoring that failed tried again, five times at most, the first within a minute. For the owner team alone: 204 whatever it changed, and nothing changes for anyone else, nor for a scoring that did not fail. 404 ApiNotInCatalogue for an API the caller does not see."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -14565,6 +14656,8 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "404":
+          $ref: "#/components/responses/ApiUnknown"
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -14866,6 +14959,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only the team that owns acme-payments chooses who may read it", reason: "VisibilityReservedToOwnerTeam", parameters: ["acme-payments"]}
+        "404":
+          $ref: "#/components/responses/ApiUnknown"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -15034,6 +15129,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only the team that owns acme-payments declares, changes or withdraws its recette address", reason: "RecetteReservedToOwnerTeam", parameters: ["acme-payments"]}
+        "404":
+          $ref: "#/components/responses/ApiUnknown"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -15109,6 +15206,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only the team that owns acme-payments declares, changes or withdraws its recette address", reason: "RecetteReservedToOwnerTeam", parameters: ["acme-payments"]}
+        "404":
+          $ref: "#/components/responses/ApiUnknown"
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -15178,13 +15277,15 @@ paths:
               example: {title: "Forbidden", status: 403, detail: "A personal token does not open this: do it on the web page of Foundry", reason: "PersonalTokenNotAccepted", parameters: []}
         default:
           description: "Error answered by the host"
+        "404":
+          $ref: "#/components/responses/ApiUnknown"
       tags:
         - "catalogue"
   /api/portal/apis/{name}/partners/{company}:
     put:
       operationId: "CatalogueResource_openToPartner"
       summary: "Open an API to a partner company"
-      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API opens it to the partner company the platform declares, by a decision traced with the name of the caller and when; a move that changes nothing traces nothing; answers the tab as it now is. 403 PartnerOpeningReservedToOwnerTeam (« réservé à l'équipe propriétaire », also for an API the catalogue does not hold), 403 PartnersManagementMissing for a member of the owner team without the right, 403 NotAnInternalUser for a person of a partner company, 404 PartnerCompanyUnknown."
+      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API opens it to the partner company the platform declares, by a decision traced with the name of the caller and when; a move that changes nothing traces nothing; answers the tab as it now is. 403 PartnerOpeningReservedToOwnerTeam (« réservé à l'équipe propriétaire »), 403 PartnersManagementMissing for a member of the owner team without the right, 403 NotAnInternalUser for a person of a partner company, 404 ApiNotInCatalogue for an API the catalogue does not hold or the caller does not see, 404 PartnerCompanyUnknown."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -15254,7 +15355,7 @@ paths:
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only an administrator of the space that owns acme-payments decides what the partners see of it", reason: "PartnerOpeningReservedToOwnerTeam", parameters: ["acme-payments"]}
         "404":
-          description: "PartnerCompanyUnknown"
+          description: "ApiNotInCatalogue, PartnerCompanyUnknown"
           content:
             application/problem+json:
               schema:
@@ -15263,7 +15364,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerCompanyUnknown"]
+                        enum: ["ApiNotInCatalogue", "PartnerCompanyUnknown"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no partner company unknown-bank is declared", reason: "PartnerCompanyUnknown", parameters: ["unknown-bank"]}
@@ -15276,7 +15377,7 @@ paths:
     delete:
       operationId: "CatalogueResource_closeToPartner"
       summary: "Close an API to a partner company"
-      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API closes it again to the partner company the platform declares, by a decision traced with the name of the caller and when; a move that changes nothing traces nothing; answers the tab as it now is. 403 PartnerOpeningReservedToOwnerTeam (« réservé à l'équipe propriétaire », also for an API the catalogue does not hold), 403 PartnersManagementMissing for a member of the owner team without the right, 403 NotAnInternalUser for a person of a partner company, 404 PartnerCompanyUnknown."
+      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API closes it again to the partner company the platform declares, by a decision traced with the name of the caller and when; a move that changes nothing traces nothing; answers the tab as it now is. 403 PartnerOpeningReservedToOwnerTeam (« réservé à l'équipe propriétaire »), 403 PartnersManagementMissing for a member of the owner team without the right, 403 NotAnInternalUser for a person of a partner company, 404 ApiNotInCatalogue for an API the catalogue does not hold or the caller does not see, 404 PartnerCompanyUnknown."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -15351,7 +15452,7 @@ paths:
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only an administrator of the space that owns acme-payments decides what the partners see of it", reason: "PartnerOpeningReservedToOwnerTeam", parameters: ["acme-payments"]}
         "404":
-          description: "PartnerCompanyUnknown"
+          description: "ApiNotInCatalogue, PartnerCompanyUnknown"
           content:
             application/problem+json:
               schema:
@@ -15360,7 +15461,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerCompanyUnknown"]
+                        enum: ["ApiNotInCatalogue", "PartnerCompanyUnknown"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no partner company unknown-bank is declared", reason: "PartnerCompanyUnknown", parameters: ["unknown-bank"]}
@@ -15374,7 +15475,7 @@ paths:
     put:
       operationId: "CatalogueResource_confirmPartnerOpening"
       summary: "Confirm the opening an import proposed"
-      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API confirms the opening the import of the company proposed: the API opens to it, as by any opening, by a decision traced with the name of the caller; the same answer again traces nothing; answers the tab as it now is. 403 as for an opening, 404 PartnerCompanyUnknown, 409 PartnerOpeningNotAwaited when nothing is, or no more, to be confirmed."
+      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API confirms the opening the import of the company proposed: the API opens to it, as by any opening, by a decision traced with the name of the caller; the same answer again traces nothing; answers the tab as it now is. 403 as for an opening, 404 ApiNotInCatalogue for an API the catalogue does not hold or the caller does not see, 404 PartnerCompanyUnknown, 409 PartnerOpeningNotAwaited when nothing is, or no more, to be confirmed."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -15441,7 +15542,7 @@ paths:
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only an administrator of the space that owns acme-payments decides what the partners see of it", reason: "PartnerOpeningReservedToOwnerTeam", parameters: ["acme-payments"]}
         "404":
-          description: "PartnerCompanyUnknown"
+          description: "ApiNotInCatalogue, PartnerCompanyUnknown"
           content:
             application/problem+json:
               schema:
@@ -15450,7 +15551,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerCompanyUnknown"]
+                        enum: ["ApiNotInCatalogue", "PartnerCompanyUnknown"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no partner company unknown-bank is declared", reason: "PartnerCompanyUnknown", parameters: ["unknown-bank"]}
@@ -15477,7 +15578,7 @@ paths:
     delete:
       operationId: "CatalogueResource_dismissPartnerOpening"
       summary: "Dismiss the opening an import proposed"
-      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API dismisses the opening the import of the company proposed: the API stays closed to it, by a decision traced with the name of the caller; the same answer again traces nothing; answers the tab as it now is. 403 as for an opening, 404 PartnerCompanyUnknown, 409 PartnerOpeningNotAwaited when nothing is, or no more, to be confirmed."
+      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API dismisses the opening the import of the company proposed: the API stays closed to it, by a decision traced with the name of the caller; the same answer again traces nothing; answers the tab as it now is. 403 as for an opening, 404 ApiNotInCatalogue for an API the catalogue does not hold or the caller does not see, 404 PartnerCompanyUnknown, 409 PartnerOpeningNotAwaited when nothing is, or no more, to be confirmed."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -15539,7 +15640,7 @@ paths:
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only an administrator of the space that owns acme-payments decides what the partners see of it", reason: "PartnerOpeningReservedToOwnerTeam", parameters: ["acme-payments"]}
         "404":
-          description: "PartnerCompanyUnknown"
+          description: "ApiNotInCatalogue, PartnerCompanyUnknown"
           content:
             application/problem+json:
               schema:
@@ -15548,7 +15649,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerCompanyUnknown"]
+                        enum: ["ApiNotInCatalogue", "PartnerCompanyUnknown"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no partner company unknown-bank is declared", reason: "PartnerCompanyUnknown", parameters: ["unknown-bank"]}
@@ -15576,7 +15677,7 @@ paths:
     get:
       operationId: "CatalogueResource_partnerMocks"
       summary: "List the mocks of an API for its partners"
-      description: "How the mock of each partner company stands for an API, for any internal person, derived at each reading: awaitingRepository (no sandbox repository declared), awaitingWorkflow (its workflow is not merged), preparing (since the decision, or the pass that read a new version), imported (Microcks serves the contract last written, by its print, and as many examples, with the instant of its import), withdrawing (closed, or made private, and still served). served is told once imported alone. microcksRead false when Microcks does not answer: no mock is then told imported. No mock for an API the caller does not see, or the catalogue does not hold. 403 without a body for a person of a partner company."
+      description: "How the mock of each partner company stands for an API, for any internal person, derived at each reading: awaitingRepository (no sandbox repository declared), awaitingWorkflow (its workflow is not merged), preparing (since the decision, or the pass that read a new version), imported (Microcks serves the contract last written, by its print, and as many examples, with the instant of its import), withdrawing (closed, or made private, and still served). served is told once imported alone. microcksRead false when Microcks does not answer: no mock is then told imported. 404 ApiNotInCatalogue for an API the caller does not see, or the catalogue does not hold. 403 without a body for a person of a partner company."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -15678,13 +15779,15 @@ paths:
           $ref: "#/components/responses/NotAllowedOnTheApi"
         default:
           description: "Error answered by the host"
+        "404":
+          $ref: "#/components/responses/ApiUnknown"
       tags:
         - "catalogue"
   /api/portal/apis/{name}/partner-masks:
     get:
       operationId: "CatalogueResource_maskableParts"
       summary: "List what may be masked from the partners"
-      description: "What who manages the partners (« Partners: Manage ») for the team that owns the API may still mask from them in one operation of the contract in force: its fields, of the request and of each response, and its examples, but those masked already; a field a request requires is named, and cannot be masked. One operation at a time: a large contract has thousands of fields. 400 MalformedRequest without operation; 403 PartnerOpeningReservedToOwnerTeam, also for an API the catalogue does not hold; 403 PartnersManagementMissing for a member of the owner team without the right; 403 without a body for a person of a partner company; 404 PartnerMaskTargetUnknown for an operation the contract in force does not hold, or masked whole."
+      description: "What who manages the partners (« Partners: Manage ») for the team that owns the API may still mask from them in one operation of the contract in force: its fields, of the request and of each response, and its examples, but those masked already; a field a request requires is named, and cannot be masked. One operation at a time: a large contract has thousands of fields. 400 MalformedRequest without operation; 404 ApiNotInCatalogue for an API the catalogue does not hold or the caller does not see; 403 PartnerOpeningReservedToOwnerTeam; 403 PartnersManagementMissing for a member of the owner team without the right; 403 without a body for a person of a partner company; 404 PartnerMaskTargetUnknown for an operation the contract in force does not hold, or masked whole."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -15758,7 +15861,7 @@ paths:
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only an administrator of the space that owns acme-payments decides what the partners see of it", reason: "PartnerOpeningReservedToOwnerTeam", parameters: ["acme-payments"]}
         "404":
-          description: "PartnerMaskTargetUnknown"
+          description: "ApiNotInCatalogue, PartnerMaskTargetUnknown"
           content:
             application/problem+json:
               schema:
@@ -15767,7 +15870,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerMaskTargetUnknown"]
+                        enum: ["ApiNotInCatalogue", "PartnerMaskTargetUnknown"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "the contract in force has no such part of GET /soldes to mask", reason: "PartnerMaskTargetUnknown", parameters: ["GET /soldes"]}
@@ -15778,7 +15881,7 @@ paths:
     put:
       operationId: "CatalogueResource_maskFromPartners"
       summary: "Mask a part of an API from the partners, or lift the mask"
-      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API masks an operation of the contract in force, one of its fields or one of its examples from every partner company, or lifts the mask (masked false), by a decision traced with the name of the caller and when; neither a field nor an example: the whole operation. A masked field masks what it holds. A decision that changes nothing traces nothing. The views the partners read are written again at once, without what is masked; answers the tab as it now is. 400 MalformedRequest without operation nor masked, or with a field and an example; 403 PartnerOpeningReservedToOwnerTeam, also for an API the catalogue does not hold; 403 PartnersManagementMissing for a member of the owner team without the right; 403 without a body for a person of a partner company; 404 PartnerMaskTargetUnknown when the contract in force does not hold it (a mask is lifted whatever the contract holds); 422 PartnerMaskRequiredField for a field a request requires."
+      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API masks an operation of the contract in force, one of its fields or one of its examples from every partner company, or lifts the mask (masked false), by a decision traced with the name of the caller and when; neither a field nor an example: the whole operation. A masked field masks what it holds. A decision that changes nothing traces nothing. The views the partners read are written again at once, without what is masked; answers the tab as it now is. 400 MalformedRequest without operation nor masked, or with a field and an example; 404 ApiNotInCatalogue for an API the catalogue does not hold or the caller does not see; 403 PartnerOpeningReservedToOwnerTeam; 403 PartnersManagementMissing for a member of the owner team without the right; 403 without a body for a person of a partner company; 404 PartnerMaskTargetUnknown when the contract in force does not hold it (a mask is lifted whatever the contract holds); 422 PartnerMaskRequiredField for a field a request requires."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -15879,7 +15982,7 @@ paths:
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only an administrator of the space that owns acme-payments decides what the partners see of it", reason: "PartnerOpeningReservedToOwnerTeam", parameters: ["acme-payments"]}
         "404":
-          description: "PartnerMaskTargetUnknown"
+          description: "ApiNotInCatalogue, PartnerMaskTargetUnknown"
           content:
             application/problem+json:
               schema:
@@ -15888,7 +15991,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerMaskTargetUnknown"]
+                        enum: ["ApiNotInCatalogue", "PartnerMaskTargetUnknown"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "the contract in force has no such part of DELETE /methods to mask", reason: "PartnerMaskTargetUnknown", parameters: ["DELETE /methods"]}
@@ -18283,7 +18386,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           $ref: "#/components/responses/ImportedApiNotFound"
         "409":
@@ -18599,7 +18702,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           $ref: "#/components/responses/ImportedApiNotFound"
         "409":
@@ -18701,7 +18804,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           $ref: "#/components/responses/ImportedApiNotFound"
         "413":
@@ -19001,7 +19104,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ProposalNotFound"
           content:
@@ -19349,7 +19452,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           $ref: "#/components/responses/ProposalNotFound"
         "409":
@@ -19622,7 +19725,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           $ref: "#/components/responses/ProposalNotFound"
         "409":
@@ -19967,7 +20070,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           $ref: "#/components/responses/ForgeRepositoryNotFound"
         "409":
@@ -20077,7 +20180,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ProposalNotFound"
           content:
@@ -24602,6 +24705,51 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
           example: {title: "Forbidden", status: 403, detail: "you are a reader of paiements: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["paiements"]}
+    ApiUnknown:
+      description: "ApiNotInCatalogue: the catalogue holds no API of this name, or one the caller does not see: a private API of another team answers the same"
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Problem"
+              - type: "object"
+                properties:
+                  reason:
+                    enum: ["ApiNotInCatalogue"]
+                    type: string
+                    description: "Why the call is refused"
+          example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
+    TeamSpaceUnknown:
+      description: "SpaceUnknown: Foundry knows no such team space. An administrator of the instance alone is told so; anyone else who has no role in it reads NotATeamSpaceMember, whether it exists or not"
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Problem"
+              - type: "object"
+                properties:
+                  reason:
+                    enum: ["SpaceUnknown"]
+                    type: string
+                    description: "Why the call is refused"
+          example: {title: "Not Found", status: 404, detail: "Foundry knows no space inconnu", reason: "SpaceUnknown", parameters: ["inconnu"]}
+    TeamSpacesUnreadable:
+      description: "TeamRepositoriesUnreadable, ApiAssignmentsUnreadable: Foundry cannot tell an administrator of the instance whether it knows this team space, the journal of the repositories attached to the spaces, or that of the APIs assigned to them, being unreadable. Whoever has a role in the space is not concerned"
+      headers:
+        "Retry-After":
+          $ref: "#/components/headers/RetryAfter"
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Problem"
+              - type: "object"
+                properties:
+                  reason:
+                    enum: ["ApiAssignmentsUnreadable", "TeamRepositoriesUnreadable"]
+                    type: string
+                    description: "Why the call is refused"
+          example: {title: "Service Unavailable", status: 503, detail: "Foundry no longer knows which space each repository belongs to: its journal cannot be read. An operator must repair it", reason: "TeamRepositoriesUnreadable", parameters: []}
   schemas:
     Paged:
       type: "object"

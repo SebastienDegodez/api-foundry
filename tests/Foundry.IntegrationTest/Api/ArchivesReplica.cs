@@ -53,6 +53,11 @@ internal static class ArchivesReplica
         Assert.Contains("\"changeable\":true", before, StringComparison.Ordinal);
         Assert.Equal("[]", await replica.SpacesOfAsync("claire"));
         await replica.ReadsClosedAsync(1, "closed");
+        foreach (var kept in new[] { "roles", "api-rights" })
+        {
+            var (consulted, _) = await replica.SendAsync(HttpMethod.Get, $"/api/admin/team-spaces/{Archived}/{kept}", AssignmentsReplica.Administrator);
+            Assert.Equal(HttpStatusCode.OK, consulted);
+        }
 
         var refusals = new[]
         {

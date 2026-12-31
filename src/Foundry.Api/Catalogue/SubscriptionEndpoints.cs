@@ -12,7 +12,7 @@ namespace Foundry.Api.Catalogue;
 /// <c>GET /api/portal/apis/{name}/subscriptions</c>, beside each operation its comparisons change the teams subscribed
 /// that the traffic does not show, dated, and the services seen whose team is subscribed, then the subscriptions of the
 /// caller's team; <c>POST</c> with <c>{ "operation": "refunds.create" }</c>, or no operation for the whole API, declares the
-/// subscription of the caller's team; <c>DELETE …?operation=</c> withdraws it. Both answer the subscriptions as
+/// subscription of the caller's team; <c>DELETE …?operation=</c> withdraws it, once the API is gone too. Both answer the subscriptions as
 /// <c>GET</c> does, and ask it first, so that what the caller may not read keeps nothing (A4.2); a name blank, too long or holding a control character is a 400 naming <c>operation</c>.
 /// </summary>
 internal static class SubscriptionEndpoints
@@ -20,7 +20,7 @@ internal static class SubscriptionEndpoints
     public static RouteGroupBuilder MapSubscriptions(this RouteGroupBuilder api)
     {
         api.MapGet("/portal/apis/{name}/subscriptions", async (string name, HttpContext context, CallerTeamSpace caller, ReadApiSubscriptionsUseCase read, CancellationToken cancellationToken) =>
-            ApiSubscriptionsView.Of(await read.HandleAsync(new ReadApiSubscriptionsQuery(new ApiName(name), caller.Of(context)), cancellationToken)));
+            ApiSubscriptionsView.Of(await read.HandleAsync(new ReadApiSubscriptionsQuery(new ApiName(name), caller.Of(context)), cancellationToken))).OfAnApiSeen();
         api.MapPost("/portal/apis/{name}/subscriptions", async (string name, SubscriptionInput? input, HttpContext context, CallerTeamSpace caller, DeclareSubscriptionUseCase declare,
             ReadApiSubscriptionsUseCase read, IHostApplicationLifetime lifetime) =>
         {
@@ -28,12 +28,14 @@ internal static class SubscriptionEndpoints
             await read.HandleAsync(new ReadApiSubscriptionsQuery(new ApiName(name), teamSpace), context.RequestAborted);
             await declare.HandleAsync(new DeclareSubscriptionCommand(teamSpace, Subject(name, input?.Operation)), lifetime.ApplicationStopping);
             return ApiSubscriptionsView.Of(await read.HandleAsync(new ReadApiSubscriptionsQuery(new ApiName(name), teamSpace), context.RequestAborted));
-        });
-        api.MapDelete("/portal/apis/{name}/subscriptions", async (string name, string? operation, HttpContext context, CallerTeamSpace caller, WithdrawSubscriptionUseCase withdraw,
-            ReadApiSubscriptionsUseCase read, IHostApplicationLifetime lifetime) =>
+        }).OfAnApiSeen();
+        // At any time, an API that is gone or no longer seen included: the use case that checks it knows the subscriptions of the team.
+        api.MapDelete("/portal/apis/{name}/subscriptions", async (string name, string? operation, HttpContext context, CallerTeamSpace caller, CheckApiFollowedUseCase followed,
+            WithdrawSubscriptionUseCase withdraw, ReadApiSubscriptionsUseCase read, IHostApplicationLifetime lifetime) =>
         {
             var teamSpace = caller.Of(context);
             await read.HandleAsync(new ReadApiSubscriptionsQuery(new ApiName(name), teamSpace), context.RequestAborted);
+            await followed.HandleAsync(new CheckApiFollowedQuery(new ApiName(name), teamSpace), context.RequestAborted);
             await withdraw.HandleAsync(new WithdrawSubscriptionCommand(teamSpace, Subject(name, operation)), lifetime.ApplicationStopping);
             return ApiSubscriptionsView.Of(await read.HandleAsync(new ReadApiSubscriptionsQuery(new ApiName(name), teamSpace), context.RequestAborted));
         });

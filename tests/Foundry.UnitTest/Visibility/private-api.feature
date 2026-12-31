@@ -62,3 +62,29 @@ Feature: Une API privée ne se montre qu'à son équipe propriétaire
     Then l'onglet ne montre aucun dépôt SDK, comme pour une API inexistante
     And Karim, de checkout-team, lit payments-team/acme-payments-sdk-dotnet dans l'onglet « SDK » d'acme-payments
     And Inès, de payments-team, lit payments-team/acme-ledger-sdk-dotnet dans l'onglet « SDK » d'acme-ledger
+
+  @error-case
+  Scenario: S9_Tout appel qui nomme acme-ledger répond à Karim comme pour une API inexistante
+    When Karim, de checkout-team, demande quelque chose sur acme-ledger, puis sur acme-inexistante
+    Then les deux pages sont refusées avec la même réponse, au nom demandé près
+
+  @happy-path
+  Scenario Outline: S10_Un appel qui nomme une API que la personne voit continue
+    When <personne>, de <équipe>, demande quelque chose sur <api>
+    Then l'appel continue
+
+    Examples:
+      | personne | équipe        | api           |
+      | Karim    | checkout-team | acme-payments |
+      | Inès     | payments-team | acme-ledger   |
+
+  @error-case
+  Scenario: S11_Avant la première passe du catalogue, aucune API n'est connue
+    Given un catalogue qu'aucune passe n'a encore écrit
+    When Inès, de payments-team, demande quelque chose sur acme-payments
+    Then l'appel est refusé : aucune API de ce nom dans le catalogue
+
+  @error-case
+  Scenario: S12_Une personne d'une entreprise partenaire n'apprend rien d'une API de l'entreprise
+    When Paul, d'une entreprise partenaire, demande quelque chose sur acme-payments
+    Then l'appel est refusé : réservé aux personnes de l'entreprise

@@ -25,9 +25,9 @@ internal static class MigrationGuideEndpoints
     {
         var guides = api.MapGroup("/portal/apis/{name}/migration-guides");
         guides.MapGet("", async (string name, Paging paging, ReadMigrationGuidesUseCase read, CancellationToken cancellationToken) =>
-            PublishedMigrationGuidesPageView.Of(await read.HandleAsync(new ReadMigrationGuidesQuery(new ApiName(name)), cancellationToken), paging));
+            PublishedMigrationGuidesPageView.Of(await read.HandleAsync(new ReadMigrationGuidesQuery(new ApiName(name)), cancellationToken), paging)).OfAnApiSeen();
         guides.MapGet("/review", async (string name, Paging paging, ReviewMigrationGuidesUseCase review, CancellationToken cancellationToken) =>
-            MigrationGuidesReviewPageView.Of(await review.HandleAsync(new ReviewMigrationGuidesQuery(new ApiName(name)), cancellationToken), paging));
+            MigrationGuidesReviewPageView.Of(await review.HandleAsync(new ReviewMigrationGuidesQuery(new ApiName(name)), cancellationToken), paging)).OfAnApiSeen();
         guides.MapPost("/{guide}/accept", async (string name, string guide, MigrationGuideAcceptance? acceptance, HttpContext context,
             AcceptMigrationGuideUseCase accept, ReviewMigrationGuidesUseCase review, IHostApplicationLifetime lifetime) =>
         {

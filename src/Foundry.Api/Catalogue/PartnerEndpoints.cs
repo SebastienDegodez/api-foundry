@@ -14,12 +14,12 @@ namespace Foundry.Api.Catalogue;
 /// is open to each, whether the caller may change it, or the owner team where the right is missing to them, and the journal of its decisions.
 /// <c>PUT …/partners/{company}</c> opens the API to the company and <c>DELETE …/partners/{company}</c> closes it again, by a
 /// decision traced with the name of the caller (<c>preferred_username</c>), and answer the tab as it now is; refused with
-/// <c>PartnerOpeningReservedToOwnerTeam</c> (403), <c>PartnersManagementMissing</c> (403, a member of the owner team without « Partners: Manage ») and <c>PartnerCompanyUnknown</c> (404). <c>PUT …/partners/{company}/proposal</c> confirms the opening the import of the company proposed, the usual opening, and
+/// <c>PartnerOpeningReservedToOwnerTeam</c> (403), <c>PartnersManagementMissing</c> (403, a member of the owner team without « Partners: Manage ») <c>PartnerCompanyUnknown</c> and <c>ApiNotInCatalogue</c> (404). <c>PUT …/partners/{company}/proposal</c> confirms the opening the import of the company proposed, the usual opening, and
 /// <c>DELETE …/partners/{company}/proposal</c> dismisses it, answered and refused alike, and with <c>PartnerOpeningNotAwaited</c> (409)
 /// once nothing is to be confirmed. <c>PUT /api/portal/apis/{name}/partner-masks</c>
 /// (FR-602) masks an operation, a field or an example from every partner, or lifts the mask, by a decision traced alike, writes
 /// the views the partners read again at once and answers the same tab; refused with <c>MalformedRequest</c> (400),
-/// <c>PartnerOpeningReservedToOwnerTeam</c> and <c>PartnersManagementMissing</c> (403), <c>PartnerMaskTargetUnknown</c> (404) and <c>PartnerMaskRequiredField</c> (422).
+/// <c>PartnerOpeningReservedToOwnerTeam</c> and <c>PartnersManagementMissing</c> (403), <c>ApiNotInCatalogue</c> and <c>PartnerMaskTargetUnknown</c> (404) and <c>PartnerMaskRequiredField</c> (422).
 /// <c>GET …/partner-masks?operation=</c>, for who manages its partners, gives what may still be masked in one operation, its fields and its
 /// examples, refused alike. The « Portail partenaires », under
 /// <c>/api/partner</c>, for a person of a partner company alone (<c>NotAPartner</c>, 403): <c>GET /api/partner/catalogue</c>,
@@ -40,7 +40,7 @@ internal static class PartnerEndpoints
 {
     public static RouteGroupBuilder MapPartnerOpenings(this RouteGroupBuilder api)
     {
-        var partners = api.MapGroup("/portal/apis/{name}/partners");
+        var partners = api.MapGroup("/portal/apis/{name}/partners").OfAnApiSeen();
         partners.MapGet("", async (string name, ReadPartnerOpeningsUseCase read, CancellationToken cancellationToken) =>
             PartnerOpeningsView.Of(await read.HandleAsync(new ReadPartnerOpeningsQuery(new ApiName(name)), cancellationToken)));
         partners.MapPut("/{company}", (string name, string company, HttpContext context, DecidePartnerOpeningUseCase decide, ReadPartnerOpeningsUseCase read,
@@ -54,8 +54,8 @@ internal static class PartnerEndpoints
             IHostApplicationLifetime lifetime) => AnswerAsync(new PartnerOpening(new ApiName(name), CompanyOf(company)), false, context, answer, read, lifetime));
         // EP-006-S03 (FR-602): what the owner team masks from every partner, or shows them again.
         api.MapGet("/portal/apis/{name}/partner-masks", async (string name, string? operation, Paging paging, ReadMaskablePartsUseCase read, CancellationToken cancellationToken) =>
-            paging.Of(await read.HandleAsync(new ReadMaskablePartsQuery(new ApiName(name), new OperationKey(PartnerMaskBody.Written(operation, "operation"))), cancellationToken), answer => answer.Fields, (answer, rows) => answer with { Fields = rows }));
-        api.MapPut("/portal/apis/{name}/partner-masks", MaskAsync);
+            paging.Of(await read.HandleAsync(new ReadMaskablePartsQuery(new ApiName(name), new OperationKey(PartnerMaskBody.Written(operation, "operation"))), cancellationToken), answer => answer.Fields, (answer, rows) => answer with { Fields = rows })).OfAnApiSeen();
+        api.MapPut("/portal/apis/{name}/partner-masks", MaskAsync).OfAnApiSeen();
         api.MapGet("/partner-decisions", async (HttpContext context, CallerTeamSpace caller, ListTeamPartnerDecisionsUseCase list, CancellationToken cancellationToken) =>
             TeamPartnerDecisionsView.Of(await list.HandleAsync(new ListTeamPartnerDecisionsQuery(caller.Of(context)), cancellationToken)));
         return api;

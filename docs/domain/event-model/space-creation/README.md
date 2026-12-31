@@ -51,6 +51,8 @@ Rules:
   such a group has that group as contributor from the start. The form says so.
 - **Of two administrators who create a space at once, one is refused.** The journal admits a creation again under its lock,
   whatever the storage; the other one reads that the identifier is taken.
+- **A role gives birth to no space.** An administrator of the instance creates a space before they give a role or a right in it: one
+  Foundry does not know is refused with `SpaceUnknown` (404), so that a mistyped identifier opens nothing.
 - **Creating a space names nobody.** It opens to the group or the person then [given a role](../space-roles/README.md) in it; until
   then only the administrators of the instance see it.
 - **A name is any text a person can read whole**, in any language, kept as typed and shown as text, never as HTML nor Markdown.

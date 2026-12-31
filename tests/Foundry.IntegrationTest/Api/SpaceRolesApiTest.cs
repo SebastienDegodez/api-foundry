@@ -15,6 +15,7 @@ public sealed class SpaceRolesApiTest(FoundryHost host) : IClassFixture<FoundryH
     [Fact]
     public async Task An_administrator_gives_then_withdraws_the_role_of_a_group_and_the_journal_names_them()
     {
+        await CreateAsync("roles-team");
         const string Roles = "/api/admin/team-spaces/roles-team/roles";
 
         var (_, untouched) = await Send(HttpMethod.Get, Roles, Administrator);
@@ -33,6 +34,7 @@ public sealed class SpaceRolesApiTest(FoundryHost host) : IClassFixture<FoundryH
     [Fact]
     public async Task An_administrator_gives_a_role_to_a_person_by_their_address()
     {
+        await CreateAsync("persons-team");
         var (given, roles) = await Send(HttpMethod.Put, "/api/admin/team-spaces/persons-team/roles", Administrator, new { kind = "person", name = "Karim@acme.example", role = "reader" });
         var (refused, refusal) = await Send(HttpMethod.Put, "/api/admin/team-spaces/persons-team/roles", Administrator, new { kind = "person", name = "Karim", role = "reader" });
 
@@ -43,6 +45,7 @@ public sealed class SpaceRolesApiTest(FoundryHost host) : IClassFixture<FoundryH
     [Fact]
     public async Task An_administrator_chooses_among_the_team_spaces_known_to_Foundry()
     {
+        await CreateAsync("listed-team");
         await Send(HttpMethod.Put, "/api/admin/team-spaces/listed-team/roles", Administrator, new { kind = "group", name = "acme/auditors", role = "reader" });
 
         var (status, spaces) = await Send(HttpMethod.Get, "/api/admin/team-spaces", Administrator);
@@ -92,6 +95,8 @@ public sealed class SpaceRolesApiTest(FoundryHost host) : IClassFixture<FoundryH
     [Fact]
     public async Task An_administrator_of_a_team_space_gives_its_roles_then_leaves_it()
     {
+        await CreateAsync("led-team");
+        await CreateAsync("other-team");
         const string Roles = "/api/admin/team-spaces/led-team/roles";
         const string Leads = "acme/leads";
         await Send(HttpMethod.Put, Roles, Administrator, new { kind = "group", name = Leads, role = "administrator" });
@@ -112,6 +117,8 @@ public sealed class SpaceRolesApiTest(FoundryHost host) : IClassFixture<FoundryH
     [Fact]
     public async Task The_role_in_the_working_team_space_does_not_count_for_the_rights_of_another_one()
     {
+        await CreateAsync("run-team");
+        await CreateAsync("read-team");
         const string Leads = "acme/run-leads";
         await Send(HttpMethod.Put, "/api/admin/team-spaces/run-team/roles", Administrator, new { kind = "group", name = Leads, role = "administrator" });
         await Send(HttpMethod.Put, "/api/admin/team-spaces/read-team/roles", Administrator, new { kind = "group", name = Leads, role = "reader" });
@@ -127,6 +134,8 @@ public sealed class SpaceRolesApiTest(FoundryHost host) : IClassFixture<FoundryH
 
     private static string Told(JsonElement decision) =>
         $"{decision.GetProperty("name")}: {decision.GetProperty("from")} -> {decision.GetProperty("to")}";
+
+    private Task CreateAsync(string space) => Send(HttpMethod.Post, "/api/admin/team-spaces", Administrator, new { space, name = space });
 
     private async Task<(HttpStatusCode Status, JsonElement Body)> Send(HttpMethod method, string route, string groups, object? body = null, string? workingIn = null)
     {

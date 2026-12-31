@@ -1,3 +1,4 @@
+using Foundry.Api.Shared;
 using System.Security.Claims;
 using System.Text;
 using Foundry.Api.Security;
@@ -20,13 +21,13 @@ internal static class TrustedPipelineEndpoints
         const string Pipelines = "/portal/apis/{name}/trusted-pipelines";
         api.MapAdministration().MapGet("/trusted-pipelines", async (ListTrustedPipelinesUseCase list, CancellationToken cancellationToken) => await list.HandleAsync(cancellationToken));
         api.MapGet(Pipelines, async (string name, ReadApiPipelinesUseCase read, CancellationToken cancellationToken) =>
-            await read.HandleAsync(new ReadApiPipelinesQuery(new ApiName(name)), cancellationToken));
+            await read.HandleAsync(new ReadApiPipelinesQuery(new ApiName(name)), cancellationToken)).OfAnApiSeen();
         api.MapPost(Pipelines, async (string name, TrustedPipelineBody? body, HttpContext context, AuthorisePipelineUseCase authorise, ReadApiPipelinesUseCase read, IHostApplicationLifetime lifetime) =>
         {
             var access = AccessOf(name, body?.Repository?.Trim());
             await authorise.HandleAsync(new AuthorisePipelineCommand(NewId(), access), lifetime.ApplicationStopping);
             return await read.HandleAsync(new ReadApiPipelinesQuery(access.Api), context.RequestAborted);
-        });
+        }).OfAnApiSeen();
         api.MapDelete(Pipelines + "/{owner}/{repository}", (string name, string owner, string repository, HttpContext context, [AsParameters] RevocationUseCases use, IHostApplicationLifetime lifetime) =>
             RevokedAsync(AccessOf(name, owner + "/" + repository), use, lifetime, context.RequestAborted));
         api.MapDelete(Pipelines + "/{organization}/{project}/{repository}", (string name, string organization, string project, string repository, HttpContext context,

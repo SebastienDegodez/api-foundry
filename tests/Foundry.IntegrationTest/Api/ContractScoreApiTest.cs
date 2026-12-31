@@ -45,7 +45,7 @@ public sealed class ContractScoreApiTest : IDisposable
         var (unknown, _) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-inconnue/score", "checkout");
         var (listed, statuses) = await replica.SendAsync(HttpMethod.Get, "/api/portal/scores", "checkout");
 
-        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.NoContent), (before, owner, other, unknown));
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.NotFound), (before, owner, other, unknown));
         Assert.Equal(("1.0.0", """{"earned":10,"possible":65,"percent":15,"status":"human-only","limits":[],"families":[{"family":"understand","earned":5,"possible":25},{"family":"call","earned":5,"possible":20},{"family":"recover","earned":0,"possible":10},{"family":"secure","earned":0,"possible":10}],"criteria":[{"criterion":"described-operations","family":"understand","earned":0,"possible":10},{"criterion":"unique-identifiers","family":"understand","earned":5,"possible":5},{"criterion":"described-success","family":"call","earned":0,"possible":10},{"criterion":"complete-address","family":"call","earned":0,"possible":5},{"criterion":"methods-as-defined","family":"call","earned":5,"possible":5},{"criterion":"stable-errors","family":"recover","earned":0,"possible":10},{"criterion":"declared-access","family":"secure","earned":0,"possible":10},{"criterion":"standard-schemas","family":"understand","earned":0,"possible":5},{"criterion":"explained-operations","family":"understand","earned":0,"possible":5}],"grace":null}"""),
             (detailed.GetProperty("version").GetString(), detailed.GetProperty("agents").GetRawText()));
         Assert.Equal(("""{"earned":10,"possible":65,"percent":15,"status":"human-only","limits":[],"families":[{"family":"understand","earned":5,"possible":25},{"family":"call","earned":5,"possible":20},{"family":"recover","earned":0,"possible":10},{"family":"secure","earned":0,"possible":10}],"criteria":null,"grace":null}""", """{"earned":15,"possible":73,"percent":20,"status":"not-ready","limits":[],"families":[{"family":"understand","earned":0,"possible":34},{"family":"call","earned":15,"possible":25},{"family":"secure","earned":0,"possible":10},{"family":"follow","earned":0,"possible":4}],"criteria":null,"grace":null}"""),
@@ -233,7 +233,7 @@ public sealed class ContractScoreApiTest : IDisposable
         await replica.RestoreAsync();
         var (restored, _) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "GRP-INES");
 
-        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.OK), (deleted, restored));
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.OK), (deleted, restored));
     }
 
     private static async Task PassAsync(AssignmentsReplica replica)

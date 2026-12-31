@@ -31,7 +31,7 @@ force, its server being the mock. [read-contract.yml](read-contract.yml) is a wo
 | Reads | Port | `ITrustedPipelinesGateway` | the decisions, read again at each call |
 | Reads | Port | `IPipelineSources` | who owns the API and has the repository now; the repository as GitHub knows it now |
 | Reads | Port | `IPipelineContracts` | the contract in force |
-| Refusal | Exception | `PipelineNotTrusted` (403) | every reason below, in the same words; a person too, whatever their rights |
+| Refusal | Exception | `PipelineNotTrusted` (404) | every reason below, in the same words; a person too, whatever their rights |
 | Refusal | Exception | `PipelineContractNotInForce` (409) | the pipeline is trusted, the API has no version in force: a version only a pull request proposes is not one |
 | Refusal | Exception | `PipelineContractUnreadable`, `PipelineForgeUnavailable`, `TrustedPipelinesUnreadable` (503) | the contract, GitHub or the journal cannot be read now |
 
@@ -88,9 +88,10 @@ The refusals, in the order they are decided:
 | --- | --- |
 | `NotAnInternalUser` (403) | a person of a partner company |
 | `WebSignInRequired` (403) | an agent, or an identity that does not come from the web page; a personal token is refused before (`PersonalTokenNotAccepted`), and the token of a pipeline is worth nothing on this route (401) |
+| `ApiNotInCatalogue` (404) | the catalogue does not hold the API, or it is private to a team the person does not belong to, an administrator of the instance included |
 | `ApiManagementMissing` (403) | a member of a team that owns the API, without the right to manage it: the refusal says whom to ask |
-| `PipelinesReserved` (403) | anyone else, whether the API exists or not |
-| `PipelineRepositoryNotBound` (422) | the repository is not attached to the team space that owns the API; the message says how an SDK repository is trusted again. **GitHub was not asked**: the answer is the same for a repository that does not exist. For an administrator of the instance, an API private to other teams answers this too, as one that does not exist |
+| `PipelinesReserved` (403) | anyone else |
+| `PipelineRepositoryNotBound` (422) | the repository is not attached to the team space that owns the API; the message says how an SDK repository is trusted again. **GitHub was not asked**: the answer is the same for a repository that does not exist. |
 | `PipelineRepositoryNotReadable` (422), `PipelineForgeUnavailable` (503) | the GitHub App of Foundry is not installed on the repository, or GitHub does not answer |
 | `PipelineAlreadyAuthorised` (409) | this repository, under this name or another one, already is for this API |
 | `TrustedPipelinesUnreadable` (503) | the journal cannot be read |
@@ -111,7 +112,7 @@ the replicas say.
 
 | Query | Trigger | Who |
 | --- | --- | --- |
-| `ReadApiPipelines` | `GET /api/portal/apis/{name}/trusted-pipelines` | who has a right on the API in a team that owns it, or administers the instance; anyone else reads `readable: false` and nothing more |
+| `ReadApiPipelines` | `GET /api/portal/apis/{name}/trusted-pipelines` | who has a right on the API in a team that owns it, or administers the instance; anyone else reads `readable: false` and nothing more, or `ApiNotInCatalogue` (404) for an API they do not see |
 | `ListTrustedPipelines` | `GET /api/admin/trusted-pipelines` | an administrator of the instance signed in to the web page; the APIs private to other teams are left out, those the catalogue no longer holds included, and the page says so. Before the first pass of the catalogue, every private API is left out |
 
 Each line has the API, the forge, the repository, who added it and when, whether it holds the SDK, whether it is suspended; the journal has every

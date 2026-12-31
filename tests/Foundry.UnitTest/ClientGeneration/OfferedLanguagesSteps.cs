@@ -65,7 +65,7 @@ public sealed class OfferedLanguagesSteps
     public Task NadiaGivesTheRepository(string language)
     {
         given = In(language);
-        return AttemptAsync(token => new GiveSdkRepositoryUseCase(SignedInUser.Administrator(), instance, instance, new SdkGiftSources(Offered, instance), TimeProvider.System)
+        return AttemptAsync(token => new GiveSdkRepositoryUseCase(SignedInUser.Administrator(), instance, instance, new SdkGiftSources(Offered, instance, CataloguedApis.Named("acme-payments")), TimeProvider.System)
             .HandleAsync(new GiveSdkRepositoryCommand(new SdkRepositoryId(Guid.NewGuid()), given, "Nadia"), token));
     }
 
