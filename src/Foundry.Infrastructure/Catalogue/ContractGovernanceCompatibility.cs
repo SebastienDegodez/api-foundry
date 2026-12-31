@@ -22,5 +22,6 @@ internal sealed class ContractGovernanceCompatibility(IContractCompatibilities c
             change.Operation, change.Part, change.Location, change.Kind, change.Value, change.Sign, change.Verdict))])
     {
         NotCompared = [.. answer.NotCompared.Select(place => new CatalogueUncomparedPlace(place.Operation, place.Part, place.Location, place.Kind, place.Value))],
+        Reached = [.. answer.Reached.Select(type => new CatalogueReachedType(type.Type, type.Operations))],
     };
 }

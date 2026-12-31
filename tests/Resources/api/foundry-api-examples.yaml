@@ -3413,6 +3413,7 @@ operations:
                     sampledAt: "2026-12-10T09:15:00Z"
                   replayed: null
                   channel: null
+                  graphQl: null
               notCompared:
                 places: []
                 others: 0
@@ -3428,6 +3429,7 @@ operations:
           verifiedAt: "2026-12-10T09:15:00Z"
           stale: false
           events: false
+          graphQl: false
   # EP-003-S06 (FR-303): the notices to the consumers kept for payments-team, none on the parity host.
   GET /api/consumer-notices:
     none:

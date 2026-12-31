@@ -27,7 +27,7 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
         ValueTask.FromResult<ContractDocument?>(ContractOf(api));
 
     public ValueTask<IReadOnlyList<PullRequestContract>> ContractsOfAsync(RepositoryName repository, OpenPullRequest pullRequest, CancellationToken cancellationToken) =>
-        ValueTask.FromResult<IReadOnlyList<PullRequestContract>>(ContractsOf(repository, pullRequest));
+        FailingRead(pullRequest.Number) is { } failure ? throw failure : ValueTask.FromResult<IReadOnlyList<PullRequestContract>>(ContractsOf(repository, pullRequest));
 
     public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
         stopped ? throw new MicrocksUnavailableException() : ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
@@ -50,6 +50,12 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
     private readonly HashSet<RepositoryName> unreadableOutcomes = [];
     private InternalCatalogue? kept;
     private bool stopped;
+
+    /// <summary>Why the comparison of this proposed text fails; none unless a test says so.</summary>
+    public Func<string, Exception?> Failing { get; set; } = _ => null;
+
+    /// <summary>Why the files of this pull request cannot be read, its forge answering; none unless a test says so.</summary>
+    public Func<int, Exception?> FailingRead { get; set; } = _ => null;
 
     /// <summary>How many times the contract files of a pull request were read at its head.</summary>
     public int ContractReads { get; private set; }
@@ -201,6 +207,11 @@ internal sealed class CountedCompatibility(IContractCompatibility classifier, Pr
     public ValueTask<CatalogueCompatibility> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken)
     {
         sources.Classified();
+        if (sources.Failing(proposed) is { } failure)
+        {
+            throw failure;
+        }
+
         return classifier.ClassifyAsync(current, proposed, cancellationToken);
     }
 }

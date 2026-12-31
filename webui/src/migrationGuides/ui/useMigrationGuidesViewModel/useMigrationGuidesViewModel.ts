@@ -9,8 +9,8 @@ import type { MigrationGuidesGateway } from '../../application/MigrationGuidesGa
 import {
   acceptable,
   acceptMigrationGuide,
-  areOfChannels,
   guideCards,
+  introText,
   readMigrationGuides,
   rejectMigrationGuide,
   type GuideCard,
@@ -95,7 +95,7 @@ export function useMigrationGuidesViewModel({ api, name, labels, onRefusal }: Mi
     label,
     shown: reviewing,
     title: label('ui.migrationGuides.title'),
-    intro: reviewing ? label(areOfChannels(page?.guides ?? []) ? 'ui.migrationGuides.event.intro' : 'ui.migrationGuides.intro', page?.team) : null,
+    intro: page && reviewing ? introText(labels, page) : null,
     guides: cards.map(card => {
       const draft = reviewing && card.state === 'proposed' ? draftOf(card) : null;
       return { ...card, draft, canAccept: draft !== null && acceptable(draft) && busy === null, busy: busy === card.id };

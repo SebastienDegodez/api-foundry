@@ -76,7 +76,8 @@
           "consumers": [],
           "samples": null,
           "replayed": null,
-          "channel": null
+          "channel": null,
+          "graphQl": null
         }
       ],
       "replay": null,
@@ -91,6 +92,7 @@
   "verifiedAt": "2026-12-12T08:00:00+00:00",
   "stale": false,
   "events": false,
+  "graphQl": false,
   "page": {
     "number": 1,
     "size": 30,

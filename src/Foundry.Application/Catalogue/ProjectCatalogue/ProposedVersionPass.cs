@@ -16,9 +16,9 @@ internal static class ProposedVersionPass
     /// them changes, read at its head, is a proposed version of the API it names, the first by path order; it is compared
     /// with the text Microcks holds of the version in force, read once a pass, by <c>diff.classifier v1</c>, each change kept
     /// with its verdict, dated by the pass. What is kept, compared again, withdrawn or merged is the rule of
-    /// <see cref="VersionComparisons"/>.
+    /// <see cref="VersionComparisons"/>. Whatever fails for one API is told beside the comparisons, those of the others made.
     /// </summary>
-    public static Task<VersionComparisons> CompareAsync(
+    public static Task<ComparedVersionsOfPass> CompareAsync(
         IProposedVersionSources sources,
         IReadOnlyList<BoundApi> apis,
         VersionComparisons previous,
@@ -42,8 +42,9 @@ internal static class ProposedVersionPass
         Func<string, string, CancellationToken, ValueTask<CatalogueCompatibility>> classify)
     {
         private readonly Dictionary<ApiIdentity, ContractInForce?> inForce = [];
+        private readonly List<VersionNotComparedException> failures = [];
 
-        public async Task<VersionComparisons> RunAsync(
+        public async Task<ComparedVersionsOfPass> RunAsync(
             IReadOnlyList<BoundApi> apis, VersionComparisons previous, DateTimeOffset now, CancellationToken cancellationToken)
         {
             var compared = new List<VersionComparison>();
@@ -52,7 +53,24 @@ internal static class ProposedVersionPass
                 compared.AddRange(await ComparisonsOnAsync(repository, [.. apis.Where(api => api.Repositories.Contains(repository))], previous, now, cancellationToken));
             }
 
-            return VersionComparisons.KeptOf(compared, previous);
+            return new ComparedVersionsOfPass(VersionComparisons.KeptOf(compared, previous), failures);
+        }
+
+        /// <summary>
+        /// These comparisons, or those <paramref name="kept"/> before when making them fails, whatever the reason: a contract too heavy for
+        /// the memory included, its reading then given back. Only the forge that does not answer and the stop of the host go through.
+        /// </summary>
+        private async Task<IEnumerable<VersionComparison>> OrKeptAsync(PullRequestKey proposal, Func<Task<IEnumerable<VersionComparison>>> compare, VersionComparisons kept)
+        {
+            try
+            {
+                return await compare();
+            }
+            catch (Exception failed) when (failed is not (OperationCanceledException or CatalogueRepositoryUnavailableException))
+            {
+                failures.Add(new VersionNotComparedException(proposal, failed));
+                return kept;
+            }
         }
 
         private async Task<IReadOnlyList<VersionComparison>> ComparisonsOnAsync(
@@ -64,7 +82,8 @@ internal static class ProposedVersionPass
                 var compared = new List<VersionComparison>();
                 foreach (var pullRequest in open)
                 {
-                    compared.AddRange(await ProposedByAsync(repository, pullRequest, apis, previous, now, cancellationToken));
+                    var key = new PullRequestKey(repository, new PullRequestNumber(pullRequest.Number));
+                    compared.AddRange(await OrKeptAsync(key, () => ProposedByAsync(repository, pullRequest, apis, previous, now, cancellationToken), previous.ProposedBy(key)));
                 }
 
                 compared.AddRange(await NoLongerOpenOnAsync(
@@ -97,10 +116,12 @@ internal static class ProposedVersionPass
             var compared = new List<VersionComparison>();
             foreach (var api in apis)
             {
-                if (proposals.FirstOrDefault(proposal => proposal.Proposes(api)) is { } proposal
-                    && await ComparisonOfAsync(api, pullRequest, proposal, previousOfPullRequest, now, cancellationToken) is { } comparison)
+                if (proposals.FirstOrDefault(proposal => proposal.Proposes(api)) is { } proposal)
                 {
-                    compared.Add(comparison);
+                    compared.AddRange(await OrKeptAsync(
+                        key,
+                        async () => await ComparisonOfAsync(api, pullRequest, proposal, previousOfPullRequest, now, cancellationToken) is { } comparison ? [comparison] : [],
+                        previousOfPullRequest.Of(api.InForce.Name)));
                 }
             }
 
@@ -193,7 +214,7 @@ internal static class ProposedVersionPass
             };
         }
 
-        /// <summary>The contract files the pull request changes, read at its head, by path order, that are an OpenAPI 3.x or an AsyncAPI document.</summary>
+        /// <summary>The contract files the pull request changes, read at its head, by path order, that are an OpenAPI 3.x or an AsyncAPI document, or a GraphQL schema.</summary>
         private async Task<List<ProposedContract>> ProposalsAsync(RepositoryName repository, OpenPullRequest open, CancellationToken cancellationToken)
         {
             var proposals = new List<ProposedContract>();
@@ -246,12 +267,19 @@ internal static class ProposedVersionPass
             return ChangedOperations.ClassifiedBy(
                 new Classification(classified.Compatibility),
                 () => classified.Changes.Select(ComparedOf),
-                proposal.Identified.OfEvents ? [.. inForceNamed, .. proposed] : [.. proposed, .. inForceNamed])
+                [.. proposal.Identified.OfEvents ? inForceNamed.Concat(proposed) : proposed.Concat(inForceNamed), .. classified.Reached.Select(NamedOf)])
                 .Beside(UncomparedPlaces.Of([.. classified.NotCompared.Select(UncomparedOf)]));
         }
 
         private static NamedOperation NamedOf(ProposedVersionOperation operation) =>
             new(new OperationKey(operation.Key), operation.Id is { } id ? new OperationId(id) : null);
+
+        /// <summary>A type of a GraphQL schema by its name, and by those of the operations that lead to it: who subscribes to one of them is told.</summary>
+        private static NamedOperation NamedOf(CatalogueReachedType type)
+        {
+            var key = new OperationKey(type.Type);
+            return new(key, new OperationId(GraphQlElement.Of(key)?.Name ?? type.Type) { Others = [.. type.Operations] });
+        }
 
         private static UncomparedPlace UncomparedOf(CatalogueUncomparedPlace place) =>
             new(new OperationKey(place.Operation), SiteOf(place.Part, place.Location, place.Kind, place.Value));
@@ -309,7 +337,7 @@ internal static class ProposedVersionPass
     private sealed record ProposedContract(string Text, ProposedVersionIdentity Identified)
     {
         /// <summary>Whether it proposes a version of this API: by its name, and written for the same kind of API.</summary>
-        public bool Proposes(BoundApi api) => Identified.Name == api.InForce.Name.Value && Identified.OfEvents == api.ServesEvents;
+        public bool Proposes(BoundApi api) => Identified.Name == api.InForce.Name.Value && Identified.OfEvents == api.ServesEvents && Identified.OfGraphQl == api.ServesGraphQl;
 
         /// <summary>Whether it is the Events contract in force, of the same version, written otherwise: in another version of AsyncAPI.</summary>
         public bool IsRewritten(ApiIdentity inForce, ChangedOperations changes) =>

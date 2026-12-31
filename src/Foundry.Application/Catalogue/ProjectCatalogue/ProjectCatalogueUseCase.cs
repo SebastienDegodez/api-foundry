@@ -11,10 +11,10 @@ namespace Foundry.Application.Catalogue;
 /// <see cref="RestApiIndicators"/>: audited when its contract changed (EP-001-S03), dated by the pass: the internal view
 /// keeps its dated summary, or the date of its failure beside its last successful summary, and nothing else of it; an
 /// Events or GraphQL entry is never audited and keeps no divergence, since Microcks holds no OpenAPI contract of it
-/// (EP-001-S16, Q1), and a GraphQL one is never compared. Each
+/// (EP-001-S16, Q1). Each
 /// version a pull request open on a repository bound to the API's team proposes is compared with the version in force by
 /// <c>diff.classifier v1</c> (<see cref="ProposedVersionPass"/>), dated by the pass (FR-301, NFR-03), starting from the
-/// comparisons the previous pass kept; the replays the previous pass kept stay as long as a comparison of their version stays
+/// comparisons the previous pass kept, whatever fails for one API told once the catalogue is written (<see cref="VersionsNotComparedException"/>); the replays the previous pass kept stay as long as a comparison of their version stays
 /// (FR-302, <see cref="PrepareVersionReplaysUseCase"/> opens them later in the pass); each version a comparison proposes
 /// that Microcks holds is available on the mock since the first pass that saw it there (FR-305); the calls of each version by calling service
 /// the last count kept stay until <see cref="ProjectVersionCallsUseCase"/> counts them again later in the pass (FR-305), and the examples
@@ -41,7 +41,8 @@ public sealed class ProjectCatalogueUseCase(
         var entries = CatalogueEntries.MostRecentOf(owned.Select(api =>
             new CatalogueEntry(new ServedApi(api.Api, api.Protocol), new ApiImport(api.Owner, api.Origin()))));
         var measured = CatalogueEntries.Of(await RestApiIndicators.MeasuredAsync(sources, entries, last, now, cancellationToken), FirstVersionsOf(entries));
-        var comparisons = await RestApiIndicators.ComparedAsync(sources, entries, owned, last, now, cancellationToken);
+        var compared = await RestApiIndicators.ComparedAsync(sources, entries, owned, last, now, cancellationToken);
+        var comparisons = compared.Comparisons;
         var proposed = await proposedApis.ProposedAsync(cancellationToken);
         var followUps = new ProposedFollowUps(
             (last?.Replays ?? VersionReplays.None).KeptFor(comparisons),
@@ -54,6 +55,7 @@ public sealed class ProjectCatalogueUseCase(
 
         // The write of the internal view is the one write of the pass: it takes the stop token, refuses a stop of the host before it writes, and ends the pass.
         await store.WriteAsync(next, cancellationToken);
+        compared.ThrowIfSomeFailed();
     }
 
     /// <summary>The API without contract a contract proposed from traffic stands for, owned by the team that received it.</summary>

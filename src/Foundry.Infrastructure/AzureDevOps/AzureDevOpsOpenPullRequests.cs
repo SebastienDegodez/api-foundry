@@ -15,7 +15,7 @@ namespace Foundry.Infrastructure.AzureDevOps;
 /// their target), each with its web address (the repository's <c>webUrl</c>, then <c>/pullrequest/{id}</c>) and its head
 /// commit (<c>lastMergeSourceCommit</c>); the files one of them changes and does not delete at its last iteration
 /// (<c>GET .../pullrequests/{id}/iterations</c>, then <c>.../iterations/{last}/changes?$top=</c><see cref="PageSize"/>),
-/// that may be a contract (<c>.yaml</c>, <c>.yml</c>, <c>.json</c>), read at its head commit (Git Items, with its
+/// that may be a contract (<c>.yaml</c>, <c>.yml</c>, <c>.json</c>, <c>.graphql</c>, <c>.graphqls</c>, <c>.gql</c>), read at its head commit (Git Items, with its
 /// content); and what became of one (<c>GET .../pullrequests/{id}</c>): <c>active</c> is open, <c>completed</c> merged on
 /// its <c>closedDate</c>, <c>abandoned</c> closed; another status, or <c>completed</c> without a readable
 /// <c>closedDate</c>, has no outcome. A repository of another forge holds none; a pull request or a repository Azure
@@ -29,7 +29,7 @@ internal sealed class AzureDevOpsOpenPullRequests(AzureDevOpsApi api) : IReposit
 
     private const string PullRequestsSegment = "/pullrequests/";
 
-    private static readonly string[] ContractExtensions = [".yaml", ".yml", ".json"];
+    private static readonly string[] ContractExtensions = [".yaml", ".yml", ".json", ".graphql", ".graphqls", ".gql"];
 
     public async ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         await ReadAsync<IReadOnlyList<OpenPullRequest>>(repository, [], azure => OpenAsync(azure, cancellationToken)).ConfigureAwait(false);
@@ -169,7 +169,7 @@ internal sealed class AzureDevOpsOpenPullRequests(AzureDevOpsApi api) : IReposit
         };
     }
 
-    private static bool IsContract(string file) => ContractExtensions.Any(extension => file.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
+    internal static bool IsContract(string file) => ContractExtensions.Any(extension => file.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
 
     private static string Number(int number) => number.ToString(CultureInfo.InvariantCulture);
 }

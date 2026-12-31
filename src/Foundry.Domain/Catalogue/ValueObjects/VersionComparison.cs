@@ -26,6 +26,9 @@ public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutc
     /// <summary>The version it proposes, of its API: the version a replay replays (FR-302).</summary>
     public ApiIdentity Replayed() => new(Api(), Outcome.Basis.Versions.Proposed);
 
+    /// <summary>Whether it changes the contract without changing its version, as a GraphQL API often does.</summary>
+    internal bool KeepsItsVersion() => Versions().Current == Versions().Proposed;
+
     /// <summary>The operations the version it proposes removes (Q1).</summary>
     public IReadOnlySet<OperationKey> RemovedOperations() => Outcome.Findings.Operations.Removed();
 
@@ -74,8 +77,12 @@ public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutc
     public VersionComparison MergedOn(DateTimeOffset mergedAt) =>
         this with { Outcome = Outcome.MergedOn(mergedAt) };
 
-    /// <summary>Whether a comparison of the same API was made after this one: the next version.</summary>
-    internal bool IsFollowedBy(VersionComparison other) => other.Api() == Api() && other.ComparedAt() > ComparedAt();
+    /// <summary>
+    /// Whether a comparison of the same API made after this one takes its place: the next version. The same version written again ends no
+    /// change of version, whose calendar stays open (FR-305).
+    /// </summary>
+    internal bool IsFollowedBy(VersionComparison other) =>
+        other.Api() == Api() && other.ComparedAt() > ComparedAt() && (KeepsItsVersion() || !other.KeepsItsVersion());
 
     /// <summary>The two versions it compared.</summary>
     public ComparedVersions Versions() => Outcome.Versions();

@@ -10,6 +10,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.UnitTest.ContractCompatibility;
+using Foundry.UnitTest.GraphQlChanges;
 using static Foundry.UnitTest.EventChanges.EventContracts;
 
 namespace Foundry.UnitTest.EventChanges;
@@ -102,12 +103,13 @@ public sealed class ProposedEventVersionTest
     }
 
     [Theory]
-    [InlineData(true, true, "openapi")]
-    [InlineData(false, true, "asyncapi")]
-    [InlineData(false, false, null)]
-    public async Task The_contract_in_force_is_the_OpenAPI_one_else_the_AsyncAPI_one(bool openApi, bool events, string? expected)
+    [InlineData(true, true, true, "openapi")]
+    [InlineData(false, true, true, "asyncapi")]
+    [InlineData(false, false, true, "graphql")]
+    [InlineData(false, false, false, null)]
+    public async Task The_contract_in_force_is_the_OpenAPI_one_else_the_AsyncAPI_one_else_the_GraphQL_one(bool openApi, bool events, bool schema, string? expected)
     {
-        var contracts = new ImportedContractsWithEvents(new Held(openApi ? "openapi" : null), new HeldEvents(() => events ? "asyncapi" : null));
+        var contracts = new ImportedContractsOfEveryKind(new Held(openApi ? "openapi" : null), new HeldEvents(() => events ? "asyncapi" : null), new HeldSchema(() => schema ? "graphql" : null));
 
         var read = async () => (await contracts.InForceAsync(Orders, Token)).Content;
 
@@ -121,9 +123,15 @@ public sealed class ProposedEventVersionTest
     }
 
     [Fact]
-    public async Task Microcks_not_answering_is_told_as_such() =>
+    public async Task Microcks_not_answering_is_told_as_such()
+    {
+        HeldSchema none = new(() => null), silent = new(() => throw new MicrocksUnavailableException());
+
         await Assert.ThrowsAsync<CatalogueMicrocksUnavailableException>(async () =>
-            await new ImportedContractsWithEvents(new Held(null), new HeldEvents(() => throw new MicrocksUnavailableException())).InForceAsync(Orders, Token));
+            await new ImportedContractsOfEveryKind(new Held(null), new HeldEvents(() => throw new MicrocksUnavailableException()), none).InForceAsync(Orders, Token));
+        await Assert.ThrowsAsync<CatalogueMicrocksUnavailableException>(async () =>
+            await new ImportedContractsOfEveryKind(new Held(null), new HeldEvents(() => null), silent).InForceAsync(Orders, Token));
+    }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -139,7 +147,7 @@ public sealed class ProposedEventVersionTest
     /// <summary>The real readers, but for the shape of these texts, refused as too large; their names are read.</summary>
     private sealed class TooLargeText : IContractShapes
     {
-        private readonly ContractShapesByKind real = new(new YamlContractShapes(), new EventContractShapes());
+        private readonly ContractShapesByKind real = ProposedGraphQlPass.Shapes();
         private readonly HashSet<string> refused = [];
 
         public void Refuse(string content) => refused.Add(content);

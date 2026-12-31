@@ -39,6 +39,7 @@ internal static class ContractCompatibilityViews
             [.. report.Changes.Values.Select(Viewed)])
         {
             NotCompared = [.. report.Changes.NotCompared.Values.Select(Uncompared)],
+            Reached = [.. report.Reached.Select(type => new ReachedTypeViewModel(type.Type, type.Operations))],
         };
 
     private static UncomparedPlaceViewModel Uncompared(ShapeFact fact) =>
@@ -53,7 +54,7 @@ internal static class ContractCompatibilityViews
             classified.Change.Fact.Place.Part,
             classified.Change.Fact.Place.Location,
             classified.Change.Fact.Facet.Kind.Identifier,
-            classified.Change.Fact.Facet.Value,
+            classified.Change.Fact.Facet.Shown(),
             classified.Change.Sign.Identifier(),
             classified.Verdict.Identifier());
 }

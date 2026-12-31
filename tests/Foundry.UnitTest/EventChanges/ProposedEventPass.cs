@@ -11,6 +11,7 @@ using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Catalogue;
+using Foundry.UnitTest.GraphQlChanges;
 using Foundry.UnitTest.NominalExamples;
 
 namespace Foundry.UnitTest.EventChanges;
@@ -20,13 +21,13 @@ internal static class ProposedEventPass
 {
     internal static RepositoryName Repository { get; } = new(Forge.GitHub, "acme/orders-contracts");
 
-    /// <summary>The pass of these sources, each contract read by these shapes and the contract of an Events API given by Microcks.</summary>
-    internal static ProjectCatalogueUseCase Over(ProposedVersionSources sources, IContractShapes shapes, IDesignEventContracts events, TimeProvider clock) => new(
+    /// <summary>The pass of these sources, each contract read by these shapes and the contract of an Events API, or the schema of a GraphQL one, given by Microcks.</summary>
+    internal static ProjectCatalogueUseCase Over(ProposedVersionSources sources, IContractShapes shapes, IDesignEventContracts events, TimeProvider clock, IDesignGraphQl? schemas = null) => new(
         new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
         new ProposedVersionSourcesReader(
             sources,
             new ContractGovernanceVersions(new ContractIdentities(shapes)),
-            new ImportedContractsWithEvents(new TestDesignImportedContracts(new ImportedContractTextsOfDesign(sources)), events),
+            new ImportedContractsOfEveryKind(new TestDesignImportedContracts(new ImportedContractTextsOfDesign(sources)), events, schemas ?? new HeldSchema(() => null)),
             new ContractGovernanceCompatibility(new ContractCompatibilities(shapes)),
             new ContractGovernanceAudits(new ImportedContractAudits(
                 new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),

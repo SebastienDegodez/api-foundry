@@ -14,7 +14,7 @@ namespace Foundry.Infrastructure.GitHub;
 /// GitHub's pull request API. Those open (<c>GET /repos/{owner}/{repo}/pulls?state=open</c>, the first
 /// <see cref="PageSize"/>, drafts included, whatever their base), with their address and head commit; the files one of
 /// them changes and does not remove (<c>GET …/pulls/{number}/files</c>, the first <see cref="PageSize"/>), that may be a
-/// contract (<c>.yaml</c>, <c>.yml</c>, <c>.json</c>), read at its head commit (<c>GET …/contents/{path}?ref={sha}</c>,
+/// contract (<c>.yaml</c>, <c>.yml</c>, <c>.json</c>, <c>.graphql</c>, <c>.graphqls</c>, <c>.gql</c>), read at its head commit (<c>GET …/contents/{path}?ref={sha}</c>,
 /// base64), a fork's included; and what became of one (<c>GET …/pulls/{number}</c>): open, merged on its
 /// <c>merged_at</c>, or closed without a merge; another state, or merged without a readable <c>merged_at</c>, has no
 /// outcome. A repository of another forge, or one the App is not installed on, holds none; a pull
@@ -26,7 +26,7 @@ internal sealed class GitHubOpenPullRequests(GitHubApp app) : IRepositoryPullReq
     /// <summary>The most pull requests, and files of one, read from one answer.</summary>
     public const int PageSize = 100;
 
-    private static readonly string[] ContractExtensions = [".yaml", ".yml", ".json"];
+    private static readonly string[] ContractExtensions = [".yaml", ".yml", ".json", ".graphql", ".graphqls", ".gql"];
 
     public async ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         await ReadAsync<IReadOnlyList<OpenPullRequest>>(repository, [], async (path, token) =>
@@ -128,7 +128,7 @@ internal sealed class GitHubOpenPullRequests(GitHubApp app) : IRepositoryPullReq
         };
     }
 
-    private static bool IsContract(string file) => ContractExtensions.Any(extension => file.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
+    internal static bool IsContract(string file) => ContractExtensions.Any(extension => file.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
 
     private static string Escaped(string file) => string.Join('/', file.Split('/').Select(Uri.EscapeDataString));
 

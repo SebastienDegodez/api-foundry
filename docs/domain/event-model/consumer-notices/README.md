@@ -196,6 +196,8 @@ Rules:
   touches other consumed operations gives a new notice.
 - **Events API.** Foundry sees no call of a channel: only a team subscribed to the API or to the channel, by any name
   Microcks gave it in either version, is told.
+- **GraphQL API.** Foundry does not tell who calls it: a team subscribed to the API, to an operation that changes, or to one
+  that leads to a type that changes, is told; the notice names the type.
 - **Dated by the comparison.** The notice carries the date of the comparison that found the change: the pass that read
   the pull request.
 - **Names only (NFR-02).** A notice holds the API, both versions, the pull request, the names of operations and of
@@ -256,6 +258,7 @@ v2.4.1 → v3.0.0 proposée : refunds.create, appelée par checkout-service, est
 | Declare the services of a team | #560 AC-02 (checkout-service rattaché à checkout-team); Q1 |
 | Notify the teams consuming a proposed version | #560 AC-02 (a notice dated before the merge), AC-03 (names only), AC-04 (no notice for an operation no service calls); Q2, Q3, Q4; #561 AC-02, AC-03, AC-04, Q3 of #561 |
 | Notify the teams subscribed to an Events API | #1135 AC-03 (the subscribed teams told, as for a REST API) |
+| Notify the teams subscribed to a GraphQL API | #1149 AC-02 (the teams subscribed to an operation that leads to the type told, no other) |
 | Read the consumers on the « Changements » page | #560 AC-01 (the column names checkout-service and billing-service), AC-03 (no number of calls), AC-04 (« aucun consommateur vu dans le trafic ») |
 | Read the notices of a team space | #560 AC-02 (the notice and its link), AC-03 (nothing of the owner team); #561 AC-02 |
 | Declare a subscription | #561 AC-01, AC-04; Q2, Q4 of #561 |

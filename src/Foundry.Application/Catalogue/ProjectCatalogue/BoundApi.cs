@@ -7,4 +7,7 @@ public sealed record BoundApi(ApiIdentity InForce, IReadOnlyList<RepositoryName>
 {
     /// <summary>Whether it is an Events API, whose contract is an AsyncAPI one.</summary>
     public bool ServesEvents { get; init; }
+
+    /// <summary>Whether it is a GraphQL API, whose contract is a schema.</summary>
+    public bool ServesGraphQl { get; init; }
 }

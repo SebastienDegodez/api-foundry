@@ -160,8 +160,8 @@ public static class CatalogueModule
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
         services.TryAddSingleton<IContractIdentities, ContractIdentities>();
         services.TryAddSingleton<IContractVersions, ContractGovernanceVersions>();
-        services.TryAddSingleton<IImportedContracts>(provider => new ImportedContractsWithEvents(
-            new TestDesignImportedContracts(WholeTextsOf(provider)), provider.GetRequiredService<IDesignEventContracts>()));
+        services.TryAddSingleton<IImportedContracts>(provider => new ImportedContractsOfEveryKind(
+            new TestDesignImportedContracts(WholeTextsOf(provider)), provider.GetRequiredService<IDesignEventContracts>(), provider.GetRequiredService<IDesignGraphQl>()));
         services.TryAddSingleton<IContractCompatibilities, ContractCompatibilities>();
         services.TryAddSingleton<IContractCompatibility, ContractGovernanceCompatibility>();
         services.TryAddSingleton<IProposedVersionSources, ProposedVersionSourcesReader>();
@@ -581,14 +581,15 @@ public static class CatalogueModule
         var steps = StepsOf(
         [
             async (pass, stopping) => await examples.HandleAsync(new ReadMicrocksExamplesCommand(pass), stopping),
-            async (pass, stopping) =>
-            {
-                await project.HandleAsync(new ProjectCatalogueCommand(pass), stopping);
-                await delivered.HandleAsync(new ProjectApiExamplesCommand(pass), stopping);
-                await replays.HandleAsync(new PrepareVersionReplaysCommand(pass), stopping);
-                await replayTests.HandleAsync(new ProjectReplayTestsCommand(pass), stopping);
-                await ofEachApi(pass, stopping);
-            },
+            ThenWhateverIsUncompared(
+                (pass, stopping) => project.HandleAsync(new ProjectCatalogueCommand(pass), stopping),
+                async (pass, stopping) =>
+                {
+                    await delivered.HandleAsync(new ProjectApiExamplesCommand(pass), stopping);
+                    await replays.HandleAsync(new PrepareVersionReplaysCommand(pass), stopping);
+                    await replayTests.HandleAsync(new ProjectReplayTestsCommand(pass), stopping);
+                    await ofEachApi(pass, stopping);
+                }),
             async (pass, stopping) => await published.HandleAsync(new ProjectPublicCatalogueCommand(pass), stopping),
             async (pass, stopping) => await notify.HandleAsync(new NotifyConsumerTeamsCommand(pass), stopping),
             async (pass, stopping) => await sum.HandleAsync(new SumTrafficCountsCommand(pass), stopping),
@@ -604,6 +605,25 @@ public static class CatalogueModule
             }
         }, stopping);
     }
+
+    /// <summary>
+    /// The projection, then what reads the catalogue it wrote, even when some proposed versions could not be compared, told after
+    /// (<see cref="VersionsNotComparedException"/>); any other failure wrote nothing, and nothing follows.
+    /// </summary>
+    internal static Func<PassId, CancellationToken, Task> ThenWhateverIsUncompared(Func<PassId, CancellationToken, Task> projection, Func<PassId, CancellationToken, Task> following) => async (pass, stopping) =>
+    {
+        var told = Task.CompletedTask;
+        try
+        {
+            await projection(pass, stopping);
+        }
+        catch (VersionsNotComparedException uncompared)
+        {
+            told = Task.FromException(uncompared);
+        }
+
+        await StepsOf(following, (_, _) => told)(pass, stopping);
+    };
 
     /// <summary>
     /// These steps, run one after the other, each whatever the ones before it did; their failures, if any, are thrown at the
