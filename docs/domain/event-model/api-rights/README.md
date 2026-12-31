@@ -33,6 +33,7 @@ Context: Access. Trigger: `PUT /api/admin/team-spaces/{space}/api-rights`, body
 | State change | Journal | `IApiRightJournalGateway.Record` (new) | `ApiRightDecision` (new): who, when, whom, the API, the right replaced and the new one. `<foundry.decisions.directory>/.access/api-rights.jsonl`, one line per decision, or one row of `api_right_decisions` in the database of the state; never rewritten |
 | Refusal | Exception | `MembersManagementMissing` (403, new) | a member who administers neither the space nor the instance |
 | Refusal | Exception | `NotATeamSpaceMember` (403) | anyone else; the answer is the same for a team space that does not exist |
+| Refusal | Exception | `SpaceUnknown` (404) | an administrator of the instance names a team space Foundry does not know: `CheckSpaceKnown` answers before the rest, so that a mistyped identifier gives birth to no space |
 | Refusal | Exception | `ApiNotOwnedBySpace` (404, new) | the space does not own the API, or the caller does not see it |
 | Refusal | Exception | `MalformedRequest` (400) | what cannot be read, a right other than `modify` and `manage` included |
 
@@ -73,7 +74,7 @@ Context: Access. Trigger: `GET /api/admin/team-spaces/{space}/api-rights`.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListApiRights` (new) | `Space: TeamSpaceId` |
-| Reads | Port | `IUserAuthorization.TeamSpaces`, `AdministersTheInstance` | the members of the space, and the administrators of the instance; anyone else is refused with `NotATeamSpaceMember` (403) |
+| Reads | Port | `IUserAuthorization.TeamSpaces`, `AdministersTheInstance` | the members of the space, and the administrators of the instance; anyone else is refused with `NotATeamSpaceMember` (403), and a space Foundry does not know, for these administrators, with `SpaceUnknown` (404) |
 | Reads | Port | `ISpaceApis.OwnedBy` and `HiddenFrom` (new), `IKeptApiRightsGateway.Read` (new) | the APIs a right may be given on, the decisions |
 | Outcome | Read Model | `ApiRightsViewModel` (new) | `Space`; `Apis`, by name; `Given` (`Kind`, `Name`, `Api`, `Right`, `Person`, `At`), by API; `Decisions`, the most recent first |
 
@@ -84,7 +85,7 @@ Context: Access. Trigger: `GET /api/admin/team-spaces/{space}/api-rights/explain
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ExplainApiRights` (new) | `Space: TeamSpaceId`, `Api: ApiName` |
-| Reads | Port | `IUserAuthorization.TeamSpaces`, `AdministersTheInstance` | the members of the space, and the administrators of the instance; anyone else is refused with `NotATeamSpaceMember` (403) |
+| Reads | Port | `IUserAuthorization.TeamSpaces`, `AdministersTheInstance` | the members of the space, and the administrators of the instance; anyone else is refused with `NotATeamSpaceMember` (403), and a space Foundry does not know, for these administrators, with `SpaceUnknown` (404) |
 | Decision | Domain | `ApiRights.Explain` (new) | for each group and person, their role in the space and the decision on this API, kept only when it gives more than the role |
 | Outcome | Read Model | `ExplainedApiRightsViewModel` (new) | `Rights` (`Kind`, `Name`, `Role`, `Right`, `Given` (`Person`, `At`), none when the right comes from the role) |
 

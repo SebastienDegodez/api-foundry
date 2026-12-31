@@ -35,7 +35,8 @@ Context: Catalogue. Trigger: a person who manages the APIs of the owner team, on
 | Reads | Clock | `TimeProvider` | the instant of the decision |
 | State change | Journal | `IRecetteJournalGateway.Record` (new) | `RecetteDecision` (new): `RecetteChange` (the address replaced and the new one) and `RecetteTrace` (`RecetteDecider`, the person and the owner team, and the instant). `<foundry.decisions.directory>/.catalogue/recettes.jsonl`, one line per decision, appended; or one row of `api_recette_decisions` in the database of the state (SQLite or PostgreSQL); never rewritten |
 | Refusal | Exception | `RecetteAddressRefused` (422) | not an address a secret may be sent to; the address is not repeated |
-| Refusal | Exception | `RecetteReservedToOwnerTeam` (403) | `[api]`: the caller belongs to no team that owns the API; the same answer when the API has no owner or does not exist |
+| Refusal | Exception | `RecetteReservedToOwnerTeam` (403) | `[api]`: the caller belongs to no team that owns the API; the same answer when the API has no owner |
+| Refusal | Exception | `ApiNotInCatalogue` (404) | `[api]`: the catalogue does not hold the API, or it is private to a team the caller does not belong to: `CheckApiSeen` answers before the rest, the same for both |
 | Refusal | Exception | `ApiManagementMissing` (403) | `[team space]`: the caller belongs to the owner team without the right « API: Manage » |
 
 Rules:

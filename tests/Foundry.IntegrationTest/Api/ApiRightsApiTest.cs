@@ -17,6 +17,8 @@ public sealed class ApiRightsApiTest(FoundryHost host) : IClassFixture<FoundryHo
     [Fact]
     public async Task An_administrator_reads_the_rights_of_a_space_where_none_was_given()
     {
+        await Send(HttpMethod.Post, "/api/admin/team-spaces", Administrator, new { space = "untouched-team", name = "Untouched" });
+
         var (status, rights) = await Send(HttpMethod.Get, "/api/admin/team-spaces/untouched-team/api-rights", Administrator);
         var (withdrawn, left) = await Send(HttpMethod.Delete, "/api/admin/team-spaces/untouched-team/api-rights?api=acme-payments&" + Karim, Administrator);
 

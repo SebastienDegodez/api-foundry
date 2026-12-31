@@ -69,6 +69,22 @@ public sealed class ConsumerSubscriptionsApiTest
         Assert.Empty(body.GetProperty("mine").EnumerateArray());
     }
 
+    // Q1: at any time, an API deleted since or made private by its owner included: the entry must not stay behind
+    [Fact]
+    public async Task A_team_withdraws_its_subscription_to_an_API_that_is_no_longer_there()
+    {
+        using var host = new SubscriptionsHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        host.Subscribe("checkout-team", "  - api: acme-gone\n    operation: refunds.create\n    declaredAt: 2026-12-09T08:00:00+00:00\n");
+        using var client = host.CreateClient();
+
+        using var request = ContractApiTest.Request(HttpMethod.Delete, "/api/portal/apis/acme-gone/subscriptions?operation=refunds.create", "checkout-team");
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.DoesNotContain("acme-gone", await File.ReadAllTextAsync(host.SubscriptionsFile("checkout-team"), TestContext.Current.CancellationToken), StringComparison.Ordinal);
+    }
+
     // S2_checkout-team, abonnée à refunds.create, reçoit avant la fusion le même avis que l'équipe fidélité
     [Fact]
     public async Task A_team_subscribed_without_traffic_finds_the_notice_of_the_version_proposed()

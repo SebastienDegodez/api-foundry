@@ -140,7 +140,8 @@ Trigger: `GET /api/portal/apis/{name}/score`, « Points du contrat », first in 
 | --- | --- |
 | Member of an owner team | both totals with their status, the points of each family and of each criterion, how to earn more, what is too heavy for an agent, and why the points moved, with the criteria |
 | Anyone else in the company | both totals with their status, the points of each family, and why they moved, without the criteria nor what to correct; anyone too while the owner of the API is unknown |
-| Someone who does not see the API, an API without owner or a deleted one | nothing (204), as for an API without points |
+| Anyone, for an API without owner | nothing (204), as for an API without points |
+| Someone who does not see the API, private to another team or deleted | `ApiNotInCatalogue` (404), as for one that does not exist |
 | Partner, reader signed out | refused |
 | Personal token | refused; it reads the statuses of the catalogue alone (`GET /api/portal/scores`), for `foundry apis` |
 

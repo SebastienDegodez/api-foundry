@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
@@ -7,6 +8,7 @@ using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.IntegrationTest.Containers;
 using Foundry.IntegrationTest.Forges;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Foundry.IntegrationTest.Api;
 
@@ -28,6 +30,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
     public async Task An_administrator_gives_the_repository_they_created_and_the_SDK_tab_shows_it_to_initialise()
     {
         using var host = new SdkHost(infrastructure);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
 
         var (status, given) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Put, "/api/admin/sdk-repositories/acme-payments/csharp", Administrator,
@@ -37,13 +40,15 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (status, read));
         const string Expected = """{"repositories":[{"api":"acme-payments","language":"csharp","forge":"github","repository":"payments-team/acme-payments-sdk-dotnet","state":"toInitialize","address":null,"pullRequest":null,"contract":null,"regeneration":null,"initializable":false}]}""";
         Assert.Equal(Expected, given.GetRawText());
-        Assert.Equal(Expected.Replace("\"address\":null", "\"address\":\"https://github.com/payments-team/acme-payments-sdk-dotnet\"", StringComparison.Ordinal), tab.GetRawText());
+        Assert.Equal(Expected.Replace("\"address\":null", "\"address\":\"https://github.com/payments-team/acme-payments-sdk-dotnet\"", StringComparison.Ordinal)
+            .Replace("\"initializable\":false", "\"initializable\":true", StringComparison.Ordinal), tab.GetRawText());
     }
 
     [Fact]
     public async Task A_repository_without_workflows_in_writing_is_refused_naming_the_right_missing()
     {
         using var host = new SdkHost(infrastructure);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
         var request = Proposals.Request(HttpMethod.Put, "/api/admin/sdk-repositories/acme-payments/csharp", Administrator,
             new { repository = "payments-team/acme-payments-sdk-java" });
@@ -63,6 +68,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
     public async Task An_administrator_gives_a_repository_of_Azure_Repos_and_the_SDK_tab_shows_it_to_initialise()
     {
         using var host = new SdkHost(infrastructure);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
 
         var (status, given) = await Proposals.SendAsync(client, AzureRepository("acme-payments-sdk-dotnet"));
@@ -71,7 +77,8 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
         Assert.Equal(HttpStatusCode.OK, status);
         const string Expected = """{"repositories":[{"api":"acme-payments","language":"csharp","forge":"azure-devops","repository":"contoso/Payments/acme-payments-sdk-dotnet","state":"toInitialize","address":null,"pullRequest":null,"contract":null,"regeneration":null,"initializable":false}]}""";
         Assert.Equal(Expected, given.GetRawText());
-        Assert.Equal(Expected.Replace("\"address\":null", "\"address\":\"https://dev.azure.com/contoso/Payments/_git/acme-payments-sdk-dotnet\"", StringComparison.Ordinal), tab.GetRawText());
+        Assert.Equal(Expected.Replace("\"address\":null", "\"address\":\"https://dev.azure.com/contoso/Payments/_git/acme-payments-sdk-dotnet\"", StringComparison.Ordinal)
+            .Replace("\"initializable\":false", "\"initializable\":true", StringComparison.Ordinal), tab.GetRawText());
     }
 
     // AC-03
@@ -79,6 +86,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
     public async Task A_repository_of_Azure_Repos_Foundry_may_not_write_is_refused_naming_the_right_and_nothing_is_kept()
     {
         using var host = new SdkHost(infrastructure);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
         var request = AzureRepository("acme-payments-sdk-read-only");
         request.Headers.AcceptLanguage.Clear();
@@ -96,6 +104,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
     public async Task A_repository_of_Azure_Repos_the_identity_does_not_see_is_refused_in_its_own_words()
     {
         using var host = new SdkHost(infrastructure);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
 
         var (status, refusal) = await Proposals.SendAsync(client, AzureRepository("unknown-api"));
@@ -107,6 +116,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
     public async Task A_repository_of_Azure_Repos_written_by_its_id_is_recorded_by_its_name_and_serves_no_second_API()
     {
         using var host = new SdkHost(infrastructure);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
 
         var (status, given) = await Proposals.SendAsync(client, AzureRepository("79500000-0000-4000-8000-000000000001"));
@@ -120,6 +130,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
     public async Task A_repository_of_Azure_Repos_is_refused_for_Python_in_its_own_words()
     {
         using var host = new SdkHost(infrastructure);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
         var request = Proposals.Request(HttpMethod.Put, "/api/admin/sdk-repositories/acme-payments/python", Administrator, new { forge = "azure-devops", repository = "contoso/Payments/acme-payments-sdk-python" });
         request.Headers.AcceptLanguage.Clear();
@@ -137,6 +148,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
     public async Task An_Azure_DevOps_Server_or_a_token_expired_is_refused_in_its_own_words(string? url, string? token, string message, string reason)
     {
         using var host = new SdkHost(infrastructure, azureDevOps: url, azureToken: token);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
         var request = AzureRepository("acme-payments-sdk-dotnet");
         request.Headers.AcceptLanguage.Clear();
@@ -151,6 +163,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
     public async Task A_name_with_a_space_is_refused_with_the_characters_Foundry_takes()
     {
         using var host = new SdkHost(infrastructure);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
 
         var (status, refusal) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Put, "/api/admin/sdk-repositories/acme-payments/csharp", Administrator,
@@ -164,6 +177,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
     public async Task A_repository_given_to_another_API_is_refused_naming_the_API_it_serves()
     {
         using var host = new SdkHost(infrastructure);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
         await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Put, "/api/admin/sdk-repositories/acme-payments/csharp", Administrator,
             new { repository = "payments-team/acme-payments-sdk-dotnet" }));
@@ -182,6 +196,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
     public async Task A_person_who_does_not_administer_the_instance_neither_gives_nor_reads_the_SDK_repositories(string method)
     {
         using var host = new SdkHost(infrastructure);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
         var route = method == "PUT" ? "/api/admin/sdk-repositories/acme-payments/csharp" : "/api/admin/sdk-repositories";
 
@@ -199,6 +214,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
     public async Task A_language_not_delivered_or_a_repository_that_is_none_is_refused(string language, string body, string reason)
     {
         using var host = new SdkHost(infrastructure);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
         var request = Proposals.Request(HttpMethod.Put, "/api/admin/sdk-repositories/acme-payments/" + language, Administrator);
         request.Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
@@ -212,12 +228,28 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
     public async Task Without_a_GitHub_App_no_SDK_repository_is_read()
     {
         using var host = new FoundryHost();
+        await host.Services.GetRequiredService<ICatalogueStoreGateway>().WriteAsync(SdkHost.CatalogueOf("2.3.0"), TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
 
         var (status, refusal) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Put, "/api/admin/sdk-repositories/acme-payments/csharp", Administrator,
             new { repository = "payments-team/acme-payments-sdk-dotnet" }));
 
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "SdkRepositoryForgeNotServed"), (status, Proposals.Refusal(refusal)));
+    }
+
+    // The code of an SDK is reviewed by a person: an agent of the owner team opens none, nor does it learn anything else.
+    [Fact]
+    public async Task An_agent_of_the_owner_team_does_not_initialise_the_repository()
+    {
+        using var host = new SdkHost(infrastructure);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+        using var request = Proposals.Request(HttpMethod.Post, "/api/portal/apis/acme-payments/sdk-repositories/csharp/initialisation");
+        request.Headers.Add(TestIdentity.AgentSpaceHeader, Proposals.TeamSpace);
+
+        var (status, refusal) = await Proposals.SendAsync(client, request);
+
+        Assert.Equal((HttpStatusCode.Forbidden, "ReviewNeedsAPerson"), (status, Proposals.Refusal(refusal)));
     }
 
     // AC-05: only the owner team is offered the initialisation; another team calling the route directly is refused (403).
@@ -353,7 +385,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
 
     /// <summary>
     /// The host on the simulated GitHub, as the GitHub App the simulation knows, and on the simulated Azure DevOps, with a decisions folder of its own, which may
-    /// hold the catalogue of a last pass: acme-payments 2.3.0, owned by payments-team.
+    /// hold the catalogue of a last pass: acme-payments 2.3.0, owned by payments-team, and acme-orders.
     /// </summary>
     private sealed class SdkHost(SharedInfrastructure infrastructure, string? microcks = null, string? azureDevOps = null, string? azureToken = null) : FoundryHost
     {
@@ -365,11 +397,14 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
                 new SdkRepository(new SdkTarget(new ApiName("acme-payments"), ClientLanguage.CSharp), new RepositoryName(forge ?? Forge.GitHub, repository)), cancellationToken);
 
         public Task SeedAsync(CancellationToken cancellationToken, string version = "2.3.0") =>
-            new FileCatalogueStore(decisions.FullName).WriteAsync(InternalCatalogue.Of(
+            new FileCatalogueStore(decisions.FullName).WriteAsync(CatalogueOf(version), cancellationToken);
+
+        internal static InternalCatalogue CatalogueOf(string version) => InternalCatalogue.Of(
             [
                 new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-payments", version), ApiProtocol.Rest),
                     new ApiImport(ApiOwner.Of([new TeamSpaceId(Proposals.TeamSpace)]), new ImportDate(null))),
-            ], new DateTimeOffset(2026, 12, 10, 9, 0, 0, TimeSpan.Zero)), cancellationToken);
+                new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-orders", "1.0.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Common(), new ImportDate(null))),
+            ], new DateTimeOffset(2026, 12, 10, 9, 0, 0, TimeSpan.Zero));
 
         protected override IReadOnlyDictionary<string, string> Settings => microcks is null ? Base : new Dictionary<string, string>(Base) { ["foundry.microcks.url"] = microcks };
 

@@ -58,7 +58,7 @@ public sealed class ClaimedApiPipelinesTest : IAsyncLifetime
         await ValidatedAsync(host, await ClaimedAsync(host, "ines"));
         var back = await ReadsAsync(host);
 
-        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Forbidden, HttpStatusCode.Forbidden, HttpStatusCode.Forbidden, HttpStatusCode.OK), (owned, ownerless, claimed, given, back));
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.OK), (owned, ownerless, claimed, given, back));
         Assert.True(Docs(list).GetProperty("suspended").GetBoolean());
     }
 
@@ -73,7 +73,7 @@ public sealed class ClaimedApiPipelinesTest : IAsyncLifetime
         var (revoked, _) = await host.AsAsync("olga", HttpMethod.Delete, $"{Pipelines}/{TrustedPipelinesHost.Docs}");
         await host.AsAsync("thomas", HttpMethod.Put, AssignmentsReplica.Route, new { api = Payments, space = "payments-team" });
 
-        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Forbidden), (revoked, await ReadsAsync(host)));
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.NotFound), (revoked, await ReadsAsync(host)));
     }
 
     private static CancellationToken Stop => TestContext.Current.CancellationToken;

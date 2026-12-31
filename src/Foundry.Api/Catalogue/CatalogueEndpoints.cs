@@ -45,7 +45,7 @@ internal static class CatalogueEndpoints
             CatalogueView.Of(await read.HandleAsync(new ReadCatalogueQuery(ScopeOf(scope), ProtocolOf(protocol), StateOf(state)) { Order = OrderOf(sort) }, cancellationToken)));
         // EP-003-S02: the « Changements » page of an API, as the last pass kept it (FR-301, NFR-03).
         api.MapGet("/portal/apis/{name}/changes", async (string name, Paging paging, ReadApiChangesUseCase read, CancellationToken cancellationToken) =>
-            ApiChangesView.Of(await read.HandleAsync(new ReadApiChangesQuery(new ApiName(name)), cancellationToken), paging));
+            ApiChangesView.Of(await read.HandleAsync(new ReadApiChangesQuery(new ApiName(name)), cancellationToken), paging)).OfAnApiSeen();
         // EP-003-S09: the « Changements » page of an API for an agent, the same document as the page, read once, written in
         // Markdown in the language of the request (FR-201, FR-304, NFR-05); since a version, for the tool get_changes.
         api.MapGet("/portal/apis/{name}/changes.md", async (string name, string? since, HttpRequest request, ReadApiChangesUseCase read, WriteChangesContextUseCase write, CancellationToken cancellationToken) =>
@@ -98,7 +98,7 @@ internal static class CatalogueEndpoints
         });
         // EP-001-S15: the proposed contract of an API without contract, as the last pass kept it (FR-107, NFR-02).
         api.MapGet("/portal/apis/{name}/proposed-contract", async (string name, Paging paging, ReadProposedContractUseCase read, CancellationToken cancellationToken) =>
-            paging.Of(ProposedContractPageView.Of(await read.HandleAsync(new ReadProposedContractQuery(new ApiName(name)), cancellationToken)), answer => answer.Operations, (answer, rows) => answer with { Operations = rows }));
+            paging.Of(ProposedContractPageView.Of(await read.HandleAsync(new ReadProposedContractQuery(new ApiName(name)), cancellationToken)), answer => answer.Operations, (answer, rows) => answer with { Operations = rows })).OfAnApiSeen();
         // EP-004-S02: the contract in force of an API as the catalogue serves it to a typed client's generator, its only server
         // the mock of the API (FR-401, Q2): what foundry client generate hands to Kiota, no more than the page shows. EP-004-S04:
         // ?version= asks for the version a lock of Kiota fixes (FR-405, Q1).

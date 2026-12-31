@@ -119,11 +119,27 @@ public sealed class SpaceRepositoriesApiTest : IAsyncLifetime
         var (folder, closed) = await Send(HttpMethod.Get, "/api/team-folder", "paiements");
         var (search, found) = await Send(HttpMethod.Get, "/api/portal/search?q=api-paiement", "paiements", null, second);
         var (spaces, _) = await Send(HttpMethod.Get, "/api/admin/team-spaces", Administrator);
+        var (roles, untold) = await Send(HttpMethod.Get, "/api/admin/team-spaces/paiements/roles", Administrator);
+        var (own, _) = await Send(HttpMethod.Get, "/api/admin/team-spaces/paiements/roles", "paiements");
 
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "TeamRepositoriesUnreadable", HttpStatusCode.OK), (roles, Proposals.Refusal(untold), own));
         Assert.Equal((HttpStatusCode.ServiceUnavailable, "TeamRepositoriesUnreadable", HttpStatusCode.ServiceUnavailable), (listed, Proposals.Refusal(refusal), read));
         Assert.Equal((HttpStatusCode.ServiceUnavailable, "TeamRepositoriesUnreadable"), (folder, Proposals.Refusal(closed)));
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (search, spaces));
         Assert.Equal("[]", Assert.Single(found.GetProperty("results").EnumerateArray()).GetProperty("owner").GetProperty("teams").GetRawText());
+    }
+
+    [Theory]
+    [InlineData("roles")]
+    [InlineData("personal-tokens")]
+    public async Task A_journal_of_the_assignments_nobody_can_read_leaves_a_space_untold_to_an_administrator(string asked)
+    {
+        await AttachAsync(Paiements, PaymentsApi);
+        await File.AppendAllTextAsync(Path.Combine(decisions.FullName, ".access", "api-assignments.jsonl"), "{ torn\n", Token);
+
+        var (status, refusal) = await Send(HttpMethod.Get, "/api/admin/team-spaces/paiements/" + asked, Administrator);
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "ApiAssignmentsUnreadable"), (status, Proposals.Refusal(refusal)));
     }
 
     public ValueTask DisposeAsync()

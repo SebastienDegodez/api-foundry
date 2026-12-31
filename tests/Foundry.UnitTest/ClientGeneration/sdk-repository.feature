@@ -158,3 +158,16 @@ Feature: Donner à Foundry le dépôt SDK d'une API, créé par l'administrateur
       | langage | suffixe |
       | Python  | python  |
       | Java    | java    |
+
+  @error-case
+  Scenario: Un dépôt donné pour une API que le catalogue ne connaît pas est refusé, sans rien demander à la forge
+    Given le dépôt vide payments-team/acme-payments-sdk-dotnet, où l'application de Foundry est installée avec contents, pull_requests et workflows en écriture
+    When Thomas donne payments-team/acme-payments-sdk-dotnet comme dépôt SDK .NET d'acme-inexistante
+    Then Foundry refuse avec le message « aucune API de ce nom dans le catalogue »
+    And rien n'est enregistré
+    And la forge n'a pas été interrogée
+
+  @AC-04 @error-case
+  Scenario: Inès, qui n'est pas administratrice, n'apprend pas si une API existe
+    When Inès, membre de payments-team sans rôle d'administrateur, donne payments-team/acme-payments-sdk-dotnet comme dépôt SDK .NET d'acme-inexistante
+    Then Foundry la refuse : seul un administrateur de l'instance peut le faire
