@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { inDarkColours } from './topBar';
 
 // The contract in force of an API, downloaded from its card, against the Microcks mock of e2e/foundry-api.yaml. The scenarios are
 // tests/Foundry.UnitTest/DownloadedContracts/contract-download.feature; this journey checks that the card of acme-payments offers the
@@ -14,7 +15,7 @@ const openOperations = async (page: Page, name: string) => {
 
 const capture = async (page: Page, name: string) => {
   await page.screenshot({ path: `e2e-captures/${name}-light.png`, fullPage: true });
-  await page.locator('#theme').click();
+  await inDarkColours(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
   await page.screenshot({ path: `e2e-captures/${name}-dark.png`, fullPage: true });
 };

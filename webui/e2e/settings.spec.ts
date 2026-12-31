@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { entryOf, openScreen } from './menu';
 
 // The Settings screen, against the Microcks mock of e2e/foundry-api.yaml. Every endpoint has one example, served whatever
 // the request: the settings read are French pull requests kept 7 days, the preview and the pull request answer the change
@@ -15,7 +16,6 @@ test.describe('standalone Settings', () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
   });
 
-  const nav = (page: Page) => page.getByRole('navigation', { name: 'Screens' });
   // Both settings changed: the pull request language and the retention.
   const change = async (page: Page) => {
     await page.locator('#space-language-choice').selectOption('en');
@@ -23,11 +23,10 @@ test.describe('standalone Settings', () => {
   };
 
   test('opens from the navigation, under « Configure », and from its link', async ({ page }) => {
-    await page.goto('/');
-    await expect(nav(page).getByRole('heading', { name: 'Configure' })).toBeVisible();
-    await nav(page).getByRole('button', { name: 'Settings' }).click();
+    await page.goto('/#overview');
+    await openScreen(page, 'Settings');
     await expect(page.locator('#settings-title')).toHaveText('Settings');
-    await expect(nav(page).getByRole('button', { name: 'Settings' })).toHaveAttribute('aria-current', 'page');
+    await expect(entryOf(page, 'Settings')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('.heading p')).toContainText('Space payments-team.');
     await page.goto('/#settings');
     await page.reload();

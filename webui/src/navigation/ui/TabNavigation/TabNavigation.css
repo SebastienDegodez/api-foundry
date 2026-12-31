@@ -1,4 +1,4 @@
-@scope (nav.navigation:not(.grouped)) to (.tab) {
+@scope (nav.navigation:not(.side)) to (.tab) {
   .entries {
     display: flex;
     flex-wrap: wrap;

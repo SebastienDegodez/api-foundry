@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { inDarkColours } from './topBar';
 
 // What the contract says of each field, on the page of an operation, against the Microcks mock of e2e/foundry-api.yaml. The
 // scenarios are tests/Foundry.UnitTest/ExplainedFields/explained-fields.feature; this journey
@@ -8,7 +9,7 @@ import { expect, test } from './a11ylint';
 
 const capture = async (page: Page, name: string) => {
   await page.screenshot({ path: `e2e-captures/${name}-light.png`, fullPage: true });
-  await page.locator('#theme').click();
+  await inDarkColours(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
   await page.screenshot({ path: `e2e-captures/${name}-dark.png`, fullPage: true });
 };

@@ -432,7 +432,7 @@
           }
         },
         "mcpAddress": {
-          "description": "The public address of API Foundry MCP shown on the page « Pour les agents » (EP-002-S03); empty: none published.",
+          "description": "The public address of API Foundry MCP shown on the page « Connecter un agent » (EP-002-S03); empty: none published.",
           "type": "string",
           "pattern": "^(https?://.+)?$"
         },

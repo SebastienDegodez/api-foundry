@@ -13,7 +13,7 @@ timeline
   section Event
     none : nothing is written, nothing is recorded, no alert is raised
   section Read Model
-    ContractCoverage : Quality, tab Traffic coverage, Overview zone 6
+    ContractCoverage : Quality, tab Traffic coverage
 ```
 
 ## Tell the window the traffic covers
@@ -31,7 +31,7 @@ Rules (§11 Données, H3, E2.10): `ListObservedExchanges` lists only what the re
 
 ## Measure the coverage of each contract
 
-Context: Test design. Trigger: the person opens the tab « Traffic coverage » of Quality or the Overview (zone 6).
+Context: Test design. Trigger: the person opens the tab « Traffic coverage » of Quality.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -48,7 +48,7 @@ Rules (E2.18, E2.10):
 
 - **APIs.** The contracts the team space owns or shares (§11 Isolation, API ownership rule), an API in both sources being one, its repository's copy first, as `ListTeamContracts` reads them; another team's API is never listed, nor measured. A contract Foundry cannot read is left out; a source that did not answer is listed in `Unreached`. Each API is listed, even without any call: its operations are then all « not observed ».
 - **Calls.** Those of the flows bound to the API, and the calls of an imported HAR file its paths match (an unmatched flow, or a call exported without a service, counts for no API until a person binds it), as for the candidates ([Flow binding](../flow-binding/README.md)); a call bound to another API never counts. Only this team space's traffic is read. A call belongs to the operation its path and method match (`OperationTemplates`: the template with the fewest parameters, a path a person kept fixed matching only an exact template, E2.12).
-- **Documented, not observed.** Each operation of the contract no call matched in the window, in contract order: « Not observed for 7 days » (the window as observed: « for 2 days », « for 3 hours », « for less than an hour »), impact « Not reported », status « No traffic ». It raises no alert, no divergence and no event: E2.10. An API no call counted for shows one line, « No traffic observed », never one row per operation; the Overview does not show it.
+- **Documented, not observed.** Each operation of the contract no call matched in the window, in contract order: « Not observed for 7 days » (the window as observed: « for 2 days », « for 3 hours », « for less than an hour »), impact « Not reported », status « No traffic ». It raises no alert, no divergence and no event: E2.10. An API no call counted for shows one line, « No traffic observed », never one row per operation.
 - **Implicit methods.** `OPTIONS`, and `HEAD` where `GET` matches an operation of the same path, are counted (`implicit-call`), never listed as undocumented: no contract documents them on purpose.
 - **Observed, not documented: operations.** Each call of a flow bound to the API that matches none of its operations is an operation the contract does not document: its method and the pattern its path takes in the Sources screen (`path.naming v2` and the decisions of the team, E2.8, E2.12), `/orders/{orderId}/history`, with its calls and the status of its pattern. A HAR call that matches no operation is not attributed to any API, and an unmatched flow's calls never are: they stay in the unmatched traffic (zone 5) and in [Contract from traffic](../contract-from-traffic/README.md). Listed in the order their first call arrived.
 - **Observed, not documented: parameters.** For each call that matches an operation, each query parameter name the operation does not declare (any of its parameters, path, query or header, of that name) is listed with its operation, the calls that carried it (a call carrying it twice counts once) and the calls of the operation (`Of`): « size, in 52 of 52 calls ». Request headers are not measured.
@@ -60,13 +60,13 @@ Hostile input (§11 Données: traffic is untrusted; one exchange never fails the
 - Each call is measured alone: a call whose reading fails is counted (`unread-call`) and the others go on; a path-pattern computation that fails is not run again for the next call; a contract whose measure fails is listed with the omission `unmeasured` and nothing else.
 - A query is scanned once, pair by pair (`QueryPairs`, the one reading of a query, the field divergences' too), for its names only: at most 64 distinct names per call, the others counted (`query-name`); a raw name longer than 384 characters is never decoded. A name in brackets, as a deep object or an array writes it (`filter[status]`, `ids[]`), is the name of its parameter (`filter`, `ids`): declared, it is not listed; undeclared, it is listed once by that name. No pattern of a contract and no expression of the team is ever run on an observed value.
 - Each distinct method and path is matched once against the operations of a contract, then reused; each distinct path is named once (`PathPatternCatalog`), and only when a bound call matches no operation: a team space whose calls all match its contracts reads its contracts once.
-- At most 100 rows of each list per API, the first to appear: the operations not observed past it (`unobserved`), the calls of the undocumented operations past it (`undocumented-call`), the parameter occurrences past it (`parameter`) are counted. `Omitted` lists each count above zero, each line naming its API. At most 100 contracts per answer, in the order they are read, the others counted (`apisLeftOut`) and never measured. An API whose calls could not be read shows its `unread-call` line, never « no traffic observed ». The Overview shows only the APIs some call counted for, at most 10 rows, then « and N more »; it shows the omission lines even without any row.
+- At most 100 rows of each list per API, the first to appear: the operations not observed past it (`unobserved`), the calls of the undocumented operations past it (`undocumented-call`), the parameter occurrences past it (`parameter`) are counted. `Omitted` lists each count above zero, each line naming its API. At most 100 contracts per answer, in the order they are read, the others counted (`apisLeftOut`) and never measured. An API whose calls could not be read shows its `unread-call` line, never « no traffic observed ».
 
 Refusals: none. Nothing is written.
 
 Observed: `ContractCoverage` (`GET /api/traffic/coverage`), Order API 1.3: `Unobserved` `DELETE /orders/{orderId}`; `Undocumented` `GET /orders/{orderId}/history`, 2 calls, `propose-addition`; `Parameters` `GET /orders` `size`, 3 of 4 calls; `Omitted` `withheld-parameter` for `access_token` and `sk_live_…`.
 
-Tab « Traffic coverage » of Quality: the coverage of each contract, one row per finding: the API, the operation, the finding (« Undocumented query parameter size, in 52 of 52 calls », « Called 8 times, not in the contract », « Not observed for 7 days »), the impact (« Non-breaking » for what the contract does not document, « Not reported » for what nobody called) and, on an undocumented operation, « Propose the addition ». Overview zone 6: the same rows, without the action.
+Tab « Traffic coverage » of Quality: the coverage of each contract, one row per finding: the API, the operation, the finding (« Undocumented query parameter size, in 52 of 52 calls », « Called 8 times, not in the contract », « Not observed for 7 days »), the impact (« Non-breaking » for what the contract does not document, « Not reported » for what nobody called) and, on an undocumented operation, « Propose the addition ».
 
 ## Traceability
 
