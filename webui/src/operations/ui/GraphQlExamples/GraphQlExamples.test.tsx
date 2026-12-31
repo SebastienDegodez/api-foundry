@@ -46,4 +46,13 @@ describe('GraphQlExamples', () => {
     rerender(<GraphQlExamples vm={{ ...vm({}), operation: null }} />);
     expect(container.innerHTML).toBe('');
   });
+
+  it('marks a reviewed example, and a call the mock does not answer with it', () => {
+    const classes = () => ['ui.channels.examples', 'ui.graphql.answered'].map(key => screen.getByText(new RegExp(`^${key}\\.`)).className);
+    render(<GraphQlExamples vm={vm({ examples: [aGraphQlExample({ reviewed: true, answered: 'nothing' })] })} />);
+    expect(classes()).toEqual(['standing reviewed', 'answer unanswered']);
+    cleanup();
+    render(<GraphQlExamples vm={vm({})} />);
+    expect(classes()).toEqual(['standing', 'answer']);
+  });
 });

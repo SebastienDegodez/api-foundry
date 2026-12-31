@@ -1,4 +1,5 @@
 using System.Text;
+using Foundry.UnitTest.GraphQlChanges;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ClientGeneration;
 using Foundry.Application.ContractAudits;
@@ -139,6 +140,16 @@ public sealed class SdkRegenerationRulesTests : IDisposable
         Assert.Null(await Origins(forge, [new PublishedContractFile(azure, "a.yaml", null)]).OriginOfAsync(api, Token));
         Assert.Null(await Origins(forge).FileAtAsync(new ContractOrigin(new ContractSource(azure, Source.Path), new ContractCommit(Hash)), Token));
         Assert.Null(await Origins(forge).OriginOfAsync(ApiIdentity.Of("acme-ledger", "2.4.0"), Token));
+    }
+
+    [Fact]
+    public async Task A_GraphQL_schema_of_the_same_name_is_not_the_contract_of_an_SDK()
+    {
+        var forge = new Commits((Hash, "2.4.0")) { Text = "# microcksId: acme-payments : 2.4.0\ntype Query { a: Int }" };
+        var origins = new ForgeSdkContractOrigins(new Dictionary<Forge, ISdkContractForge> { [Forge.GitHub] = forge },
+            new MicrocksImports([new PublishedContractFile(Contracts, Source.Path.Value, "main")]), new ContractIdentities(ProposedGraphQlPass.Shapes()));
+
+        Assert.Null(await origins.OriginOfAsync(ApiIdentity.Of("acme-payments", "2.4.0"), Token));
     }
 
     [Fact]
@@ -498,11 +509,14 @@ public sealed class SdkRegenerationRulesTests : IDisposable
     /// <summary>The commits of the contract, the most recent first, each with the version its text declares.</summary>
     private sealed class Commits(params (string Commit, string Version)[] commits) : ISdkContractForge
     {
+        /// <summary>The text of the contract at every commit; the OpenAPI one of its version when none is given.</summary>
+        public string? Text { get; init; }
+
         public Task<IReadOnlyList<ContractCommit>> CommitsOfAsync(ContractSource source, string? revision, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ContractCommit>>([.. commits.Select(commit => new ContractCommit(commit.Commit))]);
 
         public Task<byte[]?> FileAtAsync(ContractOrigin origin, CancellationToken cancellationToken) =>
-            Task.FromResult<byte[]?>(Encoding.UTF8.GetBytes("openapi: 3.0.3\ninfo:\n  title: acme-payments\n  version: \"" + commits.Single(commit => commit.Commit == origin.Commit.Value).Version + "\"\npaths: {}\n"));
+            Task.FromResult<byte[]?>(Encoding.UTF8.GetBytes(Text ?? "openapi: 3.0.3\ninfo:\n  title: acme-payments\n  version: \"" + commits.Single(commit => commit.Commit == origin.Commit.Value).Version + "\"\npaths: {}\n"));
 
         public Task StartAsync(SdkRepository repository, ContractRevision contract, CancellationToken cancellationToken) => throw new NotSupportedException();
 

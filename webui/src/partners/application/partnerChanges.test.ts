@@ -52,6 +52,12 @@ describe('the breaking changes at the partner portal', () => {
     expect(partnerVersionBlocks(labels, changes({}, {}, null))[0]?.served).toBeNull();
   });
 
+  it('names once a version that a change keeps', () => {
+    const kept = changes();
+    const same = { ...kept, versions: [{ ...kept.versions[0]!, proposedVersion: '2.3.0' }] };
+    expect(partnerVersionBlocks({ ...labels, 'ui.changes.versions.same': '{0}, même version' }, same)[0]?.title).toBe('v2.3.0, même version');
+  });
+
   it('marks a version only proposed, until its pull request is merged', () => {
     const proposed = { ...changes(), versions: changes().versions.map(version => ({ ...version, proposed: true })) };
     expect(partnerVersionBlocks(labels, proposed)[0]).toMatchObject({ key: '0 v2.3.0 → v3.0.0 (proposée)', title: 'v2.3.0 → v3.0.0 (proposée)' });

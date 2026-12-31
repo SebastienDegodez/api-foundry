@@ -4,6 +4,7 @@ using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Domain.Contract;
 using Foundry.Infrastructure.ContractCompatibility;
+using Microsoft.Extensions.Configuration;
 
 namespace Foundry.UnitTest.GraphQlChanges;
 
@@ -53,6 +54,15 @@ public sealed class HostileSchemasTest
         var shapes = new GraphQlContractShapes(10);
 
         Assert.Equal(ContractNotReadableReason.TooLarge, Assert.Throws<ContractNotReadableException>(() => shapes.Shape("type Query {" + string.Concat(Enumerable.Range(0, 5000).Select(one => string.Create(CultureInfo.InvariantCulture, $" a{one}: Int"))) + " }")).Reason);
+    }
+
+    [Fact]
+    public void The_readers_of_the_host_hold_a_schema_to_the_max_facts_setting()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection([new("foundry:compatibility:max-facts", "1")]).Build();
+
+        Assert.Equal(ContractNotReadableReason.TooLarge,
+            Assert.Throws<ContractNotReadableException>(() => ContractShapesByKind.From(configuration).Shape("type Query { a: Int b: Int }")).Reason);
     }
 
     [Fact]

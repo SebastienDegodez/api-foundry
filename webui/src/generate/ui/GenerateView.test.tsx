@@ -83,7 +83,7 @@ describe('GenerateView', () => {
 
   it('takes the .proto file of a gRPC service', () => {
     render(<GenerateView viewModel={viewModel} />);
-    expect((screen.getByLabelText('[ui.contract]') as HTMLInputElement).accept.split(',')).toContain('.proto');
+    expect((screen.getByLabelText('[ui.contract]') as HTMLInputElement).accept.split(',')).toEqual(expect.arrayContaining(['.proto', '.graphql', '.graphqls', '.gql']));
   });
 
   it('says none of it for a REST contract', () => {

@@ -48,6 +48,21 @@ public sealed class GraphQlChecksTest
     public void The_variables_are_held_against_the_arguments(string operation, string query, string variables, string answer, string places) =>
         Assert.Equal(places, string.Join(", ", Details(FindingReason.BodyOffContract, One(operation, query, variables, answer))));
 
+    // Beyond films-graph: an input of which one field alone is sent, a scalar of the schema, and a field that takes a required argument.
+    [Theory]
+    [InlineData("v: {a: 1}", "{price: 1}", "")]
+    [InlineData("v: {a: 1, b: 2}", "{price: 1}", "request.variables.v")]
+    [InlineData("v: {}", "{price: 1}", "request.variables.v")]
+    [InlineData("v: {a: 1}, at: {day: 1}", "{price: {cents: 1}}", "")]
+    [InlineData("v: {a: 1}", "{}", "data.pick.price")]
+    public void The_types_of_the_schema_say_what_is_held(string variables, string answer, string places)
+    {
+        var schema = FilmsGraph.Schema("pick(v: One!, at: Moment): Priced", types: "input One @oneOf { a: Int b: Int } scalar Moment type Priced { price: Money! in(currency: String!): Int! } scalar Money");
+
+        Assert.Equal(places, string.Join(", ", Check(One("pick", "query pick($v: One!) { pick(v: $v) { price } }", variables, "pick: " + answer), schema).Results()
+            .Single(result => result.Check == DeliveryCheck.BodiesConform).Findings.Select(finding => finding.Detail())));
+    }
+
     // The mock refuses a call with a variable it has no value for beside others, but one the query requires is said to complete.
     [Theory]
     [InlineData(FilmsQuery, "genre: DRAMA, first: null", "request.variables.first")]

@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiPage } from '../../../shared/kernel/foundry';
-import { aGrpcMethod, anApiPage, fakeFoundryApi } from '../../../testing/fakeFoundryApi';
+import { aGraphQlOperation, aGrpcMethod, anApiPage, fakeFoundryApi, someGraphQlOperations } from '../../../testing/fakeFoundryApi';
 import { OperationPageScreen } from './OperationPageScreen';
 
 afterEach(cleanup);
@@ -23,5 +23,21 @@ describe('OperationPageScreen', () => {
     expect(await screen.findByRole('region', { name: 'ui.grpc.sent' })).toBeTruthy();
     expect(screen.queryByText('Rembourse les paiements')).toBeNull();
     expect(screen.queryByText('ui.operations.noField')).toBeNull();
+  });
+
+  it('lists the operations of a GraphQL API, then shows what the schema says of the one chosen', async () => {
+    const graph = [{ operation: 'QUERY film', key: 'QUERY film', group: null }];
+    const page: ApiPage = { ...anApiPage(), name: 'films-graph', version: '1.0.0', protocol: 'GRAPHQL', operations: graph, operation: null };
+    const api = fakeFoundryApi({
+      apiPage: async () => page,
+      operationPage: async () => ({ ...page, operation: { ...graph[0]!, fields: [], examples: { reviewed: [], automatic: [], allVerified: false } } }) as unknown as ApiPage,
+      graphQlOperations: async () => someGraphQlOperations(),
+      graphQlOperation: async () => aGraphQlOperation()
+    });
+    render(<OperationPageScreen api={api} name="films-graph" labels={{}} onRefusal={vi.fn()} onBack={vi.fn()} />);
+    expect(await screen.findByRole('region', { name: 'ui.graphql.queries' })).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: 'film' })[0]!);
+    expect(await screen.findByRole('region', { name: 'ui.graphql.received' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'ui.graphql.queries' })).toBeNull();
   });
 });

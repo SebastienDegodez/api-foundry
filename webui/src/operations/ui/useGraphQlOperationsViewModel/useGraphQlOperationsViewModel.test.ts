@@ -33,4 +33,19 @@ describe('useGraphQlOperationsViewModel', () => {
     renderHook(() => useGraphQlOperationsViewModel({ ...input, api, onRefusal }));
     await waitFor(() => expect(onRefusal).toHaveBeenCalledWith(expect.objectContaining({ reason: 'ApiNotInCatalogue' })));
   });
+
+  it('shows nothing of the API the person left, neither its operations nor its refusal', async () => {
+    const onRefusal = vi.fn();
+    const refusals: Record<string, (error: Error) => void> = {};
+    const api = fakeFoundryApi({
+      graphQlOperations: name => name === 'films-graph' ? Promise.resolve(someGraphQlOperations()) : new Promise((_, reject) => { refusals[name] = reject; })
+    });
+    const { result, rerender } = renderHook(({ name }) => useGraphQlOperationsViewModel({ ...input, api, name, onRefusal }), { initialProps: { name: 'films-graph' } });
+    await waitFor(() => expect(result.current.operations).not.toBeNull());
+    rerender({ name: 'books-graph' });
+    expect(result.current.operations).toBeNull();
+    rerender({ name: 'films-graph' });
+    await act(async () => refusals['books-graph']?.(new FoundryRefusal('404', 'ApiNotInCatalogue', ['books-graph'])));
+    expect(onRefusal).not.toHaveBeenCalled();
+  });
 });
