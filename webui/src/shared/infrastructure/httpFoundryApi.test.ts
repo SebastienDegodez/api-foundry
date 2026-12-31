@@ -762,6 +762,10 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(operations).toMatchObject({ url: 'http://foundry/api/portal/apis/films%20graph/graphql', method: undefined, body: undefined });
     const query = await asked(foundry => foundry.graphQlOperation('films graph', 'QUERY film'));
     expect(query).toMatchObject({ url: 'http://foundry/api/portal/apis/films%20graph/graphql/operation?operation=QUERY%20film', method: undefined, body: undefined });
+    const methods = await asked(foundry => foundry.grpcMethods('acme.v1/Refunds'));
+    expect(methods).toMatchObject({ url: 'http://foundry/api/portal/apis/acme.v1%2FRefunds/grpc', method: undefined, body: undefined });
+    const method = await asked(foundry => foundry.grpcMethod('acme.v1/Refunds', 'Create&Refund'));
+    expect(method).toMatchObject({ url: 'http://foundry/api/portal/apis/acme.v1%2FRefunds/grpc/method?method=Create%26Refund', method: undefined, body: undefined });
   });
 
   it('searches the catalogue with the text typed, escaped in the query, with a GET sending nothing but the session', async () => {

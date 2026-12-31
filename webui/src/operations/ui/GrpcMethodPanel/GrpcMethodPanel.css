@@ -1,0 +1,49 @@
+/* A method of a gRPC service, in the cards of the page of an operation: its streams first, then the message chosen on each side, the number of
+   each field in a narrow column. */
+@scope (.grpc-method) {
+  h5 {
+    margin: 0 0 0.4em;
+    font-size: 1em;
+    overflow-wrap: anywhere;
+  }
+  .warned {
+    margin: 0 0 1em;
+    font-weight: 600;
+    color: var(--warning);
+    overflow-wrap: anywhere;
+  }
+  .stream {
+    margin: 0 0 1.4em;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .note {
+    margin: 0 0 0.8em;
+    color: var(--muted);
+    line-height: 1.5;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .note:last-child {
+    margin-bottom: 0;
+  }
+  table + .note {
+    margin-top: 0.8em;
+  }
+  .type {
+    overflow-wrap: anywhere;
+  }
+  .number {
+    width: 5em;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  ul {
+    margin: 0;
+    padding-left: 1.2em;
+  }
+  li {
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+}

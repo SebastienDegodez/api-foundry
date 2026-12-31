@@ -1,0 +1,92 @@
+using System.Security.Claims;
+using Foundry.Application.Catalogue;
+using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractAudits.Published;
+using Foundry.Domain.Access;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.ContractCompatibility;
+using Foundry.Infrastructure.Security;
+
+namespace Foundry.AotCheck;
+
+/// <summary>Google.Protobuf, read natively from the descriptor a real Microcks keeps up to the command a person copies, kept in files as a pass keeps it, then two descriptors refused.</summary>
+internal static class GrpcChecks
+{
+    private const string Contract = "tests/Resources/reference/api-catalogue/refund-service-v1";
+    private static readonly ApiIdentity Refunds = ApiIdentity.Of("acme.payments.v1.RefundService", "v1");
+
+    public static async Task ReadAndCall(string root)
+    {
+        var reader = new GrpcDescriptions();
+        var source = new GrpcContractSource(Refunds.Name.Value, Repository.Read(root, Contract + ".descriptor.txt").Trim(), [Repository.Read(root, Contract + ".proto")]);
+        var detail = (await PageAsync(PublishedGrpc.Of(reader.Service(source)))).Detail ?? throw new InvalidOperationException("the method is not read");
+        Assert.That(detail.Description == "Refunds a payment", "unexpected description: " + detail.Description);
+        Assert.That(detail.Enumerations.Count == 1, "the enumeration of the answer is not described");
+        var command = detail.Call?.Command ?? throw new InvalidOperationException("no command");
+        Assert.That(
+            command.StartsWith("grpcurl -plaintext ", StringComparison.Ordinal) && command.EndsWith("\"$MOCK_GRPC\" 'acme.payments.v1.RefundService/CreateRefund'", StringComparison.Ordinal),
+            "unexpected command: " + command);
+        Assert.That(IsRefused(reader, source with { Descriptor = "bm90IGEgZGVzY3JpcHRvcg==" }), "a text that is no descriptor is read");
+        Assert.That(IsRefused(reader, source with { Descriptor = NestedTooDeep(source.Descriptor) }), "messages nested too deep are read");
+    }
+
+    /// <summary>The page of the method, read by the use case of the portal from the files a pass writes.</summary>
+    private static async Task<GrpcMethodViewModel> PageAsync(CatalogueGrpc contract)
+    {
+        var directory = Directory.CreateTempSubdirectory("foundry-grpc-aot-").FullName;
+        try
+        {
+            var pass = new DateTimeOffset(2026, 12, 30, 9, 0, 0, TimeSpan.Zero);
+            var (catalogue, operations) = (new FileCatalogueStore(directory), new FileApiOperationsStore(directory));
+            var served = new CatalogueEntry(new ServedApi(Refunds, new ApiProtocol("GRPC")), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(pass)));
+            await catalogue.WriteAsync(InternalCatalogue.Of([served], pass), CheckToken.Token);
+            await operations.WriteAsync(
+                Refunds, new CatalogueOperationDescription([new CatalogueOperation("CreateRefund", null, null, [])]) { Grpc = contract }, new OperationsTraffic(pass, []), [], CheckToken.Token);
+            var person = new ClaimsUserAuthorization(() => new ClaimsPrincipal(new ClaimsIdentity("aot-check")), "foundry-admins", () => PartnerCompanies.None, () => InstanceRights.Of(InstanceRoles.Of([]), []));
+            return await new ReadGrpcMethodUseCase(catalogue, operations, operations, null, person).HandleAsync(new ReadGrpcMethodQuery(Refunds.Name, "CreateRefund"), CheckToken.Token);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    /// <summary>This descriptor and one more file, whose messages are declared one inside the other, a thousand deep: the bytes protobuf gives them.</summary>
+    private static string NestedTooDeep(string descriptor)
+    {
+        byte[] bytes = [];
+        for (var depth = 0; depth < 1_000; depth++)
+        {
+            bytes = Holding(depth == 999 ? (byte)0x22 : (byte)0x1A, bytes);
+        }
+
+        return Convert.ToBase64String([.. Convert.FromBase64String(descriptor), .. Holding(0x0A, bytes)]);
+    }
+
+    /// <summary>These bytes, as the field of this tag: its length on seven bits at a time.</summary>
+    private static byte[] Holding(byte tag, byte[] held)
+    {
+        List<byte> length = [];
+        for (var rest = held.Length; rest > 0 || length.Count == 0; rest >>= 7)
+        {
+            length.Add((byte)((rest & 0x7F) | (rest > 0x7F ? 0x80 : 0)));
+        }
+
+        return [tag, .. length, .. held];
+    }
+
+    private static bool IsRefused(GrpcDescriptions reader, GrpcContractSource source)
+    {
+        try
+        {
+            reader.Service(source);
+            return false;
+        }
+        catch (ContractNotReadableException)
+        {
+            return true;
+        }
+    }
+}

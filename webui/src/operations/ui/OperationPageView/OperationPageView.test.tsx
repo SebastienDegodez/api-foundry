@@ -26,6 +26,7 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
   ],
   events: false,
   graphQl: false,
+  grpc: false,
   mockUrl: 'https://microcks.acme.internal/rest/acme-payments/2.3.0',
   copied: false,
   contextCopied: false,

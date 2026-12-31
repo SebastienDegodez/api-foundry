@@ -87,6 +87,10 @@
     color: color-mix(in srgb, var(--graphql) 70%, var(--ink));
     background: color-mix(in srgb, var(--graphql) 8%, var(--surface));
   }
+  .protocol.grpc {
+    color: color-mix(in srgb, var(--grpc) 70%, var(--ink));
+    background: color-mix(in srgb, var(--grpc) 8%, var(--surface));
+  }
   /* What the contract says of the API; two lines at most, the rest cut with an ellipsis, read whole on hover
      as the title of the card. */
   .description {

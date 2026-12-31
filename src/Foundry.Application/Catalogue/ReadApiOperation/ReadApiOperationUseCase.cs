@@ -12,7 +12,7 @@ namespace Foundry.Application.Catalogue;
 /// in the Microcks at <c>mocks</c>, the address the browser reaches (none when Foundry knows none), dated by the last pass
 /// and stale strictly beyond the threshold of the instance, as the catalogue; the page of an operation shows the examples a merged pull request delivered for it, those a
 /// person reviewed, then apart those the team's rule accepted (EP-001-S07), and the card and the page of an operation the
-/// traffic the last pass counted of them, dated and stale as the page (EP-001-S11); the page of an operation offers its trial
+/// traffic the last pass counted of them, dated and stale as the page (EP-001-S11), none for an API that is not REST, whose traffic Foundry does not read; the page of an operation offers its trial
 /// on the mock of its API, pre-filled by the reviewed examples whose request the last pass kept, none when Foundry knows no
 /// address of Microcks (EP-001-S08). Refused with
 /// <see cref="ApiNotInCatalogueException"/> for an API the catalogue does not hold, or that has no contract in force yet when
@@ -48,7 +48,7 @@ public sealed class ReadApiOperationUseCase(
 
         var kept = await operations.ReadAsync(entry.Api.Identity, cancellationToken);
         var described = kept?.Operations ?? [];
-        var traffic = await operations.TrafficOfAsync(entry.Api.Identity, cancellationToken);
+        var traffic = entry.Api.HasOpenApiContract() ? await operations.TrafficOfAsync(entry.Api.Identity, cancellationToken) : null;
         var now = freshness.Clock.GetUtcNow();
         var asked = query.Operation is { } name ? await AskedAsync(entry, described, query, name, cancellationToken) : null;
         var verification = last.VerificationAt(now);
@@ -72,7 +72,7 @@ public sealed class ReadApiOperationUseCase(
             Divergences = ApiDivergencesViewModel.Of(entry.Divergences, described, now),
             Examples = [.. described.Select(operation => ApiOperationExamplesViewModel.Of(operation, entry.Examples)).Where(examples => examples.Any())],
             Repository = entry.Import.Repository?.Value,
-            Downloadable = kept is not null && (entry.Api.HasOpenApiContract() || kept.EventContractHeld || kept.GraphQlSchemaHeld) && last.LastVersionInForceOf(query.Api) is not null,
+            Downloadable = kept is not null && (entry.Api.HasOpenApiContract() || kept.EventContractHeld || kept.GraphQlSchemaHeld || kept.GrpcProtoHeld) && last.LastVersionInForceOf(query.Api) is not null,
         };
     }
 
@@ -113,10 +113,10 @@ public sealed class ReadApiOperationUseCase(
         };
     }
 
-    /// <summary>The address that answers a call of the API; none when Foundry knows no Microcks, nor for an Events API, whose messages no address answers.</summary>
+    /// <summary>The address that answers a call of the API; none when Foundry knows no Microcks, nor for an Events API, whose messages no address answers, nor for a gRPC service, which Microcks serves on a port Foundry does not know.</summary>
     private MockAddress? MockOf(CatalogueEntry entry)
     {
-        if (mocks is null || entry.Api.ServesEvents())
+        if (mocks is null || entry.Api.ServesEvents() || entry.Api.ServesGrpc())
         {
             return null;
         }

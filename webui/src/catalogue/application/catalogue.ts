@@ -7,7 +7,7 @@ import { countText, ownerText, protocolText } from '../../shared/kernel/apiFacts
 // (which APIs, which version, who owns them) is Foundry's: the page only writes its answers.
 
 // The protocols whose APIs have a page of their operations (EP-001-S24).
-const PROTOCOLS_WITH_OPERATIONS = ['REST', 'EVENT', 'GRAPHQL'];
+const PROTOCOLS_WITH_OPERATIONS = ['REST', 'EVENT', 'GRAPHQL', 'GRPC'];
 
 // What the card of an API opens: the page of its operations (FR-103), its « Changements » for a protocol without that page, or
 // the proposed contract of an API without contract (EP-001-S15).
@@ -18,7 +18,7 @@ export type CatalogueRow = {
   key: string;
   name: string;
   protocol: string;
-  // The protocol as Foundry names it, in lower case, for its colour: « rest », « event », « graphql ».
+  // The protocol as Foundry names it, in lower case, for its colour: « rest », « event », « graphql », « grpc ».
   protocolKey: string;
   owner: string;
   kind: CatalogueOwner['kind'];

@@ -9,6 +9,7 @@ var checks = new (string Name, Func<Task> Run)[]
 {
     ("Microsoft.OpenApi 3.1", () => OpenApiChecks.MicrosoftOpenApi(root, "tests/Resources/openapi/hostile/F.yaml")),
     ("GraphQL-Parser", () => GraphQlChecks.ReadAndCall(root)),
+    ("Google.Protobuf descriptors of gRPC services", () => GrpcChecks.ReadAndCall(root)),
     ("Foundry design adapters", () => DesignAdapterChecks.Run(root)),
     ("Foundry proposal adapters", () => ProposalAdapterChecks.Run(root)),
     ("Foundry AI adapters", AiAdapterChecks.Run),

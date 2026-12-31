@@ -52,12 +52,13 @@ public sealed class ApiOperationsProjectionTest
         Assert.Equal(failure == "not described" ? [(AcmePayments, "asyncapi: 3.0.0\n")] : [], kept.Undescribed);
     }
 
-    // EP-001-S16 (Q1): Microcks holds no OpenAPI contract of an Events or GraphQL API, so none is described from a contract,
+    // EP-001-S16 (Q1): Microcks holds no OpenAPI contract of an Events, GraphQL or gRPC API, so none is described from a contract,
     // and the REST APIs beside them still are; an Events API Microcks serves no operation for keeps none (EP-001-S24).
     [Theory]
     [InlineData("EVENT")]
     [InlineData("GRAPHQL")]
-    public async Task An_Events_or_GraphQL_API_of_the_catalogue_is_never_described(string protocol)
+    [InlineData("GRPC")]
+    public async Task An_API_of_another_protocol_than_REST_of_the_catalogue_is_never_described(string protocol)
     {
         microcks.Answer("orders-events", RefundsContract);
         microcks.Answer("ledger-export", RefundsContract);
@@ -84,17 +85,18 @@ public sealed class ApiOperationsProjectionTest
         CatalogueEntry Entry(string name, ApiProtocol protocol) =>
             new(new ServedApi(ApiIdentity.Of(name, "1.0.0"), protocol), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null)));
         var catalogue = new KeptCatalogue(InternalCatalogue.Of(
-            [Entry("a-broken", ApiProtocol.Rest), Entry("b-events", ApiProtocol.Events), Entry("c-broken", ApiProtocol.GraphQl), Entry("d-graph", ApiProtocol.GraphQl), Entry("e-grpc", new ApiProtocol("GRPC"))], PassedAt));
+            [Entry("a-broken", ApiProtocol.Rest), Entry("b-events", ApiProtocol.Events), Entry("c-broken", ApiProtocol.GraphQl), Entry("d-graph", ApiProtocol.GraphQl), Entry("e-grpc", ApiProtocol.Grpc), Entry("f-broken", ApiProtocol.Grpc), Entry("g-soap", new ApiProtocol("SOAP_HTTP"))], PassedAt));
 
         var failures = await Assert.ThrowsAsync<AggregateException>(() =>
             new ProjectApiOperationsUseCase(catalogue, new BrokenTexts(), kept, kept, NoExampleRequests.Instance).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), stop));
 
-        Assert.Equal(["The operations of a-broken could not be kept", "The operations of c-broken could not be kept"], failures.InnerExceptions.Select(failure => failure.Message).Order(StringComparer.Ordinal));
+        Assert.Equal(["The operations of a-broken could not be kept", "The operations of c-broken could not be kept", "The operations of f-broken could not be kept"], failures.InnerExceptions.Select(failure => failure.Message).Order(StringComparer.Ordinal));
         Assert.All(failures.InnerExceptions, failure => Assert.IsType<InvalidOperationException>(Assert.IsType<OperationsNotKeptException>(failure).InnerException));
         Assert.Equal("SUBSCRIBE b-events", (await kept.ReadAsync(ApiIdentity.Of("b-events", "1.0.0"), stop))!.Operations.Single().Key);
         Assert.Equal("QUERY d-graph", (await kept.ReadAsync(ApiIdentity.Of("d-graph", "1.0.0"), stop))!.Operations.Single().Key);
         Assert.Null(await kept.ReadAsync(ApiIdentity.Of("c-broken", "1.0.0"), stop));
-        Assert.Null(await kept.ReadAsync(ApiIdentity.Of("e-grpc", "1.0.0"), stop));
+        Assert.Equal("CALL e-grpc", (await kept.ReadAsync(ApiIdentity.Of("e-grpc", "1.0.0"), stop))!.Operations.Single().Key);
+        Assert.Null(await kept.ReadAsync(ApiIdentity.Of("g-soap", "1.0.0"), stop));
     }
 
     /// <summary>Texts whose reading fails for any API named broken.</summary>
@@ -107,6 +109,8 @@ public sealed class ApiOperationsProjectionTest
         public ValueTask<CatalogueOperationDescription?> EventOperationsAsync(ApiIdentity api, CancellationToken cancellationToken) => Served("SUBSCRIBE", api);
 
         public ValueTask<CatalogueOperationDescription?> GraphQlOperationsAsync(ApiIdentity api, CancellationToken cancellationToken) => Served("QUERY", api);
+
+        public ValueTask<CatalogueOperationDescription?> GrpcOperationsAsync(ApiIdentity api, CancellationToken cancellationToken) => Served("CALL", api);
 
         private static ValueTask<CatalogueOperationDescription?> Served(string verb, ApiIdentity api) => api.Name.Value.EndsWith("broken", StringComparison.Ordinal)
             ? throw new InvalidOperationException(api.Name.Value)

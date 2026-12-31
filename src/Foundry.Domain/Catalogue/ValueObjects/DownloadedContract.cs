@@ -11,6 +11,7 @@ public sealed record DownloadedContract
 {
     private const string Unnamed = "contract";
     private const string GraphQlFormat = ".graphql";
+    private const string ProtoFormat = ".proto";
 
     private DownloadedContract(string name, string text)
     {
@@ -23,15 +24,21 @@ public sealed record DownloadedContract
     public string Text { get; }
 
     /// <summary>Whether the text is written in JSON; in YAML otherwise.</summary>
-    public bool Json => !GraphQl && IsJson(Text);
+    public bool Json => !GraphQl && !Proto && IsJson(Text);
 
     /// <summary>Whether the text is a GraphQL schema.</summary>
     public bool GraphQl => Name.EndsWith(GraphQlFormat, StringComparison.Ordinal);
+
+    /// <summary>Whether the text is the <c>.proto</c> file of a gRPC service.</summary>
+    public bool Proto => Name.EndsWith(ProtoFormat, StringComparison.Ordinal);
 
     public static DownloadedContract Of(ApiIdentity api, string text) => Written(api, text, IsJson(text) ? ".json" : ".yaml");
 
     /// <summary>The schema of a GraphQL API as a file (<c>films-graph-1.0.0.graphql</c>).</summary>
     public static DownloadedContract OfGraphQl(ApiIdentity api, string text) => Written(api, text, GraphQlFormat);
+
+    /// <summary>The <c>.proto</c> file of a gRPC service (<c>acme.payments.v1.RefundService-v1.proto</c>).</summary>
+    public static DownloadedContract OfProto(ApiIdentity api, string text) => Written(api, text, ProtoFormat);
 
     private static DownloadedContract Written(ApiIdentity api, string text, string format)
     {

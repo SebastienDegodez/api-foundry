@@ -4,10 +4,11 @@
 
 - Build Foundry with Native AOT inside the .NET SDK image, on the host's architecture (`TARGETARCH`); Native AOT does not cross-compile.
 - Use the production image of `deploy/Dockerfile` (targets `api` and `cli`); pin every image tag in `compose.yaml` only.
-- Bind ports to 127.0.0.1; use 8088, 14317 and 14318 because 8080, 4317 and 4318 are often taken.
+- Bind ports to 127.0.0.1; use 8088, 14317, 14318 and 19090 (gRPC mocks) because 8080, 4317, 4318 and 9090 are often taken.
 - Health-check `foundry-ready` (a curl container) on Foundry's readiness: the chiseled image has no curl.
-- Import into Microcks with its CLI, from `microcks-import` (`import --watch`, so a changed contract is imported again): `microcks/openai-ai-engine.yaml`, `contracts/*.yaml` and `contracts/*.graphql`, then `microcks/*.examples.yaml` as secondary files.
+- Import into Microcks with its CLI, from `microcks-import` (`import --watch`, so a changed contract is imported again): `microcks/openai-ai-engine.yaml`, `contracts/*.yaml`, `contracts/*.graphql` and `contracts/*.proto`, then `microcks/*.examples.yaml` as secondary files.
 - Name a GraphQL schema on its first line (`# microcksId: Claims graph : 1.0.0`), and write its examples in `microcks/<schema>.examples.yaml`: it can hold none.
+- Write a `.proto` file as proto3, on several lines, with a package that ends with the version (`acme.claims.v1`), and its examples in a file beside the ones of GraphQL.
 - Run Microcks without authentication, so Foundry needs no service account.
 - Serve the web page from Foundry itself (`FOUNDRY_WEBUI_DIRECTORY=/app/webui`, port 8084): no web server beside it.
 
@@ -50,7 +51,7 @@
   name leaves the flow unmatched.
 - Keep `contracts/greenhouse-api-1.0.yaml` behind the service: no waterings, no `moisture`, no `flowering`, no 404, a
   required species. These gaps are the demo.
-- Keep in mind that `microcks-import` and the kind sample import every `.yaml` and `.graphql` file of `contracts/`: Greenhouse API is in
+- Keep in mind that `microcks-import` and the kind sample import every `.yaml`, `.graphql` and `.proto` file of `contracts/`: Greenhouse API is in
   Microcks without the profile too. `smoke.sh` picks its contracts by name, so it does not depend on their number.
 - Keep its `servers` host different from the service's host (`greenhouse`), so that the host binds no flow.
 - Export from the Collector with `otlp_http` to `foundry-api:4318`, the `payments-team` token in `x-foundry-token`.

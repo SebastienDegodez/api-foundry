@@ -1,0 +1,29 @@
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: acme.payments.v1.RefundService
+  version: v1
+operations:
+  CreateRefund:
+    a refund done:
+      request:
+        body: { payment_id: PAY-1 }
+      response:
+        body: { refund_id: REF-1, status: STATUS_DONE }
+  WatchRefunds:
+    a refund done:
+      request:
+        body: { payment_id: PAY-1 }
+      response:
+        body: { refund_id: REF-1, status: STATUS_DONE }
+    a refund pending:
+      request:
+        body: { payment_id: PAY-1 }
+      response:
+        body: { refund_id: REF-2, status: STATUS_PENDING }
+  SendReceipts:
+    receipts kept:
+      request:
+        body: { refund_id: REF-1 }
+      response:
+        body: { refund_id: REF-1, status: STATUS_DONE }

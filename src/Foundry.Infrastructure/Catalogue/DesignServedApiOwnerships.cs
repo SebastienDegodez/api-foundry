@@ -35,6 +35,7 @@ internal sealed class DesignServedApiOwnerships(IDesignOwnedApis owned) : IServe
     {
         PublishedApiProtocol.Events => ApiProtocol.Events,
         PublishedApiProtocol.GraphQl => ApiProtocol.GraphQl,
+        PublishedApiProtocol.Grpc => ApiProtocol.Grpc,
         _ => ApiProtocol.Rest,
     };
 }

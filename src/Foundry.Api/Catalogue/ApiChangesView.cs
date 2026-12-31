@@ -11,14 +11,14 @@ namespace Foundry.Api.Catalogue;
 /// name, with nothing to compare, and its import date; the date of the last pass and whether it is stale (NFR-03). Each
 /// comparison carries the replay of its version (FR-302), <c>null</c> while none was opened. For an Events API, <c>events</c>: each
 /// operation is one side of a channel, and each comparison names what was not compared; for a GraphQL API, <c>graphQl</c>: each
-/// operation is one of its schema, or a type they use.
+/// operation is one of its schema, or a type they use; for a gRPC service, <c>grpc</c>: Foundry does not compare its versions yet.
 /// </summary>
-internal sealed record ApiChangesView(IReadOnlyList<VersionComparisonView> Comparisons, bool FirstVersion, DateTimeOffset? ImportedAt, DateTimeOffset? VerifiedAt, bool Stale, bool Events, bool GraphQl, PageView Page)
+internal sealed record ApiChangesView(IReadOnlyList<VersionComparisonView> Comparisons, bool FirstVersion, DateTimeOffset? ImportedAt, DateTimeOffset? VerifiedAt, bool Stale, bool Events, bool GraphQl, bool Grpc, PageView Page)
 {
     public static ApiChangesView Of(ApiChangesViewModel changes, Paging paging)
     {
         var (rows, page) = paging.Cut(changes.Comparisons);
-        return new([.. rows.Select(VersionComparisonView.Of)], changes.FirstVersion, changes.ImportedAt, changes.VerifiedAt, changes.Stale, changes.Events, changes.GraphQl, page);
+        return new([.. rows.Select(VersionComparisonView.Of)], changes.FirstVersion, changes.ImportedAt, changes.VerifiedAt, changes.Stale, changes.Events, changes.GraphQl, changes.Grpc, page);
     }
 }
 

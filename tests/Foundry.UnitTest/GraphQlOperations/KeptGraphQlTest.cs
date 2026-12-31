@@ -8,6 +8,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractCompatibility;
+using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.Stores;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
@@ -183,7 +184,7 @@ public sealed class KeptGraphQlTest : IDisposable
         var microcks = new Microcks(Served, null, true);
 
         await Assert.ThrowsAsync<CatalogueContractUnavailableException>(async () => await Texts(microcks).GraphQlOperationsAsync(Films, Stop));
-        await Assert.ThrowsAsync<CatalogueContractUnavailableException>(async () => await new GraphQlSchemaTexts(new GraphQlOfDesign(microcks)).SchemaOfAsync(Films, Stop));
+        await Assert.ThrowsAsync<CatalogueContractUnavailableException>(async () => await new SchemaTexts(new GraphQlOfDesign(microcks), new GrpcOfDesign(new NoMicrocks())).SchemaOfAsync(Films, Stop));
     }
 
     [Theory]
@@ -201,8 +202,8 @@ public sealed class KeptGraphQlTest : IDisposable
     [Fact]
     public async Task A_schema_Microcks_does_not_hold_is_no_file()
     {
-        Assert.Null(await new GraphQlSchemaTexts(new GraphQlOfDesign(new Microcks(Served, null, false))).SchemaOfAsync(Films, Stop));
-        Assert.Equal(Schema, (await new GraphQlSchemaTexts(new GraphQlOfDesign(new Microcks(Served, Schema, false))).SchemaOfAsync(Films, Stop))!.Content);
+        Assert.Null(await new SchemaTexts(new GraphQlOfDesign(new Microcks(Served, null, false)), new GrpcOfDesign(new NoMicrocks())).SchemaOfAsync(Films, Stop));
+        Assert.Equal(Schema, (await new SchemaTexts(new GraphQlOfDesign(new Microcks(Served, Schema, false)), new GrpcOfDesign(new NoMicrocks())).SchemaOfAsync(Films, Stop))!.Content);
     }
 
     [Fact]
@@ -232,7 +233,7 @@ public sealed class KeptGraphQlTest : IDisposable
     private static Task<DownloadedContract> DownloadAsync(string? schema)
     {
         var microcks = new Microcks(Served, schema, false);
-        return new DownloadContractUseCase(new CatalogueOf(GraphQl), Texts(microcks), new NoOtherContractTexts(), new GraphQlSchemaTexts(new GraphQlOfDesign(microcks)), Karim)
+        return new DownloadContractUseCase(new CatalogueOf(GraphQl), Texts(microcks), new NoOtherContractTexts(), new SchemaTexts(new GraphQlOfDesign(microcks), new GrpcOfDesign(new NoMicrocks())), Karim)
             .HandleAsync(new DownloadContractQuery(Films.Name), Stop);
     }
 

@@ -40,6 +40,10 @@
     color: color-mix(in srgb, var(--graphql) 70%, var(--ink));
     background: color-mix(in srgb, var(--graphql) 8%, var(--surface));
   }
+  .identity .protocol.grpc {
+    color: color-mix(in srgb, var(--grpc) 70%, var(--ink));
+    background: color-mix(in srgb, var(--grpc) 8%, var(--surface));
+  }
   .identity .owner {
     color: var(--ink);
     background: var(--surface);

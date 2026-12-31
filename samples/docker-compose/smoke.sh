@@ -8,6 +8,7 @@ set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 API="${FOUNDRY_API:-http://localhost:8088}"
 MICROCKS="${MICROCKS_URL:-http://localhost:8585}"
+GRPC_MOCK="${MICROCKS_GRPC:-localhost:19090}"
 KEYCLOAK="${KEYCLOAK_URL:-http://localhost:8180}"
 OTLP="${FOUNDRY_OTLP_HTTP:-http://localhost:14318}"
 TEAM_TOKEN="${FOUNDRY_TEAM_TOKEN:-fdy_5b0e9c71d4a2e83f2a}"
@@ -193,6 +194,21 @@ answered=$(curl -s --max-time 30 -X POST "$MICROCKS/graphql/Claims+graph/1.0.0" 
 if [[ "$answered" == UNDER_REVIEW && "$answered" == "$expected" ]]; then verdict=OK
 else verdict=KO; ko=$((ko + 1)); echo "KO the GraphQL example: the mock did not answer with it" >> "$work/failures"; fi
 printf '%s\t%s\t%s\t%s\n' "GraphQL example" "POST /graphql/Claims+graph/1.0.0 (Microcks)" "-" "$verdict" >> "$rows"
+
+echo "== gRPC service of the catalogue"
+claims_service=/api/portal/apis/acme.claims.v1.ClaimsService
+call "methods of a gRPC service" 200 "$KARIM" GET "$claims_service/grpc"
+call "download of its .proto file" 200 "$KARIM" GET "$claims_service/contract"
+call "a method, its messages and its call" 200 "$KARIM" GET "$claims_service/grpc/method?method=GetClaim"
+# The command a person copies, run as it is given, where grpcurl is installed.
+if command -v grpcurl >/dev/null; then
+  answered=$(MOCK_GRPC="$GRPC_MOCK" bash -c "$(jq -r '.detail.call.command' "$work/body")" 2>/dev/null | jq -r '.number' 2>/dev/null)
+  if [[ "$answered" == CLM-2026-0001 ]]; then verdict=OK
+  else verdict=KO; ko=$((ko + 1)); echo "KO the copied grpcurl command: the mock answered no claim" >> "$work/failures"; fi
+  printf '%s\t%s\t%s\t%s\n' "copied grpcurl command" "ClaimsService/GetClaim (Microcks)" "-" "$verdict" >> "$rows"
+else
+  echo "grpcurl is not installed: the copied command is not run"
+fi
 
 echo "== contract audits"
 call "audit rules" 200 "$NADIA" GET /api/audits/rules

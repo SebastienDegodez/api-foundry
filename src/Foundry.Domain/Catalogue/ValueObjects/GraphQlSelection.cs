@@ -49,15 +49,15 @@ internal sealed class GraphQlSelection(GraphQlTypes types)
     /// <summary>The lines down to so many levels; none when they are too many, or cross too many types.</summary>
     private List<string>? ShortLines(GraphQlType type, int levels)
     {
-        var crossing = new GraphQlAllowance(Crossed);
+        var crossing = new ExampleAllowance(Crossed);
         var lines = Lines(type, new GraphQlOpening(types, levels), GraphQlTrail.From(type.Name()), crossing);
         return lines.Count > Comfortable || crossing.IsExceeded() ? null : lines;
     }
 
-    private List<string> Lines(GraphQlType type, GraphQlOpening opening, GraphQlTrail trail, GraphQlAllowance crossing) =>
+    private List<string> Lines(GraphQlType type, GraphQlOpening opening, GraphQlTrail trail, ExampleAllowance crossing) =>
         [.. asked.Of(type).SelectMany(field => types.GivesLeaf(field) ? [Indent(trail) + field.Name()] : Nested(field, opening, trail, crossing)).Take(Comfortable + 1)];
 
-    private IEnumerable<string> Nested(GraphQlField field, GraphQlOpening opening, GraphQlTrail trail, GraphQlAllowance crossing)
+    private IEnumerable<string> Nested(GraphQlField field, GraphQlOpening opening, GraphQlTrail trail, ExampleAllowance crossing)
     {
         if (types.Of(field) is not { } type || !opening.Reaches(type, trail) || !crossing.Takes())
         {

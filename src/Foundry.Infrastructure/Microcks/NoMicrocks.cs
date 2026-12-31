@@ -11,7 +11,7 @@ namespace Foundry.Infrastructure.Microcks;
 /// No Microcks configured (<c>foundry.microcks.url</c> unset): its APIs cannot be read, so every read is
 /// <see cref="MicrocksUnavailableException"/>; the other contract sources do not depend on it.
 /// </summary>
-internal sealed class NoMicrocks : IMicrocksContractsGateway, IMicrocksServicesGateway, IMicrocksExamplesGateway, IMicrocksExampleRequestsGateway, IMicrocksEventOperationsGateway, IMicrocksEventContractsGateway, IMicrocksEventMocksGateway, IMicrocksGraphQlGateway
+internal sealed class NoMicrocks : IMicrocksContractsGateway, IMicrocksServicesGateway, IMicrocksExamplesGateway, IMicrocksExampleRequestsGateway, IMicrocksEventOperationsGateway, IMicrocksEventContractsGateway, IMicrocksEventMocksGateway, IMicrocksGraphQlGateway, IMicrocksGrpcGateway
 {
     public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
         ValueTask.FromException<IReadOnlyList<ImportedApi>>(new MicrocksUnavailableException());
@@ -51,4 +51,7 @@ internal sealed class NoMicrocks : IMicrocksContractsGateway, IMicrocksServicesG
 
     public ValueTask<IReadOnlyList<GraphQlOperationMock>?> GraphQlMocksOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         ValueTask.FromException<IReadOnlyList<GraphQlOperationMock>?>(new MicrocksUnavailableException());
+
+    public ValueTask<PublishedGrpcService?> GrpcServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromException<PublishedGrpcService?>(new MicrocksUnavailableException());
 }

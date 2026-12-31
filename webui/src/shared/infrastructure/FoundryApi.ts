@@ -19,6 +19,8 @@ import type {
   EventChannelPage,
   GraphQlOperationPage,
   GraphQlOperations,
+  GrpcMethodPage,
+  GrpcMethods,
   AuditRules,
   AutomaticMerge,
   BuiltFile,
@@ -326,6 +328,9 @@ export interface FoundryApi {
   // The queries and mutations of a GraphQL API with their description, then one of them with its arguments, its fields and its call (FR-101, FR-103).
   graphQlOperations(name: string): Promise<GraphQlOperations>;
   graphQlOperation(name: string, operation: string): Promise<GraphQlOperationPage>;
+  // The methods of a gRPC service with their description, then one of them with its messages, their fields and its call (FR-101, FR-103).
+  grpcMethods(name: string): Promise<GrpcMethods>;
+  grpcMethod(name: string, method: string): Promise<GrpcMethodPage>;
   // The context of one of its operations for an agent, its page written in Markdown in the person's language (FR-201, FR-206).
   operationContext(name: string, operation: string): Promise<string>;
   // The trial of a reviewed example of one of its operations on the mock of the API, relayed by Foundry (EP-001-S08): the

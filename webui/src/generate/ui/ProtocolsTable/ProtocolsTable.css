@@ -66,6 +66,9 @@
   .protocol.graphql {
     background: var(--graphql);
   }
+  .protocol.grpc {
+    background: var(--grpc);
+  }
   .protocol.event {
     background: var(--event);
   }

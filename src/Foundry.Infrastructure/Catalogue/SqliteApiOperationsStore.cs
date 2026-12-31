@@ -16,7 +16,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// version than the one asked counts as none; a document it cannot read (written by a later version) counts as none and
 /// is reported to <c>skipped</c>: the next pass writes it again.
 /// </summary>
-internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway, IKeptContractTextsGateway, IKeptEventChannelsGateway, IKeptGraphQlGateway
+internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway, IKeptContractTextsGateway, IKeptEventChannelsGateway, IKeptGraphQlGateway, IKeptGrpcGateway
 {
     private readonly SqliteStateDatabase database;
     private readonly Action<string> skipped;
@@ -90,6 +90,10 @@ internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway, IKe
     /// <summary>The GraphQL schema kept for this version of the API, read apart from its operations; none when none, or when they were kept before the schemas were.</summary>
     public async Task<CatalogueGraphQl?> GraphQlOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await KeptAsync(api, StoredOperationsJson.Default.StoredGraphQl, cancellationToken).ConfigureAwait(false))?.GraphQl;
+
+    /// <summary>The contract of a gRPC service kept for this version of it, read apart from its operations; none when none, or when they were kept before the contracts were.</summary>
+    public async Task<CatalogueGrpc?> GrpcOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        (await KeptAsync(api, StoredOperationsJson.Default.StoredGrpc, cancellationToken).ConfigureAwait(false))?.Grpc;
 
     /// <summary>The text of the contract kept for this version of the API, read apart from its operations; none when none, or when they were kept before the texts were.</summary>
     public async Task<string?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>

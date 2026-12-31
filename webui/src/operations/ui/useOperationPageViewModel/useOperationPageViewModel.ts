@@ -104,6 +104,8 @@ export type OperationPageViewModel = {
   events: boolean;
   // Whether it is a GraphQL API: each operation shows what its schema says, and the page of the API lists them with their description.
   graphQl: boolean;
+  // Whether it is a gRPC service: each method shows what its contract says, and the page of the API lists them.
+  grpc: boolean;
   // Where its contract in force is downloaded; none when there is none to give.
   contract: string | null;
   copied: boolean;
@@ -171,6 +173,8 @@ function tabViews(label: Label, offered: OfferedTabs): TabView[] {
 
 type PageFacts = Pick<OperationPageViewModel, 'header' | 'unowned' | 'examples' | 'quality' | 'card' | 'cardFacts' | 'mockUrl' | 'groups'>;
 
+const GRPC = 'GRPC';
+
 // What the page says before Foundry answered.
 const UNREAD: PageFacts = { header: null, unowned: null, examples: [], quality: null, card: null, cardFacts: [], mockUrl: null, groups: [] };
 
@@ -194,7 +198,7 @@ function pageFacts(label: Label, technique: Technique, page: ApiPage): PageFacts
     card: cardLine(label, page),
     cardFacts: cardFacts(label, page),
     mockUrl: page.mockUrl ?? null,
-    groups: operationGroups(label, page.operations)
+    groups: operationGroups(label, page.operations, page.protocol === GRPC ? 'ui.grpc.methods' : undefined)
   };
 }
 
@@ -269,6 +273,7 @@ export function useOperationPageViewModel({
     tabs,
     events: shown?.protocol === 'EVENT',
     graphQl: shown?.protocol === 'GRAPHQL',
+    grpc: shown?.protocol === GRPC,
     // The tab chosen may not be there yet, or no longer: its content is read apart from the page.
     tab: tabs.some(offered => offered.key === tab) ? tab : 'operations',
     chooseTab: setTab,

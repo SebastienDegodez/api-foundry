@@ -489,7 +489,7 @@ paths:
                       "ui.agents.tool.get_changes": "Reads what changed in an API since a version: each change with its classification, and the migration guide its owner team published.",
                       "ui.agents.tool.get_contract_score": "Reads the points of the contract of an API, for the agents and for the humans, with their status; and, for its owner team, what to correct to earn more.",
                       "ui.agents.tool.get_guide": "Reads the guides a team wrote for its API: their list, or the text of one of them.",
-                      "ui.agents.tool.get_operation": "Reads one operation of an API: its fields, their rules, its reviewed examples, the address of its mock and its traffic as dated counts. For an Events API: the channel, its messages, their examples and where to listen to them. For a GraphQL API: the arguments, the fields, the examples of the mock and the call to copy.",
+                      "ui.agents.tool.get_operation": "Reads one operation of an API: its fields, their rules, its reviewed examples, the address of its mock and its traffic as dated counts. For an Events API: the channel, its messages, their examples and where to listen to them. For a GraphQL API: the arguments, the fields, the examples of the mock and the call to copy. For a gRPC service: the name of the method, and where its .proto file is.",
                       "ui.agents.tool.get_space_roles": "Reads who has a role in your team space, when you gave it the roles to administer.",
                       "ui.agents.tool.get_team_context": "Reads the dictionaries, the memory, the rules and the skills of the team space you connected the agent for, never another team's.",
                       "ui.agents.tool.give_space_role": "Gives a person or a group a role in your team space, when you gave it the roles to administer.",
@@ -727,6 +727,7 @@ paths:
                       "ui.catalogue.protocol.any": "Every protocol",
                       "ui.catalogue.protocol.EVENT": "Events",
                       "ui.catalogue.protocol.GRAPHQL": "GraphQL",
+                      "ui.catalogue.protocol.GRPC": "gRPC",
                       "ui.catalogue.protocol.REST": "REST",
                       "ui.catalogue.recent.breaking": "breaking",
                       "ui.catalogue.recent.compatible": "compatible",
@@ -874,6 +875,7 @@ paths:
                       "ui.changes.graphql.type.removed": "{0} is no longer of type {1}",
                       "ui.changes.graphql.usedBy": "used by {0}",
                       "ui.changes.graphql.value": "value {0}",
+                      "ui.changes.grpc.notCompared": "Foundry does not compare the versions of a gRPC service yet: compare their .proto files.",
                       "ui.changes.guide.stale": "old",
                       "ui.changes.guide.title": "Migration guide: {0}",
                       "ui.changes.impact.at": "{0} {1}",
@@ -1702,12 +1704,15 @@ paths:
                       "ui.generate.protocols.contract": "Contract",
                       "ui.generate.protocols.detail.graphql": "examples of queries and mutations, without scenario nor AI",
                       "ui.generate.protocols.detail.graphqlTraffic": "Foundry does not read GraphQL traffic",
+                      "ui.generate.protocols.detail.grpc": "Foundry does not write examples of gRPC methods yet",
+                      "ui.generate.protocols.detail.grpcTraffic": "Foundry does not read gRPC traffic",
                       "ui.generate.protocols.detail.messages": "examples of messages, without scenario nor AI",
                       "ui.generate.protocols.detail.notInTraces": "messages are not in the traces",
                       "ui.generate.protocols.detail.restBodies": "bodies via http.*.body.content",
                       "ui.generate.protocols.fromContract": "From contract",
                       "ui.generate.protocols.fromTraffic": "From traffic",
                       "ui.generate.protocols.graphqlSchema": "GraphQL schema",
+                      "ui.generate.protocols.grpcProto": "Protobuf (.proto)",
                       "ui.generate.protocols.mcp": "MCP: set aside for now.",
                       "ui.generate.protocols.no": "No",
                       "ui.generate.protocols.protocol": "Protocol",
@@ -1811,6 +1816,62 @@ paths:
                       "ui.graphql.subscriptions.text": "The schema declares these subscriptions. Microcks does not simulate them: no mock answers them.",
                       "ui.graphql.value.deprecated": "{0} (deprecated)",
                       "ui.graphql.values": "one of: {0}",
+                      "ui.grpc.call": "The call to copy",
+                      "ui.grpc.call.command": "grpcurl command",
+                      "ui.grpc.call.copied": "Copied",
+                      "ui.grpc.call.copy.command": "Copy the grpcurl command",
+                      "ui.grpc.call.copy.message": "Copy the message",
+                      "ui.grpc.call.message": "Message, as JSON",
+                      "ui.grpc.call.none": "The message to send holds a type missing from the contract, too many values, or values too deeply nested: no example of a call.",
+                      "ui.grpc.call.stream": "You send a stream: to send several messages, write them one after the other in the same argument. The mock takes only one.",
+                      "ui.grpc.call.text": "The values are examples: replace them with yours. Give MOCK_GRPC the address of the mock, as host:port, before you run the command. It relies on the reflection of the server, which the mock of Microcks offers.",
+                      "ui.grpc.choose": "Message to read",
+                      "ui.grpc.deprecated": "deprecated",
+                      "ui.grpc.enumerations": "Lists of values",
+                      "ui.grpc.enumerations.choose": "List to read",
+                      "ui.grpc.fieldsOf": "Fields of {0}",
+                      "ui.grpc.imports": "Files to find elsewhere",
+                      "ui.grpc.imports.text": "The .proto file to download imports these files, directly or through another, and does not hold them: ask the team that owns the API for them.",
+                      "ui.grpc.leftOut.fields": "Fields not shown: {0}. Download the .proto file to read them.",
+                      "ui.grpc.leftOut.messages": "Messages not shown: {0}. Download the .proto file to read them.",
+                      "ui.grpc.message.deprecated": "The contract marks this message as deprecated.",
+                      "ui.grpc.method.deprecated": "The contract marks this method as deprecated.",
+                      "ui.grpc.methods": "Methods",
+                      "ui.grpc.missing": "{0} is not in the contract that Microcks holds: its fields are not shown.",
+                      "ui.grpc.missing.text": "The contract imports these files. Foundry does not read the types they declare, and invents none of their fields.",
+                      "ui.grpc.missing.title": "Files Microcks does not hold",
+                      "ui.grpc.mock.address": "Microcks serves gRPC on a port of its own, whose address Foundry does not know: ask the team that runs Microcks for it.",
+                      "ui.grpc.mock.oneEachWay": "The mock does not serve these streams whole: it takes a single message, gives a single one, then closes. It needs an example in Microcks.",
+                      "ui.grpc.mock.oneReceived": "The mock does not serve this stream whole: it gives a single message, then closes. It needs an example in Microcks.",
+                      "ui.grpc.mock.oneSent": "The mock does not serve this stream whole: it takes a single message, and answers a second one with an error. It needs an example in Microcks.",
+                      "ui.grpc.mock.title": "What the mock of Microcks serves",
+                      "ui.grpc.mock.whole": "The mock serves the whole method, once Microcks holds an example of it.",
+                      "ui.grpc.noField": "This message has no field.",
+                      "ui.grpc.number": "Number",
+                      "ui.grpc.reading.awaited": "Foundry has not read the .proto contract of this service yet: the next pass will.",
+                      "ui.grpc.reading.tooLarge": "This method is too large for Foundry to show it. Download the .proto file to read it.",
+                      "ui.grpc.reading.undescribed": "Microcks serves this method, but the contract in force does not describe it.",
+                      "ui.grpc.reading.unreadable": "Foundry could not read the .proto contract of this service: its messages and their fields are not shown.",
+                      "ui.grpc.received": "Message you receive",
+                      "ui.grpc.received.stream": "Messages you receive, in a stream",
+                      "ui.grpc.reserved": "Numbers and names no longer used: {0}",
+                      "ui.grpc.rule.map": "one value for each key; key of type {0}",
+                      "ui.grpc.rule.oneOf": "one at most of the choice {0}",
+                      "ui.grpc.rule.optional": "optional, and its absence is told apart",
+                      "ui.grpc.rule.repeated": "list",
+                      "ui.grpc.rule.required": "required",
+                      "ui.grpc.rule.singular": "one value",
+                      "ui.grpc.sent": "Message you send",
+                      "ui.grpc.sent.stream": "Messages you send, in a stream",
+                      "ui.grpc.service.deprecated": "The contract marks this service as deprecated.",
+                      "ui.grpc.stream.both": "Streams both ways: you send several messages, the service gives several",
+                      "ui.grpc.stream.none": "One message sent, one message received",
+                      "ui.grpc.stream.received": "Stream received: you send one message, the service gives several",
+                      "ui.grpc.stream.sent": "Stream sent: you send several messages, the service gives one",
+                      "ui.grpc.type.missing": "type missing from the contract",
+                      "ui.grpc.value": "Value",
+                      "ui.grpc.valuesOf": "Values of {0}",
+                      "ui.grpc.wellKnown": "{0} is a type that Google gives: its fields are not shown.",
                       "ui.guides.changed": "Changed on {0}.",
                       "ui.guides.footnotes": "Notes",
                       "ui.guides.leftOut": "Guides not shown",
@@ -3932,7 +3993,7 @@ paths:
                       "ui.tutorial.step.audit.unmatched.title": "Unmatched traffic",
                       "ui.tutorial.step.audit.whoIsRight.text": "This is your call: either the contract must change, or the traffic is wrong. Foundry has no verdict and no score, so what to do is yours to decide with your teammates.\n\nChoose; Foundry prepares the correction of the contract, or records that the service must change. For example, you may decide the contract is right and flowering is a bug of the service.",
                       "ui.tutorial.step.audit.whoIsRight.title": "Who is right?",
-                      "ui.tutorial.step.catalogue.about.text": "Welcome to the portal of your company: every REST, Events and GraphQL API, with its type, the team that owns it and its version. Before you build anything, it is better to know what already exists, and this is where you find out.\n\nOpen an API to read its operations, its examples, its changes and its quality. Looking for how to refund a payment? Search refund: the catalogue opens on the operation of acme-payments that does it.",
+                      "ui.tutorial.step.catalogue.about.text": "Welcome to the portal of your company: every REST, Events, GraphQL and gRPC API, with its type, the team that owns it and its version. Before you build anything, it is better to know what already exists, and this is where you find out.\n\nOpen an API to read its operations, its examples, its changes and its quality. Looking for how to refund a payment? Search refund: the catalogue opens on the operation of acme-payments that does it.",
                       "ui.tutorial.step.catalogue.about.title": "Catalogue",
                       "ui.tutorial.step.catalogue.apis.text": "Each card is an API: its name, its type, its team and its version. Click it to open its page, where everything else is. A single alert shows here, breaking change, when a proposed version would break its consumers: it opens its changes.\n\nAn API without contract opens instead the contract Foundry deduces from its traffic, and an API without owner a page where your space claims it. Open acme-payments to see what a complete page looks like.",
                       "ui.tutorial.step.catalogue.apis.title": "API cards",
@@ -3996,7 +4057,7 @@ paths:
                       "ui.tutorial.step.generate.needs.title": "What the generation needs",
                       "ui.tutorial.step.generate.output.text": "This last choice decides where the accepted examples go: a ZIP of APIExamples to import in Microcks, or a pull request on GitHub or Azure DevOps. The repository is the source of truth, so examples delivered there are reviewed like any other change.\n\nChoose the output of your team; the repository comes from your team folder. If you pick the ZIP of APIExamples, you download it and then import it in Microcks by hand.",
                       "ui.tutorial.step.generate.output.title": "4 · Output",
-                      "ui.tutorial.step.generate.protocols.text": "This table lists the APIs of Microcks, one per row with its protocol, five per page. For each one it tells what Foundry builds: from the contract, from the traffic, and whether it chains the operations into a workflow.\n\nA REST API says yes everywhere. An events API says yes from the contract, for the examples of its messages, and no from traffic: messages are not in the traces. A GraphQL API says yes from the contract, for the examples of its queries and mutations, and no from traffic. Check that your API is there before you generate.",
+                      "ui.tutorial.step.generate.protocols.text": "This table lists the APIs of Microcks, one per row with its protocol, five per page. For each one it tells what Foundry builds: from the contract, from the traffic, and whether it chains the operations into a workflow.\n\nA REST API says yes everywhere. An events API says yes from the contract, for the examples of its messages, and no from traffic: messages are not in the traces. A GraphQL API says yes from the contract, for the examples of its queries and mutations, and no from traffic. A gRPC service says no for now. Check that your API is there before you generate.",
                       "ui.tutorial.step.generate.protocols.title": "Protocols",
                       "ui.tutorial.step.generate.regenerate.text": "This button asks the AI again for each value it gave, instead of reusing what it already wrote. AI values are the last resort and are always marked, so when they are wrong the team prefers asking again to editing each one by hand.\n\nUse it only when the AI values were poor; deterministic values do not change. For example, if the AI gave street names in English for a French address, regenerate them.",
                       "ui.tutorial.step.generate.regenerate.title": "Regenerate with the AI",
@@ -9224,6 +9285,7 @@ paths:
             withoutContract: {value: all}
             proposed: {value: all}
             allGraphQl: {value: all}
+            allGrpc: {value: all}
         - name: protocol
           in: query
           required: false
@@ -9232,6 +9294,7 @@ paths:
             allRest: {value: REST}
             commonRest: {value: REST}
             allGraphQl: {value: GRAPHQL}
+            allGrpc: {value: GRPC}
         - name: state
           in: query
           required: false
@@ -9289,7 +9352,7 @@ paths:
                          "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
                          "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "examples": {"reviewed": 0, "deliveredAt": null, "verified": 0, "verifiedAt": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"],
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL", "GRPC"],
                       "recentChanges": [
                         {"api": "acme-payments", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "breaking": 1, "comparedAt": "2026-12-09T09:50:00Z",
                          "headline": {"part": "request", "location": ["body", "reason"], "kind": "property", "value": "", "sign": "added", "verdict": "breaking"}, "otherChanges": 2}
@@ -9307,7 +9370,7 @@ paths:
                          "audit": {"errors": 2, "warnings": 5, "auditedAt": "2026-12-09T10:20:00Z", "failedAt": null},
                          "divergences": {"breaking": 0, "nonBreaking": 0, "accepted": 0, "checkedAt": "2026-12-10T07:00:00Z", "ageMinutes": 120}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 1, "teams": 1, "scopes": {"all": 7, "mine": 1, "common": 2}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL", "GRPC"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 1, "teams": 1, "scopes": {"all": 7, "mine": 1, "common": 2}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
                     }
                 common:
                   value:
@@ -9322,7 +9385,7 @@ paths:
                          "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
                          "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 2, "teams": 0, "scopes": {"all": 7, "mine": 1, "common": 2}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL", "GRPC"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 2, "teams": 0, "scopes": {"all": 7, "mine": 1, "common": 2}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
                     }
                 allRest:
                   value:
@@ -9345,7 +9408,7 @@ paths:
                          "audit": {"errors": 2, "warnings": 5, "auditedAt": "2026-12-09T10:20:00Z", "failedAt": null},
                          "divergences": {"breaking": 0, "nonBreaking": 0, "accepted": 0, "checkedAt": "2026-12-10T07:00:00Z", "ageMinutes": 120}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 4, "teams": 2, "scopes": {"all": 4, "mine": 1, "common": 1}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL", "GRPC"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 4, "teams": 2, "scopes": {"all": 4, "mine": 1, "common": 1}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
                     }
                 commonRest:
                   value:
@@ -9356,7 +9419,7 @@ paths:
                          "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
                          "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 1, "teams": 0, "scopes": {"all": 4, "mine": 1, "common": 1}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL", "GRPC"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 1, "teams": 0, "scopes": {"all": 4, "mine": 1, "common": 1}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
                     }
                 allDivergences:
                   value:
@@ -9367,11 +9430,11 @@ paths:
                          "audit": {"errors": 1, "warnings": 0, "auditedAt": "2026-12-08T17:00:00Z", "failedAt": "2026-12-10T08:50:00Z"},
                          "divergences": {"breaking": 1, "nonBreaking": 3, "accepted": 1, "checkedAt": "2026-12-10T08:00:00Z", "ageMinutes": 40}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 1, "teams": 1, "scopes": {"all": 1, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL", "GRPC"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 1, "teams": 1, "scopes": {"all": 1, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
                     }
                 commonDivergences:
                   value:
-                    {"apis": [], "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 0, "teams": 0, "scopes": {"all": 1, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}}
+                    {"apis": [], "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL", "GRPC"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 0, "teams": 0, "scopes": {"all": 1, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}}
                 withoutContract:
                   value:
                     {
@@ -9392,7 +9455,7 @@ paths:
                          "proposedContract": {"state": "accepted", "at": "2026-12-05T11:00:00Z"},
                          "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 3, "teams": 3, "scopes": {"all": 3, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL", "GRPC"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 3, "teams": 3, "scopes": {"all": 3, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
                     }
                 proposed:
                   value:
@@ -9409,7 +9472,7 @@ paths:
                          "proposedContract": {"state": "accepted", "at": "2026-12-05T11:00:00Z"},
                          "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 2, "teams": 2, "scopes": {"all": 2, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL", "GRPC"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 2, "teams": 2, "scopes": {"all": 2, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
                     }
                 allGraphQl:
                   value:
@@ -9424,7 +9487,18 @@ paths:
                          "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
                          "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 1, "teams": 0, "scopes": {"all": 1, "mine": 0, "common": 1}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL", "GRPC"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 1, "teams": 0, "scopes": {"all": 1, "mine": 0, "common": 1}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
+                    }
+                allGrpc:
+                  value:
+                    {
+                      "apis": [
+                        {"name": "acme.payments.v1.RefundService", "version": "v1", "protocol": "GRPC", "description": null,
+                         "owner": {"kind": "team", "teams": ["payments-team"]}, "importedAt": "2026-12-30T08:30:00Z",
+                         "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
+                         "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
+                      ],
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL", "GRPC"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 1, "teams": 1, "scopes": {"all": 1, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
                     }
   /api/portal/apis/{name}/changes:
     get:
@@ -9438,6 +9512,7 @@ paths:
           examples:
             payments: {value: acme-payments}
             events: {value: orders-events}
+            grpc: {value: acme.payments.v1.RefundService}
             films: {value: films-graph}
       responses:
         '200':
@@ -9491,6 +9566,8 @@ paths:
                       ],
                       "firstVersion": false, "importedAt": "2026-12-01T08:00:00Z", "verifiedAt": "2026-12-09T11:10:00Z", "stale": false, "events": true
                     }
+                grpc:
+                  value: {"comparisons": [], "firstVersion": false, "importedAt": "2026-12-30T08:30:00Z", "verifiedAt": "2026-12-30T09:00:00Z", "stale": false, "events": false, "graphQl": false, "grpc": true}
                 films:
                   value:
                     {
@@ -9521,6 +9598,7 @@ paths:
           examples:
             payments: {value: acme-payments}
             events: {value: orders-events}
+            grpc: {value: acme.payments.v1.RefundService}
             films: {value: films-graph}
       responses:
         '200':
@@ -9562,6 +9640,8 @@ paths:
                 events:
                   value:
                     {"operations": [{"key": "SEND orders/created", "declared": [{"team": "facturation", "declaredAt": "2026-12-05T08:00:00Z"}], "subscribed": []}], "mine": []}
+                grpc:
+                  value: {"operations": [], "mine": []}
                 films:
                   value: {"operations": [{"key": "QUERY film", "declared": [{"team": "cinema-team", "declaredAt": "2026-12-29T09:00:00Z"}], "subscribed": []}, {"key": "TYPE Film", "declared": [{"team": "cinema-team", "declaredAt": "2026-12-29T09:00:00Z"}], "subscribed": []}, {"key": "TYPE Kind", "declared": [{"team": "cinema-team", "declaredAt": "2026-12-29T09:00:00Z"}], "subscribed": []}], "mine": []}
     post:
@@ -9719,6 +9799,7 @@ paths:
           examples:
             payments: {value: acme-payments}
             events: {value: orders-events}
+            grpc: {value: acme.payments.v1.RefundService}
             films: {value: films-graph}
       responses:
         '200':
@@ -9732,6 +9813,8 @@ paths:
                   value: {"team": "payments-team", "guides": [{"id": "3f9c2a71b04e8d15", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "operation": "refunds.create", "key": "POST /payments/{paymentId}/refunds", "change": {"part": "request", "location": ["body", "reason"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking"}, "calls": {"example": "remboursement partiel", "before": "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    Currency = \"EUR\",\n    MerchantReference = \"CHK-20931\",\n});", "after": "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    Currency = \"EUR\",\n    MerchantReference = \"CHK-20931\",\n    Reason = \"duplicate\",\n});"}, "state": "proposed", "explanation": null, "reviewedBy": null, "reviewedAt": null}, {"id": "9d41e07a6c2b53f8", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "operation": "refunds.cancel", "key": "POST /payments/{paymentId}/refunds/{refundId}/cancel", "change": {"part": "operation", "location": [], "kind": "operation", "value": "", "sign": "removed", "verdict": "breaking"}, "calls": null, "state": "proposed", "explanation": null, "reviewedBy": null, "reviewedAt": null}]}
                 events:
                   value: {"team": "logistics-team", "guides": [{"id": "5b7de2140c9fa638", "currentVersion": "1.2.0", "proposedVersion": "2.0.0", "operation": "PUBLISH orders/cancel", "key": "RECEIVE orders/cancel", "change": {"part": "receives", "location": ["CancelOrder", "payload", "reason"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking"}, "calls": null, "state": "proposed", "explanation": null, "reviewedBy": null, "reviewedAt": null}]}
+                grpc:
+                  value: {"team": "payments-team", "guides": []}
                 films:
                   value: {"team": "movies-team", "guides": [{"id": "7c3ae91f20b4d586", "currentVersion": "1.0.0", "proposedVersion": "1.0.0", "operation": "ReviewInput", "key": "TYPE ReviewInput", "change": {"part": "input", "location": ["comment"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking"}, "calls": null, "state": "proposed", "explanation": null, "reviewedBy": null, "reviewedAt": null}]}
   /api/portal/apis/{name}/migration-guides/{guide}/accept:
@@ -10488,6 +10571,7 @@ paths:
           examples:
             payments: {value: acme-payments}
             events: {value: orders-events}
+            grpc: {value: acme.payments.v1.RefundService}
             films: {value: films-graph}
       responses:
         '200':
@@ -10501,6 +10585,8 @@ paths:
                   value: {"team": "payments-team", "missingRightIn": null, "newVersion": {"version": "3.0.0", "availableSince": null}, "oldVersion": {"version": "2.4.1", "servedUntil": "2027-07-31", "changedBy": "payments-team", "changedAt": "2027-03-02T09:00:00Z"}, "verifiedAt": "2027-03-02T09:00:00Z", "stale": false}
                 events:
                   value: {"team": "logistics-team", "missingRightIn": null, "newVersion": {"version": "2.0.0", "availableSince": null}, "oldVersion": {"version": "1.2.0", "servedUntil": null, "changedBy": null, "changedAt": null}, "verifiedAt": "2026-12-09T11:10:00Z", "stale": false}
+                grpc:
+                  value: {"team": "payments-team", "missingRightIn": null, "newVersion": null, "oldVersion": null, "verifiedAt": "2026-12-30T09:00:00Z", "stale": false}
                 films:
                   value: {"team": "movies-team", "missingRightIn": null, "newVersion": null, "oldVersion": null, "verifiedAt": "2026-12-30T09:00:00Z", "stale": false}
   /api/portal/apis/{name}/calendar/service-end:
@@ -10549,6 +10635,7 @@ paths:
           examples:
             payments: {value: acme-payments}
             events: {value: orders-events}
+            grpc: {value: acme.payments.v1.RefundService}
             films: {value: films-graph}
       responses:
         '200':
@@ -10588,6 +10675,8 @@ paths:
                   value: {"oldVersion": "2.4.1", "newVersion": "3.0.0", "migrated": 2, "total": 5, "verifiedAt": "2026-12-09T10:20:00Z", "silent": 1, "remaining": [{"team": "billing-team", "services": [{"service": "billing-service", "oldCalls": 870, "newCalls": 0}]}, {"team": "loyalty-team", "services": [{"service": "loyalty-batch", "oldCalls": 95, "newCalls": 0}]}, {"team": "fraud-team", "services": [{"service": "fraud-service", "oldCalls": 12, "newCalls": 30}]}], "silentTeams": ["qa-team"]}
                 events:
                   value: {"oldVersion": "1.2.0", "newVersion": "2.0.0", "migrated": 0, "total": 0, "verifiedAt": "2026-12-09T11:10:00Z", "silent": 1, "remaining": null, "silentTeams": null}
+                grpc:
+                  value: {"oldVersion": null, "newVersion": null, "migrated": 0, "total": 0, "verifiedAt": null, "silent": 0, "remaining": null, "silentTeams": null}
                 films:
                   value: {"oldVersion": null, "newVersion": null, "migrated": 0, "total": 0, "verifiedAt": null, "silent": 0, "remaining": null, "silentTeams": null}
   /api/portal/apis/{name}/operations:
@@ -10608,6 +10697,8 @@ paths:
               value: orders-events
             films:
               value: films-graph
+            grpc:
+              value: acme.payments.v1.RefundService
             legacy:
               value: acme-legacy
             unowned:
@@ -10683,6 +10774,8 @@ paths:
                       },
                       "examples": []
                     }
+                grpc:
+                  value: {"name": "acme.payments.v1.RefundService", "version": "v1", "owner": {"kind": "team", "teams": ["payments-team"]}, "mockUrl": null, "verifiedAt": "2026-12-30T09:00:00Z", "stale": false, "operations": [{"operation": "CreateRefund", "key": "CreateRefund", "group": null, "fields": []}, {"operation": "WatchRefunds", "key": "WatchRefunds", "group": null, "fields": []}, {"operation": "SendReceipts", "key": "SendReceipts", "group": null, "fields": []}, {"operation": "DisputeRefund", "key": "DisputeRefund", "group": null, "fields": []}], "operation": null, "traffic": null, "protocol": "GRPC", "importedAt": "2026-12-30T08:30:00Z", "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null}, "divergences": {"api": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "operations": []}, "examples": [], "repository": "acme/payments-contracts", "downloadable": true}
                 films:
                   value: {"name": "films-graph", "version": "1.0.0", "owner": {"kind": "team", "teams": ["movies-team"]}, "downloadable": true, "mockUrl": "https://microcks.acme.example/graphql/films-graph/1.0.0", "verifiedAt": "2026-12-30T09:00:00Z", "stale": false, "traffic": null, "operations": [{"operation": "QUERY allFilms", "key": "QUERY allFilms", "group": null}, {"operation": "QUERY film", "key": "QUERY film", "group": null}, {"operation": "QUERY search", "key": "QUERY search", "group": null}, {"operation": "QUERY node", "key": "QUERY node", "group": null}, {"operation": "QUERY legacyStats", "key": "QUERY legacyStats", "group": null}, {"operation": "MUTATION addReview", "key": "MUTATION addReview", "group": null}], "operation": null, "protocol": "GRAPHQL", "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null}, "divergences": {"api": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "operations": []}, "examples": []}
                 orders:
@@ -10852,6 +10945,73 @@ paths:
                   value: {"api": "films-graph", "version": "1.0.0", "operation": "MUTATION addReview", "reading": "read", "detail": {"result": {"name": "addReview", "type": "Review", "nullable": true, "description": "Ajoute un avis à un film", "deprecation": null, "default": null, "arguments": ["filmId: String!", "review: ReviewInput!"], "typeDescription": null, "values": [], "oneOf": []}, "arguments": {"shown": [{"name": "filmId", "type": "String!", "nullable": false, "description": null, "deprecation": null, "default": null, "arguments": [], "typeDescription": null, "values": [], "oneOf": []}, {"name": "review", "type": "ReviewInput!", "nullable": false, "description": null, "deprecation": null, "default": null, "arguments": [], "typeDescription": null, "values": [], "oneOf": []}, {"name": "review.stars", "type": "Int!", "nullable": false, "description": "De une à cinq étoiles", "deprecation": null, "default": null, "arguments": [], "typeDescription": null, "values": [], "oneOf": []}, {"name": "review.comment", "type": "String", "nullable": true, "description": null, "deprecation": null, "default": "\"sans commentaire\"", "arguments": [], "typeDescription": null, "values": [], "oneOf": []}, {"name": "review.tags", "type": "[String!]", "nullable": true, "description": null, "deprecation": null, "default": null, "arguments": [], "typeDescription": null, "values": [], "oneOf": []}], "leftOut": 0}, "inputs": {"choices": [], "leftOut": 0}, "types": {"choices": [{"name": "Review", "description": null, "fields": {"shown": [{"name": "stars", "type": "Int!", "nullable": false, "description": null, "deprecation": null, "default": null, "arguments": [], "typeDescription": null, "values": [], "oneOf": []}, {"name": "comment", "type": "String", "nullable": true, "description": null, "deprecation": null, "default": null, "arguments": [], "typeDescription": null, "values": [], "oneOf": []}], "leftOut": 0}}], "leftOut": 0}, "call": {"query": "mutation addReview($filmId: String!, $review: ReviewInput!) {\n  addReview(filmId: $filmId, review: $review) {\n    stars\n    comment\n  }\n}", "variables": "{\n  \"filmId\": \"string\",\n  \"review\": {\n    \"stars\": 1,\n    \"comment\": \"sans commentaire\",\n    \"tags\": [\n      \"string\"\n    ]\n  }\n}", "curl": "curl -X POST 'https://microcks.acme.example/graphql/films-graph/1.0.0' \\\n  -H 'Content-Type: application/json' \\\n  --data-raw '{\"query\":\"mutation addReview($filmId: String!, $review: ReviewInput!) {\\n  addReview(filmId: $filmId, review: $review) {\\n    stars\\n    comment\\n  }\\n}\",\"variables\":{\"filmId\":\"string\",\"review\":{\"stars\":1,\"comment\":\"sans commentaire\",\"tags\":[\"string\"]}}}'"}}, "mock": {"dispatch": "first", "examples": [{"name": "Cinq étoiles", "query": "mutation addReview($filmId: String!, $review: ReviewInput!) {\n  addReview(filmId: $filmId, review: $review) {\n    stars\n  }\n}", "variables": "{\"filmId\":\"4\",\"review\":{\"stars\":5}}", "response": "{\"data\":{\"addReview\":{\"stars\":5}}}", "answered": "itself", "given": null, "curl": "curl -X POST 'https://microcks.acme.example/graphql/films-graph/1.0.0' \\\n  -H 'Content-Type: application/json' \\\n  --data-raw '{\"query\":\"mutation addReview($filmId: String!, $review: ReviewInput!) {\\n  addReview(filmId: $filmId, review: $review) {\\n    stars\\n  }\\n}\",\"variables\":{\"filmId\":\"4\",\"review\":{\"stars\":5}}}'", "reviewed": false, "microcksUrl": "https://microcks.acme.example/#/services/films-graph:1.0.0?operation=addReview&exchange=Cinq%20%C3%A9toiles"}], "leftOut": 0}, "microcksUrl": "https://microcks.acme.example/#/services/films-graph:1.0.0?operation=addReview"}
                 legacy:
                   value: {"api": "films-graph", "version": "1.0.0", "operation": "QUERY legacyStats", "reading": "undescribed", "detail": null, "mock": {"dispatch": "first", "examples": [], "leftOut": 0}, "microcksUrl": "https://microcks.acme.example/#/services/films-graph:1.0.0?operation=legacyStats"}
+  /api/portal/apis/{name}/grpc:
+    get:
+      operationId: grpcMethods
+      summary: 'The methods of a gRPC service with their streams, and the files its .proto file imports (FR-101). One example, acme.payments.v1.RefundService.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            grpc:
+              value: acme.payments.v1.RefundService
+      responses:
+        '200':
+          description: The methods of the service
+          content:
+            application/json:
+              schema: {type: object}
+              examples:
+                grpc:
+                  value: {"api": "acme.payments.v1.RefundService", "version": "v1", "reading": "read", "description": "Rembourse les paiements d'un client", "deprecated": false, "methods": [{"method": "CreateRefund", "description": "Rembourse un paiement", "deprecated": false, "streams": {"sent": false, "received": false}}, {"method": "WatchRefunds", "description": "Suit les remboursements d'un paiement", "deprecated": false, "streams": {"sent": false, "received": true}}, {"method": "SendReceipts", "description": null, "deprecated": false, "streams": {"sent": true, "received": false}}, {"method": "DisputeRefund", "description": "Conteste un remboursement", "deprecated": true, "streams": {"sent": false, "received": false}}], "imports": ["acme/common/v1/money.proto"]}
+  /api/portal/apis/{name}/grpc/method:
+    get:
+      operationId: grpcMethod
+      summary: 'A method of a gRPC service (FR-101, FR-103, FR-105): its messages, their fields, what the mock serves of its streams, and the call to copy. One example per method, dispatched on it, each as Foundry writes it: CreateRefund; WatchRefunds, which gives a stream; SendReceipts, which takes one; DisputeRefund, whose contract misses a file.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            create:
+              value: acme.payments.v1.RefundService
+            watch:
+              value: acme.payments.v1.RefundService
+            receipts:
+              value: acme.payments.v1.RefundService
+            dispute:
+              value: acme.payments.v1.RefundService
+        - name: method
+          in: query
+          required: true
+          schema: {type: string}
+          examples:
+            create:
+              value: CreateRefund
+            watch:
+              value: WatchRefunds
+            receipts:
+              value: SendReceipts
+            dispute:
+              value: DisputeRefund
+      responses:
+        '200':
+          description: The method
+          content:
+            application/json:
+              schema: {type: object}
+              examples:
+                create:
+                  value: {"api": "acme.payments.v1.RefundService", "version": "v1", "method": "CreateRefund", "reading": "read", "detail": {"description": "Rembourse un paiement", "deprecated": false, "sent": {"type": "RefundRequest", "kind": "message", "streamed": false, "messages": [{"name": "RefundRequest", "description": null, "deprecated": false, "fields": [{"number": 1, "name": "payment_id", "type": "string", "kind": "scalar", "label": "singular", "key": null, "choice": null, "description": "Le paiement à rembourser", "deprecated": false}, {"number": 2, "name": "amount", "type": "Money", "kind": "message", "label": "singular", "key": null, "choice": null, "description": null, "deprecated": false}, {"number": 3, "name": "reasons", "type": "string", "kind": "scalar", "label": "repeated", "key": null, "choice": null, "description": null, "deprecated": false}, {"number": 5, "name": "labels", "type": "string", "kind": "scalar", "label": "map", "key": "string", "choice": null, "description": null, "deprecated": false}, {"number": 6, "name": "note", "type": "string", "kind": "scalar", "label": "optional", "key": null, "choice": null, "description": null, "deprecated": false}, {"number": 7, "name": "card", "type": "Card", "kind": "message", "label": "oneOf", "key": null, "choice": "destination", "description": null, "deprecated": false}, {"number": 8, "name": "iban", "type": "string", "kind": "scalar", "label": "oneOf", "key": null, "choice": "destination", "description": "Le compte du client", "deprecated": false}], "leftOut": 0, "reserved": ["4"]}, {"name": "Money", "description": "Une somme d'argent", "deprecated": false, "fields": [{"number": 1, "name": "units", "type": "int64", "kind": "scalar", "label": "singular", "key": null, "choice": null, "description": null, "deprecated": false}, {"number": 2, "name": "currency", "type": "string", "kind": "scalar", "label": "singular", "key": null, "choice": null, "description": "ISO 4217", "deprecated": false}], "leftOut": 0, "reserved": []}, {"name": "Card", "description": null, "deprecated": false, "fields": [{"number": 1, "name": "last_digits", "type": "string", "kind": "scalar", "label": "singular", "key": null, "choice": null, "description": null, "deprecated": false}, {"number": 2, "name": "replaced_by", "type": "Card", "kind": "message", "label": "singular", "key": null, "choice": null, "description": "La carte qui la remplace", "deprecated": false}], "leftOut": 0, "reserved": []}], "leftOut": 0}, "received": {"type": "RefundReply", "kind": "message", "streamed": false, "messages": [{"name": "RefundReply", "description": null, "deprecated": false, "fields": [{"number": 1, "name": "refund_id", "type": "string", "kind": "scalar", "label": "singular", "key": null, "choice": null, "description": null, "deprecated": false}, {"number": 2, "name": "status", "type": "Status", "kind": "enumeration", "label": "singular", "key": null, "choice": null, "description": null, "deprecated": false}, {"number": 3, "name": "created_at", "type": "google.protobuf.Timestamp", "kind": "wellKnown", "label": "singular", "key": null, "choice": null, "description": null, "deprecated": false}], "leftOut": 0, "reserved": []}], "leftOut": 0}, "mock": "whole", "call": {"message": "{\n  \"payment_id\": \"string\",\n  \"amount\": {\n    \"units\": \"1\",\n    \"currency\": \"string\"\n  },\n  \"reasons\": [\n    \"string\"\n  ],\n  \"labels\": {\n    \"string\": \"string\"\n  },\n  \"note\": \"string\",\n  \"card\": {\n    \"last_digits\": \"string\"\n  }\n}", "command": "grpcurl -plaintext \\\n  -d '{\"payment_id\":\"string\",\"amount\":{\"units\":\"1\",\"currency\":\"string\"},\"reasons\":[\"string\"],\"labels\":{\"string\":\"string\"},\"note\":\"string\",\"card\":{\"last_digits\":\"string\"}}' \\\n  \"$MOCK_GRPC\" 'acme.payments.v1.RefundService/CreateRefund'"}, "enumerations": [{"name": "Status", "description": null, "deprecated": false, "values": [{"number": 0, "name": "STATUS_UNSPECIFIED", "description": null, "deprecated": false}, {"number": 1, "name": "STATUS_PENDING", "description": "La banque n'a pas encore répondu", "deprecated": false}, {"number": 2, "name": "STATUS_DONE", "description": null, "deprecated": false}, {"number": 3, "name": "STATUS_LOST", "description": null, "deprecated": true}]}], "missingFiles": []}, "microcksUrl": "https://microcks.acme.example/#/services/acme.payments.v1.RefundService:v1?operation=CreateRefund"}
+                watch:
+                  value: {"api": "acme.payments.v1.RefundService", "version": "v1", "method": "WatchRefunds", "reading": "read", "detail": {"description": "Suit les remboursements d'un paiement", "deprecated": false, "sent": {"type": "WatchRequest", "kind": "message", "streamed": false, "messages": [{"name": "WatchRequest", "description": null, "deprecated": false, "fields": [{"number": 1, "name": "payment_id", "type": "string", "kind": "scalar", "label": "singular", "key": null, "choice": null, "description": null, "deprecated": false}], "leftOut": 0, "reserved": []}], "leftOut": 0}, "received": {"type": "RefundReply", "kind": "message", "streamed": true, "messages": [{"name": "RefundReply", "description": null, "deprecated": false, "fields": [{"number": 1, "name": "refund_id", "type": "string", "kind": "scalar", "label": "singular", "key": null, "choice": null, "description": null, "deprecated": false}, {"number": 2, "name": "status", "type": "Status", "kind": "enumeration", "label": "singular", "key": null, "choice": null, "description": null, "deprecated": false}, {"number": 3, "name": "created_at", "type": "google.protobuf.Timestamp", "kind": "wellKnown", "label": "singular", "key": null, "choice": null, "description": null, "deprecated": false}], "leftOut": 0, "reserved": []}], "leftOut": 0}, "mock": "oneReceived", "call": {"message": "{\n  \"payment_id\": \"string\"\n}", "command": "grpcurl -plaintext \\\n  -d '{\"payment_id\":\"string\"}' \\\n  \"$MOCK_GRPC\" 'acme.payments.v1.RefundService/WatchRefunds'"}, "enumerations": [{"name": "Status", "description": null, "deprecated": false, "values": [{"number": 0, "name": "STATUS_UNSPECIFIED", "description": null, "deprecated": false}, {"number": 1, "name": "STATUS_PENDING", "description": "La banque n'a pas encore répondu", "deprecated": false}, {"number": 2, "name": "STATUS_DONE", "description": null, "deprecated": false}, {"number": 3, "name": "STATUS_LOST", "description": null, "deprecated": true}]}], "missingFiles": []}, "microcksUrl": "https://microcks.acme.example/#/services/acme.payments.v1.RefundService:v1?operation=WatchRefunds"}
+                receipts:
+                  value: {"api": "acme.payments.v1.RefundService", "version": "v1", "method": "SendReceipts", "reading": "read", "detail": {"description": null, "deprecated": false, "sent": {"type": "Receipt", "kind": "message", "streamed": true, "messages": [{"name": "Receipt", "description": null, "deprecated": false, "fields": [{"number": 1, "name": "refund_id", "type": "string", "kind": "scalar", "label": "singular", "key": null, "choice": null, "description": null, "deprecated": false}, {"number": 2, "name": "document", "type": "bytes", "kind": "scalar", "label": "singular", "key": null, "choice": null, "description": null, "deprecated": false}], "leftOut": 0, "reserved": []}], "leftOut": 0}, "received": {"type": "RefundReply", "kind": "message", "streamed": false, "messages": [{"name": "RefundReply", "description": null, "deprecated": false, "fields": [{"number": 1, "name": "refund_id", "type": "string", "kind": "scalar", "label": "singular", "key": null, "choice": null, "description": null, "deprecated": false}, {"number": 2, "name": "status", "type": "Status", "kind": "enumeration", "label": "singular", "key": null, "choice": null, "description": null, "deprecated": false}, {"number": 3, "name": "created_at", "type": "google.protobuf.Timestamp", "kind": "wellKnown", "label": "singular", "key": null, "choice": null, "description": null, "deprecated": false}], "leftOut": 0, "reserved": []}], "leftOut": 0}, "mock": "oneSent", "call": {"message": "{\n  \"refund_id\": \"string\",\n  \"document\": \"Ynl0ZXM=\"\n}", "command": "grpcurl -plaintext \\\n  -d '{\"refund_id\":\"string\",\"document\":\"Ynl0ZXM=\"}' \\\n  \"$MOCK_GRPC\" 'acme.payments.v1.RefundService/SendReceipts'"}, "enumerations": [{"name": "Status", "description": null, "deprecated": false, "values": [{"number": 0, "name": "STATUS_UNSPECIFIED", "description": null, "deprecated": false}, {"number": 1, "name": "STATUS_PENDING", "description": "La banque n'a pas encore répondu", "deprecated": false}, {"number": 2, "name": "STATUS_DONE", "description": null, "deprecated": false}, {"number": 3, "name": "STATUS_LOST", "description": null, "deprecated": true}]}], "missingFiles": []}, "microcksUrl": "https://microcks.acme.example/#/services/acme.payments.v1.RefundService:v1?operation=SendReceipts"}
+                dispute:
+                  value: {"api": "acme.payments.v1.RefundService", "version": "v1", "method": "DisputeRefund", "reading": "read", "detail": {"description": "Conteste un remboursement", "deprecated": true, "sent": {"type": "DisputeRequest", "kind": "message", "streamed": false, "messages": [{"name": "DisputeRequest", "description": null, "deprecated": false, "fields": [{"number": 1, "name": "refund_id", "type": "string", "kind": "scalar", "label": "singular", "key": null, "choice": null, "description": null, "deprecated": false}, {"number": 2, "name": "claimed", "type": "acme.common.v1.Money", "kind": "missing", "label": "singular", "key": null, "choice": null, "description": "La somme contestée", "deprecated": false}], "leftOut": 0, "reserved": []}], "leftOut": 0}, "received": {"type": "google.protobuf.Empty", "kind": "wellKnown", "streamed": false, "messages": [], "leftOut": 0}, "mock": "whole", "call": null, "enumerations": [], "missingFiles": ["acme/common/v1/money.proto"]}, "microcksUrl": "https://microcks.acme.example/#/services/acme.payments.v1.RefundService:v1?operation=DisputeRefund"}
   /api/portal/apis/{name}/operations/{operation}:
     get:
       operationId: operationPage
@@ -10868,6 +11028,14 @@ paths:
               value: acme-payments
             orders:
               value: acme-orders
+            create:
+              value: acme.payments.v1.RefundService
+            watch:
+              value: acme.payments.v1.RefundService
+            receipts:
+              value: acme.payments.v1.RefundService
+            dispute:
+              value: acme.payments.v1.RefundService
             film:
               value: films-graph
             search:
@@ -10887,6 +11055,14 @@ paths:
               value: payments.capture
             orders:
               value: orders.create
+            create:
+              value: CreateRefund
+            watch:
+              value: WatchRefunds
+            receipts:
+              value: SendReceipts
+            dispute:
+              value: DisputeRefund
             film:
               value: QUERY film
             search:
@@ -10903,6 +11079,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiPage'
               examples:
+                create:
+                  value: {"name": "acme.payments.v1.RefundService", "version": "v1", "owner": {"kind": "team", "teams": ["payments-team"]}, "mockUrl": null, "verifiedAt": "2026-12-30T09:00:00Z", "stale": false, "operations": [{"operation": "CreateRefund", "key": "CreateRefund", "group": null, "fields": []}, {"operation": "WatchRefunds", "key": "WatchRefunds", "group": null, "fields": []}, {"operation": "SendReceipts", "key": "SendReceipts", "group": null, "fields": []}, {"operation": "DisputeRefund", "key": "DisputeRefund", "group": null, "fields": []}], "operation": {"operation": "CreateRefund", "key": "CreateRefund", "group": null, "fields": [], "examples": {"reviewed": [], "automatic": [], "allVerified": false}, "traffic": null, "description": null, "responses": null, "answers": null, "security": null, "securityOptional": false, "microcksUrl": "https://microcks.acme.example/#/services/acme.payments.v1.RefundService:v1?operation=CreateRefund", "trial": null, "added": null}, "traffic": null, "protocol": "GRPC", "importedAt": "2026-12-30T08:30:00Z", "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null}, "divergences": {"api": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "operations": []}, "examples": [], "repository": "acme/payments-contracts", "downloadable": true}
+                watch:
+                  value: {"name": "acme.payments.v1.RefundService", "version": "v1", "owner": {"kind": "team", "teams": ["payments-team"]}, "mockUrl": null, "verifiedAt": "2026-12-30T09:00:00Z", "stale": false, "operations": [{"operation": "CreateRefund", "key": "CreateRefund", "group": null, "fields": []}, {"operation": "WatchRefunds", "key": "WatchRefunds", "group": null, "fields": []}, {"operation": "SendReceipts", "key": "SendReceipts", "group": null, "fields": []}, {"operation": "DisputeRefund", "key": "DisputeRefund", "group": null, "fields": []}], "operation": {"operation": "WatchRefunds", "key": "WatchRefunds", "group": null, "fields": [], "examples": {"reviewed": [], "automatic": [], "allVerified": false}, "traffic": null, "description": null, "responses": null, "answers": null, "security": null, "securityOptional": false, "microcksUrl": "https://microcks.acme.example/#/services/acme.payments.v1.RefundService:v1?operation=WatchRefunds", "trial": null, "added": null}, "traffic": null, "protocol": "GRPC", "importedAt": "2026-12-30T08:30:00Z", "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null}, "divergences": {"api": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "operations": []}, "examples": [], "repository": "acme/payments-contracts", "downloadable": true}
+                receipts:
+                  value: {"name": "acme.payments.v1.RefundService", "version": "v1", "owner": {"kind": "team", "teams": ["payments-team"]}, "mockUrl": null, "verifiedAt": "2026-12-30T09:00:00Z", "stale": false, "operations": [{"operation": "CreateRefund", "key": "CreateRefund", "group": null, "fields": []}, {"operation": "WatchRefunds", "key": "WatchRefunds", "group": null, "fields": []}, {"operation": "SendReceipts", "key": "SendReceipts", "group": null, "fields": []}, {"operation": "DisputeRefund", "key": "DisputeRefund", "group": null, "fields": []}], "operation": {"operation": "SendReceipts", "key": "SendReceipts", "group": null, "fields": [], "examples": {"reviewed": [], "automatic": [], "allVerified": false}, "traffic": null, "description": null, "responses": null, "answers": null, "security": null, "securityOptional": false, "microcksUrl": "https://microcks.acme.example/#/services/acme.payments.v1.RefundService:v1?operation=SendReceipts", "trial": null, "added": null}, "traffic": null, "protocol": "GRPC", "importedAt": "2026-12-30T08:30:00Z", "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null}, "divergences": {"api": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "operations": []}, "examples": [], "repository": "acme/payments-contracts", "downloadable": true}
+                dispute:
+                  value: {"name": "acme.payments.v1.RefundService", "version": "v1", "owner": {"kind": "team", "teams": ["payments-team"]}, "mockUrl": null, "verifiedAt": "2026-12-30T09:00:00Z", "stale": false, "operations": [{"operation": "CreateRefund", "key": "CreateRefund", "group": null, "fields": []}, {"operation": "WatchRefunds", "key": "WatchRefunds", "group": null, "fields": []}, {"operation": "SendReceipts", "key": "SendReceipts", "group": null, "fields": []}, {"operation": "DisputeRefund", "key": "DisputeRefund", "group": null, "fields": []}], "operation": {"operation": "DisputeRefund", "key": "DisputeRefund", "group": null, "fields": [], "examples": {"reviewed": [], "automatic": [], "allVerified": false}, "traffic": null, "description": null, "responses": null, "answers": null, "security": null, "securityOptional": false, "microcksUrl": "https://microcks.acme.example/#/services/acme.payments.v1.RefundService:v1?operation=DisputeRefund", "trial": null, "added": null}, "traffic": null, "protocol": "GRPC", "importedAt": "2026-12-30T08:30:00Z", "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null}, "divergences": {"api": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "operations": []}, "examples": [], "repository": "acme/payments-contracts", "downloadable": true}
                 film:
                   value: {"name": "films-graph", "version": "1.0.0", "owner": {"kind": "team", "teams": ["movies-team"]}, "downloadable": true, "mockUrl": "https://microcks.acme.example/graphql/films-graph/1.0.0", "verifiedAt": "2026-12-30T09:00:00Z", "stale": false, "traffic": null, "operations": [{"operation": "QUERY allFilms", "key": "QUERY allFilms", "group": null}, {"operation": "QUERY film", "key": "QUERY film", "group": null}, {"operation": "QUERY search", "key": "QUERY search", "group": null}, {"operation": "QUERY node", "key": "QUERY node", "group": null}, {"operation": "QUERY legacyStats", "key": "QUERY legacyStats", "group": null}, {"operation": "MUTATION addReview", "key": "MUTATION addReview", "group": null}], "operation": {"operation": "QUERY film", "key": "QUERY film", "group": null, "traffic": null, "fields": [], "examples": {"reviewed": [], "automatic": []}, "microcksUrl": "https://microcks.acme.example/#/services/films-graph:1.0.0?operation=film"}, "protocol": "GRAPHQL", "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null}, "divergences": {"api": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "operations": []}, "examples": []}
                 search:

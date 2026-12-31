@@ -17,7 +17,12 @@ internal static class ChangesContextWords
 
     /// <summary>What the whole page says before its comparisons: nothing, or why it has none.</summary>
     public static IEnumerable<Phrase> Compared(ApiChangesViewModel page) =>
-        page.Comparisons.Count > 0 ? [] : [page.FirstVersion ? FirstVersion(page.ImportedAt) : Label("ui.changes.none")];
+        page switch
+        {
+            { Grpc: true } => [Label("ui.changes.grpc.notCompared")],
+            { Comparisons.Count: > 0 } => [],
+            _ => [page.FirstVersion ? FirstVersion(page.ImportedAt) : Label("ui.changes.none")],
+        };
 
     /// <summary>
     /// What an answer since a version says before its <paramref name="steps"/> comparisons: « Changements depuis 2.3.0, jusqu'à 3.0.0, la

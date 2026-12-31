@@ -93,6 +93,7 @@
   "stale": false,
   "events": false,
   "graphQl": false,
+  "grpc": false,
   "page": {
     "number": 1,
     "size": 30,

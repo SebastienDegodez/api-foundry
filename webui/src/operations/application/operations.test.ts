@@ -441,6 +441,11 @@ describe('operations', () => {
     ]);
   });
 
+  it('names the methods of a gRPC service in place of « Sans groupe »', () => {
+    const groups = operationGroups(label, [{ operation: 'CreateRefund', key: 'CreateRefund', group: null }], 'ui.grpc.methods');
+    expect(groups.map(group => [group.name, group.operations.map(one => [one.verb, one.path])])).toEqual([['ui.grpc.methods', [[null, 'CreateRefund']]]]);
+  });
+
   // EP-001-S24 (AC-02, Q2): the tab « Exemples » groups the examples of every operation, with the lines of its page.
   it('groups the examples of the API by operation, each titled by its verb and its path, in Foundry\'s order', () => {
     const reviewed: OperationExample = {
@@ -469,8 +474,8 @@ describe('operations', () => {
         operations: [{ operation: 'refunds.create', key: 'POST /refunds', breaking: 1, nonBreaking: 0, accepted: 0 }]
       }
     });
-    expect(facts.audit.startsWith('ui.catalogue.audit.summary|ui.catalogue.audit.errors.many|2|ui.catalogue.audit.warnings.many|5|')).toBe(true);
-    expect(facts.divergences.startsWith('ui.catalogue.divergences.checked|')).toBe(true);
+    expect(facts.audit?.startsWith('ui.catalogue.audit.summary|ui.catalogue.audit.errors.many|2|ui.catalogue.audit.warnings.many|5|')).toBe(true);
+    expect(facts.divergences?.startsWith('ui.catalogue.divergences.checked|')).toBe(true);
     expect(facts.observed).toBe(true);
     expect(facts.operations).toEqual([
       { key: 'POST /refunds', operation: 'refunds.create', verb: 'POST', path: '/refunds', breaking: '1', nonBreaking: '0', accepted: '0' }
@@ -481,6 +486,16 @@ describe('operations', () => {
     expect(qualityFacts(label, { audit: null, divergences: null })).toEqual({
       audit: 'ui.catalogue.audit.notYet', divergences: 'ui.catalogue.divergences.notObserved', observed: false, operations: []
     });
+  });
+
+  // Foundry audits and confronts with the traffic the OpenAPI contracts alone: a dash, as « Qualité » of the catalogue, never
+  // « pas encore audité » nor « pas de trafic observé ».
+  it.each(['EVENT', 'GRAPHQL', 'GRPC'])('gives neither audit, traffic nor divergences to an API served as %s, which Foundry never reads them of', protocol => {
+    const page = { protocol, owner: { kind: 'team' as const, teams: ['payments-team'] }, version: 'v1', verifiedAt: null, stale: false,
+      traffic: { observed: 0, operations: 3, countedAt: local(2026, 12, 9, 8, 30), ageMinutes: 120, stale: true },
+      audit: { errors: null, warnings: null, auditedAt: null, failedAt: null }, divergences: null };
+    expect(qualityFacts(label, page)).toEqual({ audit: null, divergences: null, observed: false, operations: [] });
+    expect(cardFacts(label, page).filter(fact => ['traffic', 'audit'].includes(fact.key)).map(fact => [fact.detail, fact.stale])).toEqual([[null, false], [null, false]]);
   });
 
   // EP-001-S23 (AC-03, FR-301): a field the version in force added carries that version, matched by its place and its

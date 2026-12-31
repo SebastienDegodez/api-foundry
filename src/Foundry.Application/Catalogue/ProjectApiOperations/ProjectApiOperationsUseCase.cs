@@ -11,7 +11,7 @@ namespace Foundry.Application.Catalogue;
 /// <see cref="IApiOperationsStoreGateway"/>. An API whose contract cannot be described (none in Microcks, a text that
 /// cannot be read or is no OpenAPI 3.x document, Microcks not answering for it) keeps the operations kept before, and the
 /// others are described; the text that cannot be described is kept apart, for its score to say so. A GraphQL API keeps the queries and
-/// the mutations Microcks serves for it, each named by its verb then its name, with its schema; an
+/// the mutations Microcks serves for it, each named by its verb then its name, with its schema; a gRPC service the methods Microcks serves for it, with its contract; an
 /// Events API keeps the operations Microcks serves for it, each named by its direction then its channel, without field
 /// (EP-001-S24), with the text of its AsyncAPI contract, which is scored. Beside its operations, each API keeps their traffic counted in the window that ends at the pass, read
 /// through <see cref="IOperationTrafficGateway"/> and dated by the pass (EP-001-S11): an API whose operations are kept as
@@ -50,11 +50,12 @@ public sealed class ProjectApiOperationsUseCase(
         var api when api.HasOpenApiContract() => DescribeAsync(read, pass, observed, cancellationToken),
         var api when api.ServesEvents() => ListServedAsync(api.Identity, contracts.EventOperationsAsync, pass, cancellationToken),
         var api when api.ServesGraphQl() => ListServedAsync(api.Identity, contracts.GraphQlOperationsAsync, pass, cancellationToken),
+        var api when api.ServesGrpc() => ListServedAsync(api.Identity, contracts.GrpcOperationsAsync, pass, cancellationToken),
         _ => Task.CompletedTask,
     };
 
     /// <summary>
-    /// The operations Microcks serves for an Events API or for a GraphQL one, kept for its version without traffic nor example (EP-001-S24); those
+    /// The operations Microcks serves for an Events API, a GraphQL one or a gRPC service, kept for its version without traffic nor example (EP-001-S24); those
     /// kept before when Microcks serves none or does not answer.
     /// </summary>
     private async Task ListServedAsync(

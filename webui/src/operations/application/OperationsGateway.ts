@@ -1,4 +1,4 @@
-import type { ApiPage, EventChannelPage, GraphQlOperationPage, GraphQlOperations, MockAnswer, TrialChanges } from '../../shared/kernel/foundry';
+import type { ApiPage, EventChannelPage, GraphQlOperationPage, GraphQlOperations, GrpcMethodPage, GrpcMethods, MockAnswer, TrialChanges } from '../../shared/kernel/foundry';
 
 // What the page of an API and of its operations asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface OperationsGateway {
@@ -12,6 +12,10 @@ export interface OperationsGateway {
   graphQlOperations(name: string): Promise<GraphQlOperations>;
   // One of them: its arguments, the types of its result and the call to copy.
   graphQlOperation(name: string, operation: string): Promise<GraphQlOperationPage>;
+  // The methods of a gRPC service with their description and their streams.
+  grpcMethods(name: string): Promise<GrpcMethods>;
+  // One of them: its messages, their fields and its call.
+  grpcMethod(name: string, method: string): Promise<GrpcMethodPage>;
   // The context of one of its operations for an agent: the same page, written in Markdown (FR-201, FR-206).
   operationContext(name: string, operation: string): Promise<string>;
   // Where its contract in force is downloaded, as Microcks imported it.

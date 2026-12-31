@@ -14,8 +14,8 @@ namespace Foundry.Infrastructure.Microcks;
 /// Anti-Corruption Layer that turns Microcks services into <see cref="ImportedApi"/> values and their OpenAPI resource into
 /// a <see cref="ContractDocument"/>. The generation of examples also reads the AsyncAPI contract of an Events service and the schema of a GraphQL one
 /// (E1.11, <see cref="ExampleContractOfAsync"/>);
-/// the catalogue also reads the Events (<c>EVENT</c>) and GraphQL (<c>GRAPHQL</c>) services, with their protocol
-/// (FR-101, <see cref="ServedApisAsync"/>), never the gRPC nor SOAP ones. The
+/// the catalogue also reads the Events (<c>EVENT</c>), GraphQL (<c>GRAPHQL</c>) and gRPC (<c>GRPC</c>) services, with their protocol
+/// (FR-101, <see cref="ServedApisAsync"/>), never the SOAP ones. The
 /// repository of an API is the one the importer job of its main artifact reads (<c>GET /api/jobs</c>: its
 /// <c>repositoryUrl</c> and <c>serviceRefs</c>; a job of a secondary artifact, such as an APIExamples file, never decides
 /// it); a main-artifact importer whose last import failed (<c>lastImportError</c>) no longer names its APIs, so its
@@ -40,6 +40,7 @@ internal sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicroc
         [Rest] = ImportedApiProtocol.Rest,
         [Events] = ImportedApiProtocol.Events,
         [GraphQl] = ImportedApiProtocol.GraphQl,
+        ["GRPC"] = ImportedApiProtocol.Grpc,
     };
 
     /// <summary>The contract examples are generated from, by service type (E1.11).</summary>

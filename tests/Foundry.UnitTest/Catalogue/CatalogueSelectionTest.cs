@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.Catalogue;
 
 /// <summary>
 /// The selection of the catalogue by the filter a person chooses (FR-101), on a branch no acceptance criterion reaches: the
-/// protocol filter offers REST, Events and GraphQL by their names (<c>REST</c>, <c>EVENT</c>, <c>GRAPHQL</c>), so a protocol
+/// protocol filter offers REST, Events, GraphQL and gRPC by their names (<c>REST</c>, <c>EVENT</c>, <c>GRAPHQL</c>, <c>GRPC</c>), so a protocol
 /// the catalogue does not know (asked by another name over HTTP, its label included) keeps no API, and each of its names keeps
 /// the APIs served with it. Two services of the same name served with two protocols keep one entry, the version
 /// <see cref="VersionPrecedence"/> ranks first, with its protocol (one entry per name, whatever its protocols).
@@ -32,12 +32,14 @@ public sealed class CatalogueSelectionTest
     [InlineData("REST", "acme-payments")]
     [InlineData("EVENT", "orders-events")]
     [InlineData("GRAPHQL", "catalog-graph")]
+    [InlineData("GRPC", "acme.payments.v1.RefundService")]
     public void A_protocol_asked_by_its_Microcks_name_keeps_the_APIs_served_with_it(string protocol, string kept)
     {
         var entries = CatalogueEntries.MostRecentOf([
             Entry("acme-payments", ApiOwner.Common()),
             Entry("orders-events", ApiOwner.Common(), ApiProtocol.Events),
             Entry("catalog-graph", ApiOwner.Common(), ApiProtocol.GraphQl),
+            Entry("acme.payments.v1.RefundService", ApiOwner.Common(), ApiProtocol.Grpc),
         ]);
 
         var listed = entries.KeptBy(new CatalogueFilter(CatalogueScope.All, new ApiProtocol(protocol)));

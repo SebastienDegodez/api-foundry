@@ -32,4 +32,11 @@ public interface IApiContractTextsGateway
     /// </summary>
     ValueTask<CatalogueOperationDescription?> GraphQlOperationsAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         ValueTask.FromResult<CatalogueOperationDescription?>(null);
+
+    /// <summary>
+    /// The methods Microcks serves for the gRPC service, each by its name (<c>CreateRefund</c>), with its contract; none when Microcks holds no
+    /// such service, or for an adapter that reads none. Refused with <see cref="CatalogueContractUnavailableException"/> when Microcks does not answer.
+    /// </summary>
+    ValueTask<CatalogueOperationDescription?> GrpcOperationsAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<CatalogueOperationDescription?>(null);
 }

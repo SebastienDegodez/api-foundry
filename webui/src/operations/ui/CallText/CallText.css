@@ -1,0 +1,31 @@
+/* A text of a call in the block of the examples of a REST operation, its button on its title. */
+@scope (figure.copied-text) {
+  :scope {
+    margin: 1.2em 0 0;
+    min-width: 0;
+  }
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6em;
+    margin-bottom: 0.5em;
+    font-weight: 600;
+  }
+  .copied {
+    flex: 1;
+    font-weight: normal;
+    text-align: right;
+  }
+  pre {
+    margin: 0;
+    padding: 1em 1.2em;
+    border-radius: 10px;
+    font-size: 0.9em;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--surface);
+    background: var(--ink);
+  }
+}

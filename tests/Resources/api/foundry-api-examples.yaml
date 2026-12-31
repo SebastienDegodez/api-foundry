@@ -1058,6 +1058,40 @@ operations:
           detail: no API of this name in the catalogue
           reason: ApiNotInCatalogue
           parameters: [Foundry HTTP API]
+  # FR-101, FR-103: the methods of a gRPC service; the parity host's catalogue holds a REST API alone: the refusal.
+  GET /api/portal/apis/{name}/grpc:
+    notGrpc:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: no API of this name in the catalogue
+          reason: ApiNotInCatalogue
+          parameters: [Foundry HTTP API]
+  GET /api/portal/apis/{name}/grpc/method:
+    notGrpc:
+      request:
+        parameters:
+          name: Foundry HTTP API
+          method: CreateRefund
+        headers:
+          Accept: application/json
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: no API of this name in the catalogue
+          reason: ApiNotInCatalogue
+          parameters: [Foundry HTTP API]
   # EP-003-S09: the « Changements » page of the API the parity host's catalogue holds, in Markdown: no comparison there.
   GET /api/portal/apis/{name}/changes.md:
     context:

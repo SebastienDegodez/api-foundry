@@ -187,6 +187,28 @@ class SelectionTest(unittest.TestCase):
 
                 self.assertEqual({"Prices", "Tail"}, useful_tests.declared((self.root / UNIT / "Design/Prices.cs").read_text()))
 
+    def changed_since(self, before, after):
+        path = UNIT + "Design/Prices.cs"
+        self.file(path, after)
+        return useful_tests.without_documentation_alone([path, ORDER], str(self.root), {path: before}.get)
+
+    def test_leaves_out_a_test_file_whose_documentation_alone_changed(self):
+        before = "/// <summary>Of REST.</summary>\nclass Prices\n{\n    int x;\n}\n"
+        after = "/// <summary>Of REST\n/// and gRPC.</summary>\nclass Prices\n{\n    /// <summary>One.</summary>\n    int x;\n}\n"
+        self.assertEqual([ORDER], self.changed_since(before, after))
+
+    def test_keeps_a_test_file_whose_code_or_texts_changed(self):
+        path = UNIT + "Design/Prices.cs"
+        for before, after in (("class Prices { int x = 1; }", "class Prices { int x = 2; }"),
+                              ('x = $"{string.Join(", ", c)}";', 'x = $"{string.Join(",", c)}";'), ('x = $"{F("//x")}"; A(1);', 'x = $"{F("//y")}"; A(2);'),
+                              ('x = """\n// a\n""";', 'x = """\n// b\n""";'), ("#if A\nint x;", "#if A int x;"), (None, "class Prices { }")):
+            with self.subTest(after):
+                self.assertEqual([path, ORDER], self.changed_since(before, after))
+
+    def test_keeps_a_source_file_whose_documentation_alone_changed(self):
+        self.file(ORDER, "/// new\nclass Order;")
+        self.assertEqual([ORDER], useful_tests.without_documentation_alone([ORDER], str(self.root), lambda path: "/// old\nclass Order;"))
+
     def test_leaves_out_a_deleted_file(self):
         self.assertEqual(set(), self.select(report({}), UNIT + "Design/Gone.cs", "src/Foundry.Domain/Gone.cs"))
 
@@ -238,6 +260,26 @@ class SelectionTest(unittest.TestCase):
 
 
 class SelectCommandTest(unittest.TestCase):
+    def test_reads_the_text_of_a_file_in_a_commit(self):
+        self.assertIn("def select(", useful_tests.text_at("HEAD", "scripts/mutation/useful_tests.py"))
+        self.assertIsNone(useful_tests.text_at("HEAD", "scripts/mutation/none.py"))
+
+    def test_leaves_out_since_the_base_the_test_files_whose_documentation_alone_changed(self):
+        with tempfile.TemporaryDirectory(dir=REPOSITORY) as name:
+            folder = Path(name)
+            for file, content in {"main": report({PRICE: [mutant(covered=["c"], killed=["c"])]}), "tests": listed("Design.PriceTests.c"),
+                                  "config": {"stryker-config": {}}}.items():
+                (folder / file).write_text(json.dumps(content))
+            (folder / "changed").write_text(UNIT + "Design/Prices.cs\n" + PRICE + "\n")
+            with unittest.mock.patch.object(useful_tests, "text_at", side_effect=lambda base, path: {"b1": "/// Old."}[base]), \
+                    unittest.mock.patch.object(useful_tests, "text_of", return_value="/// New."), \
+                    unittest.mock.patch.object(useful_tests, "select", return_value=set()) as select:
+                useful_tests.main(["select", "--project", "Foundry.Domain", "--base", "b1", *(argument for option in ("main", "changed", "tests", "config")
+                                   for argument in (f"--{option}", str(folder / option))),
+                                   "--output", str(folder / "output"), "--selected", str(folder / "selected")])
+
+            self.assertEqual([PRICE], select.call_args.args[1])
+
     def test_runs_nothing_when_the_changed_tests_decide_no_mutant_alone(self):
         with tempfile.TemporaryDirectory(dir=REPOSITORY) as name:
             folder = Path(name)

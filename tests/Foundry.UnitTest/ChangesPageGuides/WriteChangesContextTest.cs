@@ -51,6 +51,21 @@ public sealed class WriteChangesContextTest
         Assert.Contains("\nAucune version proposée de cette API n'est en cours de comparaison.\n", Written(new ApiChangesViewModel([])), StringComparison.Ordinal);
     }
 
+    /// <summary>« Aucun changement » would be false of versions Foundry does not compare, asked since one of them or not.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_gRPC_service_says_its_versions_are_not_compared_and_never_that_nothing_changed(bool since)
+    {
+        var page = new ApiChangesViewModel([]) { Grpc = true, Since = since ? new ChangesSinceViewModel("v1", "v2", true, []) : null };
+
+        var written = Written(page);
+
+        Assert.Contains("\nFoundry ne compare pas encore les versions d'un service gRPC : comparez leurs fichiers .proto.\n", written, StringComparison.Ordinal);
+        Assert.DoesNotContain("Aucun", written, StringComparison.Ordinal);
+        Assert.DoesNotContain("première version", written, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_services_seen_calling_an_operation_are_named_and_an_operation_without_identifier_by_its_key_alone()
     {

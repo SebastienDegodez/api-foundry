@@ -39,6 +39,9 @@
   </ItemGroup>
   <ItemGroup>
     <Protobuf Include="Traffic/Protos/opentelemetry/proto/**/*.proto" ProtoRoot="Traffic/Protos" GrpcServices="None" />
+    <!-- The contract of a gRPC service: protoc makes of it the descriptor Microcks keeps, and the tests read its text too. -->
+    <Protobuf Include="GrpcMethods/Protos/**/*.proto" ProtoRoot="GrpcMethods/Protos" GrpcServices="None" />
+    <None Include="GrpcMethods/Protos/**/*.proto" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Foundry.Application/Foundry.Application.csproj" />

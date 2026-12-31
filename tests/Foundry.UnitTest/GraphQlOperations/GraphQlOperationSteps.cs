@@ -14,6 +14,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractCompatibility;
+using Foundry.Infrastructure.Microcks;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
@@ -137,7 +138,7 @@ public sealed class GraphQlOperationSteps : IDisposable, IKeptCatalogueGateway, 
     public async Task KarimDownloads()
     {
         await PassAsync();
-        file = await new DownloadContractUseCase(this, texts, new NoOtherContractTexts(), new GraphQlSchemaTexts(new GraphQlOfDesign(this)), Karim).HandleAsync(new DownloadContractQuery(Films.Name), Stop);
+        file = await new DownloadContractUseCase(this, texts, new NoOtherContractTexts(), new SchemaTexts(new GraphQlOfDesign(this), new GrpcOfDesign(new NoMicrocks())), Karim).HandleAsync(new DownloadContractQuery(Films.Name), Stop);
     }
 
     [Then("^il lit les (requêtes|modifications) :$")]

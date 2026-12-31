@@ -33,7 +33,7 @@
         "properties": {
           "name": { "type": "string", "description": "The name foundry call takes." },
           "version": { "type": "string", "description": "The version in force." },
-          "protocol": { "type": "string", "description": "REST, EVENT or GRAPHQL; foundry call only calls REST APIs." },
+          "protocol": { "type": "string", "description": "REST, EVENT, GRAPHQL or GRPC; foundry call only calls REST APIs." },
           "owner": {
             "type": "object",
             "required": ["kind", "teams"],

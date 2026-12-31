@@ -407,11 +407,21 @@ public static class CatalogueModule
         services.TryAddSingleton<ListGraphQlOperationsUseCase>();
         services.TryAddSingleton(provider => new ReadGraphQlOperationUseCase(provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(),
             provider.GetRequiredService<IKeptGraphQlGateway>(), MocksOf(configuration), provider.GetRequiredService<IUserAuthorization>()));
+        // The methods Microcks serves for a gRPC service and its contract, read by Test design, and described by Contract governance.
+        services.TryAddSingleton(_ => MicrocksGrpcOf(configuration));
+        services.TryAddSingleton<IDesignGrpc, GrpcOfDesign>();
+        services.TryAddSingleton<IGrpcDescriptions, GrpcDescriptions>();
+        services.TryAddSingleton<IContractGrpc, ContractGrpcDescriptions>();
+        services.TryAddSingleton(provider => (IKeptGrpcGateway)provider.GetRequiredService<IApiOperationsStoreGateway>());
+        services.TryAddSingleton<ListGrpcMethodsUseCase>();
+        services.TryAddSingleton(provider => new ReadGrpcMethodUseCase(provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(),
+            provider.GetRequiredService<IKeptGrpcGateway>(), MocksOf(configuration), provider.GetRequiredService<IUserAuthorization>()));
         // The contract a person downloads is read as them (PRD-access A1.5), as that of a REST API.
         services.TryAddSingleton<IEventContractTextsGateway>(provider => new EventContractTexts(
             new EventContractsOfDesign(MicrocksEventContractsOf(configuration, provider.GetService<PersonMicrocksToken>()))));
-        services.TryAddSingleton<IGraphQlSchemaTextsGateway>(provider => new GraphQlSchemaTexts(
-            new GraphQlOfDesign(MicrocksGraphQlOf(configuration, provider.GetService<PersonMicrocksToken>()))));
+        services.TryAddSingleton<ISchemaTextsGateway>(provider => new SchemaTexts(
+            new GraphQlOfDesign(MicrocksGraphQlOf(configuration, provider.GetService<PersonMicrocksToken>())),
+            new GrpcOfDesign(MicrocksGrpcOf(configuration, provider.GetService<PersonMicrocksToken>()))));
         // The contract a person asks for is read as them (PRD-access A1.5); the pass that describes the operations reads what Microcks holds of every API.
         services.TryAddSingleton<IApiContractTextsGateway>(provider => TextsReadIn(provider.GetRequiredService<IMicrocksContractsGateway>(), provider));
         // EP-001-S11: the calls of each operation and of each field of its request, counted by Test design from the counts
@@ -454,7 +464,7 @@ public static class CatalogueModule
             provider.GetRequiredService<IMockServedContracts>(), MocksOf(configuration), provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton(provider => new DownloadContractUseCase(
             provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IApiContractTextsGateway>(),
-            provider.GetRequiredService<IEventContractTextsGateway>(), provider.GetRequiredService<IGraphQlSchemaTextsGateway>(), provider.GetRequiredService<IUserAuthorization>()));
+            provider.GetRequiredService<IEventContractTextsGateway>(), provider.GetRequiredService<ISchemaTextsGateway>(), provider.GetRequiredService<IUserAuthorization>()));
         // EP-006-S10: the contract open to a partner company, for the client its people generate, at the address they reach.
         var partnerMocks = PartnerMockSettings.AddressOf(configuration);
         services.TryAddSingleton<IPartnerClientContractSources, PartnerClientContractSources>();
@@ -540,10 +550,11 @@ public static class CatalogueModule
 
     private static ImportedContractTextsOfDesign WholeTextsOf(IServiceProvider provider) => new(WholeMicrocksOf(provider));
 
-    private static TextsWithGraphQl TextsReadIn(IMicrocksContractsGateway microcks, IServiceProvider provider) =>
-        new(new TextsWithEventMocks(new TextsWithEventContracts(new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks), provider.GetRequiredService<IContractOperations>(),
+    private static TextsWithGrpc TextsReadIn(IMicrocksContractsGateway microcks, IServiceProvider provider) =>
+        new(new TextsWithGraphQl(new TextsWithEventMocks(new TextsWithEventContracts(new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks), provider.GetRequiredService<IContractOperations>(),
             provider.GetRequiredService<IDesignEventOperations>()), provider.GetRequiredService<IDesignEventContracts>(), provider.GetRequiredService<IContractChannels>()),
-            provider.GetRequiredService<IDesignEventMocks>()), provider.GetRequiredService<IDesignGraphQl>(), provider.GetRequiredService<IContractGraphQl>());
+            provider.GetRequiredService<IDesignEventMocks>()), provider.GetRequiredService<IDesignGraphQl>(), provider.GetRequiredService<IContractGraphQl>()),
+            provider.GetRequiredService<IDesignGrpc>(), provider.GetRequiredService<IContractGrpc>());
 
     /// <summary>
     /// The pass of the projection the host runs: the examples read in Microcks first (FR-104, EP-001-S12), so that the
@@ -692,6 +703,10 @@ public static class CatalogueModule
     /// <summary>The operations Microcks serves for a GraphQL API and its schema, read as the operations of an Events API are.</summary>
     private static IMicrocksGraphQlGateway MicrocksGraphQlOf(IConfiguration configuration, PersonMicrocksToken? asking = null) =>
         MicrocksReadsOf(configuration, asking) is { } reads ? new MicrocksRestGraphQl(reads) : new NoMicrocks();
+
+    /// <summary>The methods Microcks serves for a gRPC service and its contract, read as the operations of an Events API are.</summary>
+    private static IMicrocksGrpcGateway MicrocksGrpcOf(IConfiguration configuration, PersonMicrocksToken? asking = null) =>
+        MicrocksReadsOf(configuration, asking) is { } reads ? new MicrocksRestGrpc(reads) : new NoMicrocks();
 
     /// <summary>The examples Microcks holds of the messages of an Events API and how it sends them, read as its operations are.</summary>
     private static IMicrocksEventMocksGateway MicrocksEventMocksOf(IConfiguration configuration) =>

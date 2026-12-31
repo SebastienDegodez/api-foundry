@@ -17,6 +17,7 @@ namespace Foundry.Application.Catalogue;
 /// be missing or the version in force went back, and the versions not in force yet by name alone, then each comparison written as on the whole page.
 /// For an Events API, it says what Foundry compares of its contract, then the channels in place of the operations, and names what a
 /// comparison did not compare; for a GraphQL API alike, the types its operations use beside them, each with those that lead to it.
+/// For a gRPC service, it says that Foundry does not compare its versions yet, never that nothing changed.
 /// It writes what the page holds and nothing else. Each text of a contract or of a team is in a
 /// fenced block (<see cref="ContractTextBlock"/>) or escaped inline (<see cref="MarkdownInline"/>); the hours are in UTC.
 /// </summary>
@@ -48,7 +49,7 @@ public sealed class WriteChangesContextUseCase(IOperationContextWording wording)
             context.Paragraph(say(ChangesContextWords.Verified(verifiedAt, page.Stale)));
         }
 
-        foreach (var said in page.Since is { } since ? ChangesContextWords.Since(since, page.Comparisons.Count) : ChangesContextWords.Compared(page))
+        foreach (var said in page is { Since: { } since, Grpc: false } ? ChangesContextWords.Since(since, page.Comparisons.Count) : ChangesContextWords.Compared(page))
         {
             context.Paragraph(say(said));
         }
