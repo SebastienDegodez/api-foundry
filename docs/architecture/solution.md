@@ -9,7 +9,7 @@
 | --- | --- |
 | Build | `dotnet build Foundry.slnx -c Release` |
 | Test | `dotnet test --solution Foundry.slnx -c Release` (global.json at the root selects the test platform) |
-| Format | `dotnet format Foundry.slnx` |
+| Format | `dotnet format Foundry.slnx --exclude-diagnostics IL2026 IL3050` |
 | Native AOT gate | `bash scripts/aot-check.sh` |
 | Mutation (Domain and Application, 90 %) | `bash scripts/mutation/mutation.sh since origin/main` (changed files) |
 | Weekly mutation from the API tests (Api, a warning under 80 %, never blocking; the survivors of the unit run that they kill count in its score; needs Docker) | `bash scripts/mutation/mutation.sh api Foundry.Api` |
