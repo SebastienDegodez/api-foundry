@@ -24547,7 +24547,7 @@ components:
             $ref: "#/components/schemas/Problem"
           example: {title: "Forbidden", status: 403, detail: "you are a reader of paiements: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["paiements"]}
     GenerationRefused:
-      description: "What was sent cannot be used, and the reason says why. The contract cannot be read (ContractNotReadable), is not of a kind Foundry supports (ContractNotSupported), has no operation (ContractWithoutOperation) or declares one twice (DuplicateOperation). The technique does not exist (TechniqueNotSupported), or not for a GraphQL API (TechniqueNotForGraphQl) or a gRPC service (TechniqueNotForGrpc). IdempotencyKeyReused: this Idempotency-Key already served for another request"
+      description: "What was sent cannot be used, and the reason says why. The contract cannot be read (ContractNotReadable), is not of a kind Foundry supports (ContractNotSupported), has no operation (ContractWithoutOperation) or declares one twice (DuplicateOperation). The technique does not exist (TechniqueNotSupported), or not for a GraphQL API (TechniqueNotForGraphQl), a gRPC service (TechniqueNotForGrpc) or an events API (TechniqueNotForEvents). IdempotencyKeyReused: this Idempotency-Key already served for another request"
       content:
         application/problem+json:
           schema:
