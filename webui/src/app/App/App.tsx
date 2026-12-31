@@ -45,6 +45,8 @@ export const App = ({ base, host, language, session }: AppProps) => {
   // second space does not stop the page (§11 Isolation).
   const space = useWorkingSpace(person, !atTheGate && audience.kind === 'internal' && !connectsAnAgent);
   const teamSpace = space.chosen;
+  // The screen open when the person chose another team: the workspace of that team opens on it.
+  const [kept, setKept] = useState<string | undefined>();
   const api = useMemo(
     () => (teamSpace ? httpFoundryApi({ base, language: () => languageNow.current, token: () => bearerToken(session, host), teamSpace }) : person),
     [base, host, session, teamSpace, person]
@@ -67,7 +69,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
   return (
     <ReadOnlyReason value={space.readOnly ? READER_NOTICE : null}>
       <GivenApis value={space.givenApis}>
-        <Workspace key={teamSpace} api={api} host={host} language={language} session={session} administration={administration} space={space} />
+        <Workspace key={teamSpace} api={api} host={host} language={language} session={session} administration={administration} space={space} kept={kept} onLeave={setKept} />
       </GivenApis>
     </ReadOnlyReason>
   );

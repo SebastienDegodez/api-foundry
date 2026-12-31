@@ -115,7 +115,7 @@ services:
       FOUNDRY_MICROCKS_CONSOLE_URL: http://localhost:8585
       # Reads Microcks every minute instead of ten: a contract imported here shows its points a minute later.
       FOUNDRY_CATALOGUE_PROJECTION_INTERVAL: PT1M
-      # The address of API Foundry MCP (profile mcp) on the page « Pour les agents ».
+      # The address of API Foundry MCP (profile mcp) on the page « Connecter un agent ».
       FOUNDRY_MCP_ADDRESS: http://localhost:7777/mcp/api-foundry/catalogue
       # The client API Foundry MCP obtains the token of the person with: such a token serves an agent the person connected, and nothing else.
       FOUNDRY_MCP_PERSON_CLIENT: foundry-mcp

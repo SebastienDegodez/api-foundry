@@ -1,23 +1,13 @@
-@scope (.foundry > header.top-bar) to (.search, .space-picker > select) {
+@scope (.foundry > header.top-bar) {
   :scope {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75em;
     align-items: center;
   }
-  .space-label {
-    font-size: 0.75em;
+  /* The team of a person who has no other choice. */
+  .only-team {
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .space {
-    font-weight: 600;
-    padding: 0.35em 0.75em;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--surface);
   }
   .brand {
     margin: 0 auto 0 0;
@@ -30,16 +20,17 @@
   .brand::first-letter {
     text-transform: uppercase;
   }
-  /* Standalone (§19 « Foundry autonome »): the top bar across the page; the shell's language picker and colours button sit at
-       its right (--shell-room). */
+  /* Standalone (§19 « Foundry autonome »): the top bar across the page, the search in what is left of it, the account at its end. */
   .standalone > :scope {
     grid-area: top;
     box-sizing: border-box;
     min-height: 3.75em;
-    padding: 0.6em calc(1.5em + var(--shell-room, 0em)) 0.6em 1.5em;
+    padding: 0.5em 1.5em;
     border-bottom: 1px solid var(--line);
     background: var(--surface);
-    flex-wrap: nowrap;
+  }
+  .standalone > :scope > .popover.account {
+    margin-left: auto;
   }
   .standalone > :where(:scope) .brand {
     margin: 0 0.5em 0 0;
@@ -55,6 +46,8 @@
   }
   .brand.logo .home {
     display: flex;
+    align-items: center;
+    min-height: 44px;
     padding: 0;
     border: 0;
     background: none;
@@ -66,16 +59,30 @@
     height: 2.25rem;
     width: auto;
   }
-  /* The entries of the portal and the search do not hold in one line on a tablet. */
-  @media (max-width: 1000px) {
-    .portal > :scope {
-      flex-wrap: wrap;
-    }
-  }
   @media (max-width: 760px) {
     .standalone > :scope {
-      flex-wrap: wrap;
-      padding: 0.6em 1em;
+      position: relative;
+      gap: 0.4em;
+      padding: 0.5em 1em;
+    }
+    /* No room for the brand: read aloud all the same, and shown once the keyboard reaches it. */
+    .standalone > :where(:scope) .brand {
+      margin: 0;
+    }
+    .brand.logo:not(:focus-within) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .standalone > :scope > button:not(.menu-opener),
+    .standalone > :scope > .popover.team {
+      flex: 1 1 5em;
+    }
+    .standalone > :scope > .search {
+      order: 1;
+      flex-basis: 100%;
     }
   }
 }

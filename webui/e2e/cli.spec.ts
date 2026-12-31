@@ -6,7 +6,7 @@ import { expect, test } from './a11ylint';
 //
 //   @AC-04 @AC-maquette-1 @visual @happy-path
 //   Scenario: S4_Karim copie la commande de refunds.create depuis la page « La CLI de vos API »
-//     Given Karim, sur la page « Pour les agents » du portail
+//     Given Karim, sur la page « Connecter un agent » du portail
 //     When il ouvre la page de la CLI et copie la commande
 //     Then le presse-papiers contient la commande complète, prête à coller
 //     And la page montre la réponse du mock et annonce deux cibles, le mock par défaut et la recette, et aucune autre
@@ -88,7 +88,7 @@ test.describe('the page of the command line', () => {
 
       const cli = page.getByRole('region', { name: 'The CLI of your APIs' });
       await expect(cli.getByRole('heading', { level: 2 })).toHaveText('The CLI of your APIs');
-      await expect(page.getByRole('navigation', { name: 'Portal' }).getByRole('button', { name: 'For agents' })).toHaveAttribute('aria-current', 'page');
+      await expect(page.getByRole('navigation', { name: 'Company' }).getByRole('button', { name: 'Connect an agent' })).toHaveAttribute('aria-current', 'page');
       await cli.getByRole('combobox', { name: 'API' }).selectOption('acme-payments');
       await expect(cli.getByRole('combobox', { name: 'Operation' })).toHaveValue('refunds.create');
       const terminal = cli.getByRole('region', { name: 'refunds.create' });
@@ -124,7 +124,7 @@ test.describe('the page of the command line', () => {
       expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
       await page.screenshot({ path: `e2e-captures/cli-${name}.png`, fullPage: true });
 
-      await cli.getByRole('button', { name: 'Back to For agents' }).click();
+      await cli.getByRole('button', { name: 'Back to Connect an agent' }).click();
       await expect(page.getByRole('heading', { level: 2, name: 'Connect an AI agent' })).toBeVisible();
       // This page reads the catalogue again: let that read end before the test does, or its route fails on a disposed answer.
       await page.unrouteAll({ behavior: 'wait' });

@@ -88,4 +88,9 @@
     font-size: 0.85em;
     white-space: pre;
   }
+  @media (max-width: 600px) {
+    .line {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
 }

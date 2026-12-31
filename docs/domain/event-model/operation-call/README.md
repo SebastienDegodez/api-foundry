@@ -155,7 +155,7 @@ Its schema is published in [`schemas/operation-schema.v1.json`](../../../../sche
 
 ## Show the command on the portal
 
-Context: entry point. Trigger: a person opens « La CLI de vos API » from « Pour les agents », or by `#cli`.
+Context: entry point. Trigger: a person opens « La CLI de vos API » from « Connecter un agent », or by `#cli`.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

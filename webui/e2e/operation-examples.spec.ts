@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { inDarkColours } from './topBar';
 
 // The request and the response of each example of an operation (EP-001-S22, FR-104, NFR-02), AC-01 to AC-03 in a real
 // browser, against the Microcks mock of e2e/foundry-api.yaml. The scenarios are
@@ -27,7 +28,7 @@ async function openRefunds(page: Page) {
 
 const capture = async (page: Page, name: string) => {
   await page.screenshot({ path: `e2e-captures/${name}-light.png`, fullPage: true });
-  await page.locator('#theme').click();
+  await inDarkColours(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
   await page.screenshot({ path: `e2e-captures/${name}-dark.png`, fullPage: true });
 };

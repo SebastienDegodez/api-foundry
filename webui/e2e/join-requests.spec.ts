@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { chooseTeam } from './topBar';
+import { entryOf, menu, openScreen } from './menu';
 
 // Asking to join a space (A2.10, A2.11), against the Microcks mock of e2e/foundry-api.yaml: Claire, whose request for Livraison was refused, asks for
 // Équipe Paiements; the administrator reads her request and that of Karim, for a space without administrator. The mock's person
@@ -18,9 +20,11 @@ for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const)
     await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
     await ofNoSpace(page);
     await page.goto('/');
+    await expect(page.getByRole('heading', { level: 2, name: 'API catalogue' })).toBeVisible();
+    await expect(menu(page)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Join a team' }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'You belong to no space' })).toBeVisible();
     await expect(line(page, 'Livraison')).toContainText('Request refused');
-    await expect(page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Generate' })).toBeDisabled();
     const sent = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/api/my-join-requests'));
     await page.getByRole('button', { name: `Ask to join ${PAYMENTS}` }).click();
     expect((await sent).postDataJSON()).toEqual({ space: 'paiements' });
@@ -35,7 +39,7 @@ for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const)
   test(`AC-02, AC-03: the administrator accepts Claire, and refuses Karim (${name})`, async ({ page }) => {
     await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
     await page.goto('/');
-    await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Rights' }).click();
+    await openScreen(page, 'Rights');
     const requests = page.getByRole('region', { name: 'Requests to join' });
     await expect(requests.getByRole('row', { name: /^Karim/ })).toContainText('Space without administrator');
     await page.screenshot({ path: `e2e-captures/join-requests-${name}.png`, fullPage: true });
@@ -52,7 +56,7 @@ for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const)
 
 test('example 9: a role given directly to Claire takes her request out of the list', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Rights' }).click();
+  await openScreen(page, 'Rights');
   const requests = page.getByRole('region', { name: 'Requests to join' });
   await expect(requests.getByRole('row', { name: /claire@acme\.example/ })).toBeVisible();
   // The mock keeps no role: what Foundry answers once Claire has one is given here.
@@ -70,7 +74,7 @@ test('Nadia, administrator of the instance of no space, arrives on the Administr
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 2, name: 'Administration of the instance' })).toBeVisible();
   await page.screenshot({ path: 'e2e-captures/join-administrator-light.png', fullPage: true });
-  await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Join a space' }).click();
+  await page.getByRole('button', { name: 'Join a team' }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'You belong to no space' })).toBeVisible();
 });
 
@@ -89,7 +93,7 @@ for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const)
 test('example 6: Marc, whose address is not verified, asks nothing', async ({ page }) => {
   await ofNoSpace(page);
   await page.route('**/api/my-join-requests', route => route.fulfill({ json: { address: null, spaces: [] } }));
-  await page.goto('/');
+  await page.goto('/#join');
   await expect(page.getByText('Your address is not verified, contact an administrator')).toBeVisible();
   await expect(page.getByRole('list', { name: 'Spaces' })).toHaveCount(0);
 });
@@ -97,15 +101,16 @@ test('example 6: Marc, whose address is not verified, asks nothing', async ({ pa
 test('Claire works in the space once she is accepted, and a member asks for another one from the top bar', async ({ page }) => {
   await ofNoSpace(page);
   await page.route('**/api/my-join-requests', route => route.fulfill({ json: { address: 'claire@acme.example', spaces: [{ space: 'payments-team', displayName: null, request: { id: '5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11', standing: 'waiting' } }] } }));
-  await page.goto('/');
+  await page.goto('/#join');
   await expect(page.getByRole('button', { name: 'See whether I was answered' })).toBeVisible();
   await page.unroute('**/api/my-team-spaces');
   await page.unroute('**/api/admin/team-spaces');
   await page.getByRole('button', { name: 'See whether I was answered' }).click();
-  await expect(page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Generate' })).toBeEnabled();
+  await openScreen(page, 'Generate');
+  await expect(entryOf(page, 'Generate')).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { level: 2, name: 'You belong to no space' })).toHaveCount(0);
   await page.unroute('**/api/my-join-requests');
-  await page.locator('header').getByRole('button', { name: 'Join a space' }).click();
+  await chooseTeam(page, 'Join another team');
   await expect(page.getByRole('heading', { level: 2, name: 'Join a space' })).toBeVisible();
   await expect(line(page, 'Livraison').getByRole('button', { name: 'Ask again to join Livraison · livraison' })).toBeVisible();
 });
