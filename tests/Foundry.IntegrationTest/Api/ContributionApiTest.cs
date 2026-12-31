@@ -49,7 +49,7 @@ public sealed class ContributionApiTest : IDisposable
         var (other, total) = await replica.SendAsync(HttpMethod.Get, Route, "checkout");
         var (unknown, _) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-inconnue/contribution", "checkout");
 
-        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.NoContent), (before, owner, other, unknown));
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.NotFound), (before, owner, other, unknown));
         Assert.Equal("""{"earned":20,"possible":40,"needs":[{"need":"mock","earned":5,"possible":10},{"need":"reviewed-examples","earned":5,"possible":10},{"need":"compared-traffic","earned":0,"possible":10},{"need":"owner","earned":5,"possible":5},{"need":"typed-client","earned":5,"possible":5}],"moves":[],"trafficComparedAt":null}""",
             detailed.GetRawText());
         Assert.Equal("""{"earned":20,"possible":40,"needs":null,"moves":[],"trafficComparedAt":null}""", total.GetRawText());
@@ -144,7 +144,7 @@ public sealed class ContributionApiTest : IDisposable
         await replica.RestoreAsync();
         var (restored, _) = await replica.SendAsync(HttpMethod.Get, Route, "checkout");
 
-        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.OK), (deleted, restored));
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.OK), (deleted, restored));
     }
 
     // An API still assigned to an archived space has no owner: the company reads four facts of it, and no points.

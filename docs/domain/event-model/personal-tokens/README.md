@@ -265,6 +265,7 @@ tokens »).
 | Reads | Port | `IIssuedTokenSources`, over `IPersonalTokenRepository.All`, `ITokenUsesGateway.LastOf`, `IPersonReadingsGateway.Find` | the tokens, their last use, the name of each person |
 | Outcome | Read Model | `IssuedTokensViewModel` | each token as its person reads it, and `Person`: their name when last read, else their identifier at the provider |
 | Refusal | Exception | `MembersManagementMissing`, `NotATeamSpaceMember`, `NotAnAdministrator` (403), `PersonalTokensUnreadable` (503) | an agent is none of these, whoever connected it; the last one as soon as one token cannot be read: a list that hides one would mislead |
+| Refusal | Exception | `SpaceUnknown` (404) | an administrator of the instance names a team space Foundry does not know |
 | Refusal | Exception | `WebSignInRequired` (403) | the caller is an identity that does not come from the web page |
 
 The administrator of a space reads the tokens of that space alone, not those the same people have elsewhere.

@@ -1,6 +1,6 @@
 {
-  "agentPointsMissing": 12,
-  "humanPointsMissing": 2,
+  "agentPointsMissing": 10,
+  "humanPointsMissing": 0,
   "auditErrors": 4,
-  "auditWarnings": 39
+  "auditWarnings": 10
 }

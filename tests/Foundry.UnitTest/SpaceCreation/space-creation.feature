@@ -143,3 +143,31 @@ Fonctionnalité: Créer l'espace d'une équipe et le renommer
     Quand Nadia tente de renommer livraison en « Livraison » le 2026-12-26
     Alors elle lit « Foundry ne connaît aucun espace livraison »
     Et la liste des espaces est vide
+
+  Scénario: Un espace inconnu ne reçoit ni rôle, ni droit, ni jeton
+    Quand Nadia demande quelque chose dans l'espace livraison
+    Alors elle lit « Foundry ne connaît aucun espace livraison »
+
+  Scénario: Ce que Nadia demande dans un espace connu continue
+    Étant donné que Nadia a créé l'espace paiements, affiché « Équipe Paiements », le 2026-12-25
+    Quand Nadia demande quelque chose dans l'espace paiements
+    Alors elle lit « (aucun refus) »
+
+  Scénario: Un membre d'un espace que Foundry n'a pas encore vu y demande ce qu'il veut
+    Quand Karim, du groupe checkout, demande quelque chose dans l'espace checkout
+    Alors elle lit « (aucun refus) »
+
+  Scénario: Un membre agit dans son espace même quand Foundry ne peut plus lire tous les espaces
+    Étant donné des dossiers d'équipe que Foundry ne peut plus lire
+    Quand Karim, du groupe checkout, demande quelque chose dans l'espace checkout
+    Alors elle lit « (aucun refus) »
+
+  Plan du Scénario: Une personne étrangère à un espace n'apprend pas s'il existe
+    Étant donné que Nadia a créé l'espace paiements, affiché « Équipe Paiements », le 2026-12-25
+    Quand Karim, du groupe checkout, demande quelque chose dans l'espace <espace>
+    Alors il est refusé car il n'est pas membre de l'espace
+
+    Exemples:
+      | espace    |
+      | paiements |
+      | livraison |

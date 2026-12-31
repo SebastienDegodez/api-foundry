@@ -33,7 +33,7 @@ internal static class SdkRepositoryEndpoints
             return new SdkRepositoriesView(await list.HandleAsync(new ListSdkRepositoriesQuery(), context.RequestAborted));
         });
         api.MapGet("/portal/apis/{name}/sdk-repositories", async (string name, ReadApiSdkRepositoriesUseCase read, CancellationToken cancellationToken) =>
-            new SdkRepositoriesView(await read.HandleAsync(new ReadApiSdkRepositoriesQuery(new ApiName(name)), cancellationToken)));
+            new SdkRepositoriesView(await read.HandleAsync(new ReadApiSdkRepositoriesQuery(new ApiName(name)), cancellationToken))).OfAnApiSeen();
         // The answer is a read after the write: the link to the pull request, opened now or already open.
         api.MapPost("/portal/apis/{name}/sdk-repositories/{language}/initialisation", async (HttpContext context, string name, string language,
             InitialiseSdkRepositoryUseCase initialise, ReadApiSdkRepositoriesUseCase read, IHostApplicationLifetime lifetime) =>
@@ -41,7 +41,7 @@ internal static class SdkRepositoryEndpoints
             var target = new SdkTarget(new ApiName(name), ClientLanguage.OfSdk(language));
             await initialise.HandleAsync(new InitialiseSdkRepositoryCommand(new SdkInitialisationId(Guid.NewGuid()), target), lifetime.ApplicationStopping);
             return new SdkRepositoriesView(await read.HandleAsync(new ReadApiSdkRepositoriesQuery(target.Api), context.RequestAborted));
-        });
+        }).OfAnApiSeen();
         return api;
     }
 }

@@ -25,10 +25,10 @@ internal static class CalendarEndpoints
     {
         var calendar = api.MapGroup("/portal/apis/{name}/calendar");
         calendar.MapGet("", async (string name, ReadApiCalendarUseCase read, CancellationToken cancellationToken) =>
-            await read.HandleAsync(new ReadApiCalendarQuery(new ApiName(name)), cancellationToken));
+            await read.HandleAsync(new ReadApiCalendarQuery(new ApiName(name)), cancellationToken)).OfAnApiSeen();
         calendar.MapGet("/migrations", async (string name, Paging paging, ReadTeamMigrationsUseCase read, CancellationToken cancellationToken) =>
             paging.Of(await read.HandleAsync(new ReadTeamMigrationsQuery(new ApiName(name)), cancellationToken), answer => answer.Remaining ?? [],
-                (answer, rows) => answer.Remaining is null ? answer : answer with { Remaining = rows }));
+                (answer, rows) => answer.Remaining is null ? answer : answer with { Remaining = rows })).OfAnApiSeen();
         calendar.MapPost("/service-end", async (string name, ServiceEndAnnouncementBody? body, HttpContext context,
             AnnounceServiceEndUseCase announce, ReadApiCalendarUseCase read, IHostApplicationLifetime lifetime) =>
         {

@@ -19,7 +19,7 @@ internal static class SpaceRoleEndpoints
 {
     public static RouteGroupBuilder MapSpaceRoles(this RouteGroupBuilder api)
     {
-        var roles = api.MapGroup("/admin/team-spaces/{space}/roles");
+        var roles = api.MapGroup("/admin/team-spaces/{space}/roles").OfASpaceKnown();
         roles.MapGet("", async (string space, ListSpaceRolesUseCase list, CancellationToken cancellationToken) =>
             await list.HandleAsync(new ListSpaceRolesQuery(AccessRequests.SpaceOf(space)), cancellationToken));
         roles.MapPut("", async (string space, SpaceRoleBody? body, HttpContext context, DecideSpaceRoleUseCase decide, ListSpaceRolesUseCase list,

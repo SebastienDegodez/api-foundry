@@ -3,7 +3,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Access;
 
 /// <summary>
-/// Port: the team spaces no administrator created, since a space is also born from a role given there, a repository bound to it,
+/// Port: the team spaces no administrator created, since a space is also known by a role given there (which no longer gives birth to one), a repository bound to it,
 /// its folder or anything Foundry keeps under its identifier (A2.2). The identity provider does not list its groups: a space whose group left
 /// nothing in Foundry yet is not told.
 /// </summary>

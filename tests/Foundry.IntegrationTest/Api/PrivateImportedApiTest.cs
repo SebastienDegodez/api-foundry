@@ -1,7 +1,10 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using Foundry.Application.Catalogue;
+using Foundry.Domain.Catalogue;
 using Foundry.IntegrationTest.Cli;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Foundry.IntegrationTest.Api;
 
@@ -74,6 +77,39 @@ public sealed class PrivateImportedApiTest : IAsyncLifetime
         Assert.Equal((HttpStatusCode.NotFound, "ImportedApiNotFound"), (hidden, Proposals.Refusal(JsonDocument.Parse(body).RootElement)));
         Assert.Equal((absent, expected.Replace(Absent, Private, StringComparison.Ordinal)), (hidden, body));
         Assert.True(owned is HttpStatusCode.OK or HttpStatusCode.Created, $"the owner team was answered {owned}");
+    }
+
+    // A4.2: nothing of the detail of an API without owner is read nor generated, whatever the route.
+    [Theory]
+    [MemberData(nameof(Asked))]
+    public async Task A_route_says_that_no_team_owns_the_API(string route)
+    {
+        await replica.ShowAsync(ApiVisibility.Internal);
+        var (withdrawn, _) = await replica.SendAsync(HttpMethod.Delete, $"/api/admin/api-assignments?api={Private}", AssignmentsReplica.Administrator);
+
+        var (status, body) = await AskAsync("claire", route, Private);
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Forbidden), (withdrawn, status));
+        Assert.Equal("ApiWithoutOwner", Proposals.Refusal(JsonDocument.Parse(body).RootElement));
+    }
+
+    // A4.2: the audit made while a team owned the API is no longer read, nor does it correct the contract, before the next pass of the catalogue tells it.
+    [Theory]
+    [InlineData("GET", "findings")]
+    [InlineData("GET", "sarif")]
+    [InlineData("GET", "correction")]
+    [InlineData("POST", "correction/pull-request")]
+    public async Task An_audit_says_that_no_team_owns_the_API(string method, string route)
+    {
+        await replica.ShowAsync(ApiVisibility.Internal);
+        var (audited, audits) = await replica.AsAsync("claire", HttpMethod.Post, "/api/audits");
+        var key = Assert.Single(audits.GetProperty("contracts").EnumerateArray()).GetProperty("key").GetString()!;
+        await replica.SendAsync(HttpMethod.Delete, $"/api/admin/api-assignments?api={Private}", AssignmentsReplica.Administrator);
+        await replica.Services.GetRequiredService<ICatalogueStoreGateway>().WriteAsync(InternalCatalogue.Of([], DateTimeOffset.UtcNow), TestContext.Current.CancellationToken);
+
+        var (status, refusal) = await replica.AsAsync("claire", new HttpMethod(method), $"/api/audits/{route}?contract={Uri.EscapeDataString(key)}&digest=d1", method == "POST" ? new { } : null);
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Forbidden, "ApiWithoutOwner"), (audited, status, Proposals.Refusal(refusal)));
     }
 
     /// <summary>Hidden is told after Microcks answered: a Microcks that does not answer tells the two apart no more than one that does.</summary>

@@ -99,21 +99,21 @@ public sealed partial class DeletedApisApiTest : IDisposable
     }
 
     // The tab of the SDK tells whether it is up to date (EP-007), the Administration which repository serves the API.
-    [Theory]
-    [InlineData("/api/admin/sdk-repositories")]
-    [InlineData($"/api/portal/apis/{Api}/sdk-repositories")]
-    public async Task The_SDK_repository_of_a_deleted_API_is_named_nowhere_and_comes_back_with_it(string route)
+    [Fact]
+    public async Task The_SDK_repository_of_a_deleted_API_is_named_nowhere_and_comes_back_with_it()
     {
         await using var replica = await StartedAsync("file");
-        async Task<string> ReadAsync() => (await replica.AsAsync("nadia", HttpMethod.Get, route)).Body.GetProperty("repositories").GetRawText();
+        async Task<(string Listed, HttpStatusCode Tab)> ReadAsync() => (
+            (await replica.AsAsync("nadia", HttpMethod.Get, "/api/admin/sdk-repositories")).Body.GetProperty("repositories").GetRawText(),
+            (await replica.AsAsync("nadia", HttpMethod.Get, $"/api/portal/apis/{Api}/sdk-repositories")).Status);
         var before = await ReadAsync();
 
         await replica.DeleteAsync();
         var deleted = await ReadAsync();
         await replica.RestoreAsync();
 
-        Assert.Contains(EnterpriseServer.SdkRepository, before, StringComparison.Ordinal);
-        Assert.Equal(("[]", before), (deleted, await ReadAsync()));
+        Assert.Contains(EnterpriseServer.SdkRepository, before.Listed, StringComparison.Ordinal);
+        Assert.Equal((("[]", HttpStatusCode.NotFound), before), (deleted, await ReadAsync()));
     }
 
     [Theory]
