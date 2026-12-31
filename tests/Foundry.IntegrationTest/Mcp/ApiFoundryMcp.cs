@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -102,7 +101,7 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
     public async ValueTask InitializeAsync()
     {
         await infrastructure.StartAsync();
-        frontPort = FreePort();
+        frontPort = FreePorts.Next();
         await CreateRealmAsync();
         gatewayImage = new ImageFromDockerfileBuilder()
             .WithContextDirectory(Path.Combine(Here, "image"))
@@ -539,13 +538,6 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
     }
 
     private static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-
-    private static int FreePort()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
-    }
 
     /// <summary>
     /// The Foundry API with OIDC on, as the chart starts it: the realm of the agents, its catalogue read from its stores, no
