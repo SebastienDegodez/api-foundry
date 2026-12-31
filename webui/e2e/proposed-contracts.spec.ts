@@ -36,8 +36,8 @@ test.describe('the proposed contracts of the Overview', () => {
     // A decision is final: only the pending contract offers Accept and Reject.
     await expect(rowOf(page, 'payment-webhooks').getByRole('button')).toHaveText(['Read', 'Accept', 'Reject']);
     await expect(rowOf(page, 'refund-events').getByRole('button')).toHaveText(['Read']);
-    // The zone opens the main column: it may ask for a decision.
-    await expect(page.locator('.columns .main > section').first()).toHaveAttribute('aria-labelledby', 'proposed-contracts-title');
+    // The zone comes right after what waits for the team: it may ask for a decision.
+    await expect(page.locator('.columns .main > section').nth(1)).toHaveAttribute('aria-labelledby', 'proposed-contracts-title');
   });
 
   test('reads a proposed contract whole: its operations, their fields and types, and its document', async ({ page }) => {

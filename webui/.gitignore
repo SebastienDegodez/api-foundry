@@ -6,3 +6,4 @@ playwright-report/
 .visual
 coverage/
 a11ylint-report/
+skraft-visuals/

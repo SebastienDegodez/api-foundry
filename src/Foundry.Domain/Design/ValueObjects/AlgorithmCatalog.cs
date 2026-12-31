@@ -53,7 +53,11 @@ public sealed class AlgorithmCatalog
     /// off is not run and produces no example; the others as <see cref="DesignerFor(IReadOnlyList{Technique})"/>.
     /// </summary>
     public ExampleDesigner DesignerFor(IReadOnlyList<Technique> techniques, DisabledAlgorithms disabled) =>
-        DesignerFor([.. techniques.Where(technique => technique.Algorithm() is not { } algorithm || !disabled.Disables(algorithm))]);
+        DesignerFor([.. techniques.Except(LeftOut(techniques, disabled))]);
+
+    /// <summary>The selected techniques the team switched off (E1.12), in selection order, each once.</summary>
+    public static IReadOnlyList<Technique> LeftOut(IReadOnlyList<Technique> techniques, DisabledAlgorithms disabled) =>
+        [.. techniques.Where(technique => technique.Algorithm() is { } algorithm && disabled.Disables(algorithm)).Distinct()];
 
     /// <summary>
     /// The technique of a code: a catalogue technique runs its algorithm, the others run none; refused with

@@ -48,7 +48,11 @@ const TO_KNOW: Record<ContractProtocol, string[]> = {
 export const toKnow = (label: Label, protocol: ContractProtocol) => TO_KNOW[protocol].map(key => label(`ui.generate.${protocol}.${key}`));
 
 // The algorithm a team switches off to stop a technique (GET /api/algorithms, E1.12).
-const SWITCHED_BY: Record<string, string> = { 'boundary-values': 'boundary.values', 'equivalence-partitions': 'equivalence.partitions' };
+const SWITCHED_BY: Record<string, string> = {
+  'boundary-values': 'boundary.values',
+  'equivalence-partitions': 'equivalence.partitions',
+  'state-transitions': 'state.transitions'
+};
 
 // The codes of the techniques the team stopped.
 export const stopped = (algorithms: AlgorithmRow[]) => {
