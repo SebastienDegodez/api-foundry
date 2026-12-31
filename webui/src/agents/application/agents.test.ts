@@ -24,7 +24,7 @@ const karim: AgentConnection = {
   alsoAvailable: ['llms.txt', 'context.md']
 };
 
-describe('the page « Pour les agents »', () => {
+describe('the page « Connecter un agent »', () => {
   it("AC-03: gives the accesses of the agent as pills, « Contexte d'équipe : checkout-team » then the reading of the catalogue", () => {
     expect(accessPills(labels, karim)).toEqual(["Contexte d'équipe : checkout-team", 'lecture du catalogue']);
   });

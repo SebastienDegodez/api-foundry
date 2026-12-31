@@ -6,10 +6,10 @@ import type { AgentFinding } from '../../../shared/kernel/foundry';
 import { useOnChange } from '../../../shared/useOnChange/useOnChange';
 import type { AgentFindingsGateway } from '../../application/AgentFindingsGateway';
 
-export type AgentFindings = { list: AgentFinding[]; failed: boolean; reread: () => void };
+export type AgentFindings = { list: AgentFinding[]; read: boolean; failed: boolean; reread: () => void };
 
 type Reading = Omit<AgentFindings, 'reread'>;
-const UNREAD: Reading = { list: [], failed: false };
+const UNREAD: Reading = { list: [], read: false, failed: false };
 
 export function useAgentFindings(api: AgentFindingsGateway, wanted: boolean): AgentFindings {
   const [reading, setReading] = useState(UNREAD);
@@ -19,7 +19,7 @@ export function useAgentFindings(api: AgentFindingsGateway, wanted: boolean): Ag
     const mine = ++latest.current;
     const show = (next: (last: Reading) => Reading) => mine === latest.current && setReading(next);
     api.agentFindings().then(
-      list => show(() => ({ list, failed: false })),
+      list => show(() => ({ list, read: true, failed: false })),
       () => show(last => ({ ...last, failed: true }))
     );
   }, [api]);

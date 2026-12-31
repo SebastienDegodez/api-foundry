@@ -61,9 +61,13 @@ function foundOf(key: string, api: Api, audited: AuditSummary | null, others: Ot
     .filter(other => other.findings.length > 0);
   const types = typesWith(audited?.types ?? [], own);
   return {
-    key, apiName: api.apiName, apiVersion: api.apiVersion, audited, others: own, types,
-    errors: sum(types, 'errors'), warnings: sum(types, 'warnings'), infos: sum(types, 'infos')
+    key, apiName: api.apiName, apiVersion: api.apiVersion, audited, others: own, types, ...totalOf(types)
   };
+}
+
+// The findings of every type together.
+export function totalOf(types: Tally[]): Required<Tally> {
+  return { errors: sum(types, 'errors'), warnings: sum(types, 'warnings'), infos: sum(types, 'infos') };
 }
 
 // The types of the audit, then those of the other findings still to follow.

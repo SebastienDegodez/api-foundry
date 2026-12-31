@@ -22,9 +22,9 @@ Greenhouse démarre sous le nom `greenhouse-api` : Foundry relie son trafic au c
 
 ## 4. Voir ce que le contrat ne dit pas
 
-Connectez-vous en tant que `nadia` et ouvrez **Contrat vs trafic**. Le champ `moisture` et le 404 ne sont pas déclarés.
-Deux écarts attendent une décision : `status` hors de son énumération, `species` hors de son type. Plus bas,
-**Couverture du contrat** liste `POST /plants/{plantId}/waterings`, que le contrat ignore.
+Connectez-vous en tant que `nadia` et ouvrez **Qualité**, type **Trafic**. Le champ `moisture` et le 404 ne sont pas
+déclarés. Deux écarts attendent une décision : `status` hors de son énumération, `species` hors de son type. À côté des
+constats, l'onglet **Couverture du trafic** liste `POST /plants/{plantId}/waterings`, que le contrat ignore.
 
 ## 5. Décider qui a raison
 

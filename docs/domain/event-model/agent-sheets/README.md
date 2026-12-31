@@ -12,7 +12,7 @@ timeline
     WriteAgentSheet : a group and the command of each operation : the text of its sheet
   section Display
     Files : a sheet per group, and the ones Foundry did not write this time
-    « La CLI de vos API », « Pour les agents » : the command, to copy
+    « La CLI de vos API », « Connecter un agent » : the command, to copy
 ```
 
 ## Describe the operations of an API by group
@@ -60,12 +60,12 @@ Rules:
 
 ## Show the command on the portal
 
-Context: entry point. Trigger: a person opens « La CLI de vos API » or « Pour les agents ».
+Context: entry point. Trigger: a person opens « La CLI de vos API » or « Connecter un agent ».
 
 Rules:
 
 - **On « La CLI de vos API »**, the command names the API chosen.
-- **On « Pour les agents »**, it names an API of the catalogue the CLI can call, the first with reviewed examples, else the first. Without one, or when the catalogue cannot be read, the command is left out and the rest of the page stays.
+- **On « Connecter un agent »**, it names an API of the catalogue the CLI can call, the first with reviewed examples, else the first. Without one, or when the catalogue cannot be read, the command is left out and the rest of the page stays.
 
 ## Traceability
 
