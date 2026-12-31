@@ -56,6 +56,7 @@ public sealed partial class GrpcExamplesSteps
     private static readonly MessageBundle French = MessageBundle.For(Language.French);
     private static readonly TeamSpaceId Payments = new("payments-team");
     private static readonly ProposalId Proposal = new("proposal-grpc");
+    private static readonly ProposalId Withdrawal = new("withdrawal-grpc");
     private static readonly Reviewer Ines = new("Inès");
 
     private static readonly RepositoryBranch Base = new(new RepositoryName(Forge.GitHub, "acme/refund-service"), new BranchName("main"));
@@ -199,6 +200,36 @@ public sealed partial class GrpcExamplesSteps
                 TraceDoubles.Journals(decisions, delivered, new FixedDecisionClock(), statuses: new ApiExamplesStatuses()))
             .HandleAsync(new OpenPullRequestCommand(Proposal, Payments, Base, Ines), Token);
     });
+
+    [When("l'équipe laisse Foundry accepter les exemples")]
+    public Task TheTeamLetsFoundryAccept() => AttemptAsync(async () =>
+        await new AcceptAutomaticallyUseCase(proposals, proposals, Journals(), deliveries, new AcceptingRules())
+            .HandleAsync(new AcceptAutomaticallyCommand(Proposal, Payments), Token));
+
+    [When("elle approuve la proposition")]
+    public Task SheApproves() => AttemptAsync(async () =>
+        await new ApproveProposalUseCase(proposals.ToChange(), proposals, deliveries).HandleAsync(new ApproveProposalCommand(Proposal, Payments), Token));
+
+    [When(@"^elle annule l'acceptation automatique de « ([^»]+) » de « ([^»]+) »$")]
+    public Task SheCancels(string example, string operation) => AttemptAsync(async () =>
+        await new CancelAutomaticAcceptanceUseCase(proposals.ToChange(), proposals, Journals(), new DispatchedRejectionFilter(), new ProposalLocks())
+            .HandleAsync(new CancelAutomaticAcceptanceCommand(Proposal, Payments, Key(operation, example), Ines, Withdrawal), Token));
+
+    [Then(@"^le dispatcher du retrait de « ([^»]+) » choisit entre « ([^»]+) »$")]
+    public async Task TheWithdrawalChooses(string operation, string examples)
+    {
+        Assert.Null(refusal);
+        var files = (await ReviewAsync(Withdrawal)).Files;
+        var rules = Text(Root(new SubmittedFile(Dispatchers, Assert.Single(files, file => file.Path == Dispatchers).Content))["operations"][operation]["dispatcherRules"])!;
+        Assert.Equal(examples.Split(", ").Order(StringComparer.Ordinal), Returned().Matches(rules).Select(found => found.Groups[1].Value).Order(StringComparer.Ordinal));
+    }
+
+    [Then("la pull request porte le seul fichier des exemples")]
+    public void TheExamplesAlone()
+    {
+        Assert.Null(refusal);
+        Assert.Equal([Examples], Assert.Single(forge.Opened()).Files().Select(file => file.Path));
+    }
 
     [Then(@"^« ([^»]+) » a les exemples :$")]
     public void TheMethodHas(string operation, Table expected)
@@ -478,13 +509,17 @@ public sealed partial class GrpcExamplesSteps
         ContractExampleProposals.Of(Settings(), reader, new YamlApiExamplesWriter(), Catalog(), new SeededDrawSource())
             .HandleAsync(new GenerateExamplesQuery(Proposal.Value, Payments, contract, techniques), Token);
 
-    private async Task<ProposalReviewViewModel> ReviewAsync()
+    private Task<ProposalReviewViewModel> ReviewAsync() => ReviewAsync(Proposal);
+
+    private async Task<ProposalReviewViewModel> ReviewAsync(ProposalId proposal)
     {
         Assert.Null(refusal);
         return await RetrieveProposalUseCase
             .WithAcceptance(proposals, ITeamAcceptanceRules.Denied, Contributor.OfTheTeam, new ParsedContractProtocols())
-            .HandleAsync(new RetrieveProposalQuery(Proposal, Payments), Token);
+            .HandleAsync(new RetrieveProposalQuery(proposal, Payments), Token);
     }
+
+    private DecisionJournals Journals() => new(decisions, new FixedDecisionClock(), new NoAutomaticMergeLog());
 
     private async Task<DeliveryVerdict> VerdictAsync()
     {
@@ -565,6 +600,13 @@ public sealed partial class GrpcExamplesSteps
     private sealed class HeldMetadataFolder(ApiMetadataFolder held) : IApiMetadataFolderGateway
     {
         public ValueTask<ApiMetadataFolder> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult(held);
+    }
+
+    /// <summary>A team that lets Foundry accept every example with a score.</summary>
+    private sealed class AcceptingRules : ITeamAcceptanceRules
+    {
+        public ValueTask<AcceptanceSetting> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(new AcceptanceSetting(true, new ReviewThreshold(0, true)));
     }
 
     private sealed class NoBindings : IInstanceBindings

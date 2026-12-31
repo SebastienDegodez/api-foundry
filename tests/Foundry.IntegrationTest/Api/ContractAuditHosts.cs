@@ -33,6 +33,9 @@ public sealed class ContractAuditHost : TeamSpaceHost
     /// <summary>When set, Microcks does not answer.</summary>
     public bool MicrocksDown { get; set; }
 
+    /// <summary>When set, Microcks also serves a gRPC service of <c>payments/order-api</c>.</summary>
+    public bool ServesGrpc { get; set; }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
@@ -56,7 +59,10 @@ public sealed class ContractAuditHost : TeamSpaceHost
             ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
         public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(host.ServesGrpc ? [.. ImportedApis(), Refunds] : ImportedApis());
+
+        private static readonly ImportedApi Refunds =
+            new(ApiIdentity.Of("Refunds", "v1"), [new RepositoryName(Forge.GitHub, "payments/order-api")], [], []) { Protocol = ImportedApiProtocol.Grpc };
 
         private static readonly ApiIdentity Order = ApiIdentity.Of("Order API", "1.3");
         private static readonly ApiIdentity Payment = ApiIdentity.Of("Payment API", "2.1");

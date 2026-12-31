@@ -5,6 +5,7 @@ using Foundry.Application.Design;
 using Foundry.Application.ImportedApis;
 using Foundry.Application.Proposal.Published;
 using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.ApiDeletions;
 using Foundry.UnitTest.Authorization;
@@ -40,6 +41,7 @@ public sealed class ImportedGrpcExamplesSteps : IDisposable
     private static readonly SignedInUser Ines = SignedInUser.MemberOf("paiements");
 
     private readonly CatalogueOfTheModules host = new(Ines);
+    private readonly CountedGaps gaps = new();
     private IReadOnlyList<ImportedApiOwnership> listed = [];
     private ProposedExamples? proposed;
     private Exception? refusal;
@@ -67,6 +69,14 @@ public sealed class ImportedGrpcExamplesSteps : IDisposable
 
     [When("Karim, de checkout, génère les exemples de « RefundService » v1 depuis Microcks")]
     public async Task KarimGenerates() => refusal = await Record.ExceptionAsync(() => GenerateAsync(SignedInUser.MemberOf("checkout")));
+
+    [When("Inès, de paiements, veut faire combler par l'IA les manques de « RefundService » v1")]
+    public async Task InesAsksTheAi() =>
+        await new FillExampleGapsUseCase(host.Port<IExampleGenerationSources>(), gaps, gaps, host.Port<IHiddenApis>(), Ines)
+            .HandleAsync(new FillExampleGapsCommand(new ProposalId("p-1"), new TeamSpaceId("paiements"), new ExampleGapSource.ImportedApi(ApiIdentity.Of(RefundProto.Service, "v1")), [], default), Token);
+
+    [Then("l'IA n'est pas interrogée pour ce service")]
+    public void TheAiIsNotAsked() => Assert.Equal(0, gaps.Asked);
 
     [Then("elle voit « RefundService » parmi elles, dit gRPC")]
     public void SeesIt() => Assert.Equal(
@@ -96,4 +106,19 @@ public sealed class ImportedGrpcExamplesSteps : IDisposable
     private Task<ProposedExamples> GenerateAsync(SignedInUser user) =>
         new ProposeImportedApiExamplesUseCase(host.Port<IExampleGenerationSources>(), new NoGapAnswers(), host.Port<IHiddenApis>(), user)
             .HandleAsync(new ProposeImportedApiExamplesQuery("p-1", user.TeamSpaces()[0], ApiIdentity.Of(RefundProto.Service, "v1"), []), Token).AsTask();
+
+    /// <summary>The AI, which only counts what it is asked.</summary>
+    private sealed class CountedGaps : IExampleGapFilling, IKeptGapAnswers
+    {
+        public int Asked { get; private set; }
+
+        public ValueTask<IReadOnlyList<AnsweredGap>> FillAsync(TeamSpaceId teamSpaceId, ExampleDesigner designer, IExampleContract contract,
+            ValueResolution resolution, AiRegeneration regeneration, CancellationToken cancellationToken)
+        {
+            Asked++;
+            return ValueTask.FromResult<IReadOnlyList<AnsweredGap>>([]);
+        }
+
+        public ValueTask KeepAsync(ProposalId proposalId, IReadOnlyList<AnsweredGap> answers, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+    }
 }

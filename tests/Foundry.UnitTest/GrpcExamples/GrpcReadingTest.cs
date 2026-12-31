@@ -36,17 +36,17 @@ public sealed class GrpcReadingTest
     public async Task A_type_of_Google_is_no_message_even_when_its_file_is_held() =>
         Assert.Equal(["at", "inner", "ok"], (await ReadAsync("acme.v1.First")).FieldNames().Distinct());
 
-    // Microcks imports the service in proto3 alone, whose files may import some of proto2.
+    // Microcks imports the service in proto3 alone, whose files may import some of proto2. A member of a choice is given there as in proto3.
     [Fact]
     public async Task A_required_field_of_an_imported_file_of_proto2_is_required()
     {
-        const string Old = "syntax = \"proto2\"; package acme.old.v1; message Held { required string motto = 1; optional string other = 2; }";
+        const string Old = "syntax = \"proto2\"; package acme.old.v1; message Held { required string motto = 1; optional string other = 2; oneof by { string desk = 3; } }";
         const string New = "syntax = \"proto3\"; package acme.v1; service S { rpc A (acme.old.v1.Held) returns (acme.old.v1.Held); }";
 
         var contract = await Reader.ExampleContractAsync(new ContractDocument("s", new GrpcContractText("acme.v1.S", [New, Old]).Text()), TestContext.Current.CancellationToken);
         var designed = contract.Design(operation => new ExampleDesign(new ExampleSet([operation.NominalExample(ValueResolution.Of(new Seed("5"), ExamplesMode.Complete, ValueLanguage.French, new DigestDrawSource()))!]), [], []));
 
-        Assert.Equal(["request.body.motto", "response.body.motto"], designed.Examples.Stream().Single().Values().Notes.Select(note => note.Path.Text));
+        Assert.Equal(["request.body.motto", "request.body.desk", "response.body.motto", "response.body.desk"], designed.Examples.Stream().Single().Values().Notes.Select(note => note.Path.Text));
     }
 
     // A .proto file writes no status: the report of a merge says so.

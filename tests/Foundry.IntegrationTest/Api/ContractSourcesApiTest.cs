@@ -61,6 +61,19 @@ public sealed class ContractSourcesApiTest(ContractAuditHost host) : IClassFixtu
         Assert.Empty(payment.GetProperty("labels").EnumerateArray());
     }
 
+    // E1.11: the gRPC services are listed beside the REST APIs for who asks for them, and said to be ones.
+    [Theory]
+    [InlineData("?grpc=true", "Order API:False", "Payment API:False", "Refunds:True")]
+    [InlineData("", "Order API:False", "Payment API:False")]
+    public async Task The_gRPC_services_are_listed_to_who_asks_for_them(string asked, params string[] expected)
+    {
+        using var served = new ContractAuditHost { ServesGrpc = true };
+
+        using var response = await served.SendAsync(HttpMethod.Get, "/api/microcks/apis" + asked, Groups, team: "payments-team");
+
+        Assert.Equal(expected, (await response.JsonAsync()).EnumerateArray().Select(api => api.GetProperty("name").GetString() + ":" + api.GetProperty("grpc").GetBoolean()).Order(StringComparer.Ordinal));
+    }
+
     // #1070: a list alone, whole for who asks no page as the test above, by pages for who asks one.
     [Theory]
     [InlineData("?size=1", "Order API")]

@@ -27,3 +27,8 @@ Feature: Partir d'un service gRPC importé dans Microcks
   Scenario: S4_Les autres listes d'API de Microcks restent ce qu'elles étaient
     When Inès, de paiements, liste les API REST, d'événements et GraphQL de Microcks
     Then elle n'y voit pas « RefundService »
+
+  @AC-01 @edge-case
+  Scenario: S5_Aucune IA n'est interrogée pour un service gRPC
+    When Inès, de paiements, veut faire combler par l'IA les manques de « RefundService » v1
+    Then l'IA n'est pas interrogée pour ce service

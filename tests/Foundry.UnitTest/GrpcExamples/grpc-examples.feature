@@ -81,6 +81,7 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
       | google.protobuf.Empty nothing = 9;                             | nothing     | \{\}                                  |
       | google.protobuf.Struct details = 9;                            | details     | \{\}                                  |
       | map<string, int32> labels = 9;                                 | labels      | \{\}                                  |
+      | map<string, bytes> blobs = 9;                                  | blobs       | \{\}                                  |
       | repeated int32 lines = 9;                                      | lines       | \[[0-9]+\]                            |
       | repeated google.protobuf.Any others = 9;                       | others      | \[\]                                  |
       | Line line = 9; message Line { int32 rank = 1; }                | line        | \{"rank":[0-9]+\}                     |
@@ -407,6 +408,7 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
       | M_NONE = 0; CARD = 1;                                              | M_NONE, CARD              |
       | NOTUNKNOWN = 0; CARD = 1;                                          | NOTUNKNOWN, CARD          |
       | M_UNSPECIFIED = 0;                                                 | M_UNSPECIFIED             |
+      | CARD = 0; M_UNKNOWN = 1;                                           | CARD, M_UNKNOWN           |
       | option allow_alias = true; NONE = 0; CARD = 1; DEBIT = 1; CASH = 2; | NONE, CARD, CASH          |
       | option allow_alias = true; M_UNKNOWN = 0; NONE = 0; CARD = 1;      | CARD, M_UNKNOWN           |
 
@@ -463,3 +465,41 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
   @AC-04 @happy-path
   Scenario: S23_L'écran « Générer » dit que rien ne vient du trafic
     Then l'écran « Générer » dit d'un service gRPC : « Ces exemples viennent du contrat, pas du trafic : les messages ne sont pas dans les traces que Foundry lit. »
+
+  @AC-01 @edge-case
+  Scenario Outline: S38_Une méthode qui prend ou rend un objet libre de Google ou un message vide a son exemple
+    Given le service a aussi la méthode « <méthode> »
+    When Inès génère les exemples du fichier
+    Then « Say » garde ses 1 exemples
+    And aucun contrôle ne signale les exemples
+
+    Examples:
+      | méthode                                                          |
+      | rpc Say (google.protobuf.Struct) returns (google.protobuf.Empty) |
+      | rpc Say (google.protobuf.Empty) returns (google.protobuf.Struct) |
+
+  @AC-02 @edge-case
+  Scenario: S39_Quand un seul exemple reste, aucun dispatcher n'est livré
+    When Inès génère les exemples du fichier
+    And elle refuse « equivalence.partitions reason REFUND_REASON_DAMAGED » de « CreateRefund »
+    And elle refuse « equivalence.partitions reason REFUND_REASON_UNSPECIFIED » de « CreateRefund »
+    And elle accepte les autres exemples
+    And elle ouvre la pull request
+    Then la pull request porte le seul fichier des exemples
+
+  @AC-02 @edge-case
+  Scenario: S40_Le retrait d'un exemple accepté automatiquement propose un dispatcher qui ne le nomme plus
+    Given le service a aussi la méthode « rpc Pay (Paid) returns (Paid); message Paid { Means paid_by = 1; } enum Means { CARD = 0; CASH = 1; WALLET = 2; } »
+    When Inès génère les exemples du fichier
+    And l'équipe laisse Foundry accepter les exemples
+    And elle accepte les autres exemples
+    And elle approuve la proposition
+    And elle annule l'acceptation automatique de « equivalence.partitions paidBy WALLET » de « Pay »
+    Then le dispatcher du retrait de « Pay » choisit entre « equivalence.partitions paidBy CASH, nominal »
+
+  # Microcks 1.16.0 retire les blancs autour d'une ligne avant de la lire.
+  @AC-03 @edge-case
+  Scenario: S41_Une ligne de syntaxe en retrait est lue
+    Given le fichier porte la ligne de syntaxe «   syntax = "proto3"; »
+    When Inès génère les exemples du fichier
+    Then « CreateRefund » garde ses 3 exemples
