@@ -416,4 +416,16 @@ describe('useAuditViewModel', () => {
     expect(other.result.current.contract).toBeNull();
     expect(other.result.current.reading).toBe(false);
   });
+
+  it('opens on the type of finding another screen leads here for, and on every type when it has none (#1165 AC-02)', async () => {
+    const hook = setup({}, { openingType: 'security' });
+    await ready(hook);
+    expect(hook.result.current.types.map(type => type.chosen)).toEqual([false, true, false]);
+    expect(hook.result.current.contracts.map(contract => contract.api)).toEqual(['Payments API 1.0.0']);
+    hook.unmount();
+    const gone = setup({}, { openingType: 'traffic' });
+    await ready(gone);
+    expect(gone.result.current.types.map(type => type.chosen)).toEqual([true, false, false]);
+    expect(gone.result.current.contracts).toHaveLength(2);
+  });
 });

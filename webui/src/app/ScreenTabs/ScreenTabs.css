@@ -1,0 +1,49 @@
+/* The screens an entry of the menu gathers, a row above them: the one open is underlined, as a tab is. */
+@scope (.foundry > main > nav.screen-tabs) {
+  :scope {
+    margin: 0 0 1.25em;
+    border-bottom: 1px solid var(--line);
+  }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  button {
+    min-height: 44px;
+    padding: 0 0.85em;
+    font: inherit;
+    color: var(--ink);
+    white-space: nowrap;
+    background: none;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled, [aria-current='page']) {
+    background: var(--soft);
+  }
+  button[aria-current='page'] {
+    font-weight: 600;
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+  }
+  button:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+  button:disabled {
+    color: var(--muted);
+    cursor: default;
+  }
+  .count {
+    margin-left: 0.4em;
+    font-size: 0.8em;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+}

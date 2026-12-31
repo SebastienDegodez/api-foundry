@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { inDarkColours } from './topBar';
 
 // The tab « Agent » of the page of an API, against the mock of e2e/foundry-api.yaml: an agent serves acme-payments, whose last file is to
 // correct; none serves acme-orders. The scenarios are tests/Foundry.UnitTest/AgentCards/agent-cards.feature; Foundry reads the
@@ -30,7 +31,7 @@ test.describe('the agent of an API', () => {
     await expect(refused).toContainText('The last valid card stays shown below.');
     await expect(refused.getByRole('listitem').first()).toHaveText('skills[1].tags: a list with at least one element is expected.');
     await page.screenshot({ path: 'e2e-captures/agent-card-light.png', fullPage: true });
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/agent-card-dark.png', fullPage: true });
   });
@@ -41,7 +42,7 @@ test.describe('the agent of an API', () => {
     const skill = page.getByRole('option', { name: 'Refund a payment · acme-payments Skill' });
     await expect(skill).toBeVisible();
     await page.screenshot({ path: 'e2e-captures/agent-search-light.png' });
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.getByRole('search').getByRole('combobox').fill('refund');
     await expect(skill).toBeVisible();

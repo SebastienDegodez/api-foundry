@@ -1,6 +1,8 @@
 import { ConnectAgentScreen } from '../../connecting/ui/ConnectAgentScreen/ConnectAgentScreen';
 import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { labelOf } from '../../shared/kernel/labels';
+import { AccountMenu } from '../AccountMenu/AccountMenu';
+import { CONTENT } from '../SkipLink/SkipLink';
 import { TopBar } from '../TopBar/TopBar';
 import { useMessages } from '../useMessages';
 
@@ -15,8 +17,8 @@ export const ConnectAgentPage = ({ api, language }: ConnectAgentPageProps) => {
   return (
     <div className="foundry standalone without-navigation" lang={speech.language}>
       {/* No team space in the bar: the person chooses one below. */}
-      <TopBar standalone label={label} teamSpace={undefined} portal="" onHome={() => window.location.assign('/')} />
-      <main>
+      <TopBar standalone label={label} onHome={() => window.location.assign('/')} account={<AccountMenu label={label} language={language} />} />
+      <main id={CONTENT} tabIndex={-1}>
         <ConnectAgentScreen api={api} labels={speech.labels} search={window.location.search} leaveTo={leaveTo} />
       </main>
     </div>

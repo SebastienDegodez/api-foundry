@@ -23,7 +23,7 @@ un exemple, chaque colonne donne sa valeur au champ du même nom.
 
 ## 4. Générer
 
-Connectez-vous en tant que `karim` (mot de passe `karim-password`) et ouvrez **Générer**. Gardez
+Connectez-vous en tant que `karim` (mot de passe `karim-password`) et ouvrez **Exemples**. Gardez
 **Exemples depuis un contrat**. Dans la liste **API importée dans Microcks**, choisissez `Claims API 1.0`. Déposez
 `claims.feature` sous les scénarios, puis cliquez sur **Générer les exemples**.
 

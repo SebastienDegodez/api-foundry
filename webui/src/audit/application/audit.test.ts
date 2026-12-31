@@ -1,7 +1,7 @@
 // The paths of the resources are tested with the HTTP adapter.
 import { describe, expect, it } from 'vitest';
 import {
-  auditCount, contractsOf, disabledText, filterKept, fixText, groupsOf, isAuditedTwice, lastAudit, latestAudit, levels, messageParts, ruleText,
+  contractsOf, disabledText, filterKept, fixText, groupsOf, isAuditedTwice, lastAudit, latestAudit, levels, messageParts, ruleText,
   shownText, sourceFile, sourceText, tallyOf, typeChoices, typesText, where
 } from './audit';
 import { labelOf } from '../../shared/kernel/labels';
@@ -45,11 +45,6 @@ const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ..
 const operation = (site: string, line: number) => ({ site, kind: 'operation', line });
 
 describe('the Quality screen', () => {
-  it('counts every finding of the last audits for its tab', () => {
-    expect(auditCount({ contracts: [{ errors: 2, warnings: 2 }, { errors: 0, warnings: 1 }] })).toBe(5);
-    expect(auditCount(null)).toBe(0);
-  });
-
   it('names where a contract was read and the part Foundry gives its source', () => {
     expect(sourceText(label, { source: 'microcks', role: 'secondary' })).toBe('Microcks · secondary');
     expect(sourceText(label, { source: 'git', role: 'primary' })).toBe('git · primary');

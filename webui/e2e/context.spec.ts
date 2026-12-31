@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { entryOf, openScreen } from './menu';
 
 // The Context screen, against the Microcks mock of e2e/foundry-api.yaml. Every endpoint has one example, served whatever
 // the request; the dictionaries are previewed and opened through POST /api/team-folder/dictionaries/{name}/…, whose path
@@ -15,14 +16,11 @@ test.describe('standalone Context', () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
   });
 
-  const nav = (page: Page) => page.getByRole('navigation', { name: 'Screens' });
-
   test('opens from the navigation, under « Configure », and from its link', async ({ page }) => {
-    await page.goto('/');
-    await expect(nav(page).getByRole('heading', { name: 'Configure' })).toBeVisible();
-    await nav(page).getByRole('button', { name: 'Context' }).click();
+    await page.goto('/#overview');
+    await openScreen(page, 'Context');
     await expect(page.locator('#context-heading')).toHaveText('Context');
-    await expect(nav(page).getByRole('button', { name: 'Context' })).toHaveAttribute('aria-current', 'page');
+    await expect(entryOf(page, 'Context')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#dictionaries tbody tr')).toHaveCount(2);
     await page.goto('/#context');
     await page.reload();

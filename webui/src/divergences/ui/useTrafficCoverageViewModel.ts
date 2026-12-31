@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { ContractSources, TrafficBindings, TrafficCounts, TrafficCoverage } from '../../shared/kernel/foundry';
 import type { DivergencesGateway } from '../application/DivergencesGateway';
-import { windowText } from '../../shared/application/contractCoverage';
+import { windowText } from '../application/contractCoverage';
 import { differingText, mappableApis, mappingSnippet, secondarySources } from '../application/flows';
 import { countRows, summedText, type CountRow } from '../application/trafficCounts';
 import { sourceText } from '../../shared/kernel/flows';

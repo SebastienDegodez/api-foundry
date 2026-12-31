@@ -1,0 +1,105 @@
+@scope (.foundry .popover.account) {
+  :scope {
+    flex: none;
+  }
+  :scope > .opener {
+    justify-content: center;
+    min-width: 44px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 50%;
+  }
+  .avatar {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 0.8em;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--surface);
+    background: var(--ink);
+    border-radius: 50%;
+  }
+  .avatar svg {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+  :scope > .panel {
+    left: auto;
+    right: 0;
+  }
+  .who {
+    display: grid;
+    margin: 0;
+    padding: 0.5em 0.75em 0.75em;
+    overflow-wrap: anywhere;
+  }
+  .who span {
+    font-size: 0.9em;
+    color: var(--muted);
+  }
+  .setting {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    padding: 0.15em 0.75em;
+  }
+  .setting button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 0.7em;
+    font: inherit;
+    font-size: 0.9em;
+    color: inherit;
+    background: none;
+    border: 1px solid var(--muted);
+    cursor: pointer;
+  }
+  .setting button:first-of-type {
+    border-radius: 6px 0 0 6px;
+  }
+  .setting button:last-of-type {
+    border-radius: 0 6px 6px 0;
+    border-left: 0;
+  }
+  .setting button:hover {
+    background: var(--soft);
+  }
+  /* The one chosen is told by its weight and its underline too, not by its colour alone. */
+  .setting button[aria-pressed='true'] {
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    background: var(--selected);
+  }
+  .setting button:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+  }
+  /* The tutorial opens its tours in the panel, under its entry. */
+  .tutorial-launcher > button {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5em 0.75em;
+    font: inherit;
+    text-align: left;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+  }
+  .tutorial-launcher > button:hover {
+    background: var(--soft);
+  }
+  .tutorial-launcher .menu {
+    position: static;
+    width: auto;
+    max-height: none;
+    padding: 0.5em 0.25em;
+    border: 0;
+    box-shadow: none;
+  }
+}
