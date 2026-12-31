@@ -103,10 +103,10 @@ describe('useGenerateViewModel', () => {
       act(() => hook.result.current.techniques.toggle('boundary-values'));
       expect(hook.result.current.actions.generateDisabled).toBe(true);
       await choose(hook, '0');
+      await waitFor(() => expect(hook.result.current.actions.generateDisabled).toBe(false));
       const { techniques, contract, scenarios, actions } = hook.result.current;
       expect(techniques.items.filter(item => item.checked).map(item => item.code)).toEqual(['nominal', 'declared-error']);
       expect([techniques.toKnow, contract.origin, scenarios.unavailable, techniques.valueSources]).toEqual([[], null, null, 'ui.generate.valueSources.order']);
-      await waitFor(() => expect(hook.result.current.actions.generateDisabled).toBe(false));
       expect(actions.regenerateTitle).toBe('Ask the AI again about every gap');
     });
 
