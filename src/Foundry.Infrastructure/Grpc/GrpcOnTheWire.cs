@@ -45,7 +45,9 @@ internal sealed class GrpcOnTheWire(GrpcFileTypes types)
         var tellsNone = field.Label == ProtoLabel.Single && field.Choice is null;
         if (types.Enumeration(type) is { } enumeration)
         {
-            var number = enumeration.Values.FirstOrDefault(known => known.Name == value.ToString())?.Number;
+            // A person may write the number of a value instead of its name: the mock receives the name all the same.
+            var written = value.ToString();
+            var number = enumeration.Values.FirstOrDefault(known => known.Name == written || known.Number.ToString(CultureInfo.InvariantCulture) == written)?.Number;
             return tellsNone && number == 0 ? null : enumeration.Values.FirstOrDefault(known => known.Number == number)?.Name ?? value;
         }
 
