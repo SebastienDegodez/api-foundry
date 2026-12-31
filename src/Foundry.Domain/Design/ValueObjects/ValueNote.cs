@@ -10,7 +10,8 @@ namespace Foundry.Domain.Design;
 /// error, deduced from the contract alone, to review and never to take for final (<c>DeducedValueToReview</c>, E1.8, #625);
 /// a required identifier numbered after its name, a generic value a person replaces (<c>GenericPlaceholder</c>, E1.8);
 /// an identifier the team gives (a scenario's row, a dictionary) that another example of the operation already takes while
-/// nothing else tells the two requests apart, kept as given (<c>SharedIdentifier</c>, PRD §5).
+/// nothing else tells the two requests apart, kept as given (<c>SharedIdentifier</c>, PRD §5); a field of an answer of GraphQL
+/// observed with arguments, which has no place in the example (<c>FieldWithArgumentsLeftOut</c>, E2.3).
 /// </summary>
 public sealed record ValueNote(ValuePath Path, string Reason)
 {
@@ -21,5 +22,6 @@ public sealed record ValueNote(ValuePath Path, string Reason)
     internal const string RequiredValueToComplete = "RequiredValueToComplete";
     internal const string DeducedValueToReview = "DeducedValueToReview";
     internal const string GenericPlaceholder = "GenericPlaceholder";
+    internal const string FieldWithArgumentsLeftOut = "FieldWithArgumentsLeftOut";
     internal const string SharedIdentifier = "SharedIdentifier";
 }

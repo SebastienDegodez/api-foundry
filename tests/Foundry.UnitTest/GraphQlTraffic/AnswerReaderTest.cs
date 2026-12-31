@@ -1,0 +1,45 @@
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Design;
+using Foundry.Infrastructure.GraphQl;
+using Foundry.Infrastructure.OpenApi;
+
+namespace Foundry.UnitTest.GraphQlTraffic;
+
+/// <summary>What is read of an answer beyond the scenarios: values no one expects there, and what a query and an answer cost together.</summary>
+public sealed class AnswerReaderTest
+{
+    [Theory]
+    [InlineData("""{"number":{"photos":[1]}}""", """{"number":{"photos":[1]}}""")]
+    [InlineData("""[[{"number":"1","x":2}],[]]""", """[[{"number":"1"}],[]]""")]
+    [InlineData("12", "12")]
+    public void A_value_of_another_form_than_the_schema_says_is_kept_whole(string answered, string kept)
+    {
+        var types = new AnswerTypes(new Dictionary<string, AnswerType> { ["Claim"] = new(["Claim"], new Dictionary<string, string> { ["number"] = "String" }) });
+
+        Assert.Equal(kept, new AnswerReader(types).Read("Claim", Asked("{ number }"), new ExampleValue(answered))?.Value?.Json);
+    }
+
+    [Theory]
+    [InlineData(2_000, 1)]
+    [InlineData(2_001, 0)]
+    public async Task What_a_query_and_its_answer_cost_together_is_bounded(int objects, int candidates)
+    {
+        var contract = Assert.IsType<GraphQlContract>(await new GeneratedContractReader(new OpenApiContractReader()).ExampleContractAsync(ClaimsGraph.Schema(), TestContext.Current.CancellationToken));
+        var query = "{ claims { " + string.Join(' ', Enumerable.Repeat("number", 500)) + " } }";
+        var answer = string.Join(',', Enumerable.Repeat("{\"number\":\"1\"}", objects));
+
+        Assert.Equal(candidates, contract.CasesFor([Observed(query, "{\"data\":{\"claims\":[" + answer + "]}}")]).Stream().Count());
+    }
+
+    private static ObservedGraphQl Observed(string query, string answered)
+    {
+        var json = new MediaType("application/json");
+        var request = GraphQlRequest.Of(new ObservedCall(
+            new ObservedRequest(new CallTarget("POST", "/graphql"), new ObservedInput(string.Empty, new ObservedBody("{\"query\":\"" + query + "\"}", json))),
+            new ObservedResponse("200", new ObservedBody(answered, json))))!;
+        return new ObservedGraphQl(GraphQlQueries.Asked(request.Sent)!, request);
+    }
+
+    private static AskedSelection Asked(string selection) => GraphQlQueries.Asked(new SentGraphQl(selection, new SentValues(null, JsonMembers.None())))!.Selection;
+}

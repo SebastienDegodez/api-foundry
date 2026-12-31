@@ -2,17 +2,27 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Design;
 
-/// <summary>What the text of a query asks (E2.3): the operation it calls, the variable that gives each argument, and the fields of its answer.</summary>
-public sealed record AskedGraphQl(AskedCall Call, AskedFields Fields);
+/// <summary>What the text of a query asks (E2.3), its variables given: the root type it starts from (<c>Query</c>, <c>Mutation</c>) and what it selects there.</summary>
+public sealed record AskedGraphQl(string Root, AskedSelection Selection);
 
-/// <summary>The operation a query calls, and its arguments.</summary>
-public sealed record AskedCall(OperationKey Operation, ValueList<AskedArgument> Arguments);
+/// <summary>A field a query asks for, and what it selects within it: nothing for a scalar.</summary>
+public sealed record SelectedField(AnsweredField Field, AskedSelection Within)
+{
+    /// <summary>Its name in the schema.</summary>
+    internal string Name() => Field.Called.Name;
+}
 
-/// <summary>An argument and the variable the query takes its value from.</summary>
-public sealed record AskedArgument(string Name, string Variable);
+/// <summary>A field called, and the name its answer has: its alias, else its own.</summary>
+public sealed record AnsweredField(string Alias, CalledField Called);
 
-/// <summary>A field a query asks for, and those asked within it: none for a scalar.</summary>
-public sealed record AnswerField(string Name, AskedFields Within);
+/// <summary>A field of the schema and the arguments given to it.</summary>
+public sealed record CalledField(string Name, ValueList<AskedArgument> Arguments);
+
+/// <summary>An argument and its value, whether the query writes it or takes it from a variable.</summary>
+public sealed record AskedArgument(string Name, ExampleValue Value);
+
+/// <summary>What a query selects on the objects of one type; of any type when it names none.</summary>
+public sealed record AskedFragment(string? On, AskedSelection Within);
 
 /// <summary>A call of GraphQL observed in traffic: what its query asks, and the exchange that carried it.</summary>
 public sealed record ObservedGraphQl(AskedGraphQl Asked, GraphQlRequest Request);

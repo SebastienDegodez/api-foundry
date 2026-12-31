@@ -1,0 +1,22 @@
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Domain.Design;
+
+/// <summary>What a query selects at one place of its answer: fields, and fragments that hold for some types alone. Nothing where the answer is a scalar.</summary>
+public sealed record AskedSelection(ValueList<SelectedField> Fields, ValueList<AskedFragment> Fragments)
+{
+    internal bool IsEmpty() => Fields.Count == 0 && Fragments.Count == 0;
+
+    /// <summary>The fields written in it, at any depth: what reading one object may cost.</summary>
+    internal int Size() => Fields.Sum(field => 1 + field.Within.Size()) + Fragments.Sum(fragment => 1 + fragment.Within.Size());
+
+    /// <summary>The fields asked of an object of that type, its fragments unfolded: one per name in the answer, as the server merges them.</summary>
+    internal IEnumerable<SelectedField> Of(string type, AnswerTypes types) => Unfolded(fragment => types.Holds(fragment.On, type))
+        .GroupBy(field => field.Field.Alias)
+        .Select(same => new SelectedField(same.First().Field, new AskedSelection([.. same.SelectMany(field => field.Within.Fields)], [.. same.SelectMany(field => field.Within.Fragments)])));
+
+    /// <summary>The names the answer may give the type of an object under.</summary>
+    internal IEnumerable<string> TypeNames() => Unfolded(_ => true).Where(field => field.Name() == AnswerTypes.TypeName).Select(field => field.Field.Alias);
+
+    private IEnumerable<SelectedField> Unfolded(Func<AskedFragment, bool> holds) => Fields.Concat(Fragments.Where(holds).SelectMany(fragment => fragment.Within.Unfolded(holds)));
+}

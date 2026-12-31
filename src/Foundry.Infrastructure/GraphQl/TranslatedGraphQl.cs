@@ -101,6 +101,19 @@ internal sealed class TranslatedGraphQl
         }
     }
 
+    /// <summary>The types an answer is made of, for whoever reads one: the objects, and the interfaces and unions with the objects they stand for.</summary>
+    internal AnswerTypes AnswerTypes() => new(schema.Types.Where(type => type.Kind == DescribedGraphQlKind.Output || GraphQlTypes.IsAbstract(type)).ToDictionary(
+        type => type.Name,
+        type => new AnswerType(
+            [.. type.Kind == DescribedGraphQlKind.Output ? [type.Name] : types.Members(type).Select(member => member.Name)],
+            type.Fields.ToDictionary(field => field.Name, field => Innermost(GraphQlTypeName.Of(field.Type)), StringComparer.Ordinal)),
+        StringComparer.Ordinal));
+
+    private static string Innermost(GraphQlTypeName type) => type.Item is { } item ? Innermost(item) : type.Name;
+
+    private static ExampleValue? Default(DescribedGraphQlField argument) =>
+        argument.Default is { } written && GraphQlDefault.Of(GraphQlTypeName.Of(argument.Type), written) is { } value ? new ExampleValue(value.ToJsonString()) : null;
+
     /// <summary>The operation of the documents that stands for that query or mutation; none when it has none.</summary>
     internal string? RequestOf(OperationKey key) => requests.GetValueOrDefault(key);
 
@@ -137,7 +150,7 @@ internal sealed class TranslatedGraphQl
     private TranslatedCall Call(DescribedGraphQlRoot root, DescribedGraphQlField field, string path)
     {
         var signature = new GraphQlSignature(new OperationKey(root.Verb.ToString().ToUpperInvariant() + " " + field.Name),
-            [.. field.Arguments.Select(argument => new GraphQlArgument(argument.Name, new GraphQlArgumentType(argument.Type, GraphQlTypes.IsCompared(GraphQlTypeName.Of(argument.Type)))))]);
+            [.. field.Arguments.Select(argument => new GraphQlArgument(argument.Name, new GraphQlArgumentType(new DeclaredArgument(argument.Type, Default(argument)), GraphQlTypes.IsCompared(GraphQlTypeName.Of(argument.Type)))))]);
         if (Unserved(root) is { } reason)
         {
             return new TranslatedCall(signature, field) { Unserved = reason };

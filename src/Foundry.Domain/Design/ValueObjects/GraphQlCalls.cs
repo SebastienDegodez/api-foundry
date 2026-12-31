@@ -12,10 +12,12 @@ public sealed class GraphQlCalls
     internal const long Characters = ExampleBudget.Characters;
 
     private const string MutationPrefix = "mutation ";
+    private const string MutationRoot = "Mutation";
 
     private readonly IReadOnlyList<IGraphQlCall> calls;
+    private readonly AnswerTypes types;
 
-    public GraphQlCalls(IReadOnlyList<IGraphQlCall> calls)
+    public GraphQlCalls(IReadOnlyList<IGraphQlCall> calls, AnswerTypes types)
     {
         if (calls.Count == 0)
         {
@@ -23,6 +25,7 @@ public sealed class GraphQlCalls
         }
 
         this.calls = [.. calls];
+        this.types = types;
     }
 
     internal IReadOnlyList<OperationKey> Operations() => [.. calls.Select(call => call.Key)];
@@ -34,13 +37,21 @@ public sealed class GraphQlCalls
     {
         var cases = new ObservedCases();
         var served = calls.OfType<GraphQlCall>().ToDictionary(call => call.Key);
-        foreach (var (asked, request) in observed)
+        foreach (var (field, answered, call) in observed.SelectMany(call => Called(call, served)))
         {
-            served.GetValueOrDefault(asked.Call.Operation)?.Observe(asked, request, cases);
+            call.Observe(field, types, answered, cases);
         }
 
         return cases;
     }
+
+    /// <summary>Each field an observed call asks of the root type and has an answer for: a call of its operation, whatever the others.</summary>
+    private IEnumerable<(SelectedField Field, ExampleValue Answered, GraphQlCall Call)> Called(ObservedGraphQl observed, Dictionary<OperationKey, GraphQlCall> served) =>
+        from field in observed.Asked.Selection.Of(observed.Asked.Root, types)
+        let answered = observed.Request.Answer(field.Field.Alias)
+        let call = served.GetValueOrDefault(OperationKey.OfGraphQl(field.Name(), observed.Asked.Root == MutationRoot))
+        where answered is not null && call is not null
+        select (field, answered, call);
 
     /// <summary>
     /// What is designed for each call, in contract order: of two examples of the same arguments the first alone, as the mock would
