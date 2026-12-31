@@ -9,7 +9,7 @@ namespace Foundry.Api.Traffic;
 /// <summary>
 /// The path patterns of the caller's team space (E2.8, E2.12; zone 2 of the Sources screen): read, confirmed or corrected
 /// by the caller, who is the decider of the journal (<c>/api/traffic/path-patterns</c>); and the coverage of each of its
-/// contracts by its traffic, in both directions (E2.18; zone 3 of Contract vs traffic, zone 6 of the Overview,
+/// contracts by its traffic, in both directions (E2.18; tab « Traffic coverage » of Quality,
 /// <c>GET /api/traffic/coverage</c>). Translates the request into the use cases' inputs; the rules live in Test design.
 /// </summary>
 internal static class PathPatternEndpoints

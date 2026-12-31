@@ -5,7 +5,7 @@
 // closes it.
 import { useCallback, useState } from 'react';
 import type { TrafficCoverage } from '../../shared/kernel/foundry';
-import { additionSnippet, findingText, impactText, omittedLines, shownRows } from '../../shared/application/contractCoverage';
+import { additionSnippet, coverageRows, findingText, impactText, omittedLines } from '../application/contractCoverage';
 import { labelOf, type Labels } from '../../shared/kernel/labels';
 import { useFocus, type FocusNode } from '../../shared/useFocus/useFocus';
 
@@ -24,7 +24,6 @@ export type ContractCoverageViewModel = {
     propose: { expanded: boolean; ariaLabel: string; text: string; run: () => void } | null;
     addition: { snippet: string; hint: string; node: FocusNode } | null;
   }[];
-  more: string | null;
   omitted: { key: string; text: string }[];
   empty: string | null;
 };
@@ -34,11 +33,11 @@ export const useContractCoverageViewModel = ({ labels, coverage }: ContractCover
   const [proposed, setProposed] = useState<string | null>(null);
   const { nodeOf, focusOn } = useFocus();
 
-  const shown = shownRows(coverage, false);
-  const omitted = omittedLines(label, coverage, false);
+  const shown = coverageRows(coverage);
+  const omitted = omittedLines(label, coverage);
   return {
     label,
-    rows: shown.rows.map(row => {
+    rows: shown.map(row => {
       const key = `${row.kind} ${row.api} ${row.operation} ${'name' in row ? row.name : ''}`;
       const rowKey = `${row.api} ${row.operation}`;
       const quiet = row.kind === 'unobserved' || row.kind === 'silent';
@@ -71,8 +70,7 @@ export const useContractCoverageViewModel = ({ labels, coverage }: ContractCover
           : null
       };
     }),
-    more: shown.more > 0 ? label('ui.coverage.traffic.more', shown.more) : null,
     omitted,
-    empty: coverage && shown.rows.length === 0 && omitted.length === 0 ? label('ui.coverage.traffic.none') : null
+    empty: coverage && shown.length === 0 && omitted.length === 0 ? label('ui.coverage.traffic.none') : null
   };
 };

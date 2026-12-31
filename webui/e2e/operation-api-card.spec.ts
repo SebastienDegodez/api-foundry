@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { inDarkColours } from './topBar';
 
 // The card of an API on the page of one of its operations (EP-001-S23, FR-102, FR-301, NFR-03), AC-01 to AC-03 in a real
 // browser, against the Microcks mock of e2e/foundry-api.yaml. The scenarios are
@@ -27,7 +28,7 @@ async function openRefunds(page: Page) {
 
 const capture = async (page: Page, name: string) => {
   await page.screenshot({ path: `e2e-captures/${name}-light.png`, fullPage: true });
-  await page.locator('#theme').click();
+  await inDarkColours(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
   await page.screenshot({ path: `e2e-captures/${name}-dark.png`, fullPage: true });
 };
@@ -63,4 +64,16 @@ test.describe('the card of an API on the page of one of its operations', () => {
     await expect(fields.getByText('v2.3.0', { exact: true })).toHaveCount(1);
     await capture(page, 'operation-api-card-fields');
   });
+
+  // Beside the menu of the team, the page has less room than its window (#1164): its three columns become two in time.
+  for (const width of [1210, 1280, 1366, 1440]) {
+    test(`the table of the fields stays in its card on a window of ${width} pixels`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openRefunds(page);
+
+      const fields = page.getByRole('region', { name: 'Request fields' });
+      const rightOf = async (part: Locator) => part.boundingBox().then(box => (box ? box.x + box.width : NaN));
+      expect(await rightOf(fields.getByRole('table'))).toBeLessThanOrEqual(await rightOf(fields));
+    });
+  }
 });

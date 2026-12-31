@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { openAccount } from './topBar';
 
 // The page « Mes jetons » (A6.1, A6.2, A6.3), against the Microcks mock of e2e/foundry-api.yaml: Karim creates « poste de Karim » to read
 // payments-team. The token of the mock is a made-up one. The captures go to e2e-captures/, in Paper and Deep Ink.
@@ -26,8 +27,8 @@ test.describe('My tokens', () => {
   for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const) {
     test(`AC-01: Karim creates a token, copies it, and never sees it again (${name})`, async ({ page }) => {
       await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
-      await page.goto('/');
-      await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'My tokens' }).click();
+      await page.goto('/#overview');
+      await (await openAccount(page)).getByRole('button', { name: 'My tokens' }).click();
       await expect(list(page).getByRole('row', { name: /^intégration de nuit/ })).toContainText('2027-01-05, expired');
 
       await form(page).getByRole('textbox', { name: 'Name' }).fill('poste de Karim');

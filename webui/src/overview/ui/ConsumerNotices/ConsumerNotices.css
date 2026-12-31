@@ -33,4 +33,10 @@
     border-left: 3px solid var(--rejected);
     padding-left: 0.6em;
   }
+  @media (max-width: 600px) {
+    .rows li {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+    }
+  }
 }

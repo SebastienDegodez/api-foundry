@@ -1,0 +1,57 @@
+@scope (.foundry) {
+  .menu-opener,
+  .menu-dialog .close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: var(--ink);
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .menu-opener:hover,
+  .menu-dialog .close:hover {
+    background: var(--soft);
+  }
+  .menu-opener:focus-visible,
+  .menu-dialog .close:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+  }
+  .menu-opener svg,
+  .menu-dialog .close svg {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+  .menu-dialog {
+    box-sizing: border-box;
+    width: min(20em, calc(100vw - 3em));
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    color: var(--ink);
+    background: var(--surface);
+    border: 0;
+    border-right: 1px solid var(--line);
+  }
+  .menu-dialog::backdrop {
+    background: rgb(0 0 0 / 0.45);
+  }
+  .menu-dialog .content {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-height: 100%;
+    padding: 0.5em 0.25em;
+  }
+  .menu-dialog .content > nav {
+    flex: 1;
+    height: auto;
+  }
+}

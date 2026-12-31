@@ -16,7 +16,7 @@ import {
   type GrpcMethods,
   type ApiRecette,
   type ApiVisibility,
-  type AgentFinding, ApiScore,
+  type AgentFinding,
   type ContractScore,
   type Scoring,
   type Contribution,
@@ -365,7 +365,6 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     apiGuides: name => ask<ApiGuides>(`/api/portal/apis/${encodeURIComponent(name)}/guides`),
     apiGuide: (name, guide) => ask<ApiGuide>(`/api/portal/apis/${encodeURIComponent(name)}/guides/${encodeURIComponent(guide)}/text`),
     apiAgentCard: name => ask<ApiAgentCard>(`/api/portal/apis/${encodeURIComponent(name)}/agent-card`),
-    contractScores: async () => (await askEveryPage<'scores', { scores: ApiScore[] }>('/api/portal/scores', 'scores')).scores,
     agentFindings: async () => (await askEveryPage<'findings', { findings: AgentFinding[] }>('/api/agent-findings', 'findings')).findings,
     apiVisibility: name => askEveryPage<'decisions', ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`, 'decisions'),
     chooseVisibility: (name, visibility) =>

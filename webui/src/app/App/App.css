@@ -48,8 +48,7 @@
     padding: 1.25em 1.5em 2em;
   }
   /* Standalone (§19 « Foundry autonome »): the top bar across the page, the
-       navigation on its left, the screen on its right. The shell's language picker
-       and colours button sit at the right of the top bar (--shell-room). */
+       navigation on its left, the screen on its right. */
   .standalone,
   :scope.standalone {
     max-width: none;
@@ -61,7 +60,7 @@
     grid-template-rows: auto auto 1fr;
     grid-template-areas: 'top top' 'nav status' 'nav main';
   }
-  /* Without navigation (the Administration, the first launch), the screen spans the page. */
+  /* Without a menu at its side (a narrow screen, a person of no team, the first launch), the screen spans the page. */
   .standalone.without-navigation,
   :scope.standalone.without-navigation {
     grid-template-columns: minmax(0, 1fr);
@@ -97,13 +96,8 @@
       padding: 0;
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto;
-      grid-template-areas: 'top' 'nav' 'status' 'main';
+      grid-template-areas: 'top' 'status' 'main';
       min-height: 0;
-    }
-    .standalone .sidebar,
-    :scope.standalone .sidebar {
-      border-right: none;
-      border-bottom: 1px solid var(--line);
     }
     .standalone main,
     :scope.standalone main {
