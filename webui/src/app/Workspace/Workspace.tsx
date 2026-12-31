@@ -25,7 +25,6 @@ import { SourcesScreen } from '../../sources/ui/SourcesScreen';
 import { WorkflowsScreen } from '../../workflows/ui/WorkflowsScreen';
 import { useAgentFindings } from '../../contractScore/ui/useAgentFindings/useAgentFindings';
 import { useDivergences } from '../../divergences/ui/useDivergences';
-import { openCount } from '../../divergences/application/followUp';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import type { Regeneration } from '../../shared/application/aiRegeneration';
 import { labelOf, refusalText, type Refusal } from '../../shared/kernel/labels';
@@ -45,7 +44,7 @@ import { CONTENT } from '../SkipLink/SkipLink';
 import { TeamPicker } from '../TeamPicker/TeamPicker';
 import { TeamSpaceLine } from '../TeamSpaceLine/TeamSpaceLine';
 import { TopBar } from '../TopBar/TopBar';
-import { useAuditCount } from '../useAuditCount';
+import { useAudits } from '../useAudits';
 import { useConnections } from '../useConnections';
 import { useDownloadLinks } from '../useDownloadLinks';
 import { useMessages } from '../useMessages';
@@ -54,6 +53,7 @@ import { useNarrow } from '../useNarrow/useNarrow';
 import { useRepositories } from '../useRepositories';
 import { useTeamSpace } from '../useTeamSpace';
 import type { WorkingSpace } from '../useWorkingSpace/useWorkingSpace';
+import { waitingFindings } from '../waitingFindings/waitingFindings';
 import { WithoutMicrocksBanner } from '../WithoutMicrocksBanner/WithoutMicrocksBanner';
 
 // The screens about the instance or the person, not about the team space they work in: a reader of it is told nothing there.
@@ -139,9 +139,12 @@ export const Workspace = ({ api, host, language, session, administration, space,
   const [picked, setPicked] = useState<{ name: string; version: string } | null>(null);
   // The contract whose points lead to its audit finding: the Audit opens on it, until another screen is shown.
   const [auditOf, setAuditOf] = useState<{ name: string; version: string } | null>(null);
+  // The type of finding the Overview leads to: « Quality » opens filtered on it, until another screen is shown.
+  const [findingType, setFindingType] = useState<string | null>(null);
   useOnChange([screen], () => {
     if (screen !== 'audit') {
       setAuditOf(null);
+      setFindingType(null);
     }
   });
   // A name of the catalogue the search of the top bar found (EP-001-S05): the catalogue opens on the page of its API, on
@@ -163,12 +166,11 @@ export const Workspace = ({ api, host, language, session, administration, space,
   };
   // The figure beside « Quality », the findings of the audit, the divergences still to follow and what the contracts lack for an
   // agent, then what waits for a decision in the team space, beside the Review.
-  const audits = useAuditCount(api, alone || outside);
+  const audits = useAudits(api, alone || outside);
   const divergences = useDivergences(api, !alone && !outside, connections.round);
-  const openDivergences = openCount(divergences.list, divergences.followUps);
   const agentFindings = useAgentFindings(api, !alone && !outside);
-  const beyondTheAudit = openDivergences + agentFindings.list.length;
-  const quality = audits.count === undefined && beyondTheAudit === 0 ? undefined : (audits.count ?? 0) + beyondTheAudit;
+  const findings = waitingFindings(label, { audits, agents: agentFindings, divergences });
+  const quality = findings.audited || findings.total > 0 ? findings.total : undefined;
   const { open, refreshOpen } = useOpenProposals(api, alone || outside);
   const summarize = useCallback((own: number) => {
     setPending(own);
@@ -425,7 +427,7 @@ export const Workspace = ({ api, host, language, session, administration, space,
           />
         ) : null}
         {screen === 'audit' ? (
-          <QualityScreen api={api} saveFile={saveText} labels={speech.labels} opening={auditOf} divergences={divergences} agents={agentFindings}
+          <QualityScreen api={api} saveFile={saveText} labels={speech.labels} opening={auditOf} openingType={findingType} divergences={divergences} agents={agentFindings}
             onScore={standalone ? name => {
               setFound(last => ({ page: 'quality', name, operation: null, round: (last?.round ?? 0) + 1 }));
               setScreen('catalogue');
@@ -503,9 +505,12 @@ export const Workspace = ({ api, host, language, session, administration, space,
             language={speech.language}
             proposalId={proposalId}
             onRefusal={setRefusal}
-            onDivergences={() => setScreen('audit')}
-            onAudit={() => setScreen('audit')}
-            onGenerate={() => setScreen('generate')}
+            findings={findings}
+            teamSpace={member}
+            onQuality={type => {
+              setFindingType(type);
+              setScreen('audit');
+            }}
             onChanges={name => {
               setFound(last => ({ page: 'changes', name, operation: null, round: (last?.round ?? 0) + 1 }));
               setScreen('catalogue');

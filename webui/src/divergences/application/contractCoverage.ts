@@ -1,11 +1,8 @@
-// The coverage of each contract by its traffic (E2.18), as the Quality screen (zone 3) and the
-// Overview (zone 6) show it: one row per finding, from GET /api/traffic/coverage. No figure is computed
+// The coverage of each contract by its traffic (E2.18), as the Quality screen (zone 3)
+// shows it: one row per finding, from GET /api/traffic/coverage. No figure is computed
 // here that the resource does not give; an operation nobody called is never reported (E2.10).
 
-import type { ApiCoverage, TrafficCoverage, UndocumentedOperation, UndocumentedParameter } from '../kernel/foundry';
-
-// The rows the Overview shows at most, the others counted.
-export const OVERVIEW_ROWS = 10;
+import type { ApiCoverage, TrafficCoverage, UndocumentedOperation, UndocumentedParameter } from '../../shared/kernel/foundry';
 
 export type Label = (key: string, ...parameters: unknown[]) => string;
 
@@ -34,13 +31,13 @@ function unread(api: ApiCoverage) {
 // undocumented parameters, then the operations nobody called. A contract no
 // call counted for shows one row, no traffic observed, never one per
 // operation, unless calls came that could not be read: their omission says so,
-// and no traffic is never claimed; compact, as the Overview shows it, it shows
-// none. A contract that could not be measured shows none: its omission says so.
-export function coverageRows(coverage: Partial<TrafficCoverage> | null | undefined, compact = false): CoverageRow[] {
+// and no traffic is never claimed. A contract that could not be measured shows
+// none: its omission says so.
+export function coverageRows(coverage: Partial<TrafficCoverage> | null | undefined): CoverageRow[] {
   return (coverage?.apis ?? []).filter(api => !unmeasured(api)).flatMap((api): CoverageRow[] => {
     const name = apiName(api);
     if (api.calls === 0) {
-      return compact || unread(api) ? [] : [{ kind: 'silent' as const, api: name, operation: '' }];
+      return unread(api) ? [] : [{ kind: 'silent' as const, api: name, operation: '' }];
     }
     return [
       ...api.undocumented.map(operation => ({ kind: 'undocumented' as const, api: name, apiName: api.apiName,
@@ -49,14 +46,6 @@ export function coverageRows(coverage: Partial<TrafficCoverage> | null | undefin
       ...api.unobserved.map(unobserved => ({ kind: 'unobserved' as const, api: name, ...unobserved }))
     ];
   });
-}
-
-// The rows shown and how many more there are: all of them on the Contract vs
-// traffic screen, the first OVERVIEW_ROWS on the Overview.
-export function shownRows(coverage: Partial<TrafficCoverage> | null | undefined, compact = false) {
-  const rows = coverageRows(coverage, compact);
-  const shown = compact ? rows.slice(0, OVERVIEW_ROWS) : rows;
-  return { rows: shown, more: rows.length - shown.length };
 }
 
 // How long the observed traffic covers, in whole days, else whole hours, else
@@ -95,11 +84,9 @@ export function impactText(label: Label, row: CoverageRow) {
 }
 
 // What was not listed, one line per kind and API, singular or plural, the API
-// named; compact, only for the contracts it shows rows of, could not measure or
-// could not read calls of. Then the contracts past those measured, counted.
-export function omittedLines(label: Label, coverage: Partial<TrafficCoverage> | null | undefined, compact = false) {
-  const lines = (coverage?.apis ?? []).filter(api => !compact || api.calls > 0 || unmeasured(api) || unread(api))
-    .flatMap(api => api.omitted.map(omitted => ({
+// named. Then the contracts past those measured, counted.
+export function omittedLines(label: Label, coverage: Partial<TrafficCoverage> | null | undefined) {
+  const lines = (coverage?.apis ?? []).flatMap(api => api.omitted.map(omitted => ({
       key: `${apiName(api)} ${omitted.kind}`,
       text: label(`ui.coverage.traffic.omitted.${omitted.kind}.${omitted.count === 1 ? 'one' : 'many'}`,
         omitted.count, apiName(api))

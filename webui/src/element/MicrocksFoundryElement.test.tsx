@@ -10,7 +10,7 @@ beforeAll(() => {
   vi.stubGlobal('fetch', async (url: string, init: { headers: Record<string, string> }) => {
     asked.push({ url, language: init.headers['Accept-Language'], authorization: init.headers.Authorization });
     const body = url.endsWith('/api/messages')
-      ? { messages: { 'ui.overview.waiting': init.headers['Accept-Language'] === 'fr' ? 'En attente de votre décision' : 'Waiting for your decision' },
+      ? { messages: { 'ui.tab.overview': init.headers['Accept-Language'] === 'fr' ? 'Vue d’ensemble' : 'Overview' },
           language: init.headers['Accept-Language'] }
       : url.endsWith('/apis') ? [] : url.endsWith('/api/audits') ? { ruleset: '', disabledRules: [], contracts: [], types: [], unreached: [], unreadable: [] } : url.endsWith('/api/agent-findings') ? { findings: [] } : { entries: [], changes: [] };
     return { ok: true, status: 200, json: async () => body };
@@ -53,7 +53,7 @@ describe('<microcks-foundry>', () => {
     const element = await mount({ lang: 'en', theme: 'paper', base: 'http://foundry' });
     await settle();
     expect(element.shadowRoot).not.toBeNull();
-    expect(element.shadowRoot?.querySelector('#waiting-title')?.textContent).toBe('Waiting for your decision');
+    expect(element.shadowRoot?.querySelector('section.overview h2')?.textContent).toBe('Overview');
     expect(asked.some(call => call.url === 'http://foundry/api/messages')).toBe(true);
   });
 
@@ -62,7 +62,7 @@ describe('<microcks-foundry>', () => {
     await settle();
     await act(async () => element.setAttribute('lang', 'fr'));
     await settle();
-    expect(element.shadowRoot?.querySelector('#waiting-title')?.textContent).toBe('En attente de votre décision');
+    expect(element.shadowRoot?.querySelector('section.overview h2')?.textContent).toBe('Vue d’ensemble');
     expect(asked.filter(call => call.url.endsWith('/api/messages')).map(call => call.language)).toContain('fr');
   });
 

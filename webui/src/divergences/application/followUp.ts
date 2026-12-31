@@ -3,9 +3,8 @@
 // The rules (treatment, alert, pull request) live in Foundry; Foundry never opens a pull request by itself and never
 // runs a test (principles 1 and 7). The resources of the decision, the test proposal and the contract update are in the
 // HTTP adapter.
-import type { DivergenceFollowUps, DivergenceReference, FieldDivergenceList, FollowUp } from '../../shared/kernel/foundry';
+import type { DivergenceFollowUps, DivergenceReference, FollowUp } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
-import { divergenceRows } from './divergences';
 
 export const CHOICES = ['contract-outdated', 'implementation-suspect'];
 
@@ -38,11 +37,6 @@ export function followUpOf(followUps: Pick<DivergenceFollowUps, 'followUps'> | n
 // Whether a divergence is still to follow: everyone, but the one whose rule the team ignores for this API.
 export function isOpen(followUp: FollowUp | null): boolean {
   return followUp?.treatment !== 'ignore';
-}
-
-// How many divergences are still to follow, the part of the traffic in the figure of the navigation.
-export function openCount(list: Pick<FieldDivergenceList, 'apis'> | null, followUps: Pick<DivergenceFollowUps, 'followUps'> | null): number {
-  return divergenceRows(list).filter(row => isOpen(followUpOf(followUps, row, row.divergence))).length;
 }
 
 // Zone 2 of the detail and zone 3 of the list: « Alert · decision required », « Alert · PR on demand », « PR only »,

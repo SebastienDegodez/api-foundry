@@ -1,12 +1,15 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { FoundryRefusal, type ImportedApi, type ProposalCoverage, type ProposedContractEntry, type TrafficCoverage } from '../../shared/kernel/foundry';
+import { FoundryRefusal, type ProposalCoverage, type ProposedContractEntry } from '../../shared/kernel/foundry';
 import { aProposedContract, fakeFoundryApi } from '../../testing/fakeFoundryApi';
-import { useOverviewViewModel } from './useOverviewViewModel';
+import { NO_FINDINGS_READ } from '../application/waiting';
+import { useOverviewViewModel, type OverviewViewModelInput } from './useOverviewViewModel';
+
+// The Overview as the app opens it, before it counted a finding.
+const useOverview = (input: Partial<OverviewViewModelInput> & Pick<OverviewViewModelInput, 'api' | 'labels' | 'language'>) =>
+  useOverviewViewModel({ findings: NO_FINDINGS_READ, onQuality: () => {}, ...input });
 
 const labels = {
-  'ui.overview.contracts.microcks': '{0} from Microcks',
-  'ui.overview.builtBy.share': '{0}% by AI',
   'ui.overview.log.teamRule': 'Team rule',
   'ui.overview.log.accepted': 'accepted {0}',
   'ui.overview.log.teamRuleSummary': 'auto-accepted {0} examples',
@@ -30,16 +33,11 @@ describe('useOverviewViewModel', () => {
           { decision: 'automatically_accepted', itemName: 'x', decidedAt: '2026-12-04T09:00:00Z' },
           { decision: 'pull_request_opened', reason: address, decidedAt: '2026-12-04T08:00:00Z' }
         ]
-      }),
-      microcksApis: async () => [{}, {}, {}] as ImportedApi[],
-      openProposals: async () => ({ pendingItems: 5, values: 4, aiValues: 1 })
+      })
     });
-    const { result } = renderHook(() => useOverviewViewModel({ api, labels, language: 'en' }));
-    await waitFor(() => expect(result.current.pending).toBe(5));
+    const { result } = renderHook(() => useOverview({ api, labels, language: 'en' }));
+    await waitFor(() => expect(result.current.log).toHaveLength(3));
     const vm = result.current;
-    expect(vm.contractsFigure).toBe('3');
-    expect(vm.contractsHint).toBe('3 from Microcks');
-    expect([vm.builtByFigure, vm.builtByHint]).toEqual(['75%', '25% by AI']);
     expect(vm.log.map(row => [row.who, row.what])).toEqual([['Ada', 'accepted getOrder'], ['Team rule', 'ui.overview.log.automatically_accepted'], ['', 'ui.overview.log.pull_request_opened']]);
     expect(vm.pullRequests).toEqual([{ address, forge: 'GitHub', number: '42', kind: 'examples', file: '', status: 'Opened' }]);
     expect(vm.teamRule).toEqual({ title: 'Team rule', summary: 'auto-accepted 1 examples', state: 'on' });
@@ -61,7 +59,7 @@ describe('useOverviewViewModel', () => {
           mask: { operation: 'GET /payments/{id}', name: 'payments.get', field: { place: 'response', status: '200', path: 'internalRiskScore' }, example: null } }]
       })
     });
-    const { result, unmount } = renderHook(() => useOverviewViewModel({
+    const { result, unmount } = renderHook(() => useOverview({
       api, language: 'en',
       labels: { ...labels, 'ui.overview.log.partner_opening': 'opened {0} to {1}', 'ui.overview.log.partner_closing': 'closed {0} to {1}',
         'ui.overview.log.partner_masking': 'masked {0} from the partners ({1})', 'ui.partners.mask.response': '{0} of {1} (response {2})' }
@@ -86,7 +84,7 @@ describe('useOverviewViewModel', () => {
         ]
       })
     });
-    const { result, unmount } = renderHook(() => useOverviewViewModel({
+    const { result, unmount } = renderHook(() => useOverview({
       api, language: 'en',
       labels: { ...labels, 'ui.overview.log.recette_declaration': 'declared the recette of {0}', 'ui.overview.log.recette_withdrawal': 'withdrew the recette of {0}' }
     }));
@@ -97,55 +95,47 @@ describe('useOverviewViewModel', () => {
     unmount();
   });
 
-  it('offers the heading actions the page gave a screen to, each opening it', async () => {
-    const opened: string[] = [];
-    const api = fakeFoundryApi({});
-    const { result } = renderHook(() => useOverviewViewModel({
-      api, labels: { 'ui.overview.audit': 'Audit contracts', 'ui.generate': 'Generate examples' }, language: 'en',
-      onAudit: () => opened.push('audit'), onGenerate: () => opened.push('generate')
+  it('says what waits for the team space, and opens « Quality » on every finding or on one type (#1165 AC-01, AC-02)', async () => {
+    const opened: (string | null)[] = [];
+    const api = fakeFoundryApi({ openProposals: async () => ({ pendingItems: 5 }) });
+    const { result } = renderHook(() => useOverview({
+      api, language: 'en', teamSpace: 'payments-team', onQuality: type => opened.push(type),
+      labels: { 'ui.overview.subtitle': 'What is waiting for {0}', 'ui.overview.findings.many': '{0} findings to handle', 'ui.overview.findings.see': 'See the findings',
+        'ui.overview.examples.many': '{0} examples to review' },
+      findings: { reading: 'complete', audited: true, total: 13, levels: '7 errors · 6 warnings',
+        types: [{ type: 'security', name: 'Security', count: 9 }, { type: 'agents', name: 'Agents', count: 4 }] }
     }));
-    await waitFor(() => expect(result.current.mode).not.toBeNull());
-    expect(result.current.actions).toHaveLength(2);
-    const [audit, generate] = result.current.actions;
-    expect([audit, generate].map(action => [action?.id, action?.text, action?.primary])).toEqual([
-      ['overview-audit', 'Audit contracts', false], ['overview-generate', 'Generate examples', true]
-    ]);
-    audit!.run();
-    generate!.run();
-    expect(opened).toEqual(['audit', 'generate']);
+    await waitFor(() => expect(result.current.waiting.notes).toEqual(['5 examples to review']));
+    const { waiting, subtitle } = result.current;
+    expect([subtitle, waiting.title, waiting.levels, waiting.action?.text]).toEqual(
+      ['What is waiting for payments-team', '13 findings to handle', '7 errors · 6 warnings', 'See the findings']);
+    expect(waiting.types.map(type => [type.name, type.count])).toEqual([['Security', 9], ['Agents', 4]]);
+    waiting.action?.run();
+    waiting.types[1]?.open();
+    expect(opened).toEqual([null, 'agents']);
   });
 
-  it('offers no heading action without the screen it would open', async () => {
+  it('says in one sentence that nothing waits (#1165 AC-03), but never when a proposed contract is still to decide', async () => {
+    const findings = { ...NO_FINDINGS_READ, reading: 'complete' as const, audited: true };
+    const entry: ProposedContractEntry = { id: 'a', flow: 'webhooks', proposedAt: '2026-12-09T10:00:00Z', operations: 3, state: 'pending', decidedBy: null, decidedAt: null };
     // One API for every render: a new one would read the resources again at each render, endlessly.
-    const api = fakeFoundryApi({});
-    const { result } = renderHook(() => useOverviewViewModel({ api, labels: {}, language: 'en' }));
-    await waitFor(() => expect(result.current.mode).not.toBeNull());
-    expect(result.current.tagline).toBe('ui.overview.tagline');
-    expect(result.current.actions).toEqual([]);
-  });
-
-  it('counts the divergences to judge and names the mode that follows them up', async () => {
-    const divergence = { apiName: 'Order API', apiVersion: '1.3', operation: 'POST /orders', part: 'request', location: 'body', field: 'email', rule: 'required-field-absent' };
-    const followUp = { divergence, treatment: 'require-decision', alert: true, pullRequest: 'on-demand', choice: 'none' };
-    const api = fakeFoundryApi({
-      divergenceFollowUps: async () => ({ mode: 'alert-pr-on-demand', update: 'documented-only', rules: [], apis: [], alerts: 2,
-        followUps: [{ ...followUp, awaitsDecision: true }, { ...followUp, awaitsDecision: false }] })
-    });
-    const { result } = renderHook(() => useOverviewViewModel({
-      api, labels: { 'ui.overview.mode': 'Mode: {0}', 'ui.settings.mode.alert-pr-on-demand': 'Alert, PR on demand' }, language: 'en'
-    }));
-    await waitFor(() => expect(result.current.toJudge).toBe('1'));
-    expect(result.current.mode).toBe('Mode: Alert, PR on demand');
+    const [nothing, one] = [fakeFoundryApi(), fakeFoundryApi({ proposedContracts: async () => ({ contracts: [entry] }) })];
+    const said = { 'ui.overview.waiting.nothing': 'Nothing is waiting.', 'ui.overview.contracts.one': '1 to decide', 'ui.overview.subtitle.team': 'For your team' };
+    const free = renderHook(() => useOverview({ api: nothing, labels: said, language: 'en', findings }));
+    const busy = renderHook(() => useOverview({ api: one, labels: said, language: 'en', findings }));
+    await waitFor(() => expect(free.result.current.waiting).toEqual({ title: 'Nothing is waiting.', levels: '', action: null, types: [], notes: [] }));
+    expect(free.result.current.subtitle).toBe('For your team');
+    await waitFor(() => expect(busy.result.current.waiting.notes).toContain('1 to decide'));
   });
 
   it('shows empty states, never an invented figure, when nothing answers', async () => {
     const down = async () => {
       throw new Error('down');
     };
-    const api = fakeFoundryApi({ decisions: down, contractChanges: down, microcksApis: down, openProposals: down, divergenceFollowUps: down });
-    const { result } = renderHook(() => useOverviewViewModel({ api, labels, language: 'en' }));
-    await waitFor(() => expect(result.current.contractsFigure).toBe('—'));
-    expect(result.current).toMatchObject({ pending: 0, toJudge: '—', mode: null, builtByFigure: '—', noDelivery: true, log: [], pullRequests: [] });
+    const api = fakeFoundryApi({ decisions: down, contractChanges: down, openProposals: down });
+    const { result } = renderHook(() => useOverview({ api, labels, language: 'en' }));
+    await waitFor(() => expect(result.current.waiting.notes).toEqual([]));
+    expect(result.current).toMatchObject({ noDelivery: true, log: [], pullRequests: [], operationCoverage: null, techniqueCoverage: null });
   });
 
   describe('the delivered examples journal (FR-104)', () => {
@@ -182,7 +172,7 @@ describe('useOverviewViewModel', () => {
           { ...refund, microcks: { import: 'imported' as const, lastTest: { outcome: 'failed' as const, at: '2027-01-07T14:03:00Z' }, laterVersion: null } }
         ], microcksReadAt: '2027-01-07T14:30:00Z', stale: true })
       });
-      const { result, unmount } = renderHook(() => useOverviewViewModel({ api, labels: journalLabels, language: 'fr' }));
+      const { result, unmount } = renderHook(() => useOverview({ api, labels: journalLabels, language: 'fr' }));
       await waitFor(() => expect(result.current.deliveredExamples.rows).toHaveLength(2));
       expect(result.current.deliveredExamples.empty).toBeNull();
       expect(result.current.deliveredExamples.rows).toEqual([
@@ -204,12 +194,10 @@ describe('useOverviewViewModel', () => {
       const unlinked = { ...refund, pullRequest: { address: 'javascript:alert(1)', number: '1' } };
       const linking = fakeFoundryApi({ deliveredExamples: async () => ({ entries: [unlinked] }) });
       const down = fakeFoundryApi({ deliveredExamples: async () => { throw new Error('down'); } });
-      const linked = renderHook(() => useOverviewViewModel({ api: linking, labels: journalLabels, language: 'fr' }));
-      const empty = renderHook(() => useOverviewViewModel({ api: down, labels: journalLabels, language: 'fr' }));
+      const linked = renderHook(() => useOverview({ api: linking, labels: journalLabels, language: 'fr' }));
+      const empty = renderHook(() => useOverview({ api: down, labels: journalLabels, language: 'fr' }));
 
       await waitFor(() => expect(linked.result.current.deliveredExamples.rows).toHaveLength(1));
-      // The journal answers no entry from the start: the mode tells the resources were read.
-      await waitFor(() => expect(empty.result.current.mode).not.toBeNull());
       expect(linked.result.current.deliveredExamples.rows[0]?.pullRequest.href).toBeNull();
       expect(empty.result.current.deliveredExamples).toEqual({ rows: [], empty: 'Aucun exemple livré.', reading: null, stale: null });
       linked.unmount();
@@ -217,7 +205,7 @@ describe('useOverviewViewModel', () => {
     });
   });
 
-  describe('coverage (zones 6 and 7)', () => {
+  describe('the coverage of the proposal open in the page', () => {
     const coverageLabels = {
       'ui.technique.nominal': 'Nominal',
       'ui.coverage.summary': '{0} of {1} operations, {2} with an error case',
@@ -226,13 +214,7 @@ describe('useOverviewViewModel', () => {
       'ui.coverage.transitionFigure': '{0} / {1}',
       'ui.coverage.missingTransition': 'Not covered: {0} {1} → {2}',
       'ui.coverage.gherkin': 'Gherkin',
-      'ui.coverage.scenarioFigure': '{0} / {1}',
-      'ui.coverage.empty': 'Generate examples',
-      'ui.overview.coverage.elsewhere': '{0} proposals elsewhere',
-      'ui.overview.contractVsTraffic.none': 'Nothing',
-      'ui.coverage.traffic.operation.many': 'Called {0} times',
-      'ui.coverage.traffic.nonBreaking': 'Non-breaking',
-      'ui.coverage.traffic.more': '{0} more'
+      'ui.coverage.scenarioFigure': '{0} / {1}'
     };
     const proposal: ProposalCoverage = {
       operationCount: 4, withNominal: 3, withError: 1,
@@ -242,21 +224,13 @@ describe('useOverviewViewModel', () => {
       scenarios: { traced: 2, total: 5 },
       transitions: { covered: 1, possible: 2, missing: [{ field: 'status', from: 'NEW', to: 'DONE' }] }
     };
-    const traffic: TrafficCoverage = {
-      windowDays: 7, windowHours: 168, unreached: [],
-      apis: [{ apiName: 'Order API', apiVersion: '1.3', source: 'git', calls: 9, unobserved: [], parameters: [], omitted: [],
-        undocumented: [{ method: 'GET', pattern: '/orders/{id}/history', status: 'proposed', parameters: ['id'], calls: 8,
-          response: '404', action: 'propose-addition' }] }]
-    };
-
     it('shapes the coverage of the proposal open in the page', async () => {
       const asked: string[] = [];
       const api = fakeFoundryApi({
-        trafficCoverage: async () => traffic,
         proposalCoverage: async id => { asked.push(id); return proposal; }
       });
       const { result } = renderHook(() =>
-        useOverviewViewModel({ api, labels: coverageLabels, language: 'en', proposalId: 'p 1' }));
+        useOverview({ api, labels: coverageLabels, language: 'en', proposalId: 'p 1' }));
       await waitFor(() => expect(result.current.operationCoverage).not.toBeNull());
       expect(asked).toEqual(['p 1']);
       const vm = result.current;
@@ -273,50 +247,14 @@ describe('useOverviewViewModel', () => {
         code: 'transitions', name: 'State transitions', figure: '1 / 2', width: '50%', missing: ['Not covered: status NEW → DONE']
       });
       expect(vm.techniqueCoverage?.gherkin).toEqual({ code: 'gherkin', name: 'Gherkin', figure: '2 / 5', width: '40%' });
-      await waitFor(() => expect(result.current.contractTraffic).not.toBeNull());
-      expect(result.current.contractTraffic).toEqual({
-        reviewHeading: 'ui.divergences.review',
-        rows: [{ key: 'undocumented Order API 1.3 GET /orders/{id}/history ', kind: 'undocumented', api: 'Order API 1.3',
-          operationParts: ['GET ', 'orders', '{id}', 'history'], finding: 'Called 8 times', impact: 'Non-breaking',
-          quiet: false, review: null }],
-        more: null, omitted: [], empty: null
-      });
     });
 
-    it('links each finding some call reached to the Quality screen', async () => {
-      const opened: string[] = [];
-      const reached = { ...traffic, apis: [{ ...traffic.apis[0]!, unobserved: [{ operation: 'DELETE /orders/{id}', impact: 'none' }] }] };
-      const api = fakeFoundryApi({ trafficCoverage: async () => reached });
-      const { result } = renderHook(() => useOverviewViewModel({
-        api, labels: { ...coverageLabels, 'ui.divergences.review': 'Review', 'ui.divergences.reviewOf': 'Review {0} of {1}' },
-        language: 'en', onDivergences: () => opened.push('divergences')
-      }));
-      await waitFor(() => expect(result.current.contractTraffic?.rows.length).toBeGreaterThan(1));
-      const rows = result.current.contractTraffic!.rows;
-      const finding = rows.find(row => row.kind === 'undocumented')!;
-      expect(finding.review).toMatchObject({ text: 'Review', ariaLabel: 'Review GET /orders/{id}/history of Order API 1.3' });
-      finding.review!.run();
-      expect(opened).toEqual(['divergences']);
-      expect(rows.find(row => row.kind === 'unobserved')?.review).toBeNull();
-    });
-
-    it('names the proposals elsewhere when none is open, and asks no coverage', async () => {
-      let asked = 0;
-      const api = fakeFoundryApi({
-        openProposals: async () => ({ openProposals: 3 }),
-        proposalCoverage: async () => { asked += 1; return proposal; }
-      });
-      const { result } = renderHook(() => useOverviewViewModel({ api, labels: coverageLabels, language: 'en' }));
-      await waitFor(() => expect(result.current.noCoverage).toBe('3 proposals elsewhere'));
-      expect(asked).toBe(0);
-      expect(result.current).toMatchObject({ operationCoverage: null, techniqueCoverage: null });
-    });
-
-    it('says there is nothing to report when the traffic answers no finding', async () => {
-      const api = fakeFoundryApi({ trafficCoverage: async () => ({ windowDays: 0, windowHours: 0, apis: [], unreached: [] }) });
-      const { result } = renderHook(() => useOverviewViewModel({ api, labels: coverageLabels, language: 'en' }));
-      await waitFor(() => expect(result.current.contractTraffic?.empty).toBe('Nothing'));
-      expect(result.current.noCoverage).toBe('Generate examples');
+    it('asks no coverage and shows none without a proposal', async () => {
+      const asked: string[] = [];
+      const api = fakeFoundryApi({ proposalCoverage: async id => { asked.push(id); return proposal; } });
+      const { result } = renderHook(() => useOverview({ api, labels: coverageLabels, language: 'en' }));
+      await act(async () => {});
+      expect([asked, result.current.operationCoverage, result.current.techniqueCoverage]).toEqual([[], null, null]);
     });
 
     it('drops a stale coverage answer: the last proposal asked is the one shown', async () => {
@@ -325,7 +263,7 @@ describe('useOverviewViewModel', () => {
         proposalCoverage: id => new Promise<ProposalCoverage>(resolve => waiting.set(id, resolve))
       });
       const { result, rerender } = renderHook(
-        ({ proposalId }) => useOverviewViewModel({ api, labels: coverageLabels, language: 'en', proposalId }),
+        ({ proposalId }) => useOverview({ api, labels: coverageLabels, language: 'en', proposalId }),
         { initialProps: { proposalId: 'a' } }
       );
       rerender({ proposalId: 'b' });
@@ -346,7 +284,7 @@ describe('useOverviewViewModel', () => {
         }
       });
       const { rerender } = renderHook(
-        ({ proposalId }) => useOverviewViewModel({ api, labels: coverageLabels, language: 'en', proposalId, onRefusal: r => refusals.push(r) }),
+        ({ proposalId }) => useOverview({ api, labels: coverageLabels, language: 'en', proposalId, onRefusal: r => refusals.push(r) }),
         { initialProps: { proposalId: 'p1' } }
       );
       await waitFor(() => expect(refusals.at(-1)).toMatchObject({ reason: 'proposal.unknown' }));
@@ -354,13 +292,13 @@ describe('useOverviewViewModel', () => {
       await waitFor(() => expect(refusals.at(-1)).toBeNull());
     });
 
-    it('hands the refusal of the coverage to the page, and shows no zone 7', async () => {
+    it('hands the refusal of the coverage to the page, and shows no coverage', async () => {
       const refusals: unknown[] = [];
       const api = fakeFoundryApi({
         proposalCoverage: async () => { throw new FoundryRefusal('Unknown proposal', 'proposal.unknown', ['p1']); }
       });
       const { result } = renderHook(() =>
-        useOverviewViewModel({ api, labels: coverageLabels, language: 'en', proposalId: 'p1', onRefusal: r => refusals.push(r) }));
+        useOverview({ api, labels: coverageLabels, language: 'en', proposalId: 'p1', onRefusal: r => refusals.push(r) }));
       await waitFor(() => expect(refusals).toEqual([null, { message: 'Unknown proposal', reason: 'proposal.unknown', parameters: ['p1'] }]));
       expect(result.current.operationCoverage).toBeNull();
     });
@@ -369,7 +307,7 @@ describe('useOverviewViewModel', () => {
   describe('the notices to the consumers of the team space (FR-303)', () => {
     const noticeLabels = {
       'ui.overview.consumerNotices.intro': 'Before their merge.',
-      'ui.overview.consumerNotices.empty': 'No proposed version breaks what the team calls.',
+      'ui.overview.consumerNotices?.empty': 'No proposed version breaks what the team calls.',
       'ui.overview.consumerNotices.unavailable': 'Not read this time.',
       'ui.overview.consumerNotices.operation': '{0}, called by {1},',
       'ui.overview.consumerNotices.and': 'and',
@@ -384,10 +322,10 @@ describe('useOverviewViewModel', () => {
     it('writes each notice dated, and opens the « Changements » page of its API (AC-02)', async () => {
       const opened: string[] = [];
       const api = fakeFoundryApi({ consumerNotices: async () => ({ notices: [notice] }) });
-      const { result, unmount } = renderHook(() => useOverviewViewModel({ api, labels: noticeLabels, language: 'en', onChanges: name => opened.push(name) }));
-      await waitFor(() => expect(result.current.consumerNotices.rows).toHaveLength(1));
-      const zone = result.current.consumerNotices;
-      expect([zone.intro, zone.empty]).toEqual(['Before their merge.', null]);
+      const { result, unmount } = renderHook(() => useOverview({ api, labels: noticeLabels, language: 'en', onChanges: name => opened.push(name) }));
+      await waitFor(() => expect(result.current.consumerNotices?.rows).toHaveLength(1));
+      const zone = result.current.consumerNotices!;
+      expect([zone.intro, zone.unavailable]).toEqual(['Before their merge.', null]);
       expect(zone.rows.map(row => [row.text, row.changes?.text])).toEqual([
         ['acme-payments v2.4.1 → v3.0.0 proposed: refunds.create, called by checkout-service, is affected · 2026-12-09 11:05', 'See the changes']]);
       act(() => zone.rows[0]?.changes?.run());
@@ -397,18 +335,19 @@ describe('useOverviewViewModel', () => {
 
     it('offers no way to a page the page cannot open', async () => {
       const api = fakeFoundryApi({ consumerNotices: async () => ({ notices: [notice] }) });
-      const { result, unmount } = renderHook(() => useOverviewViewModel({ api, labels: noticeLabels, language: 'en' }));
-      await waitFor(() => expect(result.current.consumerNotices.rows).toHaveLength(1));
-      expect(result.current.consumerNotices.rows[0]?.changes).toBeNull();
+      const { result, unmount } = renderHook(() => useOverview({ api, labels: noticeLabels, language: 'en' }));
+      await waitFor(() => expect(result.current.consumerNotices?.rows).toHaveLength(1));
+      expect(result.current.consumerNotices?.rows[0]?.changes).toBeNull();
       unmount();
     });
 
-    it('says so when no version breaks what the team calls, and when the notices could not be read', async () => {
-      const empty = renderHook(() => useOverviewViewModel({ api: fakeFoundryApi(), labels: noticeLabels, language: 'en' }));
-      await waitFor(() => expect(empty.result.current.consumerNotices.empty).toBe('No proposed version breaks what the team calls.'));
+    it('shows no notice when no version breaks what the team calls, and says when they could not be read', async () => {
+      const nothing = fakeFoundryApi();
+      const empty = renderHook(() => useOverview({ api: nothing, labels: noticeLabels, language: 'en' }));
       const down = fakeFoundryApi({ consumerNotices: async () => { throw new Error('down'); } });
-      const unread = renderHook(() => useOverviewViewModel({ api: down, labels: noticeLabels, language: 'en' }));
-      await waitFor(() => expect(unread.result.current.consumerNotices.empty).toBe('Not read this time.'));
+      const unread = renderHook(() => useOverview({ api: down, labels: noticeLabels, language: 'en' }));
+      await waitFor(() => expect(unread.result.current.consumerNotices?.unavailable).toBe('Not read this time.'));
+      expect(empty.result.current.consumerNotices).toBeNull();
       empty.unmount();
       unread.unmount();
     });
@@ -417,7 +356,7 @@ describe('useOverviewViewModel', () => {
   describe('the proposed contracts of the team space (FR-107)', () => {
     const proposedLabels = {
       'ui.overview.proposedContracts.intro': 'Structure only.',
-      'ui.overview.proposedContracts.empty': 'No contract proposed yet.',
+      'ui.overview.proposedContracts?.empty': 'No contract proposed yet.',
       'ui.overview.proposedContracts.unavailable': 'Not read this time.',
       'ui.overview.proposedContracts.proposedOn': 'proposed on {0} at {1}',
       'ui.overview.proposedContracts.operations.one': '{0} operation',
@@ -444,28 +383,29 @@ describe('useOverviewViewModel', () => {
 
     it('writes each contract in the order of the team space, Accept and Reject only while pending', async () => {
       const api = fakeFoundryApi({ proposedContracts: async () => ({ contracts: [pending, rejected] }) });
-      const { result, unmount } = renderHook(() => useOverviewViewModel({ api, labels: proposedLabels, language: 'en' }));
-      await waitFor(() => expect(result.current.proposedContracts.rows).toHaveLength(2));
-      const zone = result.current.proposedContracts;
-      expect([zone.intro, zone.empty, zone.refusal]).toEqual(['Structure only.', null, null]);
+      const { result, unmount } = renderHook(() => useOverview({ api, labels: proposedLabels, language: 'en' }));
+      await waitFor(() => expect(result.current.proposedContracts?.rows).toHaveLength(2));
+      const zone = result.current.proposedContracts!;
+      expect([zone.intro, zone.unavailable, zone.refusal]).toEqual(['Structure only.', null, null]);
       expect(zone.rows.map(row => [row.key, row.flow, row.proposed, row.operations, row.state, row.decided])).toEqual([
         ['b6f1d1c0', 'payment-webhooks', 'proposed on 2026-12-09 at 10:00', '3 operations', 'pending review', false],
         ['a0', 'refunds', 'proposed on 2026-12-09 at 10:00', '1 operation', 'rejected by Inès on 2026-12-11 at 14:25', true]
       ]);
-      expect(zone.rows.map(row => row.decisions.map(decision => [decision.text, decision.primary]))).toEqual([
-        [['Accept', true], ['Reject', false]], []
+      expect(zone.rows.map(row => row.decisions.map(decision => decision.text))).toEqual([
+        ['Accept', 'Reject'], []
       ]);
       expect(zone.rows.map(row => [row.read.text, row.read.expanded, row.reading])).toEqual([['Read', false, null], ['Read', false, null]]);
       unmount();
     });
 
-    it('says so when no contract was proposed, and when the list could not be read', async () => {
-      const empty = renderHook(() => useOverviewViewModel({ api: fakeFoundryApi(), labels: proposedLabels, language: 'en' }));
-      await waitFor(() => expect(empty.result.current.proposedContracts.empty).toBe('No contract proposed yet.'));
+    it('shows no zone when no contract was proposed, and says when the list could not be read', async () => {
+      const nothing = fakeFoundryApi();
+      const empty = renderHook(() => useOverview({ api: nothing, labels: proposedLabels, language: 'en' }));
       const down = fakeFoundryApi({ proposedContracts: async () => { throw new Error('down'); } });
-      const unread = renderHook(() => useOverviewViewModel({ api: down, labels: proposedLabels, language: 'en' }));
-      await waitFor(() => expect(unread.result.current.proposedContracts.empty).toBe('Not read this time.'));
-      expect(unread.result.current.proposedContracts.rows).toEqual([]);
+      const unread = renderHook(() => useOverview({ api: down, labels: proposedLabels, language: 'en' }));
+      await waitFor(() => expect(unread.result.current.proposedContracts?.unavailable).toBe('Not read this time.'));
+      expect(empty.result.current.proposedContracts).toBeNull();
+      expect(unread.result.current.proposedContracts?.rows).toEqual([]);
       empty.unmount();
       unread.unmount();
     });
@@ -482,11 +422,11 @@ describe('useOverviewViewModel', () => {
           ] });
         }
       });
-      const { result, unmount } = renderHook(() => useOverviewViewModel({ api, labels: proposedLabels, language: 'en' }));
-      await waitFor(() => expect(result.current.proposedContracts.rows).toHaveLength(1));
-      act(() => result.current.proposedContracts.rows[0]!.read.run());
-      await waitFor(() => expect(result.current.proposedContracts.rows[0]!.reading).not.toBeNull());
-      const row = result.current.proposedContracts.rows[0]!;
+      const { result, unmount } = renderHook(() => useOverview({ api, labels: proposedLabels, language: 'en' }));
+      await waitFor(() => expect(result.current.proposedContracts?.rows).toHaveLength(1));
+      act(() => result.current.proposedContracts!.rows[0]!.read.run());
+      await waitFor(() => expect(result.current.proposedContracts!.rows[0]!.reading).not.toBeNull());
+      const row = result.current.proposedContracts!.rows[0]!;
       expect([row.read.text, row.read.expanded, asked]).toEqual(['Close', true, ['b6f1d1c0']]);
       expect(row.reading).toEqual({
         operations: [
@@ -496,8 +436,8 @@ describe('useOverviewViewModel', () => {
         documentTitle: 'OpenAPI document',
         document: aProposedContract().document
       });
-      act(() => result.current.proposedContracts.rows[0]!.read.run());
-      expect([result.current.proposedContracts.rows[0]!.read.expanded, result.current.proposedContracts.rows[0]!.reading]).toEqual([false, null]);
+      act(() => result.current.proposedContracts!.rows[0]!.read.run());
+      expect([result.current.proposedContracts!.rows[0]!.read.expanded, result.current.proposedContracts!.rows[0]!.reading]).toEqual([false, null]);
       unmount();
     });
 
@@ -516,17 +456,17 @@ describe('useOverviewViewModel', () => {
           return aProposedContract({ id, state: 'accepted', decidedBy: 'Inès', decidedAt });
         }
       });
-      const { result, unmount } = renderHook(() => useOverviewViewModel({
+      const { result, unmount } = renderHook(() => useOverview({
         api, labels: { ...proposedLabels, 'ui.overview.log.accepted': 'accepted {0}' }, language: 'en'
       }));
-      await waitFor(() => expect(result.current.proposedContracts.rows).toHaveLength(1));
-      act(() => result.current.proposedContracts.rows[0]!.decisions[0]!.run());
-      expect(result.current.proposedContracts.rows[0]!.decisions.map(decision => decision.disabled)).toEqual([true, true]);
+      await waitFor(() => expect(result.current.proposedContracts?.rows).toHaveLength(1));
+      act(() => result.current.proposedContracts!.rows[0]!.decisions[0]!.run());
+      expect(result.current.proposedContracts!.rows[0]!.decisions.map(decision => decision.disabled)).toEqual([true, true]);
       await waitFor(() => expect(result.current.log).toHaveLength(1));
-      const row = result.current.proposedContracts.rows[0]!;
+      const row = result.current.proposedContracts!.rows[0]!;
       expect([row.state, row.decided, row.decisions, row.operations]).toEqual(['accepted by Inès on 2026-12-11 at 14:20', true, [], '3 operations']);
       expect(result.current.log[0]?.what).toBe('accepted payment-webhooks.openapi.yaml');
-      expect(result.current.proposedContracts.refusal).toBeNull();
+      expect(result.current.proposedContracts?.refusal).toBeNull();
       unmount();
     });
 
@@ -546,11 +486,11 @@ describe('useOverviewViewModel', () => {
           return aProposedContract({ id: pending.id, state: 'rejected', decidedBy: 'Inès', decidedAt: '2026-12-11T14:25:00Z' });
         }
       });
-      const { result, unmount } = renderHook(() => useOverviewViewModel({ api, labels: proposedLabels, language: 'en' }));
-      await waitFor(() => expect(result.current.proposedContracts.rows).toHaveLength(1));
-      act(() => result.current.proposedContracts.rows[0]!.decisions[1]!.run());
+      const { result, unmount } = renderHook(() => useOverview({ api, labels: proposedLabels, language: 'en' }));
+      await waitFor(() => expect(result.current.proposedContracts?.rows).toHaveLength(1));
+      act(() => result.current.proposedContracts!.rows[0]!.decisions[1]!.run());
       await waitFor(() => expect(journalReads).toBe(2));
-      await waitFor(() => expect(result.current.proposedContracts.rows[0]!.state).toBe('rejected by Inès on 2026-12-11 at 14:25'));
+      await waitFor(() => expect(result.current.proposedContracts!.rows[0]!.state).toBe('rejected by Inès on 2026-12-11 at 14:25'));
       expect(rejectedWith).toEqual([['b6f1d1c0']]);
       unmount();
     });
@@ -566,12 +506,12 @@ describe('useOverviewViewModel', () => {
           throw new FoundryRefusal('Ce contrat proposé est déjà décidé.', 'ProposedContractAlreadyDecided', []);
         }
       });
-      const { result, unmount } = renderHook(() => useOverviewViewModel({ api, labels: proposedLabels, language: 'en' }));
-      await waitFor(() => expect(result.current.proposedContracts.rows).toHaveLength(1));
-      act(() => result.current.proposedContracts.rows[0]!.decisions[0]!.run());
-      await waitFor(() => expect(result.current.proposedContracts.rows[0]!.decided).toBe(true));
-      expect(result.current.proposedContracts.refusal).toBe('Already decided.');
-      expect(result.current.proposedContracts.rows[0]!.state).toBe('rejected by Inès on 2026-12-11 at 14:25');
+      const { result, unmount } = renderHook(() => useOverview({ api, labels: proposedLabels, language: 'en' }));
+      await waitFor(() => expect(result.current.proposedContracts?.rows).toHaveLength(1));
+      act(() => result.current.proposedContracts!.rows[0]!.decisions[0]!.run());
+      await waitFor(() => expect(result.current.proposedContracts!.rows[0]!.decided).toBe(true));
+      expect(result.current.proposedContracts?.refusal).toBe('Already decided.');
+      expect(result.current.proposedContracts!.rows[0]!.state).toBe('rejected by Inès on 2026-12-11 at 14:25');
       unmount();
     });
   });
