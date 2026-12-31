@@ -95,8 +95,8 @@ internal sealed class GrpcSchemas(GrpcFileTypes types, bool designed)
         }
 
         return field.Keys is null
-            ? new JsonObject { ["type"] = "array", ["items"] = value ?? [] }
-            : new JsonObject { ["type"] = "object", ["additionalProperties"] = value ?? [] };
+            ? new JsonObject { ["type"] = "array", ["items"] = value }
+            : new JsonObject { ["type"] = "object", ["additionalProperties"] = value };
     }
 
     private JsonObject? OfGoogle(string name) => name switch
