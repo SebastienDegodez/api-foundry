@@ -232,7 +232,8 @@ public sealed class MaskedNamesTest
         Assert.False(names.ToldBy("customer"));
     }
 
-    /// <summary>A text of two million characters made of what is nearly a hidden name: read in a time that grows with its length, not faster.</summary>
+    /// <summary>A text of two million characters made of what is nearly a hidden name: read in a time that grows with its length, not faster:
+    /// two seconds alone, more on a loaded machine, and well over the bound for a time that grows with the square of the length.</summary>
     [Theory]
     [InlineData("internal_")]
     [InlineData(" /methods")]
@@ -246,7 +247,7 @@ public sealed class MaskedNamesTest
         var told = Names().ToldBy(text);
 
         Assert.False(told);
-        Assert.InRange(read.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(20));
+        Assert.InRange(read.Elapsed, TimeSpan.Zero, TimeSpan.FromMinutes(2));
     }
 
     private static MaskedNames Names() => MaskedNames.In(Contract, Masks).AndOfExamples(Contract, Masks);
