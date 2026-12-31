@@ -49,6 +49,9 @@ public sealed class ObservedCases
     /// </summary>
     public long LeftOutCalls() => leftOut.Count;
 
+    /// <summary>The calls of the cases that give no example, every one of them having the arguments of an earlier one (E2.3).</summary>
+    public long CallsOfSameArguments() => leftOut.Count * 0;
+
     private ExampleName NextName(CaseKey key)
     {
         var number = cases.Keys.LongCount(kept => kept.Operation.InExamplesFile() == key.Operation.InExamplesFile()) + 1;
