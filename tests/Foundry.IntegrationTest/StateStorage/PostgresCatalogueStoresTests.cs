@@ -83,7 +83,10 @@ public sealed class PostgresCatalogueStoresTests(PostgresServer postgres) : Cata
         var operations = Start().Operations;
         var schemas = Assert.IsAssignableFrom<IKeptGraphQlGateway>(operations);
         var films = ApiIdentity.Of("films-graph", "1.0.0");
-        var kept = new CatalogueGraphQl(true, [new CatalogueGraphQlRoot("QUERY", "Query")], [new CatalogueGraphQlType("Query", "object") { Fields = [new CatalogueGraphQlField("film", "String!") { Deprecation = string.Empty }] }]);
+        var kept = new CatalogueGraphQl(true, [new CatalogueGraphQlRoot("QUERY", "Query")], [new CatalogueGraphQlType("Query", "object") { Fields = [new CatalogueGraphQlField("film", "String!") { Deprecation = string.Empty }] }])
+        {
+            Mocks = [new CatalogueGraphQlMock("QUERY film", "arguments", [new CatalogueGraphQlExample("un film", "{ film }", "{}", "another") { Variables = "{}", Given = "un autre" }]) { LeftOut = 1 }],
+        };
 
         await operations.WriteAsync(films, new CatalogueOperationDescription([]) { GraphQlSchemaHeld = true, GraphQl = kept }, NoCount, [], token);
         Assert.Equivalent(kept, await schemas.GraphQlOfAsync(films, token), strict: true);

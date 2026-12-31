@@ -76,7 +76,7 @@ test.describe('the operations of a GraphQL API', () => {
     await expect(fields).toContainText('Kind: Le genre d\'une œuvre du catalogue');
     await expect(fields).toContainText('FILM: Un long métrage');
     await expect(fields).toContainText('Deprecated: lisez reviews');
-    await expect(page.getByRole('radio')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'What you receive' }).getByRole('radio')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Open in Microcks' })).toHaveAttribute('href', /films-graph:1\.0\.0\?operation=film$/);
     await capture(page, 'graphql-operation');
   });
@@ -104,7 +104,7 @@ test.describe('the operations of a GraphQL API', () => {
 
     const copied = () => page.evaluate(() => navigator.clipboard.readText());
     await page.getByRole('button', { name: 'Copy the query' }).click();
-    await expect(page.getByRole('figure', { name: 'Query' }).getByRole('status')).toHaveText('Copied');
+    await expect(page.getByRole('figure', { name: 'Query', exact: true }).getByRole('status')).toHaveText('Copied');
     expect(await copied()).toMatch(/^query film\(\$id: String\) \{\n {2}film\(id: \$id\) \{\n {4}id\n/);
     await page.getByRole('button', { name: 'Copy the variables' }).click();
     await expect.poll(copied).toBe('{\n  "id": "string"\n}');

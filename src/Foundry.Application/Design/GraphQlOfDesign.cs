@@ -14,4 +14,6 @@ public sealed class GraphQlOfDesign(IMicrocksGraphQlGateway microcks) : IDesignG
 
     public async ValueTask<PublishedImportedContractText?> SchemaOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         await microcks.GraphQlSchemaOfAsync(api, cancellationToken) is { } schema ? new PublishedImportedContractText(schema.Name, schema.Content) : null;
+
+    public ValueTask<IReadOnlyList<GraphQlOperationMock>?> MocksOfAsync(ApiIdentity api, CancellationToken cancellationToken) => microcks.GraphQlMocksOfAsync(api, cancellationToken);
 }

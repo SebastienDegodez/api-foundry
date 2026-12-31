@@ -7,7 +7,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
-/// The same texts and operations, and those of a GraphQL API: the operations Microcks serves and its schema, asked of the published query
+/// The same texts and operations, and those of a GraphQL API: the operations Microcks serves, its schema and its examples, asked of the published query
 /// of Test design, what the schema describes, asked of that of Contract governance.
 /// </summary>
 internal sealed class TextsWithGraphQl(IApiContractTextsGateway texts, IDesignGraphQl design, IContractGraphQl schemas) : IApiContractTextsGateway
@@ -25,7 +25,7 @@ internal sealed class TextsWithGraphQl(IApiContractTextsGateway texts, IDesignGr
         {
             var served = await design.OperationsOfAsync(api, cancellationToken);
             var schema = (await design.SchemaOfAsync(api, cancellationToken))?.Content;
-            return served.Count == 0 && schema is null ? null : Held(served, schema);
+            return served.Count == 0 && schema is null ? null : Held(served, schema, await design.MocksOfAsync(api, cancellationToken));
         }
         catch (MicrocksUnavailableException unavailable)
         {
@@ -33,10 +33,10 @@ internal sealed class TextsWithGraphQl(IApiContractTextsGateway texts, IDesignGr
         }
     }
 
-    private CatalogueOperationDescription Held(IReadOnlyList<string> served, string? schema) =>
+    private CatalogueOperationDescription Held(IReadOnlyList<string> served, string? schema, IReadOnlyList<GraphQlOperationMock>? mocks) =>
         new([.. served.Select(key => new CatalogueOperation(key, null, null, []))])
         {
             GraphQlSchemaHeld = schema is not null,
-            GraphQl = schema is not null && schemas.Schema(schema) is { } read ? PublishedGraphQl.Of(read) : CatalogueGraphQl.Unreadable,
+            GraphQl = (schema is not null && schemas.Schema(schema) is { } read ? PublishedGraphQl.Of(read) : CatalogueGraphQl.Unreadable) with { Mocks = mocks is null ? null : PublishedGraphQlMocks.Of(mocks) },
         };
 }

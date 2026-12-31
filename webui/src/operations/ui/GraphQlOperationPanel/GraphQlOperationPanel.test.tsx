@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { aGraphQlField, aGraphQlOperation } from '../../../testing/fakeFoundryApi';
+import { aGraphQlExample, aGraphQlField, aGraphQlOperation } from '../../../testing/fakeFoundryApi';
 import { graphQlOperationView } from '../../application/graphQl';
 import type { GraphQlOperationViewModel } from '../useGraphQlOperationViewModel/useGraphQlOperationViewModel';
 import { GraphQlOperationPanel } from './GraphQlOperationPanel';
@@ -15,7 +15,8 @@ const type = (name: string, field: string, leftOut = 0) => ({ name, description:
 function vm(overrides: Partial<typeof detail> = {}, more: Partial<GraphQlOperationViewModel> = {}): GraphQlOperationViewModel {
   const operation = graphQlOperationView(label, { ...page, detail: { ...detail, ...overrides } });
   return {
-    label, operation, type: operation.types.choices[0] ?? null, chooseType: vi.fn(), input: operation.inputs.choices[0] ?? null, chooseInput: vi.fn(), copy: vi.fn(), copied: null, ...more
+    label, operation, type: operation.types.choices[0] ?? null, chooseType: vi.fn(), input: operation.inputs.choices[0] ?? null, chooseInput: vi.fn(),
+    example: operation.mock?.examples[0] ?? null, chooseExample: vi.fn(), copy: vi.fn(), copied: null, ...more
   };
 }
 
@@ -70,7 +71,17 @@ describe('GraphQlOperationPanel', () => {
     const { container, rerender } = render(<GraphQlOperationPanel vm={vm({}, { operation, type: null, input: null })} />);
     expect(screen.getByRole('status').textContent).toBe('ui.graphql.reading.unreadable');
     expect(screen.queryByRole('region')).toBeNull();
+    expect(screen.queryByRole('article')).toBeNull();
     rerender(<GraphQlOperationPanel vm={vm({}, { operation: null })} />);
     expect(container.innerHTML).toBe('');
+  });
+
+  it('keeps the examples of the mock beside the reason when Foundry could not read the schema', () => {
+    const mock = { dispatch: 'first' as const, examples: [aGraphQlExample()], leftOut: 0 };
+    const operation = graphQlOperationView(label, { ...page, reading: 'unreadable', detail: null, mock });
+    render(<GraphQlOperationPanel vm={vm({}, { operation, type: null, input: null, example: operation.mock!.examples[0]! })} />);
+    expect(screen.getByText('ui.graphql.reading.unreadable').getAttribute('role')).toBe('status');
+    expect(screen.getByRole('region').getAttribute('aria-labelledby')).toBe('graphql-examples');
+    expect(screen.getByRole('figure', { name: 'ui.graphql.examples.query' })).toBeTruthy();
   });
 });

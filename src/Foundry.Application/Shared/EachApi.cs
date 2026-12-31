@@ -1,6 +1,4 @@
-using Foundry.Domain.SharedKernel;
-
-namespace Foundry.Application.ContractScores;
+namespace Foundry.Application.Shared;
 
 /// <summary>What a pass of the catalogue does for each API, one after the other.</summary>
 internal static class EachApi
@@ -9,7 +7,7 @@ internal static class EachApi
     /// Does it for every API: whatever fails for one, the others are done, and the failures are thrown together at the end, each
     /// naming its API. A stop of the host stops there.
     /// </summary>
-    internal static async Task DoAsync(IReadOnlyList<ApiIdentity> apis, Func<ApiIdentity, Task> step, Func<ApiName, Exception, Exception> failed)
+    internal static async Task DoAsync<T>(IEnumerable<T> apis, Func<T, Task> step, Func<T, Exception, Exception> failed)
     {
         var failures = new List<Exception>();
         foreach (var api in apis)
@@ -20,7 +18,7 @@ internal static class EachApi
             }
             catch (Exception reason) when (reason is not (OperationCanceledException or OutOfMemoryException))
             {
-                failures.Add(failed(api.Name, reason));
+                failures.Add(failed(api, reason));
             }
         }
 
