@@ -89,7 +89,7 @@ case "$mode" in
       if [[ ${#known[@]} -gt 0 ]]; then
         choice=0
         python3 "$useful" select --project "$project" "${known[@]}" --tests "$out/tests.json" --config stryker-config.json \
-          --output "$out/$project.config.json" --selected "$out/$project.tests.json" || choice=$?
+          --output "$out/$project.config.json" --selected "$out/$project.tests.json" --base "$target" || choice=$?
       fi
       case "$choice" in
         0) config="$out/$project.config.json" ;;
