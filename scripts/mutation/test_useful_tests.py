@@ -187,6 +187,27 @@ class SelectionTest(unittest.TestCase):
 
                 self.assertEqual({"Prices", "Tail"}, useful_tests.declared((self.root / UNIT / "Design/Prices.cs").read_text()))
 
+    def changed_since(self, before, after):
+        path = UNIT + "Design/Prices.cs"
+        self.file(path, after)
+        return useful_tests.without_comments_alone([path, ORDER], str(self.root), {path: before}.get)
+
+    def test_leaves_out_a_test_file_whose_comments_alone_changed(self):
+        before = "/// <summary>Of REST.</summary>\nclass Prices\n{\n    /* one */ string x = \"// a\";\n}\n"
+        after = "/// <summary>Of REST\n/// and gRPC.</summary>\nclass Prices\n{\n    string x = \"// a\"; // two\n}\n"
+        self.assertEqual([ORDER], self.changed_since(before, after))
+
+    def test_keeps_a_test_file_whose_code_or_texts_changed(self):
+        path = UNIT + "Design/Prices.cs"
+        for before, after in (("class Prices { int x = 1; }", "class Prices { int x = 2; }"), ('class Prices { string x = "// a"; }', 'class Prices { string x = "// b"; }'),
+                              ('class Prices { string x = "a b"; }', 'class Prices { string x = "a  b"; }'), (None, "class Prices { }")):
+            with self.subTest(after):
+                self.assertEqual([path, ORDER], self.changed_since(before, after))
+
+    def test_keeps_a_source_file_whose_comments_alone_changed(self):
+        self.file(ORDER, "class Order; // new")
+        self.assertEqual([ORDER], useful_tests.without_comments_alone([ORDER], str(self.root), lambda path: "class Order; // old"))
+
     def test_leaves_out_a_deleted_file(self):
         self.assertEqual(set(), self.select(report({}), UNIT + "Design/Gone.cs", "src/Foundry.Domain/Gone.cs"))
 
