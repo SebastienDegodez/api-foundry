@@ -1,0 +1,79 @@
+@scope (.foundry nav.company) {
+  :scope {
+    flex: none;
+  }
+  ul {
+    display: flex;
+    gap: 0.25em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .page,
+  .popover.agent > .opener {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 0.85em;
+    font: inherit;
+    color: var(--ink);
+    white-space: nowrap;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .page:hover:not([aria-current]),
+  .popover.agent > .opener:hover:not([aria-current]) {
+    background: var(--soft);
+  }
+  .page[aria-current],
+  .popover.agent > .opener[aria-current] {
+    font-weight: 600;
+    color: var(--primary);
+    background: var(--selected);
+  }
+  .page:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+  }
+  .popover.agent > .panel {
+    width: min(27em, calc(100vw - 2em));
+  }
+  .opener svg {
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+  /* On a phone, « Connecter un agent » shows its mark alone, its name still read aloud, and its panel spans the bar. */
+  @media (max-width: 760px) {
+    /* The menu, when there is one, holds the catalogue. */
+    .menu-opener ~ :scope li:has(> .page) {
+      display: none;
+    }
+    .page,
+    .popover.agent > .opener {
+      padding: 0 0.5em;
+    }
+    .popover.agent {
+      position: static;
+    }
+    .popover.agent > .opener {
+      border: 1px solid var(--line);
+    }
+    .popover.agent > .panel {
+      top: 3.75em;
+      left: 1em;
+    }
+    .opener .text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+}

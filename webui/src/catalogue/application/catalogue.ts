@@ -1,15 +1,10 @@
-import type { ApiChange, Catalogue, CatalogueApi, CatalogueCounts, CatalogueOwner, CatalogueReliability, RecentChange, RecentDivergence } from '../../shared/kernel/foundry';
+import type { ApiChange, Catalogue, CatalogueApi, CatalogueCounts, CatalogueOwner, RecentChange, RecentDivergence } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import { ageText, dayAndTime, groupedText, versionText } from '../../shared/kernel/written';
 import { countText, ownerText, protocolText } from '../../shared/kernel/apiFacts';
 
 // The catalogue of the portal (FR-101, FR-102) as pure functions: what Karim reads of each API Foundry listed. Every rule
 // (which APIs, which version, who owns them) is Foundry's: the page only writes its answers.
-
-// The date of the last verification in the person's time (NFR-03), « 2026-12-10 09:00 »; none before the first one.
-export function verifiedOnText(verifiedAt: string | null): string | null {
-  return dayAndTime(verifiedAt)?.join(' ') ?? null;
-}
 
 // The protocols whose APIs have a page of their operations (EP-001-S24).
 const PROTOCOLS_WITH_OPERATIONS = ['REST', 'EVENT', 'GRAPHQL'];
@@ -125,22 +120,4 @@ export function countsText(label: Label, counts: CatalogueCounts | null | undefi
   return counts
     ? label('ui.catalogue.counts', countText(label, 'ui.catalogue.count.apis', counts.apis), countText(label, 'ui.catalogue.count.teams', counts.teams))
     : null;
-}
-
-// A count of « Qualité »: what it counts and Foundry's count.
-export type ReliabilityLine = { key: string; label: string; value: string };
-
-// The counts of « Qualité » (EP-001-S20, FR-102, FR-104): « Contrats confrontés au trafic 21 / 24 », « Exemples
-// rejoués dans Microcks 1 312 » (the thousands set apart by a narrow space), « API avec propriétaire 19 / 24 », as Foundry counted them over the whole catalogue; no
-// line before the first pass. Foundry does not count the agents connected to its MCP server yet: no line for them.
-export function reliabilityLines(label: Label, reliability: CatalogueReliability | null | undefined): ReliabilityLine[] | null {
-  if (!reliability) {
-    return null;
-  }
-  const share = (counted: { count: number; of: number }) => label('ui.catalogue.reliability.share', groupedText(counted.count), groupedText(counted.of));
-  return [
-    { key: 'trafficConfronted', label: label('ui.catalogue.reliability.trafficConfronted'), value: share(reliability.trafficConfronted) },
-    { key: 'replayedExamples', label: label('ui.catalogue.reliability.replayedExamples'), value: groupedText(reliability.replayedExamples) },
-    { key: 'owned', label: label('ui.catalogue.reliability.owned'), value: share(reliability.owned) }
-  ];
 }

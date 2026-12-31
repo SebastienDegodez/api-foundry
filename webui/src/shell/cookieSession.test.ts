@@ -61,13 +61,8 @@ describe('signOutOf', () => {
 });
 
 describe('startCookieSession', () => {
-  function page() {
-    document.body.innerHTML = '<button id="sign-out" hidden>Sign out</button>';
-    return document.getElementById('sign-out') as HTMLButtonElement;
-  }
-
-  it('shows the person signed in and a sign-out that posts to the address Foundry gave', async () => {
-    const button = page();
+  it('tells who is signed in and how to sign them out, a post to the address Foundry gave', async () => {
+    document.body.innerHTML = '';
     const show = vi.fn();
     const submit = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => {});
 
@@ -78,16 +73,16 @@ describe('startCookieSession', () => {
       document,
       show
     });
-    button.click();
+    const person = show.mock.calls[0]![0];
+    person.signOut();
 
-    expect([show.mock.calls, button.hidden, document.querySelector('form')?.getAttribute('action'), submit.mock.calls.length])
-      .toEqual([[['Nadia Platform']], false, '/bff/logout?sid=42', 1]);
+    expect([show.mock.calls.length, person.name, document.querySelector('form')?.getAttribute('action'), submit.mock.calls.length])
+      .toEqual([1, 'Nadia Platform', '/bff/logout?sid=42', 1]);
     submit.mockRestore();
   });
 
   // FR-603: a person of a partner company signs in at their own provider, from the address of their portal.
   it('sends no one to the sign-in of the company from the address of a partner\'s portal, until they leave it', async () => {
-    page();
     const redirect = vi.fn();
     const location = { pathname: '/', search: '', hash: '#portal/lumen-bank' };
 
@@ -103,11 +98,10 @@ describe('startCookieSession', () => {
   });
 
   it('leaves the page as it is when no one is signed in', async () => {
-    const button = page();
     const show = vi.fn();
 
     await startCookieSession({ fetch: answering(500, ''), redirect: vi.fn(), location: where, document, show });
 
-    expect([show.mock.calls.length, button.hidden]).toEqual([0, true]);
+    expect(show).not.toHaveBeenCalled();
   });
 });

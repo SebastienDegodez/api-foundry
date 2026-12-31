@@ -4,6 +4,8 @@ import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { labelOf, refusalText, type Refusal } from '../../shared/kernel/labels';
 import { openedPage } from '../../partners/application/partners';
 import { PartnerPortalScreen } from '../../partners/ui/PartnerPortalScreen/PartnerPortalScreen';
+import { AccountMenu } from '../AccountMenu/AccountMenu';
+import { CONTENT } from '../SkipLink/SkipLink';
 import { TopBar } from '../TopBar/TopBar';
 import { useMessages } from '../useMessages';
 import './PartnerShell.css';
@@ -30,15 +32,16 @@ export const PartnerShell = ({ api, language, catalogue }: PartnerShellProps) =>
   }, []);
   return (
     <div className="foundry standalone without-navigation portal partner" lang={speech.language}>
-      <TopBar standalone label={label} teamSpace={undefined} onHome={() => { window.location.hash = '#partners'; }}
-        portal={(
+      <TopBar standalone label={label} onHome={() => { window.location.hash = '#partners'; }}
+        account={<AccountMenu label={label} language={language} />}
+        place={(
           <span className="partner-portal">
             <span className="title">{label('ui.partnerPortal.title')}</span>
             <span className="badge">{label('ui.partnerPortal.badge', catalogue.name)}</span>
             {catalogue.administrator ? <span className="role">{label('ui.partnerPortal.role.administrator')}</span> : null}
           </span>
         )} />
-      <main>
+      <main id={CONTENT} tabIndex={-1}>
         <PartnerPortalScreen api={api} catalogue={catalogue} labels={speech.labels} opened={openedPage(hash)} onRefusal={setRefusal} />
         <p id="refusal" className="refusal" role="alert">{refusalText(speech.labels, refusal ?? speech.refusal)}</p>
       </main>

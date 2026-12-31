@@ -1,37 +1,27 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OverviewView } from './OverviewView';
 import type { OverviewViewModel } from './useOverviewViewModel';
 
+afterEach(cleanup);
+
 const viewModel: OverviewViewModel = {
   label: key => `[${key}]`,
-  tagline: 'Foundry proposes, you decide.',
-  actions: [],
-  pending: 7,
-  toJudge: '2',
-  mode: 'Mode: Alert, PR on demand',
-  contractsFigure: '3',
-  contractsHint: '3 from Microcks',
-  builtByFigure: '75%',
-  builtByHint: '25% by AI',
+  subtitle: 'What is waiting for payments-team',
+  waiting: {
+    title: '13 findings to handle', levels: '7 errors · 6 warnings', action: { text: 'See the findings', run: () => {} },
+    types: [{ key: 'security', name: 'Security', count: 9, open: () => {} }, { key: 'agents', name: 'Agents', count: 4, open: () => {} }],
+    notes: ['7 examples to review']
+  },
   pullRequests: [{ address: 'https://github.com/o/r/pull/42', forge: 'GitHub', number: '42', kind: 'examples', file: 'openapi.yaml', status: 'Opened' }],
   archives: [{ name: 'order-1.zip', href: 'http://foundry/a.zip' }],
   noDelivery: false,
   deliveredExamples: { rows: [], empty: '[ui.deliveredExamples.empty]', reading: null, stale: null },
-  proposedContracts: { intro: '[ui.overview.proposedContracts.intro]', rows: [], empty: '[ui.overview.proposedContracts.empty]', refusal: null },
-  consumerNotices: { intro: '[ui.overview.consumerNotices.intro]', rows: [], empty: '[ui.overview.consumerNotices.empty]' },
+  proposedContracts: null,
+  consumerNotices: null,
   log: [{ key: 0, who: 'Ada', what: 'accepted getOrder', when: 'GET /orders · 10:00' }],
   teamRule: { title: 'Team rule', summary: 'auto-accepted 2 examples', state: 'on' },
   mergeRule: { title: 'Team rule', summary: 'auto-merged 1 pull requests', state: 'merge off' },
-  contractTraffic: {
-    reviewHeading: 'Review',
-    rows: [{ key: 'undocumented', kind: 'undocumented', api: 'Order API 1.3', operationParts: ['GET ', 'orders', '{orderId}', 'history'],
-      finding: 'Called 8 times, not in the contract', impact: 'Non-breaking', quiet: false,
-      review: { ariaLabel: 'Review GET /orders/{orderId}/history of Order API 1.3', text: 'Review', run: () => {} } }],
-    more: '3 more findings',
-    omitted: [{ key: 'a', text: 'Order API 1.3: 1 parameter name withheld' }],
-    empty: null
-  },
   operationCoverage: {
     summary: '2 of 3 operations, 1 with an error case',
     rows: [
@@ -43,17 +33,44 @@ const viewModel: OverviewViewModel = {
     bars: [{ code: 'nominal', name: 'Nominal', figure: '2 / 3 ops', width: '66%' }],
     transitions: { code: 'transitions', name: 'State transitions', figure: '1 / 2', width: '50%', missing: ['Not covered: status A → B'] },
     gherkin: { code: 'gherkin', name: 'Gherkin', figure: '4 / 5', width: '80%' }
-  },
-  noCoverage: '[no coverage]'
+  }
 };
 
+const pendingContract: OverviewViewModel['proposedContracts'] = { intro: '', unavailable: null, refusal: null, rows: [{
+  key: 'a', flow: 'webhooks', proposed: 'proposed on 2026-12-09', operations: '3 operations', state: 'pending review', decided: false,
+  read: { text: 'Read', expanded: false, run: () => {} }, reading: null,
+  decisions: [{ id: 'accept', text: 'Accept', disabled: false, run: () => {} }, { id: 'reject', text: 'Reject', disabled: false, run: () => {} }]
+}] };
+
 describe('OverviewView', () => {
+  it('begins with what waits: a sentence, one main action, then each type with its number (#1165 AC-01)', () => {
+    const [see, agents] = [vi.fn(), vi.fn()];
+    const { waiting } = viewModel;
+    const { container } = render(<OverviewView viewModel={{ ...viewModel, proposedContracts: pendingContract, waiting: {
+      ...waiting, action: { text: 'See the findings', run: see }, types: [waiting.types[0]!, { ...waiting.types[1]!, open: agents }]
+    } }} />);
+    const page = within(container);
+    expect(page.getAllByRole('heading').slice(0, 2).map(heading => [heading.tagName, heading.textContent])).toEqual([['H2', '[ui.tab.overview]'], ['H3', '13 findings to handle']]);
+    const zone = within(page.getByRole('region', { name: '13 findings to handle' }));
+    expect(zone.getByText('7 errors · 6 warnings')).toBeTruthy();
+    expect(zone.getByText('7 examples to review')).toBeTruthy();
+    const types = zone.getByRole('list', { name: '[ui.overview.findings.byType]' });
+    expect(within(types).getAllByRole('listitem').map(item => within(item).getByRole('button').textContent)).toEqual(['Security 9', 'Agents 4']);
+    expect(page.getAllByRole('button').filter(button => button.classList.contains('primary')).map(button => button.textContent)).toEqual(['See the findings']);
+    fireEvent.click(zone.getByRole('button', { name: 'See the findings' }));
+    fireEvent.click(zone.getByRole('button', { name: 'Agents 4' }));
+    expect([see.mock.calls.length, agents.mock.calls.length]).toEqual([1, 1]);
+  });
+
+  it('says that nothing waits in one sentence, without any action (#1165 AC-03)', () => {
+    const { container } = render(<OverviewView viewModel={{ ...viewModel, waiting: { title: 'Nothing is waiting.', levels: '', action: null, types: [], notes: [] } }} />);
+    const zone = within(container).getByRole('region', { name: 'Nothing is waiting.' });
+    expect(zone.textContent).toBe('Nothing is waiting.');
+    expect(within(zone).queryByRole('button')).toBeNull();
+  });
+
   it('writes the zones with their ids', () => {
     const { container } = render(<OverviewView viewModel={viewModel} />);
-    expect(container.querySelector('#pending-count')?.textContent).toBe('7');
-    expect(container.querySelector('#to-judge-count')?.textContent).toBe('2');
-    expect(container.querySelector('#contracts-count')?.textContent).toBe('3');
-    expect(screen.getByRole('heading', { name: '[ui.overview.waiting]' })).toBeTruthy();
     const pullRequests = container.querySelector('#delivered-pull-requests') as HTMLElement;
     const link = within(pullRequests).getByRole('link', { name: '#42' });
     expect(link.getAttribute('href')).toBe('https://github.com/o/r/pull/42');
@@ -72,11 +89,16 @@ describe('OverviewView', () => {
     expect(journal.textContent).toContain('[ui.deliveredExamples.empty]');
   });
 
-  it('puts the proposed contracts of the team space right after the coverage of the contracts', () => {
-    const { container } = render(<OverviewView viewModel={viewModel} />);
-    const proposed = within(container).getByRole('region', { name: '[ui.overview.proposedContracts]' });
-    expect(proposed.previousElementSibling?.getAttribute('aria-labelledby')).toBe('contract-traffic-title');
-    expect(proposed.textContent).toContain('[ui.overview.proposedContracts.empty]');
+  it('shows the proposed contracts, the notices to the consumers and the coverage of a proposal only when there is something to say', () => {
+    const names = (shown: OverviewViewModel) => {
+      const { container, unmount } = render(<OverviewView viewModel={shown} />);
+      const main = within(container.querySelector('.columns') as HTMLElement).getAllByRole('region').map(region => region.getAttribute('aria-labelledby'));
+      unmount();
+      return main;
+    };
+    expect(names({ ...viewModel, operationCoverage: null, techniqueCoverage: null })).toEqual(['delivered-examples-title', 'deliveries-title', 'log-title']);
+    expect(names({ ...viewModel, proposedContracts: pendingContract, consumerNotices: { intro: '', rows: [], unavailable: 'Not read this time.' } })).toEqual([
+      'proposed-contracts-title', 'consumer-notices-title', 'operations-coverage-title', 'delivered-examples-title', 'coverage-title', 'deliveries-title', 'log-title']);
   });
 
   it('writes an opening of an API to a partner company as a line of the decision log (FR-601)', () => {
@@ -95,14 +117,8 @@ describe('OverviewView', () => {
     expect(screen.getByText('[ui.overview.log.none]')).toBeTruthy();
   });
 
-  it('writes zone 6 and zone 7 with their figures, bars and flags', () => {
+  it('writes the coverage of the proposal with its figures, bars and flags', () => {
     const { container } = render(<OverviewView viewModel={viewModel} />);
-    const traffic = container.querySelector('.contract-traffic') as HTMLElement;
-    expect(traffic.textContent).toContain('Order API 1.3');
-    expect(traffic.textContent).toContain('GET /orders/{orderId}/history');
-    expect(traffic.querySelector('tr')?.parentElement?.tagName).toBe('THEAD');
-    expect(traffic.querySelector('.impact.non-breaking')?.textContent).toBe('Non-breaking');
-    expect(traffic.querySelector('.omitted.more')?.textContent).toBe('3 more findings');
     expect(container.querySelector('#coverage-summary')?.textContent).toBe('2 of 3 operations, 1 with an error case');
     const operations = container.querySelector('.operations') as HTMLElement;
     expect(within(operations).getByText('Nominal')).toBeTruthy();
@@ -113,40 +129,5 @@ describe('OverviewView', () => {
     expect(coverage.querySelector('#state-transitions')?.textContent).toContain('Not covered: status A → B');
     expect(coverage.textContent).toContain('4 / 5');
     expect(coverage.textContent).toContain('[ui.coverage.artefacts]');
-  });
-
-  it('writes the mode of zone 6 and opens the review of a finding from its row', () => {
-    const run = vi.fn();
-    const shown = viewModel.contractTraffic!;
-    const row = { ...shown.rows[0]!, review: { ...shown.rows[0]!.review!, run } };
-    const quietRow = { ...row, key: 'unobserved', kind: 'unobserved', quiet: true, review: null };
-    const { container } = render(<OverviewView viewModel={{ ...viewModel, contractTraffic: { ...shown, rows: [row, quietRow] } }} />);
-    expect(container.querySelector('#divergence-mode')?.textContent).toBe('Mode: Alert, PR on demand');
-    const traffic = container.querySelector('.contract-traffic') as HTMLElement;
-    fireEvent.click(within(traffic).getByRole('button', { name: 'Review GET /orders/{orderId}/history of Order API 1.3' }));
-    expect(run).toHaveBeenCalledOnce();
-    expect(within(traffic).getAllByRole('button', { name: /^Review / })).toHaveLength(1);
-  });
-
-  it('shows no mode while it is unread', () => {
-    const { container } = render(<OverviewView viewModel={{ ...viewModel, mode: null }} />);
-    expect(container.querySelector('#divergence-mode')).toBeNull();
-  });
-
-  it('says why zone 7 is empty and shows the empty table of zone 6 without traffic', () => {
-    const { container } = render(
-      <OverviewView viewModel={{ ...viewModel, contractTraffic: null, operationCoverage: null, techniqueCoverage: null }} />
-    );
-    expect(container.querySelector('#coverage-summary')).toBeNull();
-    expect(screen.getAllByText('[no coverage]')).toHaveLength(2);
-    expect(container.querySelector('.contract-traffic td.empty')?.textContent).toBe('[ui.overview.contractVsTraffic.none]');
-  });
-
-  it('says so when the traffic shows nothing', () => {
-    const { container } = render(
-      <OverviewView viewModel={{ ...viewModel, contractTraffic: { reviewHeading: 'Review', rows: [], more: null, omitted: [], empty: 'Nothing to report' } }} />
-    );
-    expect(container.querySelector('.coverage-table')).toBeNull();
-    expect(screen.getByText('Nothing to report')).toBeTruthy();
   });
 });

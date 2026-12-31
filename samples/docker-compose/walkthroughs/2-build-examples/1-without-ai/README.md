@@ -23,7 +23,7 @@ each column gives its value to the field of the same name.
 
 ## 4. Generate
 
-Sign in as `karim` (password `karim-password`) and open **Generate**. Keep **Examples from a contract**. In the list
+Sign in as `karim` (password `karim-password`) and open **Examples**. Keep **Examples from a contract**. In the list
 **API imported in Microcks**, choose `Claims API 1.0`. Drop `claims.feature` under the scenarios, then click
 **Generate examples**.
 

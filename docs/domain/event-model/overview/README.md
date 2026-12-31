@@ -1,30 +1,45 @@
 # The overview
 
-The first screen of Foundry's own page: what waits for a decision, the contracts, the coverage, the deliveries and the latest decisions of the team space. The page around it lets the person choose the language and the colours.
+The first screen of a team in Foundry's own page: what waits for the team, the deliveries and the latest decisions of the team space. The page around it lets the person choose the language and the colours.
 
 Contexts: Proposal and decision (`SummarizeOpenProposals`, which reads every proposal of a team space through `IProposalRepository.AllIn`, P-I4) and the entry point. PRD: E5.6, §11 Langues, §19.
 
 ## The page
 
-Foundry's page (§19 « Foundry autonome ») opens on the overview, once the first launch is done. Its top bar names the team space and holds a search that opens a screen or an API of Microcks (in Generate, chosen), reached with ⌘K or Ctrl+K; the Foundry shell's language picker and colours button sit at its right. Its screens are listed on its left, grouped as the mock-up groups them (Build, Check, Configure, Administration), each with the figure the page already read (examples to review, audit findings, divergences), above the Connections panel: Microcks connected, skipped (« Connect » reopens the first launch) or not answering; the repository the first launch recorded; whether traffic has come. A link `#<screen>` (`#generate`, `#sources`) opens that screen. The pages of the portal have [their own top bar](../portal-navigation/README.md).
+Foundry's page (§19 « Foundry autonome ») opens on the [catalogue](../api-catalogue/README.md), once the first launch is done; the overview is the first entry of the menu of the team. The top bar names the team space and holds a search that opens a screen or an API of Microcks (in Generate, chosen), reached with ⌘K or Ctrl+K; the account of the person, which holds the language and the colours, sits at its right. The [menu of the team](../portal-navigation/README.md#move-between-the-screens-of-a-team) is on its left, each entry with the figure the page already read (examples to review, audit findings, divergences), above the Connections panel: Microcks connected, skipped (« Connect » reopens the first launch) or not answering; the repository the first launch recorded; whether traffic has come. A link `#<screen>` (`#generate`, `#sources`) opens that screen. The [top bar](../portal-navigation/README.md) is the same on every page.
 
-## The zones
+## Begin with what waits
 
-Read only (PRD §19, Vue d'ensemble). A zone without data shows its empty state, never invented figures.
+Read only (PRD §19, Vue d'ensemble). Trigger: a member opens the overview. The first zone says in one sentence what waits for the team, with one main action at most:
+
+| What was read | The sentence | The action |
+| --- | --- | --- |
+| findings on the contracts | « 11 findings to handle », their number by level, then each type with its number | « See the findings » opens [Quality](../contract-audit/README.md); a type opens it filtered on that type |
+| no finding, but examples to review or proposed contracts to decide | « No finding to handle », and what else waits | none |
+| nothing left | « Nothing is waiting: no finding to handle, no example to review. » | none |
+| no contract audited yet | « No contract audited yet » | « Audit contracts » opens Quality |
+| a part that could not be read, and no finding elsewhere | « Some findings could not be read this time » | « Open Quality », which says which |
+
+Rules:
+
+- The findings are those « Quality » lists, of every type (audit, agents, traffic), counted as beside its entry of the menu: a divergence the team ignores counts nowhere.
+- « Nothing is waiting » is never said before every part was read, nor when one could not be.
+- The examples to review come with the share of their proposals' values an AI set (E4.4).
+- The type chosen is a way in, not a setting: « Quality » opened from the menu shows every finding.
+
+Below, a zone comes only when it has something to say, or when it could not be read, and says so:
 
 | Zone | Shows | Read from |
 | --- | --- | --- |
-| 1 Waiting for your decision | examples to review; divergences to judge | `SummarizeOpenProposals.PendingItems`; the [follow-up of the divergences](../divergence-follow-up/README.md) |
-| 2 Traffic listener | always « Not receiving » | nothing yet, even when traffic has come |
-| 3 Contracts | the APIs imported in Microcks | `ListImportedApis` |
-| 4 Open divergences | always empty | nothing yet; zone 1 counts them |
-| 5 How proposals were built | share of values set by algorithms and by AI | `SummarizeOpenProposals.Values`, `AiValues` |
-| 6 Contract vs traffic | the findings of the contracts some call reached | [contract coverage by traffic](../contract-traffic-coverage/README.md) |
-| 7 Coverage by technique | the coverage of the proposal open in the page | [coverage](../coverage/README.md) |
-| 8 Deliveries | the pull requests and the archives delivered | `ListDecisions`; the contract changes for their pull requests |
-| 9 Decision log | the latest decisions, who, what, when | `ListDecisions` |
+| Proposed contracts | the contracts deduced from the traffic | [proposed contracts](../proposed-contracts/README.md) |
+| Notices to consumers | the proposed versions that break what the team calls | [notices to the consumers](../consumer-notices/README.md) |
+| Coverage by operation, by technique | the coverage of the proposal open in the page | [coverage](../coverage/README.md) |
 
-The main column also lists the [proposed contracts](../proposed-contracts/README.md), the [notices to the consumers](../consumer-notices/README.md) and the [delivered examples](../delivered-examples/README.md).
+What the team delivered and decided closes the page, with its empty state: the [delivered examples](../delivered-examples/README.md), the pull requests and archives (`ListDecisions`, the contract changes), the latest decisions (`ListDecisions`).
+
+The coverage of the contracts by their traffic is read in « Quality », tab « Traffic coverage »; how the divergences are followed up, in the Settings.
+
+Observed: Inès of payments-team reads « 11 findings to handle », chooses « Agents 3 »: Quality opens, « Agents 3 » pressed.
 
 ## Summarize the open proposals
 
@@ -38,11 +53,11 @@ Trigger: the overview opens.
 
 Rules: only the proposals of that team space (P-I4); a proposal counts while it is not approved; `PendingItems` sums their items awaiting a decision, `Values` the values their items trace (E1.8), `AiValues` those of them an AI set (E4.4).
 
-Observed: `OpenProposalsSummary.PendingItems` (zone 1), `OpenProposalsSummary.Values` and `AiValues` (zone 5).
+Observed: `OpenProposalsSummary.PendingItems`, and the share of `AiValues` in `Values`, in the first zone.
 
 ## Choose the language and the colours
 
-Trigger: Foundry's own page (`index.html`) opens, or the person picks a language or colours in the Foundry shell, the bar above the element.
+Trigger: Foundry's own page (`index.html`) opens, or the person picks a language or colours in their account, in the top bar.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -52,13 +67,15 @@ Trigger: Foundry's own page (`index.html`) opens, or the person picks a language
 | Then | Query | `GET /api/messages` | `Accept-Language`: the element's `lang` |
 | Outcome | Display | `UiMessages`; Paper or Deep Ink | `Language`, `Messages` |
 
-Rules: the shell runs before the element's module, so the element starts with its language and asks for its labels once; a change of language is one more request. The colours are the person's choice, else the system's (`prefers-color-scheme: dark` gives Deep Ink), followed while nothing is chosen. The shell names its pickers in English or French, in the language chosen, styled with the `--foundry-*` tokens. Storage refused or missing (private window, blocked site data): the choice lasts until the page is closed. The element offers no choice of its own.
+Rules: the shell runs before the element's module, so the element starts with its language and asks for its labels once; a change of language is one more request. The colours are the person's choice, else the system's (`prefers-color-scheme: dark` gives Deep Ink), followed while nothing is chosen. Storage refused or missing (private window, blocked site data): the choice lasts until the page is closed. The element shows the choices the shell gives it (`element.account`) and tells it the one made; given none, as inside Microcks, it offers none.
 
-Observed: Paper on a light system; Deep Ink chosen, then French: the element's `theme` and `lang` follow, after a reload both are kept (`#theme` = `deep-ink`, `#language` = `fr`, page background `#263140`) with one request for the labels; no `#language` nor `#theme` inside the element; on a dark system and no choice, Deep Ink.
+Observed: Paper on a light system; Deep Ink chosen, then French: the element's `theme` and `lang` follow, after a reload both are kept with one request for the labels; on a dark system and no choice, Deep Ink.
 
 ## Traceability
 
 | Issue | Acceptance criterion | Slice |
 | --- | --- | --- |
-| #63 | AC-01 (FR-506), the overview | The zones, Summarize the open proposals |
+| #63 | AC-01 (FR-506), the overview | Begin with what waits, Summarize the open proposals |
 | #63 | AC-03 Langue (NFR-008), revised by the PO on 2026-12-04 | Choose the language and the colours |
+| #1165 | AC-01, AC-02, AC-03 | Begin with what waits |
+| #1162 | AC-03, AC-04 | Choose the language and the colours |

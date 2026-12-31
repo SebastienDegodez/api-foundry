@@ -1,4 +1,4 @@
-// The ViewModel of the page « Pour les agents » of the portal (EP-002-S03, FR-206, NFR-04): the address of API Foundry MCP
+// The ViewModel of the page « Connecter un agent » of the portal (EP-002-S03, FR-206, NFR-04): the address of API Foundry MCP
 // to copy and the command that adds it to Claude Code, the accesses an agent the person connects receives, the tools the
 // server exposes, what else an agent reads of the portal and the command that writes the sheets of an API (P5.4). Read only, and never a token: the agent receives its own by
 // an authorization flow. A refusal is shown by the shell; an answer is dropped when it is no longer the one asked for (a

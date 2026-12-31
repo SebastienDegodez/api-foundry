@@ -12,7 +12,7 @@ export type WorkingSpace = {
   spaces: string[];
   // Foundry answered that they have a role in none.
   none: boolean;
-  // They have a role in none and administer the instance; asked of nobody else.
+  // They administer the instance; known a moment later for who has a role somewhere, whose screens do not wait for it.
   administers: boolean;
   chosen: string | undefined;
   // The name a space of theirs is shown under, beside its identifier; none without one.
@@ -42,7 +42,11 @@ export function useWorkingSpace(api: FoundryApi, wanted: boolean): WorkingSpace 
     api.myTeamSpaces().then(
       async answer => {
         const spaces = Array.isArray(answer.spaces) ? answer.spaces : null;
-        const administers = spaces?.length === 0 && await api.teamSpaces().then(({ manageable }) => manageable, () => false);
+        const asked = api.teamSpaces().then(({ manageable }) => manageable, () => false);
+        if (spaces?.length !== 0 && current) {
+          setRead(before => ({ api, spaces, administers: before?.api === api && before.administers }));
+        }
+        const administers = await asked;
         if (current) {
           setRead({ api, spaces, administers });
         }
