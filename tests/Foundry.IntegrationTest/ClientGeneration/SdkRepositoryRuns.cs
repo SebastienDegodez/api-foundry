@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Net;
-using System.Net.Sockets;
 using System.Text.RegularExpressions;
 using Foundry.Application.ClientGeneration;
 using Foundry.Application.TeamSpace.Published;
@@ -28,7 +26,6 @@ internal abstract partial class SdkRepositoryRuns
     private const string Identity = "-c user.name=Lucas -c user.email=lucas@acme.example";
     private static readonly TimeSpan Bound = TimeSpan.FromMinutes(10);
     private static readonly Uri Mocks = new("http://microcks.acme.example:8080");
-    private static int lastPort = 20000 + (Environment.ProcessId % 10000);
 
     private protected const string Install = "Install the foundry command line";
 
@@ -105,34 +102,6 @@ internal abstract partial class SdkRepositoryRuns
     private static partial Regex RefundsList();
 
     private static Task<string> ReferenceAsync(string file) => File.ReadAllTextAsync(Containers.SharedInfrastructure.Simulation("reference/kiota-client/" + file), Token);
-
-    /// <summary>
-    /// A free port no other test takes before the host listens on it: under 32768, where Linux starts to give ports by
-    /// itself, and each one given once.
-    /// </summary>
-    private protected static int FreePort()
-    {
-        var port = Interlocked.Increment(ref lastPort);
-        while (IsTaken(port))
-        {
-            port = Interlocked.Increment(ref lastPort);
-        }
-        return port;
-    }
-
-    private static bool IsTaken(int port)
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, port);
-        try
-        {
-            listener.Start();
-            return false;
-        }
-        catch (SocketException)
-        {
-            return true;
-        }
-    }
 
     /// <summary>The files of the pull request of the initialisation, as Foundry proposes them, merged on the default branch.</summary>
     private protected async Task InitialiseAsync(RepositoryName repository, Uri web)

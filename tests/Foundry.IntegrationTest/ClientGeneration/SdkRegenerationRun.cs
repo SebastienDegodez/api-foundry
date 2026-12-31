@@ -5,6 +5,7 @@ using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.IntegrationTest.Api;
 using Foundry.IntegrationTest.Cli;
+using Foundry.IntegrationTest.Containers;
 using Foundry.IntegrationTest.Forges;
 using YamlDotNet.RepresentationModel;
 
@@ -31,7 +32,7 @@ internal sealed partial class SdkRegenerationRun : SdkRepositoryRuns, IAsyncDisp
     /// <summary>The same, in this language.</summary>
     public static async Task<SdkRegenerationRun> InitialisedAsync(ClientLanguage language)
     {
-        var port = FreePort();
+        var port = FreePorts.Next();
         var address = "http://127.0.0.1:" + port.ToString(CultureInfo.InvariantCulture);
         var forge = await EnterpriseServer.StartAsync(Token);
         var foundry = await new SdkContractHost(forge, address) { Language = language }.SeededAsync(Token);
