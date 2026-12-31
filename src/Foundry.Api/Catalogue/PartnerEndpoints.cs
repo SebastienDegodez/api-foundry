@@ -40,9 +40,9 @@ internal static class PartnerEndpoints
 {
     public static RouteGroupBuilder MapPartnerOpenings(this RouteGroupBuilder api)
     {
-        var partners = api.MapGroup("/portal/apis/{name}/partners");
+        var partners = api.MapGroup("/portal/apis/{name}/partners").OfAnApiSeen();
         partners.MapGet("", async (string name, ReadPartnerOpeningsUseCase read, CancellationToken cancellationToken) =>
-            PartnerOpeningsView.Of(await read.HandleAsync(new ReadPartnerOpeningsQuery(new ApiName(name)), cancellationToken))).OfAnApiSeen();
+            PartnerOpeningsView.Of(await read.HandleAsync(new ReadPartnerOpeningsQuery(new ApiName(name)), cancellationToken)));
         partners.MapPut("/{company}", (string name, string company, HttpContext context, DecidePartnerOpeningUseCase decide, ReadPartnerOpeningsUseCase read,
             IHostApplicationLifetime lifetime) => DecideAsync(name, company, PartnerDecisionKind.Opening, context, decide, read, lifetime));
         partners.MapDelete("/{company}", (string name, string company, HttpContext context, DecidePartnerOpeningUseCase decide, ReadPartnerOpeningsUseCase read,
@@ -54,8 +54,8 @@ internal static class PartnerEndpoints
             IHostApplicationLifetime lifetime) => AnswerAsync(new PartnerOpening(new ApiName(name), CompanyOf(company)), false, context, answer, read, lifetime));
         // EP-006-S03 (FR-602): what the owner team masks from every partner, or shows them again.
         api.MapGet("/portal/apis/{name}/partner-masks", async (string name, string? operation, Paging paging, ReadMaskablePartsUseCase read, CancellationToken cancellationToken) =>
-            paging.Of(await read.HandleAsync(new ReadMaskablePartsQuery(new ApiName(name), new OperationKey(PartnerMaskBody.Written(operation, "operation"))), cancellationToken), answer => answer.Fields, (answer, rows) => answer with { Fields = rows }));
-        api.MapPut("/portal/apis/{name}/partner-masks", MaskAsync);
+            paging.Of(await read.HandleAsync(new ReadMaskablePartsQuery(new ApiName(name), new OperationKey(PartnerMaskBody.Written(operation, "operation"))), cancellationToken), answer => answer.Fields, (answer, rows) => answer with { Fields = rows })).OfAnApiSeen();
+        api.MapPut("/portal/apis/{name}/partner-masks", MaskAsync).OfAnApiSeen();
         api.MapGet("/partner-decisions", async (HttpContext context, CallerTeamSpace caller, ListTeamPartnerDecisionsUseCase list, CancellationToken cancellationToken) =>
             TeamPartnerDecisionsView.Of(await list.HandleAsync(new ListTeamPartnerDecisionsQuery(caller.Of(context)), cancellationToken)));
         return api;

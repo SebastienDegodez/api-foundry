@@ -10,7 +10,7 @@ namespace Foundry.Api.Catalogue;
 /// <summary>
 /// The score of the contract of an API on its page and on its card, signed in, no team space asked: the use case reads the teams of the user.
 /// <c>GET /api/portal/apis/{name}/score</c>: the version scored, when, and its points for the agents and for the humans, those of
-/// each criterion for the owner team alone; 204 without a body when there is none to read, an API the user does not see included.
+/// each criterion for the owner team alone; 204 without a body when there is none to read, 404 for an API the user does not see.
 /// Reading counts nothing: a contract is scored after its import (<see cref="RunScoringsUseCase"/>).
 /// <c>GET /api/portal/apis/{name}/scoring</c>: whether this score is the one of the last contract; 204 when there is nothing to tell.
 /// <c>POST /api/portal/apis/{name}/scoring/restart</c>: the owner team has a scoring that failed tried again; 204 whatever it changed.

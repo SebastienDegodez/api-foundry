@@ -9,11 +9,6 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public sealed class CheckApiSeenUseCase(IKeptCatalogueGateway catalogue, IUserAuthorization authorization)
 {
-    public async Task HandleAsync(CheckApiSeenQuery query, CancellationToken cancellationToken)
-    {
-        if ((await SeenCatalogue.ReadAsync(catalogue, authorization, cancellationToken))?.Entries.Named(query.Api) is null)
-        {
-            throw new ApiNotInCatalogueException(query.Api);
-        }
-    }
+    public async Task HandleAsync(CheckApiSeenQuery query, CancellationToken cancellationToken) =>
+        (await SeenCatalogue.ReadAsync(catalogue, authorization, cancellationToken)).RequireSeen(query.Api);
 }

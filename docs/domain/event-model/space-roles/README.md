@@ -73,6 +73,7 @@ Context: Access. Trigger: `GET /api/admin/team-spaces/{space}/roles`.
 | Reads | Gateway | `IKeptRolesGateway.Read` (new) | the roles the decisions of the space give |
 | Outcome | Read Model | `SpaceRolesViewModel` (new) | `Space`; `Manageable`, whether the person may change them; `Roles` (`Kind`, `Name`, `Role`), the team's own group first, then the groups, then the persons, each by name; `Decisions` (`Person`, `At`, `Kind`, `Name`, `From`, `To`), the most recent first |
 | Refusal | Exception | `NotATeamSpaceMember` (403) | neither a member of the space nor an administrator of the instance |
+| Refusal | Exception | `SpaceUnknown` (404) | an administrator of the instance names a team space Foundry does not know; an archived one is still read |
 
 ## Choose a team space
 

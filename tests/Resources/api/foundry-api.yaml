@@ -6605,6 +6605,8 @@ paths:
           $ref: "#/components/responses/TeamSpaceUnknown"
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/TeamSpacesUnreadable"
         default:
           description: "Error answered by the host"
       tags:
@@ -6737,6 +6739,8 @@ paths:
           $ref: "#/components/responses/OtherContentType"
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/TeamSpacesUnreadable"
         default:
           description: "Error answered by the host"
       tags:
@@ -6848,6 +6852,8 @@ paths:
               example: {title: "Conflict", status: 409, detail: "space paiements is archived: nothing changes in it until it is restored", reason: "SpaceArchived", parameters: ["paiements"]}
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/TeamSpacesUnreadable"
         default:
           description: "Error answered by the host"
       tags:
@@ -6942,7 +6948,7 @@ paths:
         "404":
           $ref: "#/components/responses/TeamSpaceUnknown"
         "503":
-          description: "PersonalTokensUnreadable"
+          description: "PersonalTokensUnreadable, TeamRepositoriesUnreadable"
           headers:
             "Retry-After":
               $ref: "#/components/headers/RetryAfter"
@@ -6954,7 +6960,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PersonalTokensUnreadable"]
+                        enum: ["PersonalTokensUnreadable", "TeamRepositoriesUnreadable"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Service Unavailable", status: 503, detail: "Foundry cannot read the personal tokens: it accepts none and creates none. An operator must restore their storage", reason: "PersonalTokensUnreadable", parameters: []}
@@ -7034,6 +7040,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are not a member of team space one", reason: "NotATeamSpaceMember", parameters: ["one"]}
+        "503":
+          $ref: "#/components/responses/TeamSpacesUnreadable"
         default:
           description: "Error answered by the host"
         "404":
@@ -7188,6 +7196,8 @@ paths:
           $ref: "#/components/responses/OtherContentType"
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/TeamSpacesUnreadable"
         default:
           description: "Error answered by the host"
       tags:
@@ -7301,6 +7311,8 @@ paths:
               example: {title: "Conflict", status: 409, detail: "space paiements is archived: nothing changes in it until it is restored", reason: "SpaceArchived", parameters: ["paiements"]}
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/TeamSpacesUnreadable"
         default:
           description: "Error answered by the host"
       tags:
@@ -7400,6 +7412,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "acme-payments is not an API of payments-team, or Foundry does not know it: a right on a single API is given in the team space that owns it", reason: "ApiNotOwnedBySpace", parameters: ["acme-payments", "payments-team"]}
+        "503":
+          $ref: "#/components/responses/TeamSpacesUnreadable"
         default:
           description: "Error answered by the host"
       tags:
@@ -10677,7 +10691,7 @@ paths:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only a member of the team that owns acme-payments initialises its SDK repository", reason: "SdkInitialisationReservedToOwnerTeam", parameters: ["acme-payments"]}
         "404":
-          description: "SdkRepositoryNotGiven: no repository was given to Foundry for this API in this language"
+          description: "ApiNotInCatalogue: the catalogue holds no API of this name, or one the caller does not see. SdkRepositoryNotGiven: no repository was given to Foundry for this API in this language"
           content:
             application/problem+json:
               schema:
@@ -11665,7 +11679,7 @@ paths:
                     type: ["string", "null"]
                     description: "The version of the proposed contract, null when there is none"
                   owner:
-                    description: "Left out for a name the catalogue does not hold without contract."
+                    description: "Left out for an API that has a contract."
                     type: "object"
                     required: ["kind", "teams"]
                     properties:
@@ -11680,7 +11694,7 @@ paths:
                           pattern: "^[a-z0-9][a-z0-9-]*$"
                         description: "The team spaces that own the API, empty without owner"
                   proposedContract:
-                    description: "Left out for a name the catalogue does not hold without contract."
+                    description: "Left out for an API that has a contract."
                     type: "object"
                     required: ["state", "at"]
                     properties:
@@ -13101,7 +13115,7 @@ paths:
     delete:
       operationId: "CatalogueResource_withdrawSubscription"
       summary: "End the subscription of the team to an API"
-      description: "A member withdraws a subscription of their team, at any time: the operation named, or the whole API without one. Answers the subscriptions as GET does; 422 TeamFolderUnreadable when the file of the team space does not read."
+      description: "A member withdraws a subscription of their team, at any time, an API that left the catalogue or their sight included (404 ApiNotInCatalogue for one the team does not follow either): the operation named, or the whole API without one. Answers the subscriptions as GET does; 422 TeamFolderUnreadable when the file of the team space does not read."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -15171,7 +15185,7 @@ paths:
     put:
       operationId: "CatalogueResource_openToPartner"
       summary: "Open an API to a partner company"
-      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API opens it to the partner company the platform declares, by a decision traced with the name of the caller and when; a move that changes nothing traces nothing; answers the tab as it now is. 403 PartnerOpeningReservedToOwnerTeam (« réservé à l'équipe propriétaire », also for an API the catalogue does not hold), 403 PartnersManagementMissing for a member of the owner team without the right, 403 NotAnInternalUser for a person of a partner company, 404 PartnerCompanyUnknown."
+      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API opens it to the partner company the platform declares, by a decision traced with the name of the caller and when; a move that changes nothing traces nothing; answers the tab as it now is. 403 PartnerOpeningReservedToOwnerTeam (« réservé à l'équipe propriétaire »), 403 PartnersManagementMissing for a member of the owner team without the right, 403 NotAnInternalUser for a person of a partner company, 404 ApiNotInCatalogue for an API the catalogue does not hold or the caller does not see, 404 PartnerCompanyUnknown."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -15241,7 +15255,7 @@ paths:
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only an administrator of the space that owns acme-payments decides what the partners see of it", reason: "PartnerOpeningReservedToOwnerTeam", parameters: ["acme-payments"]}
         "404":
-          description: "PartnerCompanyUnknown"
+          description: "ApiNotInCatalogue, PartnerCompanyUnknown"
           content:
             application/problem+json:
               schema:
@@ -15250,7 +15264,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerCompanyUnknown"]
+                        enum: ["ApiNotInCatalogue", "PartnerCompanyUnknown"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no partner company unknown-bank is declared", reason: "PartnerCompanyUnknown", parameters: ["unknown-bank"]}
@@ -15263,7 +15277,7 @@ paths:
     delete:
       operationId: "CatalogueResource_closeToPartner"
       summary: "Close an API to a partner company"
-      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API closes it again to the partner company the platform declares, by a decision traced with the name of the caller and when; a move that changes nothing traces nothing; answers the tab as it now is. 403 PartnerOpeningReservedToOwnerTeam (« réservé à l'équipe propriétaire », also for an API the catalogue does not hold), 403 PartnersManagementMissing for a member of the owner team without the right, 403 NotAnInternalUser for a person of a partner company, 404 PartnerCompanyUnknown."
+      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API closes it again to the partner company the platform declares, by a decision traced with the name of the caller and when; a move that changes nothing traces nothing; answers the tab as it now is. 403 PartnerOpeningReservedToOwnerTeam (« réservé à l'équipe propriétaire »), 403 PartnersManagementMissing for a member of the owner team without the right, 403 NotAnInternalUser for a person of a partner company, 404 ApiNotInCatalogue for an API the catalogue does not hold or the caller does not see, 404 PartnerCompanyUnknown."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -15338,7 +15352,7 @@ paths:
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only an administrator of the space that owns acme-payments decides what the partners see of it", reason: "PartnerOpeningReservedToOwnerTeam", parameters: ["acme-payments"]}
         "404":
-          description: "PartnerCompanyUnknown"
+          description: "ApiNotInCatalogue, PartnerCompanyUnknown"
           content:
             application/problem+json:
               schema:
@@ -15347,7 +15361,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerCompanyUnknown"]
+                        enum: ["ApiNotInCatalogue", "PartnerCompanyUnknown"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no partner company unknown-bank is declared", reason: "PartnerCompanyUnknown", parameters: ["unknown-bank"]}
@@ -15361,7 +15375,7 @@ paths:
     put:
       operationId: "CatalogueResource_confirmPartnerOpening"
       summary: "Confirm the opening an import proposed"
-      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API confirms the opening the import of the company proposed: the API opens to it, as by any opening, by a decision traced with the name of the caller; the same answer again traces nothing; answers the tab as it now is. 403 as for an opening, 404 PartnerCompanyUnknown, 409 PartnerOpeningNotAwaited when nothing is, or no more, to be confirmed."
+      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API confirms the opening the import of the company proposed: the API opens to it, as by any opening, by a decision traced with the name of the caller; the same answer again traces nothing; answers the tab as it now is. 403 as for an opening, 404 ApiNotInCatalogue for an API the catalogue does not hold or the caller does not see, 404 PartnerCompanyUnknown, 409 PartnerOpeningNotAwaited when nothing is, or no more, to be confirmed."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -15428,7 +15442,7 @@ paths:
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only an administrator of the space that owns acme-payments decides what the partners see of it", reason: "PartnerOpeningReservedToOwnerTeam", parameters: ["acme-payments"]}
         "404":
-          description: "PartnerCompanyUnknown"
+          description: "ApiNotInCatalogue, PartnerCompanyUnknown"
           content:
             application/problem+json:
               schema:
@@ -15437,7 +15451,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerCompanyUnknown"]
+                        enum: ["ApiNotInCatalogue", "PartnerCompanyUnknown"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no partner company unknown-bank is declared", reason: "PartnerCompanyUnknown", parameters: ["unknown-bank"]}
@@ -15464,7 +15478,7 @@ paths:
     delete:
       operationId: "CatalogueResource_dismissPartnerOpening"
       summary: "Dismiss the opening an import proposed"
-      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API dismisses the opening the import of the company proposed: the API stays closed to it, by a decision traced with the name of the caller; the same answer again traces nothing; answers the tab as it now is. 403 as for an opening, 404 PartnerCompanyUnknown, 409 PartnerOpeningNotAwaited when nothing is, or no more, to be confirmed."
+      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API dismisses the opening the import of the company proposed: the API stays closed to it, by a decision traced with the name of the caller; the same answer again traces nothing; answers the tab as it now is. 403 as for an opening, 404 ApiNotInCatalogue for an API the catalogue does not hold or the caller does not see, 404 PartnerCompanyUnknown, 409 PartnerOpeningNotAwaited when nothing is, or no more, to be confirmed."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -15526,7 +15540,7 @@ paths:
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only an administrator of the space that owns acme-payments decides what the partners see of it", reason: "PartnerOpeningReservedToOwnerTeam", parameters: ["acme-payments"]}
         "404":
-          description: "PartnerCompanyUnknown"
+          description: "ApiNotInCatalogue, PartnerCompanyUnknown"
           content:
             application/problem+json:
               schema:
@@ -15535,7 +15549,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerCompanyUnknown"]
+                        enum: ["ApiNotInCatalogue", "PartnerCompanyUnknown"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no partner company unknown-bank is declared", reason: "PartnerCompanyUnknown", parameters: ["unknown-bank"]}
@@ -15673,7 +15687,7 @@ paths:
     get:
       operationId: "CatalogueResource_maskableParts"
       summary: "List what may be masked from the partners"
-      description: "What who manages the partners (« Partners: Manage ») for the team that owns the API may still mask from them in one operation of the contract in force: its fields, of the request and of each response, and its examples, but those masked already; a field a request requires is named, and cannot be masked. One operation at a time: a large contract has thousands of fields. 400 MalformedRequest without operation; 403 PartnerOpeningReservedToOwnerTeam, also for an API the catalogue does not hold; 403 PartnersManagementMissing for a member of the owner team without the right; 403 without a body for a person of a partner company; 404 PartnerMaskTargetUnknown for an operation the contract in force does not hold, or masked whole."
+      description: "What who manages the partners (« Partners: Manage ») for the team that owns the API may still mask from them in one operation of the contract in force: its fields, of the request and of each response, and its examples, but those masked already; a field a request requires is named, and cannot be masked. One operation at a time: a large contract has thousands of fields. 400 MalformedRequest without operation; 404 ApiNotInCatalogue for an API the catalogue does not hold or the caller does not see; 403 PartnerOpeningReservedToOwnerTeam; 403 PartnersManagementMissing for a member of the owner team without the right; 403 without a body for a person of a partner company; 404 PartnerMaskTargetUnknown for an operation the contract in force does not hold, or masked whole."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -15747,7 +15761,7 @@ paths:
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only an administrator of the space that owns acme-payments decides what the partners see of it", reason: "PartnerOpeningReservedToOwnerTeam", parameters: ["acme-payments"]}
         "404":
-          description: "PartnerMaskTargetUnknown"
+          description: "ApiNotInCatalogue, PartnerMaskTargetUnknown"
           content:
             application/problem+json:
               schema:
@@ -15756,7 +15770,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerMaskTargetUnknown"]
+                        enum: ["ApiNotInCatalogue", "PartnerMaskTargetUnknown"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "the contract in force has no such part of GET /soldes to mask", reason: "PartnerMaskTargetUnknown", parameters: ["GET /soldes"]}
@@ -15767,7 +15781,7 @@ paths:
     put:
       operationId: "CatalogueResource_maskFromPartners"
       summary: "Mask a part of an API from the partners, or lift the mask"
-      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API masks an operation of the contract in force, one of its fields or one of its examples from every partner company, or lifts the mask (masked false), by a decision traced with the name of the caller and when; neither a field nor an example: the whole operation. A masked field masks what it holds. A decision that changes nothing traces nothing. The views the partners read are written again at once, without what is masked; answers the tab as it now is. 400 MalformedRequest without operation nor masked, or with a field and an example; 403 PartnerOpeningReservedToOwnerTeam, also for an API the catalogue does not hold; 403 PartnersManagementMissing for a member of the owner team without the right; 403 without a body for a person of a partner company; 404 PartnerMaskTargetUnknown when the contract in force does not hold it (a mask is lifted whatever the contract holds); 422 PartnerMaskRequiredField for a field a request requires."
+      description: "Who manages the partners (« Partners: Manage ») for the team that owns the API masks an operation of the contract in force, one of its fields or one of its examples from every partner company, or lifts the mask (masked false), by a decision traced with the name of the caller and when; neither a field nor an example: the whole operation. A masked field masks what it holds. A decision that changes nothing traces nothing. The views the partners read are written again at once, without what is masked; answers the tab as it now is. 400 MalformedRequest without operation nor masked, or with a field and an example; 404 ApiNotInCatalogue for an API the catalogue does not hold or the caller does not see; 403 PartnerOpeningReservedToOwnerTeam; 403 PartnersManagementMissing for a member of the owner team without the right; 403 without a body for a person of a partner company; 404 PartnerMaskTargetUnknown when the contract in force does not hold it (a mask is lifted whatever the contract holds); 422 PartnerMaskRequiredField for a field a request requires."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -15868,7 +15882,7 @@ paths:
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only an administrator of the space that owns acme-payments decides what the partners see of it", reason: "PartnerOpeningReservedToOwnerTeam", parameters: ["acme-payments"]}
         "404":
-          description: "PartnerMaskTargetUnknown"
+          description: "ApiNotInCatalogue, PartnerMaskTargetUnknown"
           content:
             application/problem+json:
               schema:
@@ -15877,7 +15891,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerMaskTargetUnknown"]
+                        enum: ["ApiNotInCatalogue", "PartnerMaskTargetUnknown"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "the contract in force has no such part of DELETE /methods to mask", reason: "PartnerMaskTargetUnknown", parameters: ["DELETE /methods"]}
@@ -24591,15 +24605,46 @@ components:
       content:
         application/problem+json:
           schema:
-            $ref: "#/components/schemas/Problem"
+            allOf:
+              - $ref: "#/components/schemas/Problem"
+              - type: "object"
+                properties:
+                  reason:
+                    enum: ["ApiNotInCatalogue"]
+                    type: string
+                    description: "Why the call is refused"
           example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
     TeamSpaceUnknown:
       description: "SpaceUnknown: Foundry knows no such team space. An administrator of the instance alone is told so; anyone else who has no role in it reads NotATeamSpaceMember, whether it exists or not"
       content:
         application/problem+json:
           schema:
-            $ref: "#/components/schemas/Problem"
+            allOf:
+              - $ref: "#/components/schemas/Problem"
+              - type: "object"
+                properties:
+                  reason:
+                    enum: ["SpaceUnknown"]
+                    type: string
+                    description: "Why the call is refused"
           example: {title: "Not Found", status: 404, detail: "Foundry knows no space inconnu", reason: "SpaceUnknown", parameters: ["inconnu"]}
+    TeamSpacesUnreadable:
+      description: "TeamRepositoriesUnreadable: Foundry cannot tell an administrator of the instance whether it knows this team space, the journal of the repositories attached to the spaces being unreadable. Whoever has a role in the space is not concerned"
+      headers:
+        "Retry-After":
+          $ref: "#/components/headers/RetryAfter"
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Problem"
+              - type: "object"
+                properties:
+                  reason:
+                    enum: ["TeamRepositoriesUnreadable"]
+                    type: string
+                    description: "Why the call is refused"
+          example: {title: "Service Unavailable", status: 503, detail: "Foundry no longer knows which space each repository belongs to: its journal cannot be read. An operator must repair it", reason: "TeamRepositoriesUnreadable", parameters: []}
   schemas:
     Paged:
       type: "object"

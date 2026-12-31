@@ -20,6 +20,7 @@ public sealed class UnknownResourceTest(FoundryHost host) : IClassFixture<Foundr
     [InlineData("GET", "changes")]
     [InlineData("GET", "subscriptions")]
     [InlineData("POST", "subscriptions", """{"operation":"GET /payments"}""")]
+    [InlineData("DELETE", "subscriptions?operation=GET%20%2Fpayments")]
     [InlineData("GET", "migration-guides")]
     [InlineData("GET", "migration-guides/review")]
     [InlineData("GET", "calendar")]

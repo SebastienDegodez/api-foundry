@@ -74,7 +74,7 @@ Context: Access. Trigger: `GET /api/admin/team-spaces/{space}/api-rights`.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListApiRights` (new) | `Space: TeamSpaceId` |
-| Reads | Port | `IUserAuthorization.TeamSpaces`, `AdministersTheInstance` | the members of the space, and the administrators of the instance; anyone else is refused with `NotATeamSpaceMember` (403) |
+| Reads | Port | `IUserAuthorization.TeamSpaces`, `AdministersTheInstance` | the members of the space, and the administrators of the instance; anyone else is refused with `NotATeamSpaceMember` (403), and a space Foundry does not know, for these administrators, with `SpaceUnknown` (404) |
 | Reads | Port | `ISpaceApis.OwnedBy` and `HiddenFrom` (new), `IKeptApiRightsGateway.Read` (new) | the APIs a right may be given on, the decisions |
 | Outcome | Read Model | `ApiRightsViewModel` (new) | `Space`; `Apis`, by name; `Given` (`Kind`, `Name`, `Api`, `Right`, `Person`, `At`), by API; `Decisions`, the most recent first |
 
@@ -85,7 +85,7 @@ Context: Access. Trigger: `GET /api/admin/team-spaces/{space}/api-rights/explain
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ExplainApiRights` (new) | `Space: TeamSpaceId`, `Api: ApiName` |
-| Reads | Port | `IUserAuthorization.TeamSpaces`, `AdministersTheInstance` | the members of the space, and the administrators of the instance; anyone else is refused with `NotATeamSpaceMember` (403) |
+| Reads | Port | `IUserAuthorization.TeamSpaces`, `AdministersTheInstance` | the members of the space, and the administrators of the instance; anyone else is refused with `NotATeamSpaceMember` (403), and a space Foundry does not know, for these administrators, with `SpaceUnknown` (404) |
 | Decision | Domain | `ApiRights.Explain` (new) | for each group and person, their role in the space and the decision on this API, kept only when it gives more than the role |
 | Outcome | Read Model | `ExplainedApiRightsViewModel` (new) | `Rights` (`Kind`, `Name`, `Role`, `Right`, `Given` (`Person`, `At`), none when the right comes from the role) |
 

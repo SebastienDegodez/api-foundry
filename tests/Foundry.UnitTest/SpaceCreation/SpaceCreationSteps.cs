@@ -277,7 +277,7 @@ public sealed class SpaceCreationSteps : IDisposable
     private Task CreateAsync(IUserAuthorization user, string space, string name, string by) => new CreateTeamSpaceUseCase(journal, Existing(), clock, user)
         .HandleAsync(new CreateTeamSpaceCommand(new RoleDecisionId(Guid.NewGuid()), new TypedSpace(space, name), by), Token);
 
-    private Task AskInAsync(IUserAuthorization user, string space) => new CheckSpaceKnownUseCase(new KnownTeamSpaces(journal, Existing(), user), user)
+    private Task AskInAsync(IUserAuthorization user, string space) => new CheckSpaceKnownUseCase(new KnownTeamSpaces(journal, Existing(), user), new SpaceArchiveJournal(new FileSpaceArchiveLines(directory, new FileAssignmentLines(directory))), user)
         .HandleAsync(new CheckSpaceKnownQuery(new TeamSpaceId(space)), Token);
 
     private Task RenameAsync(IUserAuthorization user, string space, string name, string by) => new RenameTeamSpaceUseCase(journal, Existing(), clock, user)

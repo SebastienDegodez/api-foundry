@@ -119,7 +119,10 @@ public sealed class SpaceRepositoriesApiTest : IAsyncLifetime
         var (folder, closed) = await Send(HttpMethod.Get, "/api/team-folder", "paiements");
         var (search, found) = await Send(HttpMethod.Get, "/api/portal/search?q=api-paiement", "paiements", null, second);
         var (spaces, _) = await Send(HttpMethod.Get, "/api/admin/team-spaces", Administrator);
+        var (roles, untold) = await Send(HttpMethod.Get, "/api/admin/team-spaces/paiements/roles", Administrator);
+        var (own, _) = await Send(HttpMethod.Get, "/api/admin/team-spaces/paiements/roles", "paiements");
 
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "TeamRepositoriesUnreadable", HttpStatusCode.OK), (roles, Proposals.Refusal(untold), own));
         Assert.Equal((HttpStatusCode.ServiceUnavailable, "TeamRepositoriesUnreadable", HttpStatusCode.ServiceUnavailable), (listed, Proposals.Refusal(refusal), read));
         Assert.Equal((HttpStatusCode.ServiceUnavailable, "TeamRepositoriesUnreadable"), (folder, Proposals.Refusal(closed)));
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (search, spaces));
