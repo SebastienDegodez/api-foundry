@@ -11,6 +11,8 @@ const payload = { readable: true, type: null, fields: [] };
 const page = anEventChannel();
 const paid: EventChannelPage = { ...page, channel: page.channel && { ...page.channel, messages: [{ name: 'OrderPaid', payload }, { name: 'OrderRefunded', payload }] } };
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe('useChannelViewModel', () => {
   it('shows the first message, then the one chosen', async () => {
     const api = fakeFoundryApi({ eventChannel: async () => paid });
@@ -65,7 +67,6 @@ describe('useChannelViewModel', () => {
     const { result } = renderHook(() => useChannelViewModel({ api, name: 'orders-events', operation: 'X', labels, onRefusal: vi.fn() }));
     await act(async () => result.current.copy('kafka.test:9092'));
     expect(writeText).toHaveBeenCalledWith('kafka.test:9092');
-    vi.unstubAllGlobals();
   });
 
   it('says a value is copied once it is, and gives the refusal of the browser to the shell', async () => {

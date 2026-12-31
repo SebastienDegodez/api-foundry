@@ -5,7 +5,6 @@ namespace Foundry.Domain.Catalogue;
 /// <summary>A field of a GraphQL type, or an argument: its name, its type, the arguments it takes and what the schema says of it.</summary>
 public sealed record GraphQlField(GraphQlSlot Slot, GraphQlFieldDetail Detail)
 {
-    /// <summary>A field without argument, of which the schema says nothing.</summary>
     public string Name() => Slot.Name;
 
     public GraphQlTypeReference Type() => Slot.Type;

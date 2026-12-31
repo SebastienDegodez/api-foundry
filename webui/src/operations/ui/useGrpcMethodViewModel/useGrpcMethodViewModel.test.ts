@@ -12,6 +12,8 @@ const enumeration = (name: string) => ({ name, description: null, deprecated: fa
 const page = aGrpcMethod({ detail: aGrpcDetail({ sent: flow('Request', 'Money'), received: flow('Reply', 'Money'), enumerations: [enumeration('Status'), enumeration('Reason')] }) });
 const input = { name: 'acme.payments.v1.RefundService', method: 'CreateRefund', labels: {}, onRefusal: vi.fn() };
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe('useGrpcMethodViewModel', () => {
   it('shows the first message on each side and the first list of values, then those chosen, each on its own', async () => {
     const api = fakeFoundryApi({ grpcMethod: async () => page });
@@ -98,7 +100,6 @@ describe('useGrpcMethodViewModel', () => {
     await waitFor(() => expect(result.current.method).not.toBeNull());
     await act(async () => result.current.copy(result.current.method!.read!.call[0]!));
     expect(writeText).toHaveBeenCalledWith(result.current.method!.read!.call[0]!.text);
-    vi.unstubAllGlobals();
   });
 
   it('reports a refusal of Foundry, and one of the clipboard', async () => {

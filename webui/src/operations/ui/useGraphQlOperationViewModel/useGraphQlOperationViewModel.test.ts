@@ -14,6 +14,8 @@ const search: GraphQlOperationPage = {
 };
 const input = { name: 'films-graph', operation: 'QUERY search', labels, onRefusal: vi.fn() };
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe('useGraphQlOperationViewModel', () => {
   it('shows the first type, then the one chosen, and the input types apart', async () => {
     const api = fakeFoundryApi({ graphQlOperation: async () => search });
@@ -136,6 +138,5 @@ describe('useGraphQlOperationViewModel', () => {
     const [query] = result.current.operation!.call;
     await act(async () => result.current.copy(query!));
     expect(writeText).toHaveBeenCalledWith(query!.text);
-    vi.unstubAllGlobals();
   });
 });
