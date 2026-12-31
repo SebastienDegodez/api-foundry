@@ -25,7 +25,7 @@ public sealed record GraphQlRequest
     {
         if (Read(call.Request.Input.Body) is not { } sent || Read(call.Response.Body) is not { } answered
             || call.Status() != Success || answered.Member("errors") is not null
-            || sent.Member("query") is not { } query || !query.StartsWith('"'))
+            || sent.Member("query") is not { } query)
         {
             return null;
         }
