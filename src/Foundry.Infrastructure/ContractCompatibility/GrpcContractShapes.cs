@@ -17,8 +17,6 @@ namespace Foundry.Infrastructure.ContractCompatibility;
 /// </summary>
 internal sealed class GrpcContractShapes(long factLimit) : IContractShapes
 {
-    private const string Google = "google.protobuf";
-
     public GrpcContractShapes()
         : this(YamlContractShapes.FactLimit)
     {
@@ -41,7 +39,7 @@ internal sealed class GrpcContractShapes(long factLimit) : IContractShapes
             throw new ContractNotReadableException();
         }
 
-        IReadOnlyList<ProtoFile> files = [.. contract.Files.Select(ProtoFileReader.Of).Where(file => file.Package != Google)];
+        IReadOnlyList<ProtoFile> files = [.. contract.Files.Select(ProtoFileReader.Of)];
         var service = files.Where(file => file.Package == contract.Package).SelectMany(file => file.Services).FirstOrDefault(declared => declared.Name == contract.Service[(contract.Service.LastIndexOf('.') + 1)..]);
         var sheet = new ShapeSheet(ShapeBudget.OfEvents(content, factLimit));
         return new ContractShape(new ContractVersion(contract.Version), new ShapeFacts(service is null ? [] : new GrpcContractWalk(contract.Package, GrpcFileTypes.Of(files), sheet).Facts(service)));

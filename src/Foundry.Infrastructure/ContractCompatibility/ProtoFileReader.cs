@@ -332,7 +332,7 @@ internal sealed class ProtoFileReader
         var (before, last) = (ProtoToken.End, ProtoToken.End);
         do
         {
-            deprecated |= depth == 1 && before.Text == "deprecated" && last.Is('=') && current.Text == "true";
+            deprecated |= before.Text == "deprecated" && last.Is('=') && current.Text == "true";
             depth += Depth();
             (before, last) = (last, current);
             Advance();

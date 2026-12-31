@@ -69,7 +69,7 @@ internal sealed class ForgeSdkContractOrigins(IReadOnlyDictionary<Forge, ISdkCon
         {
             var origin = new ContractOrigin(source, commit);
             if (await forge.FileAtAsync(origin, cancellationToken).ConfigureAwait(false) is { } bytes
-                && identities.Identify(Encoding.UTF8.GetString(bytes)) is { OfEvents: false, OfGraphQl: false, OfGrpc: false } declared
+                && identities.Identify(Encoding.UTF8.GetString(bytes)) is { OfEvents: false, OfGraphQl: false } declared
                 && ApiIdentity.Of(declared.Name, declared.Version) == api)
             {
                 return origin;
