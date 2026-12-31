@@ -1,6 +1,5 @@
-@scope (section.overview > section.zone.waiting) {
+@scope (section.overview section.zone.waiting) {
   :scope {
-    max-width: 45em;
     overflow: hidden;
   }
   .first {
