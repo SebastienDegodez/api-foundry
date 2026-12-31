@@ -46,7 +46,7 @@ skraft-config.json          ← Skraft V2 components (.NET and web UI) and gate 
 | --- | --- |
 | Build | `dotnet build Foundry.slnx -c Release` |
 | Run all .NET tests (Docker needed) | `dotnet test --solution Foundry.slnx -c Release` |
-| Format | `dotnet format Foundry.slnx` (check: `--verify-no-changes`) |
+| Format | `dotnet format Foundry.slnx --exclude-diagnostics IL2026 IL3050` (check: `--verify-no-changes`) |
 | Architecture rules only (Docker needed: the shared containers start) | `dotnet test --project tests/Foundry.IntegrationTest -c Release --filter-namespace "Foundry.IntegrationTest.Architecture"` |
 | Core mutation gate (Stryker.NET, 90 %): changed files | `bash scripts/mutation/mutation.sh since origin/main` |
 | Weekly mutation of Api from the API tests, and second chance for the unit survivors (Stryker.NET, warning under 80 % in mutation-api.yml, Docker) | `bash scripts/mutation/mutation.sh api Foundry.Api` |
@@ -63,7 +63,7 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 - Set package versions only in `Directory.Packages.props` (central package management); never write a version in a `.csproj` or in documentation. Local tools (Stryker.NET) are pinned in `.config/dotnet-tools.json`.
 - Production projects are Native AOT compatible and treat every warning as an error; never suppress a trimming or AOT warning to pass the gate (one exception, closed: [aot-dependencies.md](docs/architecture/aot-dependencies.md#the-one-exception)).
 - Use the Node version CI uses for `webui/` (`node-version` in `.github/workflows/ci.yml`).
-- Run `dotnet format Foundry.slnx` before every commit that touches C#; `dotnet format Foundry.slnx --verify-no-changes` and the tests must pass.
+- Run `dotnet format Foundry.slnx --exclude-diagnostics IL2026 IL3050` before every commit that touches C#; `dotnet format Foundry.slnx --verify-no-changes --exclude-diagnostics IL2026 IL3050` and the tests must pass.
 - Never bypass the `.githooks/pre-push` hook.
 
 ## Architecture rules

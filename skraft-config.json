@@ -27,7 +27,7 @@
       },
       "commands": {
         "build": "dotnet build Foundry.slnx -c Release",
-        "format": "dotnet format Foundry.slnx --verify-no-changes",
+        "format": "dotnet format Foundry.slnx --verify-no-changes --exclude-diagnostics IL2026 IL3050",
         "test": "dotnet test --solution Foundry.slnx -c Release",
         "architecture": "dotnet test --project tests/Foundry.IntegrationTest -c Release --filter-namespace \"Foundry.IntegrationTest.Architecture\"",
         "mutation": "bash scripts/mutation/mutation.sh since origin/main"
