@@ -23,6 +23,10 @@ public sealed class GrpcSearchTest
     }
 
     [Fact]
+    public void The_methods_to_search_are_required() =>
+        Assert.Throws<ArgumentNullException>("methods", () => new GrpcSearch(Things, new GrpcTypes([], [])).NamesOf(null!));
+
+    [Fact]
     public void A_method_of_types_Google_gives_carries_neither_field_nor_word()
     {
         var names = Assert.Single(NamesOf([new("Ping", ".google.protobuf.Empty", ".google.protobuf.Empty")]));

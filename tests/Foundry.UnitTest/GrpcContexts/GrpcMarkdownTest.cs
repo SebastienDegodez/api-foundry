@@ -97,6 +97,75 @@ public sealed class GrpcMarkdownTest
     }
 
     [Fact]
+    public void A_message_of_the_method_that_goes_both_ways_takes_its_room_once()
+    {
+        var message = Message("A") with { Fields = [.. Enumerable.Range(0, 160).Select(field => Field($"f{field}_{Text('n', 90)}", "string"))] };
+
+        var written = Written(Bare with { Sent = Flow(message), Received = Flow(message) }, Silent);
+
+        Assert.Contains("\nf159_", written, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_message_both_ways_that_is_not_that_of_the_method_takes_its_room_once()
+    {
+        var both = Message("B") with { Description = Text('b', 15_000) };
+
+        var written = Written(Bare with { Sent = Flow(Message("A"), both), Received = Flow(Message("C"), both, Message("D") with { Description = Text('e', 15_000) }) }, Silent);
+
+        Assert.Contains(Text('e', 15_000), written, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_long_name_given_elsewhere_or_without_its_values_is_cut()
+    {
+        var message = Message(Text('m', 101));
+
+        var written = Written(Bare with { Sent = Flow(message), Received = Flow(message), Enumerations = [new(Text('k', 101), Text('d', AgentAnswerCap.Most), false, [])] }, Silent);
+
+        Assert.Contains($"\noperation.context.type.elsewhere({Text('m', 100)}…)\n", written, StringComparison.Ordinal);
+        Assert.Contains($"\nui.grpc.valuesOf({Text('k', 100)}…)\n", written, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_name_of_the_contract_holds_in_one_line_wherever_it_is_written()
+    {
+        var message = Message("A\nmessage") with { Fields = [new(1, "a\nfield", "a\ntype", GrpcTypeKind.Scalar, GrpcLabel.Map, "a\nkey", null, null, false)] };
+
+        var written = Written(
+            Bare with
+            {
+                Sent = Flow(message),
+                Received = Flow(message) with { Type = "a\nflow", Kind = GrpcTypeKind.Missing },
+                Enumerations = [new("an\nenumeration", null, false, [new(0, "a\nvalue", null, false)])],
+            },
+            Silent);
+
+        Assert.All(
+            [
+                "ui.grpc.fieldsOf(A message)", "a field · grpc.context.number(1) · a type · ui.grpc.rule.map(a key)", "operation.context.type.elsewhere(A message)",
+                "ui.grpc.missing(a flow)", "ui.grpc.valuesOf(an enumeration)", "a value · grpc.context.number(0)",
+            ],
+            line => Assert.Contains($"\n{line}\n", written, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(GrpcServing.Whole, "whole")]
+    [InlineData(GrpcServing.OneReceived, "oneReceived")]
+    [InlineData(GrpcServing.OneSent, "oneSent")]
+    [InlineData(GrpcServing.OneEachWay, "oneEachWay")]
+    public void What_the_mock_serves_of_the_streams_is_said(GrpcServing serving, string said) =>
+        Assert.Contains($"## ui.grpc.examples\n\nui.grpc.mock.{said}\n\n", Written(Bare with { Mock = serving }, Silent), StringComparison.Ordinal);
+
+    [Theory]
+    [InlineData(GrpcReading.Awaited, "awaited")]
+    [InlineData(GrpcReading.Unreadable, "unreadable")]
+    [InlineData(GrpcReading.Undescribed, "undescribed")]
+    [InlineData(GrpcReading.TooLarge, "tooLarge")]
+    public void Why_Foundry_shows_nothing_of_a_method_is_said(GrpcReading reading, string said) =>
+        Assert.EndsWith($"```\n\nui.grpc.reading.{said}\n", Written(new GrpcMethodViewModel(Things, "Get", reading, null), false), StringComparison.Ordinal);
+
+    [Fact]
     public void An_enumeration_gives_its_values_with_their_numbers()
     {
         var written = Written(Bare with { Enumerations = [new("Kind", "dit Kind", true, [new(-1, "OLD", "dit OLD", true), new(1_000, "NEW", null, false)])] }, Silent);
@@ -158,12 +227,12 @@ public sealed class GrpcMarkdownTest
     {
         var reserved = Enumerable.Range(0, 5_000).Select(number => $"r{number:0000}").ToList();
         var fields = Enumerable.Range(0, 1_000).Select(field => Field($"f{field}_{Text('n', 90)}", "string")).ToList();
-        var written = Written(Bare with { Sent = Flow(new GrpcMessageViewModel("A", null, false, fields, 5, reserved)) }, Silent);
+        var written = Written(Bare with { Sent = Flow(new GrpcMessageViewModel("A", "dit A", false, fields, 5, reserved)) }, Silent);
         var listed = Written(Bare with { Sent = Flow(Message("A") with { Reserved = reserved }) }, Silent);
 
         var given = Regex.Count(written, "^f\\d+_n+ · ", RegexOptions.Multiline);
         var start = string.Join(", ", reserved)[..500];
-        Assert.Contains($"\nui.grpc.reserved({start}…)\n```\n\ngrpc.context.lists.cut\n\nui.grpc.leftOut.fields({1_005 - given})\n\n## ui.grpc.received", written, StringComparison.Ordinal);
+        Assert.Contains($"\nui.grpc.reserved({start}…)\n```\n\ngrpc.context.descriptions.cut\n\ngrpc.context.lists.cut\n\nui.grpc.leftOut.fields({1_005 - given})\n\n## ui.grpc.received", written, StringComparison.Ordinal);
         Assert.Contains($"\nf{given - 1}_", written, StringComparison.Ordinal);
         Assert.InRange(written.Length, AgentAnswerCap.Most - 3_000, AgentAnswerCap.Most);
         Assert.Contains(string.Join(", ", reserved), listed, StringComparison.Ordinal);
