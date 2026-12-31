@@ -4,8 +4,8 @@ The calls a GraphQL API receives become its examples: Foundry finds in each trac
 
 **Built in part.** Each story removes from the list below what it makes real.
 
-- Built: the flow is bound, and a simple call gives its example: one operation, one field at the root, each argument given by a variable, fields asked by their names. Any other writing gives none.
-- Until one example per case is built, two calls that ask for different fields give two examples.
+- Built: the flow is bound, and a simple call gives its example: one operation, one field at the root, each argument given by a variable, fields asked by their names, each once and without `__typename`. Any other writing gives none, nor does a body nested deeper than 16 levels.
+- Until one example per case is built, two calls that ask for different fields of an object give two examples.
 - To build: every way of writing a call, one example per case, errors, masked and changing values, calls not read, the demo.
 
 Contexts: [Test design](../design.md), [Proposal and decision](../proposal.md); [Traffic observation](../traffic.md) is read and does not change. Tactical design: [design.md](../../../architecture/design.md) § GraphQL calls of the traffic. PRD: E2.1, E2.2, E2.3, E2.4, E2.14, E2.15, E2.16, E1.11.
@@ -117,6 +117,7 @@ An introspection, a query of `__typename` alone and a call that is no GraphQL (`
 
 ## Limits
 
+- A scalar of the schema's own is read as a text, as when the examples are generated: a value of another form is kept, and noted `OutsideContract`.
 - The bodies come from the services: one that does not write them on its spans gives no example.
 - No HAR file: it is kept by the hosts of the contracts, and a schema names none.
 - No divergence, coverage, count of calls nor workflow for a GraphQL API.

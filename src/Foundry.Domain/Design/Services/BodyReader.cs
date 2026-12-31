@@ -11,7 +11,7 @@ namespace Foundry.Domain.Design;
 /// recursion. A member name longer than <see cref="LongestName"/> characters is skipped; a repeated name keeps its first
 /// value. A string its sender masked is <see cref="ObservedKind.Masked"/>.
 /// </summary>
-internal sealed class BodyReader
+internal class BodyReader
 {
     internal const int Longest = 1_048_576;
     internal const int Deepest = 16;
@@ -33,16 +33,24 @@ internal sealed class BodyReader
     }
 
     /// <summary>The body's value, none when it is too long or not valid JSON.</summary>
-    internal static IBodyValue? Read(string text)
+    internal static IBodyValue? Read(string text) => Read(new BodyReader(text));
+
+    /// <summary>
+    /// Whether the body is valid JSON to its last level, what a reader that goes down into it needs: one nested deeper than
+    /// <see cref="Deepest"/> levels is not, its deepest content never being checked.
+    /// </summary>
+    internal static bool IsWhole(string text) => Read(new ToTheLastLevel(text)) is not null;
+
+    private static IBodyValue? Read(BodyReader reader)
     {
-        if (text.Length > Longest)
+        if (reader.text.Length > Longest)
         {
             return null;
         }
 
         try
         {
-            return new BodyReader(text).Whole();
+            return reader.Whole();
         }
         catch (Exception unreadable) when (unreadable is UnreadableBodyException or IndexOutOfRangeException)
         // Stryker disable once Block : an emptied catch ends the method on the default return Stryker adds, null, as this one does
@@ -255,7 +263,7 @@ internal sealed class BodyReader
     private bool At(char expected) => position < text.Length && text[position] == expected;
 
     /// <summary>An object or an array nested too deep: its kind, its content skipped by counting brackets outside strings.</summary>
-    private BodyScalar Skipped(char first)
+    private protected virtual BodyScalar Skipped(char first)
     {
         int depth = 0;
         do
@@ -308,5 +316,11 @@ internal sealed class BodyReader
         {
             throw new UnreadableBodyException();
         }
+    }
+
+    /// <summary>The same reader, which skips nothing.</summary>
+    private sealed class ToTheLastLevel(string text) : BodyReader(text)
+    {
+        private protected override BodyScalar Skipped(char first) => throw new UnreadableBodyException();
     }
 }

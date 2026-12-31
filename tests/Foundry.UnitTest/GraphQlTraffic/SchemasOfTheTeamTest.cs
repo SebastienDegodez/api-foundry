@@ -37,6 +37,11 @@ public sealed class SchemasOfTheTeamTest
         Assert.Equal(opened + (followed ? "{\"number\":1}" : "{\"number\":1,\"other\":2}") + closed, kept.Json);
     }
 
+    [Fact]
+    public void A_scalar_answered_as_an_object_is_kept_whole() =>
+        Assert.Equal("{\"details\":{\"photos\":[1]}}",
+            new AskedFields([new AnswerField("details", new AskedFields([]))]).Of(new ExampleValue("{\"details\":{\"photos\":[1]}}")).Json);
+
     private static OwnedApi Served(string name, TeamSpaceId team, ImportedApiProtocol protocol = ImportedApiProtocol.GraphQl) =>
         OwnedApi.Of(new ImportedApi(ApiIdentity.Of(name, "1.0"), [new RepositoryName(Forge.GitHub, "acme/" + name)], []) { Protocol = protocol },
             _ => ApiOwner.Of([team]), AssignedApis.None);

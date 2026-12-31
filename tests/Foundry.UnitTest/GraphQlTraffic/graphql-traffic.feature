@@ -132,6 +132,7 @@ Feature: Tirer les exemples d'une API GraphQL de son trafic
       | claim      | query($n: String) { claim(number: $n) { policy { holder } } }      | {"n":"1"} | {"claim":{"number":"1","policy":{"number":"P","holder":"Ana"},"extra":"x"},"other":1}                 | query claim($number: String) { claim(number: $number) { policy { holder } } }                                   | {"number":"1"} | {"claim":{"policy":{"holder":"Ana"}}}                                  |
       | claims     | query($s: ClaimStatus) { claims(status: $s) { number } }           | {"s":"DECIDED"} | {"claims":[{"number":"1","amount":2},{"number":"2"}]}                                           | query claims($status: ClaimStatus) { claims(status: $status) { number } }                                       | {"status":"DECIDED"} | {"claims":[{"number":"1"},{"number":"2"}]}                       |
       | claim      | query($n: String) { claim(number: $n) { number } }                 | {"n":"9"} | {"claim":null}                                                                                        | query claim($number: String) { claim(number: $number) { number } }                                              | {"number":"9"} | {"claim":null}                                                         |
+      | claim      | query($n: String) { claim(number: $n) { number policy { holder } } } | {"n":"1"} | {"claim":{"number":"1","policy":null}} | query claim($number: String) { claim(number: $number) { number policy { holder } } } | {"number":"1"} | {"claim":{"number":"1","policy":null}} |
       | openClaims | { openClaims }                                                     | {}        | {"openClaims":3}                                                                                      | query openClaims { openClaims }                                                                                 | aucune variable | {"openClaims":3}                                                      |
       | claim      | query($n: String) { claim(number: $n) { number } }                 | {}        | {"claim":{"number":"1"}}                                                                              | query claim { claim { number } }                                                                                | aucune variable | {"claim":{"number":"1"}}                                              |
       | motto      | query($t: String) {\n  motto(text: $t)\n}                          | {"t":"a \"b\" é"} | {"motto":"a \"b\" é"}                                                                         | query motto($text: String) { motto(text: $text) }                                                               | {"text":"a \"b\" é"} | {"motto":"a \"b\" é"}                                            |
@@ -150,6 +151,8 @@ Feature: Tirer les exemples d'une API GraphQL de son trafic
       | {"query":"query($n: String) { claim(number: $n) { number } }","variables":{"n":"1"}}                              | 200    | <html>                                                      |
       | {"query":"{ claim { number } }"                                                                                    | 200    | {"data":{"claim":{"number":"1"}}}                           |
       | {"query":"{ claim { number } }"}                                                                                   | 200    | {"data":{"claim":{"number":"1                               |
+      | {"query":[[[[[[[[[[[[[[[[[[\uzzzz]]]]]]]]]]]]]]]]]]} | 200 | {"data":{"claim":{"number":"1"}}} |
+      | {"query":"{ claim { number } }"} | 200 | {"data":{"claim":{"number":[[[[[[[[[[[[[[[[[[x]]]]]]]]]]]]]]]]]]}}} |
       | {"operationName":"claim"}                                                                                          | 200    | {"data":{"claim":{"number":"1"}}}                           |
       | {"query":12}                                                                                                       | 200    | {"data":{"claim":{"number":"1"}}}                           |
       | {"query":"{ claim { number }"}                                                                                     | 200    | {"data":{"claim":{"number":"1"}}}                           |
@@ -199,3 +202,21 @@ Feature: Tirer les exemples d'une API GraphQL de son trafic
       | reçu                                       |
       | {"number":"CLM-2026-0001","status":"LOST"} |
       | {"number":"CLM-2026-0001"}                 |
+
+  @AC-03 @edge-case
+  Scenario: S18_La revue dit l'argument que le schéma exige et que l'appel ne donne pas
+    When le service « claims-graph » reçoit cet appel :
+      | requête                                                      | variables            | data                                         |
+      | mutation($c: ClaimInput!) { declareClaim(claim: $c) { number } } | {"c":{"amount":1}} | {"declareClaim":{"number":"CLM-2026-0002"}} |
+    And Karim ouvre les candidats de « claims-graph 1.0.0 »
+    Then la revue dit « request.body.variables.claim.policyNumber » hors du contrat, et rien d'autre
+
+  @AC-03 @edge-case
+  Scenario: S19_Une valeur masquée laisse la requête et la réponse sous la forme de GraphQL
+    When le service « claims-graph » reçoit cet appel :
+      | requête                                                             | variables | data                                                 |
+      | query($n: String) { claim(number: $n) { number policy { holder } } } | {"n":"1"} | {"claim":{"number":"1","policy":{"holder":"***"}}} |
+    And Karim ouvre les candidats de « claims-graph 1.0.0 »
+    Then la revue demande de compléter « response.body.data.claim.policy.holder »
+    And l'exemple « traffic-1 » de « claim » envoie « query claim($number: String) { claim(number: $number) { number policy { holder } } } » avec {"number":"1"}
+    And il répond 200 et {"data":{"claim":{"number":"1","policy":{"holder":"***"}}}}

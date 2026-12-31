@@ -25,7 +25,7 @@ public sealed record GraphQlRequest
     {
         if (Read(call.Request.Input.Body) is not { } sent || Read(call.Response.Body) is not { } answered
             || call.Status() != Success || answered.Member("errors") is not null
-            || sent.Member("query") is not { } query)
+            || sent.Member("query") is not { } query || !query.StartsWith('"'))
         {
             return null;
         }
@@ -39,8 +39,8 @@ public sealed record GraphQlRequest
     /// <summary>What was answered under that field of <c>data</c>.</summary>
     internal ExampleValue? Answer(string field) => members.Data.Member(field) is { } json ? new ExampleValue(json) : null;
 
-    /// <summary>The members of a body that is well-formed JSON; none for any other text.</summary>
-    private static JsonMembers? Read(ObservedBody? body) => body is not null && BodyReader.Read(body.Content) is not null ? JsonMembers.Of(body.Content) : null;
+    /// <summary>The members of a body that is well-formed JSON to its last level; none for any other text.</summary>
+    private static JsonMembers? Read(ObservedBody? body) => body is not null && BodyReader.IsWhole(body.Content) ? JsonMembers.Of(body.Content) : null;
 
     /// <summary>What was sent under <c>variables</c>, and answered under <c>data</c>.</summary>
     private sealed record Members(JsonMembers Variables, JsonMembers Data);

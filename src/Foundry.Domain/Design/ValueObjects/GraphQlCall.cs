@@ -62,8 +62,8 @@ public sealed record GraphQlCall(GraphQlQuery Query, OperationSpecification Exch
         var arguments = Arguments(asked, request);
         var answer = Query.Asked.Named ? new ExampleValue("{" + JsonText.Quoted(Query.Called.Name()) + ":" + answered.Json + "}") : asked.Fields.Of(answered);
         var reading = new ContractOperation(Key, Exchanged).ObservedFields(Success)
-            .Asking(field => !field.IsInResponse() || Query.Asked.Named || asked.Fields.Asks(field.Field.Path))
-            .Read(Key, new ResponseShape(Success, Json), new ObservedValues(new ObservedParameters(None), new ObservedBodies(ObservedDocument.Of(arguments.Json), Document(answer))));
+            .Asking(field => !field.IsInResponse() || asked.Fields.Asks(field.Field.Path, answered))
+            .Read(Key, new ResponseShape(Success, Json), new ObservedValues(new ObservedParameters(None), new ObservedBodies(ObservedDocument.Of(arguments.Json), ObservedDocument.Of(answer.Json))));
         cases.Count(reading, name => new FirstCall(new Example(new ExampleKey(Key, name), ExampleLabel.Of(Technique.Traffic),
             new ExampleExchange(new ExampleRequest(new ExampleParameters(None), arguments), new ExampleResponse(Success, new Payload(Json, answer))), reading.Outside()), sent));
     }
@@ -72,7 +72,4 @@ public sealed record GraphQlCall(GraphQlQuery Query, OperationSpecification Exch
     private static ExampleValue Arguments(AskedGraphQl asked, GraphQlRequest request) => new("{" + string.Join(',', asked.Call.Arguments
         .Select(argument => (argument.Name, Value: request.Variable(argument.Variable))).Where(argument => argument.Value is not null)
         .Select(argument => JsonText.Quoted(argument.Name) + ":" + argument.Value!.Json)) + "}");
-
-    /// <summary>An object that is not found is <c>null</c>: it lacks none of its fields.</summary>
-    private static ObservedDocument Document(ExampleValue answer) => answer.Json == "null" ? ObservedDocument.Empty() : ObservedDocument.Of(answer.Json);
 }

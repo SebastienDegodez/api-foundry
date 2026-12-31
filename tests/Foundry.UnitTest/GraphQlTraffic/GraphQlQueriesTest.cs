@@ -42,6 +42,9 @@ public sealed class GraphQlQueriesTest
     [InlineData("query($n: String) { claim { policy(number: $n) { holder } } }")]
     [InlineData("{ claim { ... on Claim { number } } }")]
     [InlineData("{ claim { policy { ...F } } }")]
+    [InlineData("{ claim { __typename number } }")]
+    [InlineData("{ claim { policy { number } policy { holder } } }")]
+    [InlineData("query($a: String, $b: String) { claim(number: $a, number: $b) { number } }")]
     public void Any_other_writing_is_not_read(string query) => Assert.Null(GraphQlQueries.Asked(query));
 
     [Fact]
