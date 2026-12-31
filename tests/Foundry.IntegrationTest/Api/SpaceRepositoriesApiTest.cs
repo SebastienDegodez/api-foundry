@@ -129,6 +129,19 @@ public sealed class SpaceRepositoriesApiTest : IAsyncLifetime
         Assert.Equal("[]", Assert.Single(found.GetProperty("results").EnumerateArray()).GetProperty("owner").GetProperty("teams").GetRawText());
     }
 
+    [Theory]
+    [InlineData("roles")]
+    [InlineData("personal-tokens")]
+    public async Task A_journal_of_the_assignments_nobody_can_read_leaves_a_space_untold_to_an_administrator(string asked)
+    {
+        await AttachAsync(Paiements, PaymentsApi);
+        await File.AppendAllTextAsync(Path.Combine(decisions.FullName, ".access", "api-assignments.jsonl"), "{ torn\n", Token);
+
+        var (status, refusal) = await Send(HttpMethod.Get, "/api/admin/team-spaces/paiements/" + asked, Administrator);
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "ApiAssignmentsUnreadable"), (status, Proposals.Refusal(refusal)));
+    }
+
     public ValueTask DisposeAsync()
     {
         first.Dispose();

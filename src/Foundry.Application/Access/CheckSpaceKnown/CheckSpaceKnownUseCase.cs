@@ -9,7 +9,7 @@ namespace Foundry.Application.Access;
 /// first (<see cref="SpaceMembers.RequireReading"/>), and so does not learn whether it exists; whoever has one is in a space that exists, told
 /// without reading the others. An archived space is still consulted: what changes it is refused where it is decided.
 /// </summary>
-public sealed class CheckSpaceKnownUseCase(IKnownTeamSpaces spaces, ISpaceArchiveJournalGateway archives, IUserAuthorization authorization)
+public sealed class CheckSpaceKnownUseCase(IKnownTeamSpaces spaces, IKeptSpaceArchivesGateway archives, IUserAuthorization authorization)
 {
     public async Task HandleAsync(CheckSpaceKnownQuery query, CancellationToken cancellationToken)
     {

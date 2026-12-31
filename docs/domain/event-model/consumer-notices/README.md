@@ -117,8 +117,9 @@ Context: Team context. Trigger: a member presses « Retirer l'abonnement » besi
 
 Rules:
 
-- **At any time.** An API deleted or made private since included: the entry of that subject leaves the file; a subject not subscribed changes nothing. An API the
-  team neither sees nor follows is refused with `ApiNotInCatalogue` (HTTP 404), asked by `CheckApiFollowed`. A
+- **At any time.** An API deleted or made private since included: the entry of that subject leaves the file; a subject not
+  subscribed changes nothing. An API no team owns any more waits for an owner (`ApiWithoutOwner`, HTTP 403), as all that is
+  decided about it. One the team neither sees nor follows is refused with `ApiNotInCatalogue` (HTTP 404), asked by `CheckApiFollowed`. A
   subscription to the whole API and one to an operation are two subjects: withdrawing one keeps the other.
 
 Observed: `.foundry/subscriptions.yaml` without the entry; the column and the next notices without the team.

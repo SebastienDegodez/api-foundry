@@ -1786,7 +1786,19 @@ paths:
         "403":
           $ref: "#/components/responses/NotAnAdministrator"
         "404":
-          $ref: "#/components/responses/ApiUnknown"
+          description: "ApiNotInCatalogue: the catalogue holds no contract of an API of this name, the contract being only proposed included. A private API is found, whatever its team"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotInCatalogue"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
         "409":
           description: "SdkRepositoryAlreadyGiven: the repository serves another API or language. SdkTargetAlreadyServed: the API has another repository in that language. ClientLanguageNotOffered: the instance does not offer the language"
           content:
@@ -6948,7 +6960,7 @@ paths:
         "404":
           $ref: "#/components/responses/TeamSpaceUnknown"
         "503":
-          description: "PersonalTokensUnreadable, TeamRepositoriesUnreadable"
+          description: "ApiAssignmentsUnreadable, PersonalTokensUnreadable, TeamRepositoriesUnreadable"
           headers:
             "Retry-After":
               $ref: "#/components/headers/RetryAfter"
@@ -6960,7 +6972,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PersonalTokensUnreadable", "TeamRepositoriesUnreadable"]
+                        enum: ["ApiAssignmentsUnreadable", "PersonalTokensUnreadable", "TeamRepositoriesUnreadable"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Service Unavailable", status: 503, detail: "Foundry cannot read the personal tokens: it accepts none and creates none. An operator must restore their storage", reason: "PersonalTokensUnreadable", parameters: []}
@@ -10631,7 +10643,7 @@ paths:
     post:
       operationId: "SdkRepositoryResource_initialise"
       summary: "Initialise the SDK of an API"
-      description: "A member of the owner team initialises the SDK repository of the API in the language: Foundry runs Kiota at the version it pins, writes the project, its tests, its CI and its manifest, and opens one pull request from foundry/init-sdk-<stack>, on Azure DevOps after it created and ran its pipeline on that branch; answered with the SDK repositories of the API, the link to the pull request included. A second click while it is open opens none. 403 SdkInitialisationReservedToOwnerTeam, NotAnInternalUser; 404 SdkRepositoryNotGiven; 409 ClientLanguageNotOffered, SdkRepositoryAlreadyInitialised, SdkContractNotInForce, SdkInitialisationOvertaken (its branch changed meanwhile, by another click most often); 400 ClientLanguageNotAvailable; 422 SdkRepositoryRightMissing, SdkForgeTokenRefused, SdkRepositoryNotReachable, SdkRepositoryNotVisible, SdkPipelineRefused (Azure DevOps did not take or run its pipeline: no pull request is opened), SdkRepositoryForgeNotServed, ClientGenerationFailed, ClientWrittenOutsideItsFolder, ClientFolderLinked; 503 ClientGeneratorMissing, SdkRepositoryForgeUnavailable, SdkRepositoryStateUnknown, SdkContractUnreadable."
+      description: "A member of the owner team initialises the SDK repository of the API in the language: Foundry runs Kiota at the version it pins, writes the project, its tests, its CI and its manifest, and opens one pull request from foundry/init-sdk-<stack>, on Azure DevOps after it created and ran its pipeline on that branch; answered with the SDK repositories of the API, the link to the pull request included. A second click while it is open opens none. 403 SdkInitialisationReservedToOwnerTeam, NotAnInternalUser; 404 ApiNotInCatalogue, SdkRepositoryNotGiven; 409 ClientLanguageNotOffered, SdkRepositoryAlreadyInitialised, SdkContractNotInForce, SdkInitialisationOvertaken (its branch changed meanwhile, by another click most often); 400 ClientLanguageNotAvailable; 422 SdkRepositoryRightMissing, SdkForgeTokenRefused, SdkRepositoryNotReachable, SdkRepositoryNotVisible, SdkPipelineRefused (Azure DevOps did not take or run its pipeline: no pull request is opened), SdkRepositoryForgeNotServed, ClientGenerationFailed, ClientWrittenOutsideItsFolder, ClientFolderLinked; 503 ClientGeneratorMissing, SdkRepositoryForgeUnavailable, SdkRepositoryStateUnknown, SdkContractUnreadable."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -10695,7 +10707,14 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: "#/components/schemas/Problem"
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotInCatalogue", "SdkRepositoryNotGiven"]
+                        type: string
+                        description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "acme-payments has no .NET SDK repository: an administrator gives it to Foundry first", reason: "SdkRepositoryNotGiven", parameters: ["acme-payments", ".NET"]}
         "409":
           description: "SdkRepositoryAlreadyInitialised, ClientLanguageNotOffered, SdkContractNotInForce, or SdkInitialisationOvertaken when the repository changed meanwhile"
@@ -11491,7 +11510,14 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: "#/components/schemas/Problem"
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PipelineNotTrusted"]
+                        type: string
+                        description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "this pipeline may not read the contract of unknown-api: the repository of the workflow must be authorised for unknown-api by the people who manage it, and the workflow must run on its default branch, on a push, a schedule or a start by hand, never on a pull request", reason: "PipelineNotTrusted", parameters: ["unknown-api"]}
         "409":
           description: "PipelineContractNotInForce"
@@ -13115,7 +13141,7 @@ paths:
     delete:
       operationId: "CatalogueResource_withdrawSubscription"
       summary: "End the subscription of the team to an API"
-      description: "A member withdraws a subscription of their team, at any time, an API that left the catalogue or their sight included (404 ApiNotInCatalogue for one the team does not follow either): the operation named, or the whole API without one. Answers the subscriptions as GET does; 422 TeamFolderUnreadable when the file of the team space does not read."
+      description: "A member withdraws a subscription of their team, at any time but while no team owns the API (403 ApiWithoutOwner), an API that left the catalogue or their sight included (404 ApiNotInCatalogue for one the team does not follow either): the operation named, or the whole API without one. Answers the subscriptions as GET does; 422 TeamFolderUnreadable when the file of the team space does not read."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -24629,7 +24655,7 @@ components:
                     description: "Why the call is refused"
           example: {title: "Not Found", status: 404, detail: "Foundry knows no space inconnu", reason: "SpaceUnknown", parameters: ["inconnu"]}
     TeamSpacesUnreadable:
-      description: "TeamRepositoriesUnreadable: Foundry cannot tell an administrator of the instance whether it knows this team space, the journal of the repositories attached to the spaces being unreadable. Whoever has a role in the space is not concerned"
+      description: "TeamRepositoriesUnreadable, ApiAssignmentsUnreadable: Foundry cannot tell an administrator of the instance whether it knows this team space, the journal of the repositories attached to the spaces, or that of the APIs assigned to them, being unreadable. Whoever has a role in the space is not concerned"
       headers:
         "Retry-After":
           $ref: "#/components/headers/RetryAfter"
@@ -24641,7 +24667,7 @@ components:
               - type: "object"
                 properties:
                   reason:
-                    enum: ["TeamRepositoriesUnreadable"]
+                    enum: ["ApiAssignmentsUnreadable", "TeamRepositoriesUnreadable"]
                     type: string
                     description: "Why the call is refused"
           example: {title: "Service Unavailable", status: 503, detail: "Foundry no longer knows which space each repository belongs to: its journal cannot be read. An operator must repair it", reason: "TeamRepositoriesUnreadable", parameters: []}
