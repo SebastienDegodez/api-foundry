@@ -72,10 +72,16 @@ public sealed record GraphQlCall(GraphQlQuery Query, OperationSpecification Exch
         var places = AskedPlaces.Of(type, asked.Within, types);
         ValueTraces noted = Noted(reading, answer, Query.Asked.Named ? [] : places.Lacking(type, types));
         cases.Count(new CountedCall(
-            new AskedReading(reading, Query.Asked.Named ? AskedPlaces.Only(Query.Called.Name()) : places),
+            new AskedReading(reading, Told(reading, answer, Query.Asked.Named ? AskedPlaces.Only(Query.Called.Name()) : places)),
             new ToldCall(new ComparedArguments(Key.InExamplesFile(), GraphQlAnswering.Compared(arguments.Json)), name => new FirstCall(new Example(new ExampleKey(Key, name), ExampleLabel.Of(Technique.Traffic),
                 new ExampleExchange(new ExampleRequest(new ExampleParameters(None), arguments), new ExampleResponse(Success, new Payload(Json, body))), noted), sent))));
     }
+
+    /// <summary>What the call tells of its case: the arguments, and the fields it asked.</summary>
+    private static AskedPartitions Told(CaseReading reading, ReadAnswer answer, AskedPlaces places) => new([.. reading.Readings.All.Select(read =>
+        !read.Field.IsInResponse() || places.Holds(read.Field.Field.Path)
+            ? new AskedPartition(read.Partition(), read.IsOutside() && !answer.Holds(AnswerPlaceKind.OfSeveralTypes, read.Field.Path()))
+            : null)]);
 
     /// <summary>What the review says of the call: a field of a type among several is not judged, the design describing one of them alone.</summary>
     private static ValueTraces Noted(CaseReading reading, ReadAnswer answer, IEnumerable<FieldPath> lacking) => new([],

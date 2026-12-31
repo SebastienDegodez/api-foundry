@@ -83,7 +83,7 @@ Trigger: a person opens the candidates of the API on the Sources screen.
 Rules:
 
 - **One example per case**, by `traffic.dedup v1` ([Traffic deduplication](../traffic-deduplication/README.md)): the arguments are read as the fields of a request, the answer as those of a response.
-- **Not asked is not absent.** Two calls are compared on the fields both asked. The calls are read from the one that asked for the most fields, the first received when two asked for as many: it opens the case and gives its example. A field of a union or of an interface was asked when any of its fragments asks for it. A field given as `null` tells nothing by itself: two calls that asked for different fields of it are of one case.
+- **Not asked is not absent.** Two calls are compared on the fields both asked. The calls are read from the one that asked for the most fields, the first received when two asked for as many: it opens the case and gives its example. A field of a union or of an interface was asked when any of its fragments asks for it. What a later call asked and the ones before it did not is learnt from it, so each call agrees with every other of its case. A value the schema refuses never joins a case that did not ask for it: it opens its own. An object is compared by its fields alone: `null` for one call and given for another, they are of one case when no field of it was asked by both.
 - **Never two examples of the same arguments**, since the mock only ever gives the first. A query and a mutation of one name share their examples in the mock, so they count together. The later case takes its next call whose arguments no example has yet; when it has none, it gives no example, and its calls are counted in `SameArguments`. An operation without argument gives one example at most.
 - **Nothing is made up.** A field of the schema the kept call did not ask stays out of the example, and the item is noted `FieldsNotAsked` with their names, the first 200, none of a union or of an interface, whose fields depend on the type. The note never blocks a delivery, but as any note it leaves the acceptance to a person. The mock leaves such a field out of its answer, even one the schema says is never null. The check `bodies-conform` compares the answer with what its query asks, so a field left out this way is no defect.
 - **What the mock really answers is said**: `MockAnswersFirstExample`, as when the examples are generated.
@@ -118,6 +118,7 @@ An introspection, a query of `__typename` alone and a call that is no GraphQL (`
 ## Limits
 
 - Two types of a union may give one name to fields of different types, or to one that is never null and one that may be: the query of the example is then one a strict server refuses. The mock does not read it.
+- The elements of a list are not compared, as for REST: two answers that differ only there are of one case, and a value the schema refuses is not said there.
 - The mock compares the arguments it receives: a client that leaves a default out gets the first example of the operation when no other fits.
 - A scalar of the schema's own is read as a text, as when the examples are generated: a value of another form is kept, and noted `OutsideContract`.
 - The bodies come from the services: one that does not write them on its spans gives no example.

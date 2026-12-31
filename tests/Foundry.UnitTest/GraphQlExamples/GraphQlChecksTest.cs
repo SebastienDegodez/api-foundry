@@ -54,6 +54,36 @@ public sealed class GraphQlChecksTest
     public void A_field_the_query_does_not_ask_is_not_missing(string operation, string query, string variables, string answer, string places) =>
         Assert.Equal(places, string.Join(", ", Details(FindingReason.BodyOffContract, One(operation, query, variables, answer))));
 
+    /// <summary>What sends no query tells nothing of what it asks: all the schema requires is.</summary>
+    [Theory]
+    [InlineData("body: {variables: {genre: DRAMA, first: 10}}")]
+    [InlineData("headers: {}")]
+    public void An_example_whose_query_is_not_known_owes_every_required_field(string request)
+    {
+        var example = "  films:\n    a:\n      request: {" + request + "}\n      response: {status: \"200\", mediaType: application/json, body: {data: {films: [{id: a}]}}}\n";
+
+        Assert.Contains("data.films[0].title", string.Join(", ", Details(FindingReason.BodyOffContract, example)));
+    }
+
+    /// <summary>The operation is read from the first word of the query, which may be a fragment: what follows may be of a type the schema does not have.</summary>
+    [Fact]
+    public void A_query_of_a_root_type_the_schema_does_not_have_tells_nothing()
+    {
+        var schema = new ContractDocument("films-graph.graphql", FilmsGraph.Heading + "\ntype Query { best: Film } type Film { id: ID! title: String! }");
+
+        var findings = Check(One("best", "fragment F on Film { id } mutation best { best { ...F } }", "", "best: {id: a}"), schema).Results().Single(result => result.Check == DeliveryCheck.BodiesConform).Findings;
+
+        Assert.Equal(["data.best.title"], findings.Where(finding => finding.Reason == FindingReason.BodyOffContract).Select(finding => finding.Detail()));
+    }
+
+    [Fact]
+    public void A_field_the_query_asks_with_arguments_is_owed()
+    {
+        const string Asked = "query films($genre: Genre!, $first: Int) { films(genre: $genre, first: $first) { id title(size: 1) } }";
+
+        Assert.Equal(["data.films[0].title"], Details(FindingReason.BodyOffContract, One("films", Asked, Films, "films: [{id: a}]")));
+    }
+
     [Theory]
     [InlineData(2_000, 0)]
     [InlineData(2_001, 2_001)]

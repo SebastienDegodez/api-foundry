@@ -13,7 +13,7 @@ internal sealed class GraphQlCases
     internal void Count(CountedCall call)
     {
         var free = cases.TrueForAll(found => !found.Answers(call.Told.Arguments));
-        var joined = cases.FindIndex(found => found.Opened.Agrees(call.Asked));
+        var joined = cases.FindIndex(found => found.Known.Takes(call.Asked));
         if (joined >= 0)
         {
             cases[joined] = cases[joined].Counted(call, free);
@@ -42,11 +42,11 @@ internal sealed class GraphQlCases
     }
 }
 
-/// <summary>One case: the call that opened it, which every other agrees with, and what its calls gave.</summary>
-internal sealed record GraphQlCase(AskedReading Opened, GraphQlTally Tally)
+/// <summary>One case: what is known of it, which each of its calls agrees with, and what they gave.</summary>
+internal sealed record GraphQlCase(KnownCase Known, GraphQlTally Tally)
 {
     internal static GraphQlCase Of(CountedCall call, bool free) =>
-        new(call.Asked, new GraphQlTally(CaseTally.First(call.Asked.Reading.Readings), free ? call.Told : null));
+        new(new KnownCase(call.Asked.Reading.Key, call.Asked.Told), new GraphQlTally(CaseTally.First(call.Asked.Reading.Readings), free ? call.Told : null));
 
     /// <summary>Whether its example has these arguments.</summary>
     internal bool Answers(ComparedArguments arguments) => Tally.Kept?.Arguments == arguments;
@@ -55,12 +55,11 @@ internal sealed record GraphQlCase(AskedReading Opened, GraphQlTally Tally)
     internal GraphQlCase Counted(CountedCall call, bool free)
     {
         var counted = Tally.Values.Counted(call.Asked.Reading.Readings);
-        return this with
-        {
-            Tally = free && Tally.Kept is null
+        return new GraphQlCase(
+            Known with { Told = Known.Told.With(call.Asked.Told) },
+            free && Tally.Kept is null
                 ? new GraphQlTally(counted.From(call.Asked.Reading.Readings), call.Told)
-                : Tally with { Values = counted },
-        };
+                : Tally with { Values = counted });
     }
 
     internal void TellTo(ObservedCases observed)
@@ -71,8 +70,17 @@ internal sealed record GraphQlCase(AskedReading Opened, GraphQlTally Tally)
             return;
         }
 
-        observed.Add(Opened.Reading.Key, Tally.Kept.Example, Tally.Values);
+        observed.Add(Known.Class(), Tally.Kept.Example, Tally.Values);
     }
+}
+
+/// <summary>What is known of a case: its operation and the shape of its answer, as its first call told them, and the partition of each field asked.</summary>
+internal sealed record KnownCase(CaseKey Opened, AskedPartitions Told)
+{
+    internal bool Takes(AskedReading call) => Opened.Operation == call.Reading.Key.Operation && Told.Agrees(call.Told);
+
+    /// <summary>Its class: two cases differ on a field both know, or on one the schema refuses.</summary>
+    internal CaseKey Class() => Opened with { Signature = Opened.Signature with { Partitions = Told.AsClass() } };
 }
 
 /// <summary>What the calls of a case gave their fields, and the one its example is, when one is free.</summary>
@@ -87,12 +95,26 @@ internal sealed record ToldCall(ComparedArguments Arguments, Func<ExampleName, F
 /// <summary>What tells an example apart for the mock: the name of the operation, which a query and a mutation share, and its arguments.</summary>
 internal sealed record ComparedArguments(string Operation, string Arguments);
 
-/// <summary>What a call gave each field of its operation, and those it asked.</summary>
-internal sealed record AskedReading(CaseReading Reading, AskedPlaces Asked)
-{
-    /// <summary>Whether two calls of an operation are of the same class on every field both asked.</summary>
-    internal bool Agrees(AskedReading other) => Reading.Key.Operation == other.Reading.Key.Operation
-        && Reading.Readings.DifferingFrom(other.Reading.Readings).All(field => !Asks(field) || !other.Asks(field));
+/// <summary>What a call gave the fields of its operation, and what that tells of its case.</summary>
+internal sealed record AskedReading(CaseReading Reading, AskedPartitions Told);
 
-    private bool Asks(ObservedField field) => !field.IsInResponse() || Asked.Holds(field.Field.Path);
+/// <summary>
+/// What is known of a case, one per field of the operation, in its order: the partition of a field its calls asked, none for one they did not.
+/// What a call asks and those before it did not is learnt from it, so that a later call is compared with every call of the case at once.
+/// </summary>
+internal sealed record AskedPartitions(IReadOnlyList<AskedPartition?> Fields)
+{
+    /// <summary>
+    /// Whether a call is of the case: the same partition wherever both tell one. A value the schema does not allow is one of its own, never taken
+    /// for what the other did not ask (E2.16).
+    /// </summary>
+    internal bool Agrees(AskedPartitions other) => Fields.Zip(other.Fields).All(pair => pair.First == pair.Second
+        || pair.First is null && !pair.Second!.IsOffContract || pair.Second is null && !pair.First!.IsOffContract);
+
+    internal AskedPartitions With(AskedPartitions other) => new([.. Fields.Zip(other.Fields, (known, told) => known ?? told)]);
+
+    internal FieldPartitions AsClass() => new(Fields.Select(field => field?.Value ?? FieldPartition.Absent));
 }
+
+/// <summary>The partition of a field a call asked, and whether the schema refuses its value: not said of a field of a type among several, which the design does not describe.</summary>
+internal sealed record AskedPartition(FieldPartition Value, bool IsOffContract);

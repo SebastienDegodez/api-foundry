@@ -160,6 +160,48 @@ Feature: Garder un seul exemple par cas observé d'une API GraphQL
       | QUERY claim | traffic-1 | traffic   | 1      |
       | QUERY claim | traffic-2 | traffic   | 1      |
 
+  @AC-06 @edge-case
+  Scenario Outline: S45_Une valeur que le schéma n'admet pas n'est jamais prise pour un champ que l'autre appel n'a pas demandé
+    When le service « claims-graph » reçoit ces appels :
+      | requête    | variables | data                |
+      | <première> | {}        | {"claim":<réponse1>} |
+      | <seconde>  | {}        | {"claim":<réponse2>} |
+    And Karim ouvre les candidats de « claims-graph 1.0.0 »
+    Then ces candidats sont proposés :
+      | opération   | candidat  | technique | appels |
+      | QUERY claim | traffic-1 | traffic   | 1      |
+      | QUERY claim | traffic-2 | traffic   | 1      |
+
+    Examples:
+      | première                                | réponse1                     | seconde                          | réponse2            |
+      | { claim(number: "1") { number amount } } | {"number":"1","amount":1}    | { claim(number: "2") { status } } | {"status":"LOST"}   |
+      | { claim(number: "1") { number status } } | {"number":"1","status":"LOST"} | { claim(number: "2") { number } } | {"number":"2"}      |
+
+  @AC-01 @edge-case
+  Scenario: S46_Deux appels qui diffèrent sur un champ que le premier du cas n'a pas demandé sont de deux cas
+    When le service « claims-graph » reçoit ces appels :
+      | requête                                   | variables | data                                    |
+      | { claim(number: "1") { number amount } }  | {}        | {"claim":{"number":"1","amount":1}}     |
+      | { claim(number: "2") { status } }         | {}        | {"claim":{"status":"DECIDED"}}          |
+      | { claim(number: "3") { status } }         | {}        | {"claim":{"status":"DECLARED"}}         |
+      | { claim(number: "4") { status } }         | {}        | {"claim":{"status":"DECIDED"}}          |
+    And Karim ouvre les candidats de « claims-graph 1.0.0 »
+    Then ces candidats sont proposés :
+      | opération   | candidat  | technique | appels |
+      | QUERY claim | traffic-1 | traffic   | 3      |
+      | QUERY claim | traffic-2 | traffic   | 1      |
+
+  @AC-01 @edge-case
+  Scenario: S47_Un type que l'exemple généré ne décrit pas n'est pas une valeur hors du schéma
+    When le service « claims-graph » reçoit ces appels :
+      | requête                                                 | variables | data                                                             |
+      | { claim(number: "1") { number owner { __typename } } }  | {}        | {"claim":{"number":"1","owner":{"__typename":"Company"}}}        |
+      | { claim(number: "2") { number } }                       | {}        | {"claim":{"number":"2"}}                                         |
+    And Karim ouvre les candidats de « claims-graph 1.0.0 »
+    Then ces candidats sont proposés :
+      | opération   | candidat  | technique | appels |
+      | QUERY claim | traffic-1 | traffic   | 2      |
+
   @AC-01 @edge-case
   Scenario: S44_Une valeur qui change est suivie même quand certains appels ne la demandent pas
     When le service « claims-graph » reçoit ces appels :

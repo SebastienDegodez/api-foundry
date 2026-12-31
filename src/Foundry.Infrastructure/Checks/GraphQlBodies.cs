@@ -48,7 +48,7 @@ internal static partial class GraphQlBodies
 
     /// <summary>The fields the query of an example asks for and its answer lacks; none when the query cannot be read, or does not fit the answer.</summary>
     private static HashSet<string>? Owed(TranslatedGraphQl schema, string operation, JsonObject exchange) =>
-        SentGraphQl.OfBody(GraphQlFileKeys.Sent(exchange)?.ToJsonString() ?? "{}") is { } sent && GraphQlQueries.Asked(sent) is { } asked
+        GraphQlFileKeys.Sent(exchange) is { } body && SentGraphQl.OfBody(body.ToJsonString()) is { } sent && GraphQlQueries.Asked(sent) is { } asked
         && exchange[Response]?["body"]?["data"]?[operation] is { } answer && GraphQlAnswering.Lacking(asked, schema.AnswerTypes(), operation, new ExampleValue(answer.ToJsonString())) is { } lacking
             ? [.. lacking.Select(field => "data." + operation + "." + field)]
             : null;

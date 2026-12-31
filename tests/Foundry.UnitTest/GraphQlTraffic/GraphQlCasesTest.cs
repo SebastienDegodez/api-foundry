@@ -42,6 +42,18 @@ public sealed class GraphQlCasesTest
         Assert.Equal(fields, string.Join(", ", NotAsked(Assert.Single(cases.Stream())).Select(path => path["response.body.data.claims.".Length..])));
     }
 
+    /// <summary>What is asked within a scalar, or within a field the schema does not have, is only seen in a value, which these answers do not give.</summary>
+    [Theory]
+    [InlineData("{ claim { status { x } } }", """{"claim":null}""")]
+    [InlineData("{ claim { number { x } } }", """{"claim":{}}""")]
+    [InlineData("{ claim { nope { x } } }", """{"claim":null}""")]
+    public async Task A_query_no_server_accepts_stops_no_other(string query, string data)
+    {
+        var cases = await CasesAsync(ClaimsGraph.Schema().Content, (query, data), ("{ openClaims }", """{"openClaims":3}"""));
+
+        Assert.Contains(cases.Stream(), found => found.First.Operation().Value == "QUERY openClaims");
+    }
+
     /// <summary>The case opens on arguments another example has: the call that gives its example asked for other fields, and changes what those before it said.</summary>
     [Fact]
     public async Task A_case_kept_on_a_later_call_gives_what_that_call_was_answered()
