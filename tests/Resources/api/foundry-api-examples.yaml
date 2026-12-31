@@ -1602,7 +1602,7 @@ operations:
     none:
       request:
         parameters:
-          name: unknown-api
+          name: Foundry HTTP API
         headers:
           Accept: application/json
           Test-Groups: foundry-admins
@@ -1622,7 +1622,7 @@ operations:
     unbound:
       request:
         parameters:
-          name: unknown-api
+          name: Foundry HTTP API
         headers:
           Accept: application/json
           Content-Type: application/json
@@ -2959,7 +2959,7 @@ operations:
     forgeNotServed:
       request:
         parameters:
-          name: acme-payments
+          name: Foundry HTTP API
           language: csharp
         headers:
           Accept: application/json
@@ -2980,7 +2980,7 @@ operations:
     noneGiven:
       request:
         parameters:
-          name: acme-payments
+          name: Foundry HTTP API
         headers:
           Accept: application/json
       response:
