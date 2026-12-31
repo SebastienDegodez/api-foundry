@@ -51,6 +51,7 @@ skraft-config.json          ← Skraft V2 components (.NET and web UI) and gate 
 | Core mutation gate (Stryker.NET, 90 %): changed files | `bash scripts/mutation/mutation.sh since origin/main` |
 | Weekly mutation of Api from the API tests, and second chance for the unit survivors (Stryker.NET, warning under 80 % in mutation-api.yml, Docker) | `bash scripts/mutation/mutation.sh api Foundry.Api` |
 | Native AOT gate | `bash scripts/aot-check.sh` |
+| Audit and points of Foundry's own API (agents, humans, security) | `dotnet build src/Foundry.Cli -c Release && bash scripts/foundry-api-check.sh dotnet src/Foundry.Cli/bin/Release/*/foundry.dll` |
 | Web UI: install, type check, lint, unit tests, build | `npm ci`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` in `webui/` |
 | Web UI end-to-end (Playwright, Microcks-mocked API) | `npm run e2e` in `webui/` |
 | Web UI pixel diff against `origin/main` (Docker needed) | `npm run visual` in `webui/` |
@@ -112,6 +113,8 @@ result; it never stands in for these steps.
 
 ## GitHub Actions rules
 
+- The API contract of Foundry never loses a point nor gains an audit finding: correct `tests/Resources/api/foundry-api.yaml`
+  and the API rather than raise a number of `tests/Resources/api/foundry-api-gaps.json`; lower the number of a gap you close.
 - CI targets Linux x86_64 only; never claim another OS or CPU architecture is validated.
 - Pin every action to a full commit SHA with the release tag in a trailing comment.
 - Never use releases older than `actions/checkout` v7, `actions/setup-dotnet` v6 or `actions/setup-node` v7.
