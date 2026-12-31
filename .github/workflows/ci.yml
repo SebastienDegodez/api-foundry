@@ -106,7 +106,7 @@ jobs:
     name: Audit of the Foundry API
     needs: changes
     # Foundry audits its own API contract, the security rules on, and counts its points for the agents and for the humans
-    # (scripts/foundry-api-check.sh). The gaps still allowed are in tests/Resources/api/foundry-api-gaps.json.
+    # (scripts/foundry-api-check.sh). The gaps left are told in tests/Resources/api/foundry-api-gaps.json.
     if: needs.changes.outputs.dotnet == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
