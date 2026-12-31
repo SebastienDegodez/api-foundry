@@ -43,7 +43,7 @@ internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGat
     private readonly Dictionary<string, ImportedApi> imported = [];
     private readonly Dictionary<ApiIdentity, ContractDocument> contracts = [];
 
-    internal CatalogueOfTheModules(IUserAuthorization reader)
+    internal CatalogueOfTheModules(IUserAuthorization reader, string teamBindings = "paiements=acme/paiements-api", Action<IServiceCollection>? doubles = null)
     {
         // Without it, the names of the team spaces cannot be read, and no text nor mock is written for a partner.
         Directory.CreateDirectory(Path.Combine(directory, "teams"));
@@ -53,7 +53,7 @@ internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGat
             ["foundry:state:directory"] = Path.Combine(directory, "state"),
             ["foundry:decisions:directory"] = directory,
             ["foundry:microcks:console-url"] = "https://microcks.example",
-            ["foundry:github:team-bindings"] = "paiements=acme/paiements-api",
+            ["foundry:github:team-bindings"] = teamBindings,
         }).Build();
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(configuration).AddSingleton<TimeProvider>(Clock);
@@ -70,6 +70,8 @@ internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGat
         services.AddTeamSpaceModule(configuration);
         services.AddCatalogueModule(configuration);
         services.AddAccessModule(configuration);
+        // Registered last, so that the doubles of one test win over the adapters of the modules.
+        doubles?.Invoke(services);
         Provider = services.BuildServiceProvider();
     }
 
@@ -84,6 +86,8 @@ internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGat
     internal List<string> AskedOfGitHub { get; } = [];
 
     internal ServiceProvider Provider { get; }
+
+    internal string TeamSpaces => Path.Combine(directory, "teams");
 
     internal string DeletionJournal => Path.Combine(directory, ".catalogue", "api-deletions.jsonl");
 
