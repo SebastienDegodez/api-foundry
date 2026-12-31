@@ -407,7 +407,7 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
     // An answer that cannot be read, refused or not, leaves every technique offered.
     api.algorithms()
       .then(read => current && setSwitchedOff(read.algorithms.filter(row => row.state === 'OFF').map(row => row.algorithm)))
-      .catch(() => current && setSwitchedOff([]));
+      .catch(() => {});
     return () => {
       current = false;
     };
