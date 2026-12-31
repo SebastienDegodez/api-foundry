@@ -21,7 +21,7 @@ minimum de 0,50.
 ## 3. Générer sans IA
 
 L'équipe de `karim` n'a pas d'IA. Connectez-vous en tant que `karim` (mot de passe `karim-password`) et ouvrez
-**Générer**. Donnez le fichier de l'étape 2 comme contrat, puis cliquez sur **Générer les exemples**. Le prix est `1.00`
+**Exemples**. Donnez le fichier de l'étape 2 comme contrat, puis cliquez sur **Générer les exemples**. Le prix est `1.00`
 et son origine est `générateur`.
 
 ## 4. Générer avec IA

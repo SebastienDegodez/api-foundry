@@ -15,7 +15,7 @@ export function shadowTheme(css: string): string {
 // shared/<Component>/<Component>.css, <feature>/ui/<View>.css), scoped to it with `@scope`: the page frame
 // (App.css) first, then the components the screens share, then the features' screens.
 const colocated = import.meta.glob<string>(['../app/**/*.css', '../shared/**/*.css', '../*/ui/**/*.css'], { query: '?inline', import: 'default', eager: true });
-const SHARED_FOLDERS = ['../app/', '../shared/'];
+const SHARED_FOLDERS = ['../app/App/', '../app/', '../shared/'];
 // The features come after app and shared, all of them in one layer, each by path.
 const layer = (path: string) => {
   const index = SHARED_FOLDERS.findIndex(folder => path.startsWith(folder));

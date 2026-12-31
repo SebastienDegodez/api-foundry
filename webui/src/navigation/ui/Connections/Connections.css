@@ -30,10 +30,4 @@
   .off {
     color: var(--muted);
   }
-  /* On a phone, the Overview says what the Connections panel says. */
-  @media (max-width: 760px) {
-    :scope {
-      display: none;
-    }
-  }
 }

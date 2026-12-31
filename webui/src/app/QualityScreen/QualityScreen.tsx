@@ -13,7 +13,7 @@ import { QualityFrame, type QualityTab } from '../QualityFrame/QualityFrame';
 import { agentFindings, agentNotices } from './agentFindings';
 import { trafficFindings, trafficNotices } from './trafficFindings';
 
-export type QualityScreenProps = Pick<AuditScreenProps, 'labels' | 'opening' | 'onAudited' | 'onRefusal'> & {
+export type QualityScreenProps = Pick<AuditScreenProps, 'labels' | 'opening' | 'openingType' | 'onAudited' | 'onRefusal'> & {
   api: AuditScreenProps['api'] & AuditCorrectionScreenProps['api'] & DivergenceExaminationProps['api'] & TrafficCoverageScreenProps['api'];
   saveFile: AuditCorrectionScreenProps['saveFile'];
   // Read by the app, which counts them beside the entry of the screen.
@@ -23,7 +23,7 @@ export type QualityScreenProps = Pick<AuditScreenProps, 'labels' | 'opening' | '
   onScore?: ((name: string) => void) | undefined;
 };
 
-export const QualityScreen = ({ api, labels, opening, saveFile, divergences, agents, onScore, onAudited, onRefusal }: QualityScreenProps) => {
+export const QualityScreen = ({ api, labels, opening, openingType, saveFile, divergences, agents, onScore, onAudited, onRefusal }: QualityScreenProps) => {
   const [tab, setTab] = useState<QualityTab>('findings');
   const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters);
   // The traffic goes on while the person works elsewhere: it is compared again each time the screen opens.
@@ -41,7 +41,7 @@ export const QualityScreen = ({ api, labels, opening, saveFile, divergences, age
   };
 
   return (
-    <AuditScreen api={api} labels={labels} opening={opening} others={others} notices={[...agentNotices(label, agents), ...trafficNotices(label, divergences)]}
+    <AuditScreen api={api} labels={labels} opening={opening} openingType={openingType} others={others} notices={[...agentNotices(label, agents), ...trafficNotices(label, divergences)]}
       onAudited={audited} onRefusal={onRefusal}
       renderCorrection={(preview, onBack) => (
         <AuditCorrectionScreen key={preview.contract + preview.digest} api={api} labels={labels} preview={preview} onBack={onBack} saveFile={saveFile} />

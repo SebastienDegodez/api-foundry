@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { openAgents, openTutorial } from './topBar';
 
 // The tutorial on the pages of the portal, against the Microcks mock of e2e/foundry-api.yaml: the launcher stays in the
 // top bar of the portal, the tour of the catalogue walks its zones, the tour of the page of an API opens each tab for
@@ -13,7 +14,7 @@ const zones = (page: Page) => card(page).getByRole('navigation', { name: 'Zones 
 const next = (page: Page) => card(page).getByRole('button', { name: /^(Next|Skip)$/ });
 
 const launch = async (page: Page, region: 'This page' | 'Main journeys', choice: RegExp) => {
-  await page.getByRole('banner').getByRole('button', { name: 'Tutorial', exact: true }).click();
+  await openTutorial(page);
   await page.getByRole('region', { name: region }).getByRole('button', { name: choice }).click();
 };
 
@@ -33,7 +34,6 @@ test.describe('the tutorial on the pages of the portal', () => {
   test('walks the catalogue from the launcher of the top bar of the portal', async ({ page }) => {
     await page.goto('/#catalogue');
     await expect(page.getByRole('heading', { level: 2, name: 'API catalogue' })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Screens' })).toHaveCount(0);
     await launch(page, 'This page', /Tour of the Catalogue/);
     await expect(heading(page)).toHaveText('Catalogue');
     await next(page).click();
@@ -45,17 +45,6 @@ test.describe('the tutorial on the pages of the portal', () => {
     await expect(heading(page)).toHaveText('API cards');
     await page.keyboard.press('Escape');
     await expect(card(page)).toHaveCount(0);
-  });
-
-  test('walks « Quality » from the launcher of the top bar of the portal', async ({ page }) => {
-    await page.goto('/#quality');
-    await expect(page.getByRole('heading', { level: 2, name: 'Quality of the APIs' })).toBeVisible();
-    await launch(page, 'This page', /Tour of Quality/);
-    await zones(page).getByRole('button', { name: /Catalogue reliability$/ }).click();
-    await expect(heading(page)).toHaveText('Catalogue reliability');
-    await next(page).click();
-    await expect(heading(page)).toHaveText('Compare the APIs');
-    await page.keyboard.press('Escape');
   });
 
   test('opens on the page of an API the tab that holds the zone of the step', async ({ page }) => {
@@ -86,8 +75,8 @@ test.describe('the tutorial on the pages of the portal', () => {
     await expect(card(page)).toContainText('Open one from the catalogue');
     await page.getByRole('button', { name: 'acme-payments', exact: true }).first().click();
     await expect(card(page)).not.toContainText('Open one from the catalogue');
-    while (!(await heading(page).textContent())?.startsWith('For agents')) await next(page).click();
-    await expect(page.getByRole('navigation', { name: 'Portal' }).getByRole('button', { name: 'For agents' })).toHaveAttribute('aria-current', 'page');
+    while (!(await heading(page).textContent())?.startsWith('Connect an agent')) await next(page).click();
+    await expect(page.getByRole('navigation', { name: 'Company' }).getByRole('button', { name: 'Connect an agent' })).toHaveAttribute('aria-current', 'page');
     await page.keyboard.press('Escape');
   });
 
@@ -116,9 +105,9 @@ test.describe('the tutorial on the pages of the portal', () => {
       await page.waitForTimeout(800);
       await page.screenshot({ path: `e2e-captures/tutorial-portal-api-migrations-${theme}.png` });
       await page.keyboard.press('Escape');
-      await page.getByRole('navigation', { name: 'Portal' }).getByRole('button', { name: 'For agents' }).click();
+      await openAgents(page);
       await expect(page.getByRole('heading', { level: 2, name: 'Connect an AI agent' })).toBeVisible();
-      await launch(page, 'This page', /Tour of For agents/);
+      await launch(page, 'This page', /Tour of Connect an agent/);
       await zones(page).getByRole('button', { name: /Connect your agent$/ }).click();
       await page.waitForTimeout(600);
       await page.screenshot({ path: `e2e-captures/tutorial-portal-agents-${theme}.png` });

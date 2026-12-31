@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DecisionEntry, DeliveredExample, TeamPartnerDecision } from '../../shared/kernel/foundry';
-import { automaticallyAccepted, automaticallyMerged, builtBy, byTeamRule, clockTime, deliveredExampleRows, deliveries, divergencesToJudge, forgeOf, latestEntries, loadOverview, microcksParts, microcksReading, pullRequests, teamJournal } from './overview';
+import { automaticallyAccepted, automaticallyMerged, builtBy, byTeamRule, clockTime, deliveredExampleRows, deliveries, forgeOf, latestEntries, loadOverview, microcksParts, microcksReading, pullRequests, teamJournal } from './overview';
 
 describe('the overview (PRD §19, Vue d\'ensemble)', () => {
   it('zone 5 gives every value of the open proposals to algorithms when no AI set one', () => {
@@ -205,8 +205,6 @@ describe('what Microcks holds of a delivered example (FR-104, NFR-03)', () => {
 });
 
 describe('loadOverview', () => {
-  const traffic = { windowDays: 7, windowHours: 168, apis: [], unreached: [] };
-  const followUps = { mode: 'alert-pr-on-demand', update: 'documented-only', rules: [], apis: [], followUps: [], alerts: 0 };
   const proposed = {
     id: 'b6f1d1c0', flow: 'payment-webhooks', proposedAt: '2026-12-09T10:00:00Z', operations: 3, state: 'pending' as const,
     decidedBy: null, decidedAt: null
@@ -228,18 +226,15 @@ describe('loadOverview', () => {
     proposedContract: async () => { throw new Error('not asked'); },
     acceptProposedContract: async () => { throw new Error('not asked'); },
     rejectProposedContract: async () => { throw new Error('not asked'); },
-    microcksApis: async () => [1, 2, 3],
     openProposals: async () => ({ pendingItems: 4 }),
-    trafficCoverage: async () => traffic,
-    divergenceFollowUps: async () => followUps,
     proposalCoverage: async () => { throw new Error('not asked'); },
     consumerNotices: async () => ({ notices: [notice] })
   };
 
-  it('reads the ten resources of the overview', async () => {
+  it('reads the seven resources of the overview', async () => {
     expect(await loadOverview(answering)).toEqual({
       entries: [{ decision: 'accepted', decidedAt: 'x' }], partnerDecisions: [masking, recette, opening], teamRule: true, mergeRule: false, changes: [], delivered: [refund],
-      reading: { readOn: '2027-01-07', stale: true }, proposed: [proposed], contracts: 3, open: { pendingItems: 4 }, traffic, followUps,
+      reading: { readOn: '2027-01-07', stale: true }, proposed: [proposed], open: { pendingItems: 4 },
       notices: [notice]
     });
   });
@@ -248,29 +243,11 @@ describe('loadOverview', () => {
     const refusing = async () => {
       throw new Error('down');
     };
-    expect(await loadOverview({ ...answering, decisions: refusing, partnerDecisions: refusing, microcksApis: refusing, openProposals: refusing,
-      contractChanges: refusing, deliveredExamples: refusing, proposedContracts: refusing, trafficCoverage: refusing, divergenceFollowUps: refusing, consumerNotices: refusing })).toEqual({
-      entries: [], partnerDecisions: [], teamRule: false, mergeRule: false, changes: [], delivered: [], reading: null, proposed: null, contracts: null, open: null, traffic: null, followUps: null,
+    expect(await loadOverview({ ...answering, decisions: refusing, partnerDecisions: refusing, openProposals: refusing,
+      contractChanges: refusing, deliveredExamples: refusing, proposedContracts: refusing, consumerNotices: refusing })).toEqual({
+      entries: [], partnerDecisions: [], teamRule: false, mergeRule: false, changes: [], delivered: [], reading: null, proposed: null, open: null,
       notices: null
     });
-  });
-});
-
-describe('divergencesToJudge', () => {
-  const divergence = { apiName: 'Order API', apiVersion: '1.3', operation: 'POST /orders', part: 'request', location: 'body', field: 'email', rule: 'required-field-absent' };
-  const followUp = (awaitsDecision: boolean) => ({
-    divergence, treatment: 'require-decision', alert: true, pullRequest: 'on-demand', awaitsDecision, choice: 'none'
-  });
-
-  it('counts the divergences that wait for a person to judge them', () => {
-    const followUps = { mode: 'alert-pr-on-demand', update: 'documented-only', rules: [], apis: [], alerts: 3,
-      followUps: [followUp(true), followUp(false), followUp(true)] };
-    expect(divergencesToJudge(followUps)).toBe(2);
-  });
-
-  it('gives no figure while the follow-ups are unread', () => {
-    expect(divergencesToJudge(null)).toBeNull();
-    expect(divergencesToJudge({})).toBeNull();
   });
 });
 
