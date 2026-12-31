@@ -51,9 +51,15 @@ public sealed class WriteChangesContextTest
         Assert.Contains("\nAucune version proposée de cette API n'est en cours de comparaison.\n", Written(new ApiChangesViewModel([])), StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void A_gRPC_service_says_as_any_API_that_none_of_its_versions_is_compared_yet() =>
-        Assert.StartsWith(Written(new ApiChangesViewModel([])) + "\nFoundry compare les méthodes, leurs flux et leurs messages", Written(new ApiChangesViewModel([]) { Grpc = true }), StringComparison.Ordinal);
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_gRPC_service_says_as_any_API_that_none_of_its_versions_is_compared(bool since)
+    {
+        var page = new ApiChangesViewModel([]) { Since = since ? new ChangesSinceViewModel("v1", "v2", true, []) : null };
+
+        Assert.StartsWith(Written(page) + "\nFoundry compare les méthodes, leurs flux et leurs messages", Written(page with { Grpc = true }), StringComparison.Ordinal);
+    }
 
     [Fact]
     public void The_services_seen_calling_an_operation_are_named_and_an_operation_without_identifier_by_its_key_alone()

@@ -397,19 +397,11 @@ internal static class ProposedVersionPass
         /// <summary>Whether it proposes a version of this API: by its name, and written for the same kind of API.</summary>
         public bool Proposes(BoundApi api) => Identified.Name == api.InForce.Name.Value && Identified.OfEvents == api.ServesEvents && Identified.OfGraphQl == api.ServesGraphQl && Identified.OfGrpc == api.ServesGrpc;
 
-        /// <summary>
-        /// The version in force and the one it proposes. The next version of a gRPC service has a name of its own; what a pull request makes of the
-        /// service itself keeps the version Microcks gives it.
-        /// </summary>
-        public ComparedVersions VersionsFrom(ApiIdentity inForce)
+        /// <summary>The version in force and the one it proposes, under the name of its own the next version of a gRPC service has.</summary>
+        public ComparedVersions VersionsFrom(ApiIdentity inForce) => new(inForce.Version, new ApiVersion(Identified.Version))
         {
-            if (Identified.OfGrpc && Identified.Name == inForce.Name.Value)
-            {
-                return new(inForce.Version, inForce.Version);
-            }
-
-            return new(inForce.Version, new ApiVersion(Identified.Version)) { ProposedAs = Identified.OfGrpc ? new ApiName(Identified.Name) : null };
-        }
+            ProposedAs = Identified.Name == inForce.Name.Value ? null : new ApiName(Identified.Name),
+        };
 
         /// <summary>Whether it is the Events contract in force, of the same version, written otherwise: in another version of AsyncAPI.</summary>
         public bool IsRewritten(ApiIdentity inForce, ChangedOperations changes) =>

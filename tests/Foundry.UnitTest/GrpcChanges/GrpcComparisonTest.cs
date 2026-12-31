@@ -110,6 +110,9 @@ public sealed class GrpcComparisonTest
     [InlineData("A = 0; reserved -5 to -3;", "A = 0; reserved -4;", " unreserved -5 added risky| unreserved -3 added risky")]
     [InlineData("A = 0; reserved 5 to max;", "A = 0; B = 2147483647;", "=/B enum-value B added risky| reused B = 2147483647 added breaking| unreserved 5 to 2147483646 added risky")]
     [InlineData("option allow_alias = true; A = 0; B = 1; C = 1;", "option allow_alias = true; A = 0; C = 1;", "=/B enum-value B removed breaking")]
+    [InlineData("A = 0;", "option deprecated = true; A = 0;", " obsolete  added compatible")]
+    [InlineData("option allow_alias = true; A = 0; B = 1; C = 1;", "A = 0;", "=/B enum-value B removed breaking|=/C enum-value C removed breaking|=/B unreserved 1 added risky|=/C unreserved 1 added risky")]
+    [InlineData("A = 0; B = 1;", "option allow_alias = true; A = 0; C = 1; D = 1;", "=/B renamed C added risky|=/D enum-value D added risky")]
     public void The_values_of_an_enumeration_are_compared(string was, string becomes, string expected)
     {
         static string Of(string values) => Head + "message Shared { } message Out { Kind kind = 1; } enum Kind { " + values + " }";
@@ -149,6 +152,26 @@ public sealed class GrpcComparisonTest
         Assert.Equal(["ENUM Kind/received renamed Sort added risky"], Changes(Of("Kind k", "enum Kind { A = 0; }"), Of("Sort k", "enum Sort { A = 0; }")));
         Assert.Equal(["MESSAGE Out/received/k retyped Kind → Kind added breaking"], Changes(Of("Kind k", "enum Kind { A = 0; }"), Of("Kind k", "message Kind { }")));
         Assert.Equal(["MESSAGE Out/received/k retyped Kind → Sort added breaking"], Changes(Of("Kind k", "enum Kind { A = 0; }"), Of("Sort k", "message Sort { }")));
+    }
+
+    [Fact]
+    public void A_type_split_in_two_is_one_of_them_renamed_and_the_other_another_type()
+    {
+        static string Of(string fields, string declared) => Head + "message Shared { } message Out { " + fields + " } " + declared;
+
+        Assert.Equal(
+            ["MESSAGE A/received renamed B added risky", "MESSAGE Out/received/y retyped A → C added breaking"],
+            Changes(Of("A x = 1; A y = 2;", "message A { }"), Of("B x = 1; C y = 2;", "message B { } message C { }")).Order());
+    }
+
+    [Fact]
+    public void Two_types_merged_in_one_leave_one_of_them_renamed_and_the_other_replaced()
+    {
+        static string Of(string fields, string declared) => Head + "message Shared { } message Out { " + fields + " } " + declared;
+
+        Assert.Equal(
+            ["MESSAGE A/received renamed C added risky", "MESSAGE Out/received/y retyped B → A added breaking"],
+            Changes(Of("A x = 1; B y = 2;", "message A { } message B { }"), Of("C x = 1; C y = 2;", "message C { }")).Order());
     }
 
     [Fact]
