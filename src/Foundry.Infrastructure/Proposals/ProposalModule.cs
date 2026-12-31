@@ -17,6 +17,7 @@ using Foundry.Infrastructure.ApiExamples;
 using Foundry.Infrastructure.ApiMetadata;
 using Foundry.Infrastructure.Archive;
 using Foundry.Infrastructure.AzureDevOps;
+using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Checks;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Draws;
@@ -152,13 +153,14 @@ public static class ProposalModule
         services.TryAddSingleton<ITeamSpaceRepositoryReads, TeamSpaceRepositoryReads>();
         services.TryAddSingleton<IProposalRepositoryReads, ProposalRepositoryReads>();
         services.TryAddSingleton<IDesignRepositoryReads, DesignRepositoryReads>();
-        services.TryAddSingleton<IContractOwners, OwnedApis>();
+        services.TryAddContractOwners();
         services.TryAddSingleton<IOwnedApis>(provider => provider.GetRequiredService<IContractOwners>());
         services.TryAddSingleton<IDesignContractOwners, OwnedApisOfDesign>();
         services.TryAddSingleton<IDesignOwnedApis>(provider => provider.GetRequiredService<IDesignContractOwners>());
         services.TryAddSingleton<ITeamHoldings, TeamRepositoryOwners>();
         services.TryAddSingleton<Foundry.Application.Design.IRepositoryOwners>(provider => provider.GetRequiredService<ITeamHoldings>());
-        services.TryAddSingleton<Foundry.Application.Proposal.IRepositoryOwners, ProposalRepositoryOwners>();
+        services.TryAddProposalOwners();
+        services.TryAddSingleton<IPrivateApis, CataloguePrivateApis>();
         services.TryAddSingleton<IImportedApiOwnerships, DesignImportedApiOwnerships>();
         // A5.3: the APIs private to another team. The catalogue, which the host adds after, answers: asked when first resolved.
         services.TryAddSingleton<IUnlistedApis>(provider => new CatalogueUnlistedApis(provider.GetRequiredService<ITeamSpaceApis>()));

@@ -32,6 +32,7 @@ using Foundry.UnitTest.DeliveredExamples;
 using Foundry.UnitTest.NominalExamples;
 using Reqnroll;
 using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.Design;
 
 namespace Foundry.UnitTest.Catalogue;
 
@@ -101,7 +102,7 @@ public sealed class CatalogueVerifiedExamplesSteps
     public CatalogueVerifiedExamplesSteps()
     {
         var shapes = new YamlContractShapes();
-        readMicrocks = new ReadMicrocksExamplesUseCase(journal, microcks, readings, clock);
+        readMicrocks = new ReadMicrocksExamplesUseCase(journal, microcks, new NoHiddenApis(), readings, clock);
         project = new ProjectCatalogueUseCase(
             new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
             new ProposedVersionSourcesReader(

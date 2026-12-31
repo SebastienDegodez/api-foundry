@@ -34,7 +34,6 @@ namespace Foundry.UnitTest.Visibility;
 public sealed class PrivateUploadedContractSteps : IDisposable
 {
     private const string Bindings = "payments-team=acme/payments-api,orders-team=acme/orders-api";
-    private const string OrdersRepository = "acme/orders-api";
     private static readonly ItemName Nominal = new("nominal");
     private static readonly OperationKey Operation = new("GET /scores");
 
@@ -45,11 +44,14 @@ public sealed class PrivateUploadedContractSteps : IDisposable
     private CatalogueOfTheModules? host;
     private SignedInUser? person;
     private Exception? refusal;
-    private ProposedExamples? proposed;
+    private object? answered;
 
     private CatalogueOfTheModules Host => host!;
 
     private TeamSpaceId Space => person!.TeamSpaces()[0];
+
+    /// <summary>The repository bound to the space the person acts in.</summary>
+    private string Repository => "acme/" + Space.Value.Replace("-team", "-api", StringComparison.Ordinal);
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -81,7 +83,7 @@ public sealed class PrivateUploadedContractSteps : IDisposable
         // The seed, without which nothing is generated; the repositories and the automatic merge of the team.
         var settings = Directory.CreateDirectory(Path.Combine(Host.TeamSpaces, teamSpace, ".foundry"));
         File.WriteAllText(Path.Combine(settings.FullName, "config.yaml"),
-            "seed: 5\nconfidenceThreshold: 0.90\nautoAccept: true\nautoMerge: true\nrepositories:\n  github:\n    - " + OrdersRepository + "\n");
+            "seed: 5\nconfidenceThreshold: 0.90\nautoAccept: true\nautoMerge: true\nrepositories:\n  github:\n    - " + Repository + "\n");
     }
 
     [Given(@"^« ([^»]+) » (\S+), (privée|interne), est de payments-team (par son dépôt|par affectation d'un administrateur)$")]
@@ -115,9 +117,9 @@ public sealed class PrivateUploadedContractSteps : IDisposable
         await AskAsync(request, ApiIdentity.Of(second, secondVersion));
     }
 
-    [When(@"^(?:Karim|Inès) envoie le contrat de « ([^»]+) » (\S+)$")]
-    public async Task SendsTheContract(string api, string version) =>
-        refusal = await Record.ExceptionAsync(async () => proposed = await UploadAsync(ApiIdentity.Of(api, version)));
+    [When(@"^(?:Karim|Inès) ((?:envoie|ouvre|lit)[^«]+) « ([^»]+) » (\S+)$")]
+    public async Task Asks(string request, string api, string version) =>
+        refusal = await Record.ExceptionAsync(async () => answered = await RequestAsync(request, ApiIdentity.Of(api, version)));
 
     [Then(@"^il reçoit pour « ([^»]+) » la même réponse que pour « ([^»]+) »$")]
     public void TheSameAnswer(string hidden, string unknown) => Assert.Equal(answers[unknown], answers[hidden]);
@@ -136,8 +138,16 @@ public sealed class PrivateUploadedContractSteps : IDisposable
     public void TheProposalIsCreated(string api, string version)
     {
         Assert.Null(refusal);
-        Assert.Equal((api, version), (proposed!.ApiName, proposed.ApiVersion));
+        var proposed = Assert.IsType<ProposedExamples>(answered);
+        Assert.Equal((api, version), (proposed.ApiName, proposed.ApiVersion));
         Assert.NotEmpty(proposed.Items);
+    }
+
+    [Then("l'exemple livré est présent dans Microcks")]
+    public void TheDeliveredExampleIsInMicrocks()
+    {
+        Assert.Null(refusal);
+        Assert.Equal("imported", Assert.IsType<DeliveredExampleEntry>(answered).Microcks!.Import);
     }
 
     /// <summary>
@@ -188,7 +198,7 @@ public sealed class PrivateUploadedContractSteps : IDisposable
     private Task<ProposedExamples> FromTheRepositoryAsync(ApiIdentity api)
     {
         repository.Holds(Contract(api));
-        var location = ContractLocation.Of(Forge.GitHub, OrdersRepository, "main", "openapi.yaml");
+        var location = ContractLocation.Of(Forge.GitHub, Repository, "main", "openapi.yaml");
         return Host.Port<ProposeRepositoryContractExamplesUseCase>().HandleAsync(new ProposeRepositoryContractExamplesQuery("p-1", Space, location, []), Token).AsTask();
     }
 
@@ -214,7 +224,7 @@ public sealed class PrivateUploadedContractSteps : IDisposable
         var id = await SubmittedAsync(api);
         using var scope = Host.Provider.CreateScope();
         await scope.ServiceProvider.GetRequiredService<OpenPullRequestUseCase>()
-            .HandleAsync(new OpenPullRequestCommand(id, Space, RepositoryBranch.Of(Forge.GitHub, OrdersRepository, "main"), new Reviewer("Karim")), Token);
+            .HandleAsync(new OpenPullRequestCommand(id, Space, RepositoryBranch.Of(Forge.GitHub, Repository, "main"), new Reviewer("Karim")), Token);
         return "pull request opened";
     }
 
@@ -223,7 +233,7 @@ public sealed class PrivateUploadedContractSteps : IDisposable
         var id = await SubmittedAsync(api);
         await Host.Port<ApproveProposalUseCase>().HandleAsync(new ApproveProposalCommand(id, Space), Token);
         var merged = forge.Merged;
-        var location = new PullRequestLocation(new PullRequestBranches(RepositoryBranch.Of(Forge.GitHub, OrdersRepository, "main"), new BranchName("foundry/" + id.Value)),
+        var location = new PullRequestLocation(new PullRequestBranches(RepositoryBranch.Of(Forge.GitHub, Repository, "main"), new BranchName("foundry/" + id.Value)),
             new Uri("https://git.acme.example/pull/1"), new PullRequestPin("1", new MergeCommit("a1b2c3d")));
         await Host.Port<MergeAutomaticallyUseCase>().ScheduleAsync(new ScheduleAutomaticMergeCommand(id, Space, location), Token);
         return forge.Merged > merged ? "merged" : "not merged";

@@ -53,8 +53,20 @@ Feature: Un contrat envoyé au nom d'une API privée ne la révèle pas
       | par son dépôt                       | lit les exemples livrés de                                     |
 
   @AC-05 @error-case
-  Scenario: S5_Karim, membre aussi de l'équipe propriétaire, est refusé depuis son autre espace
+  Scenario Outline: S5_Karim, membre aussi de l'équipe propriétaire, est refusé depuis son autre espace
     Given Karim, membre de orders-team et de payments-team
-    And « Fraud Scoring API » 1.0.0, privée, est de payments-team par son dépôt
-    When Karim envoie le contrat de « Fraud Scoring API » 1.0.0
+    And « Fraud Scoring API » 1.0.0, privée, est de payments-team par affectation d'un administrateur
+    When Karim <demande> « Fraud Scoring API » 1.0.0
     Then Foundry refuse : « Fraud Scoring API » appartient à payments-team
+
+    Examples:
+      | demande                                     |
+      | envoie le contrat de                        |
+      | ouvre la pull request d'une proposition sur |
+
+  @AC-03 @happy-path
+  Scenario: S6_Inès voit dans Microcks les exemples livrés de son API privée
+    Given Inès, membre de payments-team
+    And « Fraud Scoring API » 1.0.0, privée, est de payments-team par son dépôt
+    When Inès lit les exemples livrés de « Fraud Scoring API » 1.0.0
+    Then l'exemple livré est présent dans Microcks

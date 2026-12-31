@@ -90,11 +90,14 @@ result; it never stands in for these steps.
 - Commit the acceptance tests first, alone, as `test(<scope>): …`, with only the stubs they need to compile. Run them before that commit: each
   fails on a business assertion, never on a build or setup error. Never squash or amend this commit on the branch.
 - Write only the code a failing test demands. Add no guard, branch or option that no acceptance criterion states.
+- Test every path, not only every line: each outcome of a condition, each entry point that reaches the rule, and each caller (a person, a person of
+  several teams, a background task with no person).
 - Before opening the pull request, prove each addition by removal: take out one rule, branch, guard or call at a time, run the tests of the story,
   then put it back. At least one test must fail. When all stay green, delete the code; add a test only for a rule an acceptance criterion states.
   When the rule is needed but no criterion states it, ask the maintainer.
 - Put the bounds of a rule (the limit, just under, just over) and the exact texts it writes in the examples of its scenario.
-- The independent reviewer links each addition to the test that fails without it, and reports an addition without one as blocking.
+- Before every pull request, an independent reviewer links each addition and each path it opens to the test that fails without it, and reports one
+  without a test as blocking. No feature merges without this review.
 
 ## Test placement rules
 
