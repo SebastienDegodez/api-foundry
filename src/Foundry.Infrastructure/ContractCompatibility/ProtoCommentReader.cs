@@ -274,8 +274,8 @@ internal sealed class ProtoCommentReader(string text, ProtoComments found)
         {
             Kind.Service => First == "rpc" ? Second : null,
             Kind.Values => valued && Second is null ? First : null,
-            Kind.Fields => valued && First != "option" && Second is not null ? last : null,
-            _ => null,
+            // Fields: nothing else holds a part.
+            _ => valued && First != "option" && Second is not null ? last : null,
         };
     }
 }

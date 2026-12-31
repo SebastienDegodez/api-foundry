@@ -90,7 +90,7 @@ internal sealed class GrpcJsonText : IDisposable
             return [];
         }
 
-        return values.Count > 1 ? values : [];
+        return values;
     }
 
     /// <summary>The text of a JSON string; none for another value, and for one that holds half of a character (<c>"\ud800"</c>).</summary>
