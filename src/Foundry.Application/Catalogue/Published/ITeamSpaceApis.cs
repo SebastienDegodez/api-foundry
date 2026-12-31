@@ -19,4 +19,10 @@ public interface ITeamSpaceApis
     /// whose team nobody can tell: another context never names one to them.
     /// </summary>
     Task<IReadOnlySet<ApiName>> HiddenFromAsync(IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The private ones alone among <see cref="HiddenFromAsync"/>: another context answers for one as for a name no API bears. An internal API
+    /// deleted now is not one of them, since it is still the one of its team, which is told (A2.9).
+    /// </summary>
+    Task<IReadOnlySet<ApiName>> PrivateToOthersAsync(IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken);
 }
