@@ -9,6 +9,8 @@
 // Zone 3 lists each API Microcks serves with its protocol, from the catalogue of the portal, five rows a page.
 // « Regenerate AI » sends the same generation asking the AI again about every gap instead of taking again what it
 // already wrote (E1.7, 2nd sentence); the proposal created carries how to send it again, for the Review screen.
+// The contract of an events API (AsyncAPI, E1.11) gets the examples of its messages, with the techniques that have a
+// meaning for one, never from traffic, scenarios nor the AI: each step says why.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type {
   Catalogue,
@@ -22,6 +24,7 @@ import type {
 import type { GenerateGateway } from '../application/GenerateGateway';
 import { regeneration, type Regeneration } from '../../shared/application/aiRegeneration';
 import { contractSummary } from '../application/contractSummary';
+import { EVENT_TECHNIQUES, REST_TECHNIQUES, asked, stopped, techniqueRows, toggled } from '../application/techniques';
 import { needRows, protocolTable, type CatalogueReading } from '../application/generationNeeds';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { ALL, MINE, filtered, filters, ownership } from '../../shared/application/ownership';
@@ -41,14 +44,6 @@ import {
   unmatchedFlows,
   unreadRows
 } from '../application/trafficContract';
-
-const TECHNIQUES = [
-  { code: 'nominal', checked: true },
-  { code: 'declared-error', checked: true },
-  { code: 'boundary-values', checked: false },
-  { code: 'equivalence-partitions', checked: false },
-  { code: 'state-transitions', checked: false }
-];
 
 export type GenerateViewModelInput = {
   api: GenerateGateway;
@@ -116,20 +111,28 @@ export type GenerateViewModel = {
     ownership: { tone: 'common' | 'other'; title: string } | null;
     microcksStatus: string;
     overview: string;
+    // Where the examples of an events contract come from; null for a REST one.
+    origin: string | null;
     fileInputKey: number;
     loadFile: (file: File | null) => void;
   };
   scenarios: {
     rows: ScenarioRow[];
     ready: boolean;
+    // Why no scenario is taken: the contract describes messages; null when they are.
+    unavailable: string | null;
     hint: 'chooseContract' | 'techniques' | null;
     inputKey: number;
     attach: (files: File[]) => void;
     toggle: (path: string) => void;
   };
   techniques: {
-    items: { code: string; label: string; checked: boolean }[];
+    // off says the team stopped it, closed and unchecked.
+    items: { code: string; label: string; checked: boolean; off: string | null }[];
     toggle: (code: string) => void;
+    // What is left out for messages, and why; nothing for a REST contract.
+    leftOut: string[];
+    valueSources: string;
     seed: string;
   };
   pipelineCommand: string;
@@ -158,7 +161,10 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
   const [filter, setFilter] = useState(MINE);
   const [described, setDescribed] = useState<ContractOverview | null>(null);
   const [ready, setReady] = useState(false);
-  const [techniques, setTechniques] = useState(TECHNIQUES);
+  const [restTechniques, setRestTechniques] = useState(REST_TECHNIQUES);
+  const [eventTechniques, setEventTechniques] = useState(EVENT_TECHNIQUES);
+  // The techniques of messages the team stopped, asked with the first contract of events.
+  const [off, setOff] = useState<string[]>([]);
   const [kind, setKind] = useState('contract-examples');
   const [flows, setFlows] = useState<string[]>([]);
   const [flowsRead, setFlowsRead] = useState(false);
@@ -183,10 +189,14 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
   const shownApis = useMemo(() => filtered(microcksApis, filter), [microcksApis, filter]);
   const chosenOwnership = chosenApi ? ownership(label, chosenApi) : null;
   const changeable = !chosenApi || chosenApi.changeable;
-  const scenariosSent = sent(scenarioFiles);
-  const checking = scenarioFiles.some(entry => entry.state === 'checking');
+  const events = Boolean(chosenApi?.events ?? described?.events);
+  // The files stay attached for the next REST contract: one of events takes none.
+  const scenariosSent = events ? [] : sent(scenarioFiles);
+  const checking = !events && scenarioFiles.some(entry => entry.state === 'checking');
   const source = contractSource(chosenApi, contractFile);
-  const techniqueCodes = techniques.filter(technique => technique.checked).map(technique => technique.code);
+  const techniques = events ? eventTechniques : restTechniques;
+  const stoppedTechniques = events ? off : [];
+  const techniqueCodes = asked(techniques, stoppedTechniques);
 
   // Each check carries its own number: only the answer of the latest check of a file replaces it, never one sent for
   // an earlier contract.
@@ -214,6 +224,9 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
     setDescribed(contract);
     setReady(true);
     notify.current.onRefusal(null);
+    if (contract.events) {
+      return;
+    }
     startChecks(
       scenarioNow.current.map(entry => (entry.reason === 'TooManyScenarioFiles' ? entry : { ...entry, state: 'checking' as const })),
       against
@@ -296,7 +309,7 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
       }
       const send = (again: boolean) => api.generate(source, techniqueCodes, again);
       const created = await send(regenerateAi);
-      notify.current.onGenerated(created, regeneration(created.proposalId, send));
+      notify.current.onGenerated(created, events ? null : regeneration(created.proposalId, send));
     } catch (error) {
       refuse(error);
     } finally {
@@ -350,7 +363,7 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
       return;
     }
     let current = true;
-    api.microcksApis().then(
+    api.microcksApis(true).then(
       listed => {
         if (current) {
           setMicrocksApis(listed);
@@ -367,6 +380,18 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
       current = false;
     };
   }, [api, labelsRead]);
+
+  // Said once a contract of events is chosen; unread, the techniques stay as they are.
+  useEffect(() => {
+    if (!events) {
+      return;
+    }
+    let current = true;
+    api.algorithms().then(read => current && setOff(stopped(read.algorithms)), () => undefined);
+    return () => {
+      current = false;
+    };
+  }, [api, events]);
 
   // Every team's APIs: the table says what each protocol holds in Microcks, not what the person may change.
   useEffect(() => {
@@ -446,9 +471,9 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
     },
     actions: {
       api: chosenApi?.name ?? null,
-      regenerateDisabled: !ready || !changeable || checking || generating || scenariosSent.length > 0,
-      regenerateTitle: changeable ? label('ui.generate.regenerateAi.hint') : ownershipTitle,
-      generateDisabled: !ready || !changeable || checking || generating,
+      regenerateDisabled: !ready || !changeable || checking || generating || scenariosSent.length > 0 || events,
+      regenerateTitle: !changeable ? ownershipTitle : label(events ? 'ui.generate.events.noAi' : 'ui.generate.regenerateAi.hint'),
+      generateDisabled: !ready || !changeable || checking || generating || (events && techniqueCodes.length === 0),
       generateTitle: changeable ? '' : ownershipTitle,
       generate: () => void generate(false),
       regenerate: () => void generate(true)
@@ -459,7 +484,7 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
       chooseFilter,
       apis: shownApis.map((imported, index) => {
         const owned = ownership(label, imported);
-        return { value: String(index), text: `${imported.name} ${imported.version}${owned.chip ? ` · ${owned.chip}` : ''}` };
+        return { value: String(index), text: [`${imported.name} ${imported.version}`, imported.events ? label('ui.generate.api.events') : '', owned.chip].filter(Boolean).join(' · ') };
       }),
       chosenIndex,
       chooseApi: index => chooseApiAmong(index, shownApis),
@@ -470,25 +495,26 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
           : null,
       microcksStatus: microcksRefusal === null ? '' : refusalText(labels, microcksRefusal) || label('ui.microcks.unavailable'),
       overview: contractSummary(label, described),
+      origin: events ? label('ui.generate.events.origin') : null,
       fileInputKey,
       loadFile
     },
     scenarios: {
-      rows: scenarioFiles.map(entry => ({
+      unavailable: events ? label('ui.generate.events.noScenario') : null,
+      rows: (events ? [] : scenarioFiles).map(entry => ({
         path: entry.path, state: entry.state, chosen: entry.chosen, summary: describeFile(label, entry)
       })),
-      ready,
-      hint: !ready ? 'chooseContract' : scenariosSent.length > 0 ? 'techniques' : null,
+      ready: ready && !events,
+      hint: events ? null : !ready ? 'chooseContract' : scenariosSent.length > 0 ? 'techniques' : null,
       inputKey: featuresInputKey,
       attach: attachScenarioFiles,
       toggle: toggleScenario
     },
     techniques: {
-      items: techniques.map(technique => ({
-        code: technique.code, label: label(`ui.technique.${technique.code}`), checked: technique.checked
-      })),
-      toggle: code =>
-        setTechniques(current => current.map(technique => (technique.code === code ? { ...technique, checked: !technique.checked } : technique))),
+      items: techniqueRows(label, techniques, stoppedTechniques),
+      toggle: code => (events ? setEventTechniques : setRestTechniques)(current => toggled(current, code)),
+      leftOut: events ? ['ui.generate.events.noStatus', 'ui.generate.events.noInvalid'].map(key => label(key)) : [],
+      valueSources: label(events ? 'ui.generate.events.valueSources' : 'ui.generate.valueSources.order'),
       seed: settings?.seed ?? '—'
     },
     pipelineCommand: [

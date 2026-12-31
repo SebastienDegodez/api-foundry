@@ -41,13 +41,16 @@ const viewModel: GenerateViewModel = {
     ownership: null,
     microcksStatus: '',
     overview: '',
+    origin: null,
     fileInputKey: 0,
     loadFile: noop
   },
-  scenarios: { rows: [], ready: false, hint: 'chooseContract', inputKey: 0, attach: noop, toggle: noop },
+  scenarios: { rows: [], ready: false, unavailable: null, hint: 'chooseContract', inputKey: 0, attach: noop, toggle: noop },
   techniques: {
-    items: [{ code: 'nominal', label: 'Nominal', checked: true }, { code: 'boundary-values', label: 'Boundary values', checked: false }],
+    items: [{ code: 'nominal', label: 'Nominal', checked: true, off: null }, { code: 'boundary-values', label: 'Boundary values', checked: false, off: null }],
     toggle: noop,
+    leftOut: [],
+    valueSources: 'contract → AI',
     seed: 'seed-42'
   },
   pipelineCommand: 'foundry generate \\\n  --contract <file>'
@@ -56,6 +59,35 @@ const viewModel: GenerateViewModel = {
 afterEach(cleanup);
 
 describe('GenerateView', () => {
+  it('says, for the contract of an events API, where the examples come from and what is not generated, with why', () => {
+    render(<GenerateView viewModel={{
+      ...viewModel,
+      contract: { ...viewModel.contract, overview: 'orders-events 1.0.0: 2 operations', origin: 'From the contract, not from traffic' },
+      scenarios: { ...viewModel.scenarios, unavailable: 'No scenario for messages', hint: null },
+      techniques: {
+        ...viewModel.techniques,
+        items: [{ code: 'nominal', label: 'Nominal', checked: true, off: null }, { code: 'boundary-values', label: 'Boundary values', checked: false, off: 'turned off by your team' }],
+        leftOut: ['No HTTP status', 'No invalid message']
+      }
+    }} />);
+    expect(screen.getByRole('note').textContent).toBe('From the contract, not from traffic');
+    expect(screen.getByText('No scenario for messages')).toBeTruthy();
+    const files = screen.getByLabelText('[ui.generate.scenarios.files]') as HTMLInputElement;
+    expect(files.disabled).toBe(true);
+    const off = screen.getByRole('checkbox', { name: 'Boundary values · turned off by your team' }) as HTMLInputElement;
+    expect([off.disabled, off.checked]).toEqual([true, false]);
+    expect((screen.getByRole('checkbox', { name: 'Nominal' }) as HTMLInputElement).disabled).toBe(false);
+    const leftOut = within(screen.getByRole('list', { name: '[ui.generate.events.leftOut]' }));
+    expect(leftOut.getAllByRole('listitem').map(item => item.textContent)).toEqual(['No HTTP status', 'No invalid message']);
+  });
+
+  it('says none of it for a REST contract', () => {
+    render(<GenerateView viewModel={viewModel} />);
+    expect(screen.queryByRole('note')).toBeNull();
+    expect(screen.queryByRole('list', { name: '[ui.generate.events.leftOut]' })).toBeNull();
+    expect(screen.getByText('contract → AI')).toBeTruthy();
+  });
+
   it('turns the whole table a page at a time, the first page offering no previous one', () => {
     const turnProtocolPage = vi.fn();
     render(<GenerateView viewModel={{ ...viewModel, turnProtocolPage }} />);

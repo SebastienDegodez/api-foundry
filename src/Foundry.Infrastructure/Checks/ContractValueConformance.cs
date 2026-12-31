@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
+using Foundry.Infrastructure.AsyncApi;
 using Foundry.Infrastructure.ExampleCorrection;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Yaml;
@@ -71,7 +72,7 @@ internal sealed class ContractValueConformance : IValueConformance
         }
 
         var root = contract.Document is { } api && place is not null
-            ? ValueSchema.Root(api, key.Operation.Value, place, Status(example))
+            ? ValueSchema.Root(api, contract.OperationOf(key), place, Status(example))
             : null;
         if (root is null || place is null || contract.Schemas is null)
         {
@@ -257,6 +258,13 @@ internal sealed class ContractValueConformance : IValueConformance
     /// <summary>A contract as read: the schemas of its document, or the reference to another document for which it was refused.</summary>
     private sealed record ReadContract(OpenApiDocument? Document, string? LeavingReference)
     {
+        /// <summary>The messages of a contract of events, each told as a request of the document.</summary>
+        private TranslatedEvents? Events { get; init; }
+
+        /// <summary>The operation of the document an item is an example of: for a message, the request that stands for it.</summary>
+        internal string OperationOf(ReviewItemKey key) =>
+            Events is null ? key.Operation.Value : Events.MessageOf(key.Operation.Value, key.ItemName.Value)?.Request ?? string.Empty;
+
         /// <summary>The schemas built from the document, kept with it.</summary>
         internal ContractSchemas? Schemas { get; } = Document is null ? null : new ContractSchemas(Document);
 
@@ -264,10 +272,11 @@ internal sealed class ContractValueConformance : IValueConformance
 
         internal static ReadContract Of(SourceContract source)
         {
-            var document = new ContractDocument(source.Path.Value, source.Content.Value);
+            var events = TranslatedEvents.Of(source.Content.Value);
+            var document = new ContractDocument(source.Path.Value, events?.OpenApi ?? source.Content.Value);
             try
             {
-                return new ReadContract(OpenApiContractReader.Parsed(document, ContractGuard.Guarded(document)), null);
+                return new ReadContract(OpenApiContractReader.Parsed(document, ContractGuard.Guarded(document)), null) { Events = events };
             }
             catch (ContractNotSupportedException)
             {

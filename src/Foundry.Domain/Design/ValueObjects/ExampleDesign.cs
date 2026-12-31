@@ -21,6 +21,16 @@ public sealed record ExampleDesign(ExampleSet Examples, DesignReport Report)
     /// <summary>A design of no example, reporting the error response no request of the contract reaches (#626).</summary>
     internal static ExampleDesign Unreached(UnreachableError error) => new(new ExampleSet([]), new DesignReport([], new DesignNotices([], [error])));
 
+    /// <summary>These designs one after the other, joined at once however many they are.</summary>
+    internal static ExampleDesign Joined(IEnumerable<ExampleDesign> designs)
+    {
+        IReadOnlyList<ExampleDesign> all = [.. designs];
+        return new ExampleDesign(
+            new ExampleSet([.. all.SelectMany(design => design.Examples.Stream())]),
+            new DesignReport(all.SelectMany(design => design.Gaps()),
+                new DesignNotices([.. all.SelectMany(design => design.Notices())], [.. all.SelectMany(design => design.Unreachable())])));
+    }
+
     /// <summary>The fields the techniques could not cover, in design order.</summary>
     public ValueList<CoverageGap> Gaps() => Report.Gaps;
 

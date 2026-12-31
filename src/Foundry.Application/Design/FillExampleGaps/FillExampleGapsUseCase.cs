@@ -9,7 +9,7 @@ namespace Foundry.Application.Design;
 /// <c>ImportedApiNotFoundException</c>, also for an API private to another team, A5.3), designs its examples with the selected techniques, and has the gaps of the design
 /// asked of the AI of the team space and the answers kept (<see cref="IExampleGapFilling"/>), then keeps the answers this request
 /// resolved under the id of its proposal (<see cref="IKeptGapAnswers"/>). It writes no proposal: the <c>Propose*</c> queries
-/// read the answers kept for the proposal, never those of another request. The thin plumbing is duplicated from them.
+/// read the answers kept for the proposal, never those of another request. No AI is asked for the messages of an API of events (E1.11). The thin plumbing is duplicated from them.
 /// </summary>
 public sealed class FillExampleGapsUseCase(IExampleGenerationSources sources, IExampleGapFilling gaps, IKeptGapAnswers kept, IHiddenApis hidden, IUserAuthorization authorization)
 {
@@ -18,14 +18,19 @@ public sealed class FillExampleGapsUseCase(IExampleGenerationSources sources, IE
         authorization.RequireTeamMember(command.TeamSpaceId);
         var generate = new GenerateExamplesQuery(
             command.ProposalId.Value, command.TeamSpaceId, await DocumentOfAsync(command, cancellationToken), command.Techniques);
-        var contract = await sources.ReadAsync(generate.Contract, cancellationToken);
+        var contract = await sources.ExampleContractAsync(generate.Contract, cancellationToken);
         authorization.RequireChange(command.TeamSpaceId, contract.Api.Name);
+        if (contract.Kind == ContractKind.Events)
+        {
+            return;
+        }
+
         var settings = await sources.SettingsAsync(command.TeamSpaceId, cancellationToken);
         var draws = sources.Draws();
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
         var answers = await gaps.FillAsync(
             command.TeamSpaceId,
-            ExampleGenerations.DesignerOf(generate, sources.Catalog(), settings),
+            ExampleGenerations.DesignerOf(generate, contract, sources.Catalog(), settings),
             contract,
             ExampleGenerations.ResolutionOf(settings, dictionaries, draws),
             command.AiRegeneration,
@@ -48,7 +53,7 @@ public sealed class FillExampleGapsUseCase(IExampleGenerationSources sources, IE
                 var teams = authorization.TeamSpaces();
                 (await hidden.HiddenFromAsync(teams, cancellationToken)).RequireSeen(imported.Api, owner, teams);
                 owner.RequireChangeBy(command.TeamSpaceId, imported.Api);
-                return ContractDocument.OfImported(imported.Api, await sources.Microcks().ContractOfAsync(imported.Api, cancellationToken));
+                return ContractDocument.OfImported(imported.Api, await sources.Microcks().ExampleContractOfAsync(imported.Api, cancellationToken));
             case ExampleGapSource.Repository repository:
                 return await ReachedRepositoryContracts.ChangeableAsync(sources, command.TeamSpaceId, repository.Location, cancellationToken);
             default:

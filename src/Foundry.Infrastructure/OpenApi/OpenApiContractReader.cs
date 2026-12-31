@@ -16,11 +16,17 @@ namespace Foundry.Infrastructure.OpenApi;
 /// </summary>
 internal sealed class OpenApiContractReader : IContractReaderGateway
 {
+    /// <summary>The headers a parameter never describes: OpenAPI ignores its definition.</summary>
+    private static readonly string[] IgnoredHeaders = ["Accept", "Content-Type", "Authorization"];
+
     /// <summary>The contract the document holds, translated in memory.</summary>
     public ValueTask<RestContract> ReadAsync(ContractDocument document, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(Translated(document));
+        ValueTask.FromResult(Translated(document, api => CredentialHeaders(api, IgnoredHeaders)));
 
-    private static RestContract Translated(ContractDocument document)
+    /// <summary>The same for a document whose requests stand for messages: each header a message declares is its own.</summary>
+    internal static RestContract Messages(ContractDocument document) => Translated(document, _ => new HashSet<string>());
+
+    private static RestContract Translated(ContractDocument document, Func<OpenApiDocument, IReadOnlySet<string>> otherHeaders)
     {
         var guarded = ContractGuard.Guarded(document);
         var api = Parsed(document, guarded);
@@ -34,7 +40,7 @@ internal sealed class OpenApiContractReader : IContractReaderGateway
         {
             return new RestContract(
                 ApiIdentity.Of(info.Title, info.Version),
-                new ContractPaths(new ContractOperations(Operations(api, new OpenApiSchemas(CredentialHeaders(api))))));
+                new ContractPaths(new ContractOperations(Operations(api, new OpenApiSchemas(otherHeaders(api))))));
         }
         catch (Exception unreadable) when (unreadable is OpenApiSchemas.TooLargeException or InvalidOperationException)
         {
@@ -84,11 +90,11 @@ internal sealed class OpenApiContractReader : IContractReaderGateway
             ? null
             : requirements.SelectMany(requirement => requirement.Keys).Select(Header).OfType<string>().Select(header => new RequiredCredential(header)).FirstOrDefault();
 
-    /// <summary>The headers the security schemes of the document carry an API key in, whatever the case, required by an operation or not.</summary>
-    private static HashSet<string> CredentialHeaders(OpenApiDocument api) =>
+    /// <summary>These headers and those the security schemes of the document carry an API key in, whatever the case, required by an operation or not.</summary>
+    private static HashSet<string> CredentialHeaders(OpenApiDocument api, IEnumerable<string> ignored) =>
         new(
-            (api.Components?.SecuritySchemes?.Values ?? []).Where(scheme => scheme is { Type: SecuritySchemeType.ApiKey, In: ParameterLocation.Header })
-                .Select(scheme => scheme.Name).OfType<string>(),
+            ignored.Concat((api.Components?.SecuritySchemes?.Values ?? []).Where(scheme => scheme is { Type: SecuritySchemeType.ApiKey, In: ParameterLocation.Header })
+                .Select(scheme => scheme.Name).OfType<string>()),
             StringComparer.OrdinalIgnoreCase);
 
     private static string? Header(OpenApiSecuritySchemeReference scheme) => scheme.Type switch

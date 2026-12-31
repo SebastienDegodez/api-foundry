@@ -118,7 +118,7 @@ public static class ProposalModule
             [Forge.AzureDevOps] = provider.GetRequiredService<AzureDevOpsAccess>().Merges,
         }));
         services.TryAddSingleton<IMicrocksContractsGateway>(provider => DesignModule.ShownContractsOf(provider, configuration));
-        services.TryAddSingleton<IContractReaderGateway, OpenApiContractReader>();
+        services.TryAddSingleton(DesignModule.ContractReader());
         // The APIExamples file and the seeded draws, as the command line writes and draws them.
         services.TryAddSingleton<IApiExamplesWriterGateway, YamlApiExamplesWriter>();
         services.TryAddSingleton<IDrawSource, DigestDrawSource>();
@@ -217,7 +217,8 @@ public static class ProposalModule
     private static void AddReview(IServiceCollection services)
     {
         services.TryAddSingleton(provider => RetrieveProposalUseCase.WithAcceptance(
-            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<ITeamAcceptanceRules>(), provider.GetRequiredService<IUserAuthorization>()));
+            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<ITeamAcceptanceRules>(), provider.GetRequiredService<IUserAuthorization>(),
+            new ParsedContractProtocols()));
         services.TryAddSingleton(provider => new SummarizeOpenProposalsUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IConfidenceThresholds>(), provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton<IProposalAccess, ProposalAccess>();

@@ -11,7 +11,7 @@ namespace Foundry.Infrastructure.ApiExamples;
 /// <summary>
 /// Writes examples as an APIExamples <c>v1alpha1</c> file of Microcks: block style, operations keyed <c>VERB /path</c>,
 /// <c>response.status</c> as a string, the headers a request sends (<c>Accept</c>) as text, request parameters and bodies
-/// and response bodies as the YAML of their JSON, a
+/// and response bodies as the YAML of their JSON, the example of a message as its <c>eventMessage</c> (headers and payload), a
 /// number with the digits it was written with, the examples in the order they are given. A YAML node tree is built and
 /// emitted: no reflection serializer, so the writer is Native AOT safe.
 /// </summary>
@@ -25,7 +25,33 @@ internal sealed class YamlApiExamplesWriter : IApiExamplesWriterGateway
         .WithIndentedSequences();
 
     private static YamlMappingNode Exchange(Example example) =>
-        new() { { Key("request"), Request(example.Request()) }, { Key("response"), Response(example.Response()) } };
+        example.Response().Answers()
+            ? new() { { Key("request"), Request(example.Request()) }, { Key("response"), Response(example.Response()) } }
+            : new() { { Key("eventMessage"), Message(example.Request()) } };
+
+    /// <summary>A message: its headers, and its content; one that is neither an object nor a list as the text of its JSON, the only form the schema of the file admits.</summary>
+    private static YamlMappingNode Message(ExampleRequest request)
+    {
+        var node = new YamlMappingNode();
+        if (request.Parameters.SendsHeaders())
+        {
+            node.Add(Key("headers"), Headers(request.Parameters));
+        }
+
+        if (request.Body is { } payload)
+        {
+            node.Add(Key("payload"), MessagePayload.Written(payload.Json));
+        }
+
+        return node;
+    }
+
+    private static YamlMappingNode Headers(ExampleParameters sent)
+    {
+        var headers = new YamlMappingNode();
+        sent.ForEachHeader((name, value) => headers.Children[Key(name)] = Text(value));
+        return headers;
+    }
 
     private static YamlMappingNode Request(ExampleRequest request)
     {
@@ -39,9 +65,7 @@ internal sealed class YamlApiExamplesWriter : IApiExamplesWriterGateway
 
         if (request.Parameters.SendsHeaders())
         {
-            var headers = new YamlMappingNode();
-            request.Parameters.ForEachHeader((name, value) => headers.Children[Key(name)] = Text(value));
-            node.Add(Key("headers"), headers);
+            node.Add(Key("headers"), Headers(request.Parameters));
         }
 
         if (request.Body is { } body)

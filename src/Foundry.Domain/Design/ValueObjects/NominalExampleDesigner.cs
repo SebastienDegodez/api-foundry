@@ -7,6 +7,8 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public sealed record NominalExampleDesigner : IExampleTechnique
 {
+    public ExampleLabel Label => ExampleLabel.Of(Technique.Nominal);
+
     public ExampleDesign Design(ContractOperation operation, ValueResolution resolution) =>
         ExampleDesign.Of([.. new[] { operation.NominalExample(resolution) }.OfType<Example>()]);
 }

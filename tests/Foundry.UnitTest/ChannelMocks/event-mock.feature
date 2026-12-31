@@ -192,3 +192,20 @@ Feature: Karim lit les exemples d'un message et sait où écouter le mock
     Given orders-events est privée à payments-team
     When Karim ouvre le canal « SUBSCRIBE orders/created »
     Then il lit que l'API est inconnue
+
+  @AC-01 @edge
+  Scenario: S20_Un exemple généré et livré par Foundry se range sous le message que dit son nom, et se dit relu
+    Given Microcks tient pour « SUBSCRIBE orders/payments » les exemples :
+      | exemple               | en-têtes | contenu             | origine          |
+      | OrderRefunded nominal |          | {"orderId":"ord_7"} | un autre fichier |
+      | OrderPaid nominal     |          | {"orderId":"ord_8"} | un autre fichier |
+    And Inès a relu « OrderRefunded nominal » de « SUBSCRIBE orders/payments » dans Foundry
+    When Karim ouvre le canal « SUBSCRIBE orders/payments »
+    Then les exemples sont rangés :
+      | exemple               | message       |
+      | OrderRefunded nominal | OrderRefunded |
+      | OrderPaid nominal     | non dit       |
+    And il lit les exemples :
+      | exemple               | en-têtes | contenu             | origine          | relu |
+      | OrderRefunded nominal |          | {"orderId":"ord_7"} | un autre fichier | oui  |
+      | OrderPaid nominal     |          | {"orderId":"ord_8"} | un autre fichier | non  |

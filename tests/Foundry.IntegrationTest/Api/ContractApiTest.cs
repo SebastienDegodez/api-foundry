@@ -10,7 +10,7 @@ namespace Foundry.IntegrationTest.Api;
 /// <summary>
 /// <c>POST /api/contracts</c> (E1.1, E1.11): an uploaded contract file, multipart field <c>contract</c>, shown as its API
 /// name, version and operation keys; no file is a bad request, a file that is not UTF-8 text is unreadable, a contract that
-/// is not OpenAPI 3.x is refused. Without Microcks configured, its imported APIs are unavailable while an uploaded contract
+/// is neither OpenAPI 3.x nor AsyncAPI 2.x or 3.x is refused. Without Microcks configured, its imported APIs are unavailable while an uploaded contract
 /// stays usable.
 /// </summary>
 public sealed class ContractApiTest(FoundryHost host) : IClassFixture<FoundryHost>
@@ -29,6 +29,7 @@ public sealed class ContractApiTest(FoundryHost host) : IClassFixture<FoundryHos
         var view = await Body(response);
         Assert.Equal("Order API", view.GetProperty("apiName").GetString());
         Assert.Equal("1.3", view.GetProperty("apiVersion").GetString());
+        Assert.False(view.GetProperty("events").GetBoolean());
         Assert.Equal(Sorted(OrderOperations), Sorted(view.GetProperty("operations").EnumerateArray().Select(operation => operation.GetString() ?? string.Empty)));
     }
 
@@ -65,13 +66,38 @@ public sealed class ContractApiTest(FoundryHost host) : IClassFixture<FoundryHos
         Assert.Equal("ContractNotReadable", (await Body(response)).GetProperty("reason").GetString());
     }
 
+    [Theory]
+    [InlineData("swagger: '2.0'\ninfo:\n  title: Orders\n  version: '1'\npaths: {}\n")]
+    [InlineData("asyncapi: 1.2.0\ninfo:\n  title: Events\n  version: '1'\ntopics: {}\n")]
+    public async Task A_contract_that_is_neither_OpenAPI_nor_a_recent_AsyncAPI_is_refused(string contract)
+    {
+        using var response = await Upload(Encoding.UTF8.GetBytes(contract), "contract.yaml");
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Equal("ContractNotSupported", (await Body(response)).GetProperty("reason").GetString());
+    }
+
     [Fact]
-    public async Task A_contract_that_is_not_OpenAPI_is_refused()
+    public async Task An_AsyncAPI_contract_without_channel_has_no_operation_to_give_examples()
     {
         using var response = await Upload(Encoding.UTF8.GetBytes("asyncapi: 2.6.0\ninfo:\n  title: Events\n  version: '1'\nchannels: {}\n"), "events.yaml");
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
-        Assert.Equal("ContractNotSupported", (await Body(response)).GetProperty("reason").GetString());
+        Assert.Equal("ContractWithoutOperation", (await Body(response)).GetProperty("reason").GetString());
+    }
+
+    // E1.11: the messages of an events API get examples too, so its contract is shown, and said to describe messages.
+    [Fact]
+    public async Task An_AsyncAPI_contract_shows_the_operations_of_its_channels_and_that_it_describes_messages()
+    {
+        var contract = "asyncapi: 2.6.0\ninfo: {title: orders-events, version: 1.0.0}\nchannels: {orders/created: {subscribe: {message: {name: OrderCreated, payload: {type: object}}}}}\n";
+
+        using var response = await Upload(Encoding.UTF8.GetBytes(contract), "orders-events.yaml");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var view = await Body(response);
+        Assert.Equal(("orders-events", "1.0.0", true), (view.GetProperty("apiName").GetString(), view.GetProperty("apiVersion").GetString(), view.GetProperty("events").GetBoolean()));
+        Assert.Equal(["SUBSCRIBE orders/created"], view.GetProperty("operations").EnumerateArray().Select(operation => operation.GetString()));
     }
 
     [Fact]

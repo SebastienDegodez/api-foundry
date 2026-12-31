@@ -1,8 +1,7 @@
 using System.Text.Json.Nodes;
 using Foundry.Application.ContractAudits.Published;
-using Foundry.Infrastructure.AsyncApi;
 
-namespace Foundry.Infrastructure.ContractCompatibility;
+namespace Foundry.Infrastructure.AsyncApi;
 
 /// <summary>
 /// The operations of an AsyncAPI document, each with its channel, in the order of the contract and by the name Microcks gives it. The

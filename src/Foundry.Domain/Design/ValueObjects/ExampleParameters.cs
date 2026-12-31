@@ -72,6 +72,13 @@ public sealed class ExampleParameters
     /// <summary>The names of the headers it sends.</summary>
     internal IEnumerable<string> HeaderNames() => headers.Keys;
 
+    /// <summary>The values of the headers it sends.</summary>
+    internal IEnumerable<string> HeaderValues() => headers.Values;
+
+    /// <summary>The characters it is written with, names and values.</summary>
+    internal long Characters() =>
+        parameters.Sum(parameter => (long)parameter.Key.Length + parameter.Value.Json.Length) + headers.Sum(header => (long)header.Key.Length + header.Value.Length);
+
     /// <summary>The value of the header of that name, in any case; none when the request does not send it.</summary>
     internal string? Header(string name) =>
         headers.Where(header => string.Equals(header.Key, name, StringComparison.OrdinalIgnoreCase)).Select(header => header.Value).FirstOrDefault();

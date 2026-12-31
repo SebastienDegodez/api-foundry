@@ -23,6 +23,34 @@ describe('the preview of an example', () => {
     expect(example).toEqual({ request: { body: { price: 0.1 } }, response: { status: '200' } });
   });
 
+  it('sums up a message of an events API: its headers, then its content, no call nor answer', () => {
+    const message = [{ content: [
+      'operations:',
+      '  SUBSCRIBE orders/created:',
+      '    OrderCreated nominal:',
+      '      eventMessage:',
+      '        headers:',
+      '          correlationId: c-1',
+      '          attempt: 2',
+      '        payload:',
+      '          amount: 0.10',
+      '    without headers:',
+      '      eventMessage:',
+      '        payload: "42"',
+      '    empty:',
+      '      eventMessage:',
+      '        headers: {}'
+    ].join('\n') }];
+    const item = { operation: 'SUBSCRIBE orders/created', itemName: 'OrderCreated nominal' };
+    expect(exampleSummary(message, item)).toEqual({
+      call: 'SUBSCRIBE orders/created', requestBody: 'correlationId: c-1\nattempt: 2', answer: null, status: '',
+      responseBody: '{\n  "amount": 0.10\n}', full: expect.stringContaining('"eventMessage"')
+    });
+    expect(editedSummary(message, item, { 'eventMessage.payload.amount': '250' })?.responseBody).toBe('{\n  "amount": 250\n}');
+    expect(exampleSummary(message, { ...item, itemName: 'without headers' })).toMatchObject({ requestBody: null, responseBody: '"42"' });
+    expect(exampleSummary(message, { ...item, itemName: 'empty' })).toMatchObject({ requestBody: null, responseBody: null });
+  });
+
   it('keeps the digits of a number as the file holds them', () => {
     const example = exampleOf(files, { operation: 'PATCH /pastry/{name}', itemName: 'boundary.values price 0.01' });
     expect(example).toContain('"price": 0.10');

@@ -12,7 +12,7 @@ public static class StoredGapAnswers
 {
     public static async ValueTask<ExampleDesign> DesignAsync(
         Func<Foundry.Domain.Proposal.ProposalId, CancellationToken, ValueTask<IReadOnlyList<AnsweredGap>>> answersOf,
-        Foundry.Domain.Proposal.ProposalId proposalId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, CancellationToken cancellationToken)
+        Foundry.Domain.Proposal.ProposalId proposalId, ExampleDesigner designer, IExampleContract contract, ValueResolution resolution, CancellationToken cancellationToken)
     {
         var answers = await answersOf(proposalId, cancellationToken);
         return designer.Design(contract, resolution.With(ValueGaps.Accepted(answers)));

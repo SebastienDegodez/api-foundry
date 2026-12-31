@@ -55,7 +55,7 @@ test.describe('standalone Preview', () => {
     await expect(page.locator('.chips .chip').first()).toHaveText('Proposed by schema.example v1 · boundary.values v1');
     await expect(page.locator('.chips .chip.decision')).toHaveText('Decision: yours');
     await expect(page.locator('#preview-checks tbody tr')).toHaveCount(4);
-    await expect(page.locator('#preview-checks tr.passed').first().locator('td').first()).toHaveText('OpenAPI valid');
+    await expect(page.locator('#preview-checks tr.passed').first().locator('td').first()).toHaveText('Contract valid');
     await expect(page.locator('#preview-checks tr.passed').nth(1).locator('.outcome')).toHaveText('Passed · 2 of 2');
     const flagged = page.locator('#preview-checks tr.flagged');
     await expect(flagged.locator('.outcome')).toHaveText('Needs review');

@@ -10,6 +10,6 @@ namespace Foundry.Infrastructure.Design;
 internal sealed class StoredAiAnswers(IGapAnswersOfProposal answers) : IExampleGapAnswers
 {
     public ValueTask<ExampleDesign> DesignAsync(
-        Foundry.Domain.Proposal.ProposalId proposalId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, CancellationToken cancellationToken) =>
+        Foundry.Domain.Proposal.ProposalId proposalId, ExampleDesigner designer, IExampleContract contract, ValueResolution resolution, CancellationToken cancellationToken) =>
         StoredGapAnswers.DesignAsync(answers.OfAsync, proposalId, designer, contract, resolution, cancellationToken);
 }

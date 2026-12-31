@@ -63,7 +63,7 @@ export function aProposal(overrides: Partial<ReviewedProposal> = {}): ReviewedPr
   return {
     proposalId: 'prop-1', apiName: 'Acme Payments API', apiVersion: '1.0.0', files: [], items: [], uncovered: [],
     pendingCount: 0, approved: false, notices: [], notes: [], threshold: '0.80', thresholdInvalid: false,
-    weights: 'confidence.origins v1', automaticAcceptance: false, ...overrides
+    weights: 'confidence.origins v1', automaticAcceptance: false, protocol: 'REST', ...overrides
   };
 }
 

@@ -141,7 +141,7 @@ public sealed class PostgresStateReadingsTest(PostgresServer postgres) : IClassF
             new ListProposedContractsUseCase(proposedContracts, Contributor.OfTheTeam),
             new RetrieveProposedContractUseCase(proposedContracts, Contributor.OfTheTeam),
             new ListDecisionsUseCase(journal, proposals, Contributor.OfTheTeam),
-            RetrieveProposalUseCase.WithAcceptance(proposals, ITeamAcceptanceRules.Denied, Contributor.OfTheTeam));
+            RetrieveProposalUseCase.WithAcceptance(proposals, ITeamAcceptanceRules.Denied, Contributor.OfTheTeam, IContractProtocols.CallsOnly));
     }
 
     private async Task SubmitAt(Foundry foundry, string id, DateTimeOffset submittedAt)

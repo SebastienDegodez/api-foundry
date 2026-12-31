@@ -79,6 +79,7 @@ internal sealed class GenerationPipeline
             verdict.Deliverable ? await export.HandleAsync(new ExportDeliveryQuery(proposal, folder.TeamSpace), cancellationToken) : null)
         {
             UndeclaredErrors = undeclaredErrors.List(contract.Content),
+            LeftOut = [.. generated.Draft.Uncovered.Where(gap => overview.Kind == ContractKind.Events ? gap.Reason != GapReason.NoConstraint.Text() : gap.Reason == GapReason.TooManyExamples.Text())],
             Dispatchers = generated.Dispatchers,
         }, generated.Contract);
     }
@@ -93,7 +94,7 @@ internal sealed class GenerationPipeline
 }
 
 /// <summary>What a pipeline run answered, and the contract it read.</summary>
-internal sealed record GenerationRun(PipelineGenerationReport Result, RestContract Contract)
+internal sealed record GenerationRun(PipelineGenerationReport Result, IExampleContract Contract)
 {
     /// <summary>The APIExamples file of the checked files; none when a check failed.</summary>
     public ProposedFile? ExamplesFile() =>

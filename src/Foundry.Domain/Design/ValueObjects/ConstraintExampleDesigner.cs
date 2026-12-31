@@ -12,8 +12,7 @@ namespace Foundry.Domain.Design;
 public sealed record ConstraintExampleDesigner(ExampleLabel Label, IDesignAlgorithm Algorithm) : IExampleTechnique
 {
     public ExampleDesign Design(ContractOperation operation, ValueResolution resolution) =>
-        operation.NamedFields(Algorithm).Select(field => Design(operation, field, resolution))
-            .Aggregate(ExampleDesign.None(), (designed, other) => designed.Plus(other));
+        ExampleDesign.Joined(operation.NamedFields(Algorithm).Select(field => Design(operation, field, resolution)));
 
     private ExampleDesign Design(ContractOperation operation, NamedField field, ValueResolution resolution)
     {

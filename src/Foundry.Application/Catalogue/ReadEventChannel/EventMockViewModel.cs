@@ -24,7 +24,7 @@ public sealed record EventMockViewModel(
 
         var messages = kept.Channels.FirstOrDefault(channel => channel.Operation == operation)?.Messages ?? [];
         ExampleOfOperation Named(CatalogueEventExample example) => new(new OperationKey(operation), example.Name);
-        var examples = mock.Examples.Select(example => new EventExampleViewModel(example.Name, PlaceOf(example, messages), example.Headers, example.Content)
+        var examples = mock.Examples.Select(example => new EventExampleViewModel(example.Name, PlaceOf(example, messages, entry.Examples.HasReviewed(Named(example))), example.Headers, example.Content)
         {
             OfContract = example.OfContract,
             Reviewed = entry.Examples.HasReviewed(Named(example)),
@@ -43,8 +43,11 @@ public sealed record EventMockViewModel(
             : new EventMockViewModel(standing, null, [], [.. examples], mock.LeftOut);
     }
 
-    /// <summary>The place of the message of an example: the only one there is, else the one alone to name it in the contract that gives it.</summary>
-    private static int? PlaceOf(CatalogueEventExample example, IReadOnlyList<CatalogueMessage> messages)
+    /// <summary>
+    /// The place of the message of an example: the only one there is, else the one alone to name it in the contract that gives it, or the one
+    /// whose name starts the one of an example delivered through Foundry, which names it so (E1.11).
+    /// </summary>
+    private static int? PlaceOf(CatalogueEventExample example, IReadOnlyList<CatalogueMessage> messages, bool delivered)
     {
         if (messages.Count == 1)
         {
@@ -52,7 +55,16 @@ public sealed record EventMockViewModel(
         }
 
         var naming = messages.Index().Where(message => example.OfContract && message.Item.ExampleNames?.Contains(example.Name) == true).Select(message => (int?)message.Index).ToList();
-        return naming.Count == 1 ? naming[0] : null;
+        if (naming.Count != 0 || example.OfContract || !delivered)
+        {
+            return naming.Count == 1 ? naming[0] : null;
+        }
+
+        return messages.Index()
+            .Where(message => message.Item.Name is { Length: > 0 } name && example.Name.StartsWith(name + " ", StringComparison.Ordinal))
+            .OrderByDescending(message => message.Item.Name!.Length)
+            .Select(message => (int?)message.Index)
+            .FirstOrDefault();
     }
 }
 

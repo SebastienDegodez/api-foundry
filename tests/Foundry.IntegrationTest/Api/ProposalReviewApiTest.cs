@@ -268,7 +268,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
         // Each failed check with what it found is a parameter of its own, the detail listing them.
         var failed = refusal.GetProperty("parameters").Strings();
         Assert.Equal(3, failed.Length);
-        Assert.Equal("OpenAPI valid — no contract to check against", failed[0]);
+        Assert.Equal("Contract valid — no contract to check against", failed[0]);
         Assert.StartsWith("APIExamples valid against v1alpha1 — examples/order-api-1.3.examples.yaml: ", failed[1], StringComparison.Ordinal);
         Assert.Equal("delivery blocked: " + string.Join(" ; ", failed), refusal.GetProperty("detail").GetString());
     }
@@ -335,7 +335,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
         var checks = verdict.GetProperty("checks").EnumerateArray().ToList();
         Assert.Equal(["openapi-valid", "api-examples-v1alpha1", "operation-keys", "bodies-conform", "arazzo-1.1", "no-secret", "ai-file-flagged"],
             checks.Select(check => check.GetProperty("check").GetString()));
-        Assert.Equal(("OpenAPI valid", "failed"), (checks[0].GetProperty("name").GetString(), checks[0].GetProperty("outcome").GetString()));
+        Assert.Equal(("Contract valid", "failed"), (checks[0].GetProperty("name").GetString(), checks[0].GetProperty("outcome").GetString()));
         Assert.True(checks[0].GetProperty("findings")[0].GetProperty("fails").GetBoolean());
         Assert.Equal("passed", checks[5].GetProperty("outcome").GetString());
     }

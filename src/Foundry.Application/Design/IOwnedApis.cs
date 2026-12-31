@@ -21,7 +21,7 @@ public interface IOwnedApis
     /// <summary>Every API the catalogue lists (REST, Events and GraphQL), owned by the same rule, each with its protocol (FR-101).</summary>
     ValueTask<IReadOnlyList<OwnedApi>> ServedAsync(CancellationToken cancellationToken);
 
-    /// <summary>The owner of this imported API; refused when Microcks no longer holds it.</summary>
+    /// <summary>The owner of this imported API, of REST or of events; refused when Microcks no longer holds it.</summary>
     ValueTask<ApiOwner> OfImportedAsync(ApiIdentity api, CancellationToken cancellationToken);
 
     /// <summary>The owner of a repository.</summary>

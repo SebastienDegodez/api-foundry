@@ -32,9 +32,17 @@ internal sealed class YamlExampleCorrector : IExampleCorrector
             return file;
         }
 
-        Write(example, correction.Path.Text, SentHeader.IsAt(correction.Path.Text) ? JsonAsYaml.Text(SentHeader.Of(correction.Value.Text)) : Value(correction.Value.Text));
+        Write(example, correction.Path.Text, Written(correction.Path.Text, correction.Value.Text));
         return new ProposedFile(file.Path, ProposedYaml.Written(file.Content, stream));
     }
+
+    /// <summary>The value as the file writes it at that place: a header as text, the content of a message as Microcks sends it.</summary>
+    private static YamlNode Written(string path, string typed) => path switch
+    {
+        _ when SentHeader.IsAt(path) => JsonAsYaml.Text(SentHeader.Of(typed)),
+        MessagePayload.Place => MessagePayload.Written(typed),
+        _ => Value(typed),
+    };
 
     private static YamlMappingNode? Example(YamlMappingNode? operations, ReviewItemKey key) =>
         operations is not null

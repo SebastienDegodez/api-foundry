@@ -18,6 +18,7 @@ import { offeredRegeneration, type Regeneration } from '../../shared/application
 import { asEdited, blocked, changes, CHECKING, latestOnly, verdictOf, type Verdict } from '../application/editor';
 import { forgeName } from '../../shared/application/forge';
 import { editedSummary, exampleSummaries, type ExampleSummary } from '../application/examples';
+import { protocolText } from '../../shared/kernel/apiFacts';
 import { citation, labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../shared/kernel/labels';
 import {
   automaticAcceptance,
@@ -140,6 +141,8 @@ export type ReviewViewModel = {
   header: {
     apiName: string;
     apiVersion: string;
+    // The word of the protocol of an Events API, null for a REST one.
+    events: string | null;
     proposalId: string;
     seed: string;
     autoAccept: { tone: string; text: string };
@@ -554,6 +557,7 @@ export const useReviewViewModel = ({
     header: {
       apiName: proposal?.apiName ?? '',
       apiVersion: proposal?.apiVersion ?? '',
+      events: proposal?.protocol === 'EVENT' ? protocolText(label, proposal.protocol) : null,
       proposalId: proposal?.proposalId ?? proposalId,
       seed: settings?.seed ?? '—',
       autoAccept: {

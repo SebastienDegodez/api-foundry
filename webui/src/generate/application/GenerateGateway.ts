@@ -1,8 +1,11 @@
-import type { Catalogue, CatalogueFilter, ContractOverview, ContractSource, FeatureUpload, ImportedApi, Proposal, ScenarioFileSummary, ScenarioProposal, TrafficBindings, TrafficContractPreview } from '../../shared/kernel/foundry';
+import type { Algorithms, Catalogue, CatalogueFilter, ContractOverview, ContractSource, FeatureUpload, ImportedApi, Proposal, ScenarioFileSummary, ScenarioProposal, TrafficBindings, TrafficContractPreview } from '../../shared/kernel/foundry';
 
 // What the Generate screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface GenerateGateway {
-  microcksApis(): Promise<ImportedApi[]>;
+  // The REST APIs, and those of events too when asked (E1.11).
+  microcksApis(events: boolean): Promise<ImportedApi[]>;
+  // The state the team gives each algorithm (E1.12).
+  algorithms(): Promise<Algorithms>;
   // The catalogue of the portal (FR-101): the APIs Microcks serves, by protocol, read from every page of Microcks.
   catalogue(filter: CatalogueFilter): Promise<Catalogue>;
   inspectContractFile(file: File): Promise<ContractOverview>;

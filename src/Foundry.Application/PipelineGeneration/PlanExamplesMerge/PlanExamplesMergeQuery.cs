@@ -8,4 +8,4 @@ namespace Foundry.Application.PipelineGeneration;
 /// API's examples file <paramref name="MergeInto"/> adds, for the contract read (E1.6); with no file to merge into, every
 /// proposed example is new and nothing is merged.
 /// </summary>
-public sealed record PlanExamplesMergeQuery(RestContract Contract, ProposedFile Proposal, string? MergeInto);
+public sealed record PlanExamplesMergeQuery(IExampleContract Contract, ProposedFile Proposal, string? MergeInto);

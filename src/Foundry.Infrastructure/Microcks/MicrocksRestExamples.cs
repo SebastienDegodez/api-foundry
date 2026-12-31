@@ -7,9 +7,9 @@ namespace Foundry.Infrastructure.Microcks;
 
 /// <summary>
 /// Reads, through Microcks' REST API and with reads only (FR-104, PRD §12), the examples Microcks imported for an API
-/// version and the finished tests that replayed them: the Anti-Corruption Layer that turns the versions of a REST API
-/// (<c>GET /api/services</c>, listed once for each API name), a REST service and its messages, read by name and version
-/// (<c>GET /api/services/{name}:{version}?messages=true</c>: the name of each request and response pair, by operation;
+/// version and the finished tests that replayed them: the Anti-Corruption Layer that turns the versions of an API of REST or of events
+/// (<c>GET /api/services</c>, listed once for each API name), its service and its messages, read by name and version
+/// (<c>GET /api/services/{name}:{version}?messages=true</c>: the name of each request and response pair, or of each message sent (<c>eventMessage</c>), by operation;
 /// <c>404 Not Found</c> when Microcks does not hold it) and its test results (<c>GET /api/tests/service/{id}</c>, the most recent first: the
 /// instant each test was launched, <c>testDate</c>, and, per operation, whether each request it replayed succeeded) into
 /// <see cref="MicrocksExamples"/>. It keeps the names of the examples, never their content (NFR-02), and launches no test.
@@ -21,7 +21,9 @@ internal sealed class MicrocksRestExamples : IMicrocksExamplesGateway
 {
     private const int PageSize = 100;
     private const int MostTestPages = 20;
-    private const string Rest = "REST";
+
+    /// <summary>The types of the services Foundry delivers examples to.</summary>
+    private static readonly HashSet<string> Delivered = new(StringComparer.Ordinal) { "REST", "EVENT" };
 
     private static readonly long EarliestMilliseconds = DateTimeOffset.MinValue.ToUnixTimeMilliseconds();
     private static readonly long LatestMilliseconds = DateTimeOffset.MaxValue.ToUnixTimeMilliseconds();
@@ -34,7 +36,7 @@ internal sealed class MicrocksRestExamples : IMicrocksExamplesGateway
     }
 
     public async ValueTask<IReadOnlyList<ApiVersion>> VersionsOfAsync(ApiName api, CancellationToken cancellationToken) =>
-        VersionsIn(await RestServicesAsync(cancellationToken).ConfigureAwait(false), api);
+        VersionsIn(await DeliveredServicesAsync(cancellationToken).ConfigureAwait(false), api);
 
     private static IReadOnlyList<ApiVersion> VersionsIn(List<JsonTree> services, ApiName api) =>
         [.. services.Where(service => service.Path("name").AsText() == api.Value).Select(service => new ApiVersion(service.Path("version").AsText())).Distinct()];
@@ -54,9 +56,9 @@ internal sealed class MicrocksRestExamples : IMicrocksExamplesGateway
     private static string ServicePath(ApiIdentity api) =>
         "/api/services/" + Uri.EscapeDataString(api.Name.Value + ":" + api.Version.Value) + "?messages=true";
 
-    /// <summary>The escaped identifier of the REST service Microcks holds; none when it holds no REST service of this name.</summary>
+    /// <summary>The escaped identifier of the service Microcks holds; none when it holds no service of REST nor of events of this name.</summary>
     private static string? ServiceIdentifier(JsonTree? held) =>
-        held is not null && held.Path("service").Path("type").AsText() == Rest && held.Path("service").Path("id").AsText() is { Length: > 0 } identifier
+        held is not null && Delivered.Contains(held.Path("service").Path("type").AsText()) && held.Path("service").Path("id").AsText() is { Length: > 0 } identifier
             ? Uri.EscapeDataString(identifier)
             : null;
 
@@ -67,9 +69,10 @@ internal sealed class MicrocksRestExamples : IMicrocksExamplesGateway
                 .Select(name => Key(operation.Key, name)))
             .Distinct();
 
-    /// <summary>The name of a request and response pair: its own, else its request's.</summary>
+    /// <summary>The name of a request and response pair: its own, else its request's; the one of the message for an event.</summary>
     private static string NameOf(JsonTree pair) =>
-        pair.Path("name").AsText(string.Empty) is { Length: > 0 } name ? name : pair.Path("request").Path("name").AsText(string.Empty);
+        pair.Path("name").AsText(string.Empty) is { Length: > 0 } name ? name
+            : pair.Path("request").Path("name").AsText(pair.Path("eventMessage").Path("name").AsText(string.Empty));
 
     /// <summary>The finished tests of a service, the most recent first, until each imported example has one or the pages end.</summary>
     private async Task<List<MicrocksTestRun>> TestsOfAsync(string id, List<ReviewItemKey> imported, CancellationToken cancellationToken)
@@ -116,7 +119,7 @@ internal sealed class MicrocksRestExamples : IMicrocksExamplesGateway
         ]);
     }
 
-    private async Task<List<JsonTree>> RestServicesAsync(CancellationToken cancellationToken)
+    private async Task<List<JsonTree>> DeliveredServicesAsync(CancellationToken cancellationToken)
     {
         var all = new List<JsonTree>();
         var page = (await reads.GetAsync(ServicesPath(0), cancellationToken).ConfigureAwait(false)).Elements().ToList();
@@ -129,7 +132,7 @@ internal sealed class MicrocksRestExamples : IMicrocksExamplesGateway
         }
 
         all.AddRange(page);
-        return [.. all.Where(service => service.Path("type").AsText() == Rest)];
+        return [.. all.Where(service => Delivered.Contains(service.Path("type").AsText()))];
     }
 
     private static string ServicesPath(int number) => $"/api/services?page={number}&size={PageSize}";

@@ -17,5 +17,5 @@ public interface IExampleGapFilling
     /// answer for a gap asked of an AI that answered nothing or whose call the journal refused. None when no AI is asked.
     /// </summary>
     ValueTask<IReadOnlyList<AnsweredGap>> FillAsync(
-        TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, AiRegeneration regeneration, CancellationToken cancellationToken);
+        TeamSpaceId teamSpaceId, ExampleDesigner designer, IExampleContract contract, ValueResolution resolution, AiRegeneration regeneration, CancellationToken cancellationToken);
 }

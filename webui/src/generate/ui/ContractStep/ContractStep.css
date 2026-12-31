@@ -36,6 +36,14 @@
     font-weight: 600;
     margin: 0.5em 0 0;
   }
+  .events-origin {
+    margin: 0.5em 0 0;
+    padding: 0.4em 0.6em;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--soft);
+    font-size: 0.9em;
+  }
   .status:empty,
   .overview:empty {
     display: none;

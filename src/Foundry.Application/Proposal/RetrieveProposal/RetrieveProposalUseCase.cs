@@ -16,17 +16,19 @@ public sealed class RetrieveProposalUseCase
     private readonly IProposalRepository proposals;
     private readonly ITeamAcceptanceRules rules;
     private readonly IUserAuthorization user;
+    private readonly IContractProtocols protocols;
 
     public RetrieveProposalUseCase(IProposalRepository proposals, IConfidenceThresholds thresholds, IUserAuthorization user)
-        : this(proposals, new ThresholdOnlyRules(thresholds), user)
+        : this(proposals, new ThresholdOnlyRules(thresholds), user, IContractProtocols.CallsOnly)
     {
     }
 
-    private RetrieveProposalUseCase(IProposalRepository proposals, ITeamAcceptanceRules rules, IUserAuthorization user)
+    private RetrieveProposalUseCase(IProposalRepository proposals, ITeamAcceptanceRules rules, IUserAuthorization user, IContractProtocols protocols)
     {
         this.proposals = proposals;
         this.rules = rules;
         this.user = user;
+        this.protocols = protocols;
     }
 
     /// <summary>A reader for a caller that does not hold the scores against a team's own threshold: every team space has the default one, 0.80.</summary>
@@ -35,10 +37,10 @@ public sealed class RetrieveProposalUseCase
     {
     }
 
-    /// <summary>A use case that also tells whether the team space allows automatic acceptance (E4.3), with the threshold it relies on.</summary>
-    public static RetrieveProposalUseCase WithAcceptance(IProposalRepository proposals, ITeamAcceptanceRules rules, IUserAuthorization user)
+    /// <summary>A use case that also tells whether the team space allows automatic acceptance (E4.3), with the threshold it relies on, and whether the examples are of messages (E1.11).</summary>
+    public static RetrieveProposalUseCase WithAcceptance(IProposalRepository proposals, ITeamAcceptanceRules rules, IUserAuthorization user, IContractProtocols protocols)
     {
-        return new RetrieveProposalUseCase(proposals, rules, user);
+        return new RetrieveProposalUseCase(proposals, rules, user, protocols);
     }
 
     public async Task<ProposalReviewViewModel> HandleAsync(RetrieveProposalQuery query, CancellationToken cancellationToken)
@@ -48,7 +50,7 @@ public sealed class RetrieveProposalUseCase
             ?? throw new ProposalNotFoundException(query.ProposalId);
         ProposalReviewBuilder review = new(await rules.OfAsync(query.TeamSpaceId, cancellationToken));
         proposal.DescribeTo(review);
-        return review.Build();
+        return review.Build(protocols);
     }
 
     private sealed class ThresholdOnlyRules(IConfidenceThresholds thresholds) : ITeamAcceptanceRules

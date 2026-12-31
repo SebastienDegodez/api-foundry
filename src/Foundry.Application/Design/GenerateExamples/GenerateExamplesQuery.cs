@@ -11,15 +11,15 @@ namespace Foundry.Application.Design;
 public sealed record GenerateExamplesQuery
 {
     /// <summary>
-    /// The selected techniques, in order; none selected means the standard ones: nominal, then the declared errors and
-    /// their negatives.
+    /// The selected techniques, in order; none selected means the standard ones of the contract, once read
+    /// (<see cref="IExampleContract.Selected"/>).
     /// </summary>
     public GenerateExamplesQuery(string proposalId, TeamSpaceId teamSpaceId, ContractDocument contract, IReadOnlyList<Technique> techniques)
     {
         ProposalId = proposalId;
         TeamSpaceId = teamSpaceId;
         Contract = contract;
-        Techniques = new ValueList<Technique>(techniques.Count == 0 ? Technique.Standard() : techniques);
+        Techniques = new ValueList<Technique>(techniques);
     }
 
     /// <summary>No technique selected: the standard techniques.</summary>

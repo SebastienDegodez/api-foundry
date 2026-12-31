@@ -17,4 +17,7 @@ public sealed record ImportedApiOwnership
     public ApiOwner Owner { get; }
 
     public IReadOnlyList<string> Labels { get; }
+
+    /// <summary>Whether its contract describes messages (AsyncAPI) instead of calls.</summary>
+    public bool Events { get; init; }
 }

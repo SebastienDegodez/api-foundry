@@ -21,16 +21,16 @@ public sealed class ProposeImportedApiExamplesUseCase(IExampleGenerationSources 
         owner.RequireChangeBy(query.TeamSpaceId, query.Api);
         var generate = new GenerateExamplesQuery(
             query.ProposalId, query.TeamSpaceId,
-            ContractDocument.OfImported(query.Api, await sources.Microcks().ContractOfAsync(query.Api, cancellationToken)),
+            ContractDocument.OfImported(query.Api, await sources.Microcks().ExampleContractOfAsync(query.Api, cancellationToken)),
             query.Techniques);
-        var contract = await sources.ReadAsync(generate.Contract, cancellationToken);
+        var contract = await sources.ExampleContractAsync(generate.Contract, cancellationToken);
         authorization.RequireChange(query.TeamSpaceId, contract.Api.Name);
         var settings = await sources.SettingsAsync(generate.TeamSpaceId, cancellationToken);
         var draws = sources.Draws();
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
         var design = await answers.DesignAsync(
             new ProposalId(generate.ProposalId),
-            ExampleGenerations.DesignerOf(generate, sources.Catalog(), settings),
+            ExampleGenerations.DesignerOf(generate, contract, sources.Catalog(), settings),
             contract,
             ExampleGenerations.ResolutionOf(settings, dictionaries, draws),
             cancellationToken);

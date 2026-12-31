@@ -19,7 +19,13 @@ public sealed record ResponseSpecification(string Status, DeclaredContents Conte
     /// <summary>Every media type it declares, in contract order.</summary>
     public ValueList<MediaType> MediaTypes() => Contents.MediaTypes;
 
-    internal bool IsSuccess() => Status.StartsWith('2');
+    /// <summary>What stands for the response of a message, which nothing answers: no status, no content.</summary>
+    internal static ResponseSpecification Unanswered() => new(string.Empty, null, []);
+
+    internal bool IsUnanswered() => Status.Length == 0;
+
+    /// <summary>Whether an example takes it for a valid value: a 2xx, or no answer at all for a message.</summary>
+    internal bool IsSuccess() => Status.StartsWith('2') || IsUnanswered();
 
     /// <summary>
     /// Whether it is an error response an example can reproduce: a three-digit status in 4xx or 5xx; <c>default</c> and

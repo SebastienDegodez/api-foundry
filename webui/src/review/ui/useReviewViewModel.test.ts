@@ -97,7 +97,7 @@ describe('useReviewViewModel', () => {
     await loaded(hook);
     const vm = hook.result.current;
     expect(vm.header).toMatchObject({
-      apiName: 'Acme Payments API', apiVersion: '1.0.0', proposalId: 'p1', seed: 'acme-seed',
+      apiName: 'Acme Payments API', apiVersion: '1.0.0', events: null, proposalId: 'p1', seed: 'acme-seed',
       autoAccept: { tone: 'on', text: 'automatic from 0.80' }, autoMerge: { tone: 'on', text: 'automatic merge on' }, regenerate: null
     });
     expect(vm.mergeLine).toEqual({ tone: 'merged', text: 'merged https://forge/pr/42 9f8e7d6', address: 'https://forge/pr/42' });
@@ -107,6 +107,18 @@ describe('useReviewViewModel', () => {
     ]);
     expect(vm.delivery).toMatchObject({ accepted: '0 accepted', approved: false, download: 'http://foundry/api/proposals/p1/archive' });
     expect(hook.onChanged).toHaveBeenCalledWith(2);
+  });
+
+  it('says in the badge that the examples are of an Events API', async () => {
+    const hook = setup({ proposal: async () => created('p1', { protocol: 'EVENT', items: [anItem({ operation: 'SUBSCRIBE orders/created' })] }) });
+    await loaded(hook);
+    expect(hook.result.current.header.events).toBe('ui.catalogue.protocol.EVENT');
+  });
+
+  it('takes the protocol from Foundry, never from an operation of REST named as one of a channel', async () => {
+    const hook = setup({ proposal: async () => created('p1', { items: [anItem({ operation: 'SEND /orders' })] }) });
+    await loaded(hook);
+    expect(hook.result.current.header.events).toBeNull();
   });
 
   it('shows the examples of the technique chosen, numbered by their place in the proposal', async () => {

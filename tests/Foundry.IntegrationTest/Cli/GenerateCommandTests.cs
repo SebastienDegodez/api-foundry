@@ -63,6 +63,35 @@ public sealed class GenerateCommandTests : IDisposable
         Assert.DoesNotContain("404", examples, StringComparison.Ordinal);
     }
 
+    // E1.11: the messages of an events API, with the report of what the mock would not send
+    [Fact]
+    public async Task The_messages_of_an_AsyncAPI_contract_get_their_examples_and_the_report_says_why_one_has_none()
+    {
+        var contract = OrdersEvents();
+
+        var run = await CliRun.Of("generate", "--contract", contract, "--team-space", TeamSpace, "--output-directory", Output, "--language", "fr");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        var lines = run.Output.Split('\n').Select(line => line.Trim()).ToList();
+        Assert.Contains("SUBSCRIBE orders/created : nominal, boundary-values", lines);
+        Assert.Contains("SUBSCRIBE orders/{region}/closed : aucun exemple", lines);
+        Assert.Contains("1/2 opérations avec un exemple de message nominal", lines);
+        Assert.Contains("SUBSCRIBE orders/{region}/closed OrderClosed : message non généré : l'adresse du canal porte des paramètres, le mock de Microcks ne l'envoie pas", lines);
+        Assert.Contains("Contrat valide : réussi", lines);
+        Assert.Contains("eventMessage:", File.ReadAllText(Path.Combine(Output, "examples", "orders-events-1.0.0.examples.yaml")), StringComparison.Ordinal);
+        Assert.DoesNotContain(lines, line => line.Contains("no-constraint", StringComparison.Ordinal) || line.Contains("avec une erreur", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_technique_without_meaning_for_a_message_is_a_usage_error_that_names_those_that_have_one()
+    {
+        var run = await CliRun.Of("generate", "--contract", OrdersEvents(), "--team-space", TeamSpace, "--output-directory", Output, "--technique", "declared-error");
+
+        Assert.True(run.ExitCode == 64, run.Described);
+        Assert.Contains("declared-error does not apply to the messages of an events API: choose nominal, boundary-values or equivalence-partitions", run.Errors, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(Output), "nothing is written");
+    }
+
     [Fact]
     public async Task The_zip_holds_the_examples_at_their_repository_path()
     {
@@ -288,4 +317,20 @@ public sealed class GenerateCommandTests : IDisposable
     }
 
     public void Dispose() => Directory.Delete(workspace, recursive: true);
+
+    private string OrdersEvents()
+    {
+        var file = Path.Combine(workspace, "orders-events.yaml");
+        File.WriteAllText(file, """
+            asyncapi: 2.6.0
+            info: {title: orders-events, version: 1.0.0}
+            channels:
+              orders/created:
+                subscribe: {message: {name: OrderCreated, payload: {type: object, required: [amount], properties: {amount: {type: integer, minimum: 1, maximum: 1000}}}}}
+              orders/{region}/closed:
+                parameters: {region: {schema: {type: string}}}
+                subscribe: {message: {name: OrderClosed, payload: {type: object, properties: {id: {type: integer}}}}}
+            """);
+        return file;
+    }
 }

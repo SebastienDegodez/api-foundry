@@ -8658,7 +8658,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["apiName", "apiVersion", "operations"]
+                required: ["apiName", "apiVersion", "operations", "events"]
                 properties:
                   apiName:
                     type: "string"
@@ -8672,10 +8672,14 @@ paths:
                       type: "string"
                       pattern: "^\\S+ .+$"
                     description: "The operations of the contract"
+                  events:
+                    type: "boolean"
+                    description: "Whether the contract describes messages (AsyncAPI) instead of calls (OpenAPI)"
               example:
                 apiName: "Acme Payments API"
                 apiVersion: "1.0.0"
                 operations: ["GET /payments", "POST /payments"]
+                events: false
         "400":
           $ref: "#/components/responses/Unreadable"
         "401":
@@ -9189,11 +9193,19 @@ paths:
     get:
       operationId: "MicrocksContractResource_list"
       summary: "List the APIs Microcks holds"
-      description: "Every API Microcks imported, whatever its owner but those private to a team the caller is not of, with the team spaces that own it and whether the one the caller works in may change it: every one, or a page of them when page or size is given; a page with fewer rows than asked is the last one."
+      description: "Every API Microcks imported, whatever its owner but those private to a team the caller is not of, with the team spaces that own it and whether the one the caller works in may change it: of REST, and of events too when events is true, whose messages get examples; every one, or a page of them when page or size is given; a page with fewer rows than asked is the last one."
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PageSize"
         - $ref: "#/components/parameters/TeamSpace"
+        - name: "events"
+          description: "Whether the APIs of events (AsyncAPI) are listed too, false when absent"
+          in: "query"
+          required: false
+          schema:
+            type: "boolean"
+            default: false
+          example: true
       security:
         - identityToken: []
         - browserSession: []
@@ -9206,7 +9218,7 @@ paths:
                 type: "array"
                 items:
                   type: "object"
-                  required: ["name", "version", "owners", "common", "mine", "changeable", "labels"]
+                  required: ["name", "version", "owners", "common", "mine", "changeable", "labels", "events"]
                   properties:
                     name:
                       type: "string"
@@ -9234,6 +9246,9 @@ paths:
                       items:
                         type: "string"
                       description: "The labels of the API in Microcks"
+                    events:
+                      type: "boolean"
+                      description: "Whether the API is one of events (AsyncAPI), whose contract describes messages instead of calls"
               example:
                 - name: "Acme Payments API"
                   version: "1.0.0"
@@ -9242,6 +9257,7 @@ paths:
                   mine: true
                   changeable: true
                   labels: ["domain=payments"]
+                  events: false
                 - name: "Acme Refunds API"
                   version: "1.2.0"
                   owners: ["payments-team"]
@@ -9249,6 +9265,15 @@ paths:
                   mine: true
                   changeable: true
                   labels: ["domain=payments"]
+                  events: false
+                - name: "acme-orders-events"
+                  version: "1.0.0"
+                  owners: ["payments-team"]
+                  common: false
+                  mine: true
+                  changeable: true
+                  labels: []
+                  events: true
         "400":
           description: "MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none"
           content:
@@ -9292,7 +9317,7 @@ paths:
     get:
       operationId: "MicrocksContractResource_inspect"
       summary: "Read the contract of an API in Microcks"
-      description: "What the REST contract of one version of an API imported in Microcks describes: its operations. Refused for an API no team owns; one private to a team the caller is not of is answered as absent."
+      description: "What the contract of one version of an API imported in Microcks describes, of REST or of events: its operations. Refused for an API no team owns; one private to a team the caller is not of is answered as absent."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -9316,7 +9341,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["apiName", "apiVersion", "operations"]
+                required: ["apiName", "apiVersion", "operations", "events"]
                 properties:
                   apiName:
                     type: "string"
@@ -9330,10 +9355,14 @@ paths:
                       type: "string"
                       pattern: "^\\S+ .+$"
                     description: "The operations of the contract"
+                  events:
+                    type: "boolean"
+                    description: "Whether the contract describes messages (AsyncAPI) instead of calls (OpenAPI)"
               example:
                 apiName: "Acme Payments API"
                 apiVersion: "1.0.0"
                 operations: ["GET /payments", "POST /payments"]
+                events: false
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -17596,6 +17625,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
           links:
             ReviewProposal:
               $ref: "#/components/links/ReviewProposal"
@@ -17710,6 +17740,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
           links:
             ReviewProposal:
               $ref: "#/components/links/ReviewProposal"
@@ -17866,6 +17897,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
           links:
             ReviewProposal:
               $ref: "#/components/links/ReviewProposal"
@@ -18009,6 +18041,7 @@ paths:
                   thresholdInvalid: false
                   weights: "confidence.origins v1"
                   automaticAcceptance: false
+                  protocol: "REST"
                 coverage:
                   links:
                     - scenario: "features/payments.feature#Pay an invoice"
@@ -18275,6 +18308,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
           links:
             ReadChecks:
               $ref: "#/components/links/ReadChecks"
@@ -18398,6 +18432,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
           links:
             PreviewProposal:
               $ref: "#/components/links/PreviewProposal"
@@ -18544,7 +18579,7 @@ paths:
                 deliverable: false
                 checks:
                   - check: "openapi-valid"
-                    name: "OpenAPI valid"
+                    name: "Contract valid"
                     outcome: "failed"
                     findings:
                       - reason: "ContractMissing"
@@ -18736,6 +18771,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
         "401":
@@ -18873,6 +18909,7 @@ paths:
                   thresholdInvalid: false
                   weights: "confidence.origins v1"
                   automaticAcceptance: false
+                  protocol: "REST"
                 withdrawalProposalId: null
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
@@ -18994,6 +19031,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
         "401":
@@ -19113,6 +19151,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
         "401":
@@ -19993,7 +20032,7 @@ paths:
     get:
       operationId: "RepositoryContractResource_inspect"
       summary: "Read a contract in a repository"
-      description: "What the REST contract at a path of a branch of a repository the team space reaches describes: its API, its version and its operations."
+      description: "What the contract, of REST or of events, at a path of a branch of a repository the team space reaches describes: its API, its version and its operations."
       parameters:
         - name: "forge"
           description: "The forge of the repository, github or azure-devops, github when none is given"
@@ -20031,7 +20070,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["apiName", "apiVersion", "operations"]
+                required: ["apiName", "apiVersion", "operations", "events"]
                 properties:
                   apiName:
                     type: "string"
@@ -20045,10 +20084,14 @@ paths:
                       type: "string"
                       pattern: "^\\S+ .+$"
                     description: "The operations of the contract"
+                  events:
+                    type: "boolean"
+                    description: "Whether the contract describes messages (AsyncAPI) instead of calls (OpenAPI)"
               example:
                 apiName: "Foundry HTTP API"
                 apiVersion: "reference"
                 operations: ["GET /api/messages"]
+                events: false
         "400":
           description: "RepositoryLocationInvalid, MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none"
           content:
@@ -21423,6 +21466,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
         "400":
           $ref: "#/components/responses/Unreadable"
         "401":
@@ -22730,6 +22774,7 @@ paths:
                   thresholdInvalid: false
                   weights: "confidence.origins v1"
                   automaticAcceptance: false
+                  protocol: "REST"
         "400":
           description: "ArazzoFileMissing: the request carries no Arazzo document. MalformedRequest: the Idempotency-Key cannot be read"
           content:
@@ -27537,7 +27582,7 @@ components:
     Proposal:
       type: "object"
       description: "A proposal of examples as its review shows it: its files, its items with their values and confidence, and what the generation could not cover."
-      required: ["proposalId", "apiName", "apiVersion", "files", "items", "uncovered", "pendingCount", "approved", "notices", "notes", "threshold", "thresholdInvalid", "weights", "automaticAcceptance"]
+      required: ["proposalId", "apiName", "apiVersion", "files", "items", "uncovered", "pendingCount", "approved", "notices", "notes", "threshold", "thresholdInvalid", "weights", "automaticAcceptance", "protocol"]
       properties:
         proposalId:
           type: "string"
@@ -27593,6 +27638,10 @@ components:
         automaticAcceptance:
           type: "boolean"
           description: "Whether the team lets its rule accept the examples whose confidence reaches the threshold"
+        protocol:
+          type: "string"
+          description: "How the API is called, as the catalogue names it: REST, or EVENT when the examples are of messages (AsyncAPI)"
+          enum: ["REST", "EVENT"]
     OpenProposals:
       type: "object"
       description: "What waits for a decision in the team space, over every proposal not approved yet."
@@ -29073,8 +29122,8 @@ components:
           pattern: "^[a-z]+\\.[a-z-]+ v[0-9]+$"
         reason:
           type: "string"
-          description: "Why it could not: the contract gives no constraint to vary, or declares no validation error"
-          enum: ["no-constraint", "no-error-response"]
+          description: "Why it could not: the contract gives no constraint to vary, or declares no validation error; for the message of an events API, why the Microcks mock does not send it, or not as it is written; for any contract, that the generation reached its bound"
+          enum: ["no-constraint", "no-error-response", "invalid-not-sent", "channel-parameters", "expects-reply", "content-elsewhere", "content-not-json", "content-not-described", "read-by-microcks", "header-split", "too-many-examples"]
         message:
           type: "string"
           description: "The same reason in the language asked by the request"
@@ -29993,7 +30042,7 @@ components:
         reason:
           type: "string"
           description: "The code of what was found"
-          enum: ["OpenApiInvalid", "ContractMissing", "UnknownProperty", "SchemaViolation", "UnknownOperation", "SecretFound", "AiMentionMissing", "UnrecognisedFile", "AiFile", "SecretSuspected", "BodyOffContract"]
+          enum: ["OpenApiInvalid", "ContractMissing", "UnknownProperty", "SchemaViolation", "UnknownOperation", "SecretFound", "AiMentionMissing", "UnrecognisedFile", "AiFile", "SecretSuspected", "BodyOffContract", "NotSentAsWritten"]
         path:
           type: "string"
           description: "The path of the file, empty when it is about none"
@@ -30282,7 +30331,7 @@ components:
         reason:
           type: "string"
           description: "The code of what was found"
-          enum: ["OpenApiInvalid", "ContractMissing", "UnknownProperty", "SchemaViolation", "UnknownOperation", "SecretFound", "AiMentionMissing", "UnrecognisedFile", "AiFile", "SecretSuspected", "BodyOffContract"]
+          enum: ["OpenApiInvalid", "ContractMissing", "UnknownProperty", "SchemaViolation", "UnknownOperation", "SecretFound", "AiMentionMissing", "UnrecognisedFile", "AiFile", "SecretSuspected", "BodyOffContract", "NotSentAsWritten"]
         path:
           type: "string"
           description: "The path of the file, empty when it is about none"
