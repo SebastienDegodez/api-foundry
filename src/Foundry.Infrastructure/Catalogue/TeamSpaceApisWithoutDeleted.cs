@@ -12,4 +12,7 @@ internal sealed class TeamSpaceApisWithoutDeleted(ITeamSpaceApis apis, IDeletedA
 
     public async Task<IReadOnlySet<ApiName>> HiddenFromAsync(IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken) =>
         (await apis.HiddenFromAsync(teams, cancellationToken)).Union(await deletions.DeletedAsync(cancellationToken)).ToHashSet();
+
+    public Task<IReadOnlySet<ApiName>> PrivateToOthersAsync(IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken) =>
+        apis.PrivateToOthersAsync(teams, cancellationToken);
 }

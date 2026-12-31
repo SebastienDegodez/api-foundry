@@ -11,6 +11,7 @@ using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Toolkit.Messages;
 using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.Design;
 using Reqnroll;
 
 namespace Foundry.UnitTest.DeliveredExamples;
@@ -82,7 +83,7 @@ public sealed class DeliveredExamplesInMicrocksSteps
         time.Set(At(date, hour));
         try
         {
-            await new ReadMicrocksExamplesUseCase(journal, microcks, readings, time).HandleAsync(new ReadMicrocksExamplesCommand(PassId.New()), TestContext.Current.CancellationToken);
+            await new ReadMicrocksExamplesUseCase(journal, microcks, new NoHiddenApis(), readings, time).HandleAsync(new ReadMicrocksExamplesCommand(PassId.New()), TestContext.Current.CancellationToken);
         }
         catch (MicrocksUnavailableException)
         {

@@ -250,6 +250,7 @@ public sealed class MicrocksAsThePersonTest(SharedInfrastructure infrastructure)
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            builder.WitnessTheContract();
             foreach (var (name, value) in settings)
             {
                 builder.UseSetting(name, value);

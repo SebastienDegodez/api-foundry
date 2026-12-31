@@ -8,7 +8,7 @@ namespace Foundry.IntegrationTest.Mcp;
 internal static class PaymentsAgents
 {
     /// <summary>The file as the team wrote it, its blanks and its accents included.</summary>
-    public const string Card = "{\r\n  \"name\": \"Agent paiements\", \"description\": \"Rembourse.\", \"version\": \"1.0.0\",\n\t\"skills\": [{ \"id\": \"echelonner\", \"name\": \"Échelonner une dette\", \"description\": \"Propose un plan.\", \"tags\": [\"créance\"] }]\n}\n";
+    public const string Card = "{\r\n  \"name\": \"Agent paiements\", \"description\": \"Rembourse.\", \"version\": \"1.0.0\", \"capabilities\": {},\n\t\"defaultInputModes\": [\"text/plain\"], \"defaultOutputModes\": [\"text/plain\"],\n\t\"supportedInterfaces\": [{ \"url\": \"https://agents.acme.example/paiements\", \"protocolBinding\": \"JSONRPC\", \"protocolVersion\": \"1.0\" }],\n\t\"skills\": [{ \"id\": \"echelonner\", \"name\": \"Échelonner une dette\", \"description\": \"Propose un plan.\", \"tags\": [\"créance\"] }]\n}\n";
 
     public static async Task KeepAsync(IAgentCardsStoreGateway store)
     {

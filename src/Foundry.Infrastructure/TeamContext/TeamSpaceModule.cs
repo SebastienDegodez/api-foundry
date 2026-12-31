@@ -7,6 +7,7 @@ using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.Access;
+using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Messages;
@@ -153,7 +154,7 @@ public static class TeamSpaceModule
         services.TryAddSingleton<RetrieveTeamFolderUseCase>();
         services.TryAddSingleton<RetrieveSpaceSettingsUseCase>();
         services.TryAddSingleton<PreviewTeamFolderChangeUseCase>();
-        services.TryAddSingleton<Foundry.Application.Proposal.IRepositoryOwners, Foundry.Infrastructure.Proposals.ProposalRepositoryOwners>();
+        services.TryAddProposalOwners();
         services.TryAddSingleton<IOpenTeamFolderSources, OpenTeamFolderSources>();
         // Scoped: it publishes the opening through the scoped publisher of the domain events.
         services.TryAddScoped<OpenTeamFolderPullRequestUseCase>();
