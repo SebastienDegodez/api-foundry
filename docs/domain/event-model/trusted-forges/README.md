@@ -89,7 +89,7 @@ administrator of the instance signed in to the web page reads it.
 
 Trigger: a call to one of the two routes of the [contract of an SDK repository](../client-generation/README.md#regenerate-an-sdk-repository),
 with a token whose issuer begins with the address of the setting. The route of the [trusted pipelines](../trusted-pipelines/README.md) answers it
-`PipelineNotTrusted` (403), and any other one 401.
+`PipelineNotTrusted` (404), and any other one 401.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

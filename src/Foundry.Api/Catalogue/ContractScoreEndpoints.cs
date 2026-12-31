@@ -10,7 +10,7 @@ namespace Foundry.Api.Catalogue;
 /// <summary>
 /// The score of the contract of an API on its page and on its card, signed in, no team space asked: the use case reads the teams of the user.
 /// <c>GET /api/portal/apis/{name}/score</c>: the version scored, when, and its points for the agents and for the humans, those of
-/// each criterion for the owner team alone; 204 without a body when there is none to read, an API the user does not see included.
+/// each criterion for the owner team alone; 204 without a body when there is none to read, 404 for an API the user does not see.
 /// Reading counts nothing: a contract is scored after its import (<see cref="RunScoringsUseCase"/>).
 /// <c>GET /api/portal/apis/{name}/scoring</c>: whether this score is the one of the last contract; 204 when there is nothing to tell.
 /// <c>POST /api/portal/apis/{name}/scoring/restart</c>: the owner team has a scoring that failed tried again; 204 whatever it changed.
@@ -30,14 +30,14 @@ internal static class ContractScoreEndpoints
     public static RouteGroupBuilder MapContractScore(this RouteGroupBuilder api)
     {
         api.MapGet("/portal/apis/{name}/score", async (string name, ReadContractScoreUseCase read, CancellationToken cancellationToken) =>
-            await read.HandleAsync(new ReadContractScoreQuery(new ApiName(name)), cancellationToken) is { } score ? Results.Ok(score) : Results.NoContent());
+            await read.HandleAsync(new ReadContractScoreQuery(new ApiName(name)), cancellationToken) is { } score ? Results.Ok(score) : Results.NoContent()).OfAnApiSeen();
         api.MapGet("/portal/apis/{name}/scoring", async (string name, ReadScoringUseCase read, CancellationToken cancellationToken) =>
-            await read.HandleAsync(new ReadScoringQuery(new ApiName(name)), cancellationToken) is { } scoring ? Results.Ok(scoring) : Results.NoContent());
+            await read.HandleAsync(new ReadScoringQuery(new ApiName(name)), cancellationToken) is { } scoring ? Results.Ok(scoring) : Results.NoContent()).OfAnApiSeen();
         api.MapPost("/portal/apis/{name}/scoring/restart", async (string name, RestartScoringUseCase restart, IHostApplicationLifetime lifetime) =>
         {
             await restart.HandleAsync(new RestartScoringCommand(ScoringId.New(), new ApiName(name)), lifetime.ApplicationStopping);
             return Results.NoContent();
-        });
+        }).OfAnApiSeen();
         api.MapGet("/portal/scores", async (Paging paging, ReadContractScoresUseCase read, CancellationToken cancellationToken) =>
             paging.Of(await read.HandleAsync(new ReadContractScoresQuery(), cancellationToken), answer => answer.Scores, (answer, rows) => answer with { Scores = rows }));
         api.MapGet("/agent-findings", async (Paging paging, HttpContext context, CallerTeamSpace caller, ListAgentFindingsUseCase list) =>

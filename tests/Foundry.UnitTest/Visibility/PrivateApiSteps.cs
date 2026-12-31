@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ClientGeneration;
+using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
@@ -40,6 +41,7 @@ public sealed class PrivateApiSteps : IDisposable
     private IReadOnlyList<SdkRepositoryViewModel>? sdkRepositories;
     private string? index;
     private readonly List<string> refusals = [];
+    private Exception? refusal;
 
     public void Dispose()
     {
@@ -103,6 +105,31 @@ public sealed class PrivateApiSteps : IDisposable
         index = new WriteCatalogueIndexUseCase(new MessagesOperationContextWording())
             .Handle(new WriteCatalogueIndexQuery(await CatalogueOf(team), Language.French));
 
+    [Given(@"^un catalogue qu'aucune passe n'a encore écrit$")]
+    public void NoPassYet() => catalogue = new KeptCatalogue();
+
+    [When(@"^Karim, de (\S+), demande quelque chose sur (\S+), puis sur (\S+)$")]
+    public async Task KarimAsksAboutTwo(string team, string first, string second)
+    {
+        refusals.Add(await RefusalOf(() => AskAsync(first, SignedInUser.MemberOf(team))));
+        refusals.Add(await RefusalOf(() => AskAsync(second, SignedInUser.MemberOf(team))));
+    }
+
+    [When(@"^(?:Karim|Inès), de (\S+), demande quelque chose sur (\S+)$")]
+    public async Task SomeoneAsksAbout(string team, string name) => refusal = await Record.ExceptionAsync(() => AskAsync(name, SignedInUser.MemberOf(team)));
+
+    [When(@"^Paul, d'une entreprise partenaire, demande quelque chose sur (\S+)$")]
+    public async Task APartnerAsksAbout(string name) => refusal = await Record.ExceptionAsync(() => AskAsync(name, PartnerUser.Of("lumen-bank")));
+
+    [Then(@"^l'appel continue$")]
+    public void TheCallGoesOn() => Assert.Null(refusal);
+
+    [Then(@"^l'appel est refusé : aucune API de ce nom dans le catalogue$")]
+    public void RefusedAsUnknown() => Assert.IsType<ApiNotInCatalogueException>(refusal);
+
+    [Then(@"^l'appel est refusé : réservé aux personnes de l'entreprise$")]
+    public void RefusedAsAPartner() => Assert.IsType<NotAnInternalUserException>(refusal);
+
     [Given(@"^(\S+), dépôt SDK \.NET d'(\S+) donné par l'administrateur$")]
     public Task AnSdkRepositoryIsGiven(string repository, string name) =>
         SdkRepositoryStore().RecordAsync(new SdkRepositoryId(Guid.NewGuid()),
@@ -162,6 +189,12 @@ public sealed class PrivateApiSteps : IDisposable
 
     [Then(@"^Inès, de (\S+), lit la visibilité « Privée » d'(\S+)$")]
     public async Task InesReadsPrivate(string team, string name) => Assert.Equal(ApiVisibility.Private, (await VisibilityOf(name, team)).Visibility);
+
+    private async Task<object?> AskAsync(string name, IUserAuthorization person)
+    {
+        await new CheckApiSeenUseCase(Visible(), person).HandleAsync(new CheckApiSeenQuery(new ApiName(name)), TestContext.Current.CancellationToken);
+        return null;
+    }
 
     private Task<CatalogueViewModel> CatalogueOf(string team) =>
         new ReadCatalogueUseCase(Visible(), operations, new StalenessThreshold(TimeSpan.FromDays(7)), clock, SignedInUser.MemberOf(team))

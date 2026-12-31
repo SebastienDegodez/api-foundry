@@ -1,10 +1,13 @@
 using System.Net;
 using System.Text.Json;
+using Foundry.Application.Access;
+using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Foundry.IntegrationTest.Api;
 
@@ -39,7 +42,11 @@ public sealed class TeamSpaceAdministrationApiTest(FoundryHost host) : IClassFix
     [Fact]
     public async Task An_identifier_a_space_born_from_a_role_has_is_taken()
     {
-        await Send(HttpMethod.Put, Spaces + "/born-team/roles", Administrator, new { kind = "group", name = "acme/auditors", role = "reader" });
+        // A role given before a space had to be known first.
+        var journal = host.Services.GetRequiredService<IRoleJournalGateway>();
+        var born = await journal.ReadAsync(new TeamSpaceId("born-team"), TestContext.Current.CancellationToken);
+        await journal.RecordAsync(born.Space, new RoleDecisionId(Guid.NewGuid()),
+            born.Decide(GroupName.Named("acme/auditors")!, SpaceRole.Reader, new RoleTrace("nadia", DateTimeOffset.UnixEpoch))!, TestContext.Current.CancellationToken);
 
         var (status, refusal) = await Send(HttpMethod.Post, Spaces, Administrator, new { space = "born-team", name = "Born" });
 

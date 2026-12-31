@@ -95,8 +95,9 @@ Rules:
   synchronisation of the team folder from the forge replaces the folder and may overwrite or drop the file, losing the
   subscriptions written since; the one-write-at-a-time lock holds within one process only, so two replicas of Foundry
   writing the same team space at the same moment may lose one change (the last replace wins).
-- **API not checked.** The API named is not checked against the catalogue: the team context does not read it. An entry
-  for an API the catalogue does not hold notices nothing and shows nowhere until an API of that name is imported.
+- **An API the team sees.** An API the catalogue does not hold, or private to another team, is refused with
+  `ApiNotInCatalogue` (HTTP 404) before the use case runs. The team context itself does not read the catalogue: an entry
+  written in the file by hand for such an API notices nothing and shows nowhere until an API of that name is imported.
 - **Shape.** The API and the operation are names of at most 200 characters, without control character; else
   `SubscriptionInvalid` (HTTP 400) and nothing is written.
 
@@ -116,7 +117,9 @@ Context: Team context. Trigger: a member presses « Retirer l'abonnement » besi
 
 Rules:
 
-- **At any time.** The entry of that subject leaves the file; a subject not subscribed changes nothing. A
+- **At any time.** An API deleted or made private since included: the entry of that subject leaves the file; a subject not
+  subscribed changes nothing. An API no team owns any more waits for an owner (`ApiWithoutOwner`, HTTP 403), as all that is
+  decided about it. One the team neither sees nor follows is refused with `ApiNotInCatalogue` (HTTP 404), asked by `CheckApiFollowed`. A
   subscription to the whole API and one to an operation are two subjects: withdrawing one keeps the other.
 
 Observed: `.foundry/subscriptions.yaml` without the entry; the column and the next notices without the team.

@@ -255,7 +255,7 @@ internal static class Refusals
         ForgeOrganisationNotDeclaredException => (404, ForgeOrganisationNotDeclaredException.Reason, []),
         TrustedForgesUnreadableException => (503, TrustedForgesUnreadableException.Reason, []),
         // The pipelines trusted to read the contract of an API (EP-007).
-        PipelineNotTrustedException refusal => (403, PipelineNotTrustedException.Reason, [refusal.Api.Value]),
+        PipelineNotTrustedException refusal => (404, PipelineNotTrustedException.Reason, [refusal.Api.Value]),
         PipelinesReservedException refusal => (403, PipelinesReservedException.Reason, [refusal.Api.Value]),
         PipelineRepositoryNotBoundException refusal => (422, PipelineRepositoryNotBoundException.Reason, [refusal.Repository.Value]),
         PipelineRepositoryNotReadableException refusal => (422, PipelineRepositoryNotReadableException.Reason, [refusal.Repository.Value]),
@@ -328,6 +328,7 @@ internal static class Refusals
         AgentCardNotFoundException refusal => (404, AgentCardNotFoundException.Reason, [refusal.Api.Value]),
         ApiGuideNotFoundException refusal => (404, ApiGuideNotFoundException.Reason, [refusal.Api.Value, refusal.Guide]),
         ApiNotInCatalogueException refusal => (404, ApiNotInCatalogueException.Reason, [refusal.Api.Value]),
+        SdkApiUnknownException refusal => (404, SdkApiUnknownException.Reason, [refusal.Api.Value]),
         VersionNotKnownException refusal => (404, VersionNotKnownException.Reason, [refusal.Api.Value, refusal.Asked, .. refusal.Known]),
         OperationNotFoundException refusal => (404, OperationNotFoundException.Reason, [refusal.Api.Value, refusal.Operation, .. refusal.Known]),
         ExampleNotTryableException refusal => (404, ExampleNotTryableException.Reason, [refusal.Api.Value, refusal.Operation, refusal.Example]),
