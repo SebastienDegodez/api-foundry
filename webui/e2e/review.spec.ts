@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { entryOf } from './menu';
 
 // The Review screen, against the Microcks mock of e2e/foundry-api.yaml. What the mock can answer: every endpoint has one
 // example, served whatever the request. So the proposal read is always the same Acme Payments proposal, three pending
@@ -21,13 +22,11 @@ test.describe('standalone Review', () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
   });
 
-  const nav = (page: Page) => page.getByRole('navigation', { name: 'Screens' });
-
-  test('is not an entry of the navigation until a proposal is open, then counts what waits for a decision', async ({ page }) => {
-    await page.goto('/');
-    await expect(nav(page).getByRole('button', { name: /^Review/ })).toBeDisabled();
+  test('cannot open from its tab until a proposal is open, then counts what waits for a decision', async ({ page }) => {
+    await page.goto('/#generate');
+    await expect(entryOf(page, 'Review')).toBeDisabled();
     await page.goto(LINK);
-    const entry = nav(page).getByRole('button', { name: /^Review/ });
+    const entry = entryOf(page, 'Review');
     await expect(entry).toBeEnabled();
     await expect(entry).toHaveAttribute('aria-current', 'page');
     await expect(entry.locator('.count')).toHaveText('7');

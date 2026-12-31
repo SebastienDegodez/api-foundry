@@ -11492,7 +11492,7 @@ paths:
     get:
       operationId: "CatalogueResource_agents"
       summary: "Read how to connect an agent"
-      description: "The page « Pour les agents »: the address of API Foundry MCP the instance publishes (foundry.mcp.address, null while it publishes none), the accesses an agent the caller connects receives (the team context of the team space the caller works in, the Foundry-Team-Space header or their only team space, null otherwise; the permissions Foundry grants it), the tools the server exposes with their use (read, or review when a person reviews what it proposes), and what else an agent reads of the portal (llms.txt, the context.md of each API). Never a token nor a secret."
+      description: "The page « Connecter un agent »: the address of API Foundry MCP the instance publishes (foundry.mcp.address, null while it publishes none), the accesses an agent the caller connects receives (the team context of the team space the caller works in, the Foundry-Team-Space header or their only team space, null otherwise; the permissions Foundry grants it), the tools the server exposes with their use (read, or review when a person reviews what it proposes), and what else an agent reads of the portal (llms.txt, the context.md of each API). Never a token nor a secret."
       parameters:
         - $ref: "#/components/parameters/TeamSpace"
       security:

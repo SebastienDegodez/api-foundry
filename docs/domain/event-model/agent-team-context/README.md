@@ -38,7 +38,7 @@ Observed: the agent of Karim, member of checkout-team and loyalty and administra
 
 ## Show the team context of an agent
 
-Context: Catalogue, entry point only, [Show how to connect an agent](../agent-context/README.md#show-how-to-connect-an-agent). The accesses of « Pour les agents » show « Contexte d'équipe : checkout-team », the team space the person works in (the `Foundry-Team-Space` header, or their only team space; none otherwise), and no other team space; `get_team_context` is listed with `search_apis`, both « lecture ».
+Context: Catalogue, entry point only, [Show how to connect an agent](../agent-context/README.md#show-how-to-connect-an-agent). The accesses of « Connecter un agent » show « Contexte d'équipe : checkout-team », the team space the person works in (the `Foundry-Team-Space` header, or their only team space; none otherwise), and no other team space; `get_team_context` is listed with `search_apis`, both « lecture ».
 
 ## Traceability
 

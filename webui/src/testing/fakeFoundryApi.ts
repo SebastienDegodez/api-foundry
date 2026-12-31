@@ -1,4 +1,4 @@
-import type { EventChannelPage, GraphQlField, GraphQlOperationPage, GraphQlOperations, ClientCommands, GeneratorProof, ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations, TokenPolicy } from '../shared/kernel/foundry';
+import type { EventChannelPage, GraphQlField, GraphQlOperationPage, GraphQlOperations, ClientCommands, GeneratorProof, ApiPage, MockAnswer, OperationTrial, AuditOverview, AuditSummary, TypeTally, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations, TokenPolicy } from '../shared/kernel/foundry';
 import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
 import { FoundryRefusal } from '../shared/kernel/foundry';
 
@@ -209,16 +209,23 @@ export function aListener(overrides: Partial<TrafficListener> = {}): TrafficList
 
 // The audits of Acme Payments: two contracts, the first read in Microcks (primary) with one error and two warnings.
 export function anAuditOverview(overrides: Partial<AuditOverview> = {}): AuditOverview {
-  return {
-    ruleset: 'acme-payments v2', disabledRules: [],
-    contracts: [
-      { key: 'microcks:Payments API-1.0.0.yaml', apiName: 'Payments API', apiVersion: '1.0.0', source: 'microcks', artifact: 'Payments API-1.0.0.yaml',
-        ruleset: 'acme-payments v2', errors: 1, warnings: 2, types: [{ type: 'security', errors: 0, warnings: 1 }, { type: 'design', errors: 1, warnings: 1 }], auditedAt: '2026-04-02T09:30:00Z', role: 'primary' },
-      { key: 'git:contracts/refunds.yaml', apiName: 'Refunds API', apiVersion: '2.0.0', source: 'git', artifact: 'contracts/refunds.yaml',
-        ruleset: 'acme-payments v2', errors: 0, warnings: 0, types: [], auditedAt: '2026-04-02T09:30:00Z', role: 'primary' }],
-    types: [{ type: 'security', errors: 0, warnings: 1 }, { type: 'design', errors: 1, warnings: 1 }], unreached: [], unreadable: [], ...overrides
-  };
+  const contracts: AuditSummary[] = overrides.contracts ?? [
+    { key: 'microcks:Payments API-1.0.0.yaml', apiName: 'Payments API', apiVersion: '1.0.0', source: 'microcks', artifact: 'Payments API-1.0.0.yaml',
+      ruleset: 'acme-payments v2', errors: 1, warnings: 2, types: [{ type: 'security', errors: 0, warnings: 1 }, { type: 'design', errors: 1, warnings: 1 }], auditedAt: '2026-04-02T09:30:00Z', role: 'primary' },
+    { key: 'git:contracts/refunds.yaml', apiName: 'Refunds API', apiVersion: '2.0.0', source: 'git', artifact: 'contracts/refunds.yaml',
+      ruleset: 'acme-payments v2', errors: 0, warnings: 0, types: [], auditedAt: '2026-04-02T09:30:00Z', role: 'primary' }];
+  return { ruleset: 'acme-payments v2', disabledRules: [], contracts, types: talliesOf(contracts), unreached: [], unreadable: [], ...overrides };
 }
+
+// The findings of every contract by type, as Foundry counts them.
+function talliesOf(contracts: AuditSummary[]): TypeTally[] {
+  const tallies = contracts.flatMap(contract => contract.types);
+  return ['security', 'design'].map(type => ({ type, errors: sumOf(tallies, type, 'errors'), warnings: sumOf(tallies, type, 'warnings') }))
+    .filter(tally => tally.errors + tally.warnings > 0);
+}
+
+const sumOf = (tallies: TypeTally[], type: string, level: 'errors' | 'warnings') =>
+  tallies.filter(tally => tally.type === type).reduce((sum, tally) => sum + tally[level], 0);
 
 // The audit of the first contract: an unresolved reference (error) on one operation.
 export function aContractAudit(overrides: Partial<ContractAudit> = {}): ContractAudit {
@@ -393,7 +400,6 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     apiGuides: async () => ({ owner: { kind: 'team', teams: ['payments-team'] }, guides: [], leftOut: null, sharedWithPrivate: false }),
     apiGuide: async (_name, guide) => ({ owner: { kind: 'team', teams: ['payments-team'] }, name: guide, title: guide, changedAt: null, text: '' }),
     apiAgentCard: async () => ({ owner: { kind: 'team', teams: ['payments-team'] }, card: null, refused: null }),
-    contractScores: async () => [],
     agentFindings: async () => [],
     apiVisibility: async () => ({ visibility: 'internal', team: null, missingRightIn: null, decisions: [] }),
     chooseVisibility: async (_name, visibility) => ({ visibility, team: null, missingRightIn: null, decisions: [] }),

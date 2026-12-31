@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { accountButton } from './topBar';
 
 // The openings of an API to named partner companies (FR-601, #593, principle 7), against the mock of e2e/foundry-api.yaml:
 // Inès of payments-team, the owner team of acme-payments, opens it to Lumen Bank under the « Partners » tab of its page,
@@ -93,10 +94,9 @@ test.describe('the openings of an API to partner companies', () => {
       const bar = page.getByRole('banner');
       await expect(bar.getByText('Partner portal', { exact: true })).toBeVisible();
       await expect(bar.getByText('Partner · Lumen Bank')).toBeVisible();
-      // The shell keeps its « Preferences » (language and colours); no navigation of the portal nor of the workspace.
-      await expect(page.getByRole('navigation', { name: 'Portal' })).toHaveCount(0);
-      await expect(page.getByRole('navigation', { name: 'Screens' })).toHaveCount(0);
-      await expect(page.getByRole('navigation')).toHaveCount(1);
+      // Their account keeps the language and the colours; no navigation of the company nor of the workspace.
+      await expect(page.getByRole('navigation')).toHaveCount(0);
+      await expect(accountButton(page)).toBeVisible();
       await expect(bar.getByRole('search')).toHaveCount(0);
       const apis = page.getByRole('list', { name: 'APIs open to Lumen Bank' });
       await expect(apis.getByRole('listitem')).toHaveCount(1);
@@ -115,7 +115,7 @@ test.describe('the openings of an API to partner companies', () => {
         { api: 'acme-payments', by: 'Inès', at: '2026-12-12T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'closing' },
         { api: 'acme-payments', by: 'Inès', at: '2026-12-10T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'opening' }
       ], masks: [] } }));
-      await page.goto('/');
+      await page.goto('/#overview');
       const log = page.getByRole('region', { name: 'Decision log', exact: true });
       const lines = log.getByRole('listitem');
       await expect(lines).toHaveCount(4);

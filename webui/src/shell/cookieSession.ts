@@ -62,11 +62,11 @@ export function signOutOf(document: Document, logoutUrl: string): void {
   form.submit();
 }
 
-// Starts the session in the page: the avatar of the person signed in (show) and the sign-out button, which posts to the
-// address Foundry gave. Nothing changes when no one is signed in; a person who leaves the address of a partner's portal without
+// Starts the session in the page: tells who is signed in (show) and how to sign them out, a post to the address Foundry
+// gave. Nothing changes when no one is signed in; a person who leaves the address of a partner's portal without
 // having signed in there is then sent to sign in, as on any other page.
 export async function startCookieSession(
-  deps: CookieSessionDeps & { document: Document; show: (name: string) => void }
+  deps: CookieSessionDeps & { document: Document; show: (person: { name: string; signOut: () => void }) => void }
 ): Promise<void> {
   const onSignedOutPortal = () => {
     const page = deps.document.defaultView!;
@@ -82,10 +82,5 @@ export async function startCookieSession(
   if (!person) {
     return;
   }
-  const signOutButton = deps.document.getElementById('sign-out');
-  if (signOutButton) {
-    signOutButton.hidden = false;
-    signOutButton.addEventListener('click', () => signOutOf(deps.document, person.logoutUrl));
-  }
-  deps.show(person.name);
+  deps.show({ name: person.name, signOut: () => signOutOf(deps.document, person.logoutUrl) });
 }

@@ -21,6 +21,6 @@ export const ConsumerNotices = ({ zone, label }: ConsumerNoticesProps) => (
         ))}
       </ul>
     )}
-    {zone.empty === null ? null : <p className="empty">{zone.empty}</p>}
+    {zone.unavailable === null ? null : <p className="empty">{zone.unavailable}</p>}
   </section>
 );

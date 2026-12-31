@@ -1,42 +1,49 @@
 import type { Label } from '../kernel/labels';
 // The navigation of Foundry standalone (PRD §19 « Foundry autonome », zones 1
-// and 2): the screens grouped as the mock-up groups them, the search of the
+// and 2): the menu of a team, the tabs of the screens it gathers, the search of the
 // top bar and the Connections panel. Foundry decides; these helpers only
 // shape what the page already read from the HTTP resources.
 
+// The first screen of a team; inside Microcks, the one Foundry opens on.
 export const HOME = 'overview';
+// Where everybody arrives standalone: the catalogue of their company.
+export const LANDING = 'catalogue';
 
-// Zone 2: Overview first, then the screens by what they are for; the Portal (the catalogue) first, standalone only.
-export const GROUPS: { key: string; screens: string[] }[] = [
-  { key: 'portal', screens: ['catalogue'] },
-  { key: 'build', screens: ['generate', 'review', 'workflows'] },
-  { key: 'check', screens: ['audit'] },
-  { key: 'configure', screens: ['sources', 'context', 'settings'] },
-  { key: 'administration', screens: ['admin', 'rights'] },
-  { key: 'account', screens: ['my-agents', 'tokens', 'join'] }
+// An entry of the menu of a team, under the screen it opens, and the screens it gathers in tabs, in their order.
+type MenuEntry = { screen: string; name: string; tabs: string[] };
+const TEAM_MENU: MenuEntry[] = [
+  { screen: HOME, name: 'ui.tab.overview', tabs: [] },
+  { screen: 'audit', name: 'ui.tab.audit', tabs: [] },
+  { screen: 'generate', name: 'ui.nav.examples', tabs: ['generate', 'review'] },
+  { screen: 'workflows', name: 'ui.tab.workflows', tabs: [] },
+  { screen: 'settings', name: 'ui.tab.settings', tabs: ['settings', 'sources', 'context', 'rights'] }
 ];
+// The one that comes after them for who administers the instance.
+const ADMINISTRATION: MenuEntry = { screen: 'admin', name: 'ui.nav.administration', tabs: [] };
+// The entry of the whole company: the catalogue and its recent changes, in tabs.
+const CATALOGUE: MenuEntry = { screen: LANDING, name: 'ui.tab.catalogue', tabs: [LANDING, 'changes'] };
 
-// The pages of the portal (EP-001-S17): under its own top bar, without the sidebar of the tooling screens. The page of an
-// API or of one of its operations opens inside the catalogue, under its entry. « Pour les agents » (EP-002-S03) shows how
-// to connect an agent to API Foundry MCP.
-export const PORTAL_PAGES = ['catalogue', 'changes', 'quality', 'agents'];
+// The screens inside a host page, in one row.
+const HOST_SCREENS = [HOME, 'generate', 'review', 'workflows', 'audit', 'sources', 'context', 'settings'];
 
-// The pages of the portal another one leads to, under its entry: « La CLI de vos API » (FR-501) opens from « Pour les agents ».
-const PORTAL_INNER_PAGES: Record<string, string> = { cli: 'agents' };
+// The pages of the portal (EP-001-S17), for the whole company: who belongs to no team opens them too. The page of an
+// API or of one of its operations opens inside the catalogue. « Connecter un agent » (EP-002-S03) shows how
+// to connect an agent to API Foundry MCP, and leads to « La CLI de vos API » (FR-501).
+const AGENT_PAGES = ['agents', 'cli'];
+const PORTAL_PAGES = [...CATALOGUE.tabs, ...AGENT_PAGES];
 
-// The recent changes, the quality of the APIs, the page for agents and the one of the command line are pages of the portal only: no entry of the
-// tooling navigation.
-export const SCREENS = [HOME, ...GROUPS.flatMap(group => group.screens), 'changes', 'quality', 'agents', 'cli'];
+export const SCREENS = [HOME, LANDING, 'generate', 'review', 'workflows', 'audit', 'sources', 'context', 'settings', 'admin', 'rights',
+  'my-agents', 'tokens', 'join', 'changes', ...AGENT_PAGES];
 
-// The screens another one took over: their links still lead there.
-const MOVED: Record<string, string> = { divergences: 'audit' };
+// The screens another one took over: their links still lead there. What « Qualité des API » compared is read on the page of each API.
+const MOVED: Record<string, string> = { divergences: 'audit', quality: LANDING };
 
 // The screen a link opens standalone: « #generate » opens Generate; any
-// other link, or one to the Review, which needs a proposal, opens the Overview.
-export function linkedScreen(hash: string | null | undefined) {
+// other link, or one to the Review, which needs a proposal, opens the screen the person arrives on.
+export function linkedScreen(hash: string | null | undefined, landing = LANDING) {
   const written = String(hash ?? '').replace(/^#/, '');
   const named = MOVED[written] ?? written;
-  return SCREENS.includes(named) && named !== 'review' ? named : HOME;
+  return SCREENS.includes(named) && named !== 'review' ? named : landing;
 }
 
 // The API whose page « Changements » a link opens, standalone: « #changes/acme-payments », as the changelog of an SDK links
@@ -58,8 +65,8 @@ export function screenLabel(label: Label, screen: string) {
   return label(`ui.tab.${screen}`);
 }
 
-// The screen the Review entry stands for: the review and its preview.
-export function current(screen: string, entry: string) {
+// Whether a screen is the one an entry opens; the Preview is a step of the Review.
+function opens(screen: string, entry: string) {
   return screen === entry || (entry === 'review' && screen === 'preview');
 }
 
@@ -157,51 +164,71 @@ function trafficState(traffic: { apis?: { calls: number }[] } | null | undefined
   return (traffic?.apis ?? []).some(api => api.calls > 0) ? 'receiving' : 'silent';
 }
 
-// The screens the React front shows so far; the others come with their own issues.
-export const AVAILABLE_SCREENS = [HOME, 'catalogue', 'changes', 'quality', 'agents', 'cli', 'generate', 'review', 'workflows', 'audit', 'sources', 'context', 'settings', 'admin', 'rights', 'my-agents', 'tokens', 'join'];
-
-// The screen the page opens on: standalone, the one its link names (« #generate ») when it is built; inside Microcks,
-// the Overview. The Review has no link of its own: it needs a proposal (« ?proposal=<id> », or one Generate created).
-export function openingScreen(hash: string | null | undefined, standalone: boolean, available: string[] = AVAILABLE_SCREENS) {
-  const linked = standalone ? linkedScreen(hash) : HOME;
-  return available.includes(linked) ? linked : HOME;
+// The screen the page opens on: standalone, the one its link names (« #generate »); inside Microcks,
+// the Overview. Without a link, everybody arrives on the catalogue, but who administers the instance and belongs to no team: they come
+// for the Administration (A3.4). The Review has no link of its own: it needs a proposal (« ?proposal=<id> », or one Generate created).
+export function openingScreen(hash: string | null | undefined, standalone: boolean, onlyAdministers = false) {
+  return standalone ? linkedScreen(hash, onlyAdministers ? ADMINISTRATION.screen : LANDING) : HOME;
 }
 
 // A count is the figure beside the entry (what waits for a decision on the Review); disabled, a screen that cannot open yet
 // (the Review without a proposal).
 export type NavigationEntry = { screen: string; text: string; current: boolean; disabled: boolean; count: number | null };
-export type NavigationGroup = { key: string; heading: string | null; entries: NavigationEntry[] };
+export type Standing = { disabled?: Record<string, boolean> | undefined; counts?: Record<string, number> | undefined };
 
-// The screens of standalone Foundry only: inside a host page they are no entry.
-const STANDALONE_ONLY = new Set(['admin', 'rights', 'my-agents', 'tokens', 'join', 'catalogue']);
+const entry = (label: Label, open: string, screen: string, { disabled = {}, counts = {} }: Standing): NavigationEntry => ({
+  screen, text: screenLabel(label, screen), current: opens(open, screen), disabled: disabled[screen] === true, count: counts[screen] ?? null
+});
 
-// Zone 2: the Overview first, then the screens by what they are for (grouped, standalone), or all in one row (inside a
-// host page, where the Administration and the catalogue are not entries). Only the screens available are offered.
-export function navigationEntries(label: Label, screen: string, grouped: boolean, available: string[] = AVAILABLE_SCREENS,
-  disabled: Record<string, boolean> = {}, counts: Record<string, number> = {}) {
-  const entry = (name: string): NavigationEntry => ({
-    screen: name, text: screenLabel(label, name), current: current(screen, name), disabled: disabled[name] === true, count: counts[name] ?? null
-  });
-  const shown = GROUPS.map(group => ({
-    key: group.key,
-    entries: group.screens.filter(name => available.includes(name) && (grouped || !STANDALONE_ONLY.has(name))).map(entry)
-  })).filter(group => group.entries.length > 0);
-  return {
-    home: entry(HOME),
-    groups: grouped
-      ? shown.map((group): NavigationGroup => ({ ...group, heading: label(`ui.nav.${group.key}`) }))
-      : [{ key: 'all', heading: null, entries: shown.flatMap(group => group.entries) } satisfies NavigationGroup]
-  };
+const menuEntry = (label: Label, open: string, { screen, name, tabs }: MenuEntry, { counts = {} }: Standing): NavigationEntry => ({
+  screen,
+  text: label(name),
+  current: [screen, ...tabs].some(gathered => opens(open, gathered)),
+  disabled: false,
+  // What waits in one of its tabs.
+  count: [screen, ...tabs].map(gathered => counts[gathered]).find(count => count !== undefined) ?? null
+});
+
+// The menu on the left of every page, standalone: the screens of the team, none for who belongs to none; then the Administration, for
+// who administers the instance.
+export function menuEntries(label: Label, open: string, { member, administers }: { member: boolean; administers: boolean }, standing: Standing = {}): NavigationEntry[] {
+  return [...(member ? TEAM_MENU : []), ...(administers ? [ADMINISTRATION] : [])].map(shown => menuEntry(label, open, shown, standing));
 }
 
-// Whether a screen is a page of the portal, which shows the top bar of the portal and no sidebar.
+// The same screens inside a host page, one by one in a row.
+export function hostEntries(label: Label, open: string, standing: Standing = {}): NavigationEntry[] {
+  return HOST_SCREENS.map(screen => entry(label, open, screen, standing));
+}
+
+// The tabs of the screen open and what gathers them; none for a screen on its own. A tab bears the name of its screen, but for the one
+// that gives its name to the others.
+export function screenTabs(label: Label, open: string, standing: Standing = {}): { name: string; tabs: NavigationEntry[] } | null {
+  const gathering = [...TEAM_MENU, CATALOGUE].find(({ tabs }) => tabs.some(tab => opens(open, tab)));
+  return gathering ? {
+    name: label(gathering.name),
+    tabs: gathering.tabs.map(tab => {
+      const shown = entry(label, open, tab, standing);
+      return screenLabel(label, tab) === label(gathering.name) ? { ...shown, text: label(`ui.nav.first.${tab}`) } : shown;
+    })
+  } : null;
+}
+
+// Whether a screen is a page of the portal, which who belongs to no team opens too.
 export function portalPage(screen: string) {
-  return PORTAL_PAGES.includes(screen) || screen in PORTAL_INNER_PAGES;
+  return PORTAL_PAGES.includes(screen);
 }
 
-export type PortalEntry = { screen: string; text: string; current: boolean };
+// Whether a screen is the catalogue or its recent changes, in which the page of an API opens.
+export function cataloguePage(screen: string) {
+  return CATALOGUE.tabs.includes(screen);
+}
 
-// The entries of the top bar of the portal, in the order of its mock-up, the one of the page open current.
-export function portalEntries(label: Label, screen: string): PortalEntry[] {
-  return PORTAL_PAGES.map(page => ({ screen: page, text: screenLabel(label, page), current: page === (PORTAL_INNER_PAGES[screen] ?? screen) }));
+// What the whole company shares, in the top bar of every page: the catalogue, and how to connect an agent.
+export function companyEntries(label: Label, open: string): NavigationEntry[] {
+  return [menuEntry(label, open, CATALOGUE, {}), { ...entry(label, open, 'agents', {}), current: AGENT_PAGES.includes(open) }];
+}
+
+// The screen another team opens on when the person changes team from this one: the same, but for a screen that holds the work of the team left.
+export function keptScreen(screen: string): string {
+  return ['review', 'preview', 'onboarding'].includes(screen) ? HOME : screen;
 }

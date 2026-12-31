@@ -1,25 +1,26 @@
 import type { OverviewViewModel } from '../useOverviewViewModel';
 
-export type WaitingZoneProps = {
-  pending: number;
-  toJudge: string;
-  label: OverviewViewModel['label'];
-};
+export type WaitingZoneProps = Pick<OverviewViewModel, 'label' | 'waiting'>;
 
-// Zone 1: what waits for a decision, and how many: the examples to review and the divergences to judge.
-export const WaitingZone = ({ pending, toJudge, label }: WaitingZoneProps) => (
+// What waits for the team, and where to begin: one sentence, one action, then each type of finding, which opens « Quality » on it.
+export const WaitingZone = ({ label, waiting }: WaitingZoneProps) => (
   <section className="zone waiting" aria-labelledby="waiting-title">
-    <div className="waiting-text">
-      <h2 id="waiting-title">{label('ui.overview.waiting')}</h2>
-      <p>{label('ui.overview.waiting.intro')}</p>
+    <div className="first">
+      <div>
+        <h3 id="waiting-title">{waiting.title}</h3>
+        {waiting.levels ? <p>{waiting.levels}</p> : null}
+      </div>
+      {waiting.action ? <button type="button" className="primary" onClick={waiting.action.run}>{waiting.action.text}</button> : null}
     </div>
-    <p className="tile">
-      <strong id="pending-count">{pending}</strong>
-      <span>{label('ui.overview.toReview')}</span>
-    </p>
-    <p className="tile">
-      <strong id="to-judge-count">{toJudge}</strong>
-      <span>{label('ui.overview.toJudge')}</span>
-    </p>
+    {waiting.types.length > 0 ? (
+      <ul aria-label={label('ui.overview.findings.byType')}>
+        {waiting.types.map(type => (
+          <li key={type.key}>
+            <button type="button" onClick={type.open}><span>{type.name}</span> <strong>{type.count}</strong></button>
+          </li>
+        ))}
+      </ul>
+    ) : null}
+    {waiting.notes.map(note => <p key={note} className="note">{note}</p>)}
   </section>
 );

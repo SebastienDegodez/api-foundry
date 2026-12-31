@@ -22,13 +22,13 @@ Greenhouse starts under the name `greenhouse-api`: Foundry binds its traffic to 
 
 ## 4. See what the contract does not say
 
-Sign in as `nadia` and open **Contract vs traffic**. The field `moisture` and the 404 are not declared. Two gaps wait
-for a decision: `status` outside its enumeration, `species` outside its type. Below, **Contract coverage** lists
-`POST /plants/{plantId}/waterings`, which the contract ignores.
+Sign in as `nadia` and open **Quality**, type **Traffic**. The field `moisture` and the 404 are not declared. Two gaps wait
+for a decision: `status` outside its enumeration, `species` outside its type. Beside the findings, the
+tab **Traffic coverage** lists `POST /plants/{plantId}/waterings`, which the contract ignores.
 
 ## 5. Decide who is right
 
-Click **Review** on `GET /plants/{id}`. In the list **Divergence**, choose `200 · species` first: a fern has none, yet
+Click **Examine** on `GET /plants/{id}`. In the list **Divergence**, choose `200 · species` first: a fern has none, yet
 the contract requires one. Click **The implementation looks wrong**, then **Propose the Microcks test**. Then choose
 `200 · status` (`flowering`): click **The contract is outdated**, then **Create PR on git**.
 

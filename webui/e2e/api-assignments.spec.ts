@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { openScreen } from './menu';
 
 // The « API assignments » zone of the Administration (A4.1), against the Microcks mock of e2e/foundry-api.yaml: Nadia gives api-paiement,
 // which no team space owns, to payments-team, then transfers api-facture, which Lumen Bank reads. The mock is stateless, each
@@ -13,8 +14,8 @@ const assigned = (page: Page) => zone(page).getByRole('list', { name: 'APIs assi
 const journal = (page: Page) => zone(page).getByRole('list', { name: 'Journal of the assignments' }).getByRole('listitem');
 
 test('AC-01: Nadia assigns an API without owner, which leaves the list, reads it traced, then withdraws it', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Instance' }).click();
+  await page.goto('/#overview');
+  await openScreen(page, 'Administration');
   await expect(ownerless(page)).toHaveText([/^api-paiement/]);
   await ownerless(page).getByRole('button', { name: 'Assign' }).click();
   await expect(form(page).getByRole('combobox', { name: 'API' })).toHaveValue('api-paiement');

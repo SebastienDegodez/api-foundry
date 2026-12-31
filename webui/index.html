@@ -8,24 +8,6 @@
   <link rel="stylesheet" href="/src/shell/page.css">
 </head>
 <body>
-  <nav id="preferences" class="shell-bar" aria-label="Preferences">
-    <label id="language-label" for="language">Language</label>
-    <select id="language">
-      <option value="en" lang="en" title="English">EN</option>
-      <option value="fr" lang="fr" title="Français">FR</option>
-    </select>
-    <button id="theme" type="button" aria-pressed="false" aria-label="Dark colours">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
-      </svg>
-    </button>
-    <button id="sign-out" type="button" hidden aria-label="Sign out" title="Sign out">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>
-      </svg>
-    </button>
-    <span id="avatar" class="avatar" role="img" hidden></span>
-  </nav>
   <microcks-foundry></microcks-foundry>
   <script type="module" src="/src/shell/main.ts"></script>
 </body>

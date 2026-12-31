@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { entryOf, openScreen } from './menu';
 
 // The Sources screen, against the Microcks mock of e2e/foundry-api.yaml. Every endpoint has one example, served whatever
 // the request: the contracts, the path patterns (a confirmation and a correction answer the list as it then reads), the
@@ -16,20 +17,17 @@ test.describe('standalone Sources', () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
   });
 
-  const nav = (page: Page) => page.getByRole('navigation', { name: 'Screens' });
-
-  test('opens from the navigation, under « Configure », and from its link, without changing the address of another screen', async ({ page }) => {
-    await page.goto('/');
-    await expect(nav(page).getByRole('heading', { name: 'Configure' })).toBeVisible();
-    await nav(page).getByRole('button', { name: 'Sources' }).click();
+  test('opens from its tab of the Settings, and from its link, without changing the address of another screen', async ({ page }) => {
+    await page.goto('/#overview');
+    await openScreen(page, 'Sources');
     await expect(page.locator('#sources h2')).toHaveText('Sources');
-    await expect(nav(page).getByRole('button', { name: 'Sources' })).toHaveAttribute('aria-current', 'page');
+    await expect(entryOf(page, 'Sources')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#waiting-title')).toHaveCount(0);
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/#overview$/);
     await page.goto('/#sources');
     await page.reload();
     await expect(page.locator('#sources h2')).toHaveText('Sources');
-    await nav(page).getByRole('button', { name: 'Overview' }).click();
+    await openScreen(page, 'Overview');
     await expect(page.locator('#sources')).toHaveCount(0);
   });
 
@@ -106,7 +104,7 @@ test.describe('standalone Sources', () => {
     await page.getByRole('button', { name: 'Open the candidates of Acme Payments API 1.0.0' }).click();
     expect((await posted).postDataJSON()).toEqual({ apiName: 'Acme Payments API', apiVersion: '1.0.0' });
     await expect(page.locator('#review-heading')).toHaveText('Your review · Foundry proposes, you decide');
-    await expect(nav(page).getByRole('button', { name: /^Review/ })).toHaveAttribute('aria-current', 'page');
+    await expect(entryOf(page, 'Review')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#sources')).toHaveCount(0);
   });
 
