@@ -31,13 +31,13 @@ export function needRows(label: Label) {
 
 // What Foundry builds for each protocol the catalogue lists (E1.11, FR-101), named as Microcks types its services: chip
 // colour, contract, from contract, from traffic, whether it chains the operations into a workflow. Foundry reads
-// OpenAPI 3.x contracts, and AsyncAPI ones for the examples of their messages, which the traces never hold; the others say why not.
+// OpenAPI 3.x contracts, and, for their examples alone, AsyncAPI ones, whose messages the traces never hold, and GraphQL schemas.
 type Capacity = [string, string?];
 type Protocol = { tone: string; contract: string; fromContract: Capacity; fromTraffic: Capacity; workflow: boolean };
 
 const PROTOCOLS: Record<string, Protocol> = {
   REST: { tone: 'rest', contract: 'OpenAPI 3.x', fromContract: ['yes'], fromTraffic: ['yes', 'restBodies'], workflow: true },
-  GRAPHQL: { tone: 'graphql', contract: 'graphqlSchema', fromContract: ['no', 'notRead'], fromTraffic: ['no', 'notRead'], workflow: false },
+  GRAPHQL: { tone: 'graphql', contract: 'graphqlSchema', fromContract: ['yes', 'graphql'], fromTraffic: ['no', 'graphqlTraffic'], workflow: false },
   EVENT: { tone: 'event', contract: 'AsyncAPI 2 / 3', fromContract: ['yes', 'messages'], fromTraffic: ['no', 'notInTraces'], workflow: false }
 };
 

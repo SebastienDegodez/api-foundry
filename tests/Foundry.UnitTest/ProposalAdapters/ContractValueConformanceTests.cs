@@ -331,6 +331,16 @@ public sealed class ContractValueConformanceTests : IDisposable
         Assert.Equal(ConformanceFindings.None(), conformance.Judge(Delivery(odd), PriceAtMinimum, new ValueEdit("request.body.size", "\"M\"")));
     }
 
+    // Refused before any proposal: met here all the same, it is read as any text that is no contract.
+    [Fact]
+    public void AGraphQlSchemaTooLargeIsReadAsNoContract()
+    {
+        var schema = "# microcksId: API Pastry : 2.0\ntype Query { " + string.Join(' ', Enumerable.Range(0, 11_000).Select(rank => "q" + rank + ": Int")) + " }";
+        var edit = new ValueEdit("request.body.size", "\"M\"");
+
+        Assert.Equal(conformance.Judge(Delivery("hello"), PriceAtMinimum, edit), conformance.Judge(Delivery(schema), PriceAtMinimum, edit));
+    }
+
     [Fact]
     public void TheSchemaOfARootIsBuiltOnceForAContract()
     {

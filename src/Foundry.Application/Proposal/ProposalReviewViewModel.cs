@@ -22,8 +22,11 @@ public sealed record ProposalReviewViewModel(
     bool ThresholdInvalid,
     bool AutomaticAcceptance)
 {
+    /// <summary>What its examples are of (E1.11).</summary>
+    public ContractProtocol Protocol { get; init; }
+
     /// <summary>Whether its examples are of messages (AsyncAPI) instead of calls (E1.11).</summary>
-    public bool Events { get; init; }
+    public bool Events => Protocol == ContractProtocol.Events;
 
     /// <summary>
     /// One review item: its key, the technique and versioned algorithm that produced it, its decision, its values with

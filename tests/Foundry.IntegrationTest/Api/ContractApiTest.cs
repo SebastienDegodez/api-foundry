@@ -10,7 +10,7 @@ namespace Foundry.IntegrationTest.Api;
 /// <summary>
 /// <c>POST /api/contracts</c> (E1.1, E1.11): an uploaded contract file, multipart field <c>contract</c>, shown as its API
 /// name, version and operation keys; no file is a bad request, a file that is not UTF-8 text is unreadable, a contract that
-/// is neither OpenAPI 3.x nor AsyncAPI 2.x or 3.x is refused. Without Microcks configured, its imported APIs are unavailable while an uploaded contract
+/// is neither OpenAPI 3.x, AsyncAPI 2.x or 3.x nor a GraphQL schema is refused. Without Microcks configured, its imported APIs are unavailable while an uploaded contract
 /// stays usable.
 /// </summary>
 public sealed class ContractApiTest(FoundryHost host) : IClassFixture<FoundryHost>
@@ -84,6 +84,44 @@ public sealed class ContractApiTest(FoundryHost host) : IClassFixture<FoundryHos
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         Assert.Equal("ContractWithoutOperation", (await Body(response)).GetProperty("reason").GetString());
+    }
+
+    // E1.11: the queries and the mutations of a GraphQL API get examples too, so its schema is shown, and said to be one.
+    [Fact]
+    public async Task A_GraphQL_schema_shows_its_operations_and_that_it_is_one()
+    {
+        using var response = await Upload(Encoding.UTF8.GetBytes("# microcksId: films-graph : 1.0.0\ntype Query { film(id: ID!): Int }\ntype Mutation { rate(stars: Int!): Int }\n"), "films-graph.graphql");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var view = await Body(response);
+        Assert.Equal(("films-graph", "1.0.0", true, false),
+            (view.GetProperty("apiName").GetString(), view.GetProperty("apiVersion").GetString(), view.GetProperty("graphQl").GetBoolean(), view.GetProperty("events").GetBoolean()));
+        Assert.Equal(["QUERY film", "MUTATION rate"], view.GetProperty("operations").EnumerateArray().Select(operation => operation.GetString()));
+    }
+
+    [Fact]
+    public async Task A_GraphQL_schema_that_does_not_name_its_api_is_refused_with_the_line_to_add()
+    {
+        using var response = await Upload(Encoding.UTF8.GetBytes("type Query { film(id: ID!): Int }"), "films-graph.graphql");
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        var refusal = await Body(response);
+        Assert.Equal("GraphQlSchemaUnnamed", refusal.GetProperty("reason").GetString());
+        Assert.Contains("# microcksId: name : version", refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
+    }
+
+    // Refused at the load, with its limit, rather than at the delivery.
+    [Fact]
+    public async Task A_GraphQL_schema_too_large_for_its_examples_to_be_checked_is_refused_with_the_limit()
+    {
+        var queries = string.Join(' ', Enumerable.Range(0, 11_000).Select(rank => "q" + rank + ": Int"));
+
+        using var response = await Upload(Encoding.UTF8.GetBytes("# microcksId: films-graph : 1.0.0\ntype Query { " + queries + " }"), "films-graph.graphql");
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        var refusal = await Body(response);
+        Assert.Equal("GraphQlSchemaTooLarge", refusal.GetProperty("reason").GetString());
+        Assert.Contains("3145728", refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
     }
 
     // E1.11: the messages of an events API get examples too, so its contract is shown, and said to describe messages.

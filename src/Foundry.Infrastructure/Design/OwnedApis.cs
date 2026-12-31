@@ -33,7 +33,7 @@ internal sealed class OwnedApis(IMicrocksContractsGateway microcks, ITeamHolding
     }
 
     public async ValueTask<ApiOwner> OfImportedAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        OwnedApi.OfImported([.. (await ServedAsync(cancellationToken)).Where(owned => owned.Protocol is ImportedApiProtocol.Rest or ImportedApiProtocol.Events)], api);
+        OwnedApi.OfImported(await ServedAsync(cancellationToken), api);
 
     public ValueTask<ApiOwner> OfRepositoryAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         owners.OwnerOfAsync(repository, cancellationToken);

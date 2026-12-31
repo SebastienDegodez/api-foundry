@@ -30,6 +30,10 @@ public sealed class BoundaryValuesV1Tests
             "length 31=\"" + new string('a', 31) + "\":invalid",
         ]),
         ["no length below nothing"] = (Schemas.Lengths(0, null), ["length 0=\"\":valid"]),
+        ["a length below nothing bounds nothing"] = (Schemas.Lengths(-1, 1), ["length 1=\"a\":valid", "length 2=\"aa\":invalid"]),
+        ["a longest length below nothing neither"] = (Schemas.Lengths(1, -1), ["length 1=\"a\":valid", "length 0=\"\":invalid"]),
+        ["no value for a length no example holds"] = (Schemas.Lengths(2_000_000_000, int.MaxValue), []),
+        ["the other length keeps its values"] = (Schemas.Lengths(1, 100_001), ["length 1=\"a\":valid", "length 0=\"\":invalid"]),
         ["maxLength alone"] = (Schemas.Lengths(null, 1), ["length 1=\"a\":valid", "length 2=\"aa\":invalid"]),
     };
 
@@ -46,4 +50,21 @@ public sealed class BoundaryValuesV1Tests
             expected,
             algorithm.Values(field).Select(value => value.CaseName + "=" + value.Value().Json + ":" + (value.Valid() ? "valid" : "invalid")));
     }
+
+    [Fact]
+    public void The_longest_text_designed_is_of_100_000_characters() =>
+        Assert.Equal([100_002, 100_003], algorithm.Values(Schemas.Lengths(null, 100_000)).Select(value => value.Value().Json.Length));
+
+    [Theory]
+    [InlineData(100_001, null, true)]
+    [InlineData(null, 100_001, true)]
+    [InlineData(1, int.MaxValue, true)]
+    [InlineData(100_000, 100_000, false)]
+    [InlineData(-1, null, false)]
+    [InlineData(null, null, false)]
+    public void A_length_beyond_it_is_said_to_be_left_out(int? least, int? most, bool leftOut) => Assert.Equal(leftOut, algorithm.LeavesOut(Schemas.Lengths(least, most)));
+
+    [Fact]
+    public void An_algorithm_leaves_nothing_out_unless_it_says_so() =>
+        Assert.False(((IDesignAlgorithm)new EquivalencePartitionsV1()).LeavesOut(Schemas.Lengths(100_001, null)));
 }

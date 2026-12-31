@@ -47,8 +47,9 @@ describe('zones 2 and 3 of Generate', () => {
       fromContract: { yes: true, text: 'ui.generate.protocols.yes', detail: '' },
       fromTraffic: { yes: true, text: 'ui.generate.protocols.yes', detail: 'ui.generate.protocols.detail.restBodies' },
       workflow: { yes: true, text: 'ui.generate.protocols.yes' } });
-    const notRead = { yes: false, text: 'ui.generate.protocols.no', detail: 'ui.generate.protocols.detail.notRead' };
-    expect(table.rows[2]).toMatchObject({ contract: 'ui.generate.protocols.graphqlSchema', fromContract: notRead, fromTraffic: notRead,
+    expect(table.rows[2]).toMatchObject({ contract: 'ui.generate.protocols.graphqlSchema',
+      fromContract: { yes: true, text: 'ui.generate.protocols.yes', detail: 'ui.generate.protocols.detail.graphql' },
+      fromTraffic: { yes: false, text: 'ui.generate.protocols.no', detail: 'ui.generate.protocols.detail.graphqlTraffic' },
       workflow: { yes: false, text: 'ui.generate.protocols.no' } });
     expect(table.rows[3]).toMatchObject({ contract: 'AsyncAPI 2 / 3',
       fromContract: { yes: true, text: 'ui.generate.protocols.yes', detail: 'ui.generate.protocols.detail.messages' },

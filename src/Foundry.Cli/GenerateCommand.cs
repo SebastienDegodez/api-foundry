@@ -60,7 +60,7 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
         var (exitCode, written) = Deliver(run, report, format, mergeInto, merge, metadata);
         if (reportJson is not null)
         {
-            DeliveryFiles.Save(reportJson, JsonReport.Text(JsonReport.Of(run, FoundryBuild.Of(environment.Version, techniques), new MergeTargets(mergeInto, mergeInto is null ? null : metadata?.Into), written, merge)));
+            DeliveryFiles.Save(reportJson, JsonReport.Text(JsonReport.Of(run, FoundryBuild.Of(environment.Version, run.Contract.Selected(techniques)), new MergeTargets(mergeInto, mergeInto is null ? null : metadata?.Into), written, merge)));
         }
         return exitCode;
     }

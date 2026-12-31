@@ -27,10 +27,10 @@ internal static class TraceDoubles
         IPullRequestLog? log = null) =>
         new PullRequestJournals(journal, new NowhereDeliveries(), clock, new NoExampleStatuses(), events ?? new PublishedEvents(), log ?? new SilentPullRequestLog());
 
-    /// <summary>The journals of a pull request on a decision journal, a delivered examples journal and a clock; no status is read.</summary>
+    /// <summary>The journals of a pull request on a decision journal, a delivered examples journal and a clock; unless given, no status is read.</summary>
     internal static IPullRequestJournals Journals(IDecisionJournalGateway journal, IDeliveredExamplesJournalGateway deliveries,
-        IDecisionClock clock, IPullRequestLog? log = null) =>
-        new PullRequestJournals(journal, deliveries, clock, new NoExampleStatuses(), new PublishedEvents(), log ?? new SilentPullRequestLog());
+        IDecisionClock clock, IPullRequestLog? log = null, IExampleStatuses? statuses = null) =>
+        new PullRequestJournals(journal, deliveries, clock, statuses ?? new NoExampleStatuses(), new PublishedEvents(), log ?? new SilentPullRequestLog());
 
     /// <summary>A use case opening pull requests on these journals; unless given, untraced.</summary>
     internal static OpenPullRequestUseCase OpenPullRequest(IProposalRepository proposals, IUnitOfWork unitOfWork,

@@ -32,6 +32,9 @@ public sealed class ResponseSpecifications
     /// <summary>Whether nothing answers: a message, not a call.</summary>
     internal bool AreOneWay() => responses.Any(response => response.IsUnanswered());
 
+    /// <summary>Whether they are the answers of a GraphQL API: an argument <c>stream</c> asks them for no event stream.</summary>
+    internal bool AreOfGraphQl() => responses.Any(response => response.MediaTypes().Contains(MediaType.GraphQl));
+
     /// <summary>The status of each declared response, in contract order.</summary>
     internal ValueList<string> Statuses() => responses.Select(response => response.Status).ToValueList();
 

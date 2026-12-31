@@ -3,30 +3,56 @@ using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.ApiExamples;
 using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.Checks;
 using Foundry.Infrastructure.ContractCompatibility;
+using Foundry.Infrastructure.Design;
+using Foundry.Infrastructure.Draws;
 using Foundry.Infrastructure.Microcks;
+using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Security;
 
 namespace Foundry.AotCheck;
 
-/// <summary>GraphQL-Parser, read natively up to the call a person copies: the schema of the sample, kept in files as a pass keeps it, then one nested too deep, refused.</summary>
+/// <summary>GraphQL-Parser, read natively up to the call a person copies and the examples generated: the schema of the sample, kept in files as a pass keeps it, then one nested too deep, refused.</summary>
 internal static class GraphQlChecks
 {
     private const int Hostile = 1_000_000;
+    private const string Sample = "samples/docker-compose/contracts/claims-graph-1.0.0.graphql";
     private const string Operation = "QUERY claim";
     private static readonly ApiIdentity Claims = ApiIdentity.Of("claims-graph", "1.0.0");
 
     public static async Task ReadAndCall(string root)
     {
         var reader = new GraphQlSchemaDescriptions();
-        var schema = PublishedGraphQl.Of(reader.Schema(Repository.Read(root, "samples/docker-compose/contracts/claims-graph-1.0.0.graphql")));
+        var schema = PublishedGraphQl.Of(reader.Schema(Repository.Read(root, Sample)));
         var call = (await PageAsync(schema)).Detail?.Call ?? throw new InvalidOperationException("no call");
         Assert.That(call.Query.StartsWith("query claim($number: String) {\n  claim(number: $number) {\n    number\n    status\n", StringComparison.Ordinal), "unexpected query: " + call.Query);
         Assert.That(call.Variables == "{\n  \"number\": \"CLM-2026-0001\"\n}", "unexpected variables: " + call.Variables);
         CopyAnExample();
+        await GenerateAsync(new ContractDocument("claims-graph-1.0.0.graphql", Repository.Read(root, Sample)));
         Assert.That(IsRefused(reader, "type Query { film(ids: " + new string('[', Hostile)), "a schema nested too deep is read");
+    }
+
+    /// <summary>The examples of the schema: read, designed, written, then judged against it, as delivered and once the mock would answer another call.</summary>
+    private static async Task GenerateAsync(ContractDocument schema)
+    {
+        var contract = await new GeneratedContractReader(new OpenApiContractReader()).ExampleContractAsync(schema, CheckToken.Token);
+        var resolution = ValueResolution.Of(new Seed("4211"), ExamplesMode.Complete, ValueLanguage.French, new DigestDrawSource());
+        var written = await new YamlApiExamplesWriter().WriteAsync(contract.Api, ExampleDesigner.Standard().Design(contract, resolution).Examples, CheckToken.Token);
+        Assert.That(written.Contains("\n  claim:\n    nominal:", StringComparison.Ordinal) && written.Contains("number: CLM-2026-0001", StringComparison.Ordinal), "the examples of the schema are not written: " + written);
+        Assert.That(Deliverable(written), "the examples of the schema failed the checks");
+        Assert.That(!Deliverable(written.Replace("number: CLM-2026-0001", "number: \"{{ now() }}\"", StringComparison.Ordinal)), "an example the mock evaluates passed the checks");
+
+        bool Deliverable(string examples) => new ParsedDeliveryChecks().Check(new DeliveryCandidate(
+            new DeliveryContent(
+                new ProposedContent(new ProposalSubject(contract.Api, new FileStem("claims-graph-1.0.0")), new ProposedFiles([new ProposedFile("examples/claims-graph-1.0.0.examples.yaml", examples)]), new CoverageReport([])),
+                new PullRequestText("title", "")),
+            new SourceContract(schema.Name, schema.Content))).Deliverable();
     }
 
     /// <summary>The page of the operation, read by the use case of the portal from the files a pass writes.</summary>

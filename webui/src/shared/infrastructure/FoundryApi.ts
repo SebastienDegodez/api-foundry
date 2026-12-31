@@ -167,8 +167,8 @@ export interface FoundryApi {
   proposedContract(id: string): Promise<ProposedContract>;
   acceptProposedContract(id: string): Promise<ProposedContract>;
   rejectProposedContract(id: string, reason?: string): Promise<ProposedContract>;
-  // The REST APIs, and those of events too when asked (E1.11).
-  microcksApis(events?: boolean): Promise<ImportedApi[]>;
+  // The REST APIs, and those of events and of GraphQL too when asked (E1.11).
+  microcksApis(everyProtocol?: boolean): Promise<ImportedApi[]>;
   openProposals(): Promise<OpenProposals>;
   trafficCoverage(): Promise<TrafficCoverage>;
   trafficCounts(): Promise<TrafficCounts>;

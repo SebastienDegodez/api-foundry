@@ -7,7 +7,7 @@ export type ReviewHeaderProps = { header: ReviewViewModel['header']; label: Revi
 // Zone 1: the API, the proposal and its seed, the automatic acceptance and merge, and « Regenerate AI » when offered.
 export const ReviewHeader = ({ header, label }: ReviewHeaderProps) => (
   <header className="zone-header">
-    <ApiChip name={`${header.apiName} ${header.apiVersion}`} events={header.events ?? undefined} />
+    <ApiChip name={`${header.apiName} ${header.apiVersion}`} protocol={header.protocol ?? undefined} />
     <h2 id="review-heading">{label('ui.review.heading')}</h2>
     <span className="proposal-id">{label('ui.review.proposal')} <code>{header.proposalId}</code></span>
     {' '}<span className="seed">

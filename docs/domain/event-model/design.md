@@ -10,6 +10,7 @@ The detailed behaviour lives in one folder per feature:
 | [Contract inspection](contract-inspection/README.md) | `InspectContract` (Query) | E1.1, E1.11 |
 | [Nominal examples](nominal-examples/README.md) | `GenerateExamples` | E1.1, E1.5 |
 | [Examples of the messages of an Events API](event-examples/README.md) | `GenerateExamples` (Command) on an AsyncAPI contract, read as an `EventContract`: `nominal`, `boundary-values` and `equivalence-partitions` on the content and headers of each message Microcks sends, the others reported as `CoverageGap`; refusal `TechniqueNotForEvents` | E1.11, E1.2, E1.6 |
+| [Examples of a GraphQL API](graphql-examples/README.md) | `GenerateExamples` (Command) on a GraphQL schema, read as a `GraphQlContract`: `nominal`, `equivalence-partitions` and `boundary-values` on the arguments and the answer of each query and mutation Microcks serves, the others reported as `CoverageGap`; refusals `TechniqueNotForGraphQl`, `GraphQlSchemaUnnamed` and `GraphQlSchemaTooLarge` | E1.11, E1.2, E1.6 |
 | [Team space](team-space/README.md) | `GenerateExamples` refused without the team's seed | E1.7 |
 | [Declared errors and constraint negatives](declared-errors/README.md) | `GenerateExamples` (techniques `declared-error`, `constraint-negative`) | E1.2, E1.17 |
 | [Boundary values and equivalence partitions](boundary-values-and-partitions/README.md) | `LoadAlgorithmCatalog` (Query, at start-up), `GenerateExamples` with `Techniques` | E1.2, E1.12, §8 |

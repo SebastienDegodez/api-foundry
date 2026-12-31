@@ -26,7 +26,10 @@ internal sealed class OpenApiContractReader : IContractReaderGateway
     /// <summary>The same for a document whose requests stand for messages: each header a message declares is its own.</summary>
     internal static RestContract Messages(ContractDocument document) => Translated(document, _ => new HashSet<string>());
 
-    private static RestContract Translated(ContractDocument document, Func<OpenApiDocument, IReadOnlySet<string>> otherHeaders)
+    /// <summary>The same for a document whose requests stand for the calls of a GraphQL API: each value of an enumeration is a case of its own.</summary>
+    internal static RestContract GraphQlCalls(ContractDocument document) => Translated(document, _ => new HashSet<string>(), eachValueApart: true);
+
+    private static RestContract Translated(ContractDocument document, Func<OpenApiDocument, IReadOnlySet<string>> otherHeaders, bool eachValueApart = false)
     {
         var guarded = ContractGuard.Guarded(document);
         var api = Parsed(document, guarded);
@@ -40,7 +43,7 @@ internal sealed class OpenApiContractReader : IContractReaderGateway
         {
             return new RestContract(
                 ApiIdentity.Of(info.Title, info.Version),
-                new ContractPaths(new ContractOperations(Operations(api, new OpenApiSchemas(otherHeaders(api))))));
+                new ContractPaths(new ContractOperations(Operations(api, new OpenApiSchemas(otherHeaders(api), eachValueApart)))));
         }
         catch (Exception unreadable) when (unreadable is OpenApiSchemas.TooLargeException or InvalidOperationException)
         {

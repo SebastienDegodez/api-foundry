@@ -9,6 +9,7 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Contract inspection](contract-inspection/README.md) | Test design |
 | [Nominal examples](nominal-examples/README.md) | Test design, Proposal and decision |
 | [Examples of messages](event-examples/README.md) | Test design, Proposal and decision |
+| [Examples of a GraphQL API](graphql-examples/README.md) | Test design, Proposal and decision |
 | [Proposal review](proposal-review/README.md) | Proposal and decision |
 | [Team space](team-space/README.md) | Team context, Test design |
 | [Declared errors and constraint negatives](declared-errors/README.md) | Test design, Proposal and decision |

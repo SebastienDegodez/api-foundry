@@ -12,7 +12,7 @@ namespace Foundry.Infrastructure.Microcks;
 /// <summary>
 /// Reads the APIs Microcks has imported through its REST API, with reads only (E1.1, PRD principle 5): the
 /// Anti-Corruption Layer that turns Microcks services into <see cref="ImportedApi"/> values and their OpenAPI resource into
-/// a <see cref="ContractDocument"/>. The generation of examples also reads the AsyncAPI contract of an Events service
+/// a <see cref="ContractDocument"/>. The generation of examples also reads the AsyncAPI contract of an Events service and the schema of a GraphQL one
 /// (E1.11, <see cref="ExampleContractOfAsync"/>);
 /// the catalogue also reads the Events (<c>EVENT</c>) and GraphQL (<c>GRAPHQL</c>) services, with their protocol
 /// (FR-101, <see cref="ServedApisAsync"/>), never the gRPC nor SOAP ones. The
@@ -30,6 +30,7 @@ internal sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicroc
     private const int PageSize = 100;
     private const string Rest = "REST";
     private const string Events = "EVENT";
+    private const string GraphQl = "GRAPHQL";
     private const string OpenApi = "OPEN_API_SPEC";
     private const string TestLauncher = "/tests/create?service=";
 
@@ -38,11 +39,11 @@ internal sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicroc
     {
         [Rest] = ImportedApiProtocol.Rest,
         [Events] = ImportedApiProtocol.Events,
-        ["GRAPHQL"] = ImportedApiProtocol.GraphQl,
+        [GraphQl] = ImportedApiProtocol.GraphQl,
     };
 
     /// <summary>The contract examples are generated from, by service type (E1.11).</summary>
-    private static readonly Dictionary<string, string> Contracts = new(StringComparer.Ordinal) { [Rest] = OpenApi, [Events] = "ASYNC_API_SPEC" };
+    private static readonly Dictionary<string, string> Contracts = new(StringComparer.Ordinal) { [Rest] = OpenApi, [Events] = "ASYNC_API_SPEC", [GraphQl] = "GRAPHQL_SCHEMA" };
 
     private static readonly long EarliestMilliseconds = DateTimeOffset.MinValue.ToUnixTimeMilliseconds();
     private static readonly long LatestMilliseconds = DateTimeOffset.MaxValue.ToUnixTimeMilliseconds();

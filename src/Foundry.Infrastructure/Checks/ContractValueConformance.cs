@@ -6,6 +6,7 @@ using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.AsyncApi;
+using Foundry.Infrastructure.GraphQl;
 using Foundry.Infrastructure.ExampleCorrection;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Yaml;
@@ -248,7 +249,7 @@ internal sealed class ContractValueConformance : IValueConformance
 
     /// <summary>The item's example (<c>operations.&lt;operation&gt;.&lt;item name&gt;</c>) in the first file that holds it.</summary>
     private static JsonNode? Example(ProposedFiles files, ReviewItemKey key) =>
-        files.Select(file => Member(Member(Member(YamlDocument.Read(file.Content).Tree, "operations"), key.Operation.Value), key.ItemName.Value))
+        files.Select(file => Member(Member(Member(YamlDocument.Read(file.Content).Tree, "operations"), key.Operation.InExamplesFile()), key.ItemName.Value))
             .FirstOrDefault(example => example is JsonObject);
 
     private static JsonNode? Member(JsonNode? node, string name) => (node as JsonObject)?[name];
@@ -261,22 +262,40 @@ internal sealed class ContractValueConformance : IValueConformance
         /// <summary>The messages of a contract of events, each told as a request of the document.</summary>
         private TranslatedEvents? Events { get; init; }
 
-        /// <summary>The operation of the document an item is an example of: for a message, the request that stands for it.</summary>
+        /// <summary>The queries and the mutations of a GraphQL schema, each told as a request of the document.</summary>
+        private TranslatedGraphQl? GraphQl { get; init; }
+
+        /// <summary>The operation of the document an item is an example of: for a message or a query, the request that stands for it.</summary>
         internal string OperationOf(ReviewItemKey key) =>
-            Events is null ? key.Operation.Value : Events.MessageOf(key.Operation.Value, key.ItemName.Value)?.Request ?? string.Empty;
+            GraphQl is not null ? GraphQl.RequestOf(key.Operation) ?? string.Empty
+            : Events is null ? key.Operation.Value : Events.MessageOf(key.Operation.Value, key.ItemName.Value)?.Request ?? string.Empty;
 
         /// <summary>The schemas built from the document, kept with it.</summary>
         internal ContractSchemas? Schemas { get; } = Document is null ? null : new ContractSchemas(Document);
 
         internal static readonly ReadContract None = new(null, null);
 
+        /// <summary>None for a schema too large, which no proposal comes from since it is refused at the generation: it is then read as no contract.</summary>
+        private static TranslatedGraphQl? GraphQlOf(SourceContract source)
+        {
+            try
+            {
+                return TranslatedGraphQl.Of(source.Content.Value);
+            }
+            catch (GraphQlSchemaTooLargeException)
+            {
+                return null;
+            }
+        }
+
         internal static ReadContract Of(SourceContract source)
         {
             var events = TranslatedEvents.Of(source.Content.Value);
-            var document = new ContractDocument(source.Path.Value, events?.OpenApi ?? source.Content.Value);
+            var graphQl = events is null ? GraphQlOf(source) : null;
+            var document = new ContractDocument(source.Path.Value, events?.OpenApi ?? graphQl?.Checks ?? source.Content.Value);
             try
             {
-                return new ReadContract(OpenApiContractReader.Parsed(document, ContractGuard.Guarded(document)), null) { Events = events };
+                return new ReadContract(OpenApiContractReader.Parsed(document, ContractGuard.Guarded(document)), null) { Events = events, GraphQl = graphQl };
             }
             catch (ContractNotSupportedException)
             {

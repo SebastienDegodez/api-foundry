@@ -39,9 +39,14 @@ public sealed record ValueTraces
     internal ValueTraces Noted(IEnumerable<ValueNote> added) => new(Values, Notes.Concat(added));
 
     /// <summary>The same values and notes at their places in the message the request stands for.</summary>
-    internal ValueTraces InMessage() => new(
-        Values.Select(trace => trace with { Path = trace.Path.InMessage() }),
-        Notes.Select(note => note with { Path = note.Path.InMessage() }));
+    internal ValueTraces InMessage() => At(path => path.InMessage());
+
+    /// <summary>The same values and notes at their places in the call of GraphQL the exchange stands for.</summary>
+    internal ValueTraces OfGraphQl(GraphQlQuery query) => At(path => path.InGraphQl(query));
+
+    private ValueTraces At(Func<ValuePath, ValuePath> place) => new(
+        Values.Select(trace => trace with { Path = place(trace.Path) }),
+        Notes.Select(note => note with { Path = place(note.Path) }));
 
     /// <summary>Whether one of its values comes from the AI (E4.4).</summary>
     internal bool HoldsAiValue() => Values.Any(trace => trace.Origin().Rank == ValueRank.Ai);

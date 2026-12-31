@@ -1,11 +1,17 @@
 namespace Foundry.Application.ImportedApis;
 
-/// <summary>Which of the APIs Microcks has imported are listed: those of REST, or also those of events, whose messages get examples (E1.11).</summary>
+/// <summary>Which of the APIs Microcks has imported are listed: those of REST, and those of the other protocols examples are generated for (E1.11).</summary>
+[Flags]
 public enum ImportedApiKinds
 {
-    /// <summary>The REST APIs only.</summary>
-    Rest,
+    None = 0,
 
-    /// <summary>The REST APIs and those of events.</summary>
-    RestAndEvents,
+    /// <summary>The REST APIs.</summary>
+    Rest = 1,
+
+    /// <summary>Those of events, whose messages get examples.</summary>
+    Events = 2,
+
+    /// <summary>Those of GraphQL, whose queries and mutations get examples.</summary>
+    GraphQl = 4,
 }

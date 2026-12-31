@@ -30,7 +30,12 @@ public sealed class ExampleDesigner
     public ExampleDesign Design(IExampleContract contract, ValueResolution resolution)
     {
         ValueResolution design = resolution.Renewed();
-        IReadOnlyList<BoundedTechnique> bounded = [.. techniques.Select(technique => new BoundedTechnique(technique, design.Within(ExampleBudget.OfOneTechniqueAmong(techniques.Count))))];
+        IReadOnlyList<BoundedTechnique> bounded = [.. techniques.Select(technique => new BoundedTechnique(technique, design.Within(BudgetOf(technique, contract))))];
         return contract.Design(operation => operation.WithoutUndescribedStream(ExampleDesign.Joined(bounded.Select(technique => technique.Design(operation)))));
     }
+
+    private ExampleBudget BudgetOf(IExampleTechnique technique, IExampleContract contract) =>
+        contract.Kind == ContractKind.GraphQl && technique.Label.Technique == Technique.Nominal
+            ? ExampleBudget.OfEveryOperation()
+            : ExampleBudget.OfOneTechniqueAmong(techniques.Count);
 }

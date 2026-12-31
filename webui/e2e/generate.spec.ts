@@ -59,9 +59,10 @@ test.describe('standalone Generate', () => {
     await expect(page.locator('#protocols tbody .protocol')).toHaveText(['REST', 'REST', 'REST', 'REST', 'GRAPHQL']);
     await expect(page.locator('#protocols tr[data-api="acme-geo 1.3.0"] .workflow')).toHaveText('✓\u00a0Yes');
     await expect(page.locator('#protocols tr[data-api="catalog-graph 3.0.0"] .workflow')).toHaveText('No');
-    // Foundry does not read a GraphQL schema: such an API never claims what it cannot build.
+    // The queries and the mutations of a GraphQL API get examples from its schema, never from traffic (E1.11).
     await expect(page.locator('#protocols tr[data-api="catalog-graph 3.0.0"] td').nth(3))
-      .toHaveText('No Foundry does not read this kind of contract');
+      .toHaveText(/Yes examples of queries and mutations, without scenario nor AI$/);
+    await expect(page.locator('#protocols tr[data-api="catalog-graph 3.0.0"] td').nth(4)).toHaveText('No Foundry does not read GraphQL traffic');
     await expect(page.locator('#protocols th')).toHaveText(['API', 'Protocol', 'Contract', 'From contract', 'From traffic', 'Workflow']);
     const pager = page.getByRole('group', { name: 'API pages' });
     await expect(pager).toContainText('1–5 of 7');
@@ -83,9 +84,9 @@ test.describe('standalone Generate', () => {
 
   test('lists the APIs of Microcks by ownership: the team’s own first, the others and those without owner on request', async ({ page }) => {
     await open(page);
-    await expect(page.locator('#microcks-api option')).toHaveText(['Choose an API', 'Acme Payments API 1.0.0', 'Acme Refunds API 1.2.0', 'orders-events 1.2.0 · events']);
+    await expect(page.locator('#microcks-api option')).toHaveText(['Choose an API', 'Acme Payments API 1.0.0', 'Acme Refunds API 1.2.0', 'orders-events 1.2.0 · events', 'films-graph 1.0.0 · GraphQL']);
     await page.locator('#microcks-filter').selectOption('all');
-    await expect(page.locator('#microcks-api option')).toHaveCount(6);
+    await expect(page.locator('#microcks-api option')).toHaveCount(7);
     await expect(page.locator('#microcks-api option').nth(3)).toContainText('Acme Ledger API 2.0.1 · belongs to ledger-team');
     await expect(page.locator('#microcks-api option').nth(4)).toHaveText('Acme Stock API 1.4.0 · no owner');
   });
@@ -133,6 +134,30 @@ test.describe('standalone Generate', () => {
     const body = (await request).postData() ?? '';
     expect(body).toMatch(/name="technique"\r\n\r\nboundary-values/);
     expect(body).not.toContain('declared-error');
+    await expect(page.locator('#review-heading')).toBeVisible();
+  });
+
+  test('generates the examples of a GraphQL API from its schema, and says how its mock answers', async ({ page }) => {
+    await open(page);
+    await choose(page, '3');
+    await expect(page.locator('#overview')).toHaveText('films-graph 1.0.0: 3 operations');
+    await expect(page.getByRole('note')).toHaveText('These examples come from the schema, not from traffic: each holds the query, its variables and a complete answer.');
+    const techniques = page.getByRole('group', { name: 'Techniques' });
+    await expect(techniques.getByRole('checkbox')).toHaveCount(3);
+    await expect(techniques.getByRole('checkbox', { name: 'Equivalence partitions' })).toBeChecked();
+    await expect(techniques.getByRole('checkbox', { name: 'Boundary values' })).not.toBeChecked();
+    const told = page.getByRole('list', { name: 'What to know of the examples of a GraphQL API' });
+    await expect(told.getByRole('listitem')).toHaveCount(5);
+    await expect(told).toContainText('boundary values stay rare, and Foundry invents none');
+    await expect(told).toContainText('always gets its first example from the Microcks mock');
+    await expect(page.locator('#scenarios-unavailable')).toContainText('not GraphQL queries');
+    await expect(page.locator('#regenerate-ai')).toBeDisabled();
+
+    const request = page.waitForRequest(call => call.method() === 'POST' && call.url().endsWith('/api/proposals/microcks'));
+    await page.locator('#generate').click();
+    const body = (await request).postData() ?? '';
+    expect(body).toMatch(/name="technique"\r\n\r\nequivalence-partitions/);
+    expect(body).not.toContain('boundary-values');
     await expect(page.locator('#review-heading')).toBeVisible();
   });
 

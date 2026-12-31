@@ -109,6 +109,84 @@ public sealed class ExamplesMergeCommandTests : IDisposable
         Assert.Equal(merged, await File.ReadAllTextAsync(target, TestContext.Current.CancellationToken));
     }
 
+    // E1.11 — the examples of a GraphQL API merge as the calls do, under the name of the field Microcks attaches them to
+    [Fact]
+    public async Task The_new_examples_of_a_GraphQL_api_join_its_examples_file_without_changing_the_persons_one()
+    {
+        var api = Directory.CreateDirectory(Path.Combine(workspace, "apis", "films-graph")).FullName;
+        var target = Path.Combine(api, "films-graph.examples.yaml");
+        var contract = Path.Combine(api, "films-graph.graphql");
+        await File.WriteAllTextAsync(contract, """
+            # microcksId: films-graph : 1.0.0
+            type Query { rated(stars: Int! = 3): Boolean! films(genre: Genre!): Boolean! }
+            type Mutation { rate(stars: Int! = 4): Boolean! }
+            enum Genre { DRAMA COMEDY }
+            """, TestContext.Current.CancellationToken);
+        const string Person = """
+            # Kept by Karim
+            apiVersion: mocks.microcks.io/v1alpha1
+            kind: APIExamples
+            metadata:
+              name: films-graph
+              version: 1.0.0
+            operations:
+              rate:
+                nominal:
+                  request:
+                    body:
+                      query: "mutation rate { rate(stars: 5) }" # the best mark
+                  response:
+                    body: {data: {rate: true}}
+              films:
+                nominal:
+                  request:
+                    body: {query: "query films { films(genre: DRAMA) }"}
+                  response:
+                    body: {data: {films: true}}
+
+            """;
+        await File.WriteAllTextAsync(target, Person, TestContext.Current.CancellationToken);
+        string[] merging = ["generate", "--contract", contract, "--team-space", TeamSpace, "--merge-into", target];
+
+        var run = await CliRun.Of(merging);
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        var merged = await File.ReadAllTextAsync(target, TestContext.Current.CancellationToken);
+        Assert.StartsWith(Person, merged, StringComparison.Ordinal);
+        var added = merged[Person.Length..];
+        Assert.StartsWith("    equivalence.partitions genre COMEDY:\n      request:\n", added, StringComparison.Ordinal);
+        Assert.Contains("\n  rated:\n    nominal:\n", added, StringComparison.Ordinal);
+        Assert.DoesNotContain("rate:", added, StringComparison.Ordinal);
+        Assert.DoesNotContain("QUERY", added, StringComparison.Ordinal);
+
+        var again = await CliRun.Of(merging);
+
+        Assert.True(again.ExitCode == 3, again.Described);
+        Assert.Equal(merged, await File.ReadAllTextAsync(target, TestContext.Current.CancellationToken));
+    }
+
+    // Written by hand, an example does not always tell it is of a mutation: its place in the file is still taken
+    [Theory]
+    [InlineData("")]
+    [InlineData("      request: {body: {variables: {stars: 5}}}\n")]
+    public async Task An_example_of_a_mutation_without_its_query_is_never_written_twice(string request)
+    {
+        var api = Directory.CreateDirectory(Path.Combine(workspace, "apis", "films-graph")).FullName;
+        var target = Path.Combine(api, "films-graph.examples.yaml");
+        var contract = Path.Combine(api, "films-graph.graphql");
+        await File.WriteAllTextAsync(contract, "# microcksId: films-graph : 1.0.0\ntype Query { rated: Boolean! }\ntype Mutation { rate(stars: Int! = 4): Boolean! }\n", TestContext.Current.CancellationToken);
+        var person = "apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\nmetadata: {name: films-graph, version: 1.0.0}\noperations:\n  rate:\n    nominal: # by Karim\n"
+            + request + "      response: {body: {data: {rate: true}}}\n";
+        await File.WriteAllTextAsync(target, person, TestContext.Current.CancellationToken);
+
+        var run = await CliRun.Of("generate", "--contract", contract, "--team-space", TeamSpace, "--merge-into", target);
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        var merged = await File.ReadAllTextAsync(target, TestContext.Current.CancellationToken);
+        Assert.StartsWith(person + "  rated:\n    nominal:\n", merged, StringComparison.Ordinal);
+        Assert.Equal(2, merged.Split("    nominal:").Length - 1);
+    }
+
     // S4 (AC-04) and S6 (AC-06) through the entry point: the file created, or merged into, is byte for byte the one merge-examples.py gives, header line of a new file included
     [Theory]
     [InlineData("claims-and-contracts-new-file", "claims-and-contracts")]

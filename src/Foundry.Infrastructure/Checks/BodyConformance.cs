@@ -63,6 +63,11 @@ internal static class BodyConformance
     private static bool Json(string media) =>
         media.EndsWith("/json", StringComparison.OrdinalIgnoreCase) || media.EndsWith("+json", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>The fields the schemas of that operation refuse in the bodies of an exchange, those of the request prefixed <c>request.</c>.</summary>
+    internal static IEnumerable<string> Refused(OpenApiDocument document, ContractSchemas schemas, string operation, JsonObject exchange) =>
+        Refused(document, schemas, operation, Request, exchange, null).Select(field => Request + "." + field)
+            .Concat(Refused(document, schemas, operation, Response, exchange, null));
+
     /// <summary>The fields the schema of the request body of that operation refuses in this value.</summary>
     internal static IEnumerable<string> RefusedRequest(OpenApiDocument document, ContractSchemas schemas, string operation, JsonNode? body) =>
         Refused(document, schemas, operation, Request, new JsonObject { [Request] = new JsonObject { ["body"] = body?.DeepClone() } }, null);

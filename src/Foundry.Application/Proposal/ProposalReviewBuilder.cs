@@ -72,7 +72,7 @@ internal sealed class ProposalReviewBuilder : IProposalDescription
     /// <summary>The review, with what <paramref name="protocols"/> says of the contract the proposal is designed from; calls without one.</summary>
     internal ProposalReviewViewModel Build(IContractProtocols protocols)
     {
-        return Build() with { Events = contract is not null && protocols.DescribesMessages(contract) };
+        return Build() with { Protocol = contract is null ? ContractProtocol.Rest : protocols.Of(contract) };
     }
 
     internal ProposalReviewViewModel Build()

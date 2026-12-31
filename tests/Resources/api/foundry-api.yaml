@@ -8658,7 +8658,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["apiName", "apiVersion", "operations", "events"]
+                required: ["apiName", "apiVersion", "operations", "events", "graphQl"]
                 properties:
                   apiName:
                     type: "string"
@@ -8675,11 +8675,15 @@ paths:
                   events:
                     type: "boolean"
                     description: "Whether the contract describes messages (AsyncAPI) instead of calls (OpenAPI)"
+                  graphQl:
+                    type: "boolean"
+                    description: "Whether the contract is a GraphQL schema, of queries and mutations"
               example:
                 apiName: "Acme Payments API"
                 apiVersion: "1.0.0"
                 operations: ["GET /payments", "POST /payments"]
                 events: false
+                graphQl: false
         "400":
           $ref: "#/components/responses/Unreadable"
         "401":
@@ -9193,13 +9197,21 @@ paths:
     get:
       operationId: "MicrocksContractResource_list"
       summary: "List the APIs Microcks holds"
-      description: "Every API Microcks imported, whatever its owner but those private to a team the caller is not of, with the team spaces that own it and whether the one the caller works in may change it: of REST, and of events too when events is true, whose messages get examples; every one, or a page of them when page or size is given; a page with fewer rows than asked is the last one."
+      description: "Every API Microcks imported, whatever its owner but those private to a team the caller is not of, with the team spaces that own it and whether the one the caller works in may change it: of REST, of events too when events is true, whose messages get examples, and of GraphQL too when graphql is true, whose queries and mutations get examples; every one, or a page of them when page or size is given; a page with fewer rows than asked is the last one."
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PageSize"
         - $ref: "#/components/parameters/TeamSpace"
         - name: "events"
           description: "Whether the APIs of events (AsyncAPI) are listed too, false when absent"
+          in: "query"
+          required: false
+          schema:
+            type: "boolean"
+            default: false
+          example: true
+        - name: "graphql"
+          description: "Whether the APIs of GraphQL are listed too, false when absent"
           in: "query"
           required: false
           schema:
@@ -9218,7 +9230,7 @@ paths:
                 type: "array"
                 items:
                   type: "object"
-                  required: ["name", "version", "owners", "common", "mine", "changeable", "labels", "events"]
+                  required: ["name", "version", "owners", "common", "mine", "changeable", "labels", "events", "graphQl"]
                   properties:
                     name:
                       type: "string"
@@ -9249,6 +9261,9 @@ paths:
                     events:
                       type: "boolean"
                       description: "Whether the API is one of events (AsyncAPI), whose contract describes messages instead of calls"
+                    graphQl:
+                      type: "boolean"
+                      description: "Whether the API is one of GraphQL, whose contract is a schema of queries and mutations"
               example:
                 - name: "Acme Payments API"
                   version: "1.0.0"
@@ -9258,6 +9273,7 @@ paths:
                   changeable: true
                   labels: ["domain=payments"]
                   events: false
+                  graphQl: false
                 - name: "Acme Refunds API"
                   version: "1.2.0"
                   owners: ["payments-team"]
@@ -9266,6 +9282,7 @@ paths:
                   changeable: true
                   labels: ["domain=payments"]
                   events: false
+                  graphQl: false
                 - name: "acme-orders-events"
                   version: "1.0.0"
                   owners: ["payments-team"]
@@ -9274,6 +9291,16 @@ paths:
                   changeable: true
                   labels: []
                   events: true
+                  graphQl: false
+                - name: "acme-films-graph"
+                  version: "1.0.0"
+                  owners: ["payments-team"]
+                  common: false
+                  mine: true
+                  changeable: true
+                  labels: []
+                  events: false
+                  graphQl: true
         "400":
           description: "MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none"
           content:
@@ -9317,7 +9344,7 @@ paths:
     get:
       operationId: "MicrocksContractResource_inspect"
       summary: "Read the contract of an API in Microcks"
-      description: "What the contract of one version of an API imported in Microcks describes, of REST or of events: its operations. Refused for an API no team owns; one private to a team the caller is not of is answered as absent."
+      description: "What the contract of one version of an API imported in Microcks describes, of REST, of events or of GraphQL: its operations. Refused for an API no team owns; one private to a team the caller is not of is answered as absent."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -9341,7 +9368,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["apiName", "apiVersion", "operations", "events"]
+                required: ["apiName", "apiVersion", "operations", "events", "graphQl"]
                 properties:
                   apiName:
                     type: "string"
@@ -9358,11 +9385,15 @@ paths:
                   events:
                     type: "boolean"
                     description: "Whether the contract describes messages (AsyncAPI) instead of calls (OpenAPI)"
+                  graphQl:
+                    type: "boolean"
+                    description: "Whether the contract is a GraphQL schema, of queries and mutations"
               example:
                 apiName: "Acme Payments API"
                 apiVersion: "1.0.0"
                 operations: ["GET /payments", "POST /payments"]
                 events: false
+                graphQl: false
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -20216,7 +20247,7 @@ paths:
     get:
       operationId: "RepositoryContractResource_inspect"
       summary: "Read a contract in a repository"
-      description: "What the contract, of REST or of events, at a path of a branch of a repository the team space reaches describes: its API, its version and its operations."
+      description: "What the contract, of REST, of events or of GraphQL, at a path of a branch of a repository the team space reaches describes: its API, its version and its operations."
       parameters:
         - name: "forge"
           description: "The forge of the repository, github or azure-devops, github when none is given"
@@ -20254,7 +20285,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["apiName", "apiVersion", "operations", "events"]
+                required: ["apiName", "apiVersion", "operations", "events", "graphQl"]
                 properties:
                   apiName:
                     type: "string"
@@ -20271,11 +20302,15 @@ paths:
                   events:
                     type: "boolean"
                     description: "Whether the contract describes messages (AsyncAPI) instead of calls (OpenAPI)"
+                  graphQl:
+                    type: "boolean"
+                    description: "Whether the contract is a GraphQL schema, of queries and mutations"
               example:
                 apiName: "Foundry HTTP API"
                 apiVersion: "reference"
                 operations: ["GET /api/messages"]
                 events: false
+                graphQl: false
         "400":
           description: "RepositoryLocationInvalid, MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none"
           content:
@@ -28093,8 +28128,8 @@ components:
           description: "Whether the team lets its rule accept the examples whose confidence reaches the threshold"
         protocol:
           type: "string"
-          description: "How the API is called, as the catalogue names it: REST, or EVENT when the examples are of messages (AsyncAPI)"
-          enum: ["REST", "EVENT"]
+          description: "How the API is called, as the catalogue names it: REST, EVENT when the examples are of messages (AsyncAPI), or GRAPHQL when they are of queries and mutations"
+          enum: ["REST", "EVENT", "GRAPHQL"]
     OpenProposals:
       type: "object"
       description: "What waits for a decision in the team space, over every proposal not approved yet."
@@ -29575,8 +29610,8 @@ components:
           pattern: "^[a-z]+\\.[a-z-]+ v[0-9]+$"
         reason:
           type: "string"
-          description: "Why it could not: the contract gives no constraint to vary, or declares no validation error; for the message of an events API, why the Microcks mock does not send it, or not as it is written; for any contract, that the generation reached its bound"
-          enum: ["no-constraint", "no-error-response", "invalid-not-sent", "channel-parameters", "expects-reply", "content-elsewhere", "content-not-json", "content-not-described", "read-by-microcks", "header-split", "too-many-examples"]
+          description: "Why it could not: the contract gives no constraint to vary, or declares no validation error; for the message of an events API, why the Microcks mock does not send it, or not as it is written; for the operation of a GraphQL API, why the mock does not answer it, or never with this example; for any contract, that the generation reached its bound"
+          enum: ["no-constraint", "no-error-response", "invalid-not-sent", "channel-parameters", "expects-reply", "content-elsewhere", "content-not-json", "content-not-described", "read-by-microcks", "header-split", "too-many-examples", "invalid-not-answered", "answer-read-by-microcks", "same-arguments", "subscription-not-served", "root-renamed", "answer-not-described", "text-too-long"]
         message:
           type: "string"
           description: "The same reason in the language asked by the request"
@@ -29592,7 +29627,7 @@ components:
         reason:
           type: "string"
           description: "What it is: the contract declares no error, or does not describe the stream it offers"
-          enum: ["NoDeclaredErrorResponse", "StreamingNotDescribed"]
+          enum: ["NoDeclaredErrorResponse", "StreamingNotDescribed", "MockAnswersFirstExample"]
         message:
           type: "string"
           description: "The same notice in the language asked by the request"
@@ -30495,7 +30530,7 @@ components:
         reason:
           type: "string"
           description: "The code of what was found"
-          enum: ["OpenApiInvalid", "ContractMissing", "UnknownProperty", "SchemaViolation", "UnknownOperation", "SecretFound", "AiMentionMissing", "UnrecognisedFile", "AiFile", "SecretSuspected", "BodyOffContract", "NotSentAsWritten"]
+          enum: ["OpenApiInvalid", "ContractMissing", "UnknownProperty", "SchemaViolation", "UnknownOperation", "SecretFound", "AiMentionMissing", "UnrecognisedFile", "AiFile", "SecretSuspected", "BodyOffContract", "NotSentAsWritten", "NotAnsweredAsWritten", "VariableWithoutValue", "SameArgumentsAsBefore"]
         path:
           type: "string"
           description: "The path of the file, empty when it is about none"
@@ -30784,7 +30819,7 @@ components:
         reason:
           type: "string"
           description: "The code of what was found"
-          enum: ["OpenApiInvalid", "ContractMissing", "UnknownProperty", "SchemaViolation", "UnknownOperation", "SecretFound", "AiMentionMissing", "UnrecognisedFile", "AiFile", "SecretSuspected", "BodyOffContract", "NotSentAsWritten"]
+          enum: ["OpenApiInvalid", "ContractMissing", "UnknownProperty", "SchemaViolation", "UnknownOperation", "SecretFound", "AiMentionMissing", "UnrecognisedFile", "AiFile", "SecretSuspected", "BodyOffContract", "NotSentAsWritten", "NotAnsweredAsWritten", "VariableWithoutValue", "SameArgumentsAsBefore"]
         path:
           type: "string"
           description: "The path of the file, empty when it is about none"

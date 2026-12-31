@@ -49,7 +49,7 @@ const viewModel: GenerateViewModel = {
   techniques: {
     items: [{ code: 'nominal', label: 'Nominal', checked: true, off: null }, { code: 'boundary-values', label: 'Boundary values', checked: false, off: null }],
     toggle: noop,
-    leftOut: [],
+    toKnowLabel: 'What is not generated', toKnow: [],
     valueSources: 'contract → AI',
     seed: 'seed-42'
   },
@@ -67,7 +67,7 @@ describe('GenerateView', () => {
       techniques: {
         ...viewModel.techniques,
         items: [{ code: 'nominal', label: 'Nominal', checked: true, off: null }, { code: 'boundary-values', label: 'Boundary values', checked: false, off: 'turned off by your team' }],
-        leftOut: ['No HTTP status', 'No invalid message']
+        toKnowLabel: 'What is not generated', toKnow: ['No HTTP status', 'No invalid message']
       }
     }} />);
     expect(screen.getByRole('note').textContent).toBe('From the contract, not from traffic');
@@ -77,14 +77,14 @@ describe('GenerateView', () => {
     const off = screen.getByRole('checkbox', { name: 'Boundary values · turned off by your team' }) as HTMLInputElement;
     expect([off.disabled, off.checked]).toEqual([true, false]);
     expect((screen.getByRole('checkbox', { name: 'Nominal' }) as HTMLInputElement).disabled).toBe(false);
-    const leftOut = within(screen.getByRole('list', { name: '[ui.generate.events.leftOut]' }));
+    const leftOut = within(screen.getByRole('list', { name: 'What is not generated' }));
     expect(leftOut.getAllByRole('listitem').map(item => item.textContent)).toEqual(['No HTTP status', 'No invalid message']);
   });
 
   it('says none of it for a REST contract', () => {
     render(<GenerateView viewModel={viewModel} />);
     expect(screen.queryByRole('note')).toBeNull();
-    expect(screen.queryByRole('list', { name: '[ui.generate.events.leftOut]' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'What is not generated' })).toBeNull();
     expect(screen.getByText('contract → AI')).toBeTruthy();
   });
 

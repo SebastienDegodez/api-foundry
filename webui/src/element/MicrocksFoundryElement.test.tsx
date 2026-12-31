@@ -12,7 +12,7 @@ beforeAll(() => {
     const body = url.endsWith('/api/messages')
       ? { messages: { 'ui.tab.overview': init.headers['Accept-Language'] === 'fr' ? 'Vue d’ensemble' : 'Overview' },
           language: init.headers['Accept-Language'] }
-      : /\/apis(\?events=true)?$/.test(url) ? [] : url.endsWith('/api/audits') ? { ruleset: '', disabledRules: [], contracts: [], types: [], unreached: [], unreadable: [] } : url.endsWith('/api/agent-findings') ? { findings: [] } : { entries: [], changes: [] };
+      : /\/apis(\?events=true&graphql=true)?$/.test(url) ? [] : url.endsWith('/api/audits') ? { ruleset: '', disabledRules: [], contracts: [], types: [], unreached: [], unreadable: [] } : url.endsWith('/api/agent-findings') ? { findings: [] } : { entries: [], changes: [] };
     return { ok: true, status: 200, json: async () => body };
   });
   defineFoundryElement();

@@ -11,6 +11,12 @@ public enum DesignNoticeReason
     /// streaming example is invented (E1.4).
     /// </summary>
     StreamingNotDescribed,
+
+    /// <summary>
+    /// The mock of a GraphQL operation chooses its answer by its arguments only when each is a plain scalar: with an
+    /// enumeration, a list or an input type, or without argument, it always gives the first example (E1.11).
+    /// </summary>
+    MockAnswersFirstExample,
 }
 
 /// <summary>The written form of a <see cref="DesignNoticeReason"/>.</summary>

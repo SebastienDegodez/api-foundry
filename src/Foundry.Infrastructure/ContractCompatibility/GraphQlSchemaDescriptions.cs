@@ -1,4 +1,6 @@
 using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Domain.Contract;
@@ -118,6 +120,7 @@ internal sealed class GraphQlSchemaDescriptions : IGraphQlDescriptions
         Description = Words(input.Description),
         Deprecation = Deprecation(input.Directives),
         Default = input.DefaultValue is { } value ? Written(value) : null,
+        Rules = (Directive(input.Directives, "constraint")?.Arguments?.Items ?? []).DistinctBy(rule => rule.Name.Value.ToString()).ToDictionary(rule => Name(rule.Name), rule => Written(rule.Value)),
     }).Select(input => input with { ShownDefault = input.Default is { } value ? new Facet(FacetKind.Default, value).Shown() : null })];
 
     private static List<DescribedGraphQlName> Members(GraphQLUnionMemberTypes? members) => [.. Names(members?.Items).Select(member => new DescribedGraphQlName(member, null))];
@@ -155,6 +158,28 @@ internal sealed class GraphQlSchemaDescriptions : IGraphQlDescriptions
         GraphQLNullValue => "null",
         IHasValueNode scalar => scalar.Value.ToString(),
         _ => throw new ContractNotReadableException(),
+    };
+
+    /// <summary>A value GraphQL writes, as the one it stands for in JSON; none for a text that is no value.</summary>
+    internal static JsonNode? Json(string value)
+    {
+        try
+        {
+            return Json(Parser.Parse<GraphQLValue>(value, Options));
+        }
+        catch (Exception unreadable) when (unreadable is GraphQLParserException or GraphQLSyntaxErrorException or GraphQLMaxDepthExceededException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static JsonNode? Json(GraphQLValue value) => value switch
+    {
+        GraphQLListValue list => new JsonArray([.. (list.Values ?? []).Select(Json)]),
+        GraphQLObjectValue fields => new JsonObject((fields.Fields ?? []).DistinctBy(field => field.Name.Value.ToString()).Select(field => KeyValuePair.Create(Name(field.Name), Json(field.Value)))),
+        GraphQLEnumValue name => JsonValue.Create(Name(name.Name)),
+        GraphQLStringValue text => JsonValue.Create(text.Value.ToString()),
+        _ => JsonNode.Parse(Written(value)),
     };
 
     /// <summary>The same value, the fields of each of its objects by name: their order says nothing.</summary>

@@ -14,7 +14,8 @@ namespace Foundry.Infrastructure.OpenApi;
 /// itself once, and merges <c>allOf</c> into one schema. A reference to nothing reads as an untyped schema.
 /// </summary>
 /// <param name="otherHeaders">The headers a parameter never describes, whatever their case.</param>
-internal sealed class OpenApiSchemas(IReadOnlySet<string> otherHeaders)
+/// <param name="eachValueApart">Whether each value of an enumeration gets an example.</param>
+internal sealed class OpenApiSchemas(IReadOnlySet<string> otherHeaders, bool eachValueApart = false)
 {
     private const string DeclaredExample = "example";
     private const string Path = "path";
@@ -360,7 +361,7 @@ internal sealed class OpenApiSchemas(IReadOnlySet<string> otherHeaders)
         var members = new SchemaMembers(new Properties(properties, facets.Required(), facets.Additional()), items?.Spec);
         return new Mapping(
             new SchemaSpecification(
-                new DeclaredValues(declaredExample ?? facets.Example(), new EnumeratedValues(facets.Enumeration())),
+                new DeclaredValues(declaredExample ?? facets.Example(), new EnumeratedValues(facets.Enumeration()) { EachApart = eachValueApart }),
                 new SchemaStructure(facets.SchemaType(), members),
                 facets.Constraints()),
             size);

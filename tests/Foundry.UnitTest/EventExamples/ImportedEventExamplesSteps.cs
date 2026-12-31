@@ -42,7 +42,7 @@ public sealed class ImportedEventExamplesSteps : IDisposable
     }
 
     [When("Inès, de paiements, cherche dans Microcks une API dont générer les exemples")]
-    public Task SearchesToGenerate() => ListAsync(ImportedApiKinds.RestAndEvents);
+    public Task SearchesToGenerate() => ListAsync(ImportedApiKinds.Rest | ImportedApiKinds.Events);
 
     [When("Inès, de paiements, liste les API REST de Microcks")]
     public Task ListsRest() => ListAsync(ImportedApiKinds.Rest);

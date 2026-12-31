@@ -20,7 +20,7 @@ public sealed class FillExampleGapsUseCase(IExampleGenerationSources sources, IE
             command.ProposalId.Value, command.TeamSpaceId, await DocumentOfAsync(command, cancellationToken), command.Techniques);
         var contract = await sources.ExampleContractAsync(generate.Contract, cancellationToken);
         authorization.RequireChange(command.TeamSpaceId, contract.Api.Name);
-        if (contract.Kind == ContractKind.Events)
+        if (contract.Kind != ContractKind.Rest)
         {
             return;
         }

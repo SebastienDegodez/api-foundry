@@ -28,6 +28,12 @@ internal sealed record ValueSchema(IOpenApiSchema Schema, bool Required)
         };
     }
 
+    /// <summary>The schemas of the bodies of every operation: the one its request sends and those its responses answer, as <see cref="Root"/> gives them.</summary>
+    internal static IReadOnlyList<IOpenApiSchema> Bodies(OpenApiDocument api) =>
+        [.. (api.Paths ?? []).Values.SelectMany(item => item.Operations ?? []).Select(entry => entry.Value).SelectMany(found => (found.Responses ?? []).Values
+                .Select(response => Body(response.Content, true)).Append(Body(found.RequestBody?.Content, true)))
+            .OfType<ValueSchema>().Select(body => body.Schema).Distinct<IOpenApiSchema>(ReferenceEqualityComparer.Instance)];
+
     /// <summary>The media types of the operation's request body, none when it has no body or the contract no such operation.</summary>
     internal static IReadOnlyList<string> RequestMediaTypes(OpenApiDocument api, string operation) =>
         [.. Operation(api, operation).Found?.RequestBody?.Content?.Keys ?? []];
