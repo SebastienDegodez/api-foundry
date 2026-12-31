@@ -15,7 +15,8 @@ namespace Foundry.Application.Design;
 /// APIs are listed under each, those left unmatched apart (<see cref="FlowBinder"/>); at most <see cref="TrafficFlowBindingsViewModel.Listed"/> unmatched flows
 /// and as many flows per API are listed, the others counted. An exchange a Collector exported without a service is listed
 /// under its host when a label binds it, and counted apart otherwise. Observed names are compared as text, never run as a
-/// pattern. Reads only.
+/// pattern. The GraphQL APIs come after the REST ones (<see cref="GraphQlTraffic"/>): a flow both bind is listed under the REST one.
+/// Reads only.
 /// Only a member of the team space reads it (<see cref="NotATeamSpaceMemberException"/>).
 /// </summary>
 public sealed class BindTrafficFlowsUseCase(ITrafficDesignSources sources, IGraphQlTrafficSources graphQl, IUserAuthorization user)
@@ -23,18 +24,20 @@ public sealed class BindTrafficFlowsUseCase(ITrafficDesignSources sources, IGrap
     public async ValueTask<TrafficFlowBindingsViewModel> BindAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         user.RequireTeamMember(teamSpaceId);
-        _ = graphQl;
         var read = await TeamRestContracts.OfAsync(await sources.ContractsAsync(teamSpaceId, cancellationToken), sources.ReadAsync, cancellationToken);
         var labels = await TrafficFlows.LabelsOfAsync(sources.ImportedApisAsync, cancellationToken);
         var mapped = await sources.MappingsAsync(teamSpaceId, cancellationToken);
-        var table = TrafficFlows.TableOf(teamSpaceId, read, labels, mapped.Flows);
+        var table = TrafficFlows.TableOf(teamSpaceId, read.Owned(), labels, mapped.Flows);
+        var graphQlTable = (await GraphQlTrafficReads.Of(graphQl).TrafficAsync(teamSpaceId, read, mapped.Flows, cancellationToken)).Table;
+        IReadOnlyList<ApiCorrespondences> apis = [.. table.Stream(), .. graphQlTable.Stream()];
         var binder = new FlowBinder(table);
+        var graphQlBinder = new FlowBinder(graphQlTable);
         var flows = new OrderedDictionary<FlowKey, Flow>();
         var names = new Dictionary<string, FlowName>(StringComparer.Ordinal);
         var unnamed = 0;
         foreach (var exchange in await sources.ExchangesAsync(teamSpaceId, cancellationToken))
         {
-            var binding = binder.Of(exchange);
+            var binding = binder.Of(exchange) ?? graphQlBinder.Of(exchange);
             if (exchange.Service is null && binding is null)
             {
                 unnamed += exchange.Recorded ? 0 : 1;
@@ -48,13 +51,13 @@ public sealed class BindTrafficFlowsUseCase(ITrafficDesignSources sources, IGrap
         var bound = new OrderedDictionary<ApiIdentity, List<BoundFlowView>>();
         var unmatched = new List<UnmatchedFlowView>();
         // A source that did not answer may hold the API a line names: no line is said to name an unknown API then.
-        var unknownApis = read.Unreached.Count == 0 ? TrafficFlows.UnknownApis(mapped, table) : new Dictionary<string, string>();
+        var unknownApis = read.Unreached.Count == 0 ? TrafficFlows.UnknownApis(mapped, apis) : new Dictionary<string, string>();
         foreach (var (key, flow) in flows)
         {
             Place(key.Binding, flow, bound, unmatched, unknownApis);
         }
         return new TrafficFlowBindingsViewModel(
-            [.. table.Stream().Select(api => View(api, bound.GetValueOrDefault(api.Api) ?? []))],
+            [.. apis.Select(api => View(api, bound.GetValueOrDefault(api.Api) ?? []))],
             // The first host of each service before the further ones: a service on many hosts leaves the later services in the list.
             [.. unmatched.DistinctBy(flow => flow.Service).Union(unmatched).Take(Listed)],
             Unlisted(unmatched),

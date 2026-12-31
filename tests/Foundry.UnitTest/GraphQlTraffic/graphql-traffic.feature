@@ -134,7 +134,7 @@ Feature: Tirer les exemples d'une API GraphQL de son trafic
       | claim      | query($n: String) { claim(number: $n) { number } }                 | {"n":"9"} | {"claim":null}                                                                                        | query claim($number: String) { claim(number: $number) { number } }                                              | {"number":"9"} | {"claim":null}                                                         |
       | openClaims | { openClaims }                                                     | {}        | {"openClaims":3}                                                                                      | query openClaims { openClaims }                                                                                 | aucune variable | {"openClaims":3}                                                      |
       | claim      | query($n: String) { claim(number: $n) { number } }                 | {}        | {"claim":{"number":"1"}}                                                                              | query claim { claim { number } }                                                                                | aucune variable | {"claim":{"number":"1"}}                                              |
-      | motto      | query($t: String) { motto(text: $t) }                              | {"t":"a \"b\" é"} | {"motto":"a \"b\" é"}                                                                         | query motto($text: String) { motto(text: $text) }                                                               | {"text":"a \"b\" é"} | {"motto":"a \"b\" é"}                                            |
+      | motto      | query($t: String) {\n  motto(text: $t)\n}                          | {"t":"a \"b\" é"} | {"motto":"a \"b\" é"}                                                                         | query motto($text: String) { motto(text: $text) }                                                               | {"text":"a \"b\" é"} | {"motto":"a \"b\" é"}                                            |
 
   @AC-02 @error-path
   Scenario Outline: S12_Un appel que Foundry ne sait pas encore lire ne donne rien, et n'empêche pas les autres
@@ -148,6 +148,8 @@ Feature: Tirer les exemples d'une API GraphQL de son trafic
       | {"query":"query($n: String) { claim(number: $n) { number } }","variables":{"n":"1"}}                              | 200    | aucun                                                       |
       | { claim { number } }                                                                                               | 200    | {"data":{"claim":{"number":"1"}}}                           |
       | {"query":"query($n: String) { claim(number: $n) { number } }","variables":{"n":"1"}}                              | 200    | <html>                                                      |
+      | {"query":"{ claim { number } }"                                                                                    | 200    | {"data":{"claim":{"number":"1"}}}                           |
+      | {"query":"{ claim { number } }"}                                                                                   | 200    | {"data":{"claim":{"number":"1                               |
       | {"operationName":"claim"}                                                                                          | 200    | {"data":{"claim":{"number":"1"}}}                           |
       | {"query":12}                                                                                                       | 200    | {"data":{"claim":{"number":"1"}}}                           |
       | {"query":"{ claim { number }"}                                                                                     | 200    | {"data":{"claim":{"number":"1"}}}                           |
@@ -177,3 +179,23 @@ Feature: Tirer les exemples d'une API GraphQL de son trafic
     Given l'API REST « claims-graph 2.0.0 » de claims-team, importée dans Microcks
     When Karim demande les contrats que l'audit lit
     Then l'audit lit seulement « claims-graph.yaml »
+
+  @AC-05 @error-path
+  Scenario: S16_Une API donnée à une autre équipe ne prend plus le trafic, même si le dépôt a son schéma
+    Given le même schéma dans le dépôt de claims-team
+    And l'administrateur a donné « claims-graph » à payments-team
+    When le service « claims-graph » reçoit un appel de « claim »
+    Then « claims-graph 1.0.0 » n'a aucun candidat
+
+  @AC-03 @edge-case
+  Scenario Outline: S17_La revue dit la valeur que le schéma n'autorise pas, ou qui manque
+    When le service « claims-graph » reçoit cet appel :
+      | requête                                                   | variables             | data            |
+      | query($n: String) { claim(number: $n) { number status } } | {"n":"CLM-2026-0001"} | {"claim":<reçu>} |
+    And Karim ouvre les candidats de « claims-graph 1.0.0 »
+    Then la revue dit « response.body.data.claim.status » hors du contrat, et rien d'autre
+
+    Examples:
+      | reçu                                       |
+      | {"number":"CLM-2026-0001","status":"LOST"} |
+      | {"number":"CLM-2026-0001"}                 |

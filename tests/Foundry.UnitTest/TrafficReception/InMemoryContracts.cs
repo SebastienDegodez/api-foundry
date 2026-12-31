@@ -52,6 +52,7 @@ internal sealed class InMemoryContracts :
     private readonly Dictionary<ApiIdentity, RepositoryName> importers = [];
     private readonly OrderedDictionary<ApiIdentity, ContractDocument?> schemas = [];
     private readonly Dictionary<ApiIdentity, IReadOnlyList<string>> labels = [];
+    private readonly Dictionary<ApiName, TeamSpaceId> assigned = [];
     private bool microcksDown;
 
     public void ImportApi(ApiIdentity api, ContractDocument document) => imported[api] = document;
@@ -60,6 +61,9 @@ internal sealed class InMemoryContracts :
     public void ImportGraphQl(ApiIdentity api, ContractDocument? schema) => schemas[api] = schema;
 
     public void Label(ApiIdentity api, string label) => labels[api] = [label];
+
+    /// <summary>An administrator gave this API to that team, whatever its repository tells.</summary>
+    public void Assign(ApiName api, TeamSpaceId teamSpaceId) => assigned[api] = teamSpaceId;
 
     /// <summary>The document is committed at that location of its repository.</summary>
     public void Commit(ContractLocation location, ContractDocument document) => files[location] = document;
@@ -116,5 +120,5 @@ internal sealed class InMemoryContracts :
         (await RepositoriesOfAsync(teamSpaceId, cancellationToken)).Covers(repository);
 
     public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => ValueTask.FromResult<RepositoryOwners>(
-        new([.. TeamBindings, .. bindings.SelectMany(bound => bound.Value.Select(scope => new TeamBinding(bound.Key, scope)))]));
+        new RepositoryOwners([.. TeamBindings, .. bindings.SelectMany(bound => bound.Value.Select(scope => new TeamBinding(bound.Key, scope)))]).Assigning(new AssignedApis(assigned)));
 }

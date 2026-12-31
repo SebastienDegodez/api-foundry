@@ -6,7 +6,7 @@ namespace Foundry.Application.Design;
 /// <summary>
 /// Port: what binds the traffic of a team space to its GraphQL APIs and reads it (E2.3, E2.4), beside <see cref="ITrafficDesignSources"/>:
 /// the APIs Microcks serves with their owner and their labels, their schemas, and the text of a query. The adapter forwards each read and
-/// owns no rule: the use cases decide from what is read.
+/// owns no rule: <see cref="GraphQlTraffic"/> decides from what is read.
 /// </summary>
 public interface IGraphQlTrafficSources
 {

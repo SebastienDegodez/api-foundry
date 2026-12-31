@@ -2,7 +2,7 @@
 // enter through Test design's BindTrafficFlowsUseCase, ListTrafficCandidatesUseCase and ProposeTrafficExamplesUseCase, with the
 // readers of the contracts and of the queries, and the writer of the examples file, of production; Microcks, the repository and
 // mappings.yaml are in memory. That a real Microcks answers the call is proven by the integration tests. Scenario names start
-// with their number (S1_…S15_).
+// with their number (S1_…S17_).
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
@@ -111,6 +111,9 @@ public sealed class GraphQlTrafficSteps
         contracts.Commit(ContractLocation.Of(Forge.GitHub, Repository.Value, "main", file), ClaimsGraph.Schema() with { Name = file });
     }
 
+    [Given(@"^l'administrateur a donné « (\S+) » à payments-team$")]
+    public void TheApiIsGivenToPayments(string name) => contracts.Assign(new ApiName(name), Payments);
+
     [Given("^Microcks ne répond plus$")]
     public void MicrocksIsSilent() => contracts.StopMicrocks();
 
@@ -181,6 +184,10 @@ public sealed class GraphQlTrafficSteps
     public async Task EachValueComesFromTheTraffic(DataTable expected) => Assert.Equal(
         expected.Rows.Select(row => (row["valeur"], "traffic")),
         Assert.Single((await ReviewAsync()).Items).Values.Select(value => (value.Path, value.Sourced.Origin)));
+
+    [Then("^la revue dit « ([^»]+) » hors du contrat, et rien d'autre$")]
+    public async Task TheValueIsOutsideTheContract(string path) =>
+        Assert.Equal([(path, "OutsideContract")], Assert.Single((await ReviewAsync()).Items).Notes.Select(note => (note.Path, note.Reason)));
 
     [Then("^aucune valeur n'est dite hors du contrat$")]
     public async Task NothingIsOutsideTheContract() => Assert.Empty(Assert.Single((await ReviewAsync()).Items).Notes);

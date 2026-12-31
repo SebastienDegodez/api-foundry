@@ -13,3 +13,6 @@ public sealed record AskedArgument(string Name, string Variable);
 
 /// <summary>A field a query asks for, and those asked within it: none for a scalar.</summary>
 public sealed record AnswerField(string Name, AskedFields Within);
+
+/// <summary>A call of GraphQL observed in traffic: what its query asks, and the exchange that carried it.</summary>
+public sealed record ObservedGraphQl(AskedGraphQl Asked, GraphQlRequest Request);
