@@ -1,7 +1,12 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Sockets;
 using System.Text;
+using Foundry.Api.Shared;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace Foundry.IntegrationTest.Api;
@@ -17,6 +22,7 @@ public sealed class UnreadableRequestTest(UnreadableRequestTest.InProduction hos
     [Theory]
     [InlineData("PUT", Visibility, """{"visibility":12}""", "visibility")]
     [InlineData("PUT", Visibility, """{"visibility":""", "visibility")]
+    [InlineData("PUT", Visibility, """{"$visibility":tru}""", "$visibility")]
     [InlineData("PUT", Visibility, "[]", "body")]
     [InlineData("PUT", Visibility, "nothing", "body")]
     [InlineData("POST", "/api/portal/apis/acme-payments/operations/one/examples/one/try", """{"query":[{"name":12}]}""", "query[0].name")]
@@ -76,6 +82,36 @@ public sealed class UnreadableRequestTest(UnreadableRequestTest.InProduction hos
         await answer.AssertMalformedAsync(kind);
     }
 
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    [InlineData("false", false)]
+    [InlineData("true", true)]
+    public void A_kind_of_API_is_listed_when_it_is_asked_with_a_yes(string? asked, bool listed) =>
+        Assert.Equal(listed, MalformedRequestException.Flag(asked, "events"));
+
+    // What the server itself gives up reading: the host in memory holds no body to a size nor to a pace
+    [Theory]
+    [InlineData("application/json", 31_000_000, "RequestTooLarge", "413 Payload Too Large")]
+    [InlineData("application/json", 100, "RequestTooSlow", "408 Request Timeout")]
+    [InlineData("multipart/form-data; boundary=one", 100, "RequestTooSlow", "408 Request Timeout", "POST", "/api/proposals")]
+    public async Task A_body_the_server_gives_up_reading_is_said(string type, int announced, string reason, string status, string method = "PUT", string route = Visibility)
+    {
+        await using var listening = new InProduction();
+        listening.UseKestrel();
+        using var client = listening.CreateClient();
+        using var socket = new TcpClient(client.BaseAddress!.Host, client.BaseAddress.Port);
+        await using var stream = socket.GetStream();
+        var asked = $"{method} {route} HTTP/1.1\r\nHost: localhost\r\n{TestIdentity.Header}: checkout-team\r\nContent-Type: {type}\r\nContent-Length: {announced}\r\nConnection: close\r\n\r\n{{";
+        await stream.WriteAsync(Encoding.ASCII.GetBytes(asked), TestContext.Current.CancellationToken);
+        using var reader = new StreamReader(stream);
+
+        var answer = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
+
+        Assert.StartsWith("HTTP/1.1 " + status, answer, StringComparison.Ordinal);
+        Assert.Contains($"\"reason\":\"{reason}\"", answer, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task An_edited_value_without_its_item_names_what_is_missing()
     {
@@ -99,6 +135,8 @@ public sealed class UnreadableRequestTest(UnreadableRequestTest.InProduction hos
         {
             base.ConfigureWebHost(builder);
             builder.UseEnvironment(Environments.Production);
+            builder.ConfigureTestServices(services => services.Configure<KestrelServerOptions>(server =>
+                server.Limits.MinRequestBodyDataRate = new MinDataRate(1_000, TimeSpan.FromSeconds(1.1))));
         }
     }
 }

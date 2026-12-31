@@ -35,6 +35,22 @@ public sealed class OpenAddressLimitTest
         Assert.Equal(HttpStatusCode.OK, signedIn.StatusCode);
     }
 
+    // The front of API Foundry MCP asks for every agent, from one address: whoever floods it keeps nobody else out
+    [Fact]
+    public async Task An_agent_is_still_answered_when_another_caller_of_the_same_front_is_told_to_wait()
+    {
+        using var host = new FoundryHost();
+        using var client = host.CreateClient();
+        Spend(host, "/api/agent-presence", Most);
+        using var agent = new HttpRequestMessage(HttpMethod.Get, "/api/agent-presence");
+        agent.Headers.TryAddWithoutValidation("Authorization", "Bearer one-agent");
+
+        using var refused = await client.GetAsync("/api/agent-presence", TestContext.Current.CancellationToken);
+        using var answered = await client.SendAsync(agent, TestContext.Current.CancellationToken);
+
+        Assert.Equal((HttpStatusCode.TooManyRequests, HttpStatusCode.NoContent), (refused.StatusCode, answered.StatusCode));
+    }
+
     // The platform reads the probes from one address: a Foundry that tells it to wait is restarted for nothing
     [Fact]
     public void The_probes_of_the_platform_are_never_told_to_wait()

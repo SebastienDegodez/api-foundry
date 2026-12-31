@@ -162,6 +162,7 @@ public sealed class YamlContractOutlinesTests
     {
         const string Expected = Head + "security:\n  - oauth2: [read:claims]\npaths:\n  /claims:\n"
             + "    get:\n      responses: {'200': {description: A}}\n"
+            + "    delete:\n      security:\n        - oauth2: [write:claims]\n        - {}\n      responses: {'204': {description: A}}\n"
             + "    post:\n      security:\n        - bearer: []\n      requestBody:\n        $ref: '#/components/requestBodies/NewClaim'\n"
             + "      responses: {'201': {description: A}}\n"
             + "  /claims/{claimId}:\n"
@@ -180,6 +181,7 @@ public sealed class YamlContractOutlinesTests
         Assert.Equal(
             [
                 "GET /claims Authenticated, ScopedAuthorization",
+                "DELETE /claims Unsecured, Public, ChangesState",
                 "POST /claims ChangesState, ConstrainedBody, Authenticated",
                 "PUT /claims/{claimId} Unsecured, Public, ChangesState, IdentifiedResource",
                 "PATCH /claims/{claimId} Unsecured, Public, ChangesState, IdentifiedResource, ConstrainedBody",
