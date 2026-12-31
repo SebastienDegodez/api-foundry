@@ -31,7 +31,7 @@ internal sealed record AskedPlaces(IReadOnlyDictionary<string, AskedPlaces> Name
     internal bool Holds(FieldPath path) => path.IsRoot() || Named.TryGetValue(path.Head(), out var within) && within.Holds(path.Tail());
 
     /// <summary>The fields of the schema that were not asked, in its order, the first <see cref="MostLacking"/>: none of a union or an interface, whose fields depend on the type.</summary>
-    internal IEnumerable<FieldPath> Lacking(string type, AnswerTypes types) => Named.Count == 0 || !types.IsObject(type) || types.IsAbstract(type)
+    internal IEnumerable<FieldPath> Lacking(string type, AnswerTypes types) => Named.Count == 0 || types.IsAbstract(type)
         ? []
         : types.FieldsOf(type).SelectMany(field => Named.TryGetValue(field, out var within)
             ? within.Lacking(types.OfField(type, field)!, types).Select(path => new FieldPath([field, .. path.Names]))

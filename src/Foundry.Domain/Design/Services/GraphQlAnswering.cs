@@ -24,7 +24,7 @@ public static class GraphQlAnswering
     public static IEnumerable<string>? Lacking(AskedGraphQl asked, AnswerTypes types, string operation, ExampleValue answer) =>
         types.IsObject(asked.Root) && types.OfField(asked.Root, operation) is { } type
         && asked.Selection.Of(asked.Root, types).FirstOrDefault(field => field.Name() == operation) is { } called
-        && !AnswerReader.IsTooLarge(called.Within, answer)
+        && called.Fits(type, types) && !AnswerReader.IsTooLarge(called.Within, answer)
             ? new AnswerReader(types).Read(type, called.Within, answer)?.Places.Where(place => place.Kind is AnswerPlaceKind.Missing or AnswerPlaceKind.WithArguments).Select(place => place.Path.Text())
             : null;
 
