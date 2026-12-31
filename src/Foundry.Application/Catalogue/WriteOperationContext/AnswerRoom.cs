@@ -29,7 +29,7 @@ internal sealed class AnswerRoom(Func<Phrase, string> say, int characters)
     internal int LengthOf(ICutLines lines) => Block(lines).Length();
 
     /// <summary>These lines whole; none, nor any after them, when they do not fit.</summary>
-    internal OperationContextMarkdown? Whole(ICutLines lines) => closed ? null : Kept(lines, Whole(Block(lines)));
+    internal OperationContextMarkdown? Whole(ICutLines lines) => Kept(lines, Whole(Block(lines)));
 
     /// <summary>This part; none, nor any after it, when it does not fit.</summary>
     internal OperationContextMarkdown? Whole(OperationContextMarkdown part)

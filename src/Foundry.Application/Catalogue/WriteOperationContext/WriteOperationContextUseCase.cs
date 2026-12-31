@@ -25,11 +25,11 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
         return Written(Say, query, new(exchanges, inFull)).Text();
     }
 
-    /// <summary>What an answer too long leaves out: the exchanges of the examples an agent may read; none for a GraphQL API nor a gRPC service, whose page is bounded where it is written (<see cref="AnswerRoom"/>).</summary>
+    /// <summary>What an answer too long leaves out: the exchanges of the examples an agent may read; none for a GraphQL API, whose page is bounded where it is written (<see cref="AnswerRoom"/>), as that of a gRPC service is, which keeps no exchange here.</summary>
     private static IReadOnlyList<OperationContextMarkdown> PartsOf(Func<Phrase, string> say, WriteOperationContextQuery query) => query switch
     {
         { Channel: { } channel } => EventMockMarkdown.ReadableOf(say, channel),
-        { GraphQl: not null } or { Grpc: not null } => [],
+        { GraphQl: not null } => [],
         _ => [.. (query.Page.Operation?.Examples.Reviewed ?? []).Where(IsReadable).Select(example => Exchange(say, example.Exchange!))],
     };
 
@@ -93,7 +93,7 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
         }
 
         IReadOnlyList<IReadOnlyList<string>> mock = page.MockAddress is { } address ? [[address]] : [];
-        context.Contracts(mock, say(GrpcMarkdown.NoMock(page.ServesGrpc())));
+        context.Contracts(mock, say(Phrase.Label("ui.operations.noMock")));
     }
 
     /// <summary>The operation (its name, its key when it differs, its group), its fields, then its examples.</summary>
