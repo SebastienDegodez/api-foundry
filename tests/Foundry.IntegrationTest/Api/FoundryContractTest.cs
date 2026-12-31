@@ -12,8 +12,8 @@ namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
 /// The contract of the HTTP API says what the host does (#1049): the ways into each route, and the refusals met by a caller who is not signed in,
-/// has no right, does not choose among their team spaces, names nothing that exists or sends what cannot be read. The answers that succeed are
-/// those of <c>ApiContractTest</c>.
+/// has no right, does not choose among their team spaces, names nothing that exists or sends what cannot be read. Each of these answers is held
+/// against the contract as any other of this host (<see cref="ContractWitness"/>).
 /// </summary>
 public sealed partial class FoundryContractTest(FoundryHost host) : IClassFixture<FoundryHost>
 {
@@ -26,14 +26,6 @@ public sealed partial class FoundryContractTest(FoundryHost host) : IClassFixtur
         var untold = Served().Where(one => !IsTold(one));
 
         AssertNone(untold.Select(one => $"{one.Method} {one.Path}: {string.Join(", ", WaysInto(one))}"));
-    }
-
-    [Fact]
-    public async Task Each_refusal_these_callers_meet_is_declared_with_its_content()
-    {
-        var untold = await EachAnswerAsync((one, answer) => !answer.IsSuccessStatusCode && !IsDeclared(one, answer));
-
-        AssertNone(untold);
     }
 
     [Fact]
@@ -93,10 +85,6 @@ public sealed partial class FoundryContractTest(FoundryHost host) : IClassFixtur
         string[] pipeline = one.Route.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(asked => asked.Policy == SdkPipelines.Policy) ? ["pipelineToken"] : [];
         return [.. people, .. token, .. pipeline];
     }
-
-    private static bool IsDeclared(ServedOperation one, HttpResponseMessage answer) =>
-        Contract.AnswerOf(one.Method, one.Path, $"{(int)answer.StatusCode}") is { } contents
-        && (answer.Content.Headers.ContentType?.MediaType is not { } given || contents.Contains(given));
 
     /// <summary>The operations and statuses of the answers so found, each once.</summary>
     private async Task<IReadOnlyList<string>> EachAnswerAsync(Func<ServedOperation, HttpResponseMessage, bool> found)
