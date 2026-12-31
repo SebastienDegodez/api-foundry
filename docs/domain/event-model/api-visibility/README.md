@@ -121,8 +121,14 @@ contract of the typed client, visibility) all go through it. So does whoever sta
 `ImportedApiNotFound` (404), as for an API Microcks does not hold, never with `ApiOwnedByAnotherTeam` (`IHiddenApis` of Test design and
 `IUnlistedApis` of the imported APIs, answered by the published `ITeamSpaceApis`). There, the owner Microcks tells now decides before
 the last pass of the catalogue (`HiddenApis.Hide`): a private API imported again, or whose repository changed team, is seen by its team at
-once. Known limit: a contract uploaded under the name of an API private to another team is still refused as owned by another team
-(`ApiOwnedByAnotherTeam`), which tells that the API exists. The passes of the projection read the whole catalogue.
+once. The passes of the projection read the whole catalogue.
+
+A contract sent under the name of an API private to another team is answered as one whose name no API bears: its proposal is generated, then its
+pull request opened, merged automatically and its examples followed in Microcks as for that name, on the repository of the team that sent it
+(`ITeamSpaceApis.PrivateToOthers`, new). A person who also belongs to the owner team sees the API, and is refused from another space as for an
+internal one. An API deleted from the catalogue is not private for that alone: its contract is still refused, naming its team. A private
+API is answered this way too once it is deleted, or when no team owns it; in this last case its proposal goes no further (`ApiWithoutOwner`). The
+retry of the merges, which runs with no person, sees no private API either.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

@@ -25,6 +25,10 @@ public sealed class AssignedApis
     /// <summary>No API assigned: each belongs to whom its repositories tell.</summary>
     public static AssignedApis None { get; } = new(new Dictionary<ApiName, TeamSpaceId>());
 
+    /// <summary>The same assignments but those of the APIs of these names, which then belong to whom their repositories tell.</summary>
+    public AssignedApis Without(IReadOnlySet<ApiName> names) =>
+        new(spaces.Where(one => !names.Contains(one.Key)).ToDictionary(one => one.Key, one => one.Value), archived);
+
     /// <summary>Every team space an API is assigned to, each once.</summary>
     public IReadOnlyList<TeamSpaceId> Spaces() => [.. spaces.Values.Distinct()];
 
