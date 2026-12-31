@@ -40,6 +40,32 @@ public sealed class GraphQlChecksTest
     public void The_answer_of_a_union_is_one_of_its_types_and_names_it(string answer, string places) =>
         Assert.Equal(places, string.Join(", ", Details(FindingReason.BodyOffContract, One("search", "query search { search { __typename } }", "", answer))));
 
+    /// <summary>What a query does not ask is no defect of its answer (E2.3); what it asks and does not get still is one, and so is all of it when the query says nothing.</summary>
+    [Theory]
+    [InlineData("films", "query films($genre: Genre!, $first: Int) { films(genre: $genre, first: $first) { id } }", Films, "films: [{id: a}, {id: b}]", "")]
+    [InlineData("films", FilmsQuery, Films, "films: [{id: a, title: T}, {id: b}]", "data.films[1].title")]
+    [InlineData("films", "query films($genre: Genre!, $first: Int) { films(genre: $genre, first: $first) { id } }", Films, "films: [{id: a, lost: 1}]", "data.films[0].lost")]
+    [InlineData("films", "query films($genre: Genre!, $first: Int) { films(genre: $genre, first: $first) { id lost } }", Films, "films: [{id: a}]", "data.films[0].title")]
+    [InlineData("films", "query films($genre: Genre!, $first: Int) { films(genre: $genre, first: $first) { id }", Films, "films: [{id: a}]", "data.films[0].title")]
+    [InlineData("films", "query films($genre: Genre!, $first: Int) { search { __typename } }", Films, "films: [{id: a}]", "data.films[0].title")]
+    [InlineData("search", "query search { search { __typename ... on Film { id } } }", "", "search: [{__typename: Film, id: a}]", "")]
+    [InlineData("search", "query search { search { __typename ... on Film { id title } } }", "", "search: [{__typename: Film, id: a}]", "data.search[0].title")]
+    [InlineData("search", "query search { search { __typename ... on Film { id title } } }", "", "search: [{__typename: Director}]", "")]
+    public void A_field_the_query_does_not_ask_is_not_missing(string operation, string query, string variables, string answer, string places) =>
+        Assert.Equal(places, string.Join(", ", Details(FindingReason.BodyOffContract, One(operation, query, variables, answer))));
+
+    [Theory]
+    [InlineData(2_000, 0)]
+    [InlineData(2_001, 2_001)]
+    public void A_query_too_large_for_its_answer_is_not_read(int films, int missing)
+    {
+        var query = "query films($genre: Genre!, $first: Int) { films(genre: $genre, first: $first) { " + string.Join(' ', Enumerable.Repeat("id", 500)) + " } }";
+
+        var places = string.Join(", ", Details(FindingReason.BodyOffContract, One("films", query, Films, "films: [" + string.Join(", ", Enumerable.Repeat("{id: a}", films)) + "]")));
+
+        Assert.Equal(missing, places.Split("title").Length - 1);
+    }
+
     [Theory]
     [InlineData("rated", "query rated($stars: Int!) { rated(stars: $stars) { name } }", "stars: 6", "rated: null", "request.variables.stars")]
     [InlineData("rated", "query rated($stars: Int!) { rated(stars: $stars) { name } }", "", "rated: null", "request.variables")]

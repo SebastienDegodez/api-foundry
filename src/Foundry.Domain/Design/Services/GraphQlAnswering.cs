@@ -17,5 +17,16 @@ public static class GraphQlAnswering
     public static string Compared(string? variables) => string.Join('\n', (variables is null ? null : JsonText.Members(new ExampleValue(variables)) ?? [])
         ?.OrderBy(variable => variable.Key, StringComparer.Ordinal).Select(variable => variable.Key + "=" + Compared(variable.Value)) ?? []);
 
+    /// <summary>
+    /// The fields a query asks of that operation and its answer, well-formed JSON, does not give, by their names (<c>policy.holder</c>), the ranks of the
+    /// lists left aside; none known for a query the schema does not allow, or an answer it does not fit.
+    /// </summary>
+    public static IEnumerable<string>? Lacking(AskedGraphQl asked, AnswerTypes types, string operation, ExampleValue answer) =>
+        types.IsObject(asked.Root) && types.OfField(asked.Root, operation) is { } type
+        && asked.Selection.Of(asked.Root, types).FirstOrDefault(field => field.Name() == operation) is { } called
+        && !AnswerReader.IsTooLarge(called.Within, answer)
+            ? new AnswerReader(types).Read(type, called.Within, answer)?.Places.Where(place => place.Kind == AnswerPlaceKind.Missing).Select(place => place.Path.Text())
+            : null;
+
     private static string Compared(ExampleValue value) => value.Number()?.ToString("G29", CultureInfo.InvariantCulture) ?? value.Json;
 }

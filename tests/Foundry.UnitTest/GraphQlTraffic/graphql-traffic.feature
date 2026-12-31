@@ -95,14 +95,14 @@ Feature: Tirer les exemples d'une API GraphQL de son trafic
     When le service « claims-graph » reçoit ces appels :
       | requête                                                       | variables               | data                                 |
       | query($n: String) { claim(number: $n) { number } }            | {"n":"CLM-2026-0001"}   | {"claim":{"number":"CLM-2026-0001"}} |
-      | mutation($n: String) { claim(number: $n) { number } }         | {"n":"CLM-2026-0001"}   | {"claim":{"number":"CLM-2026-0001"}} |
+      | mutation($n: String) { claim(number: $n) { number } }         | {"n":"CLM-2026-0002"}   | {"claim":{"number":"CLM-2026-0002"}} |
     And Karim ouvre les candidats de « claims-graph 1.0.0 »
     Then ces candidats sont proposés :
       | opération      | candidat  | technique | appels |
       | QUERY claim    | traffic-1 | traffic   | 1      |
       | MUTATION claim | traffic-2 | traffic   | 1      |
     And l'exemple « traffic-1 » de « claim » envoie « query claim($number: String) { claim(number: $number) { number } } » avec {"number":"CLM-2026-0001"}
-    And l'exemple « traffic-2 » de « claim » envoie « mutation claim($number: String) { claim(number: $number) { number } } » avec {"number":"CLM-2026-0001"}
+    And l'exemple « traffic-2 » de « claim » envoie « mutation claim($number: String) { claim(number: $number) { number } } » avec {"number":"CLM-2026-0002"}
 
   @AC-02 @edge-case
   Scenario: S10_Les appels d'une même sorte ne donnent qu'un exemple, quels que soient les champs demandés

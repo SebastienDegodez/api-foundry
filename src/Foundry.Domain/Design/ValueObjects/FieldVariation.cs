@@ -12,6 +12,9 @@ internal sealed record FieldVariation(ObservedField Field, ObservedSeries Series
     internal FieldVariation Next(FieldReading reading) =>
         new(Field, reading.Value is { } value ? Series.Next(value) : Series);
 
+    /// <summary>The same field told from the value of that call.</summary>
+    internal FieldVariation From(FieldReading reading) => this with { Series = Series.From(reading.Value!) };
+
     /// <summary>The Microcks expression of a response field that changed at every call within one form, none for any other field (E2.14).</summary>
     internal ResolvedValue? Expression() =>
         Field.IsInResponse() && Series.Expression(Field.Schema()) is { } expression

@@ -12,7 +12,13 @@ public sealed class ObservedCases
     private readonly LeftOutCalls leftOut;
 
     internal ObservedCases()
-        : this(new OrderedDictionary<CaseKey, ObservedCase>(), new LeftOutCalls())
+        : this(new LeftOutCalls())
+    {
+    }
+
+    /// <summary>No class yet, those calls being left out already.</summary>
+    internal ObservedCases(LeftOutCalls leftOut)
+        : this(new OrderedDictionary<CaseKey, ObservedCase>(), leftOut)
     {
     }
 
@@ -40,8 +46,14 @@ public sealed class ObservedCases
             leftOut.Add();
             return;
         }
-        cases.Add(key, new ObservedCase(candidate(NextName(key)), CaseTally.First(reading.Readings)));
+        Add(key, candidate, CaseTally.First(reading.Readings));
     }
+
+    /// <summary>A new class whose calls are counted.</summary>
+    internal void Add(CaseKey key, Func<ExampleName, FirstCall> candidate, CaseTally tally) => cases.Add(key, new ObservedCase(candidate(NextName(key)), tally));
+
+    /// <summary>Counts the calls of a class that gives no example, every one having the arguments of another.</summary>
+    internal void LeaveOut(CallCount calls) => leftOut.AddOfSameArguments(calls);
 
     /// <summary>
     /// The calls left out because their class came after the most classes a contract keeps (E2.16): the review says so,
@@ -49,8 +61,8 @@ public sealed class ObservedCases
     /// </summary>
     public long LeftOutCalls() => leftOut.Count;
 
-    /// <summary>The calls of the cases that give no example, every one of them having the arguments of an earlier one (E2.3).</summary>
-    public long CallsOfSameArguments() => leftOut.Count * 0;
+    /// <summary>The calls of the cases that give no example, every one of them having the arguments of another one (E2.3).</summary>
+    public long CallsOfSameArguments() => leftOut.OfSameArguments;
 
     private ExampleName NextName(CaseKey key)
     {

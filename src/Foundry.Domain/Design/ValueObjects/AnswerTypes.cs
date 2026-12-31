@@ -21,6 +21,9 @@ public sealed record AnswerTypes(IReadOnlyDictionary<string, AnswerType> Named)
     /// <summary>The type of that field, its lists left aside; none for a field the type does not have.</summary>
     internal string? OfField(string type, string field) => field == TypeName ? Text : Named[type].Fields.GetValueOrDefault(field);
 
+    /// <summary>The fields of an object of that type, in the order of the schema.</summary>
+    internal IEnumerable<string> FieldsOf(string type) => Named[type].Fields.Keys;
+
     /// <summary>The type of the object at that place; none when it is of several and the answer does not say which.</summary>
     internal string? Of(string place, AskedSelection asked, IReadOnlyDictionary<string, ExampleValue> members)
     {
