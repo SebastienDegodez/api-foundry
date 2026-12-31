@@ -6,7 +6,7 @@ import { ConsumerNotices } from './ConsumerNotices';
 const label = (key: string) => `[${key}]`;
 const line = 'acme-payments v2.4.1 → v3.0.0 proposée : refunds.create, appelée par checkout-service, est touchée · 2026-12-09 11:05';
 const zone = (overrides: Partial<ConsumerNoticesZone> = {}): ConsumerNoticesZone => ({
-  intro: 'Les versions proposées, avant leur fusion', rows: [], empty: null, ...overrides
+  intro: 'Les versions proposées, avant leur fusion', rows: [], unavailable: null, ...overrides
 });
 
 afterEach(cleanup);
@@ -28,8 +28,8 @@ describe('ConsumerNotices', () => {
   });
 
   it('says that no proposed version breaks what the services of the team call, without a list', () => {
-    const { container } = render(<ConsumerNotices zone={zone({ empty: 'Aucune version proposée' })} label={label} />);
+    const { container } = render(<ConsumerNotices zone={zone({ unavailable: 'Pas lus cette fois' })} label={label} />);
     expect(container.querySelector('#consumer-notices')).toBeNull();
-    expect(container.querySelector('.empty')?.textContent).toBe('Aucune version proposée');
+    expect(container.querySelector('.empty')?.textContent).toBe('Pas lus cette fois');
   });
 });

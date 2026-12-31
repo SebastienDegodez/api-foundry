@@ -1,0 +1,22 @@
+/* Out of sight until the keyboard reaches it. */
+@scope (.foundry .skip-link) {
+  :scope {
+    position: absolute;
+    top: 0.5em;
+    left: 0.5em;
+    z-index: 22;
+    padding: 0.75em 1em;
+    font-weight: 600;
+    color: var(--primary-ink);
+    background: var(--primary);
+    border-radius: 6px;
+  }
+  :scope:not(:focus) {
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+  :scope:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}

@@ -1,18 +1,9 @@
-import type { HeadingAction } from '../useOverviewViewModel';
+export type OverviewHeadingProps = { title: string; subtitle: string };
 
-export type OverviewHeadingProps = { tagline: string; actions: HeadingAction[] };
-
-// The heading of the Overview: what Foundry does, and the actions that open the Audit and Generate screens.
-export const OverviewHeading = ({ tagline, actions }: OverviewHeadingProps) => (
+// The heading of the Overview: its title, and whose work it is about.
+export const OverviewHeading = ({ title, subtitle }: OverviewHeadingProps) => (
   <header className="heading">
-    <p className="tagline">{tagline}</p>
-    {actions.length > 0 ? (
-      <div className="actions">
-        {actions.map(action => (
-          <button key={action.id} id={action.id} type="button" className={action.primary ? 'primary' : 'secondary'}
-            onClick={action.run}>{action.text}</button>
-        ))}
-      </div>
-    ) : null}
+    <h2>{title}</h2>
+    <p>{subtitle}</p>
   </header>
 );

@@ -68,8 +68,8 @@ Tout cela se lit dans [le portail de vos API](#le-portail-de-vos-api), par les �
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/readme/audit.png" alt="Audit d'un contrat : constat expliqué, règle et version, correction proposée"></td>
-    <td width="50%"><img src="docs/readme/traffic.png" alt="Contrat face au trafic : opérations non documentées et non observées, impact de chaque écart"></td>
+    <td width="50%"><img src="docs/readme/audit.png" alt="Qualité : les constats de chaque contrat, par type (sécurité, conception, agents, trafic), avec la correction proposée"></td>
+    <td width="50%"><img src="docs/readme/traffic.png" alt="Couverture du trafic : opérations non documentées et non observées, impact de chaque écart"></td>
   </tr>
   <tr>
     <td><img src="docs/readme/workflows.png" alt="Workflows Arazzo construits depuis des scénarios Gherkin : étapes, liens et critères de succès"></td>
@@ -79,7 +79,7 @@ Tout cela se lit dans [le portail de vos API](#le-portail-de-vos-api), par les �
 
 ## Comment ça marche
 
-<img src="docs/readme/overview.png" alt="Vue d'ensemble d'une équipe : propositions en attente, contrats, écarts entre contrat et trafic, journal des décisions" width="880">
+<img src="docs/readme/overview.png" alt="Vue d'ensemble d'une équipe : les constats à traiter par type, les contrats proposés, les livraisons et le journal des décisions" width="880">
 
 ```mermaid
 flowchart LR

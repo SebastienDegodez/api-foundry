@@ -8,14 +8,12 @@ import type {
   DeliveredExamples,
   Delivery,
   ExampleInMicrocks,
-  DivergenceFollowUps,
   OpenProposals,
   ProposedContractEntry,
   PartnerMaskDecision,
   TeamPartnerDecision,
   TeamPartnerDecisions,
-  TeamRecetteDecision,
-  TrafficCoverage
+  TeamRecetteDecision
 } from '../../shared/kernel/foundry';
 import type { OverviewGateway } from './OverviewGateway';
 
@@ -159,12 +157,6 @@ export function clockTime(instant: string | undefined, language: string): string
   return new Date(instant).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 }
 
-// Zone 1: how many divergences wait for a person to judge them (E2.6, E2.13); null while the follow-ups are unread or
-// list none.
-export function divergencesToJudge(followUps: Partial<Pick<DivergenceFollowUps, 'followUps'>> | null): number | null {
-  return followUps?.followUps ? followUps.followUps.filter(followUp => followUp.awaitsDecision).length : null;
-}
-
 // The day a pull request opened, as the delivered examples journal shows it: YYYY-MM-DD in UTC; none when unreadable.
 function dayOf(instant: string): string {
   const time = new Date(instant);
@@ -233,10 +225,7 @@ export type OverviewData = {
   reading: MicrocksReading;
   // The proposed contracts of the team space (FR-107); null when the resource did not answer.
   proposed: ProposedContractEntry[] | null;
-  contracts: number | null;
   open: OpenProposals | null;
-  traffic: TrafficCoverage | null;
-  followUps: DivergenceFollowUps | null;
   // The notices to the consumers of the team space (FR-303); null when the resource did not answer.
   notices: ConsumerNotice[] | null;
 };
@@ -244,16 +233,13 @@ export type OverviewData = {
 // The resources the overview reads, asked together. A resource that does not answer leaves its zone in its empty
 // state, never an invented figure.
 export async function loadOverview(api: OverviewGateway): Promise<OverviewData> {
-  const [decisions, partners, changes, delivered, proposed, apis, open, traffic, followUps, notices] = await Promise.all([
+  const [decisions, partners, changes, delivered, proposed, open, notices] = await Promise.all([
     api.decisions().catch(() => null),
     api.partnerDecisions().catch(() => null),
     api.contractChanges().catch(() => null),
     api.deliveredExamples().catch(() => null),
     api.proposedContracts().catch(() => null),
-    api.microcksApis().catch(() => null),
     api.openProposals().catch(() => null),
-    api.trafficCoverage().catch(() => null),
-    api.divergenceFollowUps().catch(() => null),
     api.consumerNotices().catch(() => null)
   ]);
   return {
@@ -265,10 +251,7 @@ export async function loadOverview(api: OverviewGateway): Promise<OverviewData> 
     delivered: delivered?.entries ?? [],
     reading: microcksReading(delivered),
     proposed: proposed?.contracts ?? null,
-    contracts: Array.isArray(apis) ? apis.length : null,
     open,
-    traffic,
-    followUps,
     notices: notices?.notices ?? null
   };
 }

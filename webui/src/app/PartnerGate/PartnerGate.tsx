@@ -3,6 +3,8 @@ import { labelOf, refusalText } from '../../shared/kernel/labels';
 import { pageNotFound } from '../../partners/application/partners';
 import { PartnerNotFoundView } from '../../partners/ui/PartnerNotFoundView/PartnerNotFoundView';
 import { PartnerSignInView } from '../../partners/ui/PartnerSignInView/PartnerSignInView';
+import { AccountMenu } from '../AccountMenu/AccountMenu';
+import { CONTENT } from '../SkipLink/SkipLink';
 import { TopBar } from '../TopBar/TopBar';
 import { useMessages } from '../useMessages';
 import '../PartnerShell/PartnerShell.css';
@@ -22,9 +24,10 @@ export const PartnerGate = ({ api, language, portal }: PartnerGateProps) => {
   const cameBackRefused = new URLSearchParams(window.location.search).has('login_error');
   return (
     <div className="foundry standalone without-navigation portal partner" lang={speech.language}>
-      <TopBar standalone label={label} teamSpace={undefined} onHome={() => { window.location.hash = '#partners'; }}
-        portal={<span className="partner-portal"><span className="title">{label('ui.partnerPortal.title')}</span></span>} />
-      <main>
+      <TopBar standalone label={label} onHome={() => { window.location.hash = '#partners'; }}
+        account={<AccountMenu label={label} language={language} />}
+        place={<span className="partner-portal"><span className="title">{label('ui.partnerPortal.title')}</span></span>} />
+      <main id={CONTENT} tabIndex={-1}>
         {portal.kind === 'signIn' ? <PartnerSignInView label={label} name={portal.portal.name} signIn={portal.portal.signIn} refused={cameBackRefused} /> : null}
         {portal.kind === 'refused' && pageNotFound(portal.refusal) ? <PartnerNotFoundView label={label} /> : null}
         {portal.kind === 'refused' && !pageNotFound(portal.refusal) ? <p className="refusal" role="alert">{refusalText(speech.labels, portal.refusal)}</p> : null}

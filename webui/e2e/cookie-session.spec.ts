@@ -1,5 +1,7 @@
 import { expect, test } from './a11ylint';
 import { NADIA, signedInAs } from './signedInPage';
+import { accountButton, openAccount } from './topBar';
+import { openScreen } from './menu';
 
 // The session Foundry holds itself (PRD-access A1.5): Foundry signs the person in
 // on the server and keeps only an HttpOnly cookie. The page asks GET /bff/user who is signed in; here the browser answers
@@ -19,8 +21,8 @@ test.describe('standalone page signed in by Foundry', () => {
     const call = await messages;
     expect(call.headers()['x-csrf']).toBe('1');
     expect(call.headers().authorization).toBeUndefined();
-    await expect(page.getByRole('img', { name: 'Signed in as Nadia Platform' })).toHaveText('NP');
-    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+    await expect(accountButton(page)).toHaveText('NP');
+    await expect((await openAccount(page)).getByRole('button', { name: 'Sign out' })).toBeVisible();
   });
 
   test('keeps no token in the browser, even on a page that still carries the tag of the former sign-in', async ({ page }) => {
@@ -39,7 +41,7 @@ test.describe('standalone page signed in by Foundry', () => {
     await page.goto('/');
 
     await expect(page.locator('meta[name="foundry-oidc-authority"]')).toHaveCount(1);
-    await expect(page.getByRole('img', { name: 'Signed in as Nadia Platform' })).toBeVisible();
+    await expect(accountButton(page)).toBeVisible();
     const kept = await page.evaluate(() => [...Object.entries(window.sessionStorage), ...Object.entries(window.localStorage), document.cookie].flat().join(' '));
     expect(kept).not.toMatch(/token|oidc|eyJ/i);
     expect(elsewhere).toEqual([]);
@@ -60,7 +62,7 @@ test.describe('standalone page signed in by Foundry', () => {
     await page.goto('/');
     const signOut = page.waitForRequest(request => request.url().includes('/bff/logout'));
 
-    await page.getByRole('button', { name: 'Sign out' }).click();
+    await (await openAccount(page)).getByRole('button', { name: 'Sign out' }).click();
 
     const request = await signOut;
     expect([request.method(), new URL(request.url()).search]).toEqual(['POST', '?sid=42']);
@@ -73,9 +75,9 @@ test.describe('standalone page signed in by Foundry', () => {
       await signedInAs(page, NADIA);
       await page.goto('/?proposal=prop-0042');
       await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
-      await expect(page.getByRole('img', { name: 'Signed in as Nadia Platform' })).toBeVisible();
+      await expect(accountButton(page)).toBeVisible();
       // The labels and the review come from the API: wait for them so the capture shows the page as a person sees it.
-      await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Overview' }).click();
+      await openScreen(page, 'Overview');
       await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeVisible();
       await expect(page.locator('#delivered-examples li')).toHaveCount(4);
       await page.screenshot({ path: `e2e-captures/cookie-session-${theme}.png`, fullPage: true });

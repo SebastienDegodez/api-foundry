@@ -1,4 +1,4 @@
-// The page « Pour les agents » of the portal (EP-002-S03, FR-206, NFR-04), in the order of its mock-up: the title and its
+// The page « Connecter un agent » of the portal (EP-002-S03, FR-206, NFR-04), in the order of its mock-up: the title and its
 // sentence; the card of the server: « Serveur MCP », its address and « Copier », the connection by authorization flow (the
 // command that adds it to Claude Code, the sign-in in the browser, no token to copy), « Accès » as pills, « Aussi
 // disponible »; then the card « Outils exposés à l'agent », their count and one row per tool; then the way to the page of
