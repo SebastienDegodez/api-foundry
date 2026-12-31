@@ -73,6 +73,8 @@ Feature: Reconnaître un appel GraphQL quelle que soit son écriture
       | { mine: claim { number } }                                                                          | {"mine":{"number":"1"}}                                      | number                    | {"number":"1"}                                   |
       | { claim { p: policy { h: holder } } }                                                               | {"claim":{"p":{"h":"Ana"}}}                                  | policy { holder }         | {"policy":{"holder":"Ana"}}                      |
       | { claim { number: amount amount: number } }                                                         | {"claim":{"number":2,"amount":"1"}}                          | amount number             | {"amount":2,"number":"1"}                        |
+      | { claim { big: photo(size: 2) photo } }                                                             | {"claim":{"big":"p","photo":"q"}}                            | photo                     | {"photo":"q"}                                    |
+      | { claim { number ... on Nope { x } } }                                                              | {"claim":{"number":"1"}}                                     | number                    | {"number":"1"}                                   |
       | { claim { a: number b: number } }                                                                   | {"claim":{"a":"1","b":"2"}}                                  | number                    | {"number":"1"}                                   |
       | { claim { policy { number } policy { holder } } }                                                   | {"claim":{"policy":{"number":"P","holder":"Ana"}}}           | policy { number holder }  | {"policy":{"number":"P","holder":"Ana"}}         |
       | { claim { ...F } } fragment F on Claim { number }                                                   | {"claim":{"number":"1"}}                                     | number                    | {"number":"1"}                                   |
@@ -122,6 +124,14 @@ Feature: Reconnaître un appel GraphQL quelle que soit son écriture
       | opération        | candidat  | technique | appels |
       | QUERY openClaims | traffic-1 | traffic   | 1      |
 
+  @AC-05 @edge-case
+  Scenario: S33_Un appel qui dit ne nommer aucune opération est lu
+    When le service « claims-graph » reçoit le corps {"operationName":null,"query":"{ openClaims }"} et répond 200 et {"data":{"openClaims":3}}
+    And Karim ouvre les candidats de « claims-graph 1.0.0 »
+    Then ces candidats sont proposés :
+      | opération        | candidat  | technique | appels |
+      | QUERY openClaims | traffic-1 | traffic   | 1      |
+
   @AC-05 @happy-path
   Scenario Outline: S27_Un appel par l'adresse est lu comme les autres
     When le service « claims-graph » reçoit la lecture « GET /graphql?<adresse> » et répond {"data":{"claim":{"number":"1"}}}
@@ -132,6 +142,7 @@ Feature: Reconnaître un appel GraphQL quelle que soit son écriture
       | adresse                                                                                                                      |
       | query=%7Bclaim(number:%22CLM-1%22)%7Bnumber%7D%7D                                                                            |
       | query=query(%24n:String)%7Bclaim(number:%24n)%7Bnumber%7D%7D&variables=%7B%22n%22:%22CLM-1%22%7D&operationName=               |
+      | query=%7Bclaim(number:%22CLM-1%22)%7Bnumber%7D%7D&variables=                                                                  |
       | query=query+A(%24n:String)%7Bclaim(number:%24n)%7Bnumber%7D%7D+query+B%7BopenClaims%7D&variables=%7B%22n%22:%22CLM-1%22%7D&operationName=A |
 
   @AC-06 @edge-case
@@ -174,7 +185,7 @@ Feature: Reconnaître un appel GraphQL quelle que soit son écriture
     Examples:
       | nom    | requête                                                  | reçu                                                                | envoyé                                                                      | arguments       | gardé                                 | chemin                          |
       | claim  | { claim { number photo(size: 2) } }                      | {"claim":{"number":"1","photo":"p"}}                                | query claim { claim { number } }                                            | aucune variable | {"claim":{"number":"1"}}              | response.body.data.claim.photo  |
-      | claim  | { claim { photo(size: 2) } }                             | {"claim":{"photo":"p"}}                                             | query claim { claim { __typename } }                                        | aucune variable | {"claim":{}}                          | response.body.data.claim.photo  |
+      | claim  | { claim { photo(size: 2) } }                             | {"claim":{"photo":"p"}}                                             | query claim { claim { __typename } }                                        | aucune variable | {"claim":{"__typename":"Claim"}}                          | response.body.data.claim.photo  |
       | latest | { latest { number photo(size: 2) } }                     | {"latest":[{"number":"1","photo":"p"},{"number":"2","photo":"q"}]}  | query latest($count: Int) { latest(count: $count) { number } }              | {"count":10}    | {"latest":[{"number":"1"},{"number":"2"}]} | response.body.data.latest.photo |
 
   @AC-03 @AC-05 @error-path

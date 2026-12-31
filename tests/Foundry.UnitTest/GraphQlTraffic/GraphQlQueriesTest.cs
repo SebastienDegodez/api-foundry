@@ -62,6 +62,19 @@ public sealed class GraphQlQueriesTest
     public void A_variable_used_without_end_is_not_read(string field, string use) => Assert.Null(
         Asked("query($v: String) { " + string.Format(System.Globalization.CultureInfo.InvariantCulture, field, string.Concat(Enumerable.Repeat(use, 5_000))) + " }", "{\"v\":\"" + new string('x', 500_000) + "\"}"));
 
+    [Theory]
+    [InlineData("b: $v ")]
+    [InlineData("@include ")]
+    public void A_fragment_used_again_counts_again_even_for_what_it_leaves_out(string use)
+    {
+        var written = string.Concat(Enumerable.Repeat(use, 6_000));
+        Assert.Null(Asked("query($v: String) { " + string.Concat(Enumerable.Repeat("...F ", 400)) + "} fragment F on Query { a" + (use[0] == '@' ? " " + written : "(" + written + ")") + " }"));
+    }
+
+    [Fact]
+    public void A_text_the_query_writes_is_the_one_a_variable_would_give() =>
+        Assert.Equal("\"é \\\" \"", Asked("{ a(b: \"é \\\" \") }")?.Selection.Fields[0].Field.Called.Arguments[0].Value.Json);
+
     private static AskedGraphQl? Asked(string query, string variables = "{}") => GraphQlQueries.Asked(new SentGraphQl(query, new SentValues(null, JsonMembers.Of(variables))));
 
     private static SelectedField Plain(string name) => new(new AnsweredField(name, new CalledField(name, [])), Fields());

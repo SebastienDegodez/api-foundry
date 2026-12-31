@@ -1,7 +1,6 @@
 using System.Text.Encodings.Web;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.OpenApi;
 using GraphQLParser;
 using GraphQLParser.AST;
 using GraphQLParser.Exceptions;
@@ -18,11 +17,12 @@ internal sealed class GraphQlQueries
     /// <summary>The characters of a query.</summary>
     internal const int Longest = 100_000;
 
-    /// <summary>The characters a query unfolds to, a field or a fragment counted as many: a fragment and a variable used again count again.</summary>
+    /// <summary>The characters a query unfolds to, a field, a fragment or a value counted as many: a fragment and a variable used again count again.</summary>
     private const int Unfolded = 1_000_000;
     private const int OfSelection = 1_000;
+    private const int OfValue = 10;
 
-    private static readonly ParserOptions Options = new() { Ignore = IgnoreOptions.All, MaxDepth = ReadingLimits.Depth };
+    private static readonly ParserOptions Options = new() { Ignore = IgnoreOptions.All };
 
     private readonly ILookup<string, GraphQLFragmentDefinition> fragments;
     private readonly ILookup<string, GraphQLValue?> defaults;
@@ -51,7 +51,7 @@ internal sealed class GraphQlQueries
                 ? new GraphQlQueries(document, chosen, sent.Values).Asked(chosen)
                 : null;
         }
-        catch (Exception unreadable) when (unreadable is GraphQLParserException or GraphQLSyntaxErrorException or GraphQLMaxDepthExceededException)
+        catch (GraphQLParserException)
         {
             return null;
         }
@@ -106,8 +106,12 @@ internal sealed class GraphQlQueries
     }
 
     /// <summary>Whether neither <c>@skip</c> nor <c>@include</c> leaves it out: as neither does a directive of another name.</summary>
-    private bool IsAsked(ASTNode selected) => ((selected as IHasDirectivesNode)?.Directives?.Items ?? []).TrueForAll(directive =>
-        directive.Name.StringValue switch { "skip" => !Holds(directive), "include" => Holds(directive), _ => true });
+    private bool IsAsked(ASTNode selected)
+    {
+        var directives = (selected as IHasDirectivesNode)?.Directives?.Items ?? [];
+        left -= OfValue * directives.Count;
+        return directives.TrueForAll(directive => directive.Name.StringValue switch { "skip" => !Holds(directive), "include" => Holds(directive), _ => true });
+    }
 
     private bool Holds(GraphQLDirective directive) => (directive.Arguments?.Items ?? []).Exists(argument => Json(argument.Value) == "true");
 
@@ -131,7 +135,7 @@ internal sealed class GraphQlQueries
             IHasValueNode scalar => scalar.Value.ToString(),
             _ => "null",
         };
-        left -= json?.Length ?? 0;
+        left -= OfValue + (json?.Length ?? 0);
         return json;
     }
 

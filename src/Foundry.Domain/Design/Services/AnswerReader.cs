@@ -38,7 +38,7 @@ internal sealed class AnswerReader(AnswerTypes types)
             return null;
         }
 
-        var read = asked.Of(type, types).DistinctBy(field => field.Name()).Select(field => (Name: field.Name(), Answer: Field(type, field, members))).ToList();
+        var read = asked.Kept(type, types).Select(field => (Name: field.Name(), Answer: Field(type, field, members))).ToList();
         return read.Any(field => field.Answer is null)
             ? null
             : new ReadAnswer(
@@ -53,9 +53,14 @@ internal sealed class AnswerReader(AnswerTypes types)
             return null;
         }
 
-        if (field.Field.Called.Arguments.Count > 0)
+        if (field.TakesArguments())
         {
             return ReadAnswer.Without(AnswerPlaceKind.WithArguments);
+        }
+
+        if (field.Name() == AnswerTypes.TypeName)
+        {
+            return ReadAnswer.Whole(new ExampleValue(JsonText.Quoted(type)));
         }
 
         return members.TryGetValue(field.Field.Alias, out var value) ? Read(answered, field.Within, value) : ReadAnswer.Without(AnswerPlaceKind.Missing);

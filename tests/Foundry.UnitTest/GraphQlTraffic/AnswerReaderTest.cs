@@ -32,6 +32,16 @@ public sealed class AnswerReaderTest
         Assert.Equal(candidates, contract.CasesFor([Observed(query, "{\"data\":{\"claims\":[" + answer + "]}}")]).Stream().Count());
     }
 
+    /// <summary>A fragment within another is walked again for each object: a chain of them costs its depth.</summary>
+    [Fact]
+    public async Task Fragments_within_one_another_count_for_their_depth()
+    {
+        var contract = Assert.IsType<GraphQlContract>(await new GeneratedContractReader(new OpenApiContractReader()).ExampleContractAsync(ClaimsGraph.Schema(), TestContext.Current.CancellationToken));
+        var chain = string.Join(' ', Enumerable.Range(0, 400).Select(level => $"fragment F{level} on Claim {{ number ...F{level + 1} }}")) + " fragment F400 on Claim { number }";
+
+        Assert.Empty(contract.CasesFor([Observed("{ claims { ...F0 } } " + chain, "{\"data\":{\"claims\":[" + string.Join(',', Enumerable.Repeat("{}", 1_000)) + "]}}")]).Stream());
+    }
+
     private static ObservedGraphQl Observed(string query, string answered)
     {
         var json = new MediaType("application/json");

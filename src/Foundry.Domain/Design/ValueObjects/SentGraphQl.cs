@@ -20,7 +20,7 @@ public sealed record SentGraphQl(string Query, SentValues Values)
     /// <summary>The same members, each a parameter of the address, the variables as their JSON text.</summary>
     private static SentGraphQl? InAddress(OrderedDictionary<string, ExampleValue> parameters)
     {
-        var variables = parameters.TryGetValue(VariablesName, out var written) ? JsonStrings.Unquoted(written.Json) : "{}";
+        var variables = parameters.GetValueOrDefault(VariablesName) is { Json.Length: > 2 } written ? JsonStrings.Unquoted(written.Json) : "{}";
         return parameters.TryGetValue(QueryName, out var query) && BodyReader.IsWhole(variables)
             ? new SentGraphQl(JsonStrings.Unquoted(query.Json), new SentValues(parameters.GetValueOrDefault(OperationName)?.Json, JsonMembers.Of(variables)))
             : null;

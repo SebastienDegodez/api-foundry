@@ -20,15 +20,14 @@ internal sealed class SelectionWriter(AnswerTypes types)
         var objects = answers.SelectMany(Objects).ToLookup(members => types.Of(place, asked, members)!);
         return types.IsAbstract(place)
             ? "{ " + AnswerTypes.TypeName + string.Concat(objects.Select(some => Spread(some.Key, Fields(some.Key, asked, some, AnswerTypes.TypeName)))) + " }"
-            : "{ " + (Fields(place, asked, objects[place], string.Empty) is { Length: > 0 } fields ? fields : AnswerTypes.TypeName) + " }";
+            : "{ " + Fields(place, asked, objects[place], string.Empty) + " }";
     }
 
     private static IEnumerable<OrderedDictionary<string, ExampleValue>> Objects(ExampleValue answer) =>
         JsonText.Elements(answer)?.SelectMany(Objects) ?? (JsonText.Members(answer) is { } members ? [members] : []);
 
-    private string Fields(string type, AskedSelection asked, IEnumerable<OrderedDictionary<string, ExampleValue>> objects, string but) => string.Join(' ', asked.Of(type, types)
-        .DistinctBy(field => field.Name())
-        .Where(field => field.Field.Called.Arguments.Count == 0 && field.Name() != but)
+    private string Fields(string type, AskedSelection asked, IEnumerable<OrderedDictionary<string, ExampleValue>> objects, string but) => string.Join(' ', asked.Kept(type, types)
+        .Where(field => !field.TakesArguments() && field.Name() != but)
         .Select(field => (field.Name() + " " + Selected(types.OfField(type, field.Name())!, field.Within, objects.Select(members => members.GetValueOrDefault(field.Field.Alias)).OfType<ExampleValue>())).TrimEnd()));
 
     private string Spread(string type, string fields)

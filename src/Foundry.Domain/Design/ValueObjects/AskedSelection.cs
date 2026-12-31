@@ -7,13 +7,23 @@ public sealed record AskedSelection(ValueList<SelectedField> Fields, ValueList<A
 {
     internal bool IsEmpty() => Fields.Count == 0 && Fragments.Count == 0;
 
-    /// <summary>The fields written in it, at any depth: what reading one object may cost.</summary>
-    internal int Size() => Fields.Sum(field => 1 + field.Within.Size()) + Fragments.Sum(fragment => 1 + fragment.Within.Size());
+    /// <summary>What reading one object may cost: the fields written in it at any depth, each once per fragment it is within.</summary>
+    internal int Size(int depth = 1) => Fields.Sum(field => depth + field.Within.Size()) + Fragments.Sum(fragment => depth + fragment.Within.Size(depth + 1));
 
     /// <summary>The fields asked of an object of that type, its fragments unfolded: one per name in the answer, as the server merges them.</summary>
     internal IEnumerable<SelectedField> Of(string type, AnswerTypes types) => Unfolded(fragment => types.Holds(fragment.On, type))
         .GroupBy(field => field.Field.Alias)
         .Select(same => new SelectedField(same.First().Field, new AskedSelection([.. same.SelectMany(field => field.Within.Fields)], [.. same.SelectMany(field => field.Within.Fragments)])));
+
+    /// <summary>
+    /// The fields of an object of that type an example gives, one per name of the schema: the one asked without arguments first, as the query
+    /// of an example gives none; the type of the object when nothing else is left to ask.
+    /// </summary>
+    internal IReadOnlyList<SelectedField> Kept(string type, AnswerTypes types)
+    {
+        var kept = Of(type, types).GroupBy(field => field.Name()).Select(same => same.OrderBy(field => field.Field.Called.Arguments.Count).First()).ToList();
+        return kept.TrueForAll(field => field.TakesArguments()) ? [.. kept, SelectedField.TypeName] : kept;
+    }
 
     /// <summary>The names the answer may give the type of an object under.</summary>
     internal IEnumerable<string> TypeNames() => Unfolded(_ => true).Where(field => field.Name() == AnswerTypes.TypeName).Select(field => field.Field.Alias);

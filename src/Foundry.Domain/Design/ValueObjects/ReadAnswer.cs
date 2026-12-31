@@ -12,8 +12,8 @@ internal sealed record ReadAnswer(ExampleValue? Value, ValueList<AnswerPlace> Pl
     /// <summary>Whether a path is at such a place or within it.</summary>
     internal bool Holds(AnswerPlaceKind kind, ValuePath path) => At(kind).Any(path.IsWithin);
 
-    /// <summary>The places of that kind, each once, in the body of the response.</summary>
-    internal IEnumerable<ValuePath> At(AnswerPlaceKind kind) => Places.Where(place => place.Kind == kind).Select(place => place.Path.InResponseBody()).Distinct();
+    /// <summary>The places of that kind, in the body of the response.</summary>
+    internal IEnumerable<ValuePath> At(AnswerPlaceKind kind) => Places.Where(place => place.Kind == kind).Select(place => place.Path.InResponseBody());
 
     /// <summary>The same places, seen from the object that holds the answer under that name.</summary>
     internal IEnumerable<AnswerPlace> Under(string name) => Places.Select(place => place with { Path = new FieldPath([name, .. place.Path.Names]) });

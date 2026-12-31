@@ -118,6 +118,7 @@ An introspection, a query of `__typename` alone and a call that is no GraphQL (`
 
 ## Limits
 
+- Two types of a union may give one name to fields of different types, or to one that is never null and one that may be: the query of the example is then one a strict server refuses. The mock does not read it.
 - The mock compares the arguments it receives: a client that leaves a default out gets the first example of the operation when no other fits.
 - A scalar of the schema's own is read as a text, as when the examples are generated: a value of another form is kept, and noted `OutsideContract`.
 - The bodies come from the services: one that does not write them on its spans gives no example.

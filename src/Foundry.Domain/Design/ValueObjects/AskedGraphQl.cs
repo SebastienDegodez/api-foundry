@@ -10,6 +10,11 @@ public sealed record SelectedField(AnsweredField Field, AskedSelection Within)
 {
     /// <summary>Its name in the schema.</summary>
     internal string Name() => Field.Called.Name;
+
+    internal bool TakesArguments() => Field.Called.Arguments.Count > 0;
+
+    /// <summary>The field that gives the type of an object.</summary>
+    internal static SelectedField TypeName => new(new AnsweredField(AnswerTypes.TypeName, new CalledField(AnswerTypes.TypeName, [])), new AskedSelection([], []));
 }
 
 /// <summary>A field called, and the name its answer has: its alias, else its own.</summary>
