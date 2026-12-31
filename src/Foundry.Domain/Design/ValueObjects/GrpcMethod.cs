@@ -34,7 +34,7 @@ public sealed record GrpcMethod(ContractOperation Operation, Func<ExampleValue, 
     internal OperationExamples OnTheWire(OperationExamples examples) => new(examples.Operation, [.. examples.Examples.Select(OnTheWire)]);
 
     private Example OnTheWire(Example example) =>
-        new(new ExampleHeading(example.Key(), ExampleLabel.Of(Technique.Nominal)), new TracedExchange(example.Exchange() with { Request = example.Request() with { Body = example.Request().Body is { } body ? Sent(body) : null } }, example.Values()));
+        new(new ExampleHeading(example.Key(), ExampleLabel.Of(Technique.Nominal)), new TracedExchange(example.Exchange() with { Request = example.Request() with { Body = Sent(example.Request().Body ?? new ExampleValue("{}")) } }, example.Values()));
 
     private static bool IsEvaluated(Example example) => GraphQlAnswering.IsEvaluated(example.Response().Payload!.Body!.Json);
 

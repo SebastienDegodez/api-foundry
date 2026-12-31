@@ -363,10 +363,10 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
     And il n'y lit ni « labels » ni « others », vides et donc jamais envoyés
 
   @AC-02 @edge-case
-  Scenario: S37_Un exemple que l'équipe a écrit sans demande n'empêche pas les autres d'être distingués
-    Given le fichier de l'équipe garde « equivalence.partitions reason REFUND_REASON_DAMAGED » de « CreateRefund », sans demande
+  Scenario: S37_Un exemple que l'équipe a écrit sans demande est celui du message vide
+    Given le fichier de l'équipe garde « equivalence.partitions reason REFUND_REASON_UNSPECIFIED » de « CreateRefund », sans demande
     When le pipeline génère les exemples du même fichier
-    Then il écrit pour « CreateRefund » un dispatcher qui lit « /reason »
+    Then il écrit pour « CreateRefund » un dispatcher qui lit « at(body, "/reason") === undefined »
 
   @AC-01 @error-case
   Scenario Outline: S31_Une méthode dont un message n'a pas de champ n'a pas d'exemple, et l'écran le dit ; les autres en ont
