@@ -92,7 +92,7 @@ public sealed class PrivateUploadedContractWalkingSkeletonTest(SharedInfrastruct
         }
     }
 
-    /// <summary>The pass at start reads the API in Microcks, which its repository gives to payments-team; an administrator of that team then makes it private.</summary>
+    /// <summary>Once the pass at start read the API in Microcks, which its repository gives to payments-team, an administrator of that team makes it private.</summary>
     private static async Task MadePrivateByPaymentsAsync(HttpClient client)
     {
         await SpaceAdministrators.NameAsync(client, "payments-team");
@@ -105,7 +105,7 @@ public sealed class PrivateUploadedContractWalkingSkeletonTest(SharedInfrastruct
             using var answer = await client.SendAsync(choice, TestContext.Current.CancellationToken);
             chosen = answer.StatusCode;
         }
-        while (chosen == HttpStatusCode.NotFound && DateTimeOffset.UtcNow < deadline && await LaterAsync());
+        while (chosen != HttpStatusCode.OK && DateTimeOffset.UtcNow < deadline && await LaterAsync());
         Assert.Equal(HttpStatusCode.OK, chosen);
     }
 
