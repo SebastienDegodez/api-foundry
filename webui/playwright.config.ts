@@ -8,7 +8,7 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   timeout: 120_000,
-  reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }], ['./skraft-visuals-reporter.ts']],
+  reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }], ['./e2e/skraft-visuals-reporter.ts']],
   outputDir: 'test-results',
   use: {
     baseURL: process.env.FOUNDRY_PREVIEW_URL ?? 'http://localhost:4173',
