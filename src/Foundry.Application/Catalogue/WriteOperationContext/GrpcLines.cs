@@ -29,7 +29,7 @@ internal sealed record GrpcLines(Phrase Title, string? Description, IReadOnlyLis
 
     public IReadOnlyList<Phrase> Notes =>
     [
-        .. Lines.Count + LeftOut == 0 ? (Phrase[])[Phrase.Label("ui.grpc.noField")] : [],
+        .. Lines.Count == 0 ? (Phrase[])[Phrase.Label("ui.grpc.noField")] : [],
         .. Shortenings,
         .. LeftOut > 0 ? (Phrase[])[Phrase.Label(LeftOutLabel, OperationContextWords.Count(LeftOut))] : [],
     ];

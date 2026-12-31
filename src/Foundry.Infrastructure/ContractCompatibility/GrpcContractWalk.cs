@@ -98,7 +98,7 @@ internal sealed class GrpcContractWalk(string package, GrpcFileTypes types, Shap
         return shown;
     }
 
-    private string Shown(string type) => package.Length > 0 && type.StartsWith(package + ".", StringComparison.Ordinal) ? type[(package.Length + 1)..] : type;
+    private string Shown(string type) => type.StartsWith(package + ".", StringComparison.Ordinal) ? type[(package.Length + 1)..] : type;
 
     private void Type(string name)
     {

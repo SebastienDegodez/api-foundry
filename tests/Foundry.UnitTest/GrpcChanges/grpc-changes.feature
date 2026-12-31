@@ -191,3 +191,11 @@ Feature: Karim voit, avant la fusion, ce qu'un service gRPC change et ce qui cas
     When Karim ouvre la page « Changements » de RefundService
     Then la page compare la version v1 à la version v1
     And la page dit que la même PR touche aussi acme.payments.v2.RefundService, sans montrer cette comparaison
+
+  @AC-03 @edge-case
+  Scenario: S20_Le guide publié pour la v1 se lit aussi sur la page de la v2
+    Given une PR qui ajoute acme.payments.v2.RefundService, où CreateRefund envoie un flux
+    When payments-team publie le guide « Lisez chaque réponse du flux. » pour ce changement
+    And la PR est fusionnée et Microcks importe la v2 à côté de la v1
+    Then la page de la v2 compare la version v1 à la version v2
+    And sous « la réponse devient un flux », la page montre le guide « Lisez chaque réponse du flux. », relu par payments-team

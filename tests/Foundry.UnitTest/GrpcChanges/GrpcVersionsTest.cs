@@ -1,11 +1,14 @@
 using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
+using Foundry.Application.Design.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.UnitTest.ApiChanges;
+using Foundry.UnitTest.EventChanges;
+using Foundry.UnitTest.GraphQlChanges;
 using Foundry.UnitTest.ReleaseCalendar;
 
 namespace Foundry.UnitTest.GrpcChanges;
@@ -123,6 +126,44 @@ public sealed class GrpcVersionsTest : IDisposable
         sources.AlsoChange(7, "pay/v2/pay.proto", Proto(V2, "string a = 4;"));
 
         Assert.Equal(new ApiName(V2), Assert.Single(await PassAsync()).Versions().LeftAside);
+    }
+
+    [Fact]
+    public async Task A_service_Microcks_no_longer_gives_keeps_its_comparison_and_the_others_of_the_pull_request_are_compared()
+    {
+        Import(V1, "v1");
+        Import("acme.stock.v1.Stock", "v1");
+        sources.Open(Repository, 7, "a1", "pay.proto", Proto(V1, "string a = 2;"));
+        sources.AlsoChange(7, "stock.proto", Proto("acme.stock.v1.Stock", "string a = 2;"));
+        await PassAsync();
+        sources.Push(7, "a2", Proto(V1, "string a = 3;"));
+        sources.AlsoChange(7, "stock.proto", Proto("acme.stock.v1.Stock", "string a = 3;"));
+
+        await Record.ExceptionAsync(() => ProposedEventPass.Over(sources, ProposedGraphQlPass.Shapes(), new HeldEvents(() => null), clock, null, new SilentAbout(V1, services))
+            .HandleAsync(new ProjectCatalogueCommand(PassId.New()), Token));
+
+        Assert.Equal(
+            [(V1, "a1"), ("acme.stock.v1.Stock", "a2")],
+            (await sources.ReadAsync(Token))!.Comparisons.Select(comparison => (comparison.Api().Value, comparison.Subject.PullRequest.Head.Commit.Text)).Order());
+    }
+
+    [Fact]
+    public async Task A_proto_file_is_one_whatever_the_case_of_its_extension()
+    {
+        Import(V1, "v1");
+        sources.Open(Repository, 7, "a1", "pay/v1/pay.PROTO", Proto(V1, "string a = 2;"));
+
+        Assert.True(Assert.Single(await PassAsync()).Breaks());
+    }
+
+    [Fact]
+    public async Task A_REST_API_named_as_a_later_package_would_be_is_still_a_first_version()
+    {
+        sources.ImportWithoutContract(new ImportedApi(ApiIdentity.Of("acme.shop.v1.Cart", "1.0"), [Repository], []));
+        sources.ImportWithoutContract(new ImportedApi(ApiIdentity.Of("acme.shop.v2.Cart", "1.0"), [Repository], []));
+        await PassAsync();
+
+        Assert.True((await PageAsync("acme.shop.v2.Cart")).FirstVersion);
     }
 
     [Fact]
@@ -292,4 +333,14 @@ public sealed class GrpcVersionsTest : IDisposable
             .HandleAsync(new ReadApiChangesQuery(new ApiName(service)), Token);
 
     private FileCatalogueStore Store() => new(directory);
+
+    /// <summary>Microcks no longer answers what it holds of one gRPC service.</summary>
+    private sealed class SilentAbout(string service, IDesignGrpc others) : IDesignGrpc
+    {
+        public ValueTask<PublishedGrpcService?> ServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            api.Name.Value == service ? throw new MicrocksUnavailableException() : others.ServiceOfAsync(api, cancellationToken);
+
+        public ValueTask<IReadOnlyList<GrpcMethodMock>?> MocksOfAsync(ApiIdentity api, string? descriptor, CancellationToken cancellationToken) =>
+            others.MocksOfAsync(api, descriptor, cancellationToken);
+    }
 }

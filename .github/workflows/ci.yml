@@ -102,6 +102,30 @@ jobs:
           path: '**/TestResults/*.cobertura.xml'
           if-no-files-found: error
 
+  foundry-api:
+    name: Audit of the Foundry API
+    needs: changes
+    # Foundry audits its own API contract, the security rules on, and counts its points for the agents and for the humans
+    # (scripts/foundry-api-check.sh). The gaps left are told in tests/Resources/api/foundry-api-gaps.json.
+    if: needs.changes.outputs.dotnet == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Test the check
+        run: bash scripts/foundry-api-check.test.sh
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Build the command line
+        run: dotnet build src/Foundry.Cli --configuration Release
+      - name: Audit and score the contract
+        run: bash scripts/foundry-api-check.sh dotnet src/Foundry.Cli/bin/Release/*/foundry.dll
+
   coverage:
     name: .NET code coverage
     needs: dotnet
@@ -494,7 +518,7 @@ jobs:
     name: CI ok
     # The one check to require on main: it always runs, and passes when every job passed or was skipped because its
     # zone did not change. A failed or cancelled job fails it.
-    needs: [changes, dotnet, coverage, aot, webui, tested-coverage, sonar, kind, mcp-image, kiota-proof, kiota-clients]
+    needs: [changes, dotnet, foundry-api, coverage, aot, webui, tested-coverage, sonar, kind, mcp-image, kiota-proof, kiota-clients]
     if: always()
     runs-on: ubuntu-latest
     steps:

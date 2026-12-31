@@ -74,7 +74,7 @@ internal sealed class GrpcPairs
         ];
     }
 
-    private static string NumberIn(GrpcElements elements, FactPlace member) => elements.ValueAt(member, FacetKind.Number) ?? string.Empty;
+    private static string NumberIn(GrpcElements elements, FactPlace member) => elements.ValueAt(member, FacetKind.Number)!;
 
     private static string NameOf(FactPlace member) => member.Segments[^1];
 }

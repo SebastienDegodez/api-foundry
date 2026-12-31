@@ -2,7 +2,7 @@ namespace Foundry.Infrastructure.ContractCompatibility;
 
 /// <summary>
 /// The words of one <c>.proto</c> file, one at a time, without its comments: a name with its dots or a number, a text between quotes, a
-/// sign. A text left open ends with the file, as an empty word does.
+/// sign. A text or a comment left open is no word of the file: its first character is given as a sign, which no statement starts with.
 /// </summary>
 internal sealed class ProtoTokens(string text)
 {
@@ -42,9 +42,8 @@ internal sealed class ProtoTokens(string text)
             position += text[position] == '\\' ? 2 : 1;
         }
 
-        var end = Math.Min(position, text.Length);
-        position = end + 1;
-        return end < text.Length ? new ProtoToken(ProtoWord.Quoted, text[start..end]) : ProtoToken.End;
+        var end = position++;
+        return end < text.Length ? new ProtoToken(ProtoWord.Quoted, text[start..end]) : new ProtoToken(ProtoWord.Sign, text[(start - 1)..start]);
     }
 
     private void SkipComments()
@@ -57,12 +56,11 @@ internal sealed class ProtoTokens(string text)
             }
             else if (IsAt("//"))
             {
-                position = After("\n");
+                position = AfterLine();
             }
-            else if (IsAt("/*"))
+            else if (IsAt("/*") && text.IndexOf("*/", position + 2, StringComparison.Ordinal) is >= 0 and var close)
             {
-                position += 2;
-                position = After("*/");
+                position = close + 2;
             }
             else
             {
@@ -73,8 +71,8 @@ internal sealed class ProtoTokens(string text)
 
     private bool IsAt(string start) => string.CompareOrdinal(text, position, start, 0, start.Length) == 0;
 
-    /// <summary>The place after the next one of these characters; the end of the file without one.</summary>
-    private int After(string end) => text.IndexOf(end, position, StringComparison.Ordinal) is >= 0 and var found ? found + end.Length : text.Length;
+    /// <summary>The place after the next end of line; the end of the file without one.</summary>
+    private int AfterLine() => text.IndexOf('\n', position) is >= 0 and var found ? found + 1 : text.Length;
 }
 
 /// <summary>What a word of a <c>.proto</c> file is.</summary>

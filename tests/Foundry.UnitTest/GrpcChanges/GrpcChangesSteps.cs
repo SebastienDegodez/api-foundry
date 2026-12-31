@@ -122,6 +122,10 @@ public sealed class GrpcChangesSteps : IDisposable
     public Task APullRequestAddsAServiceThatBreaks() =>
         ProposeAsync("protos/acme/payments/v2/refund.proto", Changed(("Money amount = 2;", "Money amount = 6;")).Replace("acme.payments.v1", "acme.payments.v2", StringComparison.Ordinal));
 
+    [Given(@"^une PR qui ajoute acme\.payments\.v2\.RefundService, où CreateRefund envoie un flux$")]
+    public Task APullRequestAddsAServiceThatStreams() => ProposeAsync(
+        "protos/acme/payments/v2/refund.proto", Changed(Edits["CreateRefund envoie un flux"]).Replace("acme.payments.v1", "acme.payments.v2", StringComparison.Ordinal));
+
     [Given(@"^la même PR ajoute acme\.payments\.v2\.RefundService$")]
     public Task TheSamePullRequestAddsAService()
     {

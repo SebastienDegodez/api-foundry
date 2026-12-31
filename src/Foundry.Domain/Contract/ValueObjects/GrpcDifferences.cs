@@ -55,12 +55,12 @@ internal sealed class GrpcDifferences
     }
 
     /// <summary>Its types, when they are not the same one: under one name too, when a message becomes an enumeration, or the other way round.</summary>
-    private Values? TypesOf(FactPlace member) =>
-        Changed(member, FacetKind.Typing) ?? (Before.ValueAt(member, FacetKind.Typing) is { } kept && IsOfAnotherKind(GrpcType.Of(kept).Item) ? new Values(kept, kept) : null);
+    private WasAndBecomes? TypesOf(FactPlace member) =>
+        Changed(member, FacetKind.Typing) ?? (Before.ValueAt(member, FacetKind.Typing) is { } kept && IsOfAnotherKind(GrpcType.Of(kept).Item) ? new WasAndBecomes(kept, kept) : null);
 
     private bool IsOfAnotherKind(string type) => former.Vocabulary.PlaceOf(type) is { } was && proposed.Vocabulary.PlaceOf(type) is { } becomes && !was.IsOfTheKindOf(becomes);
 
-    private bool IsReadAs(FactPlace member, Values types)
+    private bool IsReadAs(FactPlace member, WasAndBecomes types)
     {
         var (was, becomes) = (GrpcType.Of(types.Was), GrpcType.Of(types.Becomes));
         return was.IsReadAs(becomes, WireTypeOf(Before, member, was), WireTypeOf(After, member, becomes));
@@ -79,9 +79,9 @@ internal sealed class GrpcDifferences
         return kept.SelectMany(member => GroupingsAt(member) is var groups && groups.Was == groups.Becomes ? PresenceAt(member) : [Regrouped(member, groups, sizes)]);
     }
 
-    private Values GroupingsAt(FactPlace member) => new(Before.ValueAt(member, FacetKind.Grouping) ?? string.Empty, After.ValueAt(member, FacetKind.Grouping) ?? string.Empty);
+    private WasAndBecomes GroupingsAt(FactPlace member) => new(Before.ValueAt(member, FacetKind.Grouping) ?? string.Empty, After.ValueAt(member, FacetKind.Grouping) ?? string.Empty);
 
-    private static ContractChange Regrouped(FactPlace member, Values groups, GrpcGroupings sizes)
+    private static ContractChange Regrouped(FactPlace member, WasAndBecomes groups, GrpcGroupings sizes)
     {
         var kind = sizes.HoldTheSame(groups) ? FacetKind.RegroupedAlike : FacetKind.Regrouped;
         return groups.Becomes.Length == 0 ? Gone(member, kind, groups.Was) : Come(member, kind, groups.Becomes);
@@ -118,8 +118,8 @@ internal sealed class GrpcDifferences
     private static string Text(long number) => number.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>What a fact of this kind says there in each version, when it is not the same; none when one of them has no such fact.</summary>
-    private Values? Changed(FactPlace place, FacetKind kind) =>
-        Before.ValueAt(place, kind) is { } was && After.ValueAt(place, kind) is { } becomes && was != becomes ? new Values(was, becomes) : null;
+    private WasAndBecomes? Changed(FactPlace place, FacetKind kind) =>
+        Before.ValueAt(place, kind) is { } was && After.ValueAt(place, kind) is { } becomes && was != becomes ? new WasAndBecomes(was, becomes) : null;
 
     private static ContractChange Come(FactPlace place, FacetKind kind, string value) => new(new ShapeFact(place, new Facet(kind, value)), ChangeSign.Added);
 

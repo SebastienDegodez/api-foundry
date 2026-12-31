@@ -3,6 +3,7 @@ using System.Globalization;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.UnitTest.GraphQlChanges;
 
 namespace Foundry.UnitTest.GrpcChanges;
@@ -42,6 +43,9 @@ public sealed class GrpcFilesTest
     [InlineData("message M { ")]
     [InlineData("option a = \"unclosed; ")]
     [InlineData("anything; ")]
+    [InlineData("message M { string a = 99999999999999999999; } ")]
+    [InlineData("message M { } /* left open")]
+    [InlineData("message M { } \"left open")]
     public void A_file_written_badly_is_never_half_compared_and_its_service_is_known(string part)
     {
         var text = Text("a.v1.S", "package a.v1; service S { rpc Do (In) returns (In); } message In { } " + part);
@@ -60,6 +64,8 @@ public sealed class GrpcFilesTest
     [InlineData("message M { extensions 100 to 199, 500 [declaration = { number: 100 }]; extend M { optional int32 x = 126; } reserved \"a\", \"b\"; ; message N { } enum E { ; option allow_alias = true; A = 010; } oneof o { option (x) = 1; ; string s = 1; } }")]
     [InlineData("service T { ; option deprecated = true; rpc A (stream.In) returns (In) { ; option (http) = { get: \"/v1\" }; } }")]
     [InlineData("message M { .a.v1.In message = 1 [(rule).deprecated = true, packed = false]; }")]
+    [InlineData("message M { map a = 1; }")]
+    [InlineData("service T { rpc A (stream) returns (stream); }")]
     public void What_a_method_does_not_use_changes_nothing(string part) =>
         Assert.Equal("unchanged", Compared(Text("a.v1.S", "syntax = \"proto3\";" + Plain), Text("a.v1.S", "syntax = \"proto3\";" + part + Plain + part.Replace("M ", "O ", StringComparison.Ordinal).Replace("service T", "service U", StringComparison.Ordinal))).Compatibility);
 
@@ -118,6 +124,14 @@ public sealed class GrpcFilesTest
     [Fact]
     public void A_file_imported_by_one_it_imports_does_too() => Assert.Equal(Text("a.v1.S", Main, Unit + "//", Money), Proposal("a.v1.S", ("c/unit.proto", Unit + "//")));
 
+    [Fact]
+    public void A_file_imported_publicly_is_one_it_imports()
+    {
+        var changed = Main.Replace("import \"", "import public \"", StringComparison.Ordinal);
+
+        Assert.Equal(Text("a.v1.S", changed, Money + "//", Unit), Proposal("a.v1.S", ("s.proto", changed), ("b/money.proto", Money + "//")));
+    }
+
     // Each team keeps a common.proto of its own in one repository.
     [Theory]
     [InlineData("a/s.proto", "import \"money.proto\";", "a/money.proto", "z/money.proto")]
@@ -135,6 +149,44 @@ public sealed class GrpcFilesTest
     public void A_file_an_imported_one_imports_is_looked_for_from_its_own_folder() => Assert.Equal(
         Text("a.v1.S", Main + "//", Money + "//", Unit + "//"),
         Proposal("a.v1.S", ("a/c/unit.proto", Unit + "// another"), ("x/s.proto", Main + "//"), ("y/b/money.proto", Money + "//"), ("y/c/unit.proto", Unit + "//")));
+
+    [Fact]
+    public void A_file_two_others_import_is_taken_once()
+    {
+        var main = Main.Replace("service S", "import \"c/unit.proto\"; service S", StringComparison.Ordinal);
+
+        Assert.Equal(
+            Text("a.v1.S", main, Unit + "//", Money),
+            ProposedGraphQlPass.Shapes().GrpcProposal(new GrpcContractChange(Text("a.v1.S", main, Money, Unit), "a.v1.S", Files(("c/unit.proto", Unit + "//")))));
+    }
+
+    [Fact]
+    public void Copies_alike_of_the_file_of_the_service_are_one_file()
+    {
+        var gone = Main.Replace("service S", "service T", StringComparison.Ordinal);
+
+        Assert.Equal(Text("a.v1.S", Main + "//", Money, Unit), Proposal("a.v1.S", ("x/s.proto", Main + "//"), ("y/s.proto", Main + "//")));
+        Assert.Equal(Text("a.v1.S", gone, Money, Unit), Proposal("a.v1.S", ("x/s.proto", gone), ("y/s.proto", gone)));
+    }
+
+    [Fact]
+    public void Files_in_force_that_do_not_declare_the_service_take_none_of_a_change_of_another() => Assert.Null(
+        ProposedGraphQlPass.Shapes().GrpcProposal(new GrpcContractChange(Text("a.v1.S", Money), "a.v1.S", Files(("z.proto", "package z; message Z { }")))));
+
+    [Fact]
+    public void A_reader_of_another_kind_of_contract_finds_no_service_in_files_nor_proposes_one()
+    {
+        var identities = new ContractIdentities(new YamlContractShapes());
+        var files = Files(("s.proto", Main));
+
+        Assert.Empty(identities.GrpcServices(files));
+        Assert.Null(identities.GrpcProposal(new GrpcContractChange(Text("a.v1.S", Main), "a.v1.S", files)));
+    }
+
+    [Fact]
+    public void A_service_that_holds_more_than_the_fact_limit_is_refused_as_too_large() => Assert.Equal(
+        ContractNotReadableReason.TooLarge,
+        Assert.Throws<ContractNotReadableException>(() => new GrpcContractShapes(1).Shape(Text("a.v1.S", Main, Money, Unit))).Reason);
 
     [Fact]
     public void Two_files_an_import_may_be_are_never_told_as_a_change()
