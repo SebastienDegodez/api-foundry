@@ -18,11 +18,12 @@ namespace Foundry.Application.Design;
 /// pattern. Reads only.
 /// Only a member of the team space reads it (<see cref="NotATeamSpaceMemberException"/>).
 /// </summary>
-public sealed class BindTrafficFlowsUseCase(ITrafficDesignSources sources, IUserAuthorization user)
+public sealed class BindTrafficFlowsUseCase(ITrafficDesignSources sources, IGraphQlTrafficSources graphQl, IUserAuthorization user)
 {
     public async ValueTask<TrafficFlowBindingsViewModel> BindAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         user.RequireTeamMember(teamSpaceId);
+        _ = graphQl;
         var read = await TeamRestContracts.OfAsync(await sources.ContractsAsync(teamSpaceId, cancellationToken), sources.ReadAsync, cancellationToken);
         var labels = await TrafficFlows.LabelsOfAsync(sources.ImportedApisAsync, cancellationToken);
         var mapped = await sources.MappingsAsync(teamSpaceId, cancellationToken);

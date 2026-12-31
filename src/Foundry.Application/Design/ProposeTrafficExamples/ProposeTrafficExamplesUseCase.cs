@@ -19,6 +19,7 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class ProposeTrafficExamplesUseCase(
     ITrafficDesignSources sources,
+    IGraphQlTrafficSources graphQl,
     IApiExamplesWriterGateway apiExamplesWriter,
     IGenerationSettings generationSettings,
     IDrawSource draws, IUserAuthorization authorization)
@@ -28,6 +29,7 @@ public sealed class ProposeTrafficExamplesUseCase(
     public async ValueTask<ProposedExamples> HandleAsync(ProposeTrafficExamplesQuery query, CancellationToken cancellationToken)
     {
         authorization.RequireChange(query.TeamSpaceId, query.Api.Name);
+        _ = graphQl;
         var api = TrafficCandidates.Of(await TrafficReads.Of(sources).ObservedAsync(query.TeamSpaceId, cancellationToken)).Apis.FirstOrDefault(found => found.Api.Equals(query.Api))
             ?? throw new TrafficCandidatesNotFoundException(query.Api);
         api.Owner.RequireChangeBy(query.TeamSpaceId, api.Api);

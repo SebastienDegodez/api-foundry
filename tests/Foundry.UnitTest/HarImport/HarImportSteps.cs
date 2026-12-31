@@ -66,9 +66,9 @@ public sealed class HarImportSteps
         importHarFile = ImportingAs(SignedInUser.MemberOf(PaymentsTeam.Value));
         listObservedExchanges = new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic), Contributor.OfTheTeam);
         trafficSources = TrafficProposalWiring.Sources(contracts, contractReader, traffic);
-        listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficSources, Contributor.OfTheTeam);
+        listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficSources, new NoGraphQlTraffic(), Contributor.OfTheTeam);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
-            trafficSources, new WrittenExamples(),
+            trafficSources, new NoGraphQlTraffic(), new WrittenExamples(),
             new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())), new SeededDrawSource(), Contributor.OfTheTeam);
     }
 

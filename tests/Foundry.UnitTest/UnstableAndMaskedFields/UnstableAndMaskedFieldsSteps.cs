@@ -53,6 +53,7 @@ public sealed partial class UnstableAndMaskedFieldsSteps
     {
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
             TrafficProposalWiring.Sources(contracts, contractReader, traffic),
+            new NoGraphQlTraffic(),
             written,
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             new SeededDrawSource(), Contributor.OfTheTeam);
