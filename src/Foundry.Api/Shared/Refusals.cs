@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Foundry.Application.Access;
 using Foundry.Application.Access.Published;
 using Foundry.Application.ContractAudits.Published;
@@ -59,6 +60,11 @@ internal static class Refusals
         if (exception is MalformedRequestException malformed)
         {
             return Listing(StatusCodes.Status400BadRequest, MalformedRequestException.Reason, [], malformed.Fields, Listed, language);
+        }
+
+        if (exception is BadHttpRequestException unreadable)
+        {
+            return OfTheHost(unreadable, language);
         }
 
         if (exception is DeliveryBlockedException blocked)
@@ -173,6 +179,21 @@ internal static class Refusals
 
     // Stryker disable once String : the wording of the detail, written for people; the parameters carry the failed checks one by one
     private static string Checks(IEnumerable<string> items) => string.Join(" ; ", items);
+
+    /// <summary>
+    /// What the host does not read, said as the entry point says its own refusals: a body too long (<c>RequestTooLarge</c>, 413), a type of
+    /// content the operation does not read (<c>UnsupportedMediaType</c>, 415), and any other body as a <c>MalformedRequest</c> that names the
+    /// field where the reading of the JSON stopped, or else <c>body</c>.
+    /// </summary>
+    private static RefusalAnswer OfTheHost(BadHttpRequestException unreadable, Language language) => unreadable.StatusCode switch
+    {
+        StatusCodes.Status413PayloadTooLarge => Answer(StatusCodes.Status413PayloadTooLarge, "RequestTooLarge", [], language),
+        StatusCodes.Status415UnsupportedMediaType => Answer(StatusCodes.Status415UnsupportedMediaType, "UnsupportedMediaType", [], language),
+        _ => Of(new MalformedRequestException(StoppedAt(unreadable.InnerException as JsonException)), language)!,
+    };
+
+    /// <summary>The field a JSON path leads to: <c>query[0].name</c> for <c>$.query[0].name</c>.</summary>
+    private static string StoppedAt(JsonException? json) => json?.Path?.TrimStart('$', '.') is { Length: > 0 } field ? field : "body";
 
     /// <summary>
     /// A refusal that names several items: its parameters the leading ones then each item, its detail the reason's text
@@ -469,6 +490,7 @@ internal static class Refusals
         ProposedContractAlreadyDecidedException => (409, ProposedContractAlreadyDecidedException.Reason, []),
         TeamFolderUnchangedException refusal => (422, TeamFolderUnchangedException.Reason, [refusal.Path.Value]),
         TeamFolderUnreadableException => (422, TeamFolderUnreadableException.Reason, []),
+        TeamFolderNotWritableException => (503, TeamFolderNotWritableException.Reason, []),
         PullRequestDescriptionFrozenException => (409, PullRequestDescriptionFrozenException.Reason, []),
         PullRequestTitleMissingException => (422, PullRequestTitleMissingException.Reason, []),
         PullRequestTitleInvalidException refusal => (422, PullRequestTitleInvalidException.Reason, [refusal.Limit]),

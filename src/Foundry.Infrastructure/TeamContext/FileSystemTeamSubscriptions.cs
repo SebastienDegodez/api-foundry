@@ -16,7 +16,8 @@ namespace Foundry.Infrastructure.TeamContext;
 /// <see cref="DeclarationFiles"/>, again at each call: a file it does not read declares nothing, an entry without an API or a
 /// date is skipped alone. Written to a temporary file then replaced, one change at a time per file in the process, never
 /// through a link nor out of the team space's folder; a file present that does not read is never overwritten
-/// (<see cref="TeamFolderUnreadableException"/>). Anti-Corruption Layer: no YAML or file-system type leaves it.
+/// (<see cref="TeamFolderUnreadableException"/>), and a folder that cannot be written is told as such
+/// (<see cref="TeamFolderNotWritableException"/>). Anti-Corruption Layer: no YAML or file-system type leaves it.
 /// </summary>
 internal sealed class FileSystemTeamSubscriptions(string directory) : ITeamSubscriptionFilesGateway
 {
@@ -29,11 +30,11 @@ internal sealed class FileSystemTeamSubscriptions(string directory) : ITeamSubsc
     {
         ArgumentNullException.ThrowIfNull(teamSpace);
         ArgumentNullException.ThrowIfNull(change);
-        var file = Path.Combine(OwnFolder(teamSpace), SubscriptionsFile);
-        var gate = StoreFiles.InProcess(file);
+        var gate = StoreFiles.InProcess(Path.Combine(teamSpaces.FoundryFolder(teamSpace), SubscriptionsFile));
         await gate.WaitAsync(cancellationToken);
         try
         {
+            var file = Path.Combine(OwnFolder(teamSpace), SubscriptionsFile);
             var current = await files.ReadAsync(teamSpace, SubscriptionsFile, cancellationToken);
             if (current is null && TeamSpaceFolders.Exists(file))
             {
@@ -42,6 +43,10 @@ internal sealed class FileSystemTeamSubscriptions(string directory) : ITeamSubsc
 
             var changed = change(TeamSubscriptions.Of(Entries(current).Select(Subscription).OfType<TeamSubscription>()));
             await StoreFiles.ReplaceAsync(file, Encoding.UTF8.GetBytes(Yaml(changed)), cancellationToken);
+        }
+        catch (Exception unwritable) when (unwritable is IOException or UnauthorizedAccessException)
+        {
+            throw new TeamFolderNotWritableException(unwritable);
         }
         finally
         {

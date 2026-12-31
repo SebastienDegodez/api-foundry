@@ -18,7 +18,7 @@ public sealed class SecurityRulesTests
         var expected = new (SecurityRule Rule, string Identity, string Level)[]
         {
             (SecurityRules.ObjectIdentifiers, "security.object-identifiers v1", "warning"),
-            (SecurityRules.Authentication, "security.authentication v1", "error"),
+            (SecurityRules.Authentication, "security.authentication v2", "error"),
             (SecurityRules.OpenSchemas, "security.open-schemas v1", "warning"),
             (SecurityRules.UnboundedInputs, "security.unbounded-inputs v3", "warning"),
             (SecurityRules.ForbiddenResponses, "security.forbidden-responses v1", "warning"),

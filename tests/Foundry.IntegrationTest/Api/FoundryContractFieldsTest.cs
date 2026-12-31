@@ -29,17 +29,11 @@ public sealed class FoundryContractFieldsTest(FoundryHost host) : IClassFixture<
     /// <summary>What the routes whose signature hides it answer.</summary>
     private static readonly Dictionary<string, Type> Hidden = new()
     {
-        ["POST /api/contracts"] = typeof(ContractView),
         ["GET /api/portal/apis/{name}/contribution"] = typeof(ContributionViewModel),
         ["GET /api/portal/apis/{name}/score"] = typeof(ContractScoreViewModel),
         ["GET /api/portal/apis/{name}/scoring"] = typeof(ScoringViewModel),
         ["POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try"] = typeof(MockAnswerViewModel),
-        ["POST /api/proposals"] = typeof(ProposalView),
-        ["POST /api/proposals/microcks"] = typeof(ProposalView),
-        ["POST /api/proposals/repository"] = typeof(ProposalView),
-        ["POST /api/proposals/scenarios"] = typeof(ScenarioProposalView),
         ["POST /api/proposals/scenarios/check"] = typeof(ScenarioFileView),
-        ["POST /api/proposals/{id}/items/validation"] = typeof(ConformanceView),
         ["POST /api/workflows/arazzo-examples"] = typeof(ArazzoExamplesView),
         ["POST /api/workflows/scenarios"] = typeof(ScenarioWorkflowsPreview),
         ["POST /api/workflows/traffic"] = typeof(TrafficWorkflowsPreview),

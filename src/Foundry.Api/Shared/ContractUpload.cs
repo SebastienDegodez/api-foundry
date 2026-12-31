@@ -17,17 +17,8 @@ internal static class ContractUpload
     /// The contract of a multipart request, field <c>contract</c>. The form is read here, not bound by the host, so that a
     /// body past the route's form limit is answered 413 by whichever server runs Foundry.
     /// </summary>
-    public static async Task<ContractDocument> DocumentAsync(HttpRequest request, CancellationToken cancellation)
-    {
-        try
-        {
-            return await DocumentAsync((await request.ReadFormAsync(cancellation)).Files.GetFile("contract"), cancellation);
-        }
-        catch (InvalidDataException unreadable)
-        {
-            throw MultipartUpload.Unreadable(unreadable);
-        }
-    }
+    public static async Task<ContractDocument> DocumentAsync(HttpRequest request, CancellationToken cancellation) =>
+        await DocumentAsync((await MultipartUpload.AnyFormOf(request)).Files.GetFile("contract"), cancellation);
 
     public static async Task<ContractDocument> DocumentAsync(IFormFile? upload, CancellationToken cancellation)
     {
@@ -87,6 +78,10 @@ internal sealed class MalformedRequestException(params string[] fields) : Except
     /// <summary>Refuses a request that leaves any of these fields out, naming each one it leaves out; a blank one is given.</summary>
     public static void RequireNamed(params (string Field, string? Value)[] fields) =>
         Refuse([.. fields.Where(field => field.Value is null).Select(field => field.Field)]);
+
+    /// <summary>Whether this field is asked: not when absent, and refused when it says neither <c>true</c> nor <c>false</c>.</summary>
+    public static bool Flag(string? value, string field) =>
+        value is not null && (bool.TryParse(value, out var asked) ? asked : throw new MalformedRequestException(field));
 
     private static void Refuse(string[] missing)
     {

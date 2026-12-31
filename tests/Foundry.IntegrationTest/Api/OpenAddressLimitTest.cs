@@ -35,6 +35,16 @@ public sealed class OpenAddressLimitTest
         Assert.Equal(HttpStatusCode.OK, signedIn.StatusCode);
     }
 
+    // The platform reads the probes from one address: a Foundry that tells it to wait is restarted for nothing
+    [Fact]
+    public void The_probes_of_the_platform_are_never_told_to_wait()
+    {
+        using var host = new FoundryHost();
+
+        Spend(host, "/q/health/live", Most);
+        Spend(host, "/q/health/live", Most);
+    }
+
     /// <summary>Counts that many calls of this client at once, rather than making each.</summary>
     private static void Spend(FoundryHost host, string path, int calls)
     {

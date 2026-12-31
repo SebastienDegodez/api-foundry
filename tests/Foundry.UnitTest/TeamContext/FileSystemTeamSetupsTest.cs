@@ -157,6 +157,11 @@ public sealed class FileSystemTeamSetupsTest : IDisposable
     }
 
     [Fact]
+    public async Task A_team_folder_whose_rights_forbid_to_write_is_refused() =>
+        await Assert.ThrowsAsync<TeamFolderNotWritableException>(async () =>
+            await new FileSystemTeamSetups("/sys").RecordAsync(new TeamSpaceId("kernel"), Setup(DeliveryChannel.Zip, null), TestContext.Current.CancellationToken));
+
+    [Fact]
     public async Task A_configuration_linked_elsewhere_is_never_read_nor_written()
     {
         var elsewhere = Path.Combine(directory, "other.yaml");

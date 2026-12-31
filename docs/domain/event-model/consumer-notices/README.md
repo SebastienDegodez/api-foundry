@@ -85,7 +85,7 @@ Rules:
 - **Where.** `<team spaces directory>/<team space>/.foundry/subscriptions.yaml`, a list `subscriptions` of `api`,
   `operation` (absent for the whole API) and `declaredAt`, beside `services.yaml`; written to a temporary file then
   replaced, one write at a time per team space, never through a link nor out of the team space's folder. A file present
-  but unreadable is never overwritten: `TeamFolderUnreadable` (HTTP 422) and nothing is written.
+  but unreadable is never overwritten: `TeamFolderUnreadable` (HTTP 422) and nothing is written. A `.foundry` folder that cannot be written answers `TeamFolderNotWritable` (HTTP 503).
 - **Team space of the caller.** A `Foundry-Team-Space` header naming a team space the caller does not belong to is
   `NotATeamSpaceMember` (HTTP 403); no header while the caller belongs to several is `TeamSpaceNotChosen` (HTTP 400).
   Neither writes, and a declaration never touches the file of another team space.

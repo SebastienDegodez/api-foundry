@@ -73,7 +73,7 @@ internal sealed partial class RepeatableCalls(
     }
 
     /// <summary>Whether Foundry refused the call, which then made nothing: any other failure may come after what was asked was made.</summary>
-    private static bool IsARefusal(Exception failure) => failure is BadHttpRequestException || Refusals.Of(failure, Language.English) is not null;
+    private static bool IsARefusal(Exception failure) => Refusals.Of(failure, Language.English) is not null;
 
     /// <summary>What to remember of this answer; none when it is not a success.</summary>
     private static CallAnswer? AnswerIn(Keyed asked, MemoryStream body) => asked.Context.Response switch

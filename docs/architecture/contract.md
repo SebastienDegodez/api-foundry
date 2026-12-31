@@ -68,7 +68,7 @@ The security rules (`SecurityRule`, group `security`, family security) are inspi
 | Rule | Category | Default level | Finds | Further argument |
 | --- | --- | --- | --- | --- |
 | `security.object-identifiers v1` | API1:2023 | warning | each operation reached by a numeric path identifier, easy to guess | none |
-| `security.authentication v1` | API2:2023 | error | each operation no security scheme applies to; an operation that writes its own `security: []` declares itself public on purpose and is not found | none |
+| `security.authentication v2` | API2:2023 | error | each operation no security scheme applies to; an operation that writes its own `security: []`, or the empty requirement `{}` among its own (an optional sign-in), declares itself open on purpose and is not found | none |
 | `security.open-schemas v1` | API3:2023 | warning | each schema open to any property (`additionalProperties: true`) | none |
 | `security.unbounded-inputs v3` | API4:2023 | warning | the strings (no `maxLength`, `enum`, `const`, `format` nor `pattern`) and arrays (no `maxItems`) a request takes — parameters and request bodies, inline, among the components or reached through local `$ref`, `readOnly` properties aside —, one finding for all of them | none |
 | `security.forbidden-responses v1` | API5:2023 | warning | each secured operation that declares no `403` (a public one forbids nothing) | none |

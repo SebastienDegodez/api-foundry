@@ -20,11 +20,7 @@ internal static class ArazzoExamplesEndpoints
         api.MapPost("/workflows/arazzo-examples", async (HttpContext context, CallerTeamSpace caller, GenerateArazzoExamplesUseCase generate,
             SubmitProposalUseCase submit, ReadArazzoExamplesUseCase read, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
-            if (await MultipartUpload.FormOf(context.Request) is not { } form)
-            {
-                return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
-            }
-
+            var form = await MultipartUpload.FormOf(context.Request);
             var asking = ProposalCaller.Of(context, caller);
             var id = new ProposalId(Guid.NewGuid().ToString());
             var contract = await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), context.RequestAborted);

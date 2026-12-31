@@ -275,7 +275,13 @@ public sealed class ConsumerSubscriptionsApiTest
         public string SubscriptionsFile(string team) => Path.Combine(teamSpaces.FullName, team, ".foundry", "subscriptions.yaml");
 
         /// <summary>A file where the <c>.foundry</c> folder of the team should be: nothing is written there.</summary>
-        public void Block(string team) => Write(Path.Combine(teamSpaces.FullName, team, ".foundry"), string.Empty);
+        public void Block(string team)
+        {
+            var folder = Path.Combine(teamSpaces.FullName, team, ".foundry");
+            Directory.CreateDirectory(folder);
+            Directory.Delete(folder, recursive: true);
+            File.WriteAllText(folder, string.Empty);
+        }
 
         public void Subscribe(string team, string entries) => Write(SubscriptionsFile(team), "subscriptions:\n" + entries);
 

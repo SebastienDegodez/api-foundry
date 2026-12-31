@@ -1620,7 +1620,7 @@ paths:
                   mocksPullRequests: []
                 unreadable: false
         "400":
-          description: "RepositoryLocationInvalid: it is not the name of a repository"
+          description: "RepositoryLocationInvalid: it is not the name of a repository. MalformedRequest: the body cannot be read, and the parameters name the field where it stops, or body"
           content:
             application/problem+json:
               schema:
@@ -1775,7 +1775,7 @@ paths:
                     repository: "payments-team/acme-payments-sdk-dotnet"
                     state: "toInitialize"
         "400":
-          description: "ClientLanguageNotAvailable: Foundry delivers no SDK in this language. RepositoryLocationInvalid: it is not the name of a repository"
+          description: "ClientLanguageNotAvailable: Foundry delivers no SDK in this language. RepositoryLocationInvalid: it is not the name of a repository. MalformedRequest: the body cannot be read, and the parameters name the field where it stops, or body"
           content:
             application/problem+json:
               schema:
@@ -2657,7 +2657,7 @@ paths:
                 api: "$request.body#/api"
               description: "Take the claim back while it waits"
         "400":
-          description: "TeamSpaceNotChosen"
+          description: "TeamSpaceNotChosen. MalformedRequest: the body cannot be read, and the parameters name the field where it stops, or body"
           content:
             application/problem+json:
               schema:
@@ -2666,7 +2666,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["TeamSpaceNotChosen"]
+                        enum: ["MalformedRequest", "TeamSpaceNotChosen"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Bad Request", status: 400, detail: "choose your team space with the Foundry-Team-Space header", reason: "TeamSpaceNotChosen", parameters: ["Foundry-Team-Space"]}
@@ -3555,6 +3555,8 @@ paths:
               description: "The agent that calls, to add as it is to the call passed on; it opens nothing by itself"
               schema:
                 type: "string"
+        "429":
+          $ref: "#/components/responses/TooManyOpenCalls"
         "503":
           description: "AgentConnectionsUnreadable"
           headers:
@@ -9242,6 +9244,8 @@ paths:
                 messages:
                   "ui.accept": "Accept"
                   "ui.admin.apis.assign": "Assign"
+        "429":
+          $ref: "#/components/responses/TooManyOpenCalls"
         default:
           description: "Error answered by the host"
       tags:
@@ -11124,7 +11128,7 @@ paths:
                     repository: "payments-team/acme-payments-docs"
                     authorised: true
         "400":
-          description: "RepositoryLocationInvalid"
+          description: "RepositoryLocationInvalid. MalformedRequest: the body cannot be read, and the parameters name the field where it stops, or body"
           content:
             application/problem+json:
               schema:
@@ -11133,7 +11137,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["RepositoryLocationInvalid"]
+                        enum: ["MalformedRequest", "RepositoryLocationInvalid"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Bad Request", status: 400, detail: "not a repository, branch or file path: payments contracts (Foundry takes unaccented letters, digits, « . », « _ » and « - »: a name with a space or an accent is not taken)", reason: "RepositoryLocationInvalid", parameters: ["payments contracts"]}
@@ -13134,6 +13138,8 @@ paths:
               example: {title: "Unprocessable Entity", status: 422, detail: "a file of the .foundry folder of your team space does not read: nothing was written, correct the file in your team space first", reason: "TeamFolderUnreadable", parameters: []}
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/TeamFolderNotWritable"
         default:
           description: "Error answered by the host"
       tags:
@@ -13245,6 +13251,8 @@ paths:
               example: {title: "Unprocessable Entity", status: 422, detail: "a file of the .foundry folder of your team space does not read: nothing was written, correct the file in your team space first", reason: "TeamFolderUnreadable", parameters: []}
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/TeamFolderNotWritable"
         default:
           description: "Error answered by the host"
       tags:
@@ -18733,7 +18741,7 @@ paths:
         "404":
           $ref: "#/components/responses/ImportedApiNotFound"
         "413":
-          description: "ScenarioFileTooLong: the file is longer than Foundry reads, and the parameters give the limit. No content when the whole body is"
+          description: "ScenarioFileTooLong: the file is longer than Foundry reads, and the parameters give the limit. RequestTooLarge: the whole body is"
           content:
             application/problem+json:
               schema:
@@ -21911,7 +21919,15 @@ paths:
         default:
           description: "Error answered by the host"
         "503":
-          $ref: "#/components/responses/RepositoryUnavailable"
+          description: "RepositoryUnavailable: the forge does not answer. TeamRepositoriesUnreadable: Foundry no longer knows which space each repository belongs to. TeamFolderNotWritable: the .foundry folder of the team space cannot be written, and nothing was"
+          headers:
+            "Retry-After":
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Service Unavailable", status: 503, detail: "GitHub unavailable", reason: "RepositoryUnavailable", parameters: ["GitHub"]}
       tags:
         - "teamcontext"
   /api/team-space/setup/contracts:
@@ -24282,7 +24298,7 @@ components:
       description: "The OpenID Connect token of a GitHub or Azure DevOps pipeline, without any stored secret."
   responses:
     Unreadable:
-      description: "MalformedRequest: what is asked is missing or cannot be read. No content when the body is not JSON"
+      description: "MalformedRequest: what is asked is missing or cannot be read, and the parameters name it: the field of the body the reading stops at, or body"
       content:
         application/problem+json:
           schema:
@@ -24321,7 +24337,12 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
     OtherContentType:
-      description: "The body is not of the type of content the operation reads"
+      description: "UnsupportedMediaType: the body is not of the type of content the operation reads"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Unsupported Media Type", status: 415, detail: "the body is not of a type of content this operation reads: its contract says which", reason: "UnsupportedMediaType", parameters: []}
     TooManyTokenCalls:
       description: "TooManyTokenCalls: this personal token calls too often"
       headers:
@@ -24340,7 +24361,7 @@ components:
             $ref: "#/components/schemas/Problem"
           example: {title: "Bad Request", status: 400, detail: "choose your team space with the Foundry-Team-Space header", reason: "TeamSpaceNotChosen", parameters: ["Foundry-Team-Space"]}
     UnreadableOrNoTeamSpace:
-      description: "TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. MalformedRequest: what is asked is missing or cannot be read. No content when the body is not JSON"
+      description: "TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. MalformedRequest: what is asked is missing or cannot be read, and the parameters name it: the field of the body the reading stops at, or body"
       content:
         application/problem+json:
           schema:
@@ -24455,7 +24476,7 @@ components:
             $ref: "#/components/schemas/Problem"
           example: {title: "Not Found", status: 404, detail: "no such proposal", reason: "ProposalNotFound", parameters: []}
     ScenarioFilesTooLarge:
-      description: "ScenarioFileTooLong: a file is longer than Foundry reads. TooManyScenarioFiles: there are more files than one generation takes. The parameters give the limit. No content when the whole body is longer than Foundry reads"
+      description: "ScenarioFileTooLong: a file is longer than Foundry reads. TooManyScenarioFiles: there are more files than one generation takes. The parameters give the limit. RequestTooLarge: the whole body is longer than Foundry reads"
       content:
         application/problem+json:
           schema:
@@ -24469,7 +24490,32 @@ components:
             $ref: "#/components/schemas/Problem"
           example: {title: "Conflict", status: 409, detail: "the proposal is approved: its examples can no longer be decided", reason: "ProposalAlreadyApproved", parameters: []}
     BodyTooLarge:
-      description: "The body is longer than Foundry reads"
+      description: "RequestTooLarge: the body is longer than Foundry reads"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Payload Too Large", status: 413, detail: "the request is longer than Foundry reads: send less at once", reason: "RequestTooLarge", parameters: []}
+    TooManyOpenCalls:
+      description: "TooManyRequests: this client made more than 60,000 calls in a minute to what the API answers without sign-in"
+      headers:
+        "Retry-After":
+          $ref: "#/components/headers/RetryAfter"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Too Many Requests", status: 429, detail: "too many requests: try again in a moment", reason: "TooManyRequests", parameters: []}
+    TeamFolderNotWritable:
+      description: "TeamFolderNotWritable: the .foundry folder of the caller's team space cannot be written, and nothing was"
+      headers:
+        "Retry-After":
+          $ref: "#/components/headers/RetryAfter"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Service Unavailable", status: 503, detail: "the .foundry folder of your team space cannot be written: nothing was written, an operator must let Foundry write there", reason: "TeamFolderNotWritable", parameters: []}
     ArchivedSpacesUnreadable:
       description: "ArchivedSpacesUnreadable: Foundry no longer knows which spaces are archived, so nobody works in any"
       headers:
@@ -24557,7 +24603,7 @@ components:
             $ref: "#/components/schemas/Problem"
           example: {title: "Forbidden", status: 403, detail: "you are a reader of paiements: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["paiements"]}
     NoContractFile:
-      description: "ContractFileMissing: the request carries no contract file. MalformedRequest: what is asked is missing or cannot be read. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. No content when the body cannot be read"
+      description: "ContractFileMissing: the request carries no contract file. MalformedRequest: what is asked is missing or cannot be read, and the parameters name it, body for the whole of it. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none."
       content:
         application/problem+json:
           schema:
@@ -24578,35 +24624,35 @@ components:
             $ref: "#/components/schemas/Problem"
           example: {title: "Unprocessable Entity", status: 422, detail: "This Idempotency-Key already served for another request: give a new key, or send the first request again unchanged", reason: "IdempotencyKeyReused", parameters: []}
     NoRepository:
-      description: "RepositoryLocationInvalid: it is not a repository, a branch or the path of a file. MalformedRequest: what is asked is missing or cannot be read. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. No content when the body is not JSON"
+      description: "RepositoryLocationInvalid: it is not a repository, a branch or the path of a file. MalformedRequest: what is asked is missing or cannot be read, and the parameters name it, body for the whole of it. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none."
       content:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
           example: {title: "Bad Request", status: 400, detail: "choose your team space with the Foundry-Team-Space header", reason: "TeamSpaceNotChosen", parameters: ["Foundry-Team-Space"]}
     NoScenarioFile:
-      description: "ContractFileMissing, ScenarioFileMissing: the request carries no contract file, or no feature file. MalformedRequest: what is asked is missing or cannot be read. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. No content when the body cannot be read"
+      description: "ContractFileMissing, ScenarioFileMissing: the request carries no contract file, or no feature file. MalformedRequest: what is asked is missing or cannot be read, and the parameters name it, body for the whole of it. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none."
       content:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
           example: {title: "Bad Request", status: 400, detail: "choose your team space with the Foundry-Team-Space header", reason: "TeamSpaceNotChosen", parameters: ["Foundry-Team-Space"]}
     NoCorrelation:
-      description: "ContractFileMissing: the request carries no contract file. CorrelationHeaderInvalid: it is not the name of a header. MalformedRequest: what is asked is missing or cannot be read. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. No content when the body cannot be read"
+      description: "ContractFileMissing: the request carries no contract file. CorrelationHeaderInvalid: it is not the name of a header. MalformedRequest: what is asked is missing or cannot be read, and the parameters name it, body for the whole of it. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none."
       content:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
           example: {title: "Bad Request", status: 400, detail: "choose your team space with the Foundry-Team-Space header", reason: "TeamSpaceNotChosen", parameters: ["Foundry-Team-Space"]}
     NoPreview:
-      description: "PreviewDigestMissing: the request does not name the preview it opens. MalformedRequest: what is asked is missing or cannot be read. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. No content when the body is not JSON"
+      description: "PreviewDigestMissing: the request does not name the preview it opens. MalformedRequest: what is asked is missing or cannot be read, and the parameters name it, body for the whole of it. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none."
       content:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
           example: {title: "Bad Request", status: 400, detail: "choose your team space with the Foundry-Team-Space header", reason: "TeamSpaceNotChosen", parameters: ["Foundry-Team-Space"]}
     NoDivergenceChoice:
-      description: "DivergenceChoiceUnknown: the choice is not one of those Foundry offers. MalformedRequest: what is asked is missing or cannot be read. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. No content when the body is not JSON"
+      description: "DivergenceChoiceUnknown: the choice is not one of those Foundry offers. MalformedRequest: what is asked is missing or cannot be read, and the parameters name it, body for the whole of it. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none."
       content:
         application/problem+json:
           schema:
