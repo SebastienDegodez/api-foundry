@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using DotNet.Testcontainers.Builders;
@@ -147,7 +145,7 @@ public sealed class SharedInfrastructure : IAsyncLifetime
 
     private async Task StartContainersAsync()
     {
-        containers.HostPort = FreePort();
+        containers.HostPort = FreePorts.Next();
         await TestcontainersSettings.ExposeHostPortsAsync((ushort)containers.HostPort);
         containers.Microcks = new MicrocksBuilder(MicrocksImage)
             .WithEnvironment("JDK_JAVA_OPTIONS", "-Xms64m -Xmx512m -XX:+ExitOnOutOfMemoryError -XX:+UseG1GC")
@@ -179,13 +177,6 @@ public sealed class SharedInfrastructure : IAsyncLifetime
         {
             realmDirectory.Delete(recursive: true);
         }
-    }
-
-    private static int FreePort()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
     }
 
     /// <summary>Removes the containers at the end of the run, unless they are kept for the process (see KeptForTheProcess).</summary>
