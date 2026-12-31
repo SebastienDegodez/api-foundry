@@ -27,6 +27,9 @@ public class FoundryHost : WebApplicationFactory<Program>
     /// <summary>The APIs an administrator assigned to a team space before the host starts, by their name (A4.1): one no team owns gives no detail (A4.2).</summary>
     protected virtual IReadOnlyDictionary<string, string> Assigned => new Dictionary<string, string>();
 
+    /// <summary>Whether what the API answers is held to its contract (<see cref="ContractWitness"/>): not where a test measures how fast it answers, which the reading of each answer would slow.</summary>
+    protected virtual bool Witnessed => true;
+
     /// <summary>The proposals of this host, on disk as in production, in a folder of its own.</summary>
     private readonly string decisions = Path.Combine(Path.GetTempPath(), "foundry-decisions-" + Guid.NewGuid().ToString("N"));
 
@@ -47,6 +50,11 @@ public class FoundryHost : WebApplicationFactory<Program>
         }
 
         Assign(Settings.GetValueOrDefault("foundry.decisions.directory", decisions));
+        if (Witnessed)
+        {
+            builder.WitnessTheContract();
+        }
+
         builder.ConfigureTestServices(services => services
             .AddAuthentication(TestIdentity.Name)
             .AddScheme<TestIdentityOptions, TestIdentity>(TestIdentity.Name, options =>
