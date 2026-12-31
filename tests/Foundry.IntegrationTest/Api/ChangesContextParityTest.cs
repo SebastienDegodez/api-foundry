@@ -92,6 +92,32 @@ public sealed class ChangesContextParityTest
         VerifiedAt = new DateTimeOffset(2026, 12, 12, 8, 0, 0, TimeSpan.Zero),
     };
 
+    [Fact]
+    public void A_gRPC_service_is_answered_with_its_elements_their_effects_and_the_names_of_the_other_service()
+    {
+        var comparison = Page.Comparisons[0] with
+        {
+            ProposedApi = "acme.payments.v2.RefundService",
+            LeftAside = "acme.payments.v1.RefundService",
+            Operations =
+            [
+                new OperationChangesViewModel("RefundRequest", "MESSAGE RefundRequest", [
+                    new ApiChangeViewModel("sent", ["amount"], "renumbered", "2 → 6", "added", "breaking") { Effects = new("broken", "kept") },
+                ]) { Grpc = new("message", "RefundRequest", ["CreateRefund"], 0) },
+            ],
+        };
+
+        var answered = JsonNode.Parse(JsonSerializer.Serialize(ApiChangesView.Of(new ApiChangesViewModel([comparison]) { Grpc = true }, new Paging(1, Paging.Most)), FoundryJsonContext.Default.ApiChangesView))!;
+
+        var told = answered["comparisons"]![0]!;
+        var operation = told["operations"]![0]!;
+        Assert.Multiple(
+            () => Assert.Equal("acme.payments.v2.RefundService", (string?)told["proposedApi"]),
+            () => Assert.Equal("acme.payments.v1.RefundService", (string?)told["leftAside"]),
+            () => Assert.Equal("message", (string?)operation["grpc"]?["kind"]),
+            () => Assert.Equal("broken", (string?)operation["changes"]![0]!["effects"]?["exchanges"]));
+    }
+
     // The tool get_changes answers the Markdown since a version: the page is the JSON the web UI renders and compares with it.
     [Fact]
     public void The_page_of_acme_payments_and_its_Markdown_since_a_version_are_those_of_reference()

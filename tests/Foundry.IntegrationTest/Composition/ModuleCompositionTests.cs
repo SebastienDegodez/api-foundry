@@ -143,6 +143,20 @@ public sealed class ModuleCompositionTests : IDisposable
     }
 
     [Fact]
+    public void The_shape_reader_of_the_host_honours_the_max_facts_setting_for_a_gRPC_service()
+    {
+        var configuration = Settings(("foundry:compatibility:max-facts", "1"));
+        var services = Services(configuration);
+        Cluster(services, configuration);
+        var service = new GrpcContractText("a.v1.S", ["syntax = \"proto3\"; package a.v1; service S { rpc Do (In) returns (In); } message In { string a = 1; }"]);
+
+        using var provider = services.BuildServiceProvider(Validated);
+        var refused = Assert.Throws<ContractNotReadableException>(() => provider.GetRequiredService<IContractShapes>().Shape(service.Text()));
+
+        Assert.Equal(ContractNotReadableReason.TooLarge, refused.Reason);
+    }
+
+    [Fact]
     public void The_catalogue_module_brings_the_reading_of_microcks_its_pass_runs()
     {
         var configuration = Settings();
