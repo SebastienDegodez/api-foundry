@@ -1,4 +1,6 @@
 using Foundry.Application.Catalogue;
+using Foundry.Application.ContractAudits.Published;
+using Foundry.Application.Design.Published;
 using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -161,6 +163,17 @@ public sealed class KeptChannelsTest : IDisposable
             markdown => Assert.Equal(counted, markdown.Contains("0 opération observée sur 1", StringComparison.Ordinal)));
     }
 
+    [Theory]
+    [InlineData(ChannelDirection.Sends, "sends")]
+    [InlineData(ChannelDirection.Receives, "receives")]
+    [InlineData(ChannelDirection.Unsaid, null)]
+    public void A_direction_the_contract_does_not_say_is_kept_as_none(ChannelDirection direction, string? kept) =>
+        Assert.Equal(kept, Assert.Single(PublishedChannels.Of(new ContractChannels([new DescribedChannel("SEND orders", direction, null)], [])).Channels).Direction);
+
+    [Fact]
+    public async Task Microcks_not_answering_for_the_contract_to_download_is_said_so() =>
+        await Assert.ThrowsAsync<CatalogueContractUnavailableException>(async () => await new EventContractTexts(new SilentContracts()).EventContractOfAsync(Orders, Stop));
+
     private async Task<EventChannelViewModel> PageAsync(ApiProtocol protocol, string operation)
     {
         CatalogueOperation[] served = [.. Served.Select(name => new CatalogueOperation(name, null, null, []))];
@@ -187,6 +200,11 @@ public sealed class KeptChannelsTest : IDisposable
     }
 
     private static CatalogueField Field(string name) => new(name, "payload", new CatalogueFieldType("string", null, null, null), false, NoRule);
+
+    private sealed class SilentContracts : IDesignEventContracts
+    {
+        public ValueTask<PublishedImportedContractText?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) => throw new MicrocksUnavailableException();
+    }
 
     /// <summary>A catalogue of orders-events alone, served with this protocol, without contract when it is proposed; none written yet when there is none.</summary>
     private sealed class CatalogueStoreOf(ApiProtocol? protocol, bool proposed = false) : IKeptCatalogueGateway
