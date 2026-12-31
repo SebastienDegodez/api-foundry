@@ -70,6 +70,18 @@ public sealed class HeldExamplesTests
         Assert.Equal(["nominal"], merge.AddedTo(new OperationKey("MUTATION add")));
     }
 
+    [Fact]
+    public void An_example_of_a_grpc_method_is_told_under_the_method_though_the_file_reads_as_a_query()
+    {
+        var (read, method) = (new OperationKey("QUERY Create"), new OperationKey("Create"));
+        var held = HeldExamples.Of(Accounts, [File(Accounts, "examples.yaml", (read, "nominal"))]);
+
+        var merge = held.Merge(Proposal((read, "nominal"), (read, "other")));
+
+        Assert.Equal(["other"], merge.AddedTo(method));
+        Assert.Equal("nominal", Assert.Single(merge.SkippedOf(method)).Example.Name);
+    }
+
     private static HeldExamples Proposal(params (OperationKey Operation, string Name)[] examples) =>
         HeldExamples.Of(Accounts, [File(Accounts, "proposal.examples.yaml", examples)]);
 
