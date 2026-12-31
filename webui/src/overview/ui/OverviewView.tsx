@@ -11,17 +11,17 @@ import { WaitingZone } from './WaitingZone/WaitingZone';
 
 export type OverviewViewProps = { viewModel: OverviewViewModel };
 
-// The overview (PRD §19, Vue d'ensemble): what waits for the team first, with its one main action. Below, what else may ask for
-// a decision (the proposed contracts, FR-107; the notices to the consumers, FR-303) and the coverage of the proposal open in
-// the page, each only when it has something to say; then what the team delivered and decided.
+// The overview (PRD §19, Vue d'ensemble): what waits for the team first, with its one main action, and beside it what the team
+// delivered and decided. Below, what else may ask for a decision (the proposed contracts, FR-107; the notices to the consumers,
+// FR-303) and the coverage of the proposal open in the page, each only when it has something to say; then the examples delivered.
 export const OverviewView = ({ viewModel }: OverviewViewProps) => {
   const { label, proposedContracts, consumerNotices, operationCoverage, techniqueCoverage } = viewModel;
   return (
     <section className="overview" aria-label={label('ui.tab.overview')}>
       <OverviewHeading title={label('ui.tab.overview')} subtitle={viewModel.subtitle} />
-      <WaitingZone label={label} waiting={viewModel.waiting} />
       <div className="columns">
         <div className="main">
+          <WaitingZone label={label} waiting={viewModel.waiting} />
           {proposedContracts ? <ProposedContracts zone={proposedContracts} label={label} /> : null}
           {consumerNotices ? <ConsumerNotices zone={consumerNotices} label={label} /> : null}
           {operationCoverage ? <OperationCoverage coverage={operationCoverage} label={label} /> : null}

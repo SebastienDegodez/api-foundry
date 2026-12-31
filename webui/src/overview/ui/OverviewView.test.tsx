@@ -96,9 +96,9 @@ describe('OverviewView', () => {
       unmount();
       return main;
     };
-    expect(names({ ...viewModel, operationCoverage: null, techniqueCoverage: null })).toEqual(['delivered-examples-title', 'deliveries-title', 'log-title']);
+    expect(names({ ...viewModel, operationCoverage: null, techniqueCoverage: null })).toEqual(['waiting-title', 'delivered-examples-title', 'deliveries-title', 'log-title']);
     expect(names({ ...viewModel, proposedContracts: pendingContract, consumerNotices: { intro: '', rows: [], unavailable: 'Not read this time.' } })).toEqual([
-      'proposed-contracts-title', 'consumer-notices-title', 'operations-coverage-title', 'delivered-examples-title', 'coverage-title', 'deliveries-title', 'log-title']);
+      'waiting-title', 'proposed-contracts-title', 'consumer-notices-title', 'operations-coverage-title', 'delivered-examples-title', 'coverage-title', 'deliveries-title', 'log-title']);
   });
 
   it('writes an opening of an API to a partner company as a line of the decision log (FR-601)', () => {

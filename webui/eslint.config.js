@@ -14,8 +14,8 @@ const typescript = (files, plugins) => ({
 });
 
 // The two entry points of the build (the custom element, the standalone page) and the test doubles every feature's tests
-// share belong to no layer.
-const entrypoints = ['element/**', 'shell/**', 'testing/**'];
+// share belong to no layer, nor do the acceptance tests of src/unit/, which render the screens of several features.
+const entrypoints = ['element/**', 'shell/**', 'testing/**', 'unit/**'];
 
 // A test sits beside the file it tests (ApiChip/ApiChip.test.tsx): the folder rule, which reads ApiChip.test as the name
 // of a component, does not apply to it.

@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/readme/demo.gif" alt="Démo d'API Foundry : des exemples générés depuis un contrat, relus puis approuvés ; l'aperçu avant livraison ; l'audit d'un contrat et sa correction en pull request" width="720">
+  <img src="docs/readme/demo.gif" alt="Démo d'API Foundry : le catalogue des API ; les constats d'un audit, rangés par type, et la correction proposée ; des exemples générés depuis un contrat, relus, puis contrôlés avant livraison" width="720">
 </p>
 
 Écrire à la main les exemples d'une API pour Microcks, c'est long, rarement exhaustif, et ils vieillissent dès que le
