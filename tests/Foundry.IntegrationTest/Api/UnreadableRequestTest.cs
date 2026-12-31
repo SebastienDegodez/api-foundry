@@ -49,6 +49,14 @@ public sealed class UnreadableRequestTest(UnreadableRequestTest.InProduction hos
     }
 
     [Fact]
+    public async Task A_form_asked_and_not_sent_is_another_type_of_content()
+    {
+        using var answer = await SendAsync("POST", "/api/proposals", null);
+
+        await answer.AssertRefusedAsync(HttpStatusCode.UnsupportedMediaType, "UnsupportedMediaType");
+    }
+
+    [Fact]
     public async Task A_body_past_what_the_operation_reads_is_said()
     {
         var form = new MultipartFormDataContent { { new ByteArrayContent(new byte[(10 * 1024 * 1024) + 1]), "contract", "long.yaml" } };

@@ -12,13 +12,13 @@ namespace Foundry.Api.Shared;
 internal sealed class RefusalHandler(IOptions<JsonOptions> json) : IExceptionHandler
 {
     /// <summary>
-    /// Says why the API refuses a body whose type of content no route of the address reads: the routing answers it, a status alone, before any
+    /// Says why Foundry refuses a body whose type of content no route of the address reads: the routing answers it, a status alone, before any
     /// of them runs.
     /// </summary>
     public static async Task SayOtherContentAsync(StatusCodeContext pages)
     {
         var context = pages.HttpContext;
-        if (context.Response.StatusCode == StatusCodes.Status415UnsupportedMediaType && context.Request.Path.StartsWithSegments("/api"))
+        if (context.Response.StatusCode == StatusCodes.Status415UnsupportedMediaType)
         {
             var json = context.RequestServices.GetRequiredService<IOptions<JsonOptions>>();
             await new RefusalHandler(json).TryHandleAsync(context, MultipartUpload.OtherContent(), context.RequestAborted);

@@ -18,7 +18,7 @@ internal static class MultipartUpload
 
     /// <summary>The multipart form of the request; a body that is no multipart form is refused.</summary>
     public static Task<IFormCollection> FormOf(HttpRequest request) =>
-        request.HasFormContentType && !request.ContentType!.StartsWith("multipart/form-data", StringComparison.OrdinalIgnoreCase) ? throw OtherContent() : AnyFormOf(request);
+        request.ContentType?.StartsWith("multipart/form-data", StringComparison.OrdinalIgnoreCase) == true ? AnyFormOf(request) : throw OtherContent();
 
     /// <summary>The form of the request, multipart or URL-encoded; any other body is refused.</summary>
     public static async Task<IFormCollection> AnyFormOf(HttpRequest request)
