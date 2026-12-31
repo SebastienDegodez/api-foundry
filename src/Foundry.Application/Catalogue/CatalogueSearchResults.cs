@@ -19,6 +19,21 @@ internal static class CatalogueSearchResults
         return [.. operations.Select(operation => operation.Searchable(byOperation?[operation.Name].FirstOrDefault()))];
     }
 
+    /// <summary>
+    /// The operations of a GraphQL API as a search finds them: also by the arguments they take and the fields they give, named as their page names them,
+    /// by the names of their types and by what the schema says of them; by their own name alone while their schema is not known.
+    /// </summary>
+    internal static IReadOnlyList<SearchableOperation> SearchableBy(this IReadOnlyList<CatalogueOperation> operations, CatalogueGraphQl? kept)
+    {
+        var schema = (kept ?? CatalogueGraphQl.Unreadable).ToSchema();
+        var described = schema.Operations().ToLookup(operation => operation.Key());
+        var served = operations.Select(operation => described[operation.Key].FirstOrDefault()).OfType<GraphQlOperation>().DistinctBy(operation => operation.Key()).ToList();
+        var names = served.Zip(new GraphQlSearch(schema.Types).NamesOf(served)).ToDictionary(found => found.First.Key(), found => found.Second);
+        return [.. operations.Select(operation => names.TryGetValue(operation.Key, out var found)
+            ? new SearchableOperation(new OperationLabel(operation.Name, operation.Group), found)
+            : operation.Searchable())];
+    }
+
     private static SearchableOperation Searchable(this CatalogueOperation operation, CatalogueChannel? channel)
     {
         var messages = channel?.Messages ?? [];

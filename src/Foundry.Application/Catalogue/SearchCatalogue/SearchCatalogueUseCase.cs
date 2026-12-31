@@ -16,7 +16,7 @@ namespace Foundry.Application.Catalogue;
 /// deleted when the index was built (A2.9); a card of an agent published, changed or withdrawn, whose skills are found by their name, what they
 /// do and their keywords (<see cref="IKeptAgentCardsGateway"/>); the description of the operations of an API that had none then (a search
 /// between the write of the catalogue and that of its operations). A channel of an Events API is found by its messages, their title included, and by the fields of their content, of their
-/// headers and of its address. An API without contract is found by its name alone: no operation is described for it; so is one no team owns, whose
+/// headers and of its address; an operation of a GraphQL API by its arguments, the fields and the types it gives, and what its schema says of it. An API without contract is found by its name alone: no operation is described for it; so is one no team owns, whose
 /// operations and fields nobody reads (A4.2). Two searches at the
 /// very moment a pass changes may both build the index of that pass: they build the same, and the last one is kept. The
 /// internal catalogue is searched by an internal person alone: an identity of a partner company is refused
@@ -74,17 +74,27 @@ public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, ISea
             [.. published]);
     }
 
-    /// <summary>What a pass described of an API with a contract: its operations, those of an Events API with the messages and the fields of their channels.</summary>
+    /// <summary>What a pass described of an API with a contract: its operations, those of an Events API with the messages and the fields of their channels, those of a GraphQL API with their arguments, their fields and their types.</summary>
     private async Task<DescribedForSearch> DescribedAsync(ServedApi api, CancellationToken cancellationToken)
     {
-        var operations = (await sources.OperationsOfAsync(api.Identity, cancellationToken))?.Operations;
-        if (!api.ServesEvents())
+        if ((await sources.OperationsOfAsync(api.Identity, cancellationToken))?.Operations is not { } operations)
         {
-            return new([.. (operations ?? []).Select(CatalogueSearchResults.Searchable)], operations is not null);
+            return new([], false);
         }
 
-        var channels = await sources.ChannelsOfAsync(api.Identity, cancellationToken);
-        return new([.. (operations ?? []).Searchable(channels)], operations is not null && channels is not null);
+        if (api.ServesEvents())
+        {
+            var channels = await sources.ChannelsOfAsync(api.Identity, cancellationToken);
+            return new([.. operations.Searchable(channels)], channels is not null);
+        }
+
+        if (api.ServesGraphQl())
+        {
+            var schema = await sources.GraphQlOfAsync(api.Identity, cancellationToken);
+            return new([.. operations.SearchableBy(schema)], schema is not null);
+        }
+
+        return new([.. operations.Select(CatalogueSearchResults.Searchable)], true);
     }
 
     /// <summary>Whether one of these APIs is described by now, that is, a pass described it after the index was built.</summary>
@@ -105,7 +115,7 @@ public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, ISea
                 : null,
         };
 
-    /// <summary>The operations of an API as a search finds them, and whether the pass described all it describes: not before it kept its operations, nor the channels of an Events API.</summary>
+    /// <summary>The operations of an API as a search finds them, and whether the pass described all it describes: not before it kept its operations, nor the channels of an Events API or the schema of a GraphQL one.</summary>
     private sealed record DescribedForSearch(ValueList<SearchableOperation> Operations, bool Whole);
 
     /// <summary>The index of a pass, the APIs with a contract it did not find wholly described, the names of all it holds, and the cards it was built from.</summary>

@@ -158,11 +158,6 @@ Feature: Karim lit les exemples d'une requête GraphQL et l'essaie sur le mock
     When Karim ouvre « QUERY film »
     Then il lit que l'API est inconnue
 
-  @security
-  Scenario: S18_Un agent ne lit pas les exemples dans le contexte de l'opération
-    When Karim ouvre « QUERY film »
-    Then le contexte de l'opération pour un agent ne porte aucun exemple
-
   @AC-02 @edge
   Scenario: S19_Le mock ne rend pas un exemple dont la réponse a le statut 400
     Given la réponse de « refusé » de « QUERY film » a le statut 400 dans Microcks

@@ -27,6 +27,13 @@ public sealed class ChannelContextRulesTest
     }
 
     [Fact]
+    public void An_example_the_team_rule_accepted_is_never_open_even_beside_one_a_person_reviewed()
+    {
+        Assert.False(ApiExamples.Of([Delivered(Paid, "contract", null)]).AreReadableByAgents(Paid, otherwise: true));
+        Assert.False(ApiExamples.Of([Delivered(Paid, "contract"), Delivered(Paid, "contract", null)]).AreReadableByAgents(Paid, otherwise: true));
+    }
+
+    [Fact]
     public void No_example_is_open_while_a_delivery_could_not_be_read_since_it_may_be_a_later_one_of_it()
     {
         var inPart = ApiExamples.Of([Delivered(Paid, "contract")]) with { ReadWhole = false };
@@ -67,7 +74,7 @@ public sealed class ChannelContextRulesTest
         var searched = Assert.Single(new[] { new CatalogueOperation("SEND a", null, "ventes", []) }.Searchable(channels));
 
         Assert.Equal(["region", "id", "trace"], searched.Carried.Fields);
-        Assert.Equal(["Paid", "Payée"], searched.Carried.Messages);
+        Assert.Equal(["Paid", "Payée"], searched.Carried.Words);
         Assert.Equal(new OperationLabel("SEND a", "ventes"), searched.Label);
     }
 
@@ -76,7 +83,7 @@ public sealed class ChannelContextRulesTest
     {
         CatalogueOperation[] operations = [new("SEND a", null, null, [])];
 
-        Assert.All([Assert.Single(operations.Searchable(null)), Assert.Single(operations.Searchable(CatalogueChannels.Unreadable))], searched => Assert.Equal((0, 0), (searched.Carried.Fields.Count, searched.Carried.Messages.Count)));
+        Assert.All([Assert.Single(operations.Searchable(null)), Assert.Single(operations.Searchable(CatalogueChannels.Unreadable))], searched => Assert.Equal((0, 0), (searched.Carried.Fields.Count, searched.Carried.Words.Count)));
     }
 
     [Fact]
@@ -88,7 +95,7 @@ public sealed class ChannelContextRulesTest
 
         var written = Context(page, [.. channels.Channels.Select(channel => new EventChannelViewModel(Orders, "SEND a", ChannelReading.Read, channel, []))]);
 
-        Assert.Equal(["Premier"], Assert.Single(new[] { new CatalogueOperation("SEND a", null, null, []) }.Searchable(channels)).Carried.Messages);
+        Assert.Equal(["Premier"], Assert.Single(new[] { new CatalogueOperation("SEND a", null, null, []) }.Searchable(channels)).Carried.Words);
         Assert.Equal("Premier", Assert.Single(EventChannelViewModel.Of(Orders, "SEND a", channels).Channel!.Messages).Name);
         Assert.Contains("ui.channels.message; Premier", written, StringComparison.Ordinal);
         Assert.DoesNotContain("Second", written, StringComparison.Ordinal);
@@ -152,8 +159,10 @@ public sealed class ChannelContextRulesTest
 
     private static CatalogueField Field(string name) => new(name, "payload", new CatalogueFieldType("string", null, null, null), false, NoRule);
 
-    private static DeliveredApiExample Delivered(ExampleOfOperation example, string origin) => new(
-        example, new ExampleTrace(new ExampleMaking(new ExampleAnswer("nominal", null), new ValueList<string>([origin])), new ExampleProof(new ExampleEndorsement(null, DateTimeOffset.UnixEpoch), null)));
+    private static DeliveredApiExample Delivered(ExampleOfOperation example, string origin) => Delivered(example, origin, new ExampleReviewer("Inès", DateTimeOffset.UnixEpoch));
+
+    private static DeliveredApiExample Delivered(ExampleOfOperation example, string origin, ExampleReviewer? reviewer) => new(
+        example, new ExampleTrace(new ExampleMaking(new ExampleAnswer("nominal", null), new ValueList<string>([origin])), new ExampleProof(new ExampleEndorsement(reviewer, DateTimeOffset.UnixEpoch), null)));
 
     private static async Task<IReadOnlyList<EventChannelViewModel>> ChannelsAsync(ApiProtocol protocol, ApiName asked, bool kept = true)
     {

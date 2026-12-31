@@ -6,7 +6,7 @@ namespace Foundry.Domain.Catalogue;
 /// The inverted index of the names of one view of the catalogue (FR-106, NFR-02), written by hand and kept in memory: each
 /// word of each name (<see cref="SearchWords"/>) gives the names that hold it. It knows only what the projection of the
 /// view keeps for everyone, the names of the APIs, of their operations and of the fields of their requests, the teams that
-/// own an API, the group of an operation (EP-002-S03), its messages for an Events API and the skills on the published card of its agent, never a record of a team. A search finds the names in which each word typed starts a word, the APIs first, then the skills found by their name, then the operations, then
+/// own an API, the group of an operation (EP-002-S03), its messages for an Events API, its types and its description for a GraphQL one, and the skills on the published card of its agent, never a record of a team. A search finds the names in which each word typed starts a word, the APIs first, then the skills found by their name, then the operations, then
 /// the fields, then the skills found by what they do or their keywords, three of one API at most; in each kind the exact names first, then in alphabetical order, regardless of case, then by operation and
 /// by API; it shows <see cref="SearchAnswer.MostShown"/> at most, and counts them all (Q1, Q2).
 /// </summary>

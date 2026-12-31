@@ -12,6 +12,9 @@ public sealed record GraphQlRow(GraphQlTrail Trail, GraphQlField Field)
     /// <summary>Its name from the start (<c>director.name</c>).</summary>
     public string Name() => Trail.NameOf(Field);
 
+    /// <summary>Whether no field was opened to reach it: an argument of the operation, or a field of the type it gives.</summary>
+    internal bool IsOwn() => Trail.Prefix.Length == 0;
+
     /// <summary>The characters a page writes of it, with the names its type stands for.</summary>
     internal long Weight(GraphQlTypes types)
     {

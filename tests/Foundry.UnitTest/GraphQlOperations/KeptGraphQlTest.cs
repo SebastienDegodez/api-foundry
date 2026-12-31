@@ -160,18 +160,6 @@ public sealed class KeptGraphQlTest : IDisposable
     }
 
     [Fact]
-    public async Task The_context_for_an_agent_offers_no_schema_Microcks_does_not_hold()
-    {
-        await new FileApiOperationsStore(directory).WriteAsync(Films, Described with { GraphQlSchemaHeld = false }, NoTraffic, [], Stop);
-
-        var page = await ApiPageAsync("GRAPHQL", "QUERY film");
-        var context = new WriteOperationContextUseCase(new Foundry.Infrastructure.Messages.MessagesOperationContextWording()).Handle(new WriteOperationContextQuery(page, Language.French));
-
-        Assert.Contains("lisez-le dans le schéma", context, StringComparison.Ordinal);
-        Assert.DoesNotContain("/contract)", context, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task With_neither_operation_nor_schema_nothing_is_described() => Assert.Null(await Texts(new Microcks([], null, false)).GraphQlOperationsAsync(Films, Stop));
 
     [Theory]

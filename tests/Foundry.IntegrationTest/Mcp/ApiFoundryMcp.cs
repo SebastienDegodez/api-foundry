@@ -444,7 +444,7 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
     /// The catalogue as a pass of the projection kept it: acme-payments 2.3.0 of payments-team, its operations, one of them
     /// without operationId, its divergences, 1 284 calls of refunds.create counted on 2026-12-09 and its reviewed examples,
     /// one of them made of values of the traffic; acme-ledger, that payments-team made private; acme-loyalty, only proposed; acme-cart of checkout-team, which Karim administers;
-    /// acme-orders, whose versions changed (<see cref="OrdersChanges"/>); and parcels-events, an Events API (<see cref="ParcelsEvents"/>).
+    /// acme-orders, whose versions changed (<see cref="OrdersChanges"/>); parcels-events, an Events API (<see cref="ParcelsEvents"/>); and films-graph, a GraphQL one (<see cref="FilmsGraph"/>).
     /// </summary>
     private static async Task SeedCatalogueAsync(IServiceProvider services)
     {
@@ -462,7 +462,7 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
         var cart = new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-cart", "1.0.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("checkout-team")]), new ImportDate(DivergencesCheckedAt)));
         await services.GetRequiredService<ICatalogueStoreGateway>().WriteAsync(
             InternalCatalogue.Of(
-                CatalogueEntries.MostRecentOf([entry, new CatalogueEntry(new ServedApi(ledger, ApiProtocol.Rest), import), proposed, OrdersChanges.Entry, ParcelsEvents.Of(import), cart]),
+                CatalogueEntries.MostRecentOf([entry, new CatalogueEntry(new ServedApi(ledger, ApiProtocol.Rest), import), proposed, OrdersChanges.Entry, ParcelsEvents.Of(import), FilmsGraph.Of(import, Reviewed("relu", "200", "technique")), cart]),
                 new CataloguePass(new CatalogueTimeline(DivergencesCheckedAt.AddHours(1), OrdersChanges.InForce), ProposedVersions.Of(OrdersChanges.Comparisons))),
             CancellationToken.None);
         var scored = services.GetRequiredService<IContractReadingsGateway>().Read(
@@ -490,6 +490,7 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
             [Exchange("montant-nul", "422", """{"amount":0}""", """{"error":"amount_too_low"}"""), Exchange("remboursement-observe", "201", $$"""{"merchantReference":"{{ObservedValue}}"}""", "{}")],
             CancellationToken.None);
         await ParcelsEvents.KeepAsync(operations);
+        await FilmsGraph.KeepAsync(operations);
         CatalogueOperationDescription entries = new([new CatalogueOperation("GET /entries", "entries.list", null, [])]);
         await operations.WriteAsync(ledger, entries, OperationsTraffic.Of(TrafficCountedAt, entries, null), [], CancellationToken.None);
         await services.GetRequiredService<IApiVisibilityJournalGateway>().RecordAsync(

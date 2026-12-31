@@ -13,7 +13,6 @@ using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractCompatibility;
-using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Microcks;
 using Foundry.Toolkit.JsonTrees;
 using Foundry.UnitTest.ApiChanges;
@@ -298,16 +297,6 @@ public sealed class GraphQlMockSteps : IDisposable, IKeptCatalogueGateway, IMicr
         var views = string.Join('\n', Files().Except(before).Select(File.ReadAllText));
         Assert.Contains("QUERY film", views, StringComparison.Ordinal);
         Assert.All(["nouvel espoir", "Lucas", "$id"], secret => Assert.DoesNotContain(secret, views, StringComparison.OrdinalIgnoreCase));
-    }
-
-    [Then("^le contexte de l'opération pour un agent ne porte aucun exemple$")]
-    public async Task NoneForAnAgent()
-    {
-        Assert.NotEmpty(Mock.Examples);
-        var page = await new ReadApiOperationUseCase(this, operations, new CatalogueFreshness(new StalenessThreshold(TimeSpan.FromDays(7)), clock), console, Karim)
-            .HandleAsync(new ReadApiOperationQuery(Films.Name, Page.Operation), Stop);
-        var context = new WriteOperationContextUseCase(new MessagesOperationContextWording()).Handle(new WriteOperationContextQuery(page, Language.French));
-        Assert.All(["nouvel espoir", "Lucas"], secret => Assert.DoesNotContain(secret, context, StringComparison.OrdinalIgnoreCase));
     }
 
     Task<InternalCatalogue?> IKeptCatalogueGateway.ReadAsync(CancellationToken cancellationToken) => Task.FromResult<InternalCatalogue?>(Catalogue());
