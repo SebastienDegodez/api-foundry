@@ -182,7 +182,7 @@ public sealed class YamlContractOutlinesTests
                 "GET /claims Authenticated, ScopedAuthorization",
                 "POST /claims ChangesState, ConstrainedBody, Authenticated",
                 "PUT /claims/{claimId} Unsecured, Public, ChangesState, IdentifiedResource",
-                "PATCH /claims/{claimId} Unsecured, ChangesState, IdentifiedResource, ConstrainedBody",
+                "PATCH /claims/{claimId} Unsecured, Public, ChangesState, IdentifiedResource, ConstrainedBody",
             ],
             outlines.Outline(Expected).Operations().Values.Select(operation => operation.Location.Site.Name + " " + string.Join(", ", operation.Declaration.Traits.Values)));
     }

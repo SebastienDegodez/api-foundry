@@ -1,0 +1,96 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Hosting;
+
+namespace Foundry.IntegrationTest.Api;
+
+/// <summary>
+/// What a caller reads when the API cannot read what they sent: a problem that says why, and names the field when there is one,
+/// in production as anywhere else, rather than a status alone.
+/// </summary>
+public sealed class UnreadableRequestTest(UnreadableRequestTest.InProduction host) : IClassFixture<UnreadableRequestTest.InProduction>
+{
+    private const string Visibility = "/api/portal/apis/acme-payments/visibility";
+
+    [Theory]
+    [InlineData("PUT", Visibility, """{"visibility":12}""", "visibility")]
+    [InlineData("PUT", Visibility, """{"visibility":""", "visibility")]
+    [InlineData("PUT", Visibility, "[]", "body")]
+    [InlineData("PUT", Visibility, "nothing", "body")]
+    [InlineData("POST", "/api/portal/apis/acme-payments/operations/one/examples/one/try", """{"query":[{"name":12}]}""", "query[0].name")]
+    public async Task A_body_that_does_not_read_names_the_field_it_stops_at(string method, string route, string body, string field)
+    {
+        using var answer = await SendAsync(method, route, new StringContent(body, Encoding.UTF8, "application/json"));
+
+        await answer.AssertMalformedAsync(field);
+    }
+
+    [Fact]
+    public async Task A_form_that_does_not_read_is_a_malformed_body()
+    {
+        var form = new StringContent("no boundary");
+        form.Headers.ContentType = MediaTypeHeaderValue.Parse("multipart/form-data");
+
+        using var answer = await SendAsync("POST", "/api/proposals", form);
+
+        await answer.AssertMalformedAsync("body");
+    }
+
+    [Theory]
+    [InlineData("PUT", Visibility)]
+    [InlineData("POST", "/api/contracts")]
+    public async Task A_type_of_content_the_operation_does_not_read_is_said(string method, string route)
+    {
+        using var answer = await SendAsync(method, route, new StringContent("nothing", Encoding.UTF8, "text/plain"));
+
+        await answer.AssertRefusedAsync(HttpStatusCode.UnsupportedMediaType, "UnsupportedMediaType");
+    }
+
+    [Fact]
+    public async Task A_body_past_what_the_operation_reads_is_said()
+    {
+        var form = new MultipartFormDataContent { { new ByteArrayContent(new byte[(10 * 1024 * 1024) + 1]), "contract", "long.yaml" } };
+
+        using var answer = await SendAsync("POST", "/api/contracts", form);
+
+        await answer.AssertRefusedAsync(HttpStatusCode.RequestEntityTooLarge, "RequestTooLarge");
+    }
+
+    [Theory]
+    [InlineData("events")]
+    [InlineData("graphql")]
+    public async Task A_kind_of_API_asked_with_no_yes_nor_no_names_its_parameter(string kind)
+    {
+        using var answer = await SendAsync("GET", $"/api/microcks/apis?{kind}=perhaps", null);
+
+        await answer.AssertMalformedAsync(kind);
+    }
+
+    [Fact]
+    public async Task An_edited_value_without_its_item_names_what_is_missing()
+    {
+        using var answer = await SendAsync("POST", "/api/proposals/p-1/items/validation", new StringContent("""{"path":" ","value":"1"}""", Encoding.UTF8, "application/json"));
+
+        await answer.AssertMalformedAsync("operation", "itemName", "path");
+    }
+
+    private async Task<HttpResponseMessage> SendAsync(string method, string route, HttpContent? body)
+    {
+        using var client = host.CreateClient();
+        using var request = new HttpRequestMessage(new HttpMethod(method), route) { Content = body };
+        request.Headers.Add(TestIdentity.Header, "checkout-team");
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>The host as it runs for a customer: what it tells of a request it cannot read depends on it.</summary>
+    public sealed class InProduction : FoundryHost
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.UseEnvironment(Environments.Production);
+        }
+    }
+}

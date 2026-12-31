@@ -123,8 +123,7 @@ public sealed class TeamSpaceMemoryApiTest(TeamSpaceHost host, TeamSpaceDoublesH
         using var noPath = await host.SendAsync(HttpMethod.Post, "/api/proposals/p-1/items/validation", Claire,
             new { operation = "GET /orders/{id}", itemName = "nominal-1", value = "S" });
 
-        Assert.Equal(HttpStatusCode.BadRequest, noPath.StatusCode);
-        Assert.Equal(string.Empty, await noPath.TextAsync());
+        await noPath.AssertMalformedAsync("path");
     }
 
     [Fact]

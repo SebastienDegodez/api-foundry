@@ -44,7 +44,7 @@ public sealed class TeamRulesetTests
         var ruleset = Ruleset.Of(Payments, RuleChoices.Of(["security"], new Dictionary<string, string> { ["security.rate-limits"] = "error" }));
 
         Assert.Equal(15, ruleset.Rules.Values.Count);
-        Assert.Equal(["audit.error-responses v1 error", "security.authentication v1 error"], Citations(ruleset.Audit(Contract)));
+        Assert.Equal(["audit.error-responses v1 error", "security.authentication v2 error"], Citations(ruleset.Audit(Contract)));
         Assert.Equal(RuleSetting.Error, ruleset.Rules.Values[10].Setting);
     }
 
@@ -56,7 +56,7 @@ public sealed class TeamRulesetTests
         var report = Ruleset.Of(Payments, RuleChoices.Of(["security"], disabled)).Audit(Contract);
 
         Assert.Empty(Citations(report));
-        Assert.Equal(["audit.error-responses v1", "security.authentication v1"], report.Ruleset.Disabled.Values.Select(rule => rule.Text()));
+        Assert.Equal(["audit.error-responses v1", "security.authentication v2"], report.Ruleset.Disabled.Values.Select(rule => rule.Text()));
         Assert.Equal(2, report.Ruleset.Disabled.Count());
     }
 

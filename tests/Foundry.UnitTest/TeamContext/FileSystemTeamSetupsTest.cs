@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.TeamContext;
@@ -144,6 +145,15 @@ public sealed class FileSystemTeamSetupsTest : IDisposable
         await Assert.ThrowsAsync<TeamSpaceConfiguredInRepositoryException>(async () => await Setups().RecordAsync(Payments, Setup(DeliveryChannel.Zip, null), TestContext.Current.CancellationToken));
         Assert.Equal("seed: 1\nsetup: {}\n", File.ReadAllText(Path.Combine(elsewhere, "config.yaml")));
         Assert.False(File.Exists(Path.Combine(elsewhere, "mappings.yaml")));
+    }
+
+    [Fact]
+    public async Task A_team_folder_that_cannot_be_written_is_refused()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Foundry)!);
+        File.WriteAllText(Foundry, "a file where the folder should be");
+
+        await Assert.ThrowsAsync<TeamFolderNotWritableException>(async () => await Setups().RecordAsync(Payments, Setup(DeliveryChannel.Zip, null), TestContext.Current.CancellationToken));
     }
 
     [Fact]

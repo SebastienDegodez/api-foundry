@@ -91,6 +91,14 @@ public sealed class FileSystemTeamSubscriptionsTest : IDisposable
         }
     }
 
+    [Fact]
+    public async Task A_team_folder_that_cannot_be_written_is_refused()
+    {
+        Write(Path.Combine(directory, Checkout.Value, ".foundry"), "a file where the folder should be");
+
+        await Assert.ThrowsAsync<TeamFolderNotWritableException>(() => DeclareAsync(Checkout, "acme-payments", null));
+    }
+
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     private Task DeclareAsync(TeamSpaceId team, string api, string? operation) =>
