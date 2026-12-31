@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { inDarkColours } from './topBar';
 
 // The examples of a method of a gRPC service, the address of its mock and its call to it (FR-104, FR-105) in a real browser, against the
 // Microcks mock of e2e/foundry-api.yaml. The scenarios are tests/Foundry.UnitTest/GrpcMocks/grpc-mock.feature; this journey checks that the
@@ -28,7 +29,7 @@ const open = async (page: Page, method: string) => {
 
 const capture = async (page: Page, name: string) => {
   await page.screenshot({ path: `e2e-captures/${name}-light.png`, fullPage: true });
-  await page.getByRole('button', { name: 'Dark colours' }).click();
+  await inDarkColours(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
   await page.screenshot({ path: `e2e-captures/${name}-dark.png`, fullPage: true });
 };
